@@ -1,0 +1,10 @@
+.init_rules
+node_modules/
+dist/
+storybook-static/
+playwright-report/
+test-results/
+*.tsbuildinfo
+.env*
+!.env.example
+data/

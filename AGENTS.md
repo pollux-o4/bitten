@@ -1,0 +1,50 @@
+# bitten 작업 기준
+
+공통 규칙은 RULE ID로 참조한다(`RULE-CORE` 지침 계층). 이 파일에는 프로젝트 값과 진입점만 둔다.
+
+## 제품
+
+- 한 줄 정의: 로컬 GPU 사용자가 ComfyUI 워크플로를 그대로 쓰면서, 모바일 PWA·갤러리·전용 생성/편집 화면으로 이미지·영상을 만들고 고치는 유료 Local-First 앱.
+- 기준: ComfyUI 노드 워크플로·모델 설정은 원형 유지(90%), bitten 고유 UI/UX는 그 위에 추가(10%) → `ADR-0001`.
+- 범위 밖: 추론 엔진(ComfyUI 본체), 결제 처리, 원격 접속망(Tailscale), 데스크톱 껍데기(후속 목표).
+
+## 문서 지도
+
+| 관심사    | 위치                                     | 원본 범위               | 탐색 키                       |
+| --------- | ---------------------------------------- | ----------------------- | ----------------------------- |
+| 구조      | `docs/architecture/`                     | C1~C3                   | `C1` · `C2`                   |
+| 계약      | `docs/specs/{behavior,data,quality}/`    | 동작·데이터·품질        | `GEN-` `EDIT-` `GAL-` `HOST-` |
+| 선택 이유 | `docs/decisions/<관심사>/`               | ADR                     | `--current.md`                |
+| 운영      | `docs/operations/`                       | 재사용 절차             | `OPS-`                        |
+| 문제 기록 | `docs/troubleshooting/`                  | 승인된 TRB              | `TRB-`                        |
+| 계획      | `plan/goal-<관심사>/m<번호>-<관심사>.md` | 목표·마일스톤·완료 조건 | `goal-` · `m1-`               |
+| 화면 규칙 | `DESIGN.md`                              | 디자인 토큰·컴포넌트    | `tokens`                      |
+| 작업 기억 | `MEMORY.md`                              | 현재 초점·미결 질문     | `Now`                         |
+
+- 원본: 구현 값은 코드, 계약은 명세, 선택 이유는 ADR. 상위 문서가 바뀌면 하위 문서의 정합성을 확인한다.
+- 계획 문서는 완료 조건을 실행 가능한 검사로 적고, 끝난 마일스톤은 상태만 `done`으로 바꾼다.
+
+## 구조 경계
+
+- 배치: `apps/web`(PWA 셸) · `apps/host`(로컬 데몬) · `packages/{domain,comfy,contracts,ui}` · `vendor/comfyui-frontend`(원본 수정 금지).
+- 의존 방향: `web → contracts ← host → domain ← comfy` · `domain`은 외부 패키지를 import하지 않는다.
+- ComfyUI 확장은 공식 확장 API(`app.registerExtension`)로만 붙인다. vendor 파일 직접 수정 금지.
+- 강제 수단: dependency-cruiser(경계) · knip(미사용) · Biome(린트·포맷) · 반복 교정은 이 검사로 옮긴다.
+
+## 실행·검증
+
+- 환경·실행: mise + pnpm 워크스페이스 · 1회 세팅: `mise install && pnpm install` (스캐폴딩은 `goal-foundation/m1`)
+- 최소 검증: `mise run check:<패키지>` · 완료 전 검사: `mise run check` (Biome · tsc · knip · depcruise · Vitest · Playwright)
+- 명세 ID ↔ 테스트 이름: `GEN-001` → `gen_001` 접두
+- 테스트 격리: 가짜 ComfyPort(GPU 불필요) · 임시 SQLite · 격리 브라우저 · 운영 데이터 사용 금지
+- UI 검증: Storybook(컴포넌트 상태) · Playwright 데스크톱·모바일 뷰포트 둘 다
+
+## 승인·보안
+
+- 승인 필요 작업: GPU 추론 실행, 대용량 모델 다운로드, 유료 LLM API 호출, Tailscale·외부 노출 설정 변경, 배포·발행.
+- 원격 접속: Tailscale tailnet 안에서만 노출(`tailscale serve`). 공개 인터넷(funnel) 노출 금지.
+- 비밀값·개인 데이터 위치: `.env*`, `data/`, 라이선스 캐시 · 출력·문서·커밋 금지.
+
+## Git
+
+- 흐름: `main` + 짧은 기능 브랜치 · 커밋은 관심사별 · 요청 없이 푸시하지 않음
