@@ -13,10 +13,13 @@ const step = (delta: number) => {
 <template>
   <button class="dial neu" role="spinbutton" :aria-label="label" :aria-valuetext="String(model)"
     @click="step(1)" @keydown.up.prevent="step(1)" @keydown.down.prevent="step(-1)">
-    <b>{{ model }}</b><span>{{ label }}</span>
+    <Transition name="tick" mode="out-in"><b :key="String(model)">{{ model }}</b></Transition><span>{{ label }}</span>
   </button>
 </template>
 <style scoped>
 .dial{width:56px;height:56px;border-radius:50%;display:grid;place-content:center;text-align:center;color:var(--ink-muted);font-size:var(--fs-caption)}
 .dial b{display:block;font-size:var(--fs-body);color:var(--ink)}
+.dial:active{transform:scale(.94)}
+.tick-enter-active,.tick-leave-active{transition:opacity var(--dur-fast),transform var(--dur-fast) var(--spring)}
+.tick-enter-from{opacity:0;transform:translateY(6px)}.tick-leave-to{opacity:0;transform:translateY(-6px)}
 </style>

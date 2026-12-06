@@ -1,0 +1,67 @@
+/* 공용 전환(Vue <Transition name="…">). 길이·곡선은 토큰만 쓰고, 동작 줄이기에서는 토큰이 0이 된다(IX-15). */
+
+/* 화면 전환: 살짝 떠오르며 나타남 */
+.v-view-enter-active {
+  transition:
+    opacity var(--dur-base) var(--spring),
+    transform var(--dur-base) var(--spring);
+}
+.v-view-leave-active {
+  transition: opacity var(--dur-fast) ease-out;
+}
+.v-view-enter-from {
+  opacity: 0;
+  transform: translateY(8px);
+}
+.v-view-leave-to {
+  opacity: 0;
+}
+
+/* 아래에서 올라오는 표면(토스트·시트) */
+.v-rise-enter-active,
+.v-rise-leave-active {
+  transition:
+    opacity var(--dur-base) var(--spring),
+    transform var(--dur-base) var(--spring);
+}
+.v-rise-enter-from,
+.v-rise-leave-to {
+  opacity: 0;
+  transform: translateY(16px) scale(0.98);
+}
+
+/* 뷰어: 배경은 페이드, 이미지는 확대되며 들어옴 */
+.v-zoom-enter-active,
+.v-zoom-leave-active {
+  transition: opacity var(--dur-base) var(--spring);
+}
+.v-zoom-enter-active img,
+.v-zoom-leave-active img {
+  transition: transform var(--dur-slow) var(--spring);
+}
+.v-zoom-enter-from,
+.v-zoom-leave-to {
+  opacity: 0;
+}
+.v-zoom-enter-from img,
+.v-zoom-leave-to img {
+  transform: scale(0.92);
+}
+
+/* 격자 항목 추가·제거·재배치 */
+.v-tile-enter-active,
+.v-tile-leave-active,
+.v-tile-move {
+  transition:
+    opacity var(--dur-base) var(--spring),
+    transform var(--dur-slow) var(--spring);
+}
+.v-tile-enter-from,
+.v-tile-leave-to {
+  opacity: 0;
+  transform: scale(0.94);
+}
+.v-tile-leave-active {
+  position: absolute;
+  visibility: hidden;
+}
