@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>bitten · 아트 디렉션 12안 비교</title>
+<style>
+body{margin:0;background:#111;color:#eee;font:14px/1.5 -apple-system,system-ui,"Apple SD Gothic Neo",sans-serif}
+header{position:sticky;top:0;z-index:2;display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:12px 20px;background:rgba(17,17,17,.9);backdrop-filter:blur(12px)}
+header h1{font-size:16px;margin:0 auto 0 0}
+header button{background:#2a2a2a;color:#eee;border:0;border-radius:999px;padding:6px 12px;font:inherit;cursor:pointer}
+header button[aria-pressed=true]{background:#eee;color:#111}
+main{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:24px;padding:20px}
+figure{margin:0}
+.ph{width:300px;height:620px;border-radius:28px;overflow:hidden;border:6px solid #222;background:#000}
+.ph iframe{width:390px;height:806px;border:0;transform:scale(.7538);transform-origin:0 0}
+figcaption{padding:8px 4px 0;max-width:300px}
+figcaption b{display:block}
+figcaption a{color:#8ab4ff}
+.l2{color:#999;font-size:12px}
+</style>
+</head>
+<body>
+<header><h1>아트 디렉션 12안 · 구조는 같고 겉모습만 다름</h1><span class="l2">화면</span><span id="views"></span></header>
+<main id="grid"></main>
+<script>
+const T = [
+  ['apple', '순정 Apple', '시스템 앱과 같은 익숙함. 신뢰는 높지만 개성이 약함'],
+  ['glass', '리퀴드 글래스', '최신 iOS 질감. 대비와 저사양 블러 성능이 위험'],
+  ['pro', '프로 툴', '밀도와 작업 도구다움. 모바일·초보자에게 빽빽함'],
+  ['warm', '스튜디오 웜', '브랜드가 기억에 남음. 이미지 색과 경쟁할 수 있음'],
+  ['museum', '갤러리 화이트', '이미지가 유일한 색. 밤 사용 시 눈부심'],
+  ['cinema', '시네마', '영상 작업에 최적의 검정. 차갑고 정보가 숨음'],
+  ['mono', '뉴트럴 미니멀', '개발자 도구 감성, 유지보수 쉬움. 감정이 없음'],
+  ['pastel', '소프트 파스텔', '친근한 소비자 앱. 전문가 신뢰가 떨어짐'],
+  ['brutal', '브루털', '강한 개성. 결과물 이미지를 압도하고 금방 질림'],
+  ['term', '터미널', 'ComfyUI 사용자 공감. 가독성 낮고 대중성 없음'],
+  ['aurora', '오로라', '생성 AI의 마법 표현. 흔한 AI 앱 클리셰'],
+  ['film', '종이·필름', '아날로그 사진 감성. 그레인 오버레이가 결과를 흐림'],
+];
+const V = [['gallery', '갤러리'], ['create', '만들기'], ['workflow', '워크플로'], ['models', '모델']];
+let view = 'gallery';
+function draw() {
+  views.innerHTML = V.map(([id, n]) => `<button aria-pressed="${id === view}" data-v="${id}">${n}</button>`).join(' ');
+  grid.innerHTML = T.map(([id, n, d], k) => `<figure><div class="ph"><iframe loading="lazy" src="index.html?embed&theme=${id}#${view}" title="${n}"></iframe></div>
+    <figcaption><b>${String(k + 1).padStart(2, '0')} ${n}</b><span class="l2">${d}</span> · <a href="index.html?theme=${id}#${view}" target="_blank">열기</a></figcaption></figure>`).join('');
+}
+views.onclick = e => { const b = e.target.closest('button'); if (b) { view = b.dataset.v; draw(); } };
+draw();
+</script>
+</body>
+</html>

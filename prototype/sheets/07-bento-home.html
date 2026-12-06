@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><title>07 Bento · 홈</title>
+<link rel="stylesheet" href="../assets/base.css">
+<style>
+.bh{background:#111;color:#eee;font-family:Inter,system-ui,sans-serif}
+.bh .top{padding:56px 16px 12px}
+.bh .top small{color:#888}.bh .top h3{margin:2px 0 0;font-size:24px;font-weight:600}
+.bh .grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0 12px}
+.bh .c{background:#1b1b1b;border:1px solid #282828;border-radius:16px;padding:12px;font-size:12px;color:#aaa;position:relative;overflow:hidden}
+.bh .c b{display:block;color:#eee;font-size:14px;font-weight:600;margin-bottom:4px}
+.bh .wide{grid-column:span 2}
+.bh .hero{height:170px;padding:0;border:0}
+.bh .hero .lbl{position:absolute;left:12px;bottom:10px;color:#fff;font-size:13px;text-shadow:0 1px 8px #000}
+.bh .q{display:flex;gap:6px;margin-top:8px}.bh .q div{width:36px;height:36px;border-radius:8px}
+.bh .bar{height:6px;background:#2a2a2a;border-radius:6px;margin-top:8px}.bh .bar i{display:block;height:100%;width:71%;background:#3fb950;border-radius:6px}
+.bh .big{font:600 26px "JetBrains Mono",monospace;color:#eee}
+.bh .new{background:#ff5a36;border:0;color:#fff}.bh .new b{color:#fff}
+.bh .tabs{margin-top:auto;display:flex;justify-content:space-around;border-top:1px solid #222;padding:10px 0 28px;font-size:11px;color:#777}
+</style></head>
+<body class="sheet">
+<header class="sheet-head"><a href="index.html">← 목록</a><h1>07 · Bento — 홈 대시보드</h1><p>앱을 켜면 이어하기·대기열·엔진 상태를 한눈에.</p></header>
+<main class="sheet-body">
+<div class="devices"><div><div class="phone"><div class="screen bh">
+  <div class="top"><small>12월 6일 · 로컬 엔진 정상</small><h3>이어서 만들기</h3></div>
+  <div class="grid">
+    <div class="c wide hero art a12"><span class="lbl">어제 세션 · 우주 고양이 (9장) →</span></div>
+    <div class="c new"><b>＋ 새로 생성</b>이미지 · 영상</div>
+    <div class="c"><b>대기열</b><span class="big">3</span> 남음</div>
+    <div class="c"><b>VRAM</b>17.0 / 24 GB<div class="bar"><i></i></div></div>
+    <div class="c"><b>모델</b>FLUX · SDXL · Wan2.1<br>업데이트 1개</div>
+    <div class="c wide"><b>최근 결과</b><div class="q"><div class="art a1"></div><div class="art a3"></div><div class="art a5"></div><div class="art a9"></div><div class="art a11"></div><div class="art a2"></div></div></div>
+  </div>
+  <div class="tabs"><span style="color:#eee">홈</span><span>생성</span><span>갤러리</span><span>워크플로</span></div>
+</div></div><div class="cap">iPhone 15 · 390×844</div></div></div>
+<section class="analysis"><h2>트레이드오프 분석</h2><p class="sum">로컬 앱 특유의 "엔진 상태"를 숨기지 않고 1급 정보로.</p>
+<table><tr><th>항목</th><th>채택</th><th>버림</th><th>이유</th></tr>
+<tr><td>첫 화면</td><td class="keep">이어하기 중심 홈</td><td class="drop">빈 생성 화면</td><td>재방문 사용자가 다수</td></tr>
+<tr><td>정보 구조</td><td class="keep">벤토 카드 6개(4±1 근처)</td><td class="drop">긴 피드</td><td>스캔 한 번에 상태 파악</td></tr>
+<tr><td>엔진 상태</td><td class="keep">VRAM·대기열 카드</td><td class="drop">설정 화면 속</td><td>로컬 GPU 앱의 핵심 불안 해소</td></tr>
+<tr><td>주 행동</td><td class="keep">강조색 카드 1개</td><td class="drop">FAB 버튼</td><td>그리드에 녹아 일관됨</td></tr>
+<tr><td>대표 이미지</td><td class="keep">와이드 히어로 1장</td><td class="drop">텍스트만</td><td>감정적 재진입 동기</td></tr>
+<tr><td>모델 관리</td><td class="keep">요약 + 업데이트 배지</td><td class="drop">별도 탭</td><td>원클릭 매니저 진입점</td></tr>
+<tr><td>카드 모서리</td><td class="keep">16px</td><td class="drop">0~4px</td><td>카드 경계 인지(벤토 문법)</td></tr>
+<tr><td>숫자 표기</td><td class="keep">모노스페이스</td><td class="drop">일반 서체</td><td>변하는 값 흔들림 방지</td></tr>
+<tr><td>탭 구성</td><td class="keep">홈 추가, 편집은 결과에서 진입</td><td class="drop">탭 5개</td><td>탭 4개 유지</td></tr>
+</table></section>
+</main></body></html>

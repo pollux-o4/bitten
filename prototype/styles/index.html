@@ -1,0 +1,37 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>bitten · 디자인 스타일 10안</title>
+<style>
+body{margin:0;background:#111;color:#eee;font:14px/1.55 -apple-system,system-ui,"Apple SD Gothic Neo",sans-serif}
+main{max-width:1240px;margin:0 auto;padding:28px 20px 60px}h1{font-size:24px;margin:0 0 6px}p{color:#aaa;margin:0 0 20px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:18px;margin-bottom:36px}
+.cards a{color:inherit;text-decoration:none;background:#1b1b1b;border-radius:16px;overflow:hidden;display:block}
+.th{height:300px;overflow:hidden;position:relative;pointer-events:none}.th iframe{width:1240px;height:1000px;border:0;transform:scale(.18);transform-origin:0 0;position:absolute;left:0;top:-40px}
+.cards b{display:block;padding:10px 12px 0}.cards span{display:block;padding:0 12px 12px;color:#999;font-size:12px}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{padding:8px 6px;border-bottom:1px solid #2a2a2a;text-align:center}th:first-child,td:first-child{text-align:left}
+td.s5{color:#30d158;font-weight:700}td.s1{color:#ff453a}td.t{font-weight:700}
+.note{font-size:12px;color:#888;margin-top:10px}
+</style></head><body><main>
+<h1>디자인 스타일 10안</h1>
+<p>스타일마다 색만이 아니라 레이아웃·컨트롤·은유가 다릅니다. 각 안은 만들기·갤러리·뷰어 3화면. 페이지 안에서 ← → 키로 넘깁니다.</p>
+<div class="cards" id="cards"></div>
+<h1 style="font-size:18px">트레이드오프 (1~5, 높을수록 좋음)</h1>
+<table id="tb"></table>
+<p class="note">점수는 사용자 테스트가 아닌 휴리스틱 판단입니다(Apple HIG·WCAG 대비·렌더 비용·결과물 가시성 기준). "Apple다움"은 직전에 정한 방향과의 적합도입니다.</p>
+</main>
+<script>
+const S=[
+['editorial','에디토리얼','잡지 화보, 큰 세리프, 비대칭',[5,3,4,3,5,4,3,4,2]],
+['neumorph','뉴모피즘','눌리는 촉감, 다이얼',[2,1,3,3,4,3,2,3,3]],
+['glass','글래스모피즘','이미지 위 반투명 유리',[5,2,2,4,4,4,3,5,4]],
+['minimal','미니멀리즘','여백, 한 줄 입력, 번호 목록',[5,5,5,4,2,4,5,4,4]],
+['brutal','브루털리즘','굵은 선, 원색, 초대형 글자',[2,4,5,3,5,2,2,1,4]],
+['clay','클레이모피즘','말랑한 파스텔 덩어리',[3,3,4,4,4,2,3,2,5]],
+['bento','벤토 그리드','홈=타일 대시보드',[4,4,4,4,3,5,4,4,3]],
+['skeuo','스큐어모피즘','카메라·암실 은유',[3,3,2,2,5,3,1,2,4]],
+['y2k','Y2K','크롬 글자, Aqua 버튼, 창',[2,2,4,3,5,2,2,1,3]],
+['material','머티리얼 유','동적 색, FAB, 칩',[4,5,4,5,2,4,4,1,3]],
+['hybrid','하이브리드 ★','벤토 + 부분 뉴모피즘 + 부분 글래스',[5,4,3,4,4,5,4,4,4]]];
+const C=['이미지 주인공','대비·접근성','성능','모바일 사용성','차별성','프로 신뢰감','장기 피로·유행 내성','Apple다움','초보자 친근함'];
+cards.innerHTML=S.map(([id,n,d],k)=>`<a href="${id}.html"><div class="th"><iframe src="${id}.html" loading="lazy" tabindex="-1"></iframe></div><b>${String(k+1).padStart(2,'0')} ${n}</b><span>${d}</span></a>`).join('');
+const rows=S.map(([id,n,,s])=>({id,n,s,t:s.reduce((a,b)=>a+b)})).sort((a,b)=>b.t-a.t);
+tb.innerHTML=`<tr><th>스타일</th>${C.map(c=>`<th>${c}</th>`).join('')}<th>합계</th></tr>`+rows.map(r=>`<tr><td><a style="color:#9cc3ff" href="${r.id}.html">${r.n}</a></td>${r.s.map(v=>`<td class="s${v}">${v}</td>`).join('')}<td class="t">${r.t}</td></tr>`).join('');
+</script></body></html>

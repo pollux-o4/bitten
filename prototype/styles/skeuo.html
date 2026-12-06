@@ -1,0 +1,30 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>08 스큐어모피즘</title><link rel="stylesheet" href="shared.css"><script src="shared.js"></script>
+<style>
+body{background:#2b2622;color:#e8dcc8}
+.ph{background:repeating-linear-gradient(45deg,rgba(255,255,255,.015) 0 2px,transparent 2px 4px),linear-gradient(#3a302a,#241d18);border:3px solid #111;box-shadow:inset 0 0 0 2px #5a4a3c}
+.plate{margin:40px 18px 14px;padding:10px 14px;border-radius:6px;background:linear-gradient(#d8d8d8,#9a9a9a);color:#222;font:700 13px/1 "Helvetica Neue",sans-serif;letter-spacing:.2em;box-shadow:0 2px 0 #000,inset 0 1px 0 #fff;display:flex;justify-content:space-between}
+.lcd{margin:0 18px;padding:14px;border-radius:8px;background:linear-gradient(#a8c49a,#8fae81);color:#1f2d18;font:15px "Courier New",monospace;box-shadow:inset 0 3px 8px rgba(0,0,0,.5)}
+.knobs{display:flex;justify-content:space-around;margin:26px 0}.kn{text-align:center;font:600 10px sans-serif;letter-spacing:.15em}
+.kn i{display:block;width:70px;height:70px;border-radius:50%;margin:0 auto 8px;background:radial-gradient(circle at 35% 30%,#eee,#888 45%,#333);box-shadow:0 6px 10px rgba(0,0,0,.6),inset 0 -3px 6px rgba(0,0,0,.4);position:relative}.kn i::after{content:"";position:absolute;left:50%;top:6px;width:3px;height:16px;background:#c0392b;transform-origin:50% 29px;transform:translateX(-50%) rotate(var(--r))}
+.shutter{margin:6px auto;width:96px;height:96px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#ff7a5c,#b0281a 60%,#5a0f08);box-shadow:0 0 0 8px #1a1410,0 0 0 10px #6a5a4a,0 10px 20px #000;display:grid;place-items:center;color:#fff;font:700 13px sans-serif;letter-spacing:.1em}
+.nv{margin-top:auto;display:flex;justify-content:space-around;padding:14px 0 24px;background:linear-gradient(#1d1814,#120e0b);border-top:1px solid #5a4a3c;font:600 10px sans-serif;letter-spacing:.14em;color:#9a8a76}.nv .on{color:#f5c26b;text-shadow:0 0 8px #f5c26b}
+.strip{margin:14px 0;background:#111;padding:14px 10px;position:relative}.strip::before,.strip::after{content:"";position:absolute;left:0;right:0;height:8px;background:repeating-linear-gradient(90deg,transparent 0 6px,#e8dcc8 6px 12px,transparent 12px 18px);opacity:.5}.strip::before{top:3px}.strip::after{bottom:3px}
+.strip .f{display:flex;gap:8px;overflow:hidden}.strip .im{flex:none;width:100px;height:120px;filter:sepia(.2)}
+.hd{margin:40px 18px 0;font:italic 26px Georgia,serif;color:#f5c26b}
+.cs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:0 18px;padding:8px;background:#f2ead8}.cs .im{aspect-ratio:1}
+.v .pr{margin:44px 20px 0;padding:12px 12px 46px;background:#f7f1e3;box-shadow:0 12px 24px #000;transform:rotate(-1.5deg)}.v .pr .im{height:350px}.v .pr p{color:#333;font:18px "Bradley Hand","Nanum Pen Script",cursive;margin:10px 0 0}
+</style></head><body data-style="skeuo">
+<p class="why"><b>의도</b> 실물 카메라·암실 은유. 노브로 설정, 셔터로 생성, 필름 스트립·밀착 인화지·폴라로이드로 결과. <b>좋은 점</b> 은유가 강해 처음 봐도 조작을 추측 가능, 수집·감상 감성, 강한 차별성. <b>위험</b> 장식이 화면을 차지해 정보 공간 부족, 은유가 ComfyUI 노드 개념과 어긋남, 구현·유지보수 비용 큼, 2013년 이전 iOS처럼 낡아 보일 위험.</p>
+<div class="phones">
+<div class="col"><section class="ph"><div class="plate"><span>BITTEN</span><span>MODEL V3</span></div>
+<div class="lcd">&gt; 비 내린 네온 골목_<br><small>4:5 · 2 FRAMES · 28 STEPS</small></div>
+<div class="knobs"><div class="kn"><i style="--r:-40deg"></i>RATIO</div><div class="kn"><i style="--r:20deg"></i>FRAMES</div><div class="kn"><i style="--r:70deg"></i>STEPS</div></div>
+<div class="shutter">SHOOT</div>
+<div class="nv"><span class="on">CAMERA</span><span>ROLL</span><span>WIRING</span><span>LENSES</span></div></section><div class="lbl">만들기</div></div>
+<div class="col"><section class="ph"><div class="hd">필름 롤 · 12월</div>
+<div class="strip"><div class="f"><div class="im" data-img="0"></div><div class="im" data-img="1"></div><div class="im" data-img="2"></div><div class="im" data-img="3"></div></div></div>
+<div class="cs"><div class="im" data-img="4"></div><div class="im" data-img="5"></div><div class="im" data-img="6"></div><div class="im" data-img="7"></div><div class="im" data-img="8"></div><div class="im" data-img="9"></div></div>
+<div class="nv"><span>CAMERA</span><span class="on">ROLL</span><span>WIRING</span><span>LENSES</span></div></section><div class="lbl">갤러리</div></div>
+<div class="col"><section class="ph v"><div class="pr"><div class="im" data-img="0"></div><p>네온 골목, 12/6</p></div>
+<div class="knobs" style="margin-top:34px"><div class="kn">♥<br>KEEP</div><div class="kn">✎<br>DARKROOM</div><div class="kn">↻<br>RESHOOT</div><div class="kn">⌫<br>DISCARD</div></div></section><div class="lbl">뷰어</div></div>
+</div></body></html>

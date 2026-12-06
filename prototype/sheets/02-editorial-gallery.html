@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><title>02 Editorial · 갤러리</title>
+<link rel="stylesheet" href="../assets/base.css">
+<style>
+.ed{background:#0f0f0f;color:#ececec;font-family:Inter,system-ui,sans-serif}
+.ed header{padding:56px 20px 8px}
+.ed header small{color:#8d8d8d;letter-spacing:.12em;font-size:11px}
+.ed h3{font-family:"Fraunces",Georgia,serif;font-weight:500;font-size:34px;line-height:1.05;margin:4px 0 0}
+.ed .filters{display:flex;gap:16px;padding:12px 20px;font-size:13px;color:#8d8d8d;border-bottom:1px solid #222}
+.ed .filters .on{color:#fff;border-bottom:1px solid #fff;padding-bottom:6px}
+.ed .scroll{flex:1;overflow:hidden;padding:14px 20px}
+.ed .hero{aspect-ratio:4/5;border-radius:4px}
+.ed .cap2{display:flex;justify-content:space-between;font-size:12px;color:#8d8d8d;margin:8px 0 18px}
+.ed .cap2 b{color:#ececec;font-weight:500}
+.ed .day{font-family:Georgia,serif;font-style:italic;color:#bdbdbd;margin:0 0 8px}
+.ed .grid{display:grid;grid-template-columns:2fr 1fr;grid-template-rows:110px 110px;gap:6px}
+.ed .grid div{border-radius:3px}
+.ed .grid div:first-child{grid-row:span 2}
+.ed .tabs{display:flex;justify-content:space-around;border-top:1px solid #222;padding:10px 0 28px;font-size:11px;color:#777}
+.ed .tabs .on{color:#fff}
+</style></head>
+<body class="sheet">
+<header class="sheet-head"><a href="index.html">← 목록</a><h1>02 · Editorial Gallery — 갤러리</h1><p>잡지처럼 정돈된 갤러리. 생성물을 "작품"으로 보이게.</p></header>
+<main class="sheet-body">
+<div class="devices"><div><div class="phone"><div class="screen ed">
+  <header><small>BITTEN · ARCHIVE</small><h3>오늘의<br>작업 12점</h3></header>
+  <div class="filters"><span class="on">전체</span><span>이미지</span><span>영상</span><span>즐겨찾기</span><span>편집본</span></div>
+  <div class="scroll">
+    <div class="hero art a5"></div>
+    <div class="cap2"><b>사막의 오후, 필름</b><span>FLUX · 1024×1280 · 14:02</span></div>
+    <p class="day">— 어제, 9점</p>
+    <div class="grid"><div class="art a2"></div><div class="art a3"></div><div class="art a8"></div></div>
+  </div>
+  <div class="tabs"><span>생성</span><span>편집</span><span class="on">갤러리</span><span>워크플로</span></div>
+</div></div><div class="cap">iPhone 15 · 390×844</div></div></div>
+<section class="analysis"><h2>트레이드오프 분석</h2><p class="sum">갤러리를 결과물 감상과 재사용의 출발점으로 만든다.</p>
+<table><tr><th>항목</th><th>채택</th><th>버림</th><th>이유</th></tr>
+<tr><td>레이아웃</td><td class="keep">대표 1장 + 비대칭 그리드</td><td class="drop">균일 3열 썸네일</td><td>리듬감, 대표작 강조</td></tr>
+<tr><td>제목 서체</td><td class="keep">세리프 디스플레이(제목만)</td><td class="drop">전체 세리프</td><td>에디토리얼 인상, 본문 가독성 유지</td></tr>
+<tr><td>그룹 기준</td><td class="keep">날짜 세션</td><td class="drop">폴더 수동 분류</td><td>정리 노력 없이 맥락 보존</td></tr>
+<tr><td>필터</td><td class="keep">텍스트 탭 + 밑줄</td><td class="drop">드롭다운</td><td>한 번 탭, 현재 상태 즉시 인지</td></tr>
+<tr><td>캡션</td><td class="keep">제목 + 모델·해상도·시각</td><td class="drop">캡션 없음</td><td>재현에 필요한 최소 정보</td></tr>
+<tr><td>모서리</td><td class="keep">3~4px 최소 라운드</td><td class="drop">큰 라운드 카드</td><td>사진 인화 느낌</td></tr>
+<tr><td>여백</td><td class="keep">넓은 좌우 20px·섹션 간격</td><td class="drop">빈틈 없는 메이슨리</td><td>밀도보다 감상</td></tr>
+<tr><td>색</td><td class="keep">무채색 UI</td><td class="drop">브랜드 컬러 장식</td><td>작품 색과 경쟁하지 않음</td></tr>
+<tr><td>영상 표시</td><td class="keep">무음 자동 미리보기(보이는 것만)</td><td class="drop">전부 자동재생</td><td>배터리·데이터 절약</td></tr>
+</table></section>
+</main></body></html>

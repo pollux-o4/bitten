@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><title>04 Chat-first · 대화형 생성</title>
+<link rel="stylesheet" href="../assets/base.css">
+<style>
+.cf{background:#171717;color:#ececec;font-family:Inter,system-ui,sans-serif}
+.cf .top{padding:54px 18px 12px;display:flex;justify-content:space-between;font-size:14px;border-bottom:1px solid #262626}
+.cf .top span{color:#8f8f8f}
+.cf .log{flex:1;padding:14px;display:flex;flex-direction:column;gap:12px;overflow:hidden}
+.cf .me{align-self:flex-end;background:#2b2b2b;border-radius:16px 16px 4px 16px;padding:10px 12px;max-width:80%;font-size:14px}
+.cf .bot{font-size:14px;color:#d6d6d6}
+.cf .pair{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}
+.cf .pair div{aspect-ratio:1;border-radius:10px}
+.cf .params{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.cf .params span{font:11px "JetBrains Mono",monospace;background:#222;border:1px solid #333;border-radius:6px;padding:2px 6px;color:#aaa}
+.cf .sugg{display:flex;gap:6px;padding:0 14px 8px}
+.cf .sugg span{border:1px solid #333;border-radius:999px;padding:6px 10px;font-size:12px;color:#bbb}
+.cf .input{margin:0 12px 28px;background:#222;border:1px solid #333;border-radius:22px;padding:12px 14px;display:flex;justify-content:space-between;color:#8f8f8f}
+.cf .input b{background:#ececec;color:#111;border-radius:50%;width:30px;height:30px;display:grid;place-items:center}
+</style></head>
+<body class="sheet">
+<header class="sheet-head"><a href="index.html">← 목록</a><h1>04 · Chat-first — 대화형 생성</h1><p>GPT/Gemini식 대화로 생성, 단 파라미터는 투명하게.</p></header>
+<main class="sheet-body">
+<div class="devices"><div><div class="phone"><div class="screen cf">
+  <div class="top"><b>새 세션</b><span>FLUX · 로컬</span></div>
+  <div class="log">
+    <div class="me">고양이 우주비행사, 따뜻한 수채화</div>
+    <div class="bot">2장 만들었어요. 프롬프트를 이렇게 바꿔 실행했어요.
+      <div class="params"><span>steps 28</span><span>cfg 3.5</span><span>1024²</span><span>+ "watercolor, paper texture"</span></div>
+      <div class="pair"><div class="art a10"></div><div class="art a9"></div></div></div>
+    <div class="me">왼쪽 거 헬멧만 금색으로</div>
+    <div class="bot">인페인트로 헬멧 영역만 다시 그리는 중… <span style="color:#ff5a36">62%</span></div>
+  </div>
+  <div class="sugg"><span>배경 지우기</span><span>4초 영상으로</span><span>2배 업스케일</span></div>
+  <div class="input"><span>무엇을 만들까요?</span><b>↑</b></div>
+</div></div><div class="cap">iPhone 15 · 390×844</div></div></div>
+<section class="analysis"><h2>트레이드오프 분석</h2><p class="sum">대화의 쉬움 + 도구의 투명성. LLM 어시스턴트는 선택 사항이라 대화 없이도 동작.</p>
+<table><tr><th>항목</th><th>채택</th><th>버림</th><th>이유</th></tr>
+<tr><td>진입 방식</td><td class="keep">자연어 한 줄</td><td class="drop">빈 노드 캔버스</td><td>첫 성공까지 시간 최소</td></tr>
+<tr><td>파라미터 노출</td><td class="keep">실행된 값 칩으로 표시</td><td class="drop">블랙박스</td><td>재현성·신뢰(파워유저)</td></tr>
+<tr><td>편집 요청</td><td class="keep">대화로 부분 수정 → 인페인트</td><td class="drop">별도 화면 강제 이동</td><td>흐름 유지</td></tr>
+<tr><td>다음 행동</td><td class="keep">맥락 제안 칩 3개</td><td class="drop">긴 메뉴</td><td>결정 피로 감소</td></tr>
+<tr><td>결과 배치</td><td class="keep">2열 썸네일 인라인</td><td class="drop">1장씩 세로</td><td>비교 선택 용이</td></tr>
+<tr><td>LLM 의존</td><td class="keep">없으면 프롬프트 직통 실행</td><td class="drop">LLM 필수</td><td>오프라인·무료 사용 보장</td></tr>
+<tr><td>입력창</td><td class="keep">하단 고정 라운드</td><td class="drop">상단 검색형</td><td>메신저 습관</td></tr>
+<tr><td>진행 표시</td><td class="keep">메시지 안 퍼센트</td><td class="drop">전역 로딩</td><td>대화 계속 가능</td></tr>
+<tr><td>세션</td><td class="keep">대화 = 갤러리 세션</td><td class="drop">대화 기록 별도</td><td>저장소 하나(SSoT)</td></tr>
+</table></section>
+</main></body></html>

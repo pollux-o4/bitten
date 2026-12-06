@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><title>06 Workflow Companion · 모바일 워크플로</title>
+<link rel="stylesheet" href="../assets/base.css">
+<style>
+.wf{background:#202020;color:#ddd;font-family:Inter,system-ui,sans-serif}
+.wf .top{padding:54px 16px 10px;display:flex;justify-content:space-between;font-size:13px;background:#171717;border-bottom:1px solid #2c2c2c}
+.wf .seg{display:flex;margin:10px 16px;background:#171717;border-radius:8px;padding:3px;font-size:12px}
+.wf .seg span{flex:1;text-align:center;padding:6px;border-radius:6px;color:#888}
+.wf .seg .on{background:#333;color:#fff}
+.wf .graph{position:relative;height:260px;margin:0 12px;border-radius:10px;background:#1a1a1a radial-gradient(#2e2e2e 1px,transparent 1px) 0 0/16px 16px;overflow:hidden;border:1px solid #2c2c2c}
+.wf .node{position:absolute;width:110px;border-radius:6px;background:#353535;border:1px solid #4a4a4a;font-size:10px}
+.wf .node b{display:block;padding:4px 6px;border-radius:6px 6px 0 0;font-weight:500}
+.wf .node p{margin:0;padding:4px 6px;color:#aaa}
+.wf svg{position:absolute;inset:0}
+.wf .list{padding:10px 16px;display:flex;flex-direction:column;gap:8px;overflow:hidden}
+.wf .field{background:#2a2a2a;border:1px solid #3a3a3a;border-radius:8px;padding:8px 10px;font-size:12px}
+.wf .field small{display:block;color:#888;font-size:10px}
+.wf .run{margin:auto 16px 30px;background:#ff5a36;color:#fff;text-align:center;padding:12px;border-radius:10px;font-weight:600}
+</style></head>
+<body class="sheet">
+<header class="sheet-head"><a href="index.html">← 목록</a><h1>06 · Workflow Companion — 모바일 워크플로</h1><p>ComfyUI 그래프는 그대로, 폰에서는 "노출 입력"만 폼으로.</p></header>
+<main class="sheet-body">
+<div class="devices"><div><div class="phone"><div class="screen wf">
+  <div class="top"><span>← 워크플로</span><b>인물v3.json</b><span>⋯</span></div>
+  <div class="seg"><span class="on">빠른 입력</span><span>노드 그래프</span><span>JSON</span></div>
+  <div class="graph">
+    <svg viewBox="0 0 366 260"><path d="M120 50 C150 50 150 120 180 120" stroke="#e0c341" fill="none" stroke-width="2"/><path d="M120 170 C150 170 150 130 180 130" stroke="#ffa931" fill="none" stroke-width="2"/><path d="M290 125 C310 125 300 210 250 210" stroke="#64b5f6" fill="none" stroke-width="2"/></svg>
+    <div class="node" style="left:10px;top:22px"><b style="background:#335533">Load Checkpoint</b><p>flux1-dev.safetensors</p></div>
+    <div class="node" style="left:10px;top:142px"><b style="background:#553333">CLIP Text Encode</b><p>네온 골목, 우산…</p></div>
+    <div class="node" style="left:180px;top:96px"><b style="background:#333355">KSampler</b><p>steps 28 · cfg 3.5</p></div>
+    <div class="node" style="left:140px;top:196px;width:110px"><b style="background:#444">Save Image</b><p>bitten/gallery</p></div>
+  </div>
+  <div class="list">
+    <div class="field"><small>CLIP Text Encode · text</small>비 내린 네온 골목, 우산 든 여자</div>
+    <div class="field"><small>KSampler · seed</small>81423 🎲</div>
+    <div class="field"><small>Load Checkpoint · ckpt_name</small>flux1-dev.safetensors ▾</div>
+  </div>
+  <div class="run">대기열에 추가</div>
+</div></div><div class="cap">iPhone 15 · 390×844</div></div></div>
+<section class="analysis"><h2>트레이드오프 분석</h2><p class="sum">90%는 ComfyUI 그대로(노드·위젯·색), 10%는 모바일 폼 투영.</p>
+<table><tr><th>항목</th><th>채택</th><th>버림</th><th>이유</th></tr>
+<tr><td>그래프 원본</td><td class="keep">ComfyUI 워크플로 JSON 그대로</td><td class="drop">자체 포맷 변환</td><td>호환·업데이트 추종(ADR-0001)</td></tr>
+<tr><td>노드 외형</td><td class="keep">ComfyUI 색·형태 유지</td><td class="drop">재디자인</td><td>기존 사용자 학습 0</td></tr>
+<tr><td>모바일 편집</td><td class="keep">노출 입력 폼(위젯 투영)</td><td class="drop">폰에서 노드 드래그 편집</td><td>작은 화면 오조작 방지</td></tr>
+<tr><td>그래프 보기</td><td class="keep">읽기 미니맵 + 세그먼트 전환</td><td class="drop">숨김</td><td>구조 이해·신뢰</td></tr>
+<tr><td>필드 라벨</td><td class="keep">"노드 · 위젯" 원래 이름</td><td class="drop">쉬운 말로 개명</td><td>ComfyUI 문서·커뮤니티와 일치</td></tr>
+<tr><td>실행</td><td class="keep">대기열 추가(큐)</td><td class="drop">즉시 실행 블로킹</td><td>ComfyUI 큐 모델 그대로</td></tr>
+<tr><td>고급 접근</td><td class="keep">JSON 탭</td><td class="drop">개발자 모드 숨김</td><td>파워유저 탈출구</td></tr>
+<tr><td>데스크톱</td><td class="keep">원본 노드 에디터 전체 화면</td><td class="drop">모바일 폼 강제</td><td>큰 화면은 원형이 최선</td></tr>
+<tr><td>배경</td><td class="keep">ComfyUI 점 그리드</td><td class="drop">새 패턴</td><td>"여기는 ComfyUI 영역" 신호</td></tr>
+</table></section>
+</main></body></html>

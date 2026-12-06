@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><title>08 Warm Studio · 라이트 테마</title>
+<link rel="stylesheet" href="../assets/base.css">
+<style>
+.ws{background:#f6f3ee;color:#1e1c19;font-family:Inter,system-ui,sans-serif}
+.ws .top{padding:56px 18px 10px;display:flex;justify-content:space-between;align-items:end}
+.ws .top h3{margin:0;font:500 28px Georgia,serif}
+.ws .top span{font-size:12px;color:#7a746b}
+.ws .card{margin:8px 14px;background:#fff;border-radius:14px;box-shadow:0 1px 2px #0000000f,0 8px 24px #0000000a;overflow:hidden}
+.ws .card .img{aspect-ratio:16/11}
+.ws .card .body{padding:12px 14px}
+.ws .card b{font-weight:600}
+.ws .card p{margin:4px 0 0;font-size:12px;color:#7a746b}
+.ws .row{display:flex;gap:8px;margin:8px 14px}
+.ws .mini{flex:1;background:#fff;border-radius:12px;padding:8px;box-shadow:0 1px 2px #0000000f}
+.ws .mini div{aspect-ratio:1;border-radius:8px;margin-bottom:6px}
+.ws .mini span{font-size:11px;color:#7a746b}
+.ws .cta{margin:auto 14px 10px;background:#1e1c19;color:#f6f3ee;text-align:center;padding:13px;border-radius:12px;font-weight:600}
+.ws .tabs{display:flex;justify-content:space-around;padding:8px 0 28px;font-size:11px;color:#9a9388}
+.ws .tabs .on{color:#c2410c}
+</style></head>
+<body class="sheet">
+<header class="sheet-head"><a href="index.html">← 목록</a><h1>08 · Warm Studio — 라이트 테마</h1><p>낮 작업·인쇄물 확인용 라이트 모드. 다크와 같은 구조, 다른 온도.</p></header>
+<main class="sheet-body">
+<div class="devices"><div><div class="phone"><div class="screen ws">
+  <div class="top"><h3>스튜디오</h3><span>☀ 라이트</span></div>
+  <div class="card"><div class="img art a5"></div><div class="body"><b>제품 컷 · 세라믹 머그</b><p>SDXL + IP-Adapter · 4장 중 1 · 배경 제거됨</p></div></div>
+  <div class="row"><div class="mini"><div class="art a11"></div><span>배경 변형</span></div><div class="mini"><div class="art a3"></div><span>조명 변경</span></div><div class="mini"><div class="art a10"></div><span>4초 영상</span></div></div>
+  <div class="cta">이 컷으로 계속 편집</div>
+  <div class="tabs"><span>홈</span><span>생성</span><span class="on">갤러리</span><span>워크플로</span></div>
+</div></div><div class="cap">iPhone 15 · 390×844</div></div></div>
+<section class="analysis"><h2>트레이드오프 분석</h2><p class="sum">다크 기본을 유지하되, 라이트 테마를 "따뜻한 종이"로 정의해 차별화.</p>
+<table><tr><th>항목</th><th>채택</th><th>버림</th><th>이유</th></tr>
+<tr><td>배경</td><td class="keep">따뜻한 오프화이트 #f6f3ee</td><td class="drop">순백 #fff</td><td>눈부심 감소, 사진 인화지 느낌</td></tr>
+<tr><td>본문색</td><td class="keep">#1e1c19 따뜻한 흑</td><td class="drop">순흑</td><td>배경 온도와 조화, 대비 AA 이상</td></tr>
+<tr><td>입체감</td><td class="keep">아주 옅은 2단 그림자</td><td class="drop">뉴모피즘 엠보싱</td><td>카드 구분 + 접근성 유지</td></tr>
+<tr><td>강조색</td><td class="keep">번트 오렌지(다크와 같은 계열)</td><td class="drop">라이트 전용 새 색</td><td>브랜드 일관성</td></tr>
+<tr><td>주 버튼</td><td class="keep">잉크색 솔리드</td><td class="drop">오렌지 대형 버튼</td><td>이미지 색과 경쟁 줄임</td></tr>
+<tr><td>파생 작업</td><td class="keep">변형 3개 미니 카드</td><td class="drop">메뉴 목록</td><td>결과를 보며 선택</td></tr>
+<tr><td>제목 서체</td><td class="keep">세리프(02와 공유)</td><td class="drop">라이트 전용 서체</td><td>테마 간 정체성 유지</td></tr>
+<tr><td>테마 전략</td><td class="keep">다크 기본 + 라이트 선택</td><td class="drop">라이트 기본</td><td>ComfyUI 연속성, 장시간 작업</td></tr>
+<tr><td>토큰</td><td class="keep">같은 토큰 이름, 값만 교체</td><td class="drop">테마별 컴포넌트 분기</td><td>DESIGN.md 한 곳에서 관리</td></tr>
+</table></section>
+</main></body></html>

@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><title>05 Canvas · 인페인트 편집</title>
+<link rel="stylesheet" href="../assets/base.css">
+<style>
+.cv{background:#0e0e0f;color:#e6e6e6;font-family:Inter,system-ui,sans-serif}
+.cv .top{padding:54px 16px 10px;display:flex;justify-content:space-between;font-size:13px}
+.cv .top .done{color:#ff5a36;font-weight:600}
+.cv .canvas{position:relative;margin:4px 12px;aspect-ratio:3/4;border-radius:8px;overflow:hidden}
+.cv .mask{position:absolute;left:32%;top:18%;width:38%;height:30%;border-radius:45% 55% 50% 40%;background:rgba(255,90,54,.38);outline:2px dashed #ff5a36;outline-offset:-2px}
+.cv .zoom{position:absolute;right:8px;top:8px;font:11px "JetBrains Mono",monospace;background:#000a;padding:3px 6px;border-radius:6px}
+.cv .layers{display:flex;gap:6px;padding:10px 12px;overflow:hidden}
+.cv .layers div{flex:none;width:44px;height:44px;border-radius:8px;border:1px solid #333}
+.cv .layers .on{outline:2px solid #ff5a36}
+.cv .prompt{margin:0 12px;background:#1b1b1c;border:1px solid #2e2e2e;border-radius:10px;padding:10px;font-size:13px;color:#ccc}
+.cv .tools{margin:auto 0 0;display:flex;justify-content:space-around;align-items:center;padding:12px 6px 30px;border-top:1px solid #222;font-size:11px;color:#888;text-align:center}
+.cv .tools b{display:block;font-size:18px;font-weight:400;color:#ccc}
+.cv .tools .on b{color:#ff5a36}.cv .tools .on{color:#e6e6e6}
+.cv .size{display:flex;align-items:center;gap:8px;padding:10px 16px;font-size:12px;color:#999}
+.cv .size i{flex:1;height:3px;background:linear-gradient(90deg,#ff5a36 40%,#333 40%);border-radius:3px}
+</style></head>
+<body class="sheet">
+<header class="sheet-head"><a href="index.html">← 목록</a><h1>05 · Canvas — 인페인트 편집</h1><p>손가락으로 마스크, 한 줄 프롬프트, 레이어로 되돌리기.</p></header>
+<main class="sheet-body">
+<div class="devices"><div><div class="phone"><div class="screen cv">
+  <div class="top"><span>✕</span><span>편집 · 인페인트</span><span class="done">적용</span></div>
+  <div class="canvas art a7"><div class="mask"></div><span class="zoom">140%</span></div>
+  <div class="size">브러시 <i></i> 48px</div>
+  <div class="prompt">마스크 영역: <b>빨간 우산</b> · 강도 0.75</div>
+  <div class="layers"><div class="art a7"></div><div class="art a8 on"></div><div class="art a1"></div><div style="display:grid;place-items:center;color:#777">＋</div></div>
+  <div class="tools"><span class="on"><b>◐</b>마스크</span><span><b>⌫</b>지우개</span><span><b>✦</b>자동선택</span><span><b>⬚</b>확장</span><span><b>↶</b>되돌리기</span></div>
+</div></div><div class="cap">iPhone 15 · 390×844</div></div></div>
+<section class="analysis"><h2>트레이드오프 분석</h2><p class="sum">데스크톱 페인트 툴의 정밀함을 손가락 조작에 맞게 줄였다.</p>
+<table><tr><th>항목</th><th>채택</th><th>버림</th><th>이유</th></tr>
+<tr><td>마스크 표시</td><td class="keep">반투명 강조색 + 점선 외곽</td><td class="drop">흑백 마스크 뷰 전환</td><td>원본을 보면서 칠함</td></tr>
+<tr><td>도구 수</td><td class="keep">핵심 5개 하단 바</td><td class="drop">포토샵식 전체 툴</td><td>모바일 학습 비용 최소</td></tr>
+<tr><td>자동 선택</td><td class="keep">탭 한 번 객체 선택(SAM)</td><td class="drop">수동 칠하기만</td><td>손가락 정밀도 한계 보완</td></tr>
+<tr><td>브러시 크기</td><td class="keep">슬라이더 + 수치</td><td class="drop">프리셋 3단계</td><td>미세 조정·재현성</td></tr>
+<tr><td>프롬프트</td><td class="keep">마스크 전용 한 줄 + 강도</td><td class="drop">전체 프롬프트 재입력</td><td>의도가 영역에 묶임</td></tr>
+<tr><td>이력</td><td class="keep">레이어 썸네일 = 버전</td><td class="drop">무한 되돌리기만</td><td>여러 결과 비교·복귀</td></tr>
+<tr><td>확정</td><td class="keep">상단 "적용" 명시</td><td class="drop">자동 저장 덮어쓰기</td><td>원본 보존, 갤러리 계보 기록</td></tr>
+<tr><td>줌 표시</td><td class="keep">작은 배율 배지</td><td class="drop">줌 컨트롤 버튼</td><td>핀치가 기본, 상태만 표시</td></tr>
+<tr><td>내부 처리</td><td class="keep">ComfyUI 인페인트 워크플로 그대로</td><td class="drop">자체 편집 엔진</td><td>90% 원칙, 결과 일관성</td></tr>
+</table></section>
+</main></body></html>

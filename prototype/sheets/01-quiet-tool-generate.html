@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><title>01 Quiet Tool · 생성</title>
+<link rel="stylesheet" href="../assets/base.css">
+<style>
+.qt{background:#121212;color:#e6e6e6;font-family:Inter,system-ui,sans-serif}
+.qt .top{display:flex;justify-content:space-between;align-items:center;padding:54px 18px 10px;font-size:13px;color:#9a9a9a}
+.qt .top b{color:#e6e6e6;font-size:17px}
+.qt .pill{border:1px solid #333;border-radius:999px;padding:3px 10px;font-size:12px}
+.qt .pill i{display:inline-block;width:6px;height:6px;border-radius:50%;background:#3fb950;margin-right:6px}
+.qt .stage{margin:6px 18px;border-radius:12px;aspect-ratio:4/5;position:relative;border:1px solid #2a2a2a}
+.qt .prog{position:absolute;left:12px;right:12px;bottom:12px;height:4px;background:#0006;border-radius:4px}
+.qt .prog span{display:block;width:62%;height:100%;background:#ff5a36;border-radius:4px}
+.qt .meta{display:flex;gap:8px;padding:10px 18px;font:12px "JetBrains Mono",monospace;color:#9a9a9a}
+.qt .chips{display:flex;gap:8px;padding:0 18px 10px;overflow:hidden}
+.qt .chip{flex:none;border:1px solid #333;background:#1e1e1e;border-radius:8px;padding:6px 10px;font-size:12px}
+.qt .chip.on{border-color:#ff5a36;color:#ffb39f}
+.qt .composer{margin:auto 12px 8px;background:#1e1e1e;border:1px solid #333;border-radius:14px;padding:12px}
+.qt .composer p{margin:0 0 10px;color:#cfcfcf;font-size:14px}
+.qt .row{display:flex;justify-content:space-between;align-items:center}
+.qt .ghost{color:#9a9a9a;font-size:12px}
+.qt .go{background:#ff5a36;color:#fff;border:0;border-radius:10px;padding:10px 18px;font-weight:600}
+.qt .tabs{display:flex;justify-content:space-around;border-top:1px solid #242424;padding:10px 0 28px;font-size:11px;color:#777}
+.qt .tabs .on{color:#e6e6e6}
+</style></head>
+<body class="sheet">
+<header class="sheet-head"><a href="index.html">← 목록</a><h1>01 · Quiet Tool — 생성 화면</h1><p>ComfyUI와 이어지는 차분한 다크 도구. 결과물이 주인공.</p></header>
+<main class="sheet-body">
+<div class="devices"><div><div class="phone"><div class="screen qt">
+  <div class="top"><b>생성</b><span class="pill"><i></i>ComfyUI · RTX 4090</span></div>
+  <div class="stage art a1"><div class="prog"><span></span></div></div>
+  <div class="meta"><span>FLUX.1-dev</span><span>·</span><span>28/45 step</span><span>·</span><span>seed 81423</span></div>
+  <div class="chips"><span class="chip on">이미지</span><span class="chip">영상</span><span class="chip">4:5</span><span class="chip">x2 배치</span><span class="chip">워크플로: 인물v3</span></div>
+  <div class="composer"><p>비 내린 네온 골목, 우산 든 여자, 35mm 필름 질감</p>
+    <div class="row"><span class="ghost">＋ 참조 이미지 · ⚙ 파라미터</span><button class="go">생성</button></div></div>
+  <div class="tabs"><span class="on">생성</span><span>편집</span><span>갤러리</span><span>워크플로</span></div>
+</div></div><div class="cap">iPhone 15 · 390×844</div></div></div>
+<section class="analysis"><h2>트레이드오프 분석</h2><p class="sum">항목마다 대안을 비교하고 좋은 쪽만 채택했다.</p>
+<table><tr><th>항목</th><th>채택</th><th>버림</th><th>이유</th></tr>
+<tr><td>배경 톤</td><td class="keep">#121212 중립 다크</td><td class="drop">순흑·컬러 배경</td><td>ComfyUI와 이어지고 이미지 색을 왜곡하지 않음</td></tr>
+<tr><td>강조색</td><td class="keep">단일 오렌지(주 행동만)</td><td class="drop">다색 강조</td><td>생성 버튼·진행률만 눈에 띔</td></tr>
+<tr><td>결과 영역</td><td class="keep">화면 55% 이상</td><td class="drop">컨트롤 우선 배치</td><td>결과물이 주인공</td></tr>
+<tr><td>입력 위치</td><td class="keep">하단 컴포저</td><td class="drop">상단 폼</td><td>엄지 영역 한 손 조작</td></tr>
+<tr><td>파라미터</td><td class="keep">칩 + 펼침 시트</td><td class="drop">전체 노출 폼</td><td>초보는 간단, 고수는 한 번 더 탭</td></tr>
+<tr><td>진행 표시</td><td class="keep">이미지 위 얇은 바 + 스텝</td><td class="drop">모달 스피너</td><td>대기 중에도 다른 조작 가능</td></tr>
+<tr><td>메타 정보</td><td class="keep">모노스페이스 한 줄</td><td class="drop">숨김</td><td>파워유저 신뢰감·재현성</td></tr>
+<tr><td>엔진 상태</td><td class="keep">상단 상태 필</td><td class="drop">설정 안에 숨김</td><td>sidecar 연결 여부를 즉시 확인</td></tr>
+<tr><td>내비게이션</td><td class="keep">하단 4탭</td><td class="drop">햄버거 메뉴</td><td>주요 기능 3개 + 워크플로 직행</td></tr>
+<tr><td>장식</td><td class="keep">얇은 1px 경계선</td><td class="drop">그림자·글래스</td><td>모바일 렌더 비용 최소</td></tr>
+</table></section>
+</main></body></html>

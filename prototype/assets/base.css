@@ -1,0 +1,36 @@
+/* 시안 페이지 공용 틀: 좌측 기기 프레임, 우측 트레이드오프 분석. 시안별 테마는 각 파일 <style>에 둔다. */
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0}
+body.sheet{background:#0b0b0c;color:#e8e8ea;font:14px/1.5 Inter,system-ui,sans-serif;min-height:100vh}
+.sheet-head{display:flex;align-items:baseline;gap:16px;padding:20px 32px;border-bottom:1px solid #222}
+.sheet-head a{color:#8a8a90;text-decoration:none;font-size:13px}
+.sheet-head h1{margin:0;font-size:18px;font-weight:600}
+.sheet-head p{margin:0;color:#8a8a90}
+.sheet-body{display:grid;grid-template-columns:auto 1fr;gap:40px;padding:32px;align-items:start}
+@media (max-width:1100px){.sheet-body{grid-template-columns:1fr}}
+.devices{display:flex;gap:28px;flex-wrap:wrap}
+.phone{width:390px;height:844px;border-radius:44px;border:10px solid #1c1c1f;overflow:hidden;position:relative;box-shadow:0 30px 80px #0008;flex:none}
+.phone>.screen{position:absolute;inset:0;overflow:hidden;display:flex;flex-direction:column}
+.cap{font-size:12px;color:#8a8a90;margin-top:10px;text-align:center}
+.analysis h2{font-size:15px;margin:0 0 4px}
+.analysis .sum{color:#a0a0a6;margin:0 0 16px}
+.analysis table{width:100%;border-collapse:collapse;font-size:13px}
+.analysis th,.analysis td{text-align:left;vertical-align:top;padding:9px 10px;border-bottom:1px solid #222}
+.analysis th{color:#8a8a90;font-weight:500;font-size:12px}
+.analysis td:first-child{font-weight:600;white-space:nowrap}
+.analysis .keep{color:#7ee2a8}
+.analysis .drop{color:#8a8a90;text-decoration:line-through;text-decoration-color:#f8514988}
+/* 생성 결과 대역(실제 이미지 대신 그라디언트) */
+.art{background-size:cover;background-position:center}
+.a1{background:radial-gradient(circle at 30% 30%,#ffb36b,#c2416b 45%,#2a1340)}
+.a2{background:linear-gradient(160deg,#9fd3ff,#3a6ea5 50%,#0d1b2a)}
+.a3{background:radial-gradient(circle at 70% 60%,#d6f5b0,#4f8a5b 50%,#14241a)}
+.a4{background:conic-gradient(from 200deg at 40% 60%,#ffd6e0,#a06cd5,#3b1f5c,#ffd6e0)}
+.a5{background:linear-gradient(200deg,#f4e3c1,#c98a4b 55%,#3a2214)}
+.a6{background:radial-gradient(circle at 50% 20%,#e0e0e0,#6b6b78 50%,#121216)}
+.a7{background:linear-gradient(120deg,#00c2a8,#0b4f6c 60%,#04121c)}
+.a8{background:radial-gradient(circle at 20% 80%,#ff6b6b,#7a1f3d 50%,#170910)}
+.a9{background:linear-gradient(30deg,#1d2b64,#f8cdda)}
+.a10{background:radial-gradient(circle at 60% 40%,#fff2a8,#e0a526 40%,#4a2c05)}
+.a11{background:linear-gradient(180deg,#a1c4fd,#c2e9fb 40%,#5b6b7c)}
+.a12{background:conic-gradient(at 50% 50%,#0f0c29,#302b63,#24243e,#0f0c29)}

@@ -1,0 +1,13 @@
+/* 시안 페이지 틀: 폰 3대(만들기 · 갤러리 · 뷰어)를 나란히. 폰 내부 스타일은 각 페이지가 정한다. */
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;font-family:-apple-system,system-ui,"Apple SD Gothic Neo","Pretendard",sans-serif}
+.sbar{position:sticky;top:0;z-index:50;display:flex;gap:16px;align-items:center;padding:10px 20px;background:rgba(15,15,15,.88);color:#eee;font:13px/1.4 -apple-system,system-ui,sans-serif;backdrop-filter:blur(10px)}
+.sbar b{margin-right:auto}.sbar a{color:#9cc3ff;text-decoration:none}
+.why{max-width:1240px;margin:20px auto 0;padding:0 20px;font-size:14px;line-height:1.6}
+.phones{display:flex;flex-wrap:wrap;justify-content:center;gap:28px;padding:24px 20px 60px}
+.ph{width:360px;height:760px;overflow:hidden;position:relative;border-radius:44px;flex:none;display:flex;flex-direction:column}
+.ph>.cap{position:absolute;bottom:-30px}
+.lbl{text-align:center;font-size:12px;margin-top:8px;opacity:.6}
+.col{display:flex;flex-direction:column}
+.sc{flex:1;overflow:auto;scrollbar-width:none}.sc::-webkit-scrollbar{display:none}
+svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}

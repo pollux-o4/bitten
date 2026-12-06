@@ -1,0 +1,75 @@
+/* 아트 디렉션 후보 12종. 구조(app.css)는 그대로 두고 토큰과 표면 질감만 바꾼다.
+   선택: ?theme=<id> 또는 우하단 테마 칩([ ] 키). 비교: themes.html */
+
+/* 01 순정 Apple — 기준선(app.css 그대로) */
+
+/* 02 리퀴드 글래스 — 반투명 유리, 밝은 굴절 테두리 */
+html[data-theme=glass]{--tint:#ff7a45;--bg:#0b0d14;--bg2:rgba(255,255,255,.08);--bg3:rgba(255,255,255,.12);--material:rgba(30,34,48,.45);--sidebar:rgba(20,22,32,.5);--sep:rgba(255,255,255,.14);--label:#fff;--label2:rgba(235,235,245,.65);color-scheme:dark}
+html[data-theme=glass] body{background:radial-gradient(60% 50% at 15% 10%,#3a2a6a 0,transparent 70%),radial-gradient(50% 50% at 90% 80%,#6a2a3a 0,transparent 70%),#0b0d14}
+html[data-theme=glass] .group,html[data-theme=glass] .need,html[data-theme=glass] .alert{backdrop-filter:blur(24px) saturate(160%);-webkit-backdrop-filter:blur(24px) saturate(160%);border:.5px solid rgba(255,255,255,.18);box-shadow:inset 0 1px 0 rgba(255,255,255,.15);border-radius:20px}
+html[data-theme=glass] .btn,html[data-theme=glass] .tabbar{border-radius:999px}
+html[data-theme=glass] .app{background:transparent}
+
+/* 03 프로 툴 — Final Cut/Lightroom식 짙은 회색, 높은 밀도, 파란 강조 */
+html[data-theme=pro]{--tint:#4a9eff;--bg:#1e1e1e;--bg2:#262626;--bg3:#323232;--sidebar:#191919;--material:rgba(30,30,30,.92);--sep:#3a3a3a;--label:#e6e6e6;--label2:#9a9a9a;--label3:#666;color-scheme:dark}
+html[data-theme=pro] body{font-size:14px}
+html[data-theme=pro] .group,html[data-theme=pro] .frame,html[data-theme=pro] .results button,html[data-theme=pro] .need{border-radius:4px;box-shadow:none}
+html[data-theme=pro] .btn{border-radius:4px;height:32px;font-size:13px}
+html[data-theme=pro] .nav{min-height:40px}
+
+/* 04 스튜디오 웜 — 따뜻한 중성색, 에디토리얼 서체 */
+html[data-theme=warm]{--tint:#b4532a;--bg:#f4efe6;--bg2:#fbf8f2;--bg3:#e8e0d2;--fill:rgba(120,90,60,.14);--fill2:rgba(120,90,60,.08);--label:#2a2118;--label2:rgba(42,33,24,.6);--label3:rgba(42,33,24,.35);--sep:rgba(42,33,24,.14);--material:rgba(244,239,230,.85);--sidebar:#ece5d8;color-scheme:light}
+html[data-theme=warm] .nav h1,html[data-theme=warm] .sitem{font-family:"Iowan Old Style","Noto Serif KR",Georgia,serif}
+html[data-theme=warm] .nav h1{font-weight:500}
+html[data-theme=warm] .frame,html[data-theme=warm] .results button{box-shadow:0 10px 30px rgba(80,50,20,.18)}
+
+/* 05 갤러리 화이트 — 미술관 벽처럼 흰 여백, 이미지가 유일한 색 */
+html[data-theme=museum]{--tint:#111;--bg:#fff;--bg2:#f6f6f6;--bg3:#ececec;--fill:rgba(0,0,0,.08);--fill2:rgba(0,0,0,.04);--label:#111;--label2:#777;--label3:#aaa;--sep:#e6e6e6;--material:rgba(255,255,255,.9);--sidebar:#fff;color-scheme:light}
+html[data-theme=museum] .grid{gap:12px!important;padding:12px}
+html[data-theme=museum] .btn.pro,html[data-theme=museum] .send{background:#111}
+html[data-theme=museum] .frame,html[data-theme=museum] .results button{box-shadow:none;border-radius:0}
+
+/* 06 시네마 — 영상 편집실의 완전한 검정, 앰버 강조, 레터박스 감각 */
+html[data-theme=cinema]{--tint:#ffb020;--bg:#000;--bg2:#0d0d0d;--bg3:#1a1a1a;--sidebar:#050505;--material:rgba(0,0,0,.8);--sep:#1f1f1f;--label:#f2f2f2;--label2:#8c8c8c;--label3:#555;color-scheme:dark}
+html[data-theme=cinema] .nav h1{text-transform:uppercase;letter-spacing:.12em;font-size:13px}
+html[data-theme=cinema] .btn.pro,html[data-theme=cinema] .send{color:#000}
+html[data-theme=cinema] .frame,html[data-theme=cinema] .results button{border-radius:2px}
+
+/* 07 뉴트럴 미니멀 — Linear/Vercel식 무채색, 얇은 선, 모노 수치 */
+html[data-theme=mono]{--tint:#fafafa;--bg:#0a0a0a;--bg2:#111;--bg3:#1a1a1a;--fill:rgba(255,255,255,.08);--fill2:rgba(255,255,255,.04);--sep:#262626;--sidebar:#0a0a0a;--material:rgba(10,10,10,.85);--label:#ededed;--label2:#8f8f8f;--label3:#555;color-scheme:dark}
+html[data-theme=mono] .group,html[data-theme=mono] .need{border:1px solid #262626;border-radius:8px}
+html[data-theme=mono] .btn.pro,html[data-theme=mono] .send{color:#000}
+html[data-theme=mono] .sitem svg{color:var(--label2)}
+
+/* 08 소프트 파스텔 — 둥근 형태, 라벤더, 친근한 소비자 앱 */
+html[data-theme=pastel]{--tint:#7c5cff;--bg:#f5f3ff;--bg2:#fff;--bg3:#ebe7ff;--fill:rgba(124,92,255,.14);--fill2:rgba(124,92,255,.07);--label:#1e1a33;--label2:rgba(30,26,51,.6);--label3:rgba(30,26,51,.35);--sep:rgba(124,92,255,.15);--material:rgba(245,243,255,.85);--sidebar:#efeaff;color-scheme:light}
+html[data-theme=pastel] .group,html[data-theme=pastel] .need{border-radius:22px}
+html[data-theme=pastel] .frame,html[data-theme=pastel] .results button{border-radius:28px}
+html[data-theme=pastel] .btn{border-radius:999px}
+
+/* 09 브루털 — 굵은 테두리, 원색, 그림자 오프셋 */
+html[data-theme=brutal]{--tint:#ff3d00;--bg:#fffbea;--bg2:#fff;--bg3:#ffe98a;--fill:rgba(0,0,0,.1);--fill2:rgba(0,0,0,.05);--label:#000;--label2:#333;--label3:#777;--sep:#000;--material:#fffbea;--sidebar:#ffe98a;color-scheme:light}
+html[data-theme=brutal] .group,html[data-theme=brutal] .need,html[data-theme=brutal] .frame,html[data-theme=brutal] .results button,html[data-theme=brutal] .btn{border:2px solid #000;border-radius:0;box-shadow:4px 4px 0 #000}
+html[data-theme=brutal] .nav h1{font-weight:900}
+
+/* 10 터미널 — ComfyUI 해커 감성, 모노 서체, 형광 녹색 */
+html[data-theme=term]{--tint:#39ff88;--bg:#07110b;--bg2:#0c1a11;--bg3:#12261a;--fill:rgba(57,255,136,.12);--fill2:rgba(57,255,136,.06);--sep:rgba(57,255,136,.2);--sidebar:#050d08;--material:rgba(7,17,11,.9);--label:#c8f5d8;--label2:#6fae86;--label3:#3d6b4f;--font:"JetBrains Mono","SF Mono",ui-monospace,monospace;color-scheme:dark}
+html[data-theme=term] body{font-size:14px;letter-spacing:0}
+html[data-theme=term] .btn.pro,html[data-theme=term] .send{color:#000}
+html[data-theme=term] .group,html[data-theme=term] .frame,html[data-theme=term] .results button{border-radius:2px;border:1px solid var(--sep)}
+
+/* 11 오로라 — 다크 위 은은한 그라디언트 강조, 생성 AI의 '마법' 표현 */
+html[data-theme=aurora]{--tint:#a78bfa;--bg:#0c0a14;--bg2:#15121f;--bg3:#1f1a2e;--sep:rgba(167,139,250,.18);--sidebar:#0e0c17;--material:rgba(12,10,20,.8);color-scheme:dark}
+html[data-theme=aurora] .btn.pro,html[data-theme=aurora] .send{background:linear-gradient(135deg,#f472b6,#a78bfa 50%,#38bdf8)}
+html[data-theme=aurora] .frame{box-shadow:0 0 0 1px rgba(167,139,250,.3),0 20px 80px rgba(167,139,250,.25)}
+
+/* 12 종이·필름 — 아날로그 사진 감성, 크림 종이, 필름 그레인 */
+html[data-theme=film]{--tint:#c2410c;--bg:#ede6d6;--bg2:#f7f2e7;--bg3:#e0d6c0;--fill:rgba(60,40,20,.12);--fill2:rgba(60,40,20,.06);--label:#2b2419;--label2:rgba(43,36,25,.62);--label3:rgba(43,36,25,.35);--sep:rgba(43,36,25,.16);--material:rgba(237,230,214,.9);--sidebar:#e5dcc8;--font:"Courier Prime","American Typewriter","Noto Serif KR",serif;color-scheme:light}
+html[data-theme=film] body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:999;opacity:.08;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.9'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)'/%3E%3C/svg%3E")}
+html[data-theme=film] .frame,html[data-theme=film] .results button{border:8px solid #fbf7ee;border-bottom-width:28px;border-radius:2px;box-shadow:0 6px 18px rgba(60,40,20,.25)}
+
+/* 테마 칩 */
+.thm{position:fixed;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:60;display:flex;align-items:center;gap:6px;padding:6px 8px 6px 12px;border-radius:999px;font:600 12px/1 -apple-system,system-ui,sans-serif;letter-spacing:0;background:rgba(20,20,20,.82);color:#fff;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);box-shadow:0 6px 20px rgba(0,0,0,.3)}
+.thm button{width:24px;height:24px;border-radius:50%;background:rgba(255,255,255,.12);color:#fff}
+@media (min-width:821px){.thm{bottom:16px}}
+html.embed .thm{display:none}

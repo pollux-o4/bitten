@@ -1,0 +1,36 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>03 글래스모피즘</title>
+<link rel="stylesheet" href="shared.css"><script src="shared.js"></script>
+<style>
+body{background:#0b0b18;color:#fff}
+.ph{background:radial-gradient(40% 30% at 20% 15%,#ff5f6d,transparent),radial-gradient(45% 35% at 85% 45%,#7b2ff7,transparent),radial-gradient(50% 40% at 30% 90%,#00c6ff,transparent),#14112b}
+.gl{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);backdrop-filter:blur(22px) saturate(160%);-webkit-backdrop-filter:blur(22px) saturate(160%);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 10px 30px rgba(0,0,0,.2)}
+.top{padding:56px 22px 14px;font-size:34px;font-weight:700}
+.hero{margin:6px 22px;border-radius:28px;padding:20px}.hero p{margin:0 0 12px;opacity:.75;font-size:14px}
+.hero .in{border-radius:18px;padding:14px;font-size:16px;opacity:.9;background:rgba(255,255,255,.08)}
+.row{display:flex;gap:10px;margin:14px 22px}.pill{border-radius:999px;padding:10px 16px;font-size:13px}
+.sugg{margin:16px 22px;display:flex;flex-direction:column;gap:10px}.sugg span{border-radius:18px;padding:12px 16px;font-size:14px}
+.cta{margin:18px 22px;border-radius:999px;padding:16px;text-align:center;font-weight:700;background:linear-gradient(135deg,rgba(255,255,255,.55),rgba(255,255,255,.2));color:#1b1035}
+.tab{position:absolute;left:22px;right:22px;bottom:24px;border-radius:999px;display:flex;justify-content:space-around;padding:14px 0;font-size:12px}.tab .on{font-weight:700}
+.tab .on::before{content:"";display:block;margin:0 auto 4px;width:5px;height:5px;border-radius:50%;background:#fff}
+.mason{columns:2;gap:10px;padding:0 22px 110px}.mason .im{border-radius:20px;margin-bottom:10px;break-inside:avoid}
+.v{background:#000}.v .im{position:absolute;inset:0}
+.v .tb{position:absolute;top:50px;left:16px;right:16px;display:flex;justify-content:space-between}.v .tb span{border-radius:999px;padding:10px 14px;font-size:14px}
+.v .card{position:absolute;left:16px;right:16px;bottom:96px;border-radius:26px;padding:16px;font-size:13px}.v .card b{font-size:16px;display:block;margin-bottom:4px}
+.v .acts{position:absolute;left:16px;right:16px;bottom:24px;border-radius:999px;display:flex;justify-content:space-around;padding:14px 0;font-size:18px}
+</style></head><body data-style="glass">
+<p class="why"><b>의도</b> 결과물 위를 유리판이 떠다니는 느낌. 뷰어는 이미지 전면, 조작부는 반투명 카드. <b>좋은 점</b> 이미지가 배경까지 차지해 몰입감 최고, visionOS·iOS 26 흐름과 맞음. <b>위험</b> 밝은 이미지 위 흰 글자 대비 붕괴, 블러 렌더 비용(저사양 폰·PWA), 화면마다 배경에 따라 가독성이 달라져 일관성이 떨어짐.</p>
+<div class="phones">
+<div class="col"><section class="ph"><div class="top">만들기</div>
+<div class="hero gl"><p>장면을 묘사하세요</p><div class="in">비 내린 네온 골목, 우산 든 사람</div></div>
+<div class="row"><span class="pill gl">인물 v3</span><span class="pill gl">4:5</span><span class="pill gl">×2</span></div>
+<div class="sugg"><span class="gl">창가 빛을 받은 세라믹 머그</span><span class="gl">수채화 우주비행사 고양이</span></div>
+<div class="cta">✦ 생성</div>
+<div class="tab gl"><span class="on">만들기</span><span>갤러리</span><span>워크플로</span><span>모델</span></div></section><div class="lbl">만들기</div></div>
+<div class="col"><section class="ph"><div class="top">갤러리</div><div class="sc"><div class="mason">
+<div class="im" data-img="0" style="height:220px"></div><div class="im" data-img="1" style="height:150px"></div><div class="im" data-img="2" style="height:180px"></div><div class="im" data-img="3" style="height:240px"></div><div class="im" data-img="4" style="height:160px"></div><div class="im" data-img="5" style="height:200px"></div></div></div>
+<div class="tab gl"><span>만들기</span><span class="on">갤러리</span><span>워크플로</span><span>모델</span></div></section><div class="lbl">갤러리</div></div>
+<div class="col"><section class="ph v"><div class="im" data-img="0"></div>
+<div class="tb"><span class="gl">‹ 갤러리</span><span class="gl">편집</span></div>
+<div class="card gl"><b>비 내린 네온 골목</b>FLUX.1 dev · 28 steps · 18.2초 · seed 4815162342</div>
+<div class="acts gl"><span>♡</span><span>ⓘ</span><span>↻</span><span>···</span><span>⌫</span></div></section><div class="lbl">뷰어</div></div>
+</div></body></html>
