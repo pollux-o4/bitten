@@ -4,8 +4,8 @@
 
 ## Now
 
-- 현재 목표: `goal-foundation/m1-tooling` (모노레포·검사 도구 뼈대)
-- 다음: `goal-comfy-shell/m1-embed-editor`
+- 완료: `goal-mvp/m1-e2e-mvp` (dev 브랜치, main 미병합)
+- 다음 후보: 실시간 진행률(ComfyUI websocket), 작업 영속화(SQLite), 엔진 분산(장 단위), `goal-remote-access/m1-tailscale`
 
 ## Decisions (pointer)
 
@@ -20,4 +20,6 @@
 
 ## Learnings
 
-- (환경·도구 함정 등 재사용 가치 있는 사실을 한 줄씩)
+- Node 직접 실행(host)은 `.ts` 확장자 import 필수 → Biome `useImportExtensions`로 강제.
+- 엔진: AMD 18188(샘플링 주력)·NVIDIA 18190. Z-Image Turbo 1MP 1장 ≈ 5s(웜), 첫 로드 ≈ 20s.
+- dev 서버(5310)가 떠 있으면 `pnpm e2e`의 vite가 명령 잠금으로 실패한다. 먼저 끈다.
