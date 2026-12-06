@@ -1,0 +1,31 @@
+/* Control 레이어 공통 표면(Template). control/ 컴포넌트만 import한다(depcruise ui-neu-control-only). */
+.neu {
+  border: 1px solid var(--neu-edge);
+  background: var(--neu-control);
+  box-shadow: var(--neu-raised);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  cursor: pointer;
+  transition:
+    box-shadow var(--dur-fast),
+    transform var(--dur-fast) var(--spring);
+}
+
+/* 눌림·켜짐: 그림자 + 강조색으로 이중 표시(DESIGN.md §5). */
+.neu:active:not(:disabled),
+.neu[aria-pressed="true"] {
+  box-shadow: var(--neu-pressed);
+  color: var(--tint);
+}
+
+.neu-well {
+  border: 1px solid var(--neu-edge);
+  background: var(--neu-well);
+  box-shadow: var(--neu-pressed);
+  color: var(--ink);
+}
+
+.neu:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
