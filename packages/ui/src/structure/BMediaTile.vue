@@ -3,15 +3,23 @@ import BTile from './BTile.vue';
 
 /** Structure: 결과 이미지를 담는 타일. Surface(BHud·BGlassTag)는 이 타일 안에만 둘 수 있다. */
 withDefaults(
-  defineProps<{ src?: string; alt: string; span?: 1 | 2 | 3 | 4; rows?: 1 | 2; height?: number; loading?: boolean }>(),
+  defineProps<{
+    src?: string;
+    alt: string;
+    span?: 1 | 2 | 3 | 4;
+    rows?: 1 | 2;
+    height?: number;
+    ratio?: number;
+    loading?: boolean;
+  }>(),
   { span: 2, rows: 1 },
 );
 defineEmits<{ select: [] }>();
 </script>
 <template>
   <BTile :span="span" :rows="rows" flush interactive @select="$emit('select')">
-    <div class="mt" :style="{ minHeight: height ? `${height}px` : '120px' }">
-      <img v-if="src" :src="src" :alt="alt" />
+    <div class="mt" :style="ratio ? { aspectRatio: String(ratio) } : { minHeight: height ? `${height}px` : '120px' }">
+      <img v-if="src" :src="src" :alt="alt" loading="lazy" decoding="async" />
       <div v-else class="mt__ph" role="img" :aria-label="alt" :class="{ loading }" />
       <slot />
     </div>

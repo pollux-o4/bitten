@@ -10,7 +10,9 @@
   },
   "dependencies": {
     "@bitten/ui": "workspace:*",
-    "vue": "^3.5.47"
+    "vue": "^3.5.47",
+    "@bitten/contracts": "workspace:*",
+    "valibot": "^1.6.0"
   },
   "devDependencies": {
     "@vitejs/plugin-vue": "^6.1.1",
