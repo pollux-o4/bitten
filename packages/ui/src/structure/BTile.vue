@@ -7,7 +7,7 @@ withDefaults(
 defineEmits<{ select: [] }>();
 </script>
 <template>
-  <component :is="interactive ? 'button' : 'section'" class="b-tile" :class="{ flush, interactive }"
+  <component :is="interactive ? 'button' : 'section'" class="b-tile" :class="{ flush, interactive, small: span === 1 }"
     :style="{ gridColumn: `span ${span}`, gridRow: `span ${rows}` }" @click="interactive && $emit('select')">
     <span v-if="label" class="b-tile__label">{{ label }}</span>
     <slot />
@@ -16,6 +16,7 @@ defineEmits<{ select: [] }>();
 <style scoped>
 .b-tile{position:relative;overflow:hidden;display:block;text-align:left;font:inherit;color:inherit;border:1px solid var(--tile-edge);background:var(--tile);border-radius:var(--r-tile);padding:var(--pad-tile);box-shadow:var(--tile-shadow);min-width:0}
 .b-tile.flush{padding:0}
+.b-tile.small{border-radius:calc(var(--r-tile) * .7)}
 .b-tile.interactive{cursor:pointer;transition:transform var(--dur-fast) var(--spring)}
 .b-tile.interactive:active{transform:scale(.98)}
 .b-tile__label{display:block;font-size:var(--fs-footnote);color:var(--ink-muted);margin-bottom:2px}
