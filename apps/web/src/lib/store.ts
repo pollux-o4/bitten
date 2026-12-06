@@ -12,6 +12,7 @@ const state = reactive({
   assets: [] as AssetDto[],
   error: '' as string,
   offline: false,
+  loaded: false,
 });
 
 const active = computed(() => state.jobs.filter((j) => ACTIVE.has(j.status)));
@@ -20,7 +21,7 @@ let timer: ReturnType<typeof setTimeout> | undefined;
 async function refresh() {
   try {
     const [health, jobs, assets] = await Promise.all([api.health(), api.jobs(), api.assets()]);
-    Object.assign(state, { health, jobs, assets, offline: false });
+    Object.assign(state, { health, jobs, assets, offline: false, loaded: true });
     if (!state.models.length) state.models = await api.models();
   } catch {
     state.offline = true;

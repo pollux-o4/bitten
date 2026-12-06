@@ -19,3 +19,11 @@ export const statusText: Record<JobDto['status'], string> = {
   failed: '실패',
   canceled: '취소됨',
 };
+
+/** 엔진 장치 문자열에서 사람이 읽을 GPU 이름만 남긴다(VD-01). 'cuda:0 AMD Radeon RX 9060 XT : native' → 'Radeon RX 9060 XT'. */
+export const gpuName = (device = '') =>
+  device
+    .replace(/^cuda:\d+\s*/, '')
+    .replace(/\s*:\s*\S+$/, '')
+    .replace(/^(AMD|NVIDIA GeForce|NVIDIA)\s+/, '')
+    .trim();
