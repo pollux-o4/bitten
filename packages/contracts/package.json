@@ -1,0 +1,14 @@
+{
+  "name": "@bitten/contracts",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p ."
+  },
+  "dependencies": {
+    "valibot": "^1.6.0"
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "name": "@bitten/host",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node --watch src/main.ts",
+    "typecheck": "tsc -p ."
+  },
+  "dependencies": {
+    "@bitten/contracts": "workspace:*",
+    "valibot": "^1.6.0"
+  }
+}
