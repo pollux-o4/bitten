@@ -18,8 +18,9 @@ withDefaults(
 <style scoped>
 .pb{min-height:var(--touch);min-width:var(--touch);border-radius:var(--r-control);padding:0 18px;font-weight:600;font-size:var(--fs-body);display:inline-flex;align-items:center;justify-content:center;gap:6px}
 .pb.round{border-radius:50%;padding:0}
-.pb:active:not(:disabled){transform:scale(.98)}
-.pb.primary,.pb.primary:active:not(:disabled){background:var(--tint);color:var(--on-tint);border-color:transparent}
+.pb:active:not(:disabled){transform:scale(.96)}
+.pb.primary,.pb.primary:active:not(:disabled){background:var(--tint);color:var(--on-tint);border-color:transparent;box-shadow:0 6px 18px color-mix(in srgb,var(--tint) 35%,transparent)}
+.pb.primary:disabled{opacity:1;background:var(--neu-well);color:var(--ink-muted);box-shadow:var(--neu-pressed)}
 .pb.primary:active:not(:disabled){filter:brightness(.92)}
 .pb.on-glass,.pb.on-glass:active:not(:disabled){box-shadow:none;border-color:var(--glass-edge);background:transparent}
 .pb.on-glass:active:not(:disabled){background:var(--glass-fill)}
