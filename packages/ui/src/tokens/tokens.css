@@ -1,0 +1,125 @@
+/* 원본: DESIGN.md front matter. Primitive → Semantic → Layer 순으로만 참조한다. */
+:root {
+  /* primitive */
+  --p-orange-500: #ff6a3d;
+  --p-orange-400: #ff7a4d;
+  --p-green-500: #30d158;
+  --p-green-600: #34c759;
+  --p-red-500: #ff453a;
+  --p-gray-50: #e6e9ef;
+  --p-gray-900: #1d2026;
+  --p-gray-850: #24272e;
+  --p-gray-800: #2a2e36;
+  --p-gray-950: #181a1f;
+  /* 공통 */
+  --font-sans:
+    -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, "Apple SD Gothic Neo", "Pretendard", sans-serif;
+  --font-mono: "SF Mono", ui-monospace, Menlo, monospace;
+  --fs-caption: 11px;
+  --fs-footnote: 12px;
+  --fs-body: 15px;
+  --fs-title: 17px;
+  --fs-metric: 24px;
+  --fs-large: 30px;
+  --gap-tile: 12px;
+  --pad-tile: 14px;
+  --pad-screen: 14px;
+  --r-control: 16px;
+  --r-tile: 24px;
+  --r-sheet: 32px;
+  --r-pill: 9999px;
+  --touch: 44px;
+  --dur-fast: 120ms;
+  --dur-base: 240ms;
+  --spring: cubic-bezier(0.32, 0.72, 0, 1);
+}
+/* light (기본) */
+:root,
+[data-theme="light"] {
+  color-scheme: light;
+  --canvas: var(--p-gray-50);
+  --tile: var(--p-gray-50);
+  --ink: #1c1c1e;
+  --ink-muted: #6b7280;
+  --tint: var(--p-orange-500);
+  --on-tint: #fff;
+  --success: var(--p-green-600);
+  --danger: #ff3b30;
+  --focus: color-mix(in srgb, var(--tint) 60%, transparent);
+  /* layer: control(뉴모피즘) */
+  --neu-control: var(--p-gray-50);
+  --neu-well: var(--p-gray-50);
+  --neu-raised: 6px 6px 14px #b9bfca, -6px -6px 14px #fff;
+  --neu-raised-sm: 4px 4px 8px #b9bfca, -4px -4px 8px #fff;
+  --neu-pressed: inset 4px 4px 8px #b9bfca, inset -4px -4px 8px #fff;
+  --neu-edge: transparent;
+  /* layer: surface(글래스) */
+  --glass-fill: rgba(255, 255, 255, 0.55);
+  --glass-edge: rgba(255, 255, 255, 0.7);
+  --glass-blur: blur(20px) saturate(170%);
+  --glass-solid: #f4f5f8;
+  /* layer: structure(벤토) */
+  --tile-shadow: var(--neu-raised);
+  --tile-edge: transparent;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --canvas: var(--p-gray-900);
+    --tile: var(--p-gray-850);
+    --ink: #f2f2f7;
+    --ink-muted: #9aa0aa;
+    --tint: var(--p-orange-400);
+    --success: var(--p-green-500);
+    --danger: var(--p-red-500);
+    --neu-control: var(--p-gray-800);
+    --neu-well: var(--p-gray-950);
+    --neu-raised: 0 0 0 1px rgba(255, 255, 255, 0.12);
+    --neu-raised-sm: 0 0 0 1px rgba(255, 255, 255, 0.12);
+    --neu-pressed: inset 0 2px 6px rgba(0, 0, 0, 0.6);
+    --neu-edge: rgba(255, 255, 255, 0.12);
+    --glass-fill: rgba(30, 32, 38, 0.5);
+    --glass-edge: rgba(255, 255, 255, 0.14);
+    --glass-solid: #2a2e36;
+    --tile-shadow: none;
+    --tile-edge: rgba(255, 255, 255, 0.12);
+  }
+}
+[data-theme="dark"] {
+  color-scheme: dark;
+  --canvas: var(--p-gray-900);
+  --tile: var(--p-gray-850);
+  --ink: #f2f2f7;
+  --ink-muted: #9aa0aa;
+  --tint: var(--p-orange-400);
+  --success: var(--p-green-500);
+  --danger: var(--p-red-500);
+  --neu-control: var(--p-gray-800);
+  --neu-well: var(--p-gray-950);
+  --neu-raised: 0 0 0 1px rgba(255, 255, 255, 0.12);
+  --neu-raised-sm: 0 0 0 1px rgba(255, 255, 255, 0.12);
+  --neu-pressed: inset 0 2px 6px rgba(0, 0, 0, 0.6);
+  --neu-edge: rgba(255, 255, 255, 0.12);
+  --glass-fill: rgba(30, 32, 38, 0.5);
+  --glass-edge: rgba(255, 255, 255, 0.14);
+  --glass-solid: #2a2e36;
+  --tile-shadow: none;
+  --tile-edge: rgba(255, 255, 255, 0.12);
+}
+@media (prefers-reduced-transparency: reduce) {
+  :root {
+    --glass-fill: var(--glass-solid);
+    --glass-blur: none;
+  }
+}
+body {
+  margin: 0;
+  background: var(--canvas);
+  color: var(--ink);
+  font: var(--fs-body) / 1.4 var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
