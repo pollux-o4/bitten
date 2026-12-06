@@ -49,6 +49,6 @@ export interface ComfyPort {
   models(): Promise<readonly string[]>;
 }
 
+export { canTransition, nextStatus } from './job';
 export { progressOf } from './progress';
 export { sizeFor } from './size';
-export { canTransition, nextStatus } from './job';
