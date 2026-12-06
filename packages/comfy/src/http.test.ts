@@ -173,10 +173,13 @@ describe('createComfyHttp', () => {
             },
           });
         }
+        if (url.endsWith('/queue') && !init?.method) return jsonRes({ queue_running: [[0, 'p-1']], queue_pending: [] });
         return jsonRes({});
       }),
     });
 
+    await engine.cancel('p-2');
+    expect(calls).not.toContain('POST http://127.0.0.1:18188/interrupt'); // 다른 작업은 끊지 않는다
     await engine.cancel('p-1');
     expect(calls).toContain('POST http://127.0.0.1:18188/queue');
     expect(calls).toContain('POST http://127.0.0.1:18188/interrupt');
