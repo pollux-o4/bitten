@@ -1,4 +1,4 @@
-import type { JobStatus } from './index';
+import type { JobStatus } from './types';
 
 const TRANSITIONS: Record<JobStatus, ReadonlySet<JobStatus>> = {
   queued: new Set(['running', 'canceled']),

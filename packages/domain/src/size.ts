@@ -1,4 +1,4 @@
-import type { Aspect } from './index';
+import type { Aspect } from './types';
 
 const SIZE_MAP: Record<Aspect, { readonly width: number; readonly height: number }> = {
   '1:1': { width: 1024, height: 1024 },
