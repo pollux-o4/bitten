@@ -8,10 +8,10 @@
   --p-red-500: #ff453a;
   --p-red-600: #ff3b30;
   --p-gray-50: #e6e9ef;
-  --p-gray-800: #2a2e36;
-  --p-gray-850: #24272e;
-  --p-gray-900: #1d2026;
-  --p-gray-950: #181a1f;
+  --p-gray-800: #2b2f38;
+  --p-gray-850: #1c1f26;
+  --p-gray-900: #121418;
+  --p-gray-950: #0b0c0f;
   --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, "Apple SD Gothic Neo", "Pretendard", sans-serif;
   --font-mono: "SF Mono", ui-monospace, Menlo, monospace;
   --fs-caption: 11px;
@@ -19,19 +19,22 @@
   --fs-body: 15px;
   --fs-title: 17px;
   --fs-metric: 24px;
-  --fs-large: 30px;
+  --fs-large: 32px;
+  --lh-tight: 1.15;
+  --track-tight: -0.02em;
   --gap-tile: 12px;
-  --pad-tile: 14px;
+  --pad-tile: 12px;
   --pad-screen: 14px;
-  --r-control: 16px;
-  --r-tile: 24px;
+  --r-control: 14px;
+  --r-tile: 26px;
   --r-sheet: 32px;
   --r-pill: 9999px;
   --touch: 44px;
   --dur-fast: 120ms;
-  --dur-base: 240ms;
+  --dur-base: 280ms;
+  --dur-slow: 420ms;
   --spring: cubic-bezier(.32, .72, 0, 1);
-  --glass-blur: blur(20px) saturate(170%);
+  --glass-blur: blur(28px) saturate(190%);
 }
 
 :root,
@@ -45,17 +48,19 @@
   --on-tint: #fff;
   --success: var(--p-green-600);
   --danger: var(--p-red-600);
-  --tile-shadow: 6px 6px 14px #b9bfca, -6px -6px 14px #fff;
+  --tile-shadow: 5px 5px 12px #c8cdd6, -5px -5px 12px #fff;
   --tile-edge: transparent;
   --meter-track: rgba(0, 0, 0, .08);
   --neu-control: var(--p-gray-50);
   --neu-well: var(--p-gray-50);
   --neu-edge: transparent;
-  --neu-raised: 4px 4px 8px #b9bfca, -4px -4px 8px #fff;
-  --neu-pressed: inset 4px 4px 8px #b9bfca, inset -4px -4px 8px #fff;
-  --glass-fill: rgba(255, 255, 255, .55);
-  --glass-edge: rgba(255, 255, 255, .7);
+  --neu-raised: 3px 3px 7px #c3c8d2, -3px -3px 7px #fff;
+  --neu-pressed: inset 3px 3px 6px #c3c8d2, inset -3px -3px 6px #fff;
+  --glass-fill: rgba(250, 251, 253, .62);
+  --glass-edge: rgba(255, 255, 255, .75);
   --glass-solid: #f4f5f8;
+  --glass-shadow: 0 8px 32px rgba(20, 24, 36, .14);
+  --scrim: rgba(230, 233, 239, .9);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -64,22 +69,24 @@
     --canvas: var(--p-gray-900);
     --tile: var(--p-gray-850);
     --ink: #f2f2f7;
-    --ink-muted: #9aa0aa;
+    --ink-muted: #a1a7b3;
     --tint: var(--p-orange-400);
     --on-tint: #fff;
     --success: var(--p-green-500);
     --danger: var(--p-red-500);
     --tile-shadow: none;
-    --tile-edge: rgba(255, 255, 255, .12);
+    --tile-edge: rgba(255, 255, 255, .07);
     --meter-track: var(--p-gray-950);
     --neu-control: var(--p-gray-800);
     --neu-well: var(--p-gray-950);
     --neu-edge: rgba(255, 255, 255, .12);
     --neu-raised: 0 0 0 1px rgba(255, 255, 255, .12);
     --neu-pressed: inset 0 2px 6px rgba(0, 0, 0, .6);
-    --glass-fill: rgba(30, 32, 38, .5);
-    --glass-edge: rgba(255, 255, 255, .14);
+    --glass-fill: rgba(28, 31, 38, .58);
+    --glass-edge: rgba(255, 255, 255, .16);
     --glass-solid: var(--p-gray-800);
+    --glass-shadow: 0 10px 40px rgba(0, 0, 0, .5);
+    --scrim: rgba(18, 20, 24, .92);
   }
 }
 
@@ -88,28 +95,38 @@
   --canvas: var(--p-gray-900);
   --tile: var(--p-gray-850);
   --ink: #f2f2f7;
-  --ink-muted: #9aa0aa;
+  --ink-muted: #a1a7b3;
   --tint: var(--p-orange-400);
   --on-tint: #fff;
   --success: var(--p-green-500);
   --danger: var(--p-red-500);
   --tile-shadow: none;
-  --tile-edge: rgba(255, 255, 255, .12);
+  --tile-edge: rgba(255, 255, 255, .07);
   --meter-track: var(--p-gray-950);
   --neu-control: var(--p-gray-800);
   --neu-well: var(--p-gray-950);
   --neu-edge: rgba(255, 255, 255, .12);
   --neu-raised: 0 0 0 1px rgba(255, 255, 255, .12);
   --neu-pressed: inset 0 2px 6px rgba(0, 0, 0, .6);
-  --glass-fill: rgba(30, 32, 38, .5);
-  --glass-edge: rgba(255, 255, 255, .14);
+  --glass-fill: rgba(28, 31, 38, .58);
+  --glass-edge: rgba(255, 255, 255, .16);
   --glass-solid: var(--p-gray-800);
+  --glass-shadow: 0 10px 40px rgba(0, 0, 0, .5);
+  --scrim: rgba(18, 20, 24, .92);
 }
 
 @media (prefers-reduced-transparency: reduce) {
   :root {
     --glass-fill: var(--glass-solid);
     --glass-blur: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-fast: 0ms;
+    --dur-base: 0ms;
+    --dur-slow: 0ms;
   }
 }
 

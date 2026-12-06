@@ -12,7 +12,7 @@ defineEmits<{ action: [] }>();
   </div>
 </template>
 <style scoped>
-.toast{display:flex;align-items:center;gap:12px;justify-content:space-between;border-radius:var(--r-pill);padding:6px 6px 6px 18px;min-height:var(--touch);box-sizing:border-box;font-size:var(--fs-footnote)}
+.toast{max-width:420px;margin:0 auto;display:flex;align-items:center;gap:12px;justify-content:space-between;border-radius:var(--r-pill);padding:6px 6px 6px 18px;min-height:var(--touch);box-sizing:border-box;font-size:var(--fs-footnote)}
 .toast.danger span{color:var(--danger)}
 .toast button{min-height:36px;padding:0 14px;border:0;border-radius:var(--r-pill);background:none;color:var(--tint);font:700 var(--fs-footnote) var(--font-sans);cursor:pointer}
 </style>

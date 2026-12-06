@@ -6,6 +6,8 @@ export { default as BPressButton } from './control/BPressButton.vue';
 export { default as BSegmented } from './control/BSegmented.vue';
 export { default as BToggle } from './control/BToggle.vue';
 export { default as BWell } from './control/BWell.vue';
+export { default as BIcon } from './icons/BIcon.vue';
+export type { IconName } from './icons/paths';
 export { default as BBentoGrid } from './structure/BBentoGrid.vue';
 export { default as BMediaTile } from './structure/BMediaTile.vue';
 export { default as BMetricTile } from './structure/BMetricTile.vue';

@@ -16,6 +16,7 @@ test('gen_001_e2e 프롬프트로 생성하면 갤러리와 뷰어에 결과가 
   await expect(page.locator(`img[alt="${prompt}"]`).first()).toBeVisible({ timeout: 15_000 });
 
   await page.getByRole('button', { name: '갤러리' }).click();
+  await expect(page.getByRole('heading', { name: '갤러리' })).toBeVisible();
   await page.locator(`img[alt="${prompt}"]`).first().click();
   const viewer = page.getByRole('dialog', { name: '이미지 보기' });
   await expect(viewer).toBeVisible();

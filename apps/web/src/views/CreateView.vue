@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { ASPECTS, type Aspect } from '@bitten/contracts';
-import { BBentoGrid, BDial, BHud, BMediaTile, BPressButton, BSegmented, BTile, BWell } from '@bitten/ui';
+import { ASPECTS, type Aspect, type JobDto } from '@bitten/contracts';
+import { BBentoGrid, BHud, BIcon, BMediaTile, BPressButton, BSegmented, BTile, BWell } from '@bitten/ui';
 import { computed, ref, watchEffect } from 'vue';
 import { api } from '../lib/api';
 import { ratioOf, statusText } from '../lib/format';
@@ -15,54 +15,80 @@ const aspect = ref<Aspect>('1:1');
 const count = ref(1);
 const model = ref('');
 const busy = ref(false);
+const well = ref<HTMLElement>();
 watchEffect(() => {
   if (!model.value && state.models[0]) model.value = state.models[0].id;
 });
 const models = computed(() => state.models.map((m) => ({ value: m.id, label: m.label })));
 const aspects = ASPECTS.map((a) => ({ value: a, label: a }));
-const ready = computed(() => prompt.value.trim().length > 0 && !!model.value && !busy.value);
+const counts = [1, 2, 3, 4].map((n) => ({ value: n, label: `${n}장` }));
+const ready = computed(() => prompt.value.trim().length > 0 && !!model.value);
 const recent = computed(() => state.jobs.slice(0, 8));
+const live = (j: JobDto) => j.status === 'queued' || j.status === 'running';
 
 async function submit() {
-  if (!ready.value) return;
+  if (!ready.value || busy.value) return;
   busy.value = true;
   await create({ prompt: prompt.value.trim(), model: model.value, aspect: aspect.value, count: count.value });
   busy.value = false;
+}
+/** 실패한 작업을 같은 설정으로 다시 채운다(IX-18). */
+function retry(j: JobDto) {
+  prompt.value = j.prompt;
+  aspect.value = j.aspect;
+  well.value?.scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
 </script>
 <template>
   <section class="view">
     <header class="head"><h1>만들기</h1></header>
     <BBentoGrid>
-      <BTile :span="4" label="프롬프트">
-        <form class="form" @submit.prevent="submit">
+      <BTile :span="4">
+        <form ref="well" class="form" @submit.prevent="submit">
           <BWell v-model="prompt" label="프롬프트" :rows="3" placeholder="어떤 장면을 만들까요?" @keydown.meta.enter="submit" @keydown.ctrl.enter="submit" />
           <BSegmented v-if="models.length > 1" v-model="model" label="모델" :options="models" />
           <BSegmented v-model="aspect" label="비율" :options="aspects">
             <template #option="{ option }"><i class="shape" :style="{ aspectRatio: String(ratioOf(option.value)) }" aria-hidden="true" />{{ option.label }}</template>
           </BSegmented>
           <div class="row">
-            <BDial v-model="count" label="장" :options="[1, 2, 3, 4]" />
-            <span class="meta">{{ state.models.find((m) => m.id === model)?.label ?? '모델 없음' }} · 1MP</span>
-            <BPressButton variant="primary" type="submit" :disabled="!ready">{{ busy ? '보내는 중…' : '생성' }}</BPressButton>
+            <BSegmented v-model="count" label="장수" :options="counts" class="count" />
+            <BPressButton variant="primary" type="submit" class="go" :disabled="!ready" :loading="busy">
+              <BIcon v-if="!busy" name="sparkles" :size="18" />생성
+            </BPressButton>
           </div>
-          <p v-if="state.error" class="err" role="alert">{{ state.error }}</p>
+          <p class="meta">{{ state.models.find((m) => m.id === model)?.label ?? '모델 없음' }} · 1MP · ⌘/Ctrl + Enter</p>
+          <p v-if="state.error" class="err" role="alert"><BIcon name="alert" :size="16" />{{ state.error }}</p>
         </form>
       </BTile>
+    </BBentoGrid>
+    <h2 v-if="recent.length" class="section">최근 생성</h2>
+    <BBentoGrid animate>
       <template v-for="j in recent" :key="j.id">
-        <BMediaTile :span="2" :ratio="ratioOf(j.aspect)" :alt="j.prompt" :loading="j.status === 'queued' || j.status === 'running'"
+        <BTile v-if="j.status === 'failed' || j.status === 'canceled'" :span="2" class="failed">
+          <BIcon name="alert" />
+          <p><b>{{ statusText[j.status] }}</b> {{ j.error ?? '' }}</p>
+          <BPressButton @click="retry(j)"><BIcon name="redo" :size="18" />다시 채우기</BPressButton>
+        </BTile>
+        <BMediaTile v-else :span="2" :ratio="ratioOf(j.aspect)" :alt="j.prompt" :loading="live(j)"
           v-bind="j.assetIds[0] ? { src: api.fileUrl(j.assetIds[0]) } : {}" @select="j.assetIds[0] && emit('open', j.assetIds[0])">
-          <BHud v-if="j.status === 'queued' || j.status === 'running'" :title="statusText[j.status]" :detail="`${Math.round(j.progress * 100)}% · ${j.engine}`" :progress="j.progress" />
+          <Transition name="v-rise">
+            <BHud v-if="live(j)" :title="statusText[j.status]" :detail="`${Math.round(j.progress * 100)}% · ${j.engine}`" :progress="j.progress" />
+          </Transition>
         </BMediaTile>
       </template>
     </BBentoGrid>
-    <p v-for="j in recent.filter((x) => x.status === 'failed')" :key="j.id" class="err">실패: {{ j.error }}</p>
   </section>
 </template>
 <style scoped>
-.form{display:grid;gap:12px}
-.row{display:flex;align-items:center;gap:12px}
-.meta{flex:1;color:var(--ink-muted);font-size:var(--fs-footnote)}
+.form{display:grid;gap:12px;scroll-margin:24px}
+.row{display:flex;align-items:center;gap:10px}
+.count{flex:1}
+.go{min-width:112px}
+.meta{margin:-2px 4px 0;color:var(--ink-muted);font-size:var(--fs-caption)}
 .shape{display:inline-block;height:12px;border:1.5px solid currentColor;border-radius:2px}
-.err{color:var(--danger);font-size:var(--fs-footnote);margin:0}
+.err{display:flex;gap:6px;align-items:center;color:var(--danger);font-size:var(--fs-footnote);margin:0}
+.section{font-size:var(--fs-title);margin:24px 4px 10px}
+.failed{display:grid;align-content:center;justify-items:start;gap:8px;color:var(--danger);min-height:140px}
+.failed p{margin:0;color:var(--ink-muted);font-size:var(--fs-footnote)}
+.failed b{color:var(--danger)}
 </style>
