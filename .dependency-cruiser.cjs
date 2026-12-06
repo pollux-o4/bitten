@@ -62,6 +62,13 @@ module.exports = {
       from: { path: '^packages/ui/src/(?!surface/)', pathNot: '\\.stories\\.ts$|^packages/ui/src/index\\.ts$' },
       to: { path: '^packages/ui/src/surface/glass\\.css$' },
     },
+    {
+      name: 'ui-neu-control-only',
+      comment: 'DESIGN.md §2: 뉴모피즘 표면은 control에서만',
+      severity: 'error',
+      from: { path: '^packages/ui/src/(?!control/)' },
+      to: { path: '^packages/ui/src/control/neu\\.css$' },
+    },
     { name: 'vendor-untouched', severity: 'error', from: { path: '^vendor/' }, to: { path: '^(apps|packages)/' } },
   ],
   options: {

@@ -14,7 +14,8 @@
     "depcruise": "depcruise apps packages --config .dependency-cruiser.cjs",
     "test": "vitest run",
     "e2e": "playwright test",
-    "check": "pnpm lint && pnpm typecheck && pnpm knip && pnpm depcruise && pnpm test"
+    "check": "pnpm lint && pnpm typecheck && pnpm knip && pnpm depcruise && pnpm ratchet && pnpm test",
+    "ratchet": "node scripts/ratchet-shortcuts.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.10",
