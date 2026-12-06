@@ -1,0 +1,11 @@
+# 커밋 전 빠른 검사만(Shift-left). 전체 검사는 CI와 `mise run check`.
+pre-commit:
+  parallel: true
+  commands:
+    biome:
+      glob: "*.{ts,vue,json,cjs}"
+      run: pnpm biome check --no-errors-on-unmatched {staged_files}
+    gitleaks:
+      run: gitleaks protect --staged --redact --no-banner
+    typos:
+      run: typos {staged_files}

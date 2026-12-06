@@ -1,0 +1,78 @@
+// AGENTS.md 의존 방향: web → contracts ← host → domain ← comfy, ui는 web만 쓴다.
+/** @type {import('dependency-cruiser').IConfiguration} */
+module.exports = {
+  forbidden: [
+    { name: 'no-circular', severity: 'error', from: {}, to: { circular: true } },
+    {
+      name: 'no-unresolvable',
+      comment: '선언하지 않은 패키지 import도 경계 위반으로 본다',
+      severity: 'error',
+      from: {},
+      to: { couldNotResolve: true },
+    },
+    {
+      name: 'domain-no-external',
+      comment: 'domain은 외부 패키지·다른 워크스페이스를 import하지 않는다',
+      severity: 'error',
+      from: { path: '^packages/domain/' },
+      to: { dependencyTypes: ['npm', 'npm-dev', 'npm-peer', 'npm-optional'], pathNot: '^packages/domain/' },
+    },
+    {
+      name: 'domain-isolated',
+      severity: 'error',
+      from: { path: '^packages/domain/' },
+      to: { path: '^(apps|packages/(?!domain/))' },
+    },
+    {
+      name: 'web-only-contracts-ui',
+      comment: 'web은 contracts·ui만 의존한다(host·domain·comfy 직접 사용 금지)',
+      severity: 'error',
+      from: { path: '^apps/web/' },
+      to: { path: '^(apps/host|packages/(domain|comfy))/' },
+    },
+    {
+      name: 'contracts-leaf',
+      severity: 'error',
+      from: { path: '^packages/contracts/' },
+      to: { path: '^(apps|packages/(?!contracts/))' },
+    },
+    {
+      name: 'comfy-only-domain',
+      severity: 'error',
+      from: { path: '^packages/comfy/' },
+      to: { path: '^(apps|packages/(contracts|ui))/' },
+    },
+    {
+      name: 'ui-no-app-logic',
+      severity: 'error',
+      from: { path: '^packages/ui/' },
+      to: { path: '^(apps|packages/(?!ui/))' },
+    },
+    {
+      name: 'ui-layer-control',
+      comment: 'DESIGN.md §2: Control은 다른 레이어를 품지 않는다',
+      severity: 'error',
+      from: { path: '^packages/ui/src/control/' },
+      to: { path: '^packages/ui/src/(structure|surface)/' },
+    },
+    {
+      name: 'ui-glass-surface-only',
+      comment: 'DESIGN.md §6: 유리 스타일은 surface에서만',
+      severity: 'error',
+      from: { path: '^packages/ui/src/(?!surface/)', pathNot: '\\.stories\\.ts$|^packages/ui/src/index\\.ts$' },
+      to: { path: '^packages/ui/src/surface/glass\\.css$' },
+    },
+    { name: 'vendor-untouched', severity: 'error', from: { path: '^vendor/' }, to: { path: '^(apps|packages)/' } },
+  ],
+  options: {
+    doNotFollow: { path: 'node_modules' },
+    exclude: { path: '(node_modules|storybook-static|dist)' },
+    tsPreCompilationDeps: true,
+    tsConfig: { fileName: 'tsconfig.base.json' },
+    enhancedResolveOptions: {
+      exportsFields: ['exports'],
+      conditionNames: ['import', 'require', 'node', 'default'],
+      extensions: ['.ts', '.vue', '.js'],
+    },
+  },
+};

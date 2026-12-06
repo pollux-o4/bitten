@@ -1,0 +1,51 @@
+[tools]
+node = "24"
+pnpm = "11.19.0"
+lefthook = "latest"
+gitleaks = "latest"
+typos = "latest"
+
+[tasks.setup]
+description = "1회 세팅: 의존성 설치 + git 훅"
+run = ["pnpm install", "lefthook install"]
+
+[tasks.check]
+description = "완료 전 검사: Biome · tsc · knip · depcruise · Vitest"
+run = "pnpm check"
+
+[tasks."check:lint"]
+run = "pnpm lint"
+
+[tasks."check:types"]
+run = "pnpm typecheck"
+
+[tasks."check:deps"]
+run = ["pnpm knip", "pnpm depcruise"]
+
+[tasks.test]
+run = "pnpm test"
+
+[tasks.e2e]
+description = "Playwright 데스크톱·모바일"
+run = "pnpm e2e"
+
+[tasks.storybook]
+description = "디자인 시스템 (http://127.0.0.1:6312/)"
+run = "pnpm --filter @bitten/ui storybook"
+
+[tasks.dev]
+description = "web(5310) + host(7860)"
+run = "pnpm -r --parallel --filter @bitten/web --filter @bitten/host dev"
+
+[tasks.proto]
+description = "디자인 시안 정적 서버 (http://127.0.0.1:4173/)"
+run = '''
+port=${PROTO_PORT:-4173}
+if fuser -s "$port/tcp"; then
+  echo "포트 $port 사용 중 → 기존 프로세스 종료"
+  fuser -k -TERM "$port/tcp" >/dev/null 2>&1
+  for _ in 1 2 3 4 5 6 7 8 9 10; do fuser -s "$port/tcp" || break; sleep 0.3; done
+fi
+echo "http://127.0.0.1:$port/"
+exec python3 -m http.server "$port" --bind 127.0.0.1 --directory prototype
+'''

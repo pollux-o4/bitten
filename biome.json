@@ -1,0 +1,24 @@
+{
+  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+  "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
+  "files": {
+    "includes": ["**", "!prototype", "!vendor", "!**/storybook-static", "!**/playwright-report", "!**/test-results"]
+  },
+  "formatter": { "indentStyle": "space", "indentWidth": 2, "lineWidth": 120 },
+  "javascript": { "formatter": { "quoteStyle": "single" } },
+  "linter": {
+    "rules": {
+      "preset": "recommended",
+      "suspicious": { "noConsole": { "level": "error", "options": { "allow": ["error", "warn"] } } },
+      "style": { "useImportType": "error", "noNonNullAssertion": "error" }
+    }
+  },
+  "overrides": [
+    { "includes": ["apps/host/src/main.ts"], "linter": { "rules": { "suspicious": { "noConsole": "off" } } } },
+    {
+      "includes": ["**/*.vue"],
+      "linter": { "rules": { "correctness": { "noUnusedVariables": "off", "noUnusedImports": "off" } } }
+    }
+  ],
+  "assist": { "actions": { "source": { "organizeImports": "on" } } }
+}
