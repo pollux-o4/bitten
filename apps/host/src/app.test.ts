@@ -1,17 +1,34 @@
 import type { AddressInfo } from 'node:net';
-import { HealthDto } from '@bitten/contracts';
+import { createFakeComfy } from '@bitten/comfy';
+import { HealthDto, ModelDto } from '@bitten/contracts';
 import * as v from 'valibot';
 import { afterAll, describe, expect, it } from 'vitest';
 import { createApp } from './app.ts';
+import { createMemoryStore } from './store.ts';
 
-const app = createApp({ engineState: () => 'up' }).listen(0, '127.0.0.1');
+const app = createApp({
+  engines: [createFakeComfy('amd')],
+  store: createMemoryStore(),
+}).listen(0, '127.0.0.1');
 afterAll(() => app.close());
 const url = (path: string) => `http://127.0.0.1:${(app.address() as AddressInfo).port}${path}`;
 
-describe('host routes', () => {
-  it('GET /api/health는 주입된 엔진 상태를 contracts 형식으로 준다', async () => {
+describe('host_001_routes', () => {
+  it('host_001_health: GET /api/health는 엔진 상태를 contracts 형식으로 준다', async () => {
     const body = await (await fetch(url('/api/health?x=1'))).json();
-    expect(v.parse(HealthDto, body)).toEqual({ ok: true, engine: 'up' });
+    const parsed = v.parse(HealthDto, body);
+    expect(parsed.ok).toBe(true);
+    expect(parsed.engines).toEqual([{ id: 'amd', label: 'amd', state: 'up', device: 'fake', queue: 0 }]);
+  });
+
+  it('host_001_models: GET /api/models는 엔진 모델 합집합을 준다', async () => {
+    const body = await (await fetch(url('/api/models'))).json();
+    const parsed = v.parse(v.array(ModelDto), body);
+    expect(parsed).toEqual([{ id: 'z-image-turbo', label: 'Z-Image Turbo', steps: 8 }]);
+  });
+
+  it('gal_001_path: 경로 조작 id는 라우트에 매칭되지 않는다', async () => {
+    expect((await fetch(url('/api/assets/..%2F..%2Fetc/file'))).status).toBe(404);
   });
 
   it('없는 경로·메서드는 404', async () => {
