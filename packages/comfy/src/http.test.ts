@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createComfyHttp } from './index';
+import { createComfyHttp } from './index.ts';
 
 type MockRoute = (url: string, init?: RequestInit) => Response | Promise<Response>;
 

@@ -1,7 +1,7 @@
 // ComfyPort 구현: 실제 HTTP 어댑터와 GPU 없는 가짜.
 import type { ComfyPort, RunState } from '@bitten/domain';
 
-export { type ComfyHttpOptions, createComfyHttp } from './http';
+export { type ComfyHttpOptions, createComfyHttp } from './http.ts';
 
 /** GPU 없이 쓰는 가짜 엔진. submit 후 run()을 부를 때마다 진행하고 3번째에 done. 테스트·E2E 전용. */
 export function createFakeComfy(id = 'fake', opts: { fail?: boolean } = {}): ComfyPort {

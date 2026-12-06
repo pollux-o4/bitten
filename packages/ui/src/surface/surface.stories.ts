@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite';
 import { ref } from 'vue';
-import { BGlassBar, BPressButton, BSheet } from '../index';
+import { BGlassBar, BPressButton, BSheet, BToast } from '../index';
 
 const meta: Meta = { title: 'Surface (Glass)/Surfaces' };
 export default meta;
@@ -25,5 +25,11 @@ export const ViewerSheet: StoryObj = {
   render: () => ({
     components: { BSheet, BPressButton },
     template: `<div style="${bg}"><BSheet label="이미지 정보" style="position:absolute;left:8px;right:8px;bottom:8px"><p style="margin:0 0 12px">비 내린 네온 골목 · FLUX.1 dev · 18.2s</p><div style="display:flex;gap:8px;justify-content:space-between"><BPressButton variant="on-glass" shape="round" label="즐겨찾기">♡</BPressButton><BPressButton variant="primary">↻ 다시</BPressButton><BPressButton variant="on-glass" shape="round" label="삭제">⌫</BPressButton></div></BSheet></div>`,
+  }),
+};
+export const Toast: StoryObj = {
+  render: () => ({
+    components: { BToast },
+    template: `<div style="${bg}"><BToast message="1장을 숨겼어요" action="되돌리기" style="position:absolute;left:16px;right:16px;bottom:20px" /></div>`,
   }),
 };

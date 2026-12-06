@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { Aspect } from './index';
-import { sizeFor } from './size';
+import type { Aspect } from './index.ts';
+import { sizeFor } from './size.ts';
 
 const TARGET_AREA = 1048576;
 const ALL_ASPECTS: readonly Aspect[] = ['1:1', '4:5', '3:4', '2:3', '9:16', '5:4', '4:3', '3:2', '16:9'];

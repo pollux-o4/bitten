@@ -1,0 +1,30 @@
+// host API 클라이언트. 응답은 contracts 스키마로 검증한다(경계에서 한 번).
+import { API, AssetDto, type CreateJobDto, HealthDto, JobDto, ModelDto, type PatchAssetDto } from '@bitten/contracts';
+import * as v from 'valibot';
+
+async function call<S extends v.GenericSchema>(schema: S, path: string, init?: RequestInit): Promise<v.InferOutput<S>> {
+  const res = await fetch(path, { ...init, headers: { 'content-type': 'application/json', ...init?.headers } });
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({}));
+    throw new Error((body as { error?: string }).error ?? `요청 실패 (${res.status})`);
+  }
+  return v.parse(schema, await res.json());
+}
+
+const json = (method: string, body: unknown): RequestInit => ({ method, body: JSON.stringify(body) });
+
+export const api = {
+  health: () => call(HealthDto, API.health),
+  models: () => call(v.array(ModelDto), API.models),
+  jobs: () => call(v.array(JobDto), API.jobs),
+  create: (req: CreateJobDto) => call(v.array(JobDto), API.jobs, json('POST', req)),
+  cancel: (id: string) => call(JobDto, `${API.jobs}/${id}/cancel`, { method: 'POST' }),
+  assets: () => call(v.array(AssetDto), API.assets),
+  patch: (id: string, body: PatchAssetDto) => call(AssetDto, `${API.assets}/${id}`, json('PATCH', body)),
+  hide: async (id: string) => {
+    const res = await fetch(`${API.assets}/${id}`, { method: 'DELETE' });
+    if (!res.ok) throw new Error(`삭제 실패 (${res.status})`);
+  },
+  restore: (id: string) => call(AssetDto, `${API.assets}/${id}/restore`, { method: 'POST' }),
+  fileUrl: (id: string) => `${API.assets}/${id}/file`,
+};

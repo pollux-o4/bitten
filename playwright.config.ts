@@ -3,6 +3,8 @@ import { defineConfig, devices } from '@playwright/test';
 // 다른 로컬 앱과 섞이지 않도록 전용 포트를 쓰고, 이미 떠 있는 서버는 재사용하지 않는다.
 const port = Number(process.env.BITTEN_E2E_PORT ?? 5311);
 const url = `http://127.0.0.1:${port}`;
+const hostPort = port + 1;
+const data = `${process.env.TMPDIR ?? '/tmp'}/bitten-e2e-${Date.now()}`;
 
 // AGENTS.md: 데스크톱·모바일 뷰포트 둘 다, 격리 브라우저.
 export default defineConfig({
@@ -16,9 +18,17 @@ export default defineConfig({
     { name: 'desktop', use: { ...devices['Desktop Chrome'] } },
     { name: 'mobile', use: { ...devices['Pixel 7'] } },
   ],
-  webServer: {
-    command: `BITTEN_WEB_PORT=${port} pnpm --filter @bitten/web dev`,
-    url,
-    reuseExistingServer: false,
-  },
+  // 가짜 엔진(GPU 불필요) + 임시 데이터 폴더로 host를 띄운다(AGENTS.md 테스트 격리).
+  webServer: [
+    {
+      command: `BITTEN_FAKE=1 BITTEN_PORT=${hostPort} BITTEN_DATA_DIR=${data} pnpm --filter @bitten/host start`,
+      url: `http://127.0.0.1:${hostPort}/api/health`,
+      reuseExistingServer: false,
+    },
+    {
+      command: `BITTEN_WEB_PORT=${port} BITTEN_HOST_URL=http://127.0.0.1:${hostPort} pnpm --filter @bitten/web dev`,
+      url,
+      reuseExistingServer: false,
+    },
+  ],
 });
