@@ -1,5 +1,5 @@
 import type { ComfyPort, EngineHealth, GenParams, ImageRef, RunState } from '@bitten/domain';
-import { MODEL_PRESETS } from './templates';
+import { MODEL_PRESETS } from './templates.ts';
 
 export interface ComfyHttpOptions {
   readonly id: string;

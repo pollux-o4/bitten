@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createFakeComfy } from './index';
+import { createFakeComfy } from './index.ts';
 
 describe('createFakeComfy', () => {
   it('job_001 run()을 반복하면 done과 이미지에 도달한다', async () => {

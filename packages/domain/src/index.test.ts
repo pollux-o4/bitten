@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { progressOf } from './index';
+import { progressOf } from './index.ts';
 
 describe('progressOf', () => {
   it('단계/전체 비율을 0~1로 자른다', () => {

@@ -1,6 +1,6 @@
 import { type Aspect, sizeFor } from '@bitten/domain';
 import { describe, expect, it } from 'vitest';
-import { createComfyHttp } from './index';
+import { createComfyHttp } from './index.ts';
 
 const PNG_SIG = [137, 80, 78, 71, 13, 10, 26, 10];
 const ASPECTS: readonly Aspect[] = ['1:1', '16:9', '9:16'];

@@ -1,9 +1,9 @@
-export type ComfyNode = {
+type ComfyNode = {
   readonly class_type: string;
   readonly inputs: Record<string, unknown>;
 };
 
-export type ComfyGraph = Record<string, ComfyNode>;
+type ComfyGraph = Record<string, ComfyNode>;
 
 export interface ModelPreset {
   readonly id: string;

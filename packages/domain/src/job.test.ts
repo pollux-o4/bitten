@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { JobStatus } from './index';
-import { canTransition, nextStatus } from './job';
+import type { JobStatus } from './index.ts';
+import { canTransition, nextStatus } from './job.ts';
 
 const ALL_STATUSES: readonly JobStatus[] = ['queued', 'running', 'done', 'failed', 'canceled'];
 const TERMINAL: readonly JobStatus[] = ['done', 'failed', 'canceled'];
