@@ -1,4 +1,4 @@
-import '@bitten/ui/tokens.css';
+import '@bitten/ui/styles.css';
 import { createApp } from 'vue';
 import App from './App.vue';
 

@@ -21,6 +21,6 @@ defineProps<{
 .m-val{display:block;font-size:var(--fs-metric);font-weight:700;letter-spacing:-.02em}
 .m-val small{font-size:var(--fs-footnote);font-weight:500;color:var(--ink-muted);margin-left:2px}
 .m-val.success{color:var(--success)}.m-val.danger{color:var(--danger)}
-.m-bar{height:6px;border-radius:3px;margin-top:8px;background:var(--neu-well);box-shadow:var(--neu-pressed);overflow:hidden}
+.m-bar{height:6px;border-radius:3px;margin-top:8px;background:var(--meter-track);overflow:hidden}
 .m-bar i{display:block;height:100%;background:var(--success);border-radius:3px}
 </style>

@@ -1,0 +1,13 @@
+/* 문서 기본값. 토큰만 참조한다. */
+body {
+  margin: 0;
+  background: var(--canvas);
+  color: var(--ink);
+  font: var(--fs-body) / 1.4 var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--tint) 60%, transparent);
+  outline-offset: 2px;
+}
