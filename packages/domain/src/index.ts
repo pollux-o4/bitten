@@ -5,3 +5,4 @@ export { canTransition, nextStatus } from './job.ts';
 export { progressOf } from './progress.ts';
 export { editSize, fitArea, frameIn, nearestAspect, sizeFor } from './size.ts';
 export type * from './types.ts';
+export { toGB } from './units.ts';

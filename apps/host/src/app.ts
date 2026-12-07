@@ -12,7 +12,7 @@ import {
   PatchAssetDto,
   type UploadDto,
 } from '@bitten/contracts';
-import type { ComfyPort } from '@bitten/domain';
+import { type ComfyPort, toGB } from '@bitten/domain';
 import * as v from 'valibot';
 import { imageInfo } from './image.ts';
 import {
@@ -62,9 +62,6 @@ interface Route {
 function route(method: string, path: string, handler: Route['handler']): Route {
   return { method, segments: path.split('/').filter(Boolean), handler };
 }
-
-/** 바이트 → GB(소수 한 자리). 엔진 VRAM과 같은 단위(2^30). */
-const toGB = (b: number) => Math.round((b / 2 ** 30) * 10) / 10;
 
 const MAX_UPLOAD = 20 * 1024 * 1024;
 

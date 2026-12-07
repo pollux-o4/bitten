@@ -6,6 +6,7 @@ import {
   type ImageRef,
   progressOf,
   type RunState,
+  toGB,
 } from '@bitten/domain';
 import { createLiveFeed, type SocketFactory } from './live.ts';
 import { TASKS } from './tasks.ts';
@@ -105,10 +106,9 @@ export function createComfyHttp(opts: ComfyHttpOptions): ComfyPort {
         const count = (queue.queue_running?.length ?? 0) + (queue.queue_pending?.length ?? 0);
         const dev = stats.devices?.[0];
         const device = dev?.name;
-        const gb = (b: number) => Math.round((b / 2 ** 30) * 10) / 10;
         const vram =
           dev?.vram_total && dev.vram_free !== undefined
-            ? { used: gb(dev.vram_total - dev.vram_free), total: gb(dev.vram_total) }
+            ? { used: toGB(dev.vram_total - dev.vram_free), total: toGB(dev.vram_total) }
             : undefined;
         return { state: 'up', ...(device ? { device } : {}), queue: count, ...(vram ? { vram } : {}) };
       } catch {
