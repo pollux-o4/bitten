@@ -3,7 +3,7 @@ import { fitArea, frameIn } from '@bitten/domain';
 import { MODEL_PRESETS, type ModelPreset } from './templates.ts';
 
 type Node = { class_type: string; inputs: Record<string, unknown> };
-export type Graph = Record<string, Node>;
+type Graph = Record<string, Node>;
 type Wire = [string, number];
 
 interface ImageIn {
@@ -12,7 +12,7 @@ interface ImageIn {
   readonly height: number;
 }
 
-export interface EditParams {
+interface EditParams {
   readonly prompt: string;
   readonly seed: number;
   /** 출력 크기(editSize, 32의 배수). */

@@ -16,7 +16,7 @@ export type ObjectInfo = Record<
   }
 >;
 
-export interface UiInput {
+interface UiInput {
   name: string;
   localized_name: string;
   type: string;

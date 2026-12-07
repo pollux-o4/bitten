@@ -15,7 +15,8 @@
     "test": "vitest run",
     "e2e": "playwright test",
     "check": "pnpm lint && pnpm typecheck && pnpm knip && pnpm depcruise && pnpm ratchet && pnpm test",
-    "ratchet": "node scripts/ratchet-shortcuts.ts"
+    "ratchet": "node scripts/ratchet-shortcuts.ts",
+    "workflows:export": "pnpm --filter @bitten/comfy workflows:export"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.10",

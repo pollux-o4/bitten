@@ -3,7 +3,14 @@
   "ignore": ["prototype/**"],
   "ignoreBinaries": ["dev"],
   "workspaces": {
-    "apps/web": { "entry": ["e2e/**/*.spec.ts"] },
-    "packages/ui": { "entry": ["src/**/*.stories.ts"] }
+    "apps/web": {
+      "entry": ["e2e/**/*.spec.ts"]
+    },
+    "packages/ui": {
+      "entry": ["src/**/*.stories.ts"]
+    },
+    "packages/comfy": {
+      "entry": ["scripts/*.ts"]
+    }
   }
 }
