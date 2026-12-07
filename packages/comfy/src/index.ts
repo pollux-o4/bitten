@@ -20,6 +20,9 @@ export function createFakeComfy(
 ): ComfyPort {
   const runs = new Map<string, number>();
   const files = new Map<string, unknown>(Object.entries(opts.workflows ?? {}));
+  /** 파일 수정 시각(쓸 때마다 증가하는 논리 시계): 배치 저장의 충돌 확인(WF-003)이 실제 엔진처럼 동작하게. */
+  const mtimes = new Map<string, number>();
+  let clock = 0;
   let n = 0;
   const png = Uint8Array.from([137, 80, 78, 71, 13, 10, 26, 10]);
   return {
@@ -61,7 +64,11 @@ export function createFakeComfy(
     },
     tasks: async () => opts.tasks ?? ['instruct-edit', 'head-swap', 'body-swap', 'pose-edit'],
     workflowFiles: async () =>
-      [...files.entries()].map(([path, data]) => ({ path, size: JSON.stringify(data).length, modified: 0 })),
+      [...files.entries()].map(([path, data]) => ({
+        path,
+        size: JSON.stringify(data).length,
+        modified: mtimes.get(path) ?? 0,
+      })),
     readWorkflow: async (path) => {
       if (!files.has(path)) throw new Error(`Not found: ${path}`);
       return files.get(path);
@@ -69,14 +76,20 @@ export function createFakeComfy(
     writeWorkflow: async (path, data, overwrite) => {
       if (!overwrite && files.has(path)) throw new Error('exists');
       files.set(path, data);
+      mtimes.set(path, ++clock);
     },
     moveWorkflow: async (from, to) => {
       if (!files.has(from)) throw new Error(`Not found: ${from}`);
       if (files.has(to)) throw new Error('exists');
       files.set(to, files.get(from));
+      mtimes.set(to, mtimes.get(from) ?? 0);
       files.delete(from);
+      mtimes.delete(from);
     },
-    removeWorkflow: async (path) => void files.delete(path),
+    removeWorkflow: async (path) => {
+      files.delete(path);
+      mtimes.delete(path);
+    },
     toPrompt: async (wf) => {
       if (typeof wf === 'object' && wf !== null && !Array.isArray(wf)) {
         const vals = Object.values(wf);
