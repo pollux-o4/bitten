@@ -7,6 +7,8 @@ import {
   HealthDto,
   JobDto,
   ModelDto,
+  ModelFilePageDto,
+  ModelKindDto,
   StorageDto,
   WorkflowDto,
 } from '@bitten/contracts';
@@ -23,6 +25,8 @@ const SCHEMAS: Record<keyof typeof ROUTES, v.GenericSchema> = {
   [API.jobs]: v.array(JobDto),
   [API.assets]: v.array(AssetDto),
   [API.storage]: StorageDto,
+  [API.modelKinds]: v.array(ModelKindDto),
+  [API.modelFiles]: ModelFilePageDto,
 };
 
 describe('UI-001 가짜 host는 계약을 지킨다', () => {

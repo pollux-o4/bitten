@@ -11,6 +11,8 @@ import {
   HealthDto,
   JobDto,
   ModelDto,
+  ModelFilePageDto,
+  ModelKindDto,
   type PatchAssetDto,
   type PatchCustomDto,
   type PatchEngineDto,
@@ -25,6 +27,13 @@ import {
 } from '@bitten/contracts';
 import * as v from 'valibot';
 import { activeBaseUrl } from './hosts';
+
+export interface ModelFileQuery {
+  readonly kind?: string;
+  readonly q?: string;
+  readonly offset?: number;
+  readonly limit?: number;
+}
 
 const url = (path: string) => `${activeBaseUrl()}${path}`;
 
@@ -76,6 +85,13 @@ export const api = {
   jobs: () => call(v.array(JobDto), API.jobs),
   create: (req: CreateJobDto) => call(v.array(JobDto), API.jobs, json('POST', req)),
   storage: () => call(StorageDto, API.storage),
+  modelKinds: () => call(v.array(ModelKindDto), API.modelKinds),
+  /** HOST-003: 종류·검색어로 거른 모델 파일 한 쪽. 빈 값은 보내지 않는다. */
+  modelFiles: (query: ModelFileQuery) => {
+    const qs = new URLSearchParams();
+    for (const [k, val] of Object.entries(query)) if (val !== undefined && val !== '') qs.set(k, String(val));
+    return call(ModelFilePageDto, `${API.modelFiles}?${qs}`);
+  },
   /** EDIT-002: 파일 바이트를 그대로 보낸다. */
   upload: (file: Blob) =>
     call(UploadDto, API.uploads, { method: 'POST', body: file, headers: { 'content-type': file.type } }),

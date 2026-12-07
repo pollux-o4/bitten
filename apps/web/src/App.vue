@@ -4,12 +4,15 @@ import { onMounted, ref } from 'vue';
 import { useBitten } from './lib/store';
 import GalleryView from './views/GalleryView.vue';
 import HomeView, { type HomeIntent } from './views/HomeView.vue';
+import ModelsView from './views/ModelsView.vue';
 import SettingsView from './views/SettingsView.vue';
 import ViewerOverlay from './views/ViewerOverlay.vue';
 import WorkflowView from './views/WorkflowView.vue';
 
-type View = 'home' | 'gallery' | 'workflow' | 'settings';
-const views: View[] = ['home', 'gallery', 'workflow', 'settings'];
+type View = 'home' | 'gallery' | 'workflow' | 'settings' | 'models';
+const views: View[] = ['home', 'gallery', 'workflow', 'settings', 'models'];
+/** 탭이 없는 아래 단계 화면 → 탭 바에서 켜 둘 위 탭. */
+const PARENT: Partial<Record<View, View>> = { models: 'settings' };
 // 유리 탭 바: 커스텀 SVG 선 아이콘만 표시하고, label은 aria-label·title로 접근성을 유지한다.
 const nav: { id: View; label: string; icon: IconName }[] = [
   { id: 'home', label: '홈', icon: 'home' },
@@ -68,13 +71,17 @@ const undo = async () => {
 };
 onMounted(() => {
   start();
-  addEventListener('hashchange', () => (cur.value = fromHash()));
+  addEventListener('hashchange', () => {
+    const next = fromHash();
+    if (next !== cur.value) scrollTo({ top: 0, behavior: 'instant' }); // IX-17
+    cur.value = next;
+  });
 });
 </script>
 <template>
   <main class="shell">
     <Transition name="v-rise">
-      <BTile v-if="state.offline && cur !== 'settings'" class="offline" role="alert">
+      <BTile v-if="state.offline && cur !== 'settings' && cur !== 'models'" class="offline" role="alert">
         <BIcon name="alert" />
         <p>bitten host에 연결할 수 없어요.</p>
         <div class="offline-actions">
@@ -87,13 +94,14 @@ onMounted(() => {
       <HomeView v-if="cur === 'home'" :key="JSON.stringify(intent ?? {})" :intent="intent" @open="open" />
       <GalleryView v-else-if="cur === 'gallery'" @open="open" @go="go" />
       <WorkflowView v-else-if="cur === 'workflow'" @promoted="promoted" />
+      <ModelsView v-else-if="cur === 'models'" />
       <SettingsView v-else />
     </Transition>
     <Transition name="v-rise">
       <BToast v-if="toast" class="toast" :message="toast.message" action="되돌리기" @action="undo"
         @pointerenter="pauseToast" @pointerleave="armToast" @focusin="pauseToast" @focusout="armToast" />
     </Transition>
-    <BGlassBar class="tab" :items="nav" :current="cur" icon-only @select="go" />
+    <BGlassBar class="tab" :items="nav" :current="PARENT[cur] ?? cur" icon-only @select="go" />
     <Transition name="v-zoom">
       <ViewerOverlay v-if="viewing" :id="viewing" @close="viewing = undefined" @select="open" @reuse="reuse" @edit="editFrom" @hidden="hidden" />
     </Transition>

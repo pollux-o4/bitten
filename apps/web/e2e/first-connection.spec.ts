@@ -145,50 +145,61 @@ test('host_004_remove_failure_shown', async ({ page }) => {
   await expect(row).toBeVisible();
 });
 
-test('host_003_models_grouped_by_kind', async ({ page }) => {
-  // ComfyUI가 가진 실제 모델 파일을 종류별로 접어 보이고, 펼치면 파일과 크기가 보인다.
+test('host_003_summary_drills_into_library', async ({ page }) => {
+  // 설정은 요약만, 목록은 모델 라이브러리에서. 종류 → 파일, 뒤로는 한 단계 위.
   const GB = 2 ** 30;
+  const grain = { kind: 'loras', name: 'style/grain.safetensors', bytes: 0.2 * GB, engines: ['desk'] };
   await page.route('**/api/storage', (r) =>
     r.fulfill({
-      json: {
-        disks: [],
-        models: [
-          { kind: 'loras', name: 'style/grain.safetensors', bytes: 0.2 * GB, engines: ['desk'] },
-          { kind: 'checkpoints', name: 'sdxl.safetensors', bytes: 6.9 * GB, engines: ['desk'] },
-        ],
-        unreadable: [],
-        truncated: false,
-        roots: [],
-      },
+      json: { disks: [], roots: [], files: 2, bytes: 7.1 * GB, unknown: 0, unreadable: [], truncated: false },
     }),
   );
+  await page.route('**/api/model-kinds', (r) =>
+    r.fulfill({
+      json: [
+        { kind: 'checkpoints', files: 1, bytes: 6.9 * GB, unknown: 0 },
+        { kind: 'loras', files: 1, bytes: 0.2 * GB, unknown: 0 },
+      ],
+    }),
+  );
+  const asked: string[] = [];
+  await page.route('**/api/model-files?*', (r) => {
+    asked.push(new URL(r.request().url()).search);
+    r.fulfill({ json: { items: [grain], total: 1, offset: 0, limit: 50 } });
+  });
   await openSettings(page, [{ id: 'desk', label: '책상 PC' }]);
   await expect(page.getByText('2개', { exact: true })).toBeVisible();
-  const lora = page.getByRole('button', { name: /LoRA/ });
-  await expect(page.getByText('grain.safetensors')).toHaveCount(0); // 접힌 채 시작
-  await lora.click();
+  await expect(page.getByText('grain.safetensors')).toHaveCount(0); // 설정에는 파일 목록이 없다
+  await page.getByRole('button', { name: /모델 라이브러리/ }).click();
+  await expect(page.getByRole('heading', { name: '모델 라이브러리' })).toBeVisible();
+  await page.getByRole('button', { name: /LoRA/ }).click();
+  await expect(page.getByRole('heading', { name: 'LoRA' })).toBeVisible();
   await expect(page.getByText('grain.safetensors')).toBeVisible();
-  await expect(page.getByText('style', { exact: true })).toBeVisible();
-  await expect(page.getByText(/^(체크포인트|LoRA)/).first()).toHaveText(/체크포인트/); // 큰 종류가 먼저
+  expect(asked.at(-1)).toContain('kind=loras');
+  await page.getByRole('button', { name: '종류로' }).click();
+  await expect(page.getByRole('heading', { name: '모델 라이브러리' })).toBeVisible();
+  await page.goBack();
+  await expect(page.getByRole('heading', { name: '설정' })).toBeVisible();
 });
 
-test('host_003_models_search_opens_matches', async ({ page }) => {
-  // 많을 때만 검색 칸. 검색하면 맞는 파일이 든 종류가 펼쳐지고, 없으면 그렇게 말한다.
-  const models = Array.from({ length: 12 }, (_, i) => ({
-    kind: i % 2 ? 'loras' : 'vae',
-    name: `${i % 2 ? 'style' : 'base'}/m${i}.safetensors`,
-    bytes: 2 ** 20 * (i + 1),
-    engines: ['desk'],
-  }));
-  models.push({ kind: 'loras', name: 'flux/detail.safetensors', bytes: 2 ** 20, engines: ['desk'] });
-  await page.route('**/api/storage', (r) =>
-    r.fulfill({ json: { disks: [], roots: [], models, unreadable: [], truncated: false } }),
+test('host_003_library_search_asks_host', async ({ page }) => {
+  // 검색은 host가 한다. 결과가 없으면 그렇게 말한다.
+  await page.route('**/api/model-kinds', (r) =>
+    r.fulfill({ json: [{ kind: 'loras', files: 1, bytes: 1, unknown: 0 }] }),
   );
+  await page.route('**/api/model-files?*', (r) => {
+    const q = new URL(r.request().url()).searchParams.get('q');
+    const items =
+      q === 'detail' ? [{ kind: 'loras', name: 'flux/detail.safetensors', bytes: 2 ** 20, engines: ['desk'] }] : [];
+    r.fulfill({ json: { items, total: items.length, offset: 0, limit: 50 } });
+  });
   await openSettings(page, [{ id: 'desk', label: '책상 PC' }]);
+  await page.goto('/#models');
   const search = page.getByRole('searchbox', { name: '모델 검색' });
   await search.fill('detail');
   await expect(page.getByText('detail.safetensors')).toBeVisible();
-  await expect(page.getByRole('button', { name: /VAE/ })).toHaveCount(0);
   await search.fill('없는모델');
   await expect(page.getByRole('status').filter({ hasText: '검색 결과가 없어요' })).toBeVisible();
+  await page.getByRole('button', { name: '설정으로' }).click(); // 바로 연 주소에서도 앱 안 위 화면으로
+  await expect(page.getByRole('heading', { name: '설정' })).toBeVisible();
 });

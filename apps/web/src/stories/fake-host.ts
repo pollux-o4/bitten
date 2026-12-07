@@ -7,7 +7,11 @@ import {
   type EngineConfigDto,
   type HealthDto,
   type JobDto,
+  MODEL_FILES_LIMIT,
   type ModelDto,
+  type ModelFileDto,
+  type ModelFilePageDto,
+  type ModelKindDto,
   type StorageDto,
   type WorkflowDetailDto,
 } from '@bitten/contracts';
@@ -109,18 +113,34 @@ const running: JobDto = {
 };
 
 const GB = 2 ** 30; // 화면과 같은 이진 단위
+const MODEL_FILES: ModelFileDto[] = [
+  { kind: 'diffusion_models', name: 'flux1-dev.safetensors', bytes: 23.8 * GB, engines: ['local'] },
+  { kind: 'text_encoders', name: 't5xxl_fp16.safetensors', bytes: 9.8 * GB, engines: ['local'] },
+  { kind: 'checkpoints', name: 'sdxl/sd_xl_base_1.0.safetensors', bytes: 6.9 * GB, engines: ['local'] },
+  { kind: 'vae', name: 'ae.safetensors', bytes: 0.3 * GB, engines: ['local'] },
+  { kind: 'loras', name: 'style/film-grain.safetensors', bytes: 0.2 * GB, engines: ['local'] },
+];
+const sumBytes = (list: readonly ModelFileDto[]) => list.reduce((s, f) => s + (f.bytes ?? 0), 0);
 const storage = (full: boolean): StorageDto => ({
   disks: [{ engine: 'local', label: 'RTX 4090', total: 2000 * GB, free: (full ? 92 : 812) * GB }],
-  roots: [{ path: '/srv/ai/models', bytes: 30.7 * GB, files: 2 }],
-  models: [
-    { kind: 'diffusion_models', name: 'flux1-dev.safetensors', bytes: 23.8 * GB, engines: ['local'] },
-    { kind: 'checkpoints', name: 'sdxl/sd_xl_base_1.0.safetensors', bytes: 6.9 * GB, engines: ['local'] },
-    { kind: 'text_encoders', name: 't5xxl_fp16.safetensors', bytes: 9.8 * GB, engines: ['local'] },
-    { kind: 'vae', name: 'ae.safetensors', bytes: 0.3 * GB, engines: ['local'] },
-    { kind: 'loras', name: 'style/film-grain.safetensors', bytes: 0.2 * GB, engines: ['local'] },
-  ],
+  roots: [{ path: '/srv/ai/models', bytes: sumBytes(MODEL_FILES), files: MODEL_FILES.length }],
+  files: MODEL_FILES.length,
+  bytes: sumBytes(MODEL_FILES),
+  unknown: 0,
   unreadable: [],
   truncated: false,
+});
+const modelKinds = (): ModelKindDto[] =>
+  [...new Set(MODEL_FILES.map((f) => f.kind))].map((kind) => {
+    const list = MODEL_FILES.filter((f) => f.kind === kind);
+    return { kind, files: list.length, bytes: sumBytes(list), unknown: 0 };
+  });
+/** 쿼리 없이 첫 쪽만(스토리는 파일 수가 적다). */
+const modelFiles = (): ModelFilePageDto => ({
+  items: MODEL_FILES,
+  total: MODEL_FILES.length,
+  offset: 0,
+  limit: MODEL_FILES_LIMIT.default,
 });
 
 /** 경로는 contracts의 API 표가 원본. 시나리오별 응답만 여기서 정한다(표 기반, 분기 없음). */
@@ -133,6 +153,8 @@ export const ROUTES = {
   [API.jobs]: (s: Scenario) => (s === 'generating' ? [running] : []),
   [API.assets]: () => assets,
   [API.storage]: (s: Scenario) => storage(s === 'disk-full'),
+  [API.modelKinds]: () => modelKinds(),
+  [API.modelFiles]: () => modelFiles(),
 } satisfies Partial<Record<(typeof API)[keyof typeof API], (s: Scenario) => unknown>>;
 
 const FILE = new RegExp(`^(${API.assets}/[\\w-]+/file|${API.jobs}/[\\w-]+/preview)`);
