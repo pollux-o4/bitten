@@ -3,11 +3,12 @@
 import {
   API,
   type AssetDto,
+  type CustomDto,
   type HealthDto,
   type JobDto,
   type ModelDto,
   type StorageDto,
-  type TaskDto,
+  type WorkflowDetailDto,
 } from '@bitten/contracts';
 import type { Plugin } from 'vite';
 
@@ -38,10 +39,34 @@ const models: ModelDto[] = [
   { id: 'flux', label: 'Flux dev', steps: 28 },
   { id: 'sdxl', label: 'SDXL base', steps: 30 },
 ];
-const tasks: TaskDto[] = [
-  { id: 'restyle', label: '스타일 바꾸기', model: 'qwen-edit', needsReference: false, needsPrompt: true },
-  { id: 'swap', label: '옷 바꾸기', model: 'qwen-edit', needsReference: true, needsPrompt: false },
-  { id: 'upscale', label: '선명하게', model: 'qwen-edit', needsReference: false, needsPrompt: false },
+const workflow: WorkflowDetailDto = {
+  id: 'w1',
+  name: '머리 교체',
+  nodes: 4,
+  createdAt: T0,
+  groups: [
+    { stage: 'input', title: '입력', color: '#88aa88', folded: false, nodes: [{ id: '1', type: 'LoadImage' }] },
+    {
+      stage: 'condition',
+      title: '조건',
+      color: '#b58b2a',
+      folded: false,
+      nodes: [{ id: '5', type: 'CLIPTextEncode' }],
+    },
+    { stage: 'sample', title: '샘플링', color: '#a1309b', folded: false, nodes: [{ id: '8', type: 'KSampler' }] },
+    { stage: 'output', title: '출력', color: '#b06634', folded: false, nodes: [{ id: '10', type: 'SaveImage' }] },
+  ],
+  options: [
+    { key: '1.image', node: '1', input: 'image', type: 'LoadImage', kind: 'image', value: 'source.png' },
+    { key: '5.text', node: '5', input: 'text', type: 'CLIPTextEncode', kind: 'text', value: '머리만 바꿔 줘' },
+    { key: '8.steps', node: '8', input: 'steps', type: 'KSampler', kind: 'number', value: 8 },
+    { key: '8.cfg', node: '8', input: 'cfg', type: 'KSampler', kind: 'number', value: 1 },
+  ],
+  graph: {},
+};
+const { groups: _g, options: _o, graph: _r, ...workflowRow } = workflow;
+const customs: CustomDto[] = [
+  { id: 'c1', name: '머리 교체', workflow: 'w1', exposed: ['1.image', '5.text'], values: {}, createdAt: T0 },
 ];
 const health = (busy: boolean): HealthDto => ({
   ok: true,
@@ -81,7 +106,8 @@ const storage = (full: boolean): StorageDto => ({
 export const ROUTES = {
   [API.health]: (s: Scenario) => health(s === 'generating'),
   [API.models]: () => models,
-  [API.tasks]: () => tasks,
+  [API.workflows]: () => [workflowRow],
+  [API.customs]: () => customs,
   [API.jobs]: (s: Scenario) => (s === 'generating' ? [running] : []),
   [API.assets]: () => assets,
   [API.storage]: (s: Scenario) => storage(s === 'disk-full'),
@@ -91,6 +117,7 @@ const FILE = new RegExp(`^(${API.assets}/[\\w-]+/file|${API.jobs}/[\\w-]+/previe
 
 function respond(s: Scenario, path: string): { type: string; body: string } | undefined {
   if (FILE.test(path)) return { type: 'image/svg+xml', body: art(path) };
+  if (path === `${API.workflows}/${workflow.id}`) return { type: 'application/json', body: JSON.stringify(workflow) };
   const route = ROUTES[path as keyof typeof ROUTES] as ((s: Scenario) => unknown) | undefined;
   return route && { type: 'application/json', body: JSON.stringify(route(s)) };
 }

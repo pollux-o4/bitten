@@ -10,6 +10,6 @@ export default {
 };
 export const Generating = { name: '홈 · 생성 중', loaders: [scenario('generating', 'home')] };
 export const Idle = { name: '홈 · 대기', loaders: [scenario('idle', 'home')] };
-export const Edit = { name: '편집', loaders: [scenario('idle', 'edit')] };
+export const Workflow = { name: '워크플로', loaders: [scenario('idle', 'workflow')] };
 export const Gallery = { name: '갤러리', loaders: [scenario('idle', 'gallery')] };
 export const Offline = { name: '연결 끊김', loaders: [scenario('offline', 'home')] };

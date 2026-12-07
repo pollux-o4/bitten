@@ -98,13 +98,13 @@ async function remove() {
     <Transition name="v-rise">
       <BSheet v-show="chrome" label="이미지 정보" class="sheet">
         <p class="prompt">{{ asset.prompt }}</p>
-        <p class="meta"><template v-if="asset.task">{{ state.tasks.find((t) => t.id === asset?.task)?.label ?? asset.task }} · </template>{{ asset.model }} · {{ asset.width }}×{{ asset.height }} · seed {{ asset.seed }} · {{ ago(asset.createdAt) }}</p>
+        <p class="meta">{{ asset.model }} · {{ asset.width }}×{{ asset.height }} · seed {{ asset.seed }} · {{ ago(asset.createdAt) }}</p>
         <div class="actions">
           <BPressButton variant="on-glass" shape="round" :label="asset.favorite ? '즐겨찾기 해제' : '즐겨찾기'" :aria-pressed="asset.favorite" :class="{ fav: asset.favorite }" @click="favorite(asset)">
             <BIcon name="heart" :filled="asset.favorite" />
           </BPressButton>
           <BPressButton variant="primary" class="reuse" @click="emit('reuse', asset.prompt)"><BIcon name="redo" :size="18" />이 프롬프트로</BPressButton>
-          <BPressButton v-if="state.tasks.length" variant="on-glass" class="edit" @click="emit('edit', asset.id)"><BIcon name="sparkles" :size="18" />편집</BPressButton>
+          <BPressButton v-if="state.customs.length" variant="on-glass" class="edit" @click="emit('edit', asset.id)"><BIcon name="sparkles" :size="18" />편집</BPressButton>
           <BPressButton variant="on-glass" shape="round" label="내려받기" :href="api.fileUrl(asset.id)" :download="`bitten-${asset.id}.png`"><BIcon name="download" /></BPressButton>
           <BPressButton variant="on-glass" shape="round" label="숨기기" @click="remove"><BIcon name="hide" /></BPressButton>
         </div>

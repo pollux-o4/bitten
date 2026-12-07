@@ -1,0 +1,31 @@
+import { describe, expect, it } from 'vitest';
+import { changedValues, initialValues, optionLabel, parseOption, visibleCount } from './options';
+
+describe('CUS-001 옵션 표시', () => {
+  it('cus_001_이름은 입력 이름 + 노드 종류', () => {
+    expect(optionLabel({ input: 'steps', type: 'KSampler' })).toBe('단계 수 · KSampler');
+    expect(optionLabel({ input: 'shift', type: 'ModelSamplingAuraFlow' })).toBe('shift · ModelSamplingAuraFlow');
+  });
+  it('cus_001_5개까지는 다 펼치고 넘으면 4개만', () => {
+    expect([3, 5, 6, 12].map(visibleCount)).toEqual([3, 5, 4, 4]);
+  });
+  it('cus_001_숫자 칸은 숫자만 값이 된다', () => {
+    expect(parseOption('number', ' 2.5 ')).toBe(2.5);
+    expect(parseOption('number', 'abc')).toBeUndefined();
+    expect(parseOption('text', 'a')).toBe('a');
+  });
+});
+
+describe('CUS-001 실행 값', () => {
+  const opts = [
+    { key: '1.image', node: '1', input: 'image', type: 'LoadImage', kind: 'image' as const, value: 'a.png' },
+    { key: '8.steps', node: '8', input: 'steps', type: 'KSampler', kind: 'number' as const, value: 8 },
+  ];
+  it('cus_001_초기값은 원본 ← 고정값, 노출 키만', () => {
+    expect(initialValues(opts, ['8.steps'], { '8.steps': 4 })).toEqual({ '8.steps': 4 });
+    expect(initialValues(opts)).toEqual({ '1.image': 'a.png', '8.steps': 8 });
+  });
+  it('cus_001_바뀐 값만 저장한다', () => {
+    expect(changedValues({ '1.image': 'a.png', '8.steps': 9 }, opts)).toEqual({ '8.steps': 9 });
+  });
+});

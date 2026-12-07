@@ -2,26 +2,27 @@
 import { BGlassBar, BIcon, BTile, BToast } from '@bitten/ui';
 import { onMounted, ref } from 'vue';
 import { useBitten } from './lib/store';
-import EditView from './views/EditView.vue';
 import GalleryView from './views/GalleryView.vue';
-import HomeView from './views/HomeView.vue';
+import HomeView, { type HomeIntent } from './views/HomeView.vue';
 import SettingsView from './views/SettingsView.vue';
 import ViewerOverlay from './views/ViewerOverlay.vue';
+import WorkflowView from './views/WorkflowView.vue';
 
-type View = 'home' | 'edit' | 'gallery' | 'settings';
-const views: View[] = ['home', 'edit', 'gallery', 'settings'];
+type View = 'home' | 'gallery' | 'workflow' | 'settings';
+const views: View[] = ['home', 'gallery', 'workflow', 'settings'];
 // 정본(Storybook App) 문법: 유리 탭 바는 글자만, 콘텐츠 위에 떠서 뒤가 비친다(DESIGN.md §2 Surface).
 const nav: { id: View; label: string }[] = [
   { id: 'home', label: '홈' },
-  { id: 'edit', label: '편집' },
   { id: 'gallery', label: '갤러리' },
+  { id: 'workflow', label: '워크플로' },
   { id: 'settings', label: '설정' },
 ];
+// ADR-0003: 편집 탭은 없다. 편집은 홈 커스텀(사용자가 워크플로에서 승격한 것)으로 한다.
 const fromHash = (): View => views.find((v) => `#${v}` === location.hash) ?? 'home';
 const cur = ref<View>(fromHash());
 const viewing = ref<string>();
-const seed = ref<string>();
-const editSource = ref<string>();
+/** 홈을 여는 이유(SSoT, 하나만): 프롬프트 다시 쓰기 · 결과를 이미지로 편집 · 막 승격한 커스텀 설정. */
+const intent = ref<HomeIntent>();
 const toast = ref<{ message: string; undo?: string }>();
 const { state, start, restore } = useBitten();
 
@@ -32,19 +33,16 @@ const go = (v: string) => {
   history.replaceState(null, '', `#${next}`);
 };
 const open = (id: string) => (viewing.value = id);
-const reuse = (p: string) => {
+const toHome = (next: HomeIntent) => {
   viewing.value = undefined;
-  editSource.value = undefined;
-  seed.value = p;
+  intent.value = next;
   go('home');
 };
-/** 뷰어 → 이 결과를 원본으로 편집(EDIT-002). */
-const editFrom = (id: string) => {
-  viewing.value = undefined;
-  seed.value = undefined;
-  editSource.value = id;
-  go('edit');
-};
+const reuse = (prompt: string) => toHome({ kind: 'prompt', prompt });
+/** 뷰어 → 이 결과를 이미지 옵션이 있는 커스텀에 넣어 홈을 연다(CUS-001). */
+const editFrom = (asset: string) => toHome({ kind: 'image', asset });
+/** 워크플로 → 커스텀으로 승격하면 홈 커스텀에서 옵션을 고른다. */
+const promoted = (custom: string) => toHome({ kind: 'custom', custom });
 
 // 토스트: 5초 뒤 사라지되, 포인터·포커스가 머무는 동안은 멈춘다(IX-06).
 let toastTimer: ReturnType<typeof setTimeout> | undefined;
@@ -73,9 +71,9 @@ onMounted(() => {
       <BTile v-if="state.offline" class="offline" role="alert"><BIcon name="alert" /><p>bitten host에 연결할 수 없어요. 데몬이 켜져 있는지 확인해 주세요.</p></BTile>
     </Transition>
     <Transition name="v-view" mode="out-in">
-      <HomeView v-if="cur === 'home'" :key="seed ?? ''" :seed-prompt="seed" @open="open" />
-      <EditView v-else-if="cur === 'edit'" :key="editSource ?? ''" :source-asset="editSource" />
+      <HomeView v-if="cur === 'home'" :key="JSON.stringify(intent ?? {})" :intent="intent" @open="open" />
       <GalleryView v-else-if="cur === 'gallery'" @open="open" @go="go" />
+      <WorkflowView v-else-if="cur === 'workflow'" @promoted="promoted" />
       <SettingsView v-else />
     </Transition>
     <Transition name="v-rise">
@@ -90,7 +88,7 @@ onMounted(() => {
 </template>
 <style scoped>
 .shell{min-height:100dvh;padding:calc(20px + env(safe-area-inset-top)) var(--pad-screen) calc(120px + env(safe-area-inset-bottom));max-width:1120px;margin:0 auto;box-sizing:border-box}
-.tab{position:fixed;left:16px;right:16px;bottom:calc(14px + env(safe-area-inset-bottom));max-width:420px;margin:0 auto;z-index:5}
+.tab{position:fixed;left:16px;right:16px;bottom:calc(14px + env(safe-area-inset-bottom));max-width:480px;margin:0 auto;z-index:5}
 .toast{position:fixed;left:16px;right:16px;bottom:calc(92px + env(safe-area-inset-bottom));z-index:6}
 /* 홈의 실패 타일과 같은 문법: 타일 + 경고 아이콘 + 위험색(DESIGN.md §5). */
 .offline{display:flex;gap:10px;align-items:center;color:var(--danger);margin:0 0 12px}

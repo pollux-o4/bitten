@@ -1,15 +1,31 @@
+<script lang="ts">
+/** 홈을 여는 이유. App이 하나만 정해 넘긴다. */
+export type HomeIntent =
+  | { kind: 'prompt'; prompt: string }
+  | { kind: 'image'; asset: string }
+  | { kind: 'custom'; custom: string };
+</script>
 <script setup lang="ts">
 import type { JobDto } from '@bitten/contracts';
-import { BBentoGrid, BHud, BIcon, BMediaTile, BMetricTile, BTile } from '@bitten/ui';
-import { computed } from 'vue';
+import { BBentoGrid, BHud, BIcon, BMediaTile, BMetricTile, BSegmented, BTile } from '@bitten/ui';
+import { computed, ref } from 'vue';
 import { api } from '../lib/api';
 import { progressText, ratioOf, statusText } from '../lib/format';
 import { engineMetric, ramMetric } from '../lib/metrics';
 import { useBitten } from '../lib/store';
+import CustomTile from './CustomTile.vue';
 import GenerateTile from './GenerateTile.vue';
 
-/** 홈 = 생성 + 지금 상황(정본: Storybook App/생성). 크기 = 중요도(DESIGN.md §2). */
-defineProps<{ seedPrompt?: string | undefined }>();
+/** 홈 = 생성·커스텀 + 지금 상황(정본: Storybook App/생성). 크기 = 중요도(DESIGN.md §2). 커스텀은 ADR-0003. */
+const props = defineProps<{ intent?: HomeIntent | undefined }>();
+const mode = ref<'gen' | 'custom'>(props.intent && props.intent.kind !== 'prompt' ? 'custom' : 'gen');
+const seedPrompt = computed(() => (props.intent?.kind === 'prompt' ? props.intent.prompt : undefined));
+const sourceAsset = computed(() => (props.intent?.kind === 'image' ? props.intent.asset : undefined));
+const focusCustom = computed(() => (props.intent?.kind === 'custom' ? props.intent.custom : undefined));
+const modes = [
+  { value: 'gen' as const, label: '생성' },
+  { value: 'custom' as const, label: '커스텀' },
+];
 const emit = defineEmits<{ open: [id: string] }>();
 const { state, active } = useBitten();
 const engines = computed(() => (state.health?.engines ?? []).filter((e) => e.state === 'up'));
@@ -25,9 +41,10 @@ const preview = (j: JobDto) => (j.preview ? { preview: api.previewUrl(j.id, j.st
 </script>
 <template>
   <section class="view">
-    <header class="head"><h1>홈</h1></header>
+    <header class="head"><h1>홈</h1><BSegmented v-model="mode" label="만들기 방식" :options="modes" /></header>
     <BBentoGrid>
-      <GenerateTile :seed-prompt="seedPrompt" />
+      <GenerateTile v-if="mode === 'gen'" :seed-prompt="seedPrompt" />
+      <CustomTile v-else :source-asset="sourceAsset" :focus="focusCustom" />
       <BMediaTile v-if="now" :rows="2" :ratio="ratioOf(now.aspect)" :alt="now.prompt" loading v-bind="preview(now)">
         <BHud :title="statusText[now.status]" :detail="progressText(now, engineLabel(now.engine))" :progress="now.progress" />
       </BMediaTile>

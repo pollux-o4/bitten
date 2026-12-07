@@ -34,17 +34,15 @@ async function submit() {
   <BTile :span="4">
     <form class="gen" @submit.prevent="submit">
       <BWell v-model="prompt" label="프롬프트" :rows="3" placeholder="어떤 장면을 만들까요?" @keydown.meta.enter="submit" @keydown.ctrl.enter="submit" />
-      <div class="row">
+      <div class="b-row">
         <BDial v-model="aspect" label="비율" :options="ASPECTS" />
         <BDial v-model="count" label="장" :options="[1, 2, 3, 4]" />
         <BDial v-if="models.length > 1" v-model="model" label="모델" :options="models" />
-        <BPressButton variant="primary" type="submit" class="go" :disabled="!ready" :loading="busy">생성</BPressButton>
+        <BPressButton variant="primary" type="submit" class="b-go" :disabled="!ready" :loading="busy">생성</BPressButton>
       </div>
     </form>
   </BTile>
 </template>
 <style scoped>
 .gen{display:grid;gap:12px}
-.row{display:flex;gap:8px;align-items:center}
-.go{margin-left:auto;height:56px;min-width:84px}
 </style>

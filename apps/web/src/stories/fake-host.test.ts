@@ -1,5 +1,5 @@
 // 가짜 host 응답이 실제 계약(contracts 스키마)을 지키는지. 어긋나면 Storybook이 실제와 다른 화면을 보여 준다.
-import { API, AssetDto, HealthDto, JobDto, ModelDto, StorageDto, TaskDto } from '@bitten/contracts';
+import { API, AssetDto, CustomDto, HealthDto, JobDto, ModelDto, StorageDto, WorkflowDto } from '@bitten/contracts';
 import * as v from 'valibot';
 import { describe, expect, it } from 'vitest';
 import { ROUTES, SCENARIOS } from './fake-host';
@@ -7,7 +7,8 @@ import { ROUTES, SCENARIOS } from './fake-host';
 const SCHEMAS: Record<keyof typeof ROUTES, v.GenericSchema> = {
   [API.health]: HealthDto,
   [API.models]: v.array(ModelDto),
-  [API.tasks]: v.array(TaskDto),
+  [API.workflows]: v.array(WorkflowDto),
+  [API.customs]: v.array(CustomDto),
   [API.jobs]: v.array(JobDto),
   [API.assets]: v.array(AssetDto),
   [API.storage]: StorageDto,

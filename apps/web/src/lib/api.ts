@@ -2,15 +2,21 @@
 import {
   API,
   AssetDto,
-  type CreateEditDto,
+  type CreateCustomDto,
   type CreateJobDto,
+  type CreateWorkflowDto,
+  CustomDto,
   HealthDto,
   JobDto,
   ModelDto,
   type PatchAssetDto,
+  type PatchCustomDto,
+  type PatchWorkflowDto,
+  type RunDto,
   StorageDto,
-  TaskDto,
   UploadDto,
+  WorkflowDetailDto,
+  WorkflowDto,
 } from '@bitten/contracts';
 import * as v from 'valibot';
 
@@ -30,12 +36,24 @@ export const api = {
   models: () => call(v.array(ModelDto), API.models),
   jobs: () => call(v.array(JobDto), API.jobs),
   create: (req: CreateJobDto) => call(v.array(JobDto), API.jobs, json('POST', req)),
-  tasks: () => call(v.array(TaskDto), API.tasks),
   storage: () => call(StorageDto, API.storage),
   /** EDIT-002: 파일 바이트를 그대로 보낸다. */
   upload: (file: Blob) =>
     call(UploadDto, API.uploads, { method: 'POST', body: file, headers: { 'content-type': file.type } }),
-  edit: (req: CreateEditDto) => call(v.array(JobDto), API.edits, json('POST', req)),
+  workflows: () => call(v.array(WorkflowDto), API.workflows),
+  workflow: (id: string) => call(WorkflowDetailDto, `${API.workflows}/${id}`),
+  importWorkflow: (req: CreateWorkflowDto) => call(WorkflowDetailDto, API.workflows, json('POST', req)),
+  patchWorkflow: (id: string, req: PatchWorkflowDto) =>
+    call(WorkflowDetailDto, `${API.workflows}/${id}`, json('PATCH', req)),
+  runWorkflow: (id: string, req: RunDto) => call(v.array(JobDto), `${API.workflows}/${id}/run`, json('POST', req)),
+  customs: () => call(v.array(CustomDto), API.customs),
+  createCustom: (req: CreateCustomDto) => call(CustomDto, API.customs, json('POST', req)),
+  patchCustom: (id: string, req: PatchCustomDto) => call(CustomDto, `${API.customs}/${id}`, json('PATCH', req)),
+  runCustom: (id: string, req: RunDto) => call(v.array(JobDto), `${API.customs}/${id}/run`, json('POST', req)),
+  remove: async (path: string) => {
+    const res = await fetch(path, { method: 'DELETE' });
+    if (!res.ok) throw new Error(`삭제 실패 (${res.status})`);
+  },
   cancel: (id: string) => call(JobDto, `${API.jobs}/${id}/cancel`, { method: 'POST' }),
   assets: () => call(v.array(AssetDto), API.assets),
   patch: (id: string, body: PatchAssetDto) => call(AssetDto, `${API.assets}/${id}`, json('PATCH', body)),
