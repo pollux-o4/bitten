@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { JobStatus } from './index.ts';
-import { canTransition, nextStatus } from './job.ts';
+import { canTransition, judge, LOST_ERROR, nextStatus, SILENCE_LIMIT_MS } from './job.ts';
 
 const ALL_STATUSES: readonly JobStatus[] = ['queued', 'running', 'done', 'failed', 'canceled'];
 const TERMINAL: readonly JobStatus[] = ['done', 'failed', 'canceled'];
@@ -39,5 +39,23 @@ describe('JOB-001 job lifecycle', () => {
         expect(nextStatus(term, eng)).toBe(term);
       }
     }
+  });
+});
+
+describe('JOB-001 reconcile verdict', () => {
+  const running = { status: 'running', progress: 0.5, images: [] } as const;
+
+  it('job_001_seen_state_passes_through', () => {
+    expect(judge(running, 0, 10)).toEqual({ kind: 'seen', state: running });
+  });
+
+  it('job_001_unseen_within_grace_waits', () => {
+    expect(judge(undefined, 0, SILENCE_LIMIT_MS - 1)).toEqual({ kind: 'wait' });
+    expect(judge(new Error('ECONNRESET'), 0, SILENCE_LIMIT_MS - 1)).toEqual({ kind: 'wait' });
+  });
+
+  it('job_001_unseen_past_grace_is_abandoned_with_reason', () => {
+    expect(judge(undefined, 0, SILENCE_LIMIT_MS)).toEqual({ kind: 'abandon', error: LOST_ERROR });
+    expect(judge(new Error('timeout'), 0, SILENCE_LIMIT_MS)).toEqual({ kind: 'abandon', error: 'timeout' });
   });
 });
