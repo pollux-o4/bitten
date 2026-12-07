@@ -268,7 +268,13 @@ export function createComfyHttp(opts: ComfyHttpOptions): ComfyPort {
       }
       const info = await cachedInfo;
       const res = buildPrompt(wf as UiWorkflow, info);
-      return { ...res, choices: choicesOf(res.prompt, info), widgets: nodeWidgets(wf as UiWorkflow, info) };
+      return { ...res, choices: choicesOf(res.prompt, info) };
+    },
+
+    async describe(wf: unknown) {
+      if (isApiGraph(wf)) return {};
+      cachedInfo ??= getJson<ObjectInfo>('/object_info');
+      return nodeWidgets(wf as UiWorkflow, await cachedInfo);
     },
   };
 }

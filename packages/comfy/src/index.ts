@@ -92,8 +92,12 @@ export function createFakeComfy(
       }
       const info = objectInfo as unknown as ObjectInfo;
       const res = buildPrompt(wf as UiWorkflow, info);
-      return { ...res, choices: choicesOf(res.prompt, info), widgets: nodeWidgets(wf as UiWorkflow, info) };
+      return { ...res, choices: choicesOf(res.prompt, info) };
     },
+    describe: async (wf) =>
+      typeof wf === 'object' && wf !== null && Array.isArray((wf as { nodes?: unknown }).nodes)
+        ? nodeWidgets(wf as UiWorkflow, objectInfo as unknown as ObjectInfo)
+        : {},
   };
 }
 

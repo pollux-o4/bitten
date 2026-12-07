@@ -106,9 +106,9 @@ export interface ComfyPort {
     notes: readonly string[];
     /** 콤보 입력 `<노드>.<입력>`의 선택지(엔진 /object_info). 엔진이 알려 주지 못하면 없다. */
     choices?: Readonly<Record<string, readonly string[]>>;
-    /** UI 형식일 때 최상위 노드 id → 위젯 줄(엔진 /object_info로 이름을 붙인다). */
-    widgets?: Readonly<Record<string, NodeWidgets>>;
   }>;
+  /** WF-002 지도: UI 형식이면 최상위 노드 id → 위젯 줄(엔진 /object_info로 이름을 붙인다). 실행 변환과 따로 — 변환이 막혀도 지도는 그린다. */
+  describe(workflow: unknown): Promise<Readonly<Record<string, NodeWidgets>>>;
   /** 모델·LoRA·전용 노드가 모두 있는 작업 id. */
   tasks(): Promise<readonly string[]>;
 }

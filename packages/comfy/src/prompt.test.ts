@@ -335,6 +335,7 @@ describe('nodeWidgets', () => {
           widgets_values: [42],
         },
         { id: 6, type: 'Note', widgets_values: [''] },
+        { id: 7, type: 'KSampler', widgets_values: [7] },
       ],
       links: [],
       definitions: { subgraphs: [{ id: 'sub-1', nodes: [], links: [], inputs: [], outputs: [] }] },
@@ -347,5 +348,7 @@ describe('nodeWidgets', () => {
     expect(w['4']).toEqual({ widgets: [{ name: '', value: 'x' }], missing: true });
     expect(w['5']).toEqual({ widgets: [{ name: 'seed', value: 42 }] });
     expect(w['6']).toBeUndefined();
+    // 파일 값이 모자라면 빈 칸은 싣지 않는다(계약: value 필수).
+    expect(w['7']?.widgets.every((r) => r.value !== undefined)).toBe(true);
   });
 });

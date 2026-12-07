@@ -316,7 +316,7 @@ export function nodeWidgets(wf: UiWorkflow, info: ObjectInfo): Record<string, No
     }
     const { named, rest } = namedWidgets(node, info);
     const widgets = [
-      ...[...named].map(([name, value]) => ({ name, value })),
+      ...[...named].filter(([, value]) => meaningful(value)).map(([name, value]) => ({ name, value })),
       ...rest.filter(meaningful).map((value) => ({ name: '', value })),
     ];
     const missing = !info[node.type] && !VIRTUAL.has(node.type);

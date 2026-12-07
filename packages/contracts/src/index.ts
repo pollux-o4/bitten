@@ -195,6 +195,8 @@ export const WorkflowLayoutDto = v.object({
 export type WorkflowLayoutDto = v.InferOutput<typeof WorkflowLayoutDto>;
 
 export const WorkflowDetailDto = v.object({
+  /** 실행으로 바꿀 수 없을 때 까닭(엔진에 없는 노드 등). 있으면 지도만 보이고 실행·커스텀은 막힌다. */
+  blocked: v.optional(v.string()),
   ...WorkflowDto.entries,
   layout: v.optional(WorkflowLayoutDto),
   groups: v.array(WorkflowGroupDto),

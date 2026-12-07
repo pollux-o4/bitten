@@ -104,7 +104,7 @@ async function start(engines: ComfyPort[]) {
 }
 
 describe('WF-002 워크플로', () => {
-  it('wf_002_목록은 모든 엔진의 .json을 모으고 상세는 옵션·묶음, 변환 실패는 422', async () => {
+  it('wf_002_목록은 모든 엔진의 .json을 모으고 상세는 옵션·묶음, 변환 실패는 지도만 싣고 blocked', async () => {
     const { engine: a } = spy('a', { 'sub/portrait.json': GRAPH, 'readme.txt': 'hi' });
     const { engine: b } = spy('b', { 'broken.json': { bad: true } });
     const { call } = await start([a, b]);
@@ -119,8 +119,12 @@ describe('WF-002 워크플로', () => {
     expect(detail.options.map((o) => o.key)).toContain('8.steps');
     expect(detail.groups.map((g) => g.stage)).toEqual(['input', 'condition', 'sample', 'output']);
 
-    const bad = await call('GET', `/api/workflows/${encodeURIComponent('b:broken.json')}`);
-    expect(bad.status).toBe(422);
+    const bad = v.parse(
+      WorkflowDetailDto,
+      await (await call('GET', `/api/workflows/${encodeURIComponent('b:broken.json')}`)).json(),
+    );
+    expect(bad.blocked).toBe('unsupported node');
+    expect(bad.options).toEqual([]);
   });
 
   it('wf_002_가져오기_이름바꾸기_삭제와_중복_409', async () => {
