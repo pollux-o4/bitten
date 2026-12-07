@@ -26,6 +26,8 @@ describe('tokens', () => {
     const th = themes[t];
     expect(contrast(th.ink, th.canvas)).toBeGreaterThanOrEqual(4.5);
     expect(contrast(th['ink-muted'], th.tile)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(th['tint-ink'], th.tile), '선택 상태 글자').toBeGreaterThanOrEqual(4.5);
+    expect(contrast(th['on-tint'], th.tint), '강조 버튼 글자').toBeGreaterThanOrEqual(4.5);
     expect(contrast(th.danger, th.tile), '오류 문구').toBeGreaterThanOrEqual(4.5);
     expect(contrast(th.success, th.tile), '진행 막대(비텍스트 1.4.11)').toBeGreaterThanOrEqual(3);
   });

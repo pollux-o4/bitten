@@ -25,5 +25,5 @@ const index = () =>
 .pill{position:absolute;top:6px;bottom:6px;left:6px;width:calc((100% - 12px) / var(--n));border-radius:var(--r-pill);background:color-mix(in srgb,var(--tint) 14%,transparent);transform:translateX(calc(var(--i) * 100%));transition:transform var(--dur-base) var(--spring)}
 .gbar button{position:relative;flex:1;min-height:52px;border:0;background:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font:600 var(--fs-caption) var(--font-sans);color:var(--ink-muted);cursor:pointer;border-radius:var(--r-pill);transition:color var(--dur-fast),transform var(--dur-fast) var(--spring)}
 .gbar button:active{transform:scale(.94)}
-.gbar button[aria-current=page]{color:var(--tint)}
+.gbar button[aria-current=page]{color:var(--tint-ink)}
 </style>

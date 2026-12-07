@@ -32,5 +32,5 @@ const move = (delta: number) => {
 .seg{display:flex;gap:2px;padding:3px;border-radius:var(--r-control);overflow-x:auto;scrollbar-width:none;scroll-snap-type:x proximity;scroll-padding:3px}
 .seg::-webkit-scrollbar{display:none}
 .seg__opt{flex:1 0 auto;min-height:36px;padding:0 12px;border:1px solid transparent;border-radius:calc(var(--r-control) - 3px);background:none;color:var(--ink-muted);font:500 var(--fs-footnote) var(--font-sans);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;scroll-snap-align:center;transition:color var(--dur-fast),box-shadow var(--dur-fast),background var(--dur-fast)}
-.seg__opt.on{color:var(--tint);font-weight:700}
+.seg__opt.on{color:var(--tint-ink);font-weight:700}
 </style>

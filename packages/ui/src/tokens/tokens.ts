@@ -4,6 +4,7 @@
 export const primitive = {
   'orange-500': '#ff6a3d',
   'orange-400': '#ff7a4d',
+  'orange-700': '#b83d0b',
   'green-500': '#30d158',
   'green-700': '#248a3d',
   'red-400': '#ff6961',
@@ -56,6 +57,7 @@ type ThemeTokens = Record<
   | 'ink'
   | 'ink-muted'
   | 'tint'
+  | 'tint-ink'
   | 'on-tint'
   | 'success'
   | 'danger'
@@ -87,7 +89,8 @@ export const themes = {
     ink: '#1c1c1e',
     'ink-muted': '#5f6573',
     tint: p('orange-500'),
-    'on-tint': '#fff',
+    'tint-ink': p('orange-700'),
+    'on-tint': '#1c1c1e',
     success: p('green-700'),
     danger: p('red-700'),
     'media-bg': p('black'),
@@ -113,7 +116,8 @@ export const themes = {
     ink: '#f2f2f7',
     'ink-muted': '#a9afbb',
     tint: p('orange-400'),
-    'on-tint': '#fff',
+    'tint-ink': p('orange-400'),
+    'on-tint': '#1c1c1e',
     success: p('green-500'),
     danger: p('red-400'),
     'media-bg': p('black'),

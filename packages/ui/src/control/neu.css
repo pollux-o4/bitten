@@ -15,7 +15,7 @@
 .neu:active:not(:disabled),
 .neu[aria-pressed="true"] {
   box-shadow: var(--neu-pressed);
-  color: var(--tint);
+  color: var(--tint-ink);
 }
 
 .neu-well {

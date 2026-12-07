@@ -3,6 +3,7 @@
 :root {
   --p-orange-500: #ff6a3d;
   --p-orange-400: #ff7a4d;
+  --p-orange-700: #b83d0b;
   --p-green-500: #30d158;
   --p-green-700: #248a3d;
   --p-red-400: #ff6961;
@@ -49,7 +50,8 @@
   --ink: #1c1c1e;
   --ink-muted: #5f6573;
   --tint: var(--p-orange-500);
-  --on-tint: #fff;
+  --tint-ink: var(--p-orange-700);
+  --on-tint: #1c1c1e;
   --success: var(--p-green-700);
   --danger: var(--p-red-700);
   --media-bg: var(--p-black);
@@ -76,7 +78,8 @@
     --ink: #f2f2f7;
     --ink-muted: #a9afbb;
     --tint: var(--p-orange-400);
-    --on-tint: #fff;
+    --tint-ink: var(--p-orange-400);
+    --on-tint: #1c1c1e;
     --success: var(--p-green-500);
     --danger: var(--p-red-400);
     --media-bg: var(--p-black);
@@ -103,7 +106,8 @@
   --ink: #f2f2f7;
   --ink-muted: #a9afbb;
   --tint: var(--p-orange-400);
-  --on-tint: #fff;
+  --tint-ink: var(--p-orange-400);
+  --on-tint: #1c1c1e;
   --success: var(--p-green-500);
   --danger: var(--p-red-400);
   --media-bg: var(--p-black);
