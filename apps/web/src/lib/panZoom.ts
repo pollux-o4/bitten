@@ -1,24 +1,54 @@
 import { computed, onMounted, onUnmounted, type Ref, reactive, watch } from 'vue';
 import { type Box, fitBox, zoomAt } from './viewport';
 
-type Pt = { x: number; y: number };
+export type Pt = { x: number; y: number };
 const TAP = 6;
+const STEP = 1.25;
+
+/** 누른 요소를 끌기로 가져가는 쪽(노드·묶음 옮기기). 그래프 좌표로 알린다. */
+export interface Grab {
+  move(p: Pt, e: PointerEvent): void;
+  end(): void;
+}
+export interface PanZoomOptions {
+  /** 거의 안 움직이고 뗀 누름(끌기와 구분). */
+  tap(target: Element): void;
+  /** 누른 요소를 끌 수 있으면 Grab, 아니면 undefined(그러면 화면을 끈다). */
+  grab?(target: Element, at: Pt): Grab | undefined;
+  /**
+   * 캔버스 모드(편집 중): 휠만으로 화면을 옮기고(Figma·트랙패드), 터치 한 손가락으로도 끈다.
+   * 아니면 휠·한 손가락 터치는 페이지 스크롤에 맡긴다(지도가 스크롤을 가로채지 않게).
+   */
+  free?: Ref<boolean>;
+}
 
 /**
  * SVG 지도 보기 상태와 손짓(끌기·Ctrl/⌘+휠·두 손가락 벌리기·탭). 그리는 쪽은 view·unit만 읽는다.
- * - 휠만으로는 페이지를 스크롤한다(지도가 스크롤을 가로채지 않게).
- * - 터치 한 손가락은 페이지 스크롤(touch-action: pan-y)에 맡기고, 마우스·펜만 한 손가락으로 끈다.
- * - 거의 안 움직이고 뗀 누름은 tap(누른 요소)으로 알린다(끌기와 구분).
- * 칸 크기가 바뀌거나 bounds가 바뀌면 맞춤(fit)으로 돌아간다.
+ * 칸 크기가 바뀌면 맞춤으로 돌아가고, bounds가 바뀌면 캔버스 모드가 아닐 때만 맞춘다(옮기는 중에 화면이 뛰지 않게).
  */
-export function usePanZoom(svg: Ref<SVGSVGElement | undefined>, bounds: Ref<Box>, tap: (target: Element) => void) {
+export function usePanZoom(svg: Ref<SVGSVGElement | undefined>, bounds: Ref<Box>, opts: PanZoomOptions) {
   const view = reactive<Box>({ x: 0, y: 0, w: 1, h: 1 });
   /** 칸의 화면 크기(px): 맞춤 비율과 px ↔ 그래프 단위의 원본. */
   const size = reactive({ w: 0, h: 0 });
   /** 화면 1px당 그래프 단위. */
   const unit = computed(() => view.w / (size.w || 1));
+  /** 확대율(%): 그래프 1단위 = 화면 1px이 100%. */
+  const percent = computed(() => Math.round(100 / unit.value));
+  const minW = () => Math.min(200, size.w * 0.25 || 200);
   const fit = () => Object.assign(view, fitBox(bounds.value, size.h / size.w));
-  const zoom = (factor: number, c: Pt) => Object.assign(view, zoomAt(view, factor, c.x, c.y, 200, bounds.value.w * 3));
+  const zoom = (factor: number, c: Pt) =>
+    Object.assign(view, zoomAt(view, factor, c.x, c.y, minW(), Math.max(bounds.value.w, view.w) * 3));
+  const middle = (): Pt => ({ x: view.x + view.w / 2, y: view.y + view.h / 2 });
+  /** 단추·단축키: 가운데 기준 한 단계 확대·축소 · 100% · 그래프 점을 가운데로. */
+  const zoomIn = () => zoom(1 / STEP, middle());
+  const zoomOut = () => zoom(STEP, middle());
+  const actual = () => zoom(size.w / view.w, middle());
+  const centerAt = (p: Pt) => Object.assign(view, { x: p.x - view.w / 2, y: p.y - view.h / 2 });
+  /** 상자가 다 보이게(선택 노드로 확대). 지금보다 크게 확대하지는 않는다. */
+  const show = (b: Box) => {
+    centerAt({ x: b.x + b.w / 2, y: b.y + b.h / 2 });
+    if (b.w > view.w * 0.8 || b.h > view.h * 0.8) zoom(Math.max(b.w / view.w, b.h / view.h) / 0.8, middle());
+  };
 
   let ro: ResizeObserver | undefined;
   onMounted(() => {
@@ -30,7 +60,7 @@ export function usePanZoom(svg: Ref<SVGSVGElement | undefined>, bounds: Ref<Box>
     if (svg.value) ro.observe(svg.value);
   });
   onUnmounted(() => ro?.disconnect());
-  watch(bounds, fit, { immediate: true });
+  watch(bounds, () => opts.free?.value || fit(), { immediate: true });
 
   /** 화면 좌표 → 그래프 좌표. */
   function at(p: { clientX: number; clientY: number }): Pt {
@@ -49,28 +79,42 @@ export function usePanZoom(svg: Ref<SVGSVGElement | undefined>, bounds: Ref<Box>
   const pointers = new Map<number, Pt>();
   let pinch = 0;
   let press: { target: Element; x: number; y: number } | undefined;
+  let grabbed: Grab | undefined;
   const spread = () => {
     const [a, b] = [...pointers.values()];
     return a && b ? Math.hypot(a.x - b.x, a.y - b.y) : 0;
   };
+  const release = () => {
+    grabbed?.end();
+    grabbed = undefined;
+  };
 
   function wheel(e: WheelEvent) {
-    if (!e.ctrlKey && !e.metaKey) return;
-    e.preventDefault();
-    zoom(Math.exp(e.deltaY * 0.0015), at(e));
+    if (e.ctrlKey || e.metaKey) {
+      e.preventDefault();
+      zoom(Math.exp(e.deltaY * 0.0015), at(e));
+    } else if (opts.free?.value) {
+      e.preventDefault();
+      pan(-e.deltaX, -e.deltaY);
+    }
   }
   function down(e: PointerEvent) {
     press = { target: e.target as Element, x: e.clientX, y: e.clientY };
     svg.value?.setPointerCapture(e.pointerId);
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    if (pointers.size === 2) pinch = spread();
+    if (pointers.size === 1) grabbed = opts.grab?.(e.target as Element, at(e));
+    if (pointers.size === 2) {
+      release();
+      pinch = spread();
+    }
   }
   function move(e: PointerEvent) {
     const prev = pointers.get(e.pointerId);
     if (!prev) return;
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (pointers.size === 1) {
-      if (e.pointerType !== 'touch') pan(e.clientX - prev.x, e.clientY - prev.y);
+      if (grabbed) grabbed.move(at(e), e);
+      else if (e.pointerType !== 'touch' || opts.free?.value) pan(e.clientX - prev.x, e.clientY - prev.y);
       return;
     }
     const d = spread();
@@ -88,16 +132,23 @@ export function usePanZoom(svg: Ref<SVGSVGElement | undefined>, bounds: Ref<Box>
       pointers.size === 1 &&
       Math.hypot(e.clientX - press.x, e.clientY - press.y) < TAP
     )
-      tap(press.target);
+      opts.tap(press.target);
     press = undefined;
     pointers.delete(e.pointerId);
+    if (!pointers.size) release();
     pinch = 0;
   }
 
   return {
     view,
     unit,
+    percent,
     fit,
+    zoomIn,
+    zoomOut,
+    actual,
+    centerAt,
+    show,
     on: { wheel, pointerdown: down, pointermove: move, pointerup: up, pointercancel: up, lostpointercapture: up },
   };
 }

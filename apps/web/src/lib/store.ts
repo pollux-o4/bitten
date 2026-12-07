@@ -13,6 +13,7 @@ import {
   type PatchEngineDto,
   type PatchWorkflowDto,
   type RunDto,
+  type SaveLayoutDto,
   type StorageDto,
   type WorkflowDetailDto,
   type WorkflowDto,
@@ -226,6 +227,18 @@ export function useBitten() {
         details.delete(id);
         details.set(d.id, d);
         await loadLibrary();
+        return d;
+      }),
+    /** 파일에서 다시 읽는다(ComfyUI에서 바뀐 것을 받기). */
+    reloadWorkflow: (id: string) => {
+      details.delete(id);
+      return detail(id);
+    },
+    arrangeWorkflow: (id: string) => run(() => api.arrangeWorkflow(id)),
+    saveLayout: (id: string, req: SaveLayoutDto) =>
+      run(async () => {
+        const d = await api.saveLayout(id, req);
+        details.set(d.id, d);
         return d;
       }),
     duplicateWorkflow: (id: string) =>
