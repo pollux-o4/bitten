@@ -236,6 +236,13 @@ describe('WF-002 워크플로', () => {
     expect(graphs.map((g) => g['8']?.inputs.steps)).toEqual([20, 20]);
     expect(graphs[0]?.['8']?.inputs.seed).not.toBe(graphs[1]?.['8']?.inputs.seed);
   });
+
+  it('wf_002_이름_바꾸기_대상_경로가_이미_있으면_409를_돌려준다', async () => {
+    const { engine } = spy('a', { 'first.json': GRAPH, 'second.json': GRAPH });
+    const { call } = await start([engine]);
+    const res = await call('PATCH', `/api/workflows/${encodeURIComponent('a:first.json')}`, { name: 'second' });
+    expect(res.status).toBe(409);
+  });
 });
 
 describe('CUS-001 커스텀', () => {

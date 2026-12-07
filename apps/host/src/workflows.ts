@@ -54,6 +54,17 @@ function parseWorkflowId(engines: readonly ComfyPort[], id: string): { engine: C
   return { engine, path };
 }
 
+function isExistsError(err: unknown): boolean {
+  return err instanceof Error && err.message === 'exists';
+}
+
+/** 엔진의 'exists' 오류를 HTTP 409 충돌 오류로 바꾼다. */
+function rethrowIfExists(err: unknown, path: string): void {
+  if (isExistsError(err)) {
+    throw new HttpError(409, `workflow already exists: ${path}`);
+  }
+}
+
 function apply(graph: ApiGraph, values: Record<string, unknown>): ApiGraph {
   try {
     return applyValues(graph, values);
@@ -77,6 +88,17 @@ async function readRaw(engine: ComfyPort, path: string, id: string): Promise<unk
   } catch {
     throw new HttpError(404, `workflow not found: ${id}`);
   }
+}
+
+/** 워크플로 id를 해석해 원본 데이터와 수정 시각을 읽는다. */
+async function openWorkflowFile(
+  engines: readonly ComfyPort[],
+  id: string,
+): Promise<{ engine: ComfyPort; path: string; raw: unknown; modified: number }> {
+  const { engine, path } = parseWorkflowId(engines, id);
+  const [raw, files] = await Promise.all([readRaw(engine, path, id), engine.workflowFiles().catch(() => [])]);
+  const modified = files.find((f) => f.path === path)?.modified ?? 0;
+  return { engine, path, raw, modified };
 }
 
 async function loadPrompt(
@@ -126,17 +148,14 @@ export async function listWorkflows(deps: Pick<Deps, 'engines'>): Promise<Workfl
 }
 
 export async function getWorkflowDetail(deps: Pick<Deps, 'engines'>, id: string): Promise<WorkflowDetailDto> {
-  const { engine, path } = parseWorkflowId(deps.engines, id);
-  const raw = await readRaw(engine, path, id);
-  const [converted, widgets, files] = await Promise.all([
+  const { engine, path, raw, modified } = await openWorkflowFile(deps.engines, id);
+  const [converted, widgets] = await Promise.all([
     engine.toPrompt(raw).then(
       (r) => ({ ok: true as const, ...r }),
       (err: unknown) => ({ ok: false as const, reason: err instanceof Error ? err.message : String(err) }),
     ),
     engine.describe(raw).catch(() => ({})),
-    engine.workflowFiles().catch(() => []),
   ]);
-  const modified = files.find((f) => f.path === path)?.modified ?? 0;
   const layout = layoutOf(raw, widgets);
   const base = {
     id,
@@ -196,9 +215,7 @@ export async function importWorkflow(
   try {
     await chosen.writeWorkflow(path, data, false);
   } catch (err) {
-    if (err instanceof Error && err.message === 'exists') {
-      throw new HttpError(409, `workflow already exists: ${path}`);
-    }
+    rethrowIfExists(err, path);
     throw err;
   }
   return getWorkflowDetail(deps, `${chosen.id}:${path}`);
@@ -219,9 +236,7 @@ export async function patchWorkflow(
     try {
       await engine.moveWorkflow(path, to);
     } catch (err) {
-      if (err instanceof Error && err.message === 'exists') {
-        throw new HttpError(409, `workflow already exists: ${to}`);
-      }
+      rethrowIfExists(err, to);
       throw new HttpError(404, `workflow not found: ${id}`);
     }
   }
@@ -249,7 +264,7 @@ export async function duplicateWorkflow(deps: Pick<Deps, 'engines'>, id: string)
       await engine.writeWorkflow(to, raw, false);
       return getWorkflowDetail(deps, `${engine.id}:${to}`);
     } catch (err) {
-      if (!(err instanceof Error && err.message === 'exists')) throw err;
+      if (!isExistsError(err)) throw err;
       existing.add(to);
     }
   }
@@ -421,9 +436,7 @@ export async function saveWorkflowLayout(
   id: string,
   dto: SaveLayoutDto,
 ): Promise<WorkflowDetailDto> {
-  const { engine, path } = parseWorkflowId(deps.engines, id);
-  const [raw, files] = await Promise.all([readRaw(engine, path, id), engine.workflowFiles()]);
-  const modified = files.find((f) => f.path === path)?.modified ?? 0;
+  const { engine, path, raw, modified } = await openWorkflowFile(deps.engines, id);
   if (modified !== dto.modified) throw new HttpError(409, 'workflow changed since it was opened');
   await engine.writeWorkflow(`${path}.bak`, raw, true);
   await engine.writeWorkflow(path, applyPlacement(raw, dto.placement), true);
