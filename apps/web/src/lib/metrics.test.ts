@@ -1,6 +1,6 @@
 import type { DiskDto, EngineDto } from '@bitten/contracts';
 import { describe, expect, it } from 'vitest';
-import { bySize, diskMetric, engineMetric, ramMetric, ratio } from './metrics';
+import { bySize, diskMetric, engineMetric, ramMetric, ratio, usageTone } from './metrics';
 
 const engine = (over: Partial<EngineDto> = {}): EngineDto => ({
   id: 'a',
@@ -31,17 +31,28 @@ describe('지표 타일 어댑터(HOST-001·HOST-003)', () => {
       value: '꺼짐',
       tone: 'danger',
     });
-    expect(engineMetric(engine({ state: 'starting' }))).toMatchObject({ value: '켜는 중', tone: 'default' });
+    expect(engineMetric(engine({ state: 'starting' }))).toMatchObject({ value: '켜는 중', tone: 'warning' });
   });
-  it('host_001_ram_metric: 사용/전체 GB, 90% 넘으면 위험', () => {
+  it('host_001_engine_active: 작업 중인 엔진은 VRAM을 강조색으로(가득 차도 의도된 사용이라 경고하지 않음)', () => {
+    expect(engineMetric(engine({ queue: 2 })).tone).toBe('active');
+    expect(engineMetric(engine({ queue: 0, vram: { used: 15.9, total: 16 } })).tone).toBe('default');
+  });
+  it('host_001_usage_tone: 75% 주의 · 90% 위험, 경계는 초과일 때만', () => {
+    expect(usageTone(0.75)).toBe('default');
+    expect(usageTone(0.76)).toBe('warning');
+    expect(usageTone(0.9)).toBe('warning');
+    expect(usageTone(0.91)).toBe('danger');
+  });
+  it('host_001_ram_metric: 사용/전체 GB, 사용률 단계로 톤', () => {
     expect(ramMetric({ used: 24.5, total: 30.3 })).toEqual({
       label: 'RAM',
       value: '24.5',
       unit: '/30.3GB',
       progress: 24.5 / 30.3,
-      tone: 'default',
+      tone: 'warning',
     });
     expect(ramMetric({ used: 29, total: 30 }).tone).toBe('danger');
+    expect(ramMetric({ used: 10, total: 30 }).tone).toBe('default');
   });
 
   it('host_003_disk_metric: 남은 GB(2^30), 사용 비율, 사용 90% 넘으면 위험', () => {

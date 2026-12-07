@@ -35,10 +35,12 @@ const latest = computed(() => state.assets[0]);
 const failed = computed(() => state.jobs.filter((j) => j.status === 'failed').slice(0, 1));
 const recent = computed(() => state.assets.slice(latest.value && !now.value ? 1 : 0, 9));
 /** 홈 상태의 단일 목록: 대기열 · 켜진 엔진 VRAM · RAM. 엔진이 하나도 없으면 꺼짐을 같은 목록에 위험으로 둔다. */
+const waiting = computed(() => queue.value + active.value.length);
 const stats = computed<Stat[]>(() => {
   const ram = state.health?.ram;
   return [
-    { label: '대기열', value: queue.value + active.value.length },
+    // 대기 중인 작업이 있을 때만 강조색: 지금 일하고 있다는 신호.
+    { label: '대기열', value: waiting.value, tone: waiting.value > 0 ? 'active' : 'default' },
     ...engines.value.filter((e) => e.vram).map(engineMetric),
     ...(ram ? [ramMetric(ram)] : []),
     ...(!engines.value.length && state.loaded ? [{ label: '엔진', value: '꺼짐', tone: 'danger' as const }] : []),
