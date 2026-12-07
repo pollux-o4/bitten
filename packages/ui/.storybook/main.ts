@@ -1,9 +1,12 @@
 import type { StorybookConfig } from '@storybook/vue3-vite';
+import { fakeHost } from '../../../apps/web/src/stories/fake-host';
 
+// Components·Foundations는 ui에, App(검수)은 실제 화면이 있는 web에 둔다. App은 가짜 host 위에서 돈다.
 const config: StorybookConfig = {
   framework: '@storybook/vue3-vite',
-  stories: ['../src/**/*.stories.ts'],
+  stories: ['../src/**/*.stories.ts', '../../../apps/web/src/stories/*.stories.ts'],
   addons: ['@storybook/addon-themes'],
   core: { disableTelemetry: true },
+  viteFinal: (c) => ({ ...c, plugins: [...(c.plugins ?? []), fakeHost()] }),
 };
 export default config;

@@ -6,10 +6,12 @@ import { describe, expect, it } from 'vitest';
 const MAX_CHILDREN = 5;
 const ROOT = import.meta.dirname;
 const SPECS = join(ROOT, '../../../docs/specs');
+// App(검수) 스토리는 실제 화면 코드가 있는 web에 둔다. ui에 두면 화면을 흉내 낸 목업이 된다.
+const WEB_STORIES = join(ROOT, '../../../apps/web/src/stories');
 
 // 폴더 첫 단계 → 사이드바 경로 접두. 파일 위치만 보고 사이드바 위치를 알 수 있어야 한다.
 const PREFIX: Record<string, string> = {
-  app: 'App/',
+  web: 'App/',
   foundations: 'Foundations/',
   control: 'Components/Control/',
   structure: 'Components/Structure/',
@@ -27,7 +29,7 @@ const storyFiles = (dir: string): string[] =>
 
 const parse = (file: string): Story => {
   const src = readFileSync(file, 'utf8');
-  const rel = relative(ROOT, file);
+  const rel = file.startsWith(WEB_STORIES) ? join('web', relative(WEB_STORIES, file)) : relative(ROOT, file);
   const title = src.match(/title:\s*'([^']+)'/)?.[1];
   if (!title) throw new Error(`${rel}: meta.title이 없다`);
   const stories = [...src.matchAll(/^export const (\w+)/gm)].map((m) => m[1] as string);
@@ -35,7 +37,7 @@ const parse = (file: string): Story => {
   return { file: rel, title, stories, tags, spec: src.match(/spec:\s*'([^']+)'/)?.[1] };
 };
 
-const all = storyFiles(ROOT).map(parse);
+const all = [...storyFiles(ROOT), ...storyFiles(WEB_STORIES)].map(parse);
 
 type Node = Map<string, Node>;
 const tree = (): Node => {
@@ -79,6 +81,13 @@ describe('UI-001 Storybook 사이드바 트리', () => {
       .filter((s) => s.title.startsWith('App/'))
       .filter((s) => !s.tags.includes('review') || !s.spec || !specExists(s.spec));
     expect(bad.map((s) => `${s.file} (tags=${s.tags.join(',')}, spec=${s.spec ?? '-'})`)).toEqual([]);
+  });
+
+  it('ui_001_app_real_screen: App 스토리는 실제 web 화면 코드를 렌더한다', () => {
+    const bad = storyFiles(WEB_STORIES).filter(
+      (f) => !/from '\.\.\/(App|views\/\w+)\.vue'/.test(readFileSync(f, 'utf8')),
+    );
+    expect(bad).toEqual([]);
   });
 
   it('ui_001_component_dev: App 밖 스토리는 review 태그·명세 ID를 갖지 않는다', () => {
