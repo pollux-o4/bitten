@@ -1,5 +1,6 @@
 import {
   type ComfyPort,
+  type EditRequest,
   type EngineHealth,
   type GenParams,
   type ImageRef,
@@ -7,6 +8,7 @@ import {
   type RunState,
 } from '@bitten/domain';
 import { createLiveFeed, type SocketFactory } from './live.ts';
+import { TASKS } from './tasks.ts';
 import { MODEL_PRESETS, presetFiles } from './templates.ts';
 
 export interface ComfyHttpOptions {
@@ -63,6 +65,25 @@ export function createComfyHttp(opts: ComfyHttpOptions): ComfyPort {
     return new Set(info[node]?.input?.required?.[input]?.[0] ?? []);
   };
 
+  const prefix = `bitten/${opts.id}`;
+  async function queue(graph: unknown): Promise<string> {
+    live.connect();
+    const res = await doFetch(`${base}/prompt`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ prompt: graph, client_id: clientId }),
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status} /prompt`);
+    const data = (await res.json()) as PromptResponse;
+    const hasNodeErrors = data.node_errors !== undefined && Object.keys(data.node_errors).length > 0;
+    if (data.error || hasNodeErrors) {
+      const msg = typeof data.error === 'string' ? data.error : JSON.stringify(data.error ?? data.node_errors);
+      throw new Error(msg);
+    }
+    if (!data.prompt_id) throw new Error('Missing prompt_id from /prompt');
+    return data.prompt_id;
+  }
+
   async function getJson<T>(path: string, signal?: AbortSignal): Promise<T> {
     const res = await doFetch(`${base}${path}`, signal ? { signal } : undefined);
     if (!res.ok) throw new Error(`HTTP ${res.status} ${path}`);
@@ -88,22 +109,43 @@ export function createComfyHttp(opts: ComfyHttpOptions): ComfyPort {
     async submit(model: string, params: GenParams): Promise<string> {
       const preset = MODEL_PRESETS[model];
       if (!preset) throw new Error(`Unknown model preset: ${model}`);
-      live.connect();
-      const graph = preset.build({ ...params, prefix: `bitten/${opts.id}` });
-      const res = await doFetch(`${base}/prompt`, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ prompt: graph, client_id: clientId }),
-      });
-      if (!res.ok) throw new Error(`HTTP ${res.status} /prompt`);
-      const data = (await res.json()) as PromptResponse;
-      const hasNodeErrors = data.node_errors !== undefined && Object.keys(data.node_errors).length > 0;
-      if (data.error || hasNodeErrors) {
-        const msg = typeof data.error === 'string' ? data.error : JSON.stringify(data.error ?? data.node_errors);
-        throw new Error(msg);
-      }
-      if (!data.prompt_id) throw new Error('Missing prompt_id from /prompt');
-      return data.prompt_id;
+      return queue(preset.build({ ...params, prefix }));
+    },
+
+    async submitEdit(req: EditRequest): Promise<string> {
+      const task = TASKS[req.task];
+      if (!task) throw new Error(`Unknown task: ${req.task}`);
+      return queue(task.build({ ...req, prefix }));
+    },
+
+    async upload(bytes: Uint8Array, name: string): Promise<string> {
+      const form = new FormData();
+      form.set('image', new Blob([bytes as Uint8Array<ArrayBuffer>]), name);
+      form.set('subfolder', 'bitten');
+      form.set('type', 'input');
+      form.set('overwrite', 'true');
+      const res = await doFetch(`${base}/upload/image`, { method: 'POST', body: form });
+      if (!res.ok) throw new Error(`HTTP ${res.status} /upload/image`);
+      const data = (await res.json()) as { name: string; subfolder?: string };
+      return data.subfolder ? `${data.subfolder}/${data.name}` : data.name;
+    },
+
+    async tasks(): Promise<readonly string[]> {
+      const list = Object.values(TASKS);
+      const [models, loras, nodes] = await Promise.all([
+        this.models(),
+        loaderFiles('LoraLoaderModelOnly', 'lora_name'),
+        Promise.all(
+          [...new Set(list.flatMap((t) => t.nodes))].map(
+            async (n) =>
+              [n, n in (await getJson<Record<string, unknown>>(`/object_info/${n}`).catch(() => ({})))] as const,
+          ),
+        ),
+      ]);
+      const has = new Map(nodes);
+      return list
+        .filter((t) => models.includes(t.model) && loras.has(t.lora) && t.nodes.every((n) => has.get(n)))
+        .map((t) => t.id);
     },
 
     async run(promptId: string): Promise<RunState> {

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createComfyHttp } from './index.ts';
+import { TASKS } from './tasks.ts';
 import { MODEL_PRESETS } from './templates.ts';
 
 const ZI = MODEL_PRESETS['z-image-turbo'] ?? never();
@@ -248,5 +249,78 @@ describe('createComfyHttp', () => {
     ws.text('executing', { node: null, prompt_id: 'p-1' });
     ws.preview([1]); // 실행 중인 prompt가 없으면 버린다
     expect(engine.preview('p-1')).toEqual(new Uint8Array([255, 216, 255]));
+  });
+});
+
+describe('EDIT-001·002 편집 경로', () => {
+  const QW = MODEL_PRESETS['qwen-image-turbo'] ?? never();
+  const head = TASKS['head-swap'] ?? never();
+  const loaders = (url: string) => {
+    const one = (node: string, input: string, files: string[]) =>
+      jsonRes({ [node]: { input: { required: { [input]: [files] } } } });
+    if (url.endsWith('/object_info/UNETLoader')) return one('UNETLoader', 'unet_name', [QW.unet]);
+    if (url.endsWith('/object_info/CLIPLoader')) return one('CLIPLoader', 'clip_name', [QW.clip]);
+    if (url.endsWith('/object_info/VAELoader')) return one('VAELoader', 'vae_name', [QW.vae]);
+    if (url.endsWith('/object_info/LoraLoaderModelOnly')) return one('LoraLoaderModelOnly', 'lora_name', [head.lora]);
+    for (const n of head.nodes) if (url.endsWith(`/object_info/${n}`)) return jsonRes({ [n]: { input: {} } });
+    return jsonRes({});
+  };
+
+  it('edit_001_tasks_need_model_lora_and_nodes', async () => {
+    const engine = createComfyHttp({ id: 'amd', label: 'AMD', baseUrl: 'http://e', fetch: makeFetch(loaders) });
+    // 머리 교체 LoRA만 있다. 지시 편집은 Krea2 모델이 없다.
+    expect(await engine.tasks()).toEqual(['head-swap']);
+  });
+
+  it('edit_002_upload_posts_multipart_into_bitten_subfolder', async () => {
+    let form: FormData | undefined;
+    const engine = createComfyHttp({
+      id: 'amd',
+      label: 'AMD',
+      baseUrl: 'http://e',
+      fetch: makeFetch((url, init) => {
+        if (url.endsWith('/upload/image')) {
+          form = init?.body as FormData;
+          return jsonRes({ name: 'u1.png', subfolder: 'bitten', type: 'input' });
+        }
+        return jsonRes({});
+      }),
+    });
+    expect(await engine.upload(new Uint8Array([1, 2]), 'u1.png')).toBe('bitten/u1.png');
+    expect(form?.get('subfolder')).toBe('bitten');
+    expect((form?.get('image') as File | undefined)?.name).toBe('u1.png');
+  });
+
+  it('edit_001_submit_edit_posts_task_graph', async () => {
+    let body: { prompt: Record<string, { class_type: string; inputs: Record<string, unknown> }> } | undefined;
+    const engine = createComfyHttp({
+      id: 'amd',
+      label: 'AMD',
+      baseUrl: 'http://e',
+      socket: (u) => new FakeSocket(u),
+      fetch: makeFetch((url, init) => {
+        if (url.endsWith('/prompt')) {
+          body = JSON.parse(String(init?.body));
+          return jsonRes({ prompt_id: 'p9' });
+        }
+        return jsonRes({});
+      }),
+    });
+    const img = (name: string) => ({ name, width: 800, height: 1200 });
+    const pid = await engine.submitEdit({
+      task: 'head-swap',
+      prompt: '',
+      seed: 5,
+      width: 832,
+      height: 1248,
+      source: img('bitten/s.png'),
+      reference: img('bitten/r.png'),
+    });
+    expect(pid).toBe('p9');
+    expect(body?.prompt.source?.inputs.image).toBe('bitten/s.png');
+    expect(body?.prompt.save?.inputs.filename_prefix).toBe('bitten/amd');
+    await expect(
+      engine.submitEdit({ task: 'nope', prompt: '', seed: 1, width: 8, height: 8, source: img('x') }),
+    ).rejects.toThrow();
   });
 });

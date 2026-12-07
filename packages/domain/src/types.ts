@@ -37,6 +37,24 @@ export interface GenParams {
   readonly batch: number;
 }
 
+/** 엔진에 올라간 입력 이미지(EDIT-002). name은 엔진의 LoadImage 값. */
+export interface EngineImage {
+  readonly name: string;
+  readonly width: number;
+  readonly height: number;
+}
+
+/** 편집 작업 요청(EDIT-001). 크기는 editSize로 정한 출력 크기. */
+export interface EditRequest {
+  readonly task: string;
+  readonly prompt: string;
+  readonly seed: number;
+  readonly width: number;
+  readonly height: number;
+  readonly source: EngineImage;
+  readonly reference?: EngineImage;
+}
+
 /** 생성 엔진 포트. ComfyUI HTTP 어댑터(@bitten/comfy)와 테스트용 가짜가 구현한다. */
 export interface ComfyPort {
   readonly id: string;
@@ -51,4 +69,10 @@ export interface ComfyPort {
   preview(promptId: string): Uint8Array | undefined;
   /** 이 엔진에서 쓸 수 있는 모델 프리셋 id. */
   models(): Promise<readonly string[]>;
+  /** 입력 이미지를 엔진에 올리고 LoadImage에 넣을 이름을 돌려준다(EDIT-002). */
+  upload(bytes: Uint8Array, name: string): Promise<string>;
+  /** 편집 작업 그래프를 큐에 넣는다(EDIT-001). */
+  submitEdit(req: EditRequest): Promise<string>;
+  /** 모델·LoRA·전용 노드가 모두 있는 작업 id. */
+  tasks(): Promise<readonly string[]>;
 }
