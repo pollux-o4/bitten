@@ -22,7 +22,7 @@ const open = defineModel<boolean>('open', { default: false });
   </section>
 </template>
 <style scoped>
-.dc{--dc-color:var(--tile-edge);display:grid;gap:8px;min-width:0}
+.dc{--dc-color:var(--tile-edge);display:grid;grid-template-columns:minmax(0,1fr);gap:8px;min-width:0}
 .dc__head{margin:0;font:inherit}
 .dc__title{display:flex;align-items:center;gap:8px;width:100%;min-height:var(--touch);padding:0 4px;border:0;background:none;font:inherit;font-weight:600;color:var(--ink);text-align:left;cursor:pointer}
 .dc__title:focus-visible{outline:2px solid var(--tint);outline-offset:2px;border-radius:6px}
@@ -31,5 +31,5 @@ const open = defineModel<boolean>('open', { default: false });
 .dc__swatch{flex:none;width:12px;height:12px;border-radius:3px;background:var(--dc-color)}
 .dc__name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dc__count{margin-left:auto;font-size:var(--fs-caption);font-weight:500;color:var(--ink-muted);font-variant-numeric:tabular-nums}
-.dc__body{display:grid;gap:12px;padding-left:10px;border-left:3px solid var(--dc-color)}
+.dc__body{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;padding-left:10px;border-left:3px solid var(--dc-color)}
 </style>
