@@ -60,21 +60,23 @@ const models = computed(() => bySize(state.storage?.models ?? []));
         </p>
       </BTile>
 
-      <BMetricTile v-for="t in tiles" :key="t.key" v-bind="t.metric" />
+      <template v-if="!state.offline">
+        <BMetricTile v-for="t in tiles" :key="t.key" v-bind="t.metric" />
 
-      <BTile :span="4" label="모델">
-        <p v-if="state.storageError" class="note danger" role="alert">용량 정보를 불러오지 못했어요.</p>
-        <p v-else-if="state.storage && !state.storage.disks.length" class="note">
-          모델 폴더가 설정되지 않아 크기를 알 수 없어요. host에 <code>BITTEN_MODEL_DIRS</code>를 지정해 주세요.
-        </p>
-        <ul v-if="models.length" class="models">
-          <li v-for="m in models" :key="m.id">
-            <span class="name">{{ m.label }}</span>
-            <span v-if="m.missing" class="miss">파일 {{ m.missing }}개 없음</span>
-            <span class="size">{{ m.bytes ? bytes(m.bytes) : '—' }}</span>
-          </li>
-        </ul>
-      </BTile>
+        <BTile :span="4" label="모델">
+          <p v-if="state.storageError" class="note danger" role="alert">용량 정보를 불러오지 못했어요.</p>
+          <p v-else-if="state.storage && !state.storage.disks.length" class="note">
+            모델 폴더가 설정되지 않아 크기를 알 수 없어요. host에 <code>BITTEN_MODEL_DIRS</code>를 지정해 주세요.
+          </p>
+          <ul v-if="models.length" class="models">
+            <li v-for="m in models" :key="m.id">
+              <span class="name">{{ m.label }}</span>
+              <span v-if="m.missing" class="miss">파일 {{ m.missing }}개 없음</span>
+              <span class="size">{{ m.bytes ? bytes(m.bytes) : '—' }}</span>
+            </li>
+          </ul>
+        </BTile>
+      </template>
     </BBentoGrid>
   </section>
 </template>
@@ -83,7 +85,7 @@ const models = computed(() => bySize(state.storage?.models ?? []));
 .host-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:8px}
 .host-status{font-size:var(--fs-body);font-weight:600}
 .host-status.danger{color:var(--danger)}
-.note{margin:6px 0 0;color:var(--ink-muted);font-size:var(--fs-footnote);line-height:1.5}
+.note{margin:10px 0 0;color:var(--ink-muted);font-size:var(--fs-footnote);line-height:1.5}
 .note.danger{color:var(--danger)}
 .note code{font-size:var(--fs-caption)}
 .models{list-style:none;margin:6px 0 0;padding:0}

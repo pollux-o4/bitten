@@ -74,12 +74,12 @@ onMounted(() => {
 <template>
   <main class="shell">
     <Transition name="v-rise">
-      <BTile v-if="state.offline" class="offline" role="alert">
+      <BTile v-if="state.offline && cur !== 'settings'" class="offline" role="alert">
         <BIcon name="alert" />
         <p>bitten host에 연결할 수 없어요.</p>
         <div class="offline-actions">
           <BPressButton variant="secondary" :loading="retrying" @click="retry">다시 연결</BPressButton>
-          <BPressButton v-if="cur !== 'settings'" variant="secondary" @click="go('settings')">설정</BPressButton>
+          <BPressButton variant="secondary" @click="go('settings')">설정</BPressButton>
         </div>
       </BTile>
     </Transition>

@@ -131,14 +131,17 @@ onUnmounted(() => {
         </BTile>
       </template>
       <BTile :span="4" label="추가하기">
-        <BFileDrop label="워크플로 올리기" :accept="ACCEPT" hint="JSON · PNG · WebP 파일을 탭하거나 끌어 놓기" :busy="importing" @pick="take" @reject="reject" />
-        <p v-if="notice || state.error" class="b-err" role="alert"><BIcon name="alert" :size="16" />{{ notice || state.error }}</p>
-        <p v-if="!folders.length" class="b-meta">ComfyUI에서 저장한 워크플로가 여기에 나타나요.</p>
+        <div class="add-stack">
+          <BFileDrop label="워크플로 올리기" :accept="ACCEPT" hint="JSON · PNG · WebP 파일을 탭하거나 끌어 놓기" :busy="importing" @pick="take" @reject="reject" />
+          <p v-if="notice || (!state.offline && state.error)" class="b-err" role="alert"><BIcon name="alert" :size="16" />{{ notice || state.error }}</p>
+          <p v-if="!folders.length && !state.offline" class="b-meta">ComfyUI에서 저장한 워크플로가 여기에 나타나요.</p>
+        </div>
       </BTile>
     </BBentoGrid>
   </section>
 </template>
 <style scoped>
 .folder{grid-column:1/-1;margin:8px 0 0;font-size:var(--fs-footnote);font-weight:600;color:var(--ink-muted)}
+.add-stack{display:flex;flex-direction:column;gap:10px;margin-top:8px}
 .over{outline:2px dashed var(--accent);outline-offset:-8px;border-radius:var(--r-control)}
 </style>
