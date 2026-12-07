@@ -7,8 +7,11 @@ import {
   progressOf,
   type RunState,
   toGB,
+  type WorkflowFile,
 } from '@bitten/domain';
+import type { ObjectInfo } from './layout.ts';
 import { createLiveFeed, type SocketFactory } from './live.ts';
+import { toPrompt as buildPrompt, type UiWorkflow } from './prompt.ts';
 import { TASKS } from './tasks.ts';
 import { MODEL_PRESETS, presetFiles } from './templates.ts';
 
@@ -71,6 +74,16 @@ export function createComfyHttp(opts: ComfyHttpOptions): ComfyPort {
   };
 
   const prefix = `bitten/${opts.id}`;
+  let cachedInfo: Promise<ObjectInfo> | undefined;
+  const userdataKey = (path: string) => encodeURIComponent(`workflows/${path}`);
+  const isApiGraph = (v: unknown): boolean => {
+    if (typeof v !== 'object' || v === null || Array.isArray(v)) return false;
+    const vals = Object.values(v);
+    return (
+      vals.length > 0 &&
+      vals.every((n) => typeof n === 'object' && n !== null && 'class_type' in n && Boolean(n.class_type))
+    );
+  };
   async function queue(graph: unknown): Promise<string> {
     live.connect();
     const res = await doFetch(`${base}/prompt`, {
@@ -217,6 +230,49 @@ export function createComfyHttp(opts: ComfyHttpOptions): ComfyPort {
           return unet.has(f.unet) && clip.has(f.clip) && vae.has(f.vae);
         })
         .map((p) => p.id);
+    },
+
+    async workflowFiles(): Promise<readonly WorkflowFile[]> {
+      const res = await doFetch(`${base}/api/userdata?dir=workflows&recurse=true&full_info=true`);
+      if (res.status === 404) return [];
+      if (!res.ok) throw new Error(`HTTP ${res.status} /api/userdata`);
+      return (await res.json()) as WorkflowFile[];
+    },
+
+    readWorkflow: (path) => getJson(`/api/userdata/${userdataKey(path)}`),
+
+    async writeWorkflow(path: string, data: unknown, overwrite: boolean): Promise<void> {
+      const res = await doFetch(`${base}/api/userdata/${userdataKey(path)}?overwrite=${overwrite}`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(data),
+      });
+      if (res.status === 409) throw new Error('exists');
+      if (!res.ok) throw new Error(`HTTP ${res.status} /api/userdata`);
+    },
+
+    async moveWorkflow(from: string, to: string): Promise<void> {
+      const res = await doFetch(`${base}/api/userdata/${userdataKey(from)}/move/${userdataKey(to)}?overwrite=false`, {
+        method: 'POST',
+      });
+      if (res.status === 409) throw new Error('exists');
+      if (!res.ok) throw new Error(`HTTP ${res.status} /api/userdata/move`);
+    },
+
+    async removeWorkflow(path: string): Promise<void> {
+      const res = await doFetch(`${base}/api/userdata/${userdataKey(path)}`, { method: 'DELETE' });
+      if (!res.ok) throw new Error(`HTTP ${res.status} /api/userdata`);
+    },
+
+    async toPrompt(wf: unknown) {
+      if (isApiGraph(wf)) {
+        return {
+          prompt: wf as Readonly<Record<string, { class_type: string; inputs: Readonly<Record<string, unknown>> }>>,
+          notes: [],
+        };
+      }
+      cachedInfo ??= getJson<ObjectInfo>('/object_info');
+      return buildPrompt(wf as UiWorkflow, await cachedInfo);
     },
   };
 }

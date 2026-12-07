@@ -1,14 +1,24 @@
 // ComfyPort 구현: 실제 HTTP 어댑터와 GPU 없는 가짜.
 import type { ComfyPort, RunState } from '@bitten/domain';
+import objectInfo from './fixtures/object-info.json' with { type: 'json' };
+import type { ObjectInfo } from './layout.ts';
+import { toPrompt as buildPrompt, type UiWorkflow } from './prompt.ts';
 
 export { type ComfyHttpOptions, createComfyHttp } from './http.ts';
 
 /** GPU 없이 쓰는 가짜 엔진. submit 후 run()을 부를 때마다 진행하고 3번째에 done. 테스트·E2E 전용. */
 export function createFakeComfy(
   id = 'fake',
-  opts: { fail?: boolean; models?: readonly string[]; tasks?: readonly string[]; queue?: number } = {},
+  opts: {
+    fail?: boolean;
+    models?: readonly string[];
+    tasks?: readonly string[];
+    queue?: number;
+    workflows?: Record<string, unknown>;
+  } = {},
 ): ComfyPort {
   const runs = new Map<string, number>();
+  const files = new Map<string, unknown>(Object.entries(opts.workflows ?? {}));
   let n = 0;
   const png = Uint8Array.from([137, 80, 78, 71, 13, 10, 26, 10]);
   return {
@@ -49,6 +59,38 @@ export function createFakeComfy(
       return pid;
     },
     tasks: async () => opts.tasks ?? ['instruct-edit', 'head-swap', 'body-swap', 'pose-edit'],
+    workflowFiles: async () =>
+      [...files.entries()].map(([path, data]) => ({ path, size: JSON.stringify(data).length, modified: 0 })),
+    readWorkflow: async (path) => {
+      if (!files.has(path)) throw new Error(`Not found: ${path}`);
+      return files.get(path);
+    },
+    writeWorkflow: async (path, data, overwrite) => {
+      if (!overwrite && files.has(path)) throw new Error('exists');
+      files.set(path, data);
+    },
+    moveWorkflow: async (from, to) => {
+      if (!files.has(from)) throw new Error(`Not found: ${from}`);
+      if (files.has(to)) throw new Error('exists');
+      files.set(to, files.get(from));
+      files.delete(from);
+    },
+    removeWorkflow: async (path) => void files.delete(path),
+    toPrompt: async (wf) => {
+      if (typeof wf === 'object' && wf !== null && !Array.isArray(wf)) {
+        const vals = Object.values(wf);
+        if (
+          vals.length > 0 &&
+          vals.every((v) => typeof v === 'object' && v !== null && 'class_type' in v && Boolean(v.class_type))
+        ) {
+          return {
+            prompt: wf as Readonly<Record<string, { class_type: string; inputs: Readonly<Record<string, unknown>> }>>,
+            notes: [],
+          };
+        }
+      }
+      return buildPrompt(wf as UiWorkflow, objectInfo as unknown as ObjectInfo);
+    },
   };
 }
 
