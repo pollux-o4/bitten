@@ -138,14 +138,32 @@ export type ModelFileDto = v.InferOutput<typeof ModelFileDto>;
 /** HOST-003: 모델이 실제로 놓인 폴더(링크 해제)와 그 안 모델 파일의 합. 같은 파일은 한 번만 센다. */
 export const ModelRootDto = v.object({ path: v.string(), bytes: v.number(), files: v.number() });
 export type ModelRootDto = v.InferOutput<typeof ModelRootDto>;
+/** HOST-003: 설정 요약. 파일 목록은 담지 않는다(목록은 model-files, 종류별 합은 model-kinds). */
 export const StorageDto = v.object({
   disks: v.array(DiskDto),
   roots: v.array(ModelRootDto),
-  models: v.array(ModelFileDto),
+  /** 모델 파일 수와 크기 합(크기를 아는 파일만). */
+  files: v.number(),
+  bytes: v.number(),
+  /** 크기를 모르는 파일 수(엔진이 다른 기기). */
+  unknown: v.number(),
   unreadable: v.array(v.string()),
   truncated: v.boolean(),
 });
 export type StorageDto = v.InferOutput<typeof StorageDto>;
+/** HOST-003: 종류 하나의 합(라이브러리 첫 화면). 큰 순. */
+export const ModelKindDto = v.object({ kind: v.string(), files: v.number(), bytes: v.number(), unknown: v.number() });
+export type ModelKindDto = v.InferOutput<typeof ModelKindDto>;
+/** HOST-003: 모델 파일 한 쪽. 정렬은 크기 큰 순(모르는 크기는 뒤), 같으면 이름. */
+export const ModelFilePageDto = v.object({
+  items: v.array(ModelFileDto),
+  total: v.number(),
+  offset: v.number(),
+  limit: v.number(),
+});
+export type ModelFilePageDto = v.InferOutput<typeof ModelFilePageDto>;
+/** GET /api/model-files 쿼리. kind·q는 선택, limit 1~200(기본 50). */
+export const MODEL_FILES_LIMIT = { default: 50, max: 200 } as const;
 
 /** WF-002: 옵션 하나(링크가 아닌 입력값). 키 `<노드>.<입력>`. */
 export const OPTION_KINDS = ['text', 'number', 'boolean', 'image'] as const;
@@ -319,7 +337,6 @@ export type PatchEngineDto = v.InferInput<typeof PatchEngineDto>;
 
 /**
  * 엔드포인트 표(SSoT). web 클라이언트와 host 라우트가 같은 키를 쓴다.
- * GET  /api/storage → StorageDto (HOST-003)
  * GET  /api/engines/discover → DiscoveredEngineDto[] (HOST-004)   POST /mcp → JSON-RPC (MCP-001)
  * GET  /api/health → HealthDto        GET  /api/models → ModelDto[]
  * POST /api/jobs  (CreateJobDto) → JobDto[]   GET /api/jobs → JobDto[] (최신 순)
@@ -336,6 +353,7 @@ export type PatchEngineDto = v.InferInput<typeof PatchEngineDto>;
  * POST /api/workflows/:id/duplicate → WorkflowDetailDto (같은 폴더에 '<이름> 복사본[ n]')
  * POST /api/workflows/:id/run (RunDto) → JobDto[]
  * GET  /api/workflows/:id/arrange → PlacementDto (자동 정리 제안, 저장 안 함)   PUT /api/workflows/:id/layout (SaveLayoutDto) → WorkflowDetailDto (원본은 <경로>.bak, 409 = 그 사이 바뀜) (WF-003)
+ * GET  /api/storage → StorageDto(요약)   GET /api/model-kinds → ModelKindDto[]   GET /api/model-files?kind&q&offset&limit → ModelFilePageDto (HOST-003)
  * GET  /api/customs → CustomDto[]   POST /api/customs (CreateCustomDto) → CustomDto (CUS-001)
  * PATCH /api/customs/:id (PatchCustomDto) → CustomDto   DELETE → 204   POST /api/customs/:id/run (RunDto) → JobDto[]
  */
@@ -349,6 +367,8 @@ export const API = {
   uploads: '/api/uploads',
   edits: '/api/edits',
   storage: '/api/storage',
+  modelKinds: '/api/model-kinds',
+  modelFiles: '/api/model-files',
   workflows: '/api/workflows',
   customs: '/api/customs',
   engines: '/api/engines',

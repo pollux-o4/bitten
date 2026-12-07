@@ -1,6 +1,6 @@
 import type { AddressInfo } from 'node:net';
 import { createFakeComfy } from '@bitten/comfy';
-import { HealthDto, ModelDto, StorageDto } from '@bitten/contracts';
+import { HealthDto, ModelDto, ModelFilePageDto, ModelKindDto, StorageDto } from '@bitten/contracts';
 import * as v from 'valibot';
 import { afterAll, describe, expect, it } from 'vitest';
 import { createApp } from './app.ts';
@@ -25,9 +25,12 @@ describe('host_001_routes', () => {
     expect(parsed.ram).toEqual({ used: 24, total: 32 });
   });
 
-  it('host_003_route: GET /api/storage는 폴더 설정이 없으면 빈 디스크, 엔진이 알려 준 모델만 준다', async () => {
+  it('host_003_route: 요약·종류·파일 쪽이 같은 계약으로 응답한다', async () => {
     const parsed = v.parse(StorageDto, await (await fetch(url('/api/storage'))).json());
-    expect(parsed).toEqual({ disks: [], roots: [], models: [], unreadable: [], truncated: false });
+    expect(parsed).toEqual({ disks: [], roots: [], files: 0, bytes: 0, unknown: 0, unreadable: [], truncated: false });
+    expect(v.parse(v.array(ModelKindDto), await (await fetch(url('/api/model-kinds'))).json())).toEqual([]);
+    const page = v.parse(ModelFilePageDto, await (await fetch(url('/api/model-files?limit=999&offset=-3'))).json());
+    expect(page).toEqual({ items: [], total: 0, offset: 0, limit: 200 });
   });
 
   it('host_001_models: GET /api/models는 엔진 모델 합집합을 준다', async () => {

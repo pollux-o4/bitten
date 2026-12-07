@@ -1,7 +1,7 @@
 // HOST-003: 저장소 현황 파사드 — 모델 폴더 해석, 디스크 여유, 모델 목록(model-inventory)을 한 응답으로 묶는다.
 import { stat, statfs } from 'node:fs/promises';
 import { join } from 'node:path';
-import type { StorageDto } from '@bitten/contracts';
+import type { DiskDto, ModelFileDto, ModelRootDto } from '@bitten/contracts';
 import type { ComfyPort } from '@bitten/domain';
 import { limited } from './concurrency.ts';
 import { type ModelFolders, readModels, STANDARD_FOLDERS } from './model-inventory.ts';
@@ -49,10 +49,7 @@ export function parseDirs(spec: string | undefined): Record<string, string> {
 const DISK_CONCURRENCY = 8;
 
 /** 엔진별 존재하는 모든 폴더의 디스크를 읽고, 같은 장치(stat.dev)는 한 칸으로 합친다(엔진 라벨을 잇는다). */
-async function readDisks(
-  dirs: Record<string, ModelFolders>,
-  labels: Record<string, string>,
-): Promise<StorageDto['disks']> {
+async function readDisks(dirs: Record<string, ModelFolders>, labels: Record<string, string>): Promise<DiskDto[]> {
   const tasks = Object.entries(dirs).flatMap(([engine, folders]) => {
     const candidates = [...new Set(Object.values(folders).flat())];
     return candidates.map((dir) => async () => {
@@ -71,7 +68,7 @@ async function readDisks(
     });
   });
   const read = await limited(tasks, DISK_CONCURRENCY);
-  const byDev = new Map<number, { disk: StorageDto['disks'][number]; engines: Set<string> }>();
+  const byDev = new Map<number, { disk: DiskDto; engines: Set<string> }>();
   for (const d of read) {
     if (!d) continue;
     const { dev, ...disk } = d;
@@ -88,11 +85,20 @@ async function readDisks(
   return [...byDev.values()].map((v) => v.disk);
 }
 
+/** 한 번 읽은 저장소 전체. 응답 모양(요약·종류·쪽)은 model-catalog가 만든다. */
+export interface StorageScan {
+  readonly disks: DiskDto[];
+  readonly roots: ModelRootDto[];
+  readonly models: ModelFileDto[];
+  readonly unreadable: string[];
+  readonly truncated: boolean;
+}
+
 export async function readStorage(
   engines: readonly ComfyPort[],
   dirs: Record<string, ModelFolders>,
   labels: Record<string, string>,
-): Promise<StorageDto> {
+): Promise<StorageScan> {
   const [disks, models] = await Promise.all([readDisks(dirs, labels), readModels(engines, dirs)]);
   return { disks, ...models };
 }

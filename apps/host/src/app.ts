@@ -38,7 +38,7 @@ import {
   UPLOAD_PREFIX,
 } from './jobs.ts';
 import { authorizeMcp, createMcpHandler, isSupportedVersion } from './mcp.ts';
-import { readStorage, resolveModelFolders } from './storage.ts';
+import { type Catalog, catalogFor, kindsOf, pageOf, parseFileQuery, summarize } from './model-catalog.ts';
 import type { EngineRecord, Store } from './store.ts';
 import {
   arrangeWorkflow,
@@ -95,6 +95,9 @@ interface Route {
     deps: Required<HostDeps>;
     fixedEngines: readonly ComfyPort[];
     fixedIds: ReadonlySet<string>;
+    /** HOST-003: 저장소 스냅숏(짧게 기억, 동시 요청은 한 번 읽기). */
+    catalog: () => Promise<Catalog>;
+    url: URL;
     params: Params;
     req: IncomingMessage;
   }) => Promise<RouteResult> | RouteResult;
@@ -296,11 +299,12 @@ const routes: Route[] = [
     return { json: models };
   }),
 
-  route('GET', '/api/storage', async ({ deps }) => {
-    const labels = Object.fromEntries(deps.engines.map((e) => [e.id, e.label]));
-    const folders = await resolveModelFolders(deps.engines, deps.modelDirs);
-    return { json: await readStorage(deps.engines, folders, labels) };
-  }),
+  // HOST-003: 같은 스냅숏에서 요약 → 종류별 합 → 파일 쪽으로 내려간다(top-down).
+  route('GET', '/api/storage', async ({ catalog }) => ({ json: summarize(await catalog()) })),
+  route('GET', '/api/model-kinds', async ({ catalog }) => ({ json: kindsOf(await catalog()) })),
+  route('GET', '/api/model-files', async ({ catalog, url }) => ({
+    json: pageOf(await catalog(), parseFileQuery(url.searchParams)),
+  })),
 
   route('POST', '/api/jobs', async ({ deps, req }) => {
     const dto = parseDto(CreateJobDto, await readJson(req));
@@ -514,6 +518,7 @@ export function createApp(rawDeps: HostDeps): Server {
   };
 
   const fixedEngines = [...rawDeps.engines];
+  const catalog = catalogFor(deps.engines, deps.modelDirs, deps.now);
   const fixedIds = new Set(fixedEngines.map((e) => e.id));
   for (const saved of [...deps.store.engines.list()].reverse()) {
     if (!deps.engines.some((e) => e.id === saved.id)) {
@@ -570,7 +575,8 @@ export function createApp(rawDeps: HostDeps): Server {
       res.writeHead(204).end();
       return;
     }
-    const path = new URL(req.url ?? '/', 'http://localhost').pathname;
+    const url = new URL(req.url ?? '/', 'http://localhost');
+    const path = url.pathname;
     if (req.method === 'GET' && path === '/api/events') return streamJobs(deps.store, res);
     const match = matchRoute(req.method ?? 'GET', path);
     if (!match) {
@@ -578,7 +584,15 @@ export function createApp(rawDeps: HostDeps): Server {
       return;
     }
     try {
-      const result = await match.route.handler({ deps, fixedEngines, fixedIds, params: match.params, req });
+      const result = await match.route.handler({
+        deps,
+        fixedEngines,
+        fixedIds,
+        catalog,
+        url,
+        params: match.params,
+        req,
+      });
       if ('json' in result) {
         res.writeHead(result.status ?? 200, { 'content-type': 'application/json' }).end(JSON.stringify(result.json));
       } else if ('file' in result) {
