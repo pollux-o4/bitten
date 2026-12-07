@@ -8,19 +8,27 @@ withDefaults(
     shape?: 'pill' | 'round';
     disabled?: boolean;
     label?: string;
+    loading?: boolean;
   }>(),
   { variant: 'secondary', shape: 'pill' },
 );
 </script>
 <template>
-  <button class="pb neu" :class="[variant, shape]" :disabled="disabled" :aria-label="label"><slot /></button>
+  <button class="pb neu" :class="[variant, shape, { loading }]" :disabled="disabled || loading" :aria-label="label" :aria-busy="loading || undefined">
+    <span v-if="loading" class="spin" aria-hidden="true" /><slot />
+  </button>
 </template>
 <style scoped>
 .pb{min-height:var(--touch);min-width:var(--touch);border-radius:var(--r-control);padding:0 18px;font-weight:600;font-size:var(--fs-body);display:inline-flex;align-items:center;justify-content:center;gap:6px}
 .pb.round{border-radius:50%;padding:0}
-.pb:active:not(:disabled){transform:scale(.98)}
-.pb.primary,.pb.primary:active:not(:disabled){background:var(--tint);color:var(--on-tint);border-color:transparent}
+.pb:active:not(:disabled){transform:scale(.96)}
+.pb.primary,.pb.primary:active:not(:disabled){background:var(--tint);color:var(--on-tint);border-color:transparent;box-shadow:0 6px 18px color-mix(in srgb,var(--tint) 35%,transparent)}
+.pb.primary:disabled{opacity:1;background:var(--neu-well);color:var(--ink-muted);box-shadow:var(--neu-pressed)}
 .pb.primary:active:not(:disabled){filter:brightness(.92)}
 .pb.on-glass,.pb.on-glass:active:not(:disabled){box-shadow:none;border-color:var(--glass-edge);background:transparent}
 .pb.on-glass:active:not(:disabled){background:var(--glass-fill)}
+.pb.primary.loading:disabled{background:var(--tint);color:var(--on-tint);box-shadow:none;opacity:.85}
+.spin{width:14px;height:14px;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(1turn)}}
+@media (prefers-reduced-motion:reduce){.spin{animation-duration:2.4s}}
 </style>

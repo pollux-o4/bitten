@@ -1,17 +1,29 @@
 <script setup lang="ts">
+import BIcon from '../icons/BIcon.vue';
+import type { IconName } from '../icons/paths';
 import './glass.css';
 
-/** Surface: 떠 있는 탭 바. 이미지·콘텐츠 위에서 내비게이션을 운반한다. */
-defineProps<{ items: { id: string; label: string }[]; current: string }>();
+/** Surface: 떠 있는 탭 바. 현재 항목은 밝은 알약이 미끄러져 따라간다(IX-07). */
+const props = defineProps<{ items: { id: string; label: string; icon?: IconName }[]; current: string }>();
 defineEmits<{ select: [id: string] }>();
+const index = () =>
+  Math.max(
+    0,
+    props.items.findIndex((i) => i.id === props.current),
+  );
 </script>
 <template>
-  <nav class="gbar glass" aria-label="주요 화면">
-    <button v-for="it in items" :key="it.id" :aria-current="it.id === current ? 'page' : undefined" @click="$emit('select', it.id)">{{ it.label }}</button>
+  <nav class="gbar glass" aria-label="주요 화면" :style="{ '--n': items.length, '--i': index() }">
+    <span class="pill" aria-hidden="true" />
+    <button v-for="it in items" :key="it.id" type="button" :aria-current="it.id === current ? 'page' : undefined" @click="$emit('select', it.id)">
+      <BIcon v-if="it.icon" :name="it.icon" :size="22" />{{ it.label }}
+    </button>
   </nav>
 </template>
 <style scoped>
-.gbar{display:flex;justify-content:space-around;border-radius:var(--r-pill);padding:6px}
-.gbar button{flex:1;min-height:var(--touch);border:0;background:none;font:500 var(--fs-footnote) var(--font-sans);color:var(--ink-muted);cursor:pointer;border-radius:var(--r-pill)}
-.gbar button[aria-current=page]{color:var(--tint);font-weight:700}
+.gbar{position:relative;display:flex;border-radius:var(--r-pill);padding:6px}
+.pill{position:absolute;top:6px;bottom:6px;left:6px;width:calc((100% - 12px) / var(--n));border-radius:var(--r-pill);background:color-mix(in srgb,var(--tint) 14%,transparent);transform:translateX(calc(var(--i) * 100%));transition:transform var(--dur-base) var(--spring)}
+.gbar button{position:relative;flex:1;min-height:52px;border:0;background:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font:600 var(--fs-caption) var(--font-sans);color:var(--ink-muted);cursor:pointer;border-radius:var(--r-pill);transition:color var(--dur-fast),transform var(--dur-fast) var(--spring)}
+.gbar button:active{transform:scale(.94)}
+.gbar button[aria-current=page]{color:var(--tint)}
 </style>

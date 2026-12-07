@@ -1,33 +1,185 @@
-// 로컬 데몬 HTTP 경계. 라우팅은 표(Map) 조회 O(1), 핸들러는 주입받은 의존성만 쓴다(DIP).
-import { createServer, type Server } from 'node:http';
-import type { HealthDto } from '@bitten/contracts';
+// 로컬 데몬 HTTP 경계. 라우트 표로 세그먼트를 매칭하고 valibot으로 입력을 검증한다.
+import { createServer, type IncomingMessage, type Server } from 'node:http';
+import { CreateJobDto, type HealthDto, type ModelDto, PatchAssetDto } from '@bitten/contracts';
+import type { ComfyPort } from '@bitten/domain';
+import * as v from 'valibot';
+import { cancelJob, HttpError, MODEL_PRESETS, submitJobs, toAssetDto, toJobDto } from './jobs.ts';
+import type { Store } from './store.ts';
 
-type EngineState = HealthDto['engine'];
-
-/** 호스트가 바깥(엔진·저장소)에 요구하는 것. 테스트는 가짜를 넣는다. */
 export interface HostDeps {
-  engineState(): EngineState;
+  engines: ComfyPort[];
+  store: Store;
+  now?: () => number;
+  random?: () => number;
 }
 
-type Json = HealthDto;
-type Handler = (deps: HostDeps) => Json | Promise<Json>;
-type RouteKey = `${'GET' | 'POST'} ${string}`;
+type Params = Record<string, string>;
+type RouteResult = { status?: number; json: unknown } | { status?: number; png: Uint8Array } | { status: 204 };
 
-/** 라우트 표(Command). 새 엔드포인트는 여기에 한 줄을 더한다(OCP). */
-const routes = new Map<RouteKey, Handler>([['GET /api/health', (d) => ({ ok: true, engine: d.engineState() })]]);
+interface Route {
+  method: string;
+  segments: string[];
+  handler: (ctx: {
+    deps: Required<HostDeps>;
+    params: Params;
+    req: IncomingMessage;
+  }) => Promise<RouteResult> | RouteResult;
+}
 
-export function createApp(deps: HostDeps): Server {
+function route(method: string, path: string, handler: Route['handler']): Route {
+  return { method, segments: path.split('/').filter(Boolean), handler };
+}
+
+async function readJson(req: IncomingMessage): Promise<unknown> {
+  const chunks: Buffer[] = [];
+  for await (const chunk of req) chunks.push(chunk as Buffer);
+  try {
+    return JSON.parse(Buffer.concat(chunks).toString('utf8'));
+  } catch {
+    throw new HttpError(400, 'invalid json');
+  }
+}
+
+function parseDto<TSchema extends v.GenericSchema>(schema: TSchema, data: unknown): v.InferOutput<TSchema> {
+  const res = v.safeParse(schema, data);
+  if (!res.success) {
+    throw new HttpError(400, res.issues.map((i) => i.message).join(', '));
+  }
+  return res.output;
+}
+
+const routes: Route[] = [
+  route('GET', '/api/health', async ({ deps }) => {
+    const engines = await Promise.all(
+      deps.engines.map(async (e) => {
+        try {
+          const h = await e.health();
+          return { id: e.id, label: e.label, ...h };
+        } catch {
+          return { id: e.id, label: e.label, state: 'down' as const, queue: 0 };
+        }
+      }),
+    );
+    const body: HealthDto = { ok: engines.some((e) => e.state === 'up'), engines };
+    return { json: body };
+  }),
+
+  route('GET', '/api/models', async ({ deps }) => {
+    const lists = await Promise.all(deps.engines.map((e) => e.models().catch(() => [] as readonly string[])));
+    const ids = [...new Set(lists.flat())];
+    const models: ModelDto[] = ids.map((id) => MODEL_PRESETS[id] ?? { id, label: id, steps: 8 });
+    return { json: models };
+  }),
+
+  route('POST', '/api/jobs', async ({ deps, req }) => {
+    const dto = parseDto(CreateJobDto, await readJson(req));
+    return { json: await submitJobs(deps, dto) };
+  }),
+
+  route('GET', '/api/jobs', ({ deps }) => ({ json: deps.store.listJobs().map(toJobDto) })),
+
+  route('POST', '/api/jobs/:id/cancel', async ({ deps, params }) => ({
+    json: await cancelJob(deps.store, deps.engines, params.id ?? ''),
+  })),
+
+  route('GET', '/api/assets', ({ deps }) => ({ json: deps.store.listAssets(false).map(toAssetDto) })),
+
+  route('PATCH', '/api/assets/:id', async ({ deps, params, req }) => {
+    const asset = deps.store.getAsset(params.id ?? '');
+    if (!asset) throw new HttpError(404, 'asset not found');
+    const dto = parseDto(PatchAssetDto, await readJson(req));
+    const updated = { ...asset, ...(dto.favorite !== undefined ? { favorite: dto.favorite } : {}) };
+    deps.store.saveAsset(updated);
+    return { json: toAssetDto(updated) };
+  }),
+
+  route('DELETE', '/api/assets/:id', ({ deps, params }) => {
+    const asset = deps.store.getAsset(params.id ?? '');
+    if (!asset) throw new HttpError(404, 'asset not found');
+    deps.store.saveAsset({ ...asset, hidden: true });
+    return { status: 204 };
+  }),
+
+  route('POST', '/api/assets/:id/restore', ({ deps, params }) => {
+    const asset = deps.store.getAsset(params.id ?? '');
+    if (!asset) throw new HttpError(404, 'asset not found');
+    const updated = { ...asset, hidden: false };
+    deps.store.saveAsset(updated);
+    return { json: toAssetDto(updated) };
+  }),
+
+  route('GET', '/api/assets/:id/file', async ({ deps, params }) => {
+    const bytes = await deps.store.readImage(params.id ?? '');
+    if (!bytes) throw new HttpError(404, 'image not found');
+    return { png: bytes };
+  }),
+];
+
+function matchRoute(method: string, path: string): { route: Route; params: Params } | null {
+  const segs = path.split('/').filter(Boolean);
+  for (const r of routes) {
+    if (r.method !== method || r.segments.length !== segs.length) continue;
+    const params: Params = {};
+    let matched = true;
+    for (let i = 0; i < segs.length; i++) {
+      const pattern = r.segments[i];
+      const seg = segs[i];
+      if (!pattern || !seg) {
+        matched = false;
+        break;
+      }
+      if (pattern.startsWith(':')) {
+        // id 파라미터는 영숫자·하이픈만 허용(파일 경로로 쓰이므로 경로 조작 차단).
+        if (!/^[\w-]{1,64}$/.test(seg)) {
+          matched = false;
+          break;
+        }
+        params[pattern.slice(1)] = seg;
+      } else if (pattern !== seg) {
+        matched = false;
+        break;
+      }
+    }
+    if (matched) return { route: r, params };
+  }
+  return null;
+}
+
+export function createApp(rawDeps: HostDeps): Server {
+  const deps: Required<HostDeps> = {
+    engines: rawDeps.engines,
+    store: rawDeps.store,
+    now: rawDeps.now ?? Date.now,
+    random: rawDeps.random ?? Math.random,
+  };
+
   return createServer(async (req, res) => {
     const path = new URL(req.url ?? '/', 'http://localhost').pathname;
-    const handler = routes.get(`${req.method ?? 'GET'} ${path}` as RouteKey);
-    if (!handler) {
+    const match = matchRoute(req.method ?? 'GET', path);
+    if (!match) {
       res.writeHead(404).end();
       return;
     }
     try {
-      const body = await handler(deps);
-      res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify(body));
+      const result = await match.route.handler({ deps, params: match.params, req });
+      if ('json' in result) {
+        res.writeHead(result.status ?? 200, { 'content-type': 'application/json' }).end(JSON.stringify(result.json));
+      } else if ('png' in result) {
+        // 결과 파일은 id별로 불변이라 길게 캐시한다.
+        res
+          .writeHead(result.status ?? 200, {
+            'content-type': 'image/png',
+            'cache-control': 'private, max-age=31536000, immutable',
+          })
+          .end(result.png);
+      } else {
+        res.writeHead(result.status).end();
+      }
     } catch (err) {
+      if (err instanceof HttpError) {
+        res.writeHead(err.status, { 'content-type': 'application/json' }).end(JSON.stringify({ error: err.message }));
+        return;
+      }
       console.error(err);
       res.writeHead(500).end();
     }

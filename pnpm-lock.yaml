@@ -41,18 +41,30 @@ importers:
 
   apps/host:
     dependencies:
+      '@bitten/comfy':
+        specifier: workspace:*
+        version: link:../../packages/comfy
       '@bitten/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
+      '@bitten/domain':
+        specifier: workspace:*
+        version: link:../../packages/domain
       valibot:
         specifier: ^1.6.0
         version: 1.6.0(typescript@5.9.3)
 
   apps/web:
     dependencies:
+      '@bitten/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
       '@bitten/ui':
         specifier: workspace:*
         version: link:../../packages/ui
+      valibot:
+        specifier: ^1.6.0
+        version: 1.6.0(typescript@5.9.3)
       vue:
         specifier: ^3.5.47
         version: 3.5.47(typescript@5.9.3)

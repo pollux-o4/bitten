@@ -1,0 +1,34 @@
+import { expect, test } from '@playwright/test';
+
+// gen_001 · gal_001 · gal_002: 프롬프트 → 생성(가짜 엔진) → 갤러리 → 뷰어 → 숨김·되돌리기
+test('gen_001_e2e 프롬프트로 생성하면 갤러리와 뷰어에 결과가 나온다', async ({ page }) => {
+  const prompt = `e2e 세라믹 머그 ${test.info().project.name} ${Date.now()}`;
+  await page.goto('/#create');
+  await expect(page.getByRole('heading', { name: '만들기' })).toBeVisible();
+  const go = page.getByRole('button', { name: '생성' });
+  await expect(go).toBeDisabled();
+  await page.getByRole('textbox', { name: '프롬프트' }).fill(prompt);
+  await page.getByRole('radio', { name: '16:9' }).click();
+  await expect(page.getByRole('radio', { name: '16:9' })).toHaveAttribute('aria-checked', 'true');
+  await go.click();
+  // 진행 중이면 HUD, 끝나면 결과 이미지
+  await expect(page.getByRole('img', { name: prompt }).first()).toBeVisible({ timeout: 15_000 });
+  await expect(page.locator(`img[alt="${prompt}"]`).first()).toBeVisible({ timeout: 15_000 });
+
+  await page.getByRole('button', { name: '갤러리' }).click();
+  await expect(page.getByRole('heading', { name: '갤러리' })).toBeVisible();
+  await page.locator(`img[alt="${prompt}"]`).first().click();
+  const viewer = page.getByRole('dialog', { name: '이미지 보기' });
+  await expect(viewer).toBeVisible();
+  await expect(viewer.getByText(prompt)).toBeVisible();
+  await expect(viewer.getByText('1344×768')).toBeVisible();
+
+  await viewer.getByRole('button', { name: '즐겨찾기' }).click();
+  await expect(viewer.getByRole('button', { name: '즐겨찾기 해제' })).toBeVisible();
+
+  await viewer.getByRole('button', { name: '숨기기' }).click();
+  await expect(viewer).toBeHidden();
+  await expect(page.locator(`img[alt="${prompt}"]`)).toHaveCount(0);
+  await page.getByRole('button', { name: '되돌리기' }).click();
+  await expect(page.locator(`img[alt="${prompt}"]`).first()).toBeVisible();
+});

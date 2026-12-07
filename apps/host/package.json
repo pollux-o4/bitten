@@ -4,10 +4,13 @@
   "type": "module",
   "scripts": {
     "dev": "node --watch src/main.ts",
+    "start": "node src/main.ts",
     "typecheck": "tsc -p ."
   },
   "dependencies": {
+    "@bitten/comfy": "workspace:*",
     "@bitten/contracts": "workspace:*",
+    "@bitten/domain": "workspace:*",
     "valibot": "^1.6.0"
   }
 }

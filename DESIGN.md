@@ -1,7 +1,7 @@
 ---
 
 name: bitten
-version: 0.3.0
+version: 0.4.0
 direction: hybrid — bento structure · neumorphic controls · glass surfaces
 themes: [light, dark]
 token-source: packages/ui/src/tokens/tokens.ts
@@ -48,6 +48,13 @@ token-source: packages/ui/src/tokens/tokens.ts
 - Control: `control/neu.css`의 `.neu`(돌출·눌림)·`.neu-well`(움푹). Surface: `surface/glass.css`의 `.glass`. 각 파일은 자기 레이어 폴더에서만 import한다(depcruise `ui-neu-control-only`·`ui-glass-surface-only`).
 - 컴포넌트는 공통 표면 클래스를 쓰고, 자기 파일에는 크기·배치만 둔다.
 
+## 모션·아이콘
+
+- 모션: 전환 이름은 `tokens/motion.css`가 원본(`v-view` 화면, `v-rise` 아래에서 올라오는 표면, `v-zoom` 뷰어, `v-tile` 격자 항목). 길이는 `--dur-*`, 곡선은 `--spring`만 쓴다. `prefers-reduced-motion`에서는 길이 토큰이 0이 된다.
+- 진행률처럼 자주 바뀌는 값은 `@property`로 등록해 보간한다(`BHud`).
+- 아이콘: `icons/paths.ts`가 원본, `BIcon`으로만 그린다. 유니코드 기호를 아이콘으로 쓰지 않는다. 아이콘은 장식(`aria-hidden`)이고 이름은 버튼이 갖는다.
+- 뷰어는 테마와 무관하게 `data-theme="dark"`로 그린다.
+
 ## 4. 컴포넌트 명세
 
 | 컴포넌트       | 레이어    | 상태                                             | 접근성                                 |
@@ -57,12 +64,14 @@ token-source: packages/ui/src/tokens/tokens.ts
 | `BMediaTile`   | Structure | 이미지 · 로딩 · 영상(길이 태그)                  | `alt` 필수                             |
 | `BPressButton` | Control   | raised · pressed(active) · disabled · `on-glass` | 최소 44px, 강조색으로 상태 이중 표시   |
 | `BDial`        | Control   | 값 · 단위 · 포커스                               | `role="spinbutton"`, ↑/↓ 키            |
+| `BSegmented`   | Control   | 선택 · 넘침 시 스냅 스크롤                       | `radiogroup`, ←/→ 키                   |
 | `BChip`        | Control   | off · on                                         | `aria-pressed`                         |
 | `BToggle`      | Control   | off · on · disabled                              | `role="switch"`                        |
 | `BWell`        | Control   | 빈 값 · 입력 중                                  | 실제 `textarea`                        |
 | `BGlassBar`    | Surface   | 항목 · 현재 항목                                 | `nav` + `aria-current`                 |
 | `BHud`         | Surface   | 진행률 · 남은 시간                               | `role="status"`                        |
 | `BSheet`       | Surface   | 열림(손잡이)                                     | `role="dialog"`                        |
+| `BToast`       | Surface   | 메시지 · 복구 동작                               | `role="status"`, 포인터·포커스 중 멈춤 |
 
 ## 5. 상태 표시 규칙
 

@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite';
 import { ref } from 'vue';
-import { BChip, BDial, BPressButton, BToggle, BWell } from '../index';
+import { BChip, BDial, BPressButton, BSegmented, BToggle, BWell } from '../index';
 
 const meta: Meta = { title: 'Control (Neumorphic)/Controls' };
 export default meta;
@@ -29,5 +29,12 @@ export const Prompt: StoryObj = {
     components: { BWell },
     setup: () => ({ t: ref('') }),
     template: `<div style="max-width:340px;padding:12px"><BWell v-model="t" label="프롬프트" placeholder="어떤 장면을 만들까요?" /></div>`,
+  }),
+};
+export const Segmented: StoryObj = {
+  render: () => ({
+    components: { BSegmented },
+    setup: () => ({ a: ref('1:1'), opts: ['1:1', '4:5', '9:16', '16:9'].map((v) => ({ value: v, label: v })) }),
+    template: `<div style="max-width:340px;padding:12px"><BSegmented v-model="a" label="비율" :options="opts" /></div>`,
   }),
 };

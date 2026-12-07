@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { createFakeComfy } from './index';
+import { createFakeComfy } from './index.ts';
 
 describe('createFakeComfy', () => {
-  it('큐에 넣으면 queued 작업을 돌려준다', async () => {
-    const job = await createFakeComfy().queue('portrait', {});
-    expect(job).toMatchObject({ workflowId: 'portrait', status: 'queued', progress: 0 });
+  it('job_001 run()을 반복하면 done과 이미지에 도달한다', async () => {
+    const c = createFakeComfy();
+    const pid = await c.submit('z-image-turbo', { prompt: 'a', width: 1024, height: 1024, seed: 1, batch: 1 });
+    await c.run(pid);
+    await c.run(pid);
+    expect((await c.run(pid)).status).toBe('done');
   });
 });
