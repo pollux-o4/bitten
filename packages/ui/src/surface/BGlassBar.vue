@@ -4,7 +4,11 @@ import type { IconName } from '../icons/paths';
 import './glass.css';
 
 /** Surface: 떠 있는 탭 바. 현재 항목은 밝은 알약이 미끄러져 따라간다(IX-07). */
-const props = defineProps<{ items: { id: string; label: string; icon?: IconName }[]; current: string }>();
+const props = defineProps<{
+  items: { id: string; label: string; icon?: IconName }[];
+  current: string;
+  iconOnly?: boolean;
+}>();
 defineEmits<{ select: [id: string] }>();
 const index = () =>
   Math.max(
@@ -15,8 +19,17 @@ const index = () =>
 <template>
   <nav class="gbar glass" aria-label="주요 화면" :style="{ '--n': items.length, '--i': index() }">
     <span class="pill" aria-hidden="true" />
-    <button v-for="it in items" :key="it.id" type="button" :aria-current="it.id === current ? 'page' : undefined" @click="$emit('select', it.id)">
-      <BIcon v-if="it.icon" :name="it.icon" :size="22" />{{ it.label }}
+    <button
+      v-for="it in items"
+      :key="it.id"
+      type="button"
+      :aria-label="iconOnly ? it.label : undefined"
+      :title="iconOnly ? it.label : undefined"
+      :aria-current="it.id === current ? 'page' : undefined"
+      @click="$emit('select', it.id)"
+    >
+      <BIcon v-if="it.icon" :name="it.icon" :size="iconOnly ? 24 : 22" />
+      <template v-if="!iconOnly">{{ it.label }}</template>
     </button>
   </nav>
 </template>

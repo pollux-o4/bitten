@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { BGlassBar, BIcon, BPressButton, BTile, BToast } from '@bitten/ui';
+import { BGlassBar, BIcon, BPressButton, BTile, BToast, type IconName } from '@bitten/ui';
 import { onMounted, ref } from 'vue';
 import { useBitten } from './lib/store';
 import GalleryView from './views/GalleryView.vue';
@@ -10,12 +10,12 @@ import WorkflowView from './views/WorkflowView.vue';
 
 type View = 'home' | 'gallery' | 'workflow' | 'settings';
 const views: View[] = ['home', 'gallery', 'workflow', 'settings'];
-// 정본(Storybook App) 문법: 유리 탭 바는 글자만, 콘텐츠 위에 떠서 뒤가 비친다(DESIGN.md §2 Surface).
-const nav: { id: View; label: string }[] = [
-  { id: 'home', label: '홈' },
-  { id: 'gallery', label: '갤러리' },
-  { id: 'workflow', label: '워크플로' },
-  { id: 'settings', label: '설정' },
+// 유리 탭 바: 커스텀 SVG 선 아이콘만 표시하고, label은 aria-label·title로 접근성을 유지한다.
+const nav: { id: View; label: string; icon: IconName }[] = [
+  { id: 'home', label: '홈', icon: 'home' },
+  { id: 'gallery', label: '갤러리', icon: 'photos' },
+  { id: 'workflow', label: '워크플로', icon: 'workflow' },
+  { id: 'settings', label: '설정', icon: 'settings' },
 ];
 // ADR-0003: 편집 탭은 없다. 편집은 홈 커스텀(사용자가 워크플로에서 승격한 것)으로 한다.
 const fromHash = (): View => views.find((v) => `#${v}` === location.hash) ?? 'home';
@@ -93,7 +93,7 @@ onMounted(() => {
       <BToast v-if="toast" class="toast" :message="toast.message" action="되돌리기" @action="undo"
         @pointerenter="pauseToast" @pointerleave="armToast" @focusin="pauseToast" @focusout="armToast" />
     </Transition>
-    <BGlassBar class="tab" :items="nav" :current="cur" @select="go" />
+    <BGlassBar class="tab" :items="nav" :current="cur" icon-only @select="go" />
     <Transition name="v-zoom">
       <ViewerOverlay v-if="viewing" :id="viewing" @close="viewing = undefined" @select="open" @reuse="reuse" @edit="editFrom" @hidden="hidden" />
     </Transition>
