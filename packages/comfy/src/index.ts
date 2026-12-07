@@ -1,5 +1,6 @@
 // ComfyPort 구현: 실제 HTTP 어댑터와 GPU 없는 가짜.
-import type { ComfyPort, RunState } from '@bitten/domain';
+import type { ApiGraph, ComfyPort, RunState } from '@bitten/domain';
+import { choicesOf } from './choices.ts';
 import objectInfo from './fixtures/object-info.json' with { type: 'json' };
 import type { ObjectInfo } from './layout.ts';
 import { toPrompt as buildPrompt, type UiWorkflow } from './prompt.ts';
@@ -84,12 +85,13 @@ export function createFakeComfy(
           vals.every((v) => typeof v === 'object' && v !== null && 'class_type' in v && Boolean(v.class_type))
         ) {
           return {
-            prompt: wf as Readonly<Record<string, { class_type: string; inputs: Readonly<Record<string, unknown>> }>>,
+            prompt: wf as ApiGraph,
             notes: [],
           };
         }
       }
-      return buildPrompt(wf as UiWorkflow, objectInfo as unknown as ObjectInfo);
+      const res = buildPrompt(wf as UiWorkflow, objectInfo as unknown as ObjectInfo);
+      return { ...res, choices: choicesOf(res.prompt, objectInfo as unknown as ObjectInfo) };
     },
   };
 }

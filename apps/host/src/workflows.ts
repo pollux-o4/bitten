@@ -17,6 +17,7 @@ import {
   type ApiGraph,
   applyValues,
   type ComfyPort,
+  layoutOf,
   nearestAspect,
   optionsOf,
   readWorkflowFile,
@@ -57,20 +58,37 @@ function apply(graph: ApiGraph, values: Record<string, unknown>): ApiGraph {
   }
 }
 
+function folderOf(path: string): string {
+  const dir = dirname(path);
+  return dir === '.' ? '' : dir;
+}
+
+function joinPath(dir: string, file: string): string {
+  return dir ? `${dir}/${file}` : file;
+}
+
+async function readRaw(engine: ComfyPort, path: string, id: string): Promise<unknown> {
+  try {
+    return await engine.readWorkflow(path);
+  } catch {
+    throw new HttpError(404, `workflow not found: ${id}`);
+  }
+}
+
 async function loadPrompt(
   engine: ComfyPort,
   path: string,
   id: string,
-): Promise<{ prompt: ApiGraph; notes: readonly string[] }> {
-  let raw: unknown;
-  try {
-    raw = await engine.readWorkflow(path);
-  } catch {
-    throw new HttpError(404, `workflow not found: ${id}`);
-  }
+): Promise<{
+  prompt: ApiGraph;
+  notes: readonly string[];
+  raw: unknown;
+  choices: Readonly<Record<string, readonly string[]>>;
+}> {
+  const raw = await readRaw(engine, path, id);
   try {
     const res = await engine.toPrompt(raw);
-    return { prompt: res.prompt as ApiGraph, notes: res.notes };
+    return { prompt: res.prompt, notes: res.notes, raw, choices: res.choices ?? {} };
   } catch (err) {
     throw new HttpError(422, err instanceof Error ? err.message : String(err));
   }
@@ -105,11 +123,12 @@ export async function listWorkflows(deps: Pick<Deps, 'engines'>): Promise<Workfl
 
 export async function getWorkflowDetail(deps: Pick<Deps, 'engines'>, id: string): Promise<WorkflowDetailDto> {
   const { engine, path } = parseWorkflowId(deps.engines, id);
-  const [{ prompt, notes }, files] = await Promise.all([
+  const [{ prompt, notes, raw, choices }, files] = await Promise.all([
     loadPrompt(engine, path, id),
     engine.workflowFiles().catch(() => []),
   ]);
   const modified = files.find((f) => f.path === path)?.modified ?? 0;
+  const layout = layoutOf(raw);
   return {
     id,
     name: basename(path, extname(path)),
@@ -118,8 +137,12 @@ export async function getWorkflowDetail(deps: Pick<Deps, 'engines'>, id: string)
     nodes: Object.keys(prompt).length,
     modified,
     notes: [...notes],
+    ...(layout ? { layout } : {}),
     groups: groupsOf(prompt),
-    options: optionsOf(prompt).map((o) => ({ ...o, type: prompt[o.node]?.class_type ?? '' })),
+    options: optionsOf(prompt).map((o) => {
+      const list = choices[o.key];
+      return { ...o, type: prompt[o.node]?.class_type ?? '', ...(list ? { choices: [...list] } : {}) };
+    }),
     graph: prompt as Record<string, unknown>,
   };
 }
@@ -163,9 +186,11 @@ export async function patchWorkflow(
   dto: PatchWorkflowDto,
 ): Promise<WorkflowDetailDto> {
   const { engine, path } = parseWorkflowId(deps.engines, id);
-  const dir = dirname(path);
-  const nextName = dto.name.endsWith('.json') ? dto.name : `${dto.name}.json`;
-  const to = dir === '.' ? nextName : `${dir}/${nextName}`;
+  const current = folderOf(path);
+  const dir = (dto.folder ?? current).replace(/\/+$/, '');
+  const name = dto.name ?? basename(path, extname(path));
+  const file = name.endsWith('.json') ? name : `${name}.json`;
+  const to = joinPath(dir, file);
   if (to !== path) {
     try {
       await engine.moveWorkflow(path, to);
@@ -177,6 +202,34 @@ export async function patchWorkflow(
     }
   }
   return getWorkflowDetail(deps, `${engine.id}:${to}`);
+}
+
+/** 같은 폴더에 '<이름> 복사본', 있으면 '<이름> 복사본 2'… 로 원본 파일을 그대로 복제한다. */
+export async function duplicateWorkflow(deps: Pick<Deps, 'engines'>, id: string): Promise<WorkflowDetailDto> {
+  const { engine, path } = parseWorkflowId(deps.engines, id);
+  const raw = await readRaw(engine, path, id);
+  const dir = folderOf(path);
+  const base = `${basename(path, extname(path))} 복사본`;
+  const existing = new Set((await engine.workflowFiles()).map((f) => f.path));
+  for (let attempt = 0; attempt < 3; attempt++) {
+    let to: string | undefined;
+    for (let n = 1; n <= 50; n++) {
+      const candidate = joinPath(dir, `${n === 1 ? base : `${base} ${n}`}.json`);
+      if (!existing.has(candidate)) {
+        to = candidate;
+        break;
+      }
+    }
+    if (!to) break;
+    try {
+      await engine.writeWorkflow(to, raw, false);
+      return getWorkflowDetail(deps, `${engine.id}:${to}`);
+    } catch (err) {
+      if (!(err instanceof Error && err.message === 'exists')) throw err;
+      existing.add(to);
+    }
+  }
+  throw new HttpError(409, `too many copies: ${path}`);
 }
 
 export async function removeWorkflow(deps: Pick<Deps, 'engines'>, id: string): Promise<void> {

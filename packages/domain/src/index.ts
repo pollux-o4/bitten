@@ -16,3 +16,10 @@ export {
   type WorkflowOption,
 } from './workflow.ts';
 export { isApiGraph, readWorkflowFile, type WorkflowFileData } from './workflow-file.ts';
+export {
+  type LayoutGroup,
+  type LayoutLink,
+  type LayoutNode,
+  layoutOf,
+  type WorkflowLayout,
+} from './workflow-layout.ts';

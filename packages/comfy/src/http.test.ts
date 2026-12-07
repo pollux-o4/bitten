@@ -367,7 +367,7 @@ describe('EDIT-001·002 편집 경로', () => {
     expect(calls.length).toBe(6);
   });
 
-  it('wf_002_toPrompt_passthrough_and_caches_object_info', async () => {
+  it('wf_002_toPrompt_passthrough_and_caches_object_info_once', async () => {
     let infoCalls = 0;
     const engine = createComfyHttp({
       id: 'amd',
@@ -388,8 +388,9 @@ describe('EDIT-001·002 편집 경로', () => {
     });
 
     const api = { '1': { class_type: 'SaveImage', inputs: { filename_prefix: 'x' } } };
-    expect(await engine.toPrompt(api)).toEqual({ prompt: api, notes: [] });
-    expect(infoCalls).toBe(0);
+    // API 형식은 그대로 두되, 콤보 선택지를 위해 object_info를 한 번 읽는다(이후 캐시).
+    expect(await engine.toPrompt(api)).toEqual({ prompt: api, notes: [], choices: {} });
+    expect(infoCalls).toBe(1);
 
     const ui = {
       nodes: [{ id: 1, type: 'SaveImage', widgets_values: ['out'] }],

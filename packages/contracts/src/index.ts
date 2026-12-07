@@ -139,6 +139,8 @@ export const WorkflowOptionDto = v.object({
   type: v.string(),
   kind: v.picklist(OPTION_KINDS),
   value: v.unknown(),
+  /** 콤보(모델 파일·샘플러 등)면 엔진이 아는 선택지. ComfyUI 드롭다운과 같은 목록이다. */
+  choices: v.optional(v.array(v.string())),
 });
 export type WorkflowOptionDto = v.InferOutput<typeof WorkflowOptionDto>;
 
@@ -167,8 +169,28 @@ export const WorkflowGroupDto = v.object({
 });
 export type WorkflowGroupDto = v.InferOutput<typeof WorkflowGroupDto>;
 
+const Box = { x: v.number(), y: v.number(), w: v.number(), h: v.number() };
+/** WF-002: ComfyUI 편집기에 보이는 그대로의 노드 배치(UI JSON일 때만). 미리보기 지도용. mode 0 켜짐 · 2 꺼짐 · 4 건너뜀. */
+export const WorkflowLayoutDto = v.object({
+  nodes: v.array(
+    v.object({
+      id: v.string(),
+      type: v.string(),
+      title: v.string(),
+      ...Box,
+      mode: v.number(),
+      color: v.optional(v.string()),
+      bgcolor: v.optional(v.string()),
+    }),
+  ),
+  links: v.array(v.object({ from: v.string(), to: v.string(), type: v.string() })),
+  groups: v.array(v.object({ title: v.string(), ...Box, color: v.optional(v.string()) })),
+});
+export type WorkflowLayoutDto = v.InferOutput<typeof WorkflowLayoutDto>;
+
 export const WorkflowDetailDto = v.object({
   ...WorkflowDto.entries,
+  layout: v.optional(WorkflowLayoutDto),
   groups: v.array(WorkflowGroupDto),
   options: v.array(WorkflowOptionDto),
   graph: v.record(v.string(), v.unknown()),
@@ -178,8 +200,17 @@ export type WorkflowDetailDto = v.InferOutput<typeof WorkflowDetailDto>;
 const Name = v.pipe(v.string(), v.trim(), v.minLength(1), v.maxLength(80));
 const Values = v.record(v.string(), v.unknown());
 
-/** WF-002: 이름 바꾸기 = 엔진 폴더 안에서 파일 옮기기. 세부 값은 ComfyUI 편집기나 실행 값(RunDto)으로 바꾼다. */
-export const PatchWorkflowDto = v.object({ name: Name });
+const Folder = v.pipe(
+  v.string(),
+  v.trim(),
+  v.maxLength(120),
+  v.check(
+    (f) => !f.split('/').some((p) => p === '..' || p === '.') && !f.startsWith('/') && !f.includes('\\'),
+    'bad folder',
+  ),
+);
+/** WF-002: 이름 바꾸기·폴더 옮기기 = 엔진 workflows/ 안에서 파일 옮기기(folder ''는 최상위). 세부 값은 ComfyUI 편집기나 실행 값(RunDto)으로 바꾼다. */
+export const PatchWorkflowDto = v.object({ name: v.optional(Name), folder: v.optional(Folder) });
 export type PatchWorkflowDto = v.InferInput<typeof PatchWorkflowDto>;
 
 /** WF-002·CUS-001: 실행. 이미지 옵션 값은 ImageInput. */
@@ -256,6 +287,7 @@ export type PatchEngineDto = v.InferInput<typeof PatchEngineDto>;
  * GET  /api/workflows → WorkflowDto[] (모든 엔진의 workflows/ 폴더, WF-002)
  * POST /api/workflows/import?name=<파일 이름>&engine=<id?> (파일 바이트: .json·.png·.webp) → WorkflowDetailDto, 같은 이름 있으면 409
  * GET  /api/workflows/:id → WorkflowDetailDto   PATCH (PatchWorkflowDto) → WorkflowDetailDto   DELETE → 204
+ * POST /api/workflows/:id/duplicate → WorkflowDetailDto (같은 폴더에 '<이름> 복사본[ n]')
  * POST /api/workflows/:id/run (RunDto) → JobDto[]
  * GET  /api/customs → CustomDto[]   POST /api/customs (CreateCustomDto) → CustomDto (CUS-001)
  * PATCH /api/customs/:id (PatchCustomDto) → CustomDto   DELETE → 204   POST /api/customs/:id/run (RunDto) → JobDto[]

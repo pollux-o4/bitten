@@ -146,6 +146,50 @@ describe('WF-002 워크플로', () => {
     expect((await call('GET', `/api/workflows/${encodeURIComponent(renamed.id)}`)).status).toBe(404);
   });
 
+  it('wf_002_복제는 같은 폴더에 복사본 번호를 붙이고, 폴더 옮기기·상위 경로는 400', async () => {
+    const { engine, files } = spy('a', { 'sub/인물.json': GRAPH });
+    const { call } = await start([engine]);
+    const id = encodeURIComponent('a:sub/인물.json');
+
+    const one = v.parse(WorkflowDetailDto, await (await call('POST', `/api/workflows/${id}/duplicate`)).json());
+    const two = v.parse(WorkflowDetailDto, await (await call('POST', `/api/workflows/${id}/duplicate`)).json());
+    expect([one.id, two.id]).toEqual(['a:sub/인물 복사본.json', 'a:sub/인물 복사본 2.json']);
+    expect(files.get('sub/인물 복사본.json')?.data).toEqual(GRAPH);
+
+    const moved = v.parse(
+      WorkflowDetailDto,
+      await (await call('PATCH', `/api/workflows/${id}`, { folder: '' })).json(),
+    );
+    expect(moved.id).toBe('a:인물.json');
+    expect((await call('PATCH', `/api/workflows/${encodeURIComponent(moved.id)}`, { folder: '../x' })).status).toBe(
+      400,
+    );
+  });
+
+  it('wf_002_UI 형식 워크플로는 상세에 노드 배치를 싣는다', async () => {
+    const ui = { nodes: [{ id: 1, type: 'KSampler', pos: [10, 20], size: [300, 200] }], links: [] };
+    const { engine } = spy('a', { 'ui.json': ui });
+    engine.toPrompt = async () => ({ prompt: GRAPH as never, notes: [] });
+    const { call } = await start([engine]);
+    const d = v.parse(
+      WorkflowDetailDto,
+      await (await call('GET', `/api/workflows/${encodeURIComponent('a:ui.json')}`)).json(),
+    );
+    expect(d.layout?.nodes[0]).toMatchObject({ id: '1', type: 'KSampler', x: 10, w: 300 });
+  });
+
+  it('wf_002_엔진이 알려 준 콤보 선택지를 옵션에 싣는다', async () => {
+    const { engine } = spy('a', { 'p.json': GRAPH });
+    engine.toPrompt = async () => ({ prompt: GRAPH as never, notes: [], choices: { '1.image': ['x.png', 'y.png'] } });
+    const { call } = await start([engine]);
+    const d = v.parse(
+      WorkflowDetailDto,
+      await (await call('GET', `/api/workflows/${encodeURIComponent('a:p.json')}`)).json(),
+    );
+    expect(d.options.find((o) => o.key === '1.image')?.choices).toEqual(['x.png', 'y.png']);
+    expect(d.options.find((o) => o.key === '8.steps')?.choices).toBeUndefined();
+  });
+
   it('wf_002_실행하면_값과_새_시드로_해당_엔진에_넣는다', async () => {
     const { engine, graphs } = spy('a', { '인물.json': GRAPH });
     const { call } = await start([engine]);
