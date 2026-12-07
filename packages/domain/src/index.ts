@@ -15,4 +15,4 @@ export {
   optionsOf,
   type WorkflowOption,
 } from './workflow.ts';
-export { readWorkflowFile } from './workflow-file.ts';
+export { isApiGraph, readWorkflowFile, type WorkflowFileData } from './workflow-file.ts';

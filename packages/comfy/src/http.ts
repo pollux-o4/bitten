@@ -4,6 +4,7 @@ import {
   type EngineHealth,
   type GenParams,
   type ImageRef,
+  isApiGraph,
   progressOf,
   type RunState,
   toGB,
@@ -76,14 +77,6 @@ export function createComfyHttp(opts: ComfyHttpOptions): ComfyPort {
   const prefix = `bitten/${opts.id}`;
   let cachedInfo: Promise<ObjectInfo> | undefined;
   const userdataKey = (path: string) => encodeURIComponent(`workflows/${path}`);
-  const isApiGraph = (v: unknown): boolean => {
-    if (typeof v !== 'object' || v === null || Array.isArray(v)) return false;
-    const vals = Object.values(v);
-    return (
-      vals.length > 0 &&
-      vals.every((n) => typeof n === 'object' && n !== null && 'class_type' in n && Boolean(n.class_type))
-    );
-  };
   async function queue(graph: unknown): Promise<string> {
     live.connect();
     const res = await doFetch(`${base}/prompt`, {
