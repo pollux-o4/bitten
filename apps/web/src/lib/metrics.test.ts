@@ -1,0 +1,52 @@
+import type { DiskDto, EngineDto } from '@bitten/contracts';
+import { describe, expect, it } from 'vitest';
+import { bySize, diskMetric, engineMetric, ratio } from './metrics';
+
+const engine = (over: Partial<EngineDto> = {}): EngineDto => ({
+  id: 'a',
+  label: 'AMD',
+  state: 'up',
+  device: 'cuda:0 AMD Radeon RX 9060 XT : native',
+  queue: 0,
+  vram: { used: 6.2, total: 16 },
+  ...over,
+});
+
+describe('지표 타일 어댑터(HOST-001·HOST-003)', () => {
+  it('host_001_ratio: 0~1로 자르고 분모 0이면 0', () => {
+    expect(ratio(3, 4)).toBe(0.75);
+    expect(ratio(5, 4)).toBe(1);
+    expect(ratio(1, 0)).toBe(0);
+  });
+  it('host_001_engine_metric: 켜진 엔진은 VRAM, 아니면 상태', () => {
+    expect(engineMetric(engine())).toEqual({
+      label: 'VRAM · Radeon RX 9060 XT',
+      value: '6.2',
+      unit: '/16GB',
+      progress: 6.2 / 16,
+      tone: 'default',
+    });
+    expect(engineMetric(engine({ state: 'down', vram: undefined }))).toMatchObject({
+      label: '엔진 · AMD',
+      value: '꺼짐',
+      tone: 'danger',
+    });
+    expect(engineMetric(engine({ state: 'starting' }))).toMatchObject({ value: '켜는 중', tone: 'default' });
+  });
+  it('host_003_disk_metric: 남은 GB, 사용 비율, 10% 미만이면 위험', () => {
+    const d: DiskDto = { engine: 'a', label: 'AMD', total: 1000e9, free: 90e9 };
+    expect(diskMetric(d)).toEqual({
+      label: '저장 공간 · AMD',
+      value: '90',
+      unit: 'GB 남음',
+      progress: 0.91,
+      tone: 'danger',
+    });
+    expect(diskMetric({ ...d, free: 500e9 }).tone).toBe('default');
+  });
+  it('host_003_by_size: 원본을 바꾸지 않고 큰 순서', () => {
+    const m = [{ bytes: 1 }, { bytes: 3 }, { bytes: 2 }];
+    expect(bySize(m).map((x) => x.bytes)).toEqual([3, 2, 1]);
+    expect(m[0]?.bytes).toBe(1);
+  });
+});

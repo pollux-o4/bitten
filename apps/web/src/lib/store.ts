@@ -7,6 +7,7 @@ import {
   type HealthDto,
   JobDto,
   type ModelDto,
+  type StorageDto,
   type TaskDto,
 } from '@bitten/contracts';
 import * as v from 'valibot';
@@ -20,6 +21,9 @@ const state = reactive({
   health: null as HealthDto | null,
   models: [] as ModelDto[],
   tasks: [] as TaskDto[],
+  /** HOST-003: 설정 탭이 보일 때만 받는다(디스크 조회는 느리고 천천히 바뀐다). */
+  storage: null as StorageDto | null,
+  storageError: false,
   jobs: [] as JobDto[],
   assets: [] as AssetDto[],
   error: '' as string,
@@ -113,6 +117,14 @@ export function useBitten() {
         loop();
         return jobs;
       }),
+    loadStorage: async () => {
+      try {
+        state.storage = await api.storage();
+        state.storageError = false;
+      } catch {
+        state.storageError = true;
+      }
+    },
     upload: (file: Blob) => run(() => api.upload(file)),
     cancel: (id: string) => run(() => api.cancel(id).then(refresh)),
     favorite: (a: AssetDto) =>

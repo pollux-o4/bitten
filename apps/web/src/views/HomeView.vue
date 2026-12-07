@@ -4,6 +4,7 @@ import { BBentoGrid, BHud, BIcon, BMediaTile, BMetricTile, BTile } from '@bitten
 import { computed } from 'vue';
 import { api } from '../lib/api';
 import { progressText, ratioOf, statusText } from '../lib/format';
+import { engineMetric } from '../lib/metrics';
 import { useBitten } from '../lib/store';
 import GenerateTile from './GenerateTile.vue';
 
@@ -12,6 +13,7 @@ defineProps<{ seedPrompt?: string | undefined }>();
 const emit = defineEmits<{ open: [id: string] }>();
 const { state, active } = useBitten();
 const engines = computed(() => (state.health?.engines ?? []).filter((e) => e.state === 'up'));
+const vram = computed(() => engines.value.filter((e) => e.vram).map((e) => ({ key: e.id, metric: engineMetric(e) })));
 const queue = computed(() => engines.value.reduce((n, e) => n + e.queue, 0));
 const now = computed(() => active.value[0]);
 const latest = computed(() => state.assets[0]);
@@ -30,8 +32,7 @@ const preview = (j: JobDto) => (j.preview ? { preview: api.previewUrl(j.id, j.st
       </BMediaTile>
       <BMediaTile v-else-if="latest" :rows="2" :src="api.fileUrl(latest.id)" :alt="latest.prompt" @select="emit('open', latest.id)" />
       <BMetricTile label="대기열" :value="queue + active.length" />
-      <BMetricTile v-for="e in engines.filter((x) => x.vram)" :key="e.id" :label="`VRAM · ${e.label}`"
-        :value="e.vram?.used ?? 0" :unit="`/${e.vram?.total}GB`" :progress="(e.vram?.used ?? 0) / (e.vram?.total || 1)" />
+      <BMetricTile v-for="e in vram" :key="e.key" v-bind="e.metric" />
       <BTile v-for="j in failed" :key="j.id" :span="4" class="failed">
         <BIcon name="alert" />
         <p><b>{{ statusText[j.status] }}</b> {{ j.error ?? '' }}</p>
