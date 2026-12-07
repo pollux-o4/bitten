@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite';
 import { ref } from 'vue';
-import { BDial, BSegmented, BWell } from '../index';
+import { BCombo, BDial, BSearch, BSegmented, BWell } from '../index';
 
 const meta: Meta = { title: 'Components/Control/Input' };
 export default meta;
@@ -9,6 +9,28 @@ export const Prompt: StoryObj = {
     components: { BWell },
     setup: () => ({ t: ref('') }),
     template: `<div style="max-width:340px;padding:12px"><BWell v-model="t" label="프롬프트" placeholder="어떤 장면을 만들까요?" /></div>`,
+  }),
+};
+export const Search: StoryObj = {
+  render: () => ({
+    components: { BSearch },
+    setup: () => ({ q: ref('') }),
+    template: `<div style="max-width:340px;padding:12px"><BSearch v-model="q" label="워크플로 검색" placeholder="이름으로 찾기" /></div>`,
+  }),
+};
+export const Combo: StoryObj = {
+  render: () => ({
+    components: { BCombo },
+    setup: () => ({
+      a: ref('qwen21/Qwen-Image-2.1-viggle-turbo-v0.3-6step-int8_convrot.safetensors'),
+      b: ref('old/removed.safetensors'),
+      opts: [
+        'qwen21/Qwen-Image-2.1-viggle-turbo-v0.3-6step-int8_convrot.safetensors',
+        'z_image/z_image_turbo_int8_convrot.safetensors',
+        'flux1-dev.safetensors',
+      ],
+    }),
+    template: `<div style="display:grid;gap:16px;max-width:420px;padding:12px"><BCombo v-model="a" label="unet_name" :options="opts" /><BCombo v-model="b" label="없는 값" :options="opts" /></div>`,
   }),
 };
 export const Segmented: StoryObj = {

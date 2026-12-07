@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import './neu.css';
 
-/** Control: 누르는 버튼. primary=강조색 채움, secondary=돌출, on-glass=Surface 위 평면형. href가 있으면 같은 모양의 링크(내려받기 등). */
+/** Control: 누르는 버튼. primary=강조색 채움, secondary=돌출, danger=돌출 + 위험색 글자(되돌릴 수 없는 동작), on-glass=Surface 위 평면형. href가 있으면 같은 모양의 링크(내려받기 등). */
 withDefaults(
   defineProps<{
-    variant?: 'primary' | 'secondary' | 'on-glass';
+    variant?: 'primary' | 'secondary' | 'danger' | 'on-glass';
     shape?: 'pill' | 'round';
     disabled?: boolean;
     label?: string;
@@ -30,6 +30,7 @@ a.pb{text-decoration:none;box-sizing:border-box}
 /* 비활성 주 버튼: 눌림(inset)은 '켜짐' 문법이라 쓰지 않는다. 평면 + 옅은 강조색으로 '주 동작이지만 아직 못 누름'을 표시(M3 disabled container). */
 .pb.primary:disabled{opacity:1;background:color-mix(in srgb,var(--tint) 14%,var(--neu-control));color:var(--ink-muted);border-color:var(--neu-edge);box-shadow:none}
 .pb.primary:active:not(:disabled){filter:brightness(.92)}
+.pb.danger{color:var(--danger)}
 .pb.on-glass,.pb.on-glass:active:not(:disabled){box-shadow:none;border-color:var(--glass-edge);background:transparent}
 .pb.on-glass:active:not(:disabled){background:var(--glass-fill)}
 .pb.primary.loading:disabled{background:var(--tint);color:var(--on-tint);box-shadow:none;opacity:.85}
