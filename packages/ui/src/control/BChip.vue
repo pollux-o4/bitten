@@ -5,7 +5,7 @@ import './neu.css';
 defineProps<{ pressed?: boolean }>();
 defineEmits<{ toggle: [] }>();
 </script>
-<template><button class="chip neu" :aria-pressed="!!pressed" @click="$emit('toggle')"><slot /></button></template>
+<template><button type="button" class="chip neu" :aria-pressed="!!pressed" @click="$emit('toggle')"><slot /></button></template>
 <style scoped>
 .chip{min-height:32px;padding:0 14px;border-radius:var(--r-pill);font-weight:500;font-size:var(--fs-footnote)}
 .chip[aria-pressed=true]{background:var(--neu-well);font-weight:700}

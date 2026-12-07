@@ -6,7 +6,7 @@ defineProps<{ label: string; disabled?: boolean }>();
 const on = defineModel<boolean>({ required: true });
 </script>
 <template>
-  <button class="tog neu-well" role="switch" :aria-checked="on" :aria-label="label" :disabled="disabled" @click="on = !on" />
+  <button type="button" class="tog neu-well" role="switch" :aria-checked="on" :aria-label="label" :disabled="disabled" @click="on = !on" />
 </template>
 <style scoped>
 .tog{width:52px;height:30px;border-radius:15px;position:relative;cursor:pointer;flex:none}

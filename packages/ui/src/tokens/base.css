@@ -14,6 +14,45 @@ html {
   display: none;
 }
 
+/* 타일 안 조작 폼의 유일한 원본: 세로 쌓기 · 버튼 줄(주 버튼은 오른쪽 끝) · 칩 줄 · 보조 글 · 오류 줄. */
+.b-form {
+  display: grid;
+  gap: 12px;
+}
+.b-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.b-go {
+  margin-left: auto;
+  height: 56px;
+  min-width: 84px;
+}
+.b-chips {
+  display: flex;
+  gap: 8px;
+  padding: 4px 2px;
+  margin: -4px -2px;
+}
+.b-chips > * {
+  flex: none;
+}
+.b-meta {
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: var(--fs-caption);
+}
+.b-err {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  margin: 0;
+  color: var(--danger);
+  font-size: var(--fs-footnote);
+}
+
 body {
   margin: 0;
   background: var(--canvas);
