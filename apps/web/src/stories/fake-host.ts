@@ -92,7 +92,7 @@ function respond(s: Scenario, path: string): { type: string; body: string } | un
 /** id마다 다른 색의 그라데이션. 실제 사진 대신 화면 구성만 검수한다. */
 function art(path: string): string {
   const h = [...path].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 360, 7);
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><linearGradient id="g" x2="1" y2="1"><stop offset="0" stop-color="hsl(${h} 60% 62%)"/><stop offset="1" stop-color="hsl(${(h + 70) % 360} 50% 28%)"/></linearGradient></defs><rect width="100" height="100" fill="url(#g)"/></svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 100 100"><defs><linearGradient id="g" x2="1" y2="1"><stop offset="0" stop-color="hsl(${h},60%,62%)"/><stop offset="1" stop-color="hsl(${(h + 70) % 360},50%,28%)"/></linearGradient></defs><rect width="100" height="100" fill="url(#g)"/></svg>`;
 }
 
 export function fakeHost(): Plugin {
