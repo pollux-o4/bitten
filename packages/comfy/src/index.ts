@@ -14,7 +14,12 @@ export function createFakeComfy(
   return {
     id,
     label: id,
-    health: async () => ({ state: 'up', device: 'fake', queue: (opts.queue ?? 0) + runs.size }),
+    health: async () => ({
+      state: 'up',
+      device: 'fake',
+      queue: (opts.queue ?? 0) + runs.size,
+      vram: { used: 6.2, total: 16 },
+    }),
     submit: async () => {
       const pid = `${id}-p${++n}`;
       runs.set(pid, 0);

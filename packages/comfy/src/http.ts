@@ -23,7 +23,11 @@ export interface ComfyHttpOptions {
 type LoaderInfo = Record<string, { input?: { required?: Record<string, ReadonlyArray<ReadonlyArray<string>>> } }>;
 
 interface SystemStatsResponse {
-  readonly devices?: ReadonlyArray<{ readonly name?: string }>;
+  readonly devices?: ReadonlyArray<{
+    readonly name?: string;
+    readonly vram_total?: number;
+    readonly vram_free?: number;
+  }>;
 }
 
 interface QueueResponse {
@@ -99,8 +103,14 @@ export function createComfyHttp(opts: ComfyHttpOptions): ComfyPort {
         const stats = await getJson<SystemStatsResponse>('/system_stats', AbortSignal.timeout(2000));
         const queue = await getJson<QueueResponse>('/queue', AbortSignal.timeout(2000));
         const count = (queue.queue_running?.length ?? 0) + (queue.queue_pending?.length ?? 0);
-        const device = stats.devices?.[0]?.name;
-        return { state: 'up', ...(device ? { device } : {}), queue: count };
+        const dev = stats.devices?.[0];
+        const device = dev?.name;
+        const gb = (b: number) => Math.round((b / 2 ** 30) * 10) / 10;
+        const vram =
+          dev?.vram_total && dev.vram_free !== undefined
+            ? { used: gb(dev.vram_total - dev.vram_free), total: gb(dev.vram_total) }
+            : undefined;
+        return { state: 'up', ...(device ? { device } : {}), queue: count, ...(vram ? { vram } : {}) };
       } catch {
         return { state: 'down', queue: 0 };
       }

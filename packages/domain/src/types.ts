@@ -8,6 +8,8 @@ export interface EngineHealth {
   readonly state: 'up' | 'starting' | 'down';
   readonly device?: string;
   readonly queue: number;
+  /** GPU 메모리(GB). 엔진이 알려 줄 때만. */
+  readonly vram?: { readonly used: number; readonly total: number };
 }
 
 /** 엔진 출력 이미지 참조(ComfyUI /view 인자). */

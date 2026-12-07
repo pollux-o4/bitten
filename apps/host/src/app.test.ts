@@ -18,7 +18,7 @@ describe('host_001_routes', () => {
     const body = await (await fetch(url('/api/health?x=1'))).json();
     const parsed = v.parse(HealthDto, body);
     expect(parsed.ok).toBe(true);
-    expect(parsed.engines).toEqual([{ id: 'amd', label: 'amd', state: 'up', device: 'fake', queue: 0 }]);
+    expect(parsed.engines).toEqual([{ id: 'amd', label: 'amd', state: 'up', device: 'fake', queue: 0, vram: { used: 6.2, total: 16 } }]);
   });
 
   it('host_001_models: GET /api/models는 엔진 모델 합집합을 준다', async () => {

@@ -15,6 +15,7 @@ export const EngineDto = v.object({
   state: v.picklist(['up', 'starting', 'down']),
   device: v.optional(v.string()),
   queue: v.pipe(v.number(), v.integer(), v.minValue(0)),
+  vram: v.optional(v.object({ used: v.number(), total: v.number() })),
 });
 export type EngineDto = v.InferOutput<typeof EngineDto>;
 

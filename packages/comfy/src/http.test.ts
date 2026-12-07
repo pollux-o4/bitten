@@ -51,7 +51,9 @@ describe('createComfyHttp', () => {
       baseUrl: 'http://127.0.0.1:18188',
       fetch: makeFetch((url) => {
         if (url.endsWith('/system_stats')) {
-          return jsonRes({ devices: [{ name: 'AMD Radeon RX 7900 XTX' }] });
+          return jsonRes({
+            devices: [{ name: 'AMD Radeon RX 7900 XTX', vram_total: 24 * 2 ** 30, vram_free: 6 * 2 ** 30 }],
+          });
         }
         if (url.endsWith('/queue')) {
           return jsonRes({
@@ -70,6 +72,7 @@ describe('createComfyHttp', () => {
       state: 'up',
       device: 'AMD Radeon RX 7900 XTX',
       queue: 3,
+      vram: { used: 18, total: 24 },
     });
   });
 
