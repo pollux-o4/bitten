@@ -93,7 +93,10 @@ async function promote() {
         <p class="b-meta">ComfyUI 편집기와 같은 배치예요. 배선은 ComfyUI에서 고치면 여기에 바로 반영돼요.</p>
       </BTile>
       <BTile :span="wide ? 2 : 4" label="이번 실행 값">
-        <form class="b-form" @submit.prevent="run">
+        <p v-if="workflow.blocked" class="b-err" role="alert">
+          <BIcon name="alert" :size="16" />이 엔진에서는 실행할 수 없어요: {{ workflow.blocked }}. ComfyUI에서 노드를 설치하거나 고친 뒤 다시 열어 주세요.
+        </p>
+        <form v-else class="b-form" @submit.prevent="run">
           <p v-if="workflow.notes.length" class="b-meta" role="note">
             <BIcon name="alert" :size="16" />ComfyUI 확장 값 {{ workflow.notes.length }}개는 여기서 실행할 때 빠져요: {{ workflow.notes.join(' · ') }}
           </p>
