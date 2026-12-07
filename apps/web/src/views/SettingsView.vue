@@ -327,6 +327,8 @@ const primaryEngine = computed({
   </section>
 </template>
 <style scoped>
+/* 설정은 폼: 넓은 화면에서도 라벨과 값이 멀어지지 않게 읽기 폭으로 묶는다. */
+.view{max-width:720px;margin-inline:auto}
 .seg{margin-top:8px}
 .primary-pick{margin-top:8px}
 .pick-label{display:block;font-size:var(--fs-footnote);color:var(--ink-muted)}

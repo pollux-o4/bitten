@@ -141,7 +141,7 @@ onUnmounted(() => {
   </section>
 </template>
 <style scoped>
-.folder{grid-column:1/-1;margin:8px 0 0;font-size:var(--fs-footnote);font-weight:600;color:var(--ink-muted)}
+.folder{grid-column:1/-1;margin:18px 2px 0;font-size:var(--fs-title);font-weight:700;letter-spacing:var(--track-tight);color:var(--ink)}
 .add-stack{display:flex;flex-direction:column;gap:10px;margin-top:8px}
 .over{outline:2px dashed var(--accent);outline-offset:-8px;border-radius:var(--r-control)}
 </style>

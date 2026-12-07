@@ -1,14 +1,10 @@
-// 계약 DTO → BMetricTile 속성(Adapter). 화면은 계산하지 않고 이 결과를 그대로 넘긴다.
+// 계약 DTO → 디자인 시스템 Stat(Adapter). 화면은 계산하지 않고 이 결과를 그대로 넘긴다.
+// 형태의 원본은 @bitten/ui의 Stat이다(SSoT). 여기서는 tone을 항상 채운다.
 import type { DiskDto, EngineDto, HealthDto } from '@bitten/contracts';
+import type { Stat } from '@bitten/ui';
 import { gib, gpuName } from './format';
 
-export interface Metric {
-  label: string;
-  value: string;
-  unit?: string;
-  progress?: number;
-  tone: 'default' | 'danger';
-}
+export type Metric = Stat & { tone: 'default' | 'danger' };
 
 /** 0~1로 자른 비율. 분모가 0이면 0. */
 export const ratio = (part: number, whole: number) => (whole > 0 ? Math.min(1, Math.max(0, part / whole)) : 0);
