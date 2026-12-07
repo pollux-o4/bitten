@@ -14,7 +14,7 @@ defineProps<{
 <template>
   <BTile :label="label" :span="span ?? 2">
     <b class="m-val" :class="tone">{{ value }}<small v-if="unit">{{ unit }}</small></b>
-    <div v-if="progress != null" class="m-bar" role="progressbar" :aria-valuenow="Math.round(progress * 100)" aria-valuemin="0" aria-valuemax="100"><i :style="{ width: `${progress * 100}%` }" /></div>
+    <div v-if="progress != null" class="m-bar" :class="tone" role="progressbar" :aria-label="label" :aria-valuenow="Math.round(progress * 100)" aria-valuemin="0" aria-valuemax="100"><i :style="{ width: `${progress * 100}%` }" /></div>
   </BTile>
 </template>
 <style scoped>
@@ -23,4 +23,5 @@ defineProps<{
 .m-val.success{color:var(--success)}.m-val.danger{color:var(--danger)}
 .m-bar{height:6px;border-radius:3px;margin-top:8px;background:var(--meter-track);overflow:hidden}
 .m-bar i{display:block;height:100%;background:var(--success);border-radius:3px}
+.m-bar.danger i{background:var(--danger)}
 </style>
