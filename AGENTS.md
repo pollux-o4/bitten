@@ -4,22 +4,23 @@
 
 ## 제품
 
-- 한 줄 정의: 로컬 GPU 사용자가 ComfyUI 워크플로를 그대로 쓰면서, 모바일 PWA·갤러리·전용 생성/편집 화면으로 이미지·영상을 만들고 고치는 유료 Local-First 앱.
+- 한 줄 정의: 앱 하나로 ComfyUI 준비부터 생성까지 클릭으로 끝나고 휴대폰에서도 쓰는 유료 Local-First 앱. ComfyUI가 정본, bitten은 조작면 → `PRD`.
 - 기준: ComfyUI 노드 워크플로·모델 설정은 원형 유지(90%), bitten 고유 UI/UX는 그 위에 추가(10%) → `ADR-0001`.
-- 범위 밖: 추론 엔진(ComfyUI 본체), 결제 처리, 원격 접속망(Tailscale), 데스크톱 껍데기(후속 목표).
+- 범위 밖: 추론 엔진(ComfyUI 본체), 결제 처리, 원격 접속망(Tailscale). 확장은 MCP와 ComfyUI 공식 확장 API까지.
 
 ## 문서 지도
 
-| 관심사    | 위치                                     | 원본 범위               | 탐색 키                       |
-| --------- | ---------------------------------------- | ----------------------- | ----------------------------- |
-| 구조      | `docs/architecture/`                     | C1~C3                   | `C1` · `C2`                   |
-| 계약      | `docs/specs/{behavior,data,quality}/`    | 동작·데이터·품질        | `GEN-` `EDIT-` `GAL-` `HOST-` |
-| 선택 이유 | `docs/decisions/<관심사>/`               | ADR                     | `--current.md`                |
-| 운영      | `docs/operations/`                       | 재사용 절차             | `OPS-`                        |
-| 문제 기록 | `docs/troubleshooting/`                  | 승인된 TRB              | `TRB-`                        |
-| 계획      | `plan/goal-<관심사>/m<번호>-<관심사>.md` | 목표·마일스톤·완료 조건 | `goal-` · `m1-`               |
-| 화면 규칙 | Storybook `Foundations/DESIGN.md`        | 디자인 규칙·토큰 시연   | `DESIGN.md §`                 |
-| 작업 기억 | `MEMORY.md`                              | 현재 초점·미결 질문     | `Now`                         |
+| 관심사    | 위치                                     | 원본 범위               | 탐색 키                                     |
+| --------- | ---------------------------------------- | ----------------------- | ------------------------------------------- |
+| 제품      | `docs/product/PRD.md`                    | 정의·사용자·범위·성공   | `PRD`                                       |
+| 구조      | `docs/architecture/`                     | C1~C3                   | `C1` · `C2` · `C3`                          |
+| 계약      | `docs/specs/{behavior,data,quality}/`    | 동작·데이터·품질        | `GEN-` `EDIT-` `GAL-` `HOST-` `MCP-` `CFG-` |
+| 선택 이유 | `docs/decisions/<관심사>/`               | ADR                     | `--current.md`                              |
+| 운영      | `docs/operations/`                       | 재사용 절차             | `OPS-`                                      |
+| 문제 기록 | `docs/troubleshooting/`                  | 승인된 TRB              | `TRB-`                                      |
+| 계획      | `plan/goal-<관심사>/m<번호>-<관심사>.md` | 목표·마일스톤·완료 조건 | `goal-` · `m1-`                             |
+| 화면 규칙 | Storybook `Foundations/DESIGN.md`        | 디자인 규칙·토큰 시연   | `DESIGN.md §`                               |
+| 작업 기억 | `MEMORY.md`                              | 현재 초점·미결 질문     | `Now`                                       |
 
 - 원본: 구현 값은 코드, 계약은 명세, 선택 이유는 ADR. 상위 문서가 바뀌면 하위 문서의 정합성을 확인한다.
 - 계획 문서는 완료 조건을 실행 가능한 검사로 적고, 끝난 마일스톤은 상태만 `done`으로 바꾼다.
@@ -44,6 +45,7 @@
 
 - 승인 필요 작업: GPU 추론 실행, 대용량 모델 다운로드, 유료 LLM API 호출, Tailscale·외부 노출 설정 변경, 배포·발행.
 - 원격 접속: Tailscale tailnet 안에서만 노출(`tailscale serve`). 공개 인터넷(funnel) 노출 금지.
+- 기본값은 기기 중립(`CFG-001`): 이 PC의 엔진·포트·경로는 `.env`에만, 코드·명세 기본값에 두지 않는다.
 - 비밀값·개인 데이터 위치: `.env*`, `data/`, 라이선스 캐시 · 출력·문서·커밋 금지.
 
 ## Git

@@ -4,15 +4,17 @@
 
 ## Now
 
-- 완료: `goal-mvp/m1-e2e-mvp`(main 병합), JOB-002 실시간 진행·미리보기, JOB-003 SQLite 영속화, HOST-002 장별 배정, GEN-002 프리셋 3종
-- 다음 후보: 프리셋별 기본 단계·시드 고정 UI, 편집(EDIT-), `goal-remote-access/m1-tailscale`
+- 완료(미커밋, `feat/workflow-canvas`): `CFG-001` 기기 중립, `HOST-004` 첫 연결·등록 확인(주소 정책·연결 확인), `HOST-003` 엔진 보고 폴더, `goal-mcp/m1`(`ADR-0006`)
+- 다음: 프런트 `goal-onboarding/m4-first-connection-ui` → `ADR-0005` 승인 뒤 `m1`
 - 주의: GPU 테스트는 매번 새 시드(같은 그래프는 ComfyUI 캐시로 진행 이벤트가 없다). `node:sqlite`는 Node 24에서 ExperimentalWarning을 낸다.
 
 ## Decisions (pointer)
 
 - `ADR-0001` ComfyUI 원형 유지 + bitten 셸 확장
-- 데스크톱 껍데기(Tauri 후보)는 후속 목표로 미룸 (2026-12-06)
+- 설치형 앱(Tauri 후보)·MCP를 제품 범위에 넣음 → `PRD` (2026-12-07)
 - 원격 접속은 Tailscale tailnet 한정
+- MCP는 host 안 `/mcp`, 원격은 토큰 → `ADR-0006`
+- 공식 템플릿 시작 + 동의 설치 → `ADR-0005`(proposed, 승인 대기)
 
 ## Open Questions
 
