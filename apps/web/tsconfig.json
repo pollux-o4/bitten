@@ -1,5 +1,15 @@
 {
   "extends": "../../tsconfig.base.json",
-  "compilerOptions": { "types": ["vite/client"] },
-  "include": ["src", "e2e", "vite.config.ts"]
+  "compilerOptions": {
+    "types": [
+      "vite/client"
+    ],
+    "incremental": true,
+    "tsBuildInfoFile": "./node_modules/.cache/tsconfig.tsbuildinfo"
+  },
+  "include": [
+    "src",
+    "e2e",
+    "vite.config.ts"
+  ]
 }
