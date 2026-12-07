@@ -38,6 +38,11 @@ export function createFakeComfy(
     preview: (pid) => (runs.has(pid) ? png : undefined),
     models: async () => opts.models ?? ['z-image-turbo'],
     upload: async (_bytes, name) => `bitten/${name}`,
+    submitGraph: async () => {
+      const pid = `${id}-p${++n}`;
+      runs.set(pid, 0);
+      return pid;
+    },
     submitEdit: async () => {
       const pid = `${id}-p${++n}`;
       runs.set(pid, 0);
@@ -47,6 +52,8 @@ export function createFakeComfy(
   };
 }
 
+/** WF-002: 그래프 보기 묶음(단계별). */
+export { groupsOf } from './layout.ts';
 /** EDIT-001: 편집 작업 표시 정보. 원본은 tasks.ts. */
 export { TASKS } from './tasks.ts';
 /** GEN-002: 프리셋 표시 정보(id·이름·단계). 원본은 templates.ts. */

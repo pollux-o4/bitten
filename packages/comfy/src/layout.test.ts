@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import info from './fixtures/object-info.json' with { type: 'json' };
-import { type ObjectInfo, SUBGRAPH_THRESHOLD, toWorkflow, type UiNode, type Workflow } from './layout.ts';
+import { groupsOf, type ObjectInfo, SUBGRAPH_THRESHOLD, toWorkflow, type UiNode, type Workflow } from './layout.ts';
 import { TASKS } from './tasks.ts';
 import { MODEL_PRESETS } from './templates.ts';
 
@@ -132,5 +132,23 @@ describe('WF-001 워크플로 배치', () => {
     expect(JSON.stringify(toWorkflow(pose, oi, { name: 'p' }))).toBe(
       JSON.stringify(toWorkflow(pose, oi, { name: 'p' })),
     );
+  });
+});
+
+describe('WF-002 보기 묶음', () => {
+  it('wf_002_단계 순으로 묶고 빈 단계는 빼며 5개 넘으면 접는다', () => {
+    const many = Object.fromEntries(
+      Array.from({ length: 6 }, (_, i) => [`c${i}`, { class_type: 'CLIPTextEncode', inputs: {} }]),
+    );
+    const groups = groupsOf({
+      s: { class_type: 'SaveImage', inputs: {} },
+      x: { class_type: 'Mystery', inputs: {} },
+      ...many,
+    });
+    expect(groups.map((g) => [g.stage, g.nodes.length, g.folded])).toEqual([
+      ['condition', 6, true],
+      ['sample', 1, false],
+      ['output', 1, false],
+    ]);
   });
 });

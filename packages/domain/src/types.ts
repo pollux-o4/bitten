@@ -75,6 +75,10 @@ export interface ComfyPort {
   upload(bytes: Uint8Array, name: string): Promise<string>;
   /** 편집 작업 그래프를 큐에 넣는다(EDIT-001). */
   submitEdit(req: EditRequest): Promise<string>;
+  /** 사용자 워크플로(API 그래프)를 그대로 큐에 넣는다(WF-002). 엔진이 거절하면 던진다. */
+  submitGraph(
+    graph: Readonly<Record<string, { class_type: string; inputs: Readonly<Record<string, unknown>> }>>,
+  ): Promise<string>;
   /** 모델·LoRA·전용 노드가 모두 있는 작업 id. */
   tasks(): Promise<readonly string[]>;
 }

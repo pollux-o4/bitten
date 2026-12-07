@@ -542,3 +542,13 @@ export function toWorkflow(graph: ApiGraph, info: ObjectInfo, opts: { name: stri
     ...(subgraphs.length ? { definitions: { subgraphs } } : {}),
   };
 }
+
+/** WF-002: 화면 보기용 묶음. 단계 순(왼쪽→오른쪽), 빈 단계는 뺀다. folded = SUBGRAPH_THRESHOLD를 넘어 접어 보여줄 묶음. */
+export function groupsOf(graph: ApiGraph) {
+  return STAGES.map((s) => {
+    const nodes = Object.entries(graph)
+      .filter(([, n]) => (STAGE_OF[n.class_type] ?? 'sample') === s.id)
+      .map(([id, n]) => ({ id, type: n.class_type }));
+    return { stage: s.id, title: s.title, color: s.color, nodes, folded: nodes.length > SUBGRAPH_THRESHOLD };
+  }).filter((g) => g.nodes.length);
+}

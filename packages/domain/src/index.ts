@@ -6,3 +6,12 @@ export { progressOf } from './progress.ts';
 export { editSize, fitArea, frameIn, nearestAspect, sizeFor } from './size.ts';
 export type * from './types.ts';
 export { toGB } from './units.ts';
+export {
+  type ApiGraph,
+  type ApiNode,
+  applyValues,
+  checkGraph,
+  type OptionKind,
+  optionsOf,
+  type WorkflowOption,
+} from './workflow.ts';

@@ -128,6 +128,8 @@ export function createComfyHttp(opts: ComfyHttpOptions): ComfyPort {
       return queue(task.build({ ...req, prefix }));
     },
 
+    submitGraph: (graph) => queue(graph),
+
     async upload(bytes: Uint8Array, name: string): Promise<string> {
       const form = new FormData();
       form.set('image', new Blob([bytes as Uint8Array<ArrayBuffer>]), name);
