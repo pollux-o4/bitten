@@ -7,7 +7,7 @@ export type HomeIntent =
 </script>
 <script setup lang="ts">
 import type { JobDto } from '@bitten/contracts';
-import { BBentoGrid, BHud, BIcon, BMediaTile, BSegmented, BStatTile, BTile, type Stat } from '@bitten/ui';
+import { BAura, BBentoGrid, BHud, BIcon, BMediaTile, BSegmented, BStatTile, BTile, type Stat } from '@bitten/ui';
 import { computed, ref } from 'vue';
 import { api } from '../lib/api';
 import { progressText, ratioOf, statusText } from '../lib/format';
@@ -52,6 +52,7 @@ const preview = (j: JobDto) => (j.preview ? { preview: api.previewUrl(j.id, j.st
 </script>
 <template>
   <section class="view">
+    <BAura :active="!!now" />
     <header class="head"><h1>홈</h1><BSegmented v-model="mode" label="만들기 방식" :options="modes" /></header>
     <BBentoGrid>
       <GenerateTile v-if="mode === 'gen'" :seed-prompt="seedPrompt" />
@@ -59,14 +60,14 @@ const preview = (j: JobDto) => (j.preview ? { preview: api.previewUrl(j.id, j.st
       <BMediaTile v-if="now" :rows="2" :ratio="ratioOf(now.aspect)" :alt="now.prompt" loading v-bind="preview(now)">
         <BHud :title="statusText[now.status]" :detail="progressText(now, engineLabel(now.engine))" :progress="now.progress" />
       </BMediaTile>
-      <BMediaTile v-else-if="latest" :rows="2" :src="api.fileUrl(latest.id)" :alt="latest.prompt" @select="emit('open', latest.id)" />
+      <BMediaTile v-else-if="latest" :rows="2" :src="api.fileUrl(latest.id)" :alt="latest.prompt" :share-id="latest.id" @select="emit('open', latest.id)" />
       <BStatTile :stats="stats" :span="hero ? 2 : 4" :rows="hero ? 2 : 1" />
       <BTile v-for="j in failed" :key="j.id" :span="4" class="failed">
         <BIcon name="alert" />
         <p><b>{{ statusText[j.status] }}</b> {{ j.error ?? '' }}</p>
       </BTile>
       <h2 v-if="recent.length" class="section">최근</h2>
-      <BMediaTile v-for="a in recent" :key="a.id" :span="1" :ratio="1" :src="api.fileUrl(a.id)" :alt="a.prompt" @select="emit('open', a.id)" />
+      <BMediaTile v-for="a in recent" :key="a.id" :span="1" :ratio="1" :src="api.fileUrl(a.id)" :alt="a.prompt" :share-id="a.id" @select="emit('open', a.id)" />
     </BBentoGrid>
   </section>
 </template>

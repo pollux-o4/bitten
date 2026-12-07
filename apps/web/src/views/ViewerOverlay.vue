@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { BIcon, BPressButton, BSheet } from '@bitten/ui';
+import { BIcon, BPressButton, BSheet, useSharedEnter } from '@bitten/ui';
 import { computed, onMounted, onUnmounted, ref } from 'vue';
 import { api } from '../lib/api';
 import { ago } from '../lib/format';
@@ -20,6 +20,8 @@ const index = computed(() => state.assets.findIndex((a) => a.id === props.id));
 const root = ref<HTMLElement>();
 const closeBtn = ref<{ $el: HTMLElement }>();
 const chrome = ref(true);
+// 연 썸네일 자리에서 이미지가 날아와 커진다(공유 요소 전환, 첫 한 번만).
+const fly = useSharedEnter(props.id);
 
 const step = (d: number) => {
   const next = state.assets[index.value + d];
@@ -93,7 +95,7 @@ async function remove() {
       <BPressButton ref="closeBtn" variant="on-glass" shape="round" label="닫기" @click="emit('close')"><BIcon name="close" :size="20" /></BPressButton>
     </header>
     <div class="stage" @pointerdown="down" @pointermove="move" @pointerup="up" @pointercancel="up">
-      <img :key="asset.id" :src="api.fileUrl(asset.id)" :alt="asset.prompt" :style="imgStyle" draggable="false" />
+      <img :key="asset.id" :src="api.fileUrl(asset.id)" :alt="asset.prompt" :style="imgStyle" draggable="false" @load="fly" />
     </div>
     <Transition name="v-rise">
       <BSheet v-show="chrome" label="이미지 정보" class="sheet">
@@ -119,6 +121,7 @@ async function remove() {
 .top.off,.sheet[style*='none']{opacity:0}
 .count{font-size:var(--fs-footnote);color:var(--ink-muted);font-variant-numeric:tabular-nums}
 .stage{position:relative;flex:1;min-height:0;display:grid;place-items:center;overflow:hidden;cursor:grab}
+.stage img[data-flying]{transition:none}
 .stage img{max-width:100%;max-height:100%;object-fit:contain;user-select:none;transition:transform var(--dur-base) var(--spring)}
 .sheet{position:relative;margin:0 12px calc(12px + env(safe-area-inset-bottom));max-width:560px;width:calc(100% - 24px);align-self:center;box-sizing:border-box}
 .prompt{margin:0 0 4px;font-weight:600;line-height:1.35}
