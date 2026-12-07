@@ -403,3 +403,134 @@ describe('EDIT-001·002 편집 경로', () => {
     expect(infoCalls).toBe(1);
   });
 });
+
+describe('HOST-003 모델 폴더 및 경로 정규화', () => {
+  it('host_003_folder_paths_parses_both_shapes', async () => {
+    const engine = createComfyHttp({
+      id: 'amd',
+      label: 'AMD',
+      baseUrl: 'http://e',
+      fetch: makeFetch((url) => {
+        if (url.endsWith('/internal/folder_paths')) {
+          return jsonRes({
+            diffusion_models: ['/m/diffusion_models'],
+            loras: [['/m/loras', '/m/loras2'], ['.safetensors']],
+          });
+        }
+        return jsonRes({}, 404);
+      }),
+    });
+    expect(await engine.folderPaths()).toEqual({
+      diffusion_models: ['/m/diffusion_models'],
+      loras: ['/m/loras', '/m/loras2'],
+    });
+
+    const failing = createComfyHttp({
+      id: 'amd',
+      label: 'AMD',
+      baseUrl: 'http://e',
+      fetch: makeFetch(() => jsonRes({ error: 'down' }, 500)),
+    });
+    await expect(failing.folderPaths()).rejects.toThrow('HTTP 500 /internal/folder_paths');
+  });
+
+  it('host_003_model_files: 종류 폴더 기준 상대 이름만 받고, 밖으로 나가는 이름은 버린다', async () => {
+    const engine = createComfyHttp({
+      id: 'amd',
+      label: 'AMD',
+      baseUrl: 'http://e',
+      fetch: makeFetch((url) =>
+        url.endsWith('/models/loras')
+          ? jsonRes([
+              'a.safetensors',
+              'sub/b.safetensors',
+              '../x.safetensors',
+              '/etc/passwd',
+              'C:\\w.ckpt',
+              'a//b.pt',
+              7,
+            ])
+          : jsonRes({}, 404),
+      ),
+    });
+    expect(await engine.modelFiles('loras')).toEqual(['a.safetensors', 'sub/b.safetensors']);
+    await expect(engine.modelFiles('nope')).rejects.toThrow('HTTP 404');
+  });
+
+  it('host_003_folder_paths_rejects_untrusted_entries', async () => {
+    const many = Array.from({ length: 500 }, (_, i) => `/m/${i}`);
+    const engine = createComfyHttp({
+      id: 'e',
+      label: 'E',
+      baseUrl: 'http://e',
+      fetch: makeFetch(() =>
+        jsonRes({ loras: ['../etc', 'rel/x', 'C:\\Models\\loras', 'a\0b', 42], checkpoints: many }),
+      ),
+    });
+    const out = await engine.folderPaths();
+    expect(out.loras).toEqual(['C:/Models/loras']);
+    expect(Object.values(out).flat().length).toBeLessThanOrEqual(128);
+  });
+
+  it('host_003_models_and_tasks_normalize_windows_separators', async () => {
+    const QW = MODEL_PRESETS['qwen-image-turbo'] ?? never();
+    const head = TASKS['head-swap'] ?? never();
+    const toWin = (p: string) => p.replaceAll('/', '\\');
+    const engine = createComfyHttp({
+      id: 'win',
+      label: 'Win',
+      baseUrl: 'http://e',
+      fetch: makeFetch((url) => {
+        const one = (node: string, input: string, files: string[]) =>
+          jsonRes({ [node]: { input: { required: { [input]: [files] } } } });
+        if (url.endsWith('/object_info/UNETLoader')) return one('UNETLoader', 'unet_name', [toWin(QW.unet)]);
+        if (url.endsWith('/object_info/CLIPLoader')) return one('CLIPLoader', 'clip_name', [toWin(QW.clip)]);
+        if (url.endsWith('/object_info/VAELoader')) return one('VAELoader', 'vae_name', [toWin(QW.vae)]);
+        if (url.endsWith('/object_info/LoraLoaderModelOnly')) {
+          return one('LoraLoaderModelOnly', 'lora_name', [toWin(head.lora)]);
+        }
+        for (const n of head.nodes) if (url.endsWith(`/object_info/${n}`)) return jsonRes({ [n]: { input: {} } });
+        return jsonRes({});
+      }),
+    });
+    expect(await engine.models()).toEqual(['qwen-image-turbo']);
+    expect(await engine.tasks()).toEqual(['head-swap']);
+  });
+
+  it('folderPaths_passes_abort_signal_timeout', async () => {
+    let seenSignal: AbortSignal | null | undefined;
+    const engine = createComfyHttp({
+      id: 'amd',
+      label: 'AMD',
+      baseUrl: 'http://e',
+      fetch: (async (_url, init) => {
+        seenSignal = init?.signal;
+        return jsonRes({ loras: ['/m/loras'] });
+      }) as typeof fetch,
+    });
+    await engine.folderPaths();
+    expect(seenSignal).toBeInstanceOf(AbortSignal);
+  });
+
+  it('loaderFiles_handles_comfyui_v3_combo_format', async () => {
+    const QW = MODEL_PRESETS['qwen-image-turbo'] ?? never();
+    const engine = createComfyHttp({
+      id: 'v3',
+      label: 'V3',
+      baseUrl: 'http://e',
+      fetch: makeFetch((url) => {
+        if (url.endsWith('/object_info/UNETLoader')) {
+          return jsonRes({ UNETLoader: { input: { required: { unet_name: ['COMBO', { options: [QW.unet] }] } } } });
+        }
+        if (url.endsWith('/object_info/CLIPLoader')) {
+          return jsonRes({ CLIPLoader: { input: { required: { clip_name: ['COMBO', { options: [QW.clip] }] } } } });
+        }
+        if (url.endsWith('/object_info/VAELoader')) {
+          return jsonRes({ VAELoader: { input: { required: { vae_name: ['COMBO', { options: [QW.vae] }] } } } });
+        }
+        return jsonRes({});
+      }),
+    });
+    expect(await engine.models()).toEqual(['qwen-image-turbo']);
+  });
+});

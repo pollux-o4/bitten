@@ -16,6 +16,9 @@ export function createFakeComfy(
     tasks?: readonly string[];
     queue?: number;
     workflows?: Record<string, unknown>;
+    folderPaths?: Readonly<Record<string, readonly string[]>>;
+    /** 종류 → 파일 이름(HOST-003). */
+    modelFiles?: Readonly<Record<string, readonly string[]>>;
   } = {},
 ): ComfyPort {
   const runs = new Map<string, number>();
@@ -51,6 +54,8 @@ export function createFakeComfy(
     image: async () => png,
     preview: (pid) => (runs.has(pid) ? png : undefined),
     models: async () => opts.models ?? ['z-image-turbo'],
+    folderPaths: async () => opts.folderPaths ?? {},
+    modelFiles: async (kind) => opts.modelFiles?.[kind] ?? [],
     upload: async (_bytes, name) => `bitten/${name}`,
     submitGraph: async () => {
       const pid = `${id}-p${++n}`;

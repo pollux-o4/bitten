@@ -123,10 +123,24 @@ export type PatchAssetDto = v.InferInput<typeof PatchAssetDto>;
 /** HOST-003: 엔진 모델 폴더가 놓인 디스크의 용량(바이트). */
 export const DiskDto = v.object({ engine: v.string(), label: v.string(), total: v.number(), free: v.number() });
 export type DiskDto = v.InferOutput<typeof DiskDto>;
-/** HOST-003: 모델 프리셋 하나가 디스크에서 차지하는 크기. missing = 찾지 못한 파일 수. */
-export const ModelUsageDto = v.object({ id: v.string(), label: v.string(), bytes: v.number(), missing: v.number() });
-export type ModelUsageDto = v.InferOutput<typeof ModelUsageDto>;
-export const StorageDto = v.object({ disks: v.array(DiskDto), models: v.array(ModelUsageDto) });
+/**
+ * HOST-003: ComfyUI가 실제로 가진 모델 파일 하나. kind = ComfyUI 폴더 종류(loras 등), name = 그 종류 폴더 기준 경로.
+ * bytes는 host가 파일을 읽을 수 있을 때만(엔진이 다른 기기면 없다). engines = 이 파일을 보는 엔진 id들.
+ */
+export const ModelFileDto = v.object({
+  kind: v.string(),
+  name: v.string(),
+  bytes: v.optional(v.number()),
+  engines: v.array(v.string()),
+});
+export type ModelFileDto = v.InferOutput<typeof ModelFileDto>;
+/** unreadable = 모델 목록을 받지 못한 엔진 id. truncated = 상한에 걸려 일부만 담겼다. */
+export const StorageDto = v.object({
+  disks: v.array(DiskDto),
+  models: v.array(ModelFileDto),
+  unreadable: v.array(v.string()),
+  truncated: v.boolean(),
+});
 export type StorageDto = v.InferOutput<typeof StorageDto>;
 
 /** WF-002: 옵션 하나(링크가 아닌 입력값). 키 `<노드>.<입력>`. */
@@ -279,6 +293,14 @@ export const EngineConfigDto = v.object({
 });
 export type EngineConfigDto = v.InferOutput<typeof EngineConfigDto>;
 
+/** HOST-004: 같은 PC의 기본 포트에서 응답한 ComfyUI(아직 등록 안 됨). */
+export const DiscoveredEngineDto = v.object({
+  url: v.string(),
+  device: v.optional(v.string()),
+  version: v.optional(v.string()),
+});
+export type DiscoveredEngineDto = v.InferOutput<typeof DiscoveredEngineDto>;
+
 export const CreateEngineDto = v.object({
   label: Name,
   url: EngineUrl,
@@ -294,6 +316,7 @@ export type PatchEngineDto = v.InferInput<typeof PatchEngineDto>;
 /**
  * 엔드포인트 표(SSoT). web 클라이언트와 host 라우트가 같은 키를 쓴다.
  * GET  /api/storage → StorageDto (HOST-003)
+ * GET  /api/engines/discover → DiscoveredEngineDto[] (HOST-004)   POST /mcp → JSON-RPC (MCP-001)
  * GET  /api/health → HealthDto        GET  /api/models → ModelDto[]
  * POST /api/jobs  (CreateJobDto) → JobDto[]   GET /api/jobs → JobDto[] (최신 순)
  * POST /api/jobs/:id/cancel → JobDto      GET /api/jobs/:id/preview → image/jpeg (JOB-002)
@@ -325,4 +348,6 @@ export const API = {
   workflows: '/api/workflows',
   customs: '/api/customs',
   engines: '/api/engines',
+  discover: '/api/engines/discover',
+  mcp: '/mcp',
 } as const;

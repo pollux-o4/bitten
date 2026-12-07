@@ -85,6 +85,10 @@ export interface ComfyPort {
   preview(promptId: string): Uint8Array | undefined;
   /** 이 엔진에서 쓸 수 있는 모델 프리셋 id. */
   models(): Promise<readonly string[]>;
+  /** HOST-003: 엔진이 보고한 모델 폴더(종류 → 절대 경로들). 엔진이 알려 주지 않으면 던진다. */
+  folderPaths(): Promise<Readonly<Record<string, readonly string[]>>>;
+  /** HOST-003: 종류 폴더(loras 등) 안의 모델 파일 이름(그 폴더 기준 상대 경로). 엔진이 알려 주지 않으면 던진다. */
+  modelFiles(kind: string): Promise<readonly string[]>;
   /** 입력 이미지를 엔진에 올리고 LoadImage에 넣을 이름을 돌려준다(EDIT-002). */
   upload(bytes: Uint8Array, name: string): Promise<string>;
   /** 편집 작업 그래프를 큐에 넣는다(EDIT-001). */
