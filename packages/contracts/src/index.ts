@@ -92,6 +92,9 @@ export const JobDto = v.object({
   /** EDIT-001: 편집 결과면 작업 id와 원본 에셋·업로드 id. */
   task: v.optional(v.string()),
   sourceId: v.optional(v.string()),
+  /** WF-002·CUS-001: 워크플로·커스텀 실행이면 그 id. */
+  workflow: v.optional(v.string()),
+  custom: v.optional(v.string()),
   assetIds: v.array(v.string()),
   createdAt: v.number(),
 });
@@ -126,6 +129,81 @@ export type ModelUsageDto = v.InferOutput<typeof ModelUsageDto>;
 export const StorageDto = v.object({ disks: v.array(DiskDto), models: v.array(ModelUsageDto) });
 export type StorageDto = v.InferOutput<typeof StorageDto>;
 
+/** WF-002: 옵션 하나(링크가 아닌 입력값). 키 `<노드>.<입력>`. */
+export const OPTION_KINDS = ['text', 'number', 'boolean', 'image'] as const;
+export const WorkflowOptionDto = v.object({
+  key: v.string(),
+  node: v.string(),
+  input: v.string(),
+  /** 노드 종류(예: KSampler). 라벨은 화면이 정한다. */
+  type: v.string(),
+  kind: v.picklist(OPTION_KINDS),
+  value: v.unknown(),
+});
+export type WorkflowOptionDto = v.InferOutput<typeof WorkflowOptionDto>;
+
+export const WorkflowDto = v.object({ id: v.string(), name: v.string(), nodes: v.number(), createdAt: v.number() });
+export type WorkflowDto = v.InferOutput<typeof WorkflowDto>;
+
+/** WF-002: 보기 묶음(단계). folded면 접어서 보여준다. */
+export const WorkflowGroupDto = v.object({
+  stage: v.string(),
+  title: v.string(),
+  color: v.string(),
+  folded: v.boolean(),
+  nodes: v.array(v.object({ id: v.string(), type: v.string() })),
+});
+export type WorkflowGroupDto = v.InferOutput<typeof WorkflowGroupDto>;
+
+export const WorkflowDetailDto = v.object({
+  ...WorkflowDto.entries,
+  groups: v.array(WorkflowGroupDto),
+  options: v.array(WorkflowOptionDto),
+  graph: v.record(v.string(), v.unknown()),
+});
+export type WorkflowDetailDto = v.InferOutput<typeof WorkflowDetailDto>;
+
+const Name = v.pipe(v.string(), v.trim(), v.minLength(1), v.maxLength(80));
+const Values = v.record(v.string(), v.unknown());
+
+/** WF-002: 가져오기. graph는 ComfyUI API 그래프(검사는 host). */
+export const CreateWorkflowDto = v.object({ name: Name, graph: v.record(v.string(), v.unknown()) });
+export type CreateWorkflowDto = v.InferInput<typeof CreateWorkflowDto>;
+/** WF-002: 이름 바꾸기·세부 값 바꾸기(원본 그래프에 쓴다). */
+export const PatchWorkflowDto = v.object({ name: v.optional(Name), values: v.optional(Values) });
+export type PatchWorkflowDto = v.InferInput<typeof PatchWorkflowDto>;
+
+/** WF-002·CUS-001: 실행. 이미지 옵션 값은 ImageInput. */
+export const RunDto = v.object({
+  values: v.optional(Values, {}),
+  count: v.optional(v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(4)), 1),
+  engine: v.optional(v.string()),
+});
+export type RunDto = v.InferInput<typeof RunDto>;
+
+/** CUS-001: 홈에 승격한 워크플로. exposed = 홈에서 바꿀 옵션 키, values = 고정값. */
+export const CustomDto = v.object({
+  id: v.string(),
+  name: v.string(),
+  workflow: v.string(),
+  exposed: v.array(v.string()),
+  values: Values,
+  createdAt: v.number(),
+});
+export type CustomDto = v.InferOutput<typeof CustomDto>;
+export const CreateCustomDto = v.object({
+  workflow: Id,
+  name: Name,
+  exposed: v.optional(v.array(v.string()), []),
+});
+export type CreateCustomDto = v.InferInput<typeof CreateCustomDto>;
+export const PatchCustomDto = v.object({
+  name: v.optional(Name),
+  exposed: v.optional(v.array(v.string())),
+  values: v.optional(Values),
+});
+export type PatchCustomDto = v.InferInput<typeof PatchCustomDto>;
+
 /**
  * 엔드포인트 표(SSoT). web 클라이언트와 host 라우트가 같은 키를 쓴다.
  * GET  /api/storage → StorageDto (HOST-003)
@@ -138,6 +216,11 @@ export type StorageDto = v.InferOutput<typeof StorageDto>;
  * POST /api/assets/:id/restore → AssetDto     GET /api/assets/:id/file → image/png
  * GET  /api/tasks → TaskDto[]   POST /api/uploads (이미지 바이트) → UploadDto
  * POST /api/edits (CreateEditDto) → JobDto[]
+ * GET  /api/workflows → WorkflowDto[]   POST /api/workflows (CreateWorkflowDto) → WorkflowDetailDto (WF-002)
+ * GET  /api/workflows/:id → WorkflowDetailDto   PATCH (PatchWorkflowDto) → WorkflowDetailDto   DELETE → 204
+ * POST /api/workflows/:id/run (RunDto) → JobDto[]
+ * GET  /api/customs → CustomDto[]   POST /api/customs (CreateCustomDto) → CustomDto (CUS-001)
+ * PATCH /api/customs/:id (PatchCustomDto) → CustomDto   DELETE → 204   POST /api/customs/:id/run (RunDto) → JobDto[]
  */
 export const API = {
   health: '/api/health',
@@ -149,4 +232,6 @@ export const API = {
   uploads: '/api/uploads',
   edits: '/api/edits',
   storage: '/api/storage',
+  workflows: '/api/workflows',
+  customs: '/api/customs',
 } as const;

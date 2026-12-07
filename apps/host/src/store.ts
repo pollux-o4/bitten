@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, readFileSync, renameSync } from 'node:fs';
 import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import type { AssetDto, JobDto } from '@bitten/contracts';
+import type { AssetDto, CustomDto, JobDto, WorkflowDto } from '@bitten/contracts';
 
 export interface JobRecord extends JobDto {
   promptId: string;
@@ -16,7 +16,22 @@ export interface AssetRecord extends AssetDto {
   hidden: boolean;
 }
 
+/** WF-002: 원본 API 그래프를 그대로 보관한다. */
+export interface WorkflowRecord extends WorkflowDto {
+  graph: Record<string, { class_type: string; inputs: Record<string, unknown> }>;
+}
+
+/** id로 찾고 만든 순으로 나열하는 문서 묶음(워크플로·커스텀). */
+interface Collection<T extends { id: string; createdAt: number }> {
+  list(): T[];
+  get(id: string): T | undefined;
+  save(doc: T): void;
+  remove(id: string): void;
+}
+
 export interface Store {
+  workflows: Collection<WorkflowRecord>;
+  customs: Collection<CustomDto>;
   saveImage(id: string, bytes: Uint8Array): Promise<void>;
   readImage(id: string): Promise<Uint8Array | null>;
   listJobs(): JobRecord[];
@@ -50,10 +65,30 @@ function createSqliteStore(path: string, images: ImageIo): Store {
     asset: db.prepare('SELECT data FROM assets WHERE id = ?'),
     putAsset: db.prepare('INSERT OR REPLACE INTO assets (id, created_at, hidden, data) VALUES (?, ?, ?, ?)'),
   };
+  db.exec(
+    'CREATE TABLE IF NOT EXISTS docs (kind TEXT NOT NULL, id TEXT NOT NULL, created_at INTEGER NOT NULL, data TEXT NOT NULL, PRIMARY KEY (kind, id))',
+  );
+  const d = {
+    list: db.prepare('SELECT data FROM docs WHERE kind = ? ORDER BY created_at DESC'),
+    get: db.prepare('SELECT data FROM docs WHERE kind = ? AND id = ?'),
+    put: db.prepare('INSERT OR REPLACE INTO docs (kind, id, created_at, data) VALUES (?, ?, ?, ?)'),
+    del: db.prepare('DELETE FROM docs WHERE kind = ? AND id = ?'),
+  };
+  const collection = <T extends { id: string; createdAt: number }>(kind: string): Collection<T> => ({
+    list: () => d.list.all(kind).map(parse<T>),
+    get: (id) => {
+      const row = d.get.get(kind, id);
+      return row ? parse<T>(row) : undefined;
+    },
+    save: (doc) => void d.put.run(kind, doc.id, doc.createdAt, JSON.stringify(doc)),
+    remove: (id) => void d.del.run(kind, id),
+  });
   const parse = <T>(row: unknown): T => JSON.parse((row as { data: string }).data) as T;
   const listeners = new Set<() => void>();
 
   return {
+    workflows: collection<WorkflowRecord>('workflow'),
+    customs: collection<CustomDto>('custom'),
     saveImage: images.save,
     readImage: images.read,
     listJobs: () => q.jobs.all().map(parse<JobRecord>),

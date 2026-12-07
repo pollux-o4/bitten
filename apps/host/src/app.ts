@@ -5,11 +5,16 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 import { freemem, totalmem } from 'node:os';
 import { MODEL_PRESETS as PRESET_FILES } from '@bitten/comfy';
 import {
+  CreateCustomDto,
   CreateEditDto,
   CreateJobDto,
+  CreateWorkflowDto,
   type HealthDto,
   type ModelDto,
   PatchAssetDto,
+  PatchCustomDto,
+  PatchWorkflowDto,
+  RunDto,
   type UploadDto,
 } from '@bitten/contracts';
 import { type ComfyPort, toGB } from '@bitten/domain';
@@ -28,6 +33,18 @@ import {
 } from './jobs.ts';
 import { readStorage } from './storage.ts';
 import type { Store } from './store.ts';
+import {
+  createCustom,
+  importWorkflow,
+  patchCustom,
+  patchWorkflow,
+  removeCustom,
+  removeWorkflow,
+  runCustom,
+  runWorkflow,
+  toDetail,
+  toWorkflowDto,
+} from './workflows.ts';
 
 export interface HostDeps {
   engines: ComfyPort[];
@@ -76,11 +93,14 @@ async function readBytes(req: IncomingMessage, limit: number): Promise<Uint8Arra
   return new Uint8Array(Buffer.concat(chunks));
 }
 
-async function readJson(req: IncomingMessage): Promise<unknown> {
-  const chunks: Buffer[] = [];
-  for await (const chunk of req) chunks.push(chunk as Buffer);
+const MAX_JSON = 1024 * 1024;
+/** WF-002: 큰 워크플로도 받는다. */
+const MAX_WORKFLOW = 8 * 1024 * 1024;
+
+async function readJson(req: IncomingMessage, limit = MAX_JSON): Promise<unknown> {
+  const bytes = await readBytes(req, limit);
   try {
-    return JSON.parse(Buffer.concat(chunks).toString('utf8'));
+    return JSON.parse(Buffer.from(bytes).toString('utf8'));
   } catch {
     throw new HttpError(400, 'invalid json');
   }
@@ -149,6 +169,41 @@ const routes: Route[] = [
     const dto = parseDto(CreateEditDto, await readJson(req));
     return { json: await submitEdits(deps, dto) };
   }),
+
+  route('GET', '/api/workflows', ({ deps }) => ({ json: deps.store.workflows.list().map(toWorkflowDto) })),
+  route('POST', '/api/workflows', async ({ deps, req }) => ({
+    json: importWorkflow(deps, parseDto(CreateWorkflowDto, await readJson(req, MAX_WORKFLOW))),
+  })),
+  route('GET', '/api/workflows/:id', ({ deps, params }) => {
+    const w = deps.store.workflows.get(params.id ?? '');
+    if (!w) throw new HttpError(404, 'workflow not found');
+    return { json: toDetail(w) };
+  }),
+  route('PATCH', '/api/workflows/:id', async ({ deps, params, req }) => ({
+    json: patchWorkflow(deps.store, params.id ?? '', parseDto(PatchWorkflowDto, await readJson(req))),
+  })),
+  route('DELETE', '/api/workflows/:id', ({ deps, params }) => {
+    removeWorkflow(deps.store, params.id ?? '');
+    return { status: 204 };
+  }),
+  route('POST', '/api/workflows/:id/run', async ({ deps, params, req }) => ({
+    json: await runWorkflow(deps, params.id ?? '', parseDto(RunDto, await readJson(req))),
+  })),
+
+  route('GET', '/api/customs', ({ deps }) => ({ json: deps.store.customs.list() })),
+  route('POST', '/api/customs', async ({ deps, req }) => ({
+    json: createCustom(deps, parseDto(CreateCustomDto, await readJson(req))),
+  })),
+  route('PATCH', '/api/customs/:id', async ({ deps, params, req }) => ({
+    json: patchCustom(deps.store, params.id ?? '', parseDto(PatchCustomDto, await readJson(req))),
+  })),
+  route('DELETE', '/api/customs/:id', ({ deps, params }) => {
+    removeCustom(deps.store, params.id ?? '');
+    return { status: 204 };
+  }),
+  route('POST', '/api/customs/:id/run', async ({ deps, params, req }) => ({
+    json: await runCustom(deps, params.id ?? '', parseDto(RunDto, await readJson(req))),
+  })),
 
   route('GET', '/api/jobs', ({ deps }) => ({ json: deps.store.listJobs().map(toJobDto) })),
 

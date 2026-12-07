@@ -36,12 +36,17 @@ interface Candidate {
   load: number;
 }
 
-type Offers = (e: ComfyPort) => Promise<readonly string[]>;
+export type Offers = (e: ComfyPort) => Promise<readonly string[]>;
 const byModel: Offers = (e) => e.models();
 const byTask: Offers = (e) => e.tasks();
 
 /** HOST-002: 요청한 모델(또는 작업)을 가진 up 엔진 후보와 현재 부하. 순서는 BITTEN_ENGINES 순서(동률이면 앞이 주력). */
-async function candidates(engines: ComfyPort[], offers: Offers, want: string, pinned?: string): Promise<Candidate[]> {
+export async function candidates(
+  engines: ComfyPort[],
+  offers: Offers,
+  want: string,
+  pinned?: string,
+): Promise<Candidate[]> {
   if (pinned && !engines.some((e) => e.id === pinned)) throw new HttpError(400, `unknown engine: ${pinned}`);
   const probed = await Promise.all(
     engines
@@ -94,26 +99,34 @@ async function submitSomewhere(
   throw new HttpError(503, `all engines refused: ${last instanceof Error ? last.message : String(last)}`);
 }
 
-export async function submitJobs(
-  deps: { engines: ComfyPort[]; store: Store; now: () => number; random: () => number },
-  input: CreateJobDto,
-): Promise<JobDto[]> {
-  const pool = await candidates(deps.engines, byModel, input.model, input.engine);
-  const { width, height } = sizeFor(input.aspect);
-  const count = input.count ?? 1;
-  const created: JobDto[] = [];
+type Deps = { engines: ComfyPort[]; store: Store; now: () => number; random: () => number };
+/** 작업마다 달라지는 기록 필드. 공통 필드(id·엔진·상태·시각·시드)는 enqueue가 채운다. */
+type JobFields = Omit<
+  JobRecord,
+  'id' | 'engine' | 'status' | 'progress' | 'assetIds' | 'createdAt' | 'promptId' | 'seed'
+>;
 
-  for (let i = 0; i < count; i++) {
-    const seed = input.seed !== undefined ? input.seed + i : Math.floor(deps.random() * 2 ** 31);
-    const params = { prompt: input.prompt, width, height, seed, batch: 1 };
-    const { engine, promptId } = await submitSomewhere(pool, (e) => e.submit(input.model, params));
+/**
+ * 생성·편집·워크플로 실행의 공통 골격(Template Method): 장마다 시드를 정하고, 한가한 엔진에 넣고(HOST-002), 기록한다.
+ * seed를 주면 장마다 +1, 없으면 장마다 새로 뽑는다.
+ */
+export async function enqueue(
+  deps: Deps,
+  job: {
+    pool: Candidate[];
+    count: number;
+    seed?: number | undefined;
+    fields: JobFields;
+    submit: (engine: ComfyPort, seed: number) => Promise<string>;
+  },
+): Promise<JobDto[]> {
+  const created: JobDto[] = [];
+  for (let i = 0; i < job.count; i++) {
+    const seed = job.seed !== undefined ? job.seed + i : Math.floor(deps.random() * 2 ** 31);
+    const { engine, promptId } = await submitSomewhere(job.pool, (e) => job.submit(e, seed));
     const record: JobRecord = {
+      ...job.fields,
       id: randomUUID(),
-      prompt: input.prompt,
-      model: input.model,
-      aspect: input.aspect,
-      width,
-      height,
       engine: engine.id,
       status: 'queued',
       progress: 0,
@@ -125,8 +138,19 @@ export async function submitJobs(
     deps.store.saveJob(record);
     created.push(toJobDto(record));
   }
-
   return created;
+}
+
+export async function submitJobs(deps: Deps, input: CreateJobDto): Promise<JobDto[]> {
+  const pool = await candidates(deps.engines, byModel, input.model, input.engine);
+  const { width, height } = sizeFor(input.aspect);
+  return enqueue(deps, {
+    pool,
+    count: input.count ?? 1,
+    seed: input.seed,
+    fields: { prompt: input.prompt, model: input.model, aspect: input.aspect, width, height },
+    submit: (e, seed) => e.submit(input.model, { prompt: input.prompt, width, height, seed, batch: 1 }),
+  });
 }
 
 interface Loaded {
@@ -138,7 +162,7 @@ interface Loaded {
 }
 
 /** EDIT-002: 갤러리 결과나 올린 파일을 바이트·크기로 읽는다. */
-async function loadInput(store: Store, input: ImageInput): Promise<Loaded> {
+export async function loadInput(store: Store, input: ImageInput): Promise<Loaded> {
   const id = 'asset' in input ? input.asset : input.upload;
   if ('asset' in input && !store.getAsset(id)) throw new HttpError(404, `asset not found: ${id}`);
   if ('upload' in input && !id.startsWith(UPLOAD_PREFIX)) throw new HttpError(404, `upload not found: ${id}`);
@@ -159,10 +183,7 @@ async function loadInput(store: Store, input: ImageInput): Promise<Loaded> {
 export const UPLOAD_PREFIX = 'up-';
 
 /** EDIT-001: 편집 작업 제출. 엔진을 고른 뒤 그 엔진에 입력을 올리고 그래프를 넣는다. */
-export async function submitEdits(
-  deps: { engines: ComfyPort[]; store: Store; now: () => number; random: () => number },
-  input: CreateEditDto,
-): Promise<JobDto[]> {
+export async function submitEdits(deps: Deps, input: CreateEditDto): Promise<JobDto[]> {
   const task = TASKS[input.task];
   if (!task) throw new HttpError(400, `unknown task: ${input.task}`);
   const prompt = input.prompt ?? '';
@@ -172,11 +193,20 @@ export async function submitEdits(
   const reference = input.reference ? await loadInput(deps.store, input.reference) : undefined;
   const pool = await candidates(deps.engines, byTask, task.id, input.engine);
   const { width, height } = editSize(source.width, source.height);
-  const created: JobDto[] = [];
-
-  for (let i = 0; i < (input.count ?? 1); i++) {
-    const seed = input.seed !== undefined ? input.seed + i : Math.floor(deps.random() * 2 ** 31);
-    const { engine, promptId } = await submitSomewhere(pool, async (e) => {
+  return enqueue(deps, {
+    pool,
+    count: input.count ?? 1,
+    seed: input.seed,
+    fields: {
+      prompt: prompt || task.label,
+      model: task.model,
+      aspect: nearestAspect(width, height),
+      width,
+      height,
+      task: task.id,
+      sourceId: source.id,
+    },
+    submit: async (e, seed) => {
       const put = async (img: Loaded) => ({
         name: await e.upload(img.bytes, img.name),
         width: img.width,
@@ -191,28 +221,8 @@ export async function submitEdits(
         source: await put(source),
         ...(reference ? { reference: await put(reference) } : {}),
       });
-    });
-    const record: JobRecord = {
-      id: randomUUID(),
-      prompt: prompt || task.label,
-      model: task.model,
-      aspect: nearestAspect(width, height),
-      width,
-      height,
-      engine: engine.id,
-      status: 'queued',
-      progress: 0,
-      task: task.id,
-      sourceId: source.id,
-      assetIds: [],
-      createdAt: deps.now(),
-      promptId,
-      seed,
-    };
-    deps.store.saveJob(record);
-    created.push(toJobDto(record));
-  }
-  return created;
+    },
+  });
 }
 
 export async function cancelJob(store: Store, engines: ComfyPort[], id: string): Promise<JobDto> {
