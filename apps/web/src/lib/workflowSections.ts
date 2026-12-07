@@ -95,3 +95,30 @@ export function sectionsOf(options: readonly WorkflowOptionDto[], layout?: Workf
   }
   return sections;
 }
+
+/** 이미지는 썸네일 줄(thumbs), 나머지는 칸 격자(fields). 빈 쪽은 빠진다. O(n). */
+export function fieldParts(options: readonly WorkflowOptionDto[]) {
+  const thumbs: WorkflowOptionDto[] = [];
+  const fields: WorkflowOptionDto[] = [];
+  for (const o of options) (o.kind === 'image' ? thumbs : fields).push(o);
+  return [
+    { kind: 'thumbs' as const, options: thumbs },
+    { kind: 'fields' as const, options: fields },
+  ].filter((p) => p.options.length);
+}
+
+const LONG = 24;
+/** 한 줄을 다 쓰는 값: 자유 글(프롬프트·sigmas 등)과 이름이 긴 고르기(모델 파일 등, 잘리면 구분이 안 된다). */
+export const isWideOption = (o: WorkflowOptionDto) =>
+  o.choices?.length ? String(o.value ?? '').length > LONG : o.kind === 'text';
+
+/** 지도·값 칸·시트가 함께 쓰는 노드 순서: 주요 값의 노드 → 묶음 순서. 중복 없음. O(n). */
+export function nodeOrder(sections: readonly Section[]): string[] {
+  const seen = new Set<string>();
+  for (const s of sections)
+    for (const n of s.nodes) {
+      if (n.id) seen.add(n.id);
+      else for (const o of n.options) seen.add(o.node);
+    }
+  return [...seen];
+}

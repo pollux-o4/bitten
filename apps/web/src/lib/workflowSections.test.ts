@@ -1,6 +1,6 @@
 import type { WorkflowLayoutDto, WorkflowOptionDto } from '@bitten/contracts';
 import { describe, expect, it } from 'vitest';
-import { groupOfNodes, sectionsOf } from './workflowSections';
+import { fieldParts, groupOfNodes, isWideOption, nodeOrder, sectionsOf } from './workflowSections';
 
 const opt = (node: string, input: string, kind: WorkflowOptionDto['kind'] = 'number') =>
   ({ key: `${node}.${input}`, node, input, type: 'T', kind, value: 0 }) as WorkflowOptionDto;
@@ -48,5 +48,20 @@ describe('workflowSections', () => {
     expect(sectionsOf([opt('9', 'cfg'), opt('2', 'steps')]).map((x) => [x.title, x.nodes.map((n) => n.id)])).toEqual([
       ['설정', ['2', '9']],
     ]);
+  });
+});
+
+describe('workflowSections 칸 규칙', () => {
+  it('wf_002_이미지는_썸네일_긴_이름만_한줄_노드순서는_주요값부터', () => {
+    const img = opt('5', 'image', 'image');
+    expect(fieldParts([img, opt('5', 'cfg')]).map((p) => [p.kind, p.options.length])).toEqual([
+      ['thumbs', 1],
+      ['fields', 1],
+    ]);
+    expect(isWideOption({ ...opt('1', 'm', 'text'), value: 'x'.repeat(30), choices: ['a'] })).toBe(true);
+    expect(isWideOption({ ...opt('1', 'm', 'text'), value: 'short', choices: ['a'] })).toBe(false);
+    expect(isWideOption(opt('1', 'sigmas', 'text'))).toBe(true);
+    const s = sectionsOf([opt('1', 'cfg'), opt('2', 'seed'), opt('3', 'steps')], layout);
+    expect(nodeOrder(s)).toEqual(['2', '3', '1']);
   });
 });

@@ -34,6 +34,8 @@ export const NODE = {
   grid: '#3A3A3A',
   group: '#3F789E',
   bypass: '#FF00FF',
+  /** ComfyUI가 엔진에 없는 노드에 쓰는 빨강. */
+  missing: '#FF4444',
 } as const;
 
 /** 제목 막대 높이(LiteGraph NODE_TITLE_HEIGHT). pos.y는 제목 아래 본문 위쪽이다. */
