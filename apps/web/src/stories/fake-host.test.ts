@@ -1,0 +1,23 @@
+// 가짜 host 응답이 실제 계약(contracts 스키마)을 지키는지. 어긋나면 Storybook이 실제와 다른 화면을 보여 준다.
+import { API, AssetDto, HealthDto, JobDto, ModelDto, StorageDto, TaskDto } from '@bitten/contracts';
+import * as v from 'valibot';
+import { describe, expect, it } from 'vitest';
+import { ROUTES, SCENARIOS } from './fake-host';
+
+const SCHEMAS: Record<keyof typeof ROUTES, v.GenericSchema> = {
+  [API.health]: HealthDto,
+  [API.models]: v.array(ModelDto),
+  [API.tasks]: v.array(TaskDto),
+  [API.jobs]: v.array(JobDto),
+  [API.assets]: v.array(AssetDto),
+  [API.storage]: StorageDto,
+};
+
+describe('UI-001 가짜 host는 계약을 지킨다', () => {
+  it.each(SCENARIOS.filter((s) => s !== 'offline'))('ui_001_fake_contract: %s', (s) => {
+    for (const [path, route] of Object.entries(ROUTES)) {
+      const r = v.safeParse(SCHEMAS[path as keyof typeof ROUTES], route(s));
+      expect(r.issues?.map((i) => `${path}: ${i.message}`) ?? []).toEqual([]);
+    }
+  });
+});

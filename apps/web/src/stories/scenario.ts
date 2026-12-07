@@ -2,6 +2,6 @@
 import type { SCENARIOS } from './fake-host';
 
 export const scenario = (s: (typeof SCENARIOS)[number], tab: 'home' | 'edit' | 'gallery' | 'settings') => async () => {
-  document.cookie = `bitten-scenario=${s}; path=/`;
+  await cookieStore.set({ name: 'bitten-scenario', value: s, path: '/' });
   history.replaceState(null, '', `${location.pathname}${location.search}#${tab}`);
 };

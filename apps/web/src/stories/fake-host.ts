@@ -1,6 +1,14 @@
 // Storybook 전용 가짜 host. 실제 화면이 쓰는 /api를 시나리오별 고정 데이터로 답한다(GPU·데몬 불필요).
 // 시나리오는 스토리가 쿠키(bitten-scenario)로 고른다. JSON·이미지 요청이 같은 경로를 타므로 한 곳에서 처리한다.
-import type { AssetDto, HealthDto, JobDto, ModelDto, StorageDto, TaskDto } from '@bitten/contracts';
+import {
+  API,
+  type AssetDto,
+  type HealthDto,
+  type JobDto,
+  type ModelDto,
+  type StorageDto,
+  type TaskDto,
+} from '@bitten/contracts';
 import type { Plugin } from 'vite';
 
 export const SCENARIOS = ['generating', 'idle', 'offline', 'disk-full'] as const;
@@ -68,25 +76,22 @@ const storage = (full: boolean): StorageDto => ({
   ],
 });
 
+/** 경로는 contracts의 API 표가 원본. 시나리오별 응답만 여기서 정한다(표 기반, 분기 없음). */
+export const ROUTES = {
+  [API.health]: (s: Scenario) => health(s === 'generating'),
+  [API.models]: () => models,
+  [API.tasks]: () => tasks,
+  [API.jobs]: (s: Scenario) => (s === 'generating' ? [running] : []),
+  [API.assets]: () => assets,
+  [API.storage]: (s: Scenario) => storage(s === 'disk-full'),
+} satisfies Partial<Record<(typeof API)[keyof typeof API], (s: Scenario) => unknown>>;
+
+const FILE = new RegExp(`^(${API.assets}/[\\w-]+/file|${API.jobs}/[\\w-]+/preview)`);
+
 function respond(s: Scenario, path: string): { type: string; body: string } | undefined {
-  const json = (v: unknown) => ({ type: 'application/json', body: JSON.stringify(v) });
-  if (/^\/api\/(assets\/[\w-]+\/file|jobs\/[\w-]+\/preview)/.test(path))
-    return { type: 'image/svg+xml', body: art(path) };
-  switch (path) {
-    case '/api/health':
-      return json(health(s === 'generating'));
-    case '/api/models':
-      return json(models);
-    case '/api/tasks':
-      return json(tasks);
-    case '/api/jobs':
-      return json(s === 'generating' ? [running] : []);
-    case '/api/assets':
-      return json(assets);
-    case '/api/storage':
-      return json(storage(s === 'disk-full'));
-  }
-  return undefined;
+  if (FILE.test(path)) return { type: 'image/svg+xml', body: art(path) };
+  const route = ROUTES[path as keyof typeof ROUTES] as ((s: Scenario) => unknown) | undefined;
+  return route && { type: 'application/json', body: JSON.stringify(route(s)) };
 }
 
 /** id마다 다른 색의 그라데이션. 실제 사진 대신 화면 구성만 검수한다. */
@@ -101,8 +106,8 @@ export function fakeHost(): Plugin {
     configureServer(server) {
       server.middlewares.use((req, res, next) => {
         const url = req.url ?? '';
-        if (!url.startsWith('/api/')) return next();
-        if (url.startsWith('/api/events')) return void res.writeHead(204).end(); // SSE 없음 → 폴링
+        if (!url.startsWith('/api/')) return next(); // API 표 밖 경로는 Storybook이 처리
+        if (url.startsWith(API.events)) return void res.writeHead(204).end(); // SSE 없음 → 폴링
         const s = (req.headers.cookie?.match(/bitten-scenario=([\w-]+)/)?.[1] ?? 'idle') as Scenario;
         const hit = s === 'offline' ? undefined : respond(s, url.split('?')[0] as string);
         res.statusCode = hit ? 200 : s === 'offline' ? 503 : 404;
