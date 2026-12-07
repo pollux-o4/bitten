@@ -1,6 +1,6 @@
 import type { DiskDto, EngineDto } from '@bitten/contracts';
 import { describe, expect, it } from 'vitest';
-import { bySize, diskMetric, engineMetric, ratio } from './metrics';
+import { bySize, diskMetric, engineMetric, ramMetric, ratio } from './metrics';
 
 const engine = (over: Partial<EngineDto> = {}): EngineDto => ({
   id: 'a',
@@ -33,6 +33,17 @@ describe('지표 타일 어댑터(HOST-001·HOST-003)', () => {
     });
     expect(engineMetric(engine({ state: 'starting' }))).toMatchObject({ value: '켜는 중', tone: 'default' });
   });
+  it('host_001_ram_metric: 사용/전체 GB, 90% 넘으면 위험', () => {
+    expect(ramMetric({ used: 24.5, total: 30.3 })).toEqual({
+      label: 'RAM',
+      value: '24.5',
+      unit: '/30.3GB',
+      progress: 24.5 / 30.3,
+      tone: 'default',
+    });
+    expect(ramMetric({ used: 29, total: 30 }).tone).toBe('danger');
+  });
+
   it('host_003_disk_metric: 남은 GB, 사용 비율, 10% 미만이면 위험', () => {
     const d: DiskDto = { engine: 'a', label: 'AMD', total: 1000e9, free: 90e9 };
     expect(diskMetric(d)).toEqual({

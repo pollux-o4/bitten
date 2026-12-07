@@ -48,6 +48,7 @@ const health = (busy: boolean): HealthDto => ({
   engines: [
     { id: 'local', label: 'RTX 4090', state: 'up', queue: busy ? 1 : 0, vram: { used: busy ? 18.4 : 6.1, total: 24 } },
   ],
+  ram: { used: busy ? 21.7 : 12.3, total: 31.3 },
 });
 const running: JobDto = {
   id: 'jr',

@@ -1,5 +1,5 @@
 // 계약 DTO → BMetricTile 속성(Adapter). 화면은 계산하지 않고 이 결과를 그대로 넘긴다.
-import type { DiskDto, EngineDto } from '@bitten/contracts';
+import type { DiskDto, EngineDto, HealthDto } from '@bitten/contracts';
 import { gpuName } from './format';
 
 export interface Metric {
@@ -17,18 +17,27 @@ const STATE_TEXT: Record<EngineDto['state'], string> = { up: '켜짐', starting:
 /** 디스크 여유가 이 비율 아래면 위험으로 표시한다. */
 const LOW_DISK = 0.1;
 
+/** 시스템 메모리가 이 비율을 넘으면 스왑 위험으로 표시한다(VRAM은 ComfyUI가 일부러 채우므로 경고하지 않는다). */
+const HIGH_RAM = 0.9;
+
+type Memory = NonNullable<EngineDto['vram']>;
+const memoryMetric = (label: string, m: Memory, tone: Metric['tone'] = 'default'): Metric => ({
+  label,
+  value: m.used.toFixed(1),
+  unit: `/${m.total}GB`,
+  progress: ratio(m.used, m.total),
+  tone,
+});
+
 /** HOST-001: 켜져 있고 VRAM을 알면 사용량, 아니면 엔진 상태. */
 export function engineMetric(e: EngineDto): Metric {
-  if (e.state === 'up' && e.vram)
-    return {
-      label: `VRAM · ${gpuName(e.device) || e.label}`,
-      value: e.vram.used.toFixed(1),
-      unit: `/${e.vram.total}GB`,
-      progress: ratio(e.vram.used, e.vram.total),
-      tone: 'default',
-    };
+  if (e.state === 'up' && e.vram) return memoryMetric(`VRAM · ${gpuName(e.device) || e.label}`, e.vram);
   return { label: `엔진 · ${e.label}`, value: STATE_TEXT[e.state], tone: e.state === 'down' ? 'danger' : 'default' };
 }
+
+/** HOST-001: host 기기의 시스템 메모리. */
+export const ramMetric = (ram: NonNullable<HealthDto['ram']>): Metric =>
+  memoryMetric('RAM', ram, ratio(ram.used, ram.total) > HIGH_RAM ? 'danger' : 'default');
 
 /** HOST-003: 남은 용량을 크게, 막대는 사용 비율. */
 export function diskMetric(d: DiskDto): Metric {
