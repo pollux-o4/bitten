@@ -18,7 +18,7 @@
 | 운영      | `docs/operations/`                       | 재사용 절차             | `OPS-`                        |
 | 문제 기록 | `docs/troubleshooting/`                  | 승인된 TRB              | `TRB-`                        |
 | 계획      | `plan/goal-<관심사>/m<번호>-<관심사>.md` | 목표·마일스톤·완료 조건 | `goal-` · `m1-`               |
-| 화면 규칙 | `DESIGN.md`                              | 디자인 토큰·컴포넌트    | `tokens`                      |
+| 화면 규칙 | Storybook `Foundations/DESIGN.md`        | 디자인 규칙·토큰 시연   | `DESIGN.md §`                 |
 | 작업 기억 | `MEMORY.md`                              | 현재 초점·미결 질문     | `Now`                         |
 
 - 원본: 구현 값은 코드, 계약은 명세, 선택 이유는 ADR. 상위 문서가 바뀌면 하위 문서의 정합성을 확인한다.
