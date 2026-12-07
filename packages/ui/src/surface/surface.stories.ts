@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/vue3-vite';
 import { ref } from 'vue';
 import { BGlassBar, BPressButton, BSheet, BToast } from '../index';
 
-const meta: Meta = { title: 'Surface (Glass)/Surfaces' };
+const meta: Meta = { title: 'Components/Surface/Glass' };
 export default meta;
 const bg =
   'position:relative;width:360px;height:420px;border-radius:32px;overflow:hidden;background:radial-gradient(circle at 30% 30%,#f4a261,transparent 70%),conic-gradient(from 40deg,#3a86ff,#f4a261,#3a86ff)';

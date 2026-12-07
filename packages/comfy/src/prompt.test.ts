@@ -1,0 +1,320 @@
+import { describe, expect, it } from 'vitest';
+import type { ObjectInfo } from './layout.ts';
+import { toPrompt, type UiWorkflow } from './prompt.ts';
+
+const INFO: ObjectInfo = {
+  CheckpointLoaderSimple: {
+    input: { required: {} },
+    output: ['MODEL'],
+    output_name: ['MODEL'],
+  },
+  KSampler: {
+    input: {
+      required: {
+        model: ['MODEL'],
+        seed: ['INT', { default: 0, control_after_generate: true }],
+        steps: ['INT', { default: 20 }],
+      },
+      optional: {},
+    },
+    output: ['LATENT'],
+    output_name: ['LATENT'],
+  },
+  LoadImage: {
+    input: {
+      required: {
+        image: [['a.png', 'b.png'], { image_upload: true }],
+      },
+      optional: {},
+    },
+    output: ['IMAGE', 'MASK'],
+    output_name: ['IMAGE', 'MASK'],
+  },
+  DynNode: {
+    input: {
+      required: {
+        mode: [
+          'COMFY_DYNAMICCOMBO_V3',
+          {
+            options: [
+              { key: 'fast', inputs: { required: { steps: ['INT', { default: 4 }] } } },
+              { key: 'full', inputs: { required: { cfg: ['FLOAT', { default: 7.5 }] } } },
+            ],
+          },
+        ],
+      },
+      optional: {},
+    },
+    output: ['IMAGE'],
+    output_name: ['IMAGE'],
+  },
+  FilterImage: {
+    input: {
+      required: {
+        image: ['IMAGE'],
+        strength: ['FLOAT', { default: 1.0 }],
+      },
+      optional: {},
+    },
+    output: ['IMAGE'],
+    output_name: ['IMAGE'],
+  },
+  SaveImage: {
+    input: {
+      required: {
+        images: ['IMAGE'],
+        filename_prefix: ['STRING', { default: 'ComfyUI' }],
+      },
+      optional: {},
+    },
+    output: [],
+    output_name: [],
+  },
+  ArrayNode: {
+    input: {
+      required: {
+        items: ['STRING', { default: 'x' }],
+      },
+      optional: {},
+    },
+    output: ['STRING'],
+    output_name: ['STRING'],
+  },
+};
+
+describe('toPrompt', () => {
+  it('wf_002_plain_links_and_control_after_generate_and_image_upload', () => {
+    const wf: UiWorkflow = {
+      nodes: [
+        { id: 99, type: 'CheckpointLoaderSimple' },
+        { id: 1, type: 'LoadImage', widgets_values: ['a.png', 'image'] },
+        {
+          id: 2,
+          type: 'KSampler',
+          inputs: [{ name: 'model', type: 'MODEL', link: 1 }],
+          widgets_values: [42, 'randomize', 12],
+        },
+        {
+          id: 3,
+          type: 'SaveImage',
+          inputs: [{ name: 'images', type: 'IMAGE', link: 2 }],
+          widgets_values: ['out'],
+        },
+      ],
+      links: [
+        [1, 99, 0, 2, 0, 'MODEL'],
+        [2, 1, 0, 3, 0, 'IMAGE'],
+      ],
+    };
+    const { prompt } = toPrompt(wf, INFO);
+    expect(prompt['1']).toEqual({ class_type: 'LoadImage', inputs: { image: 'a.png' } });
+    expect(prompt['2']).toEqual({
+      class_type: 'KSampler',
+      inputs: { model: ['99', 0], seed: 42, steps: 12 },
+    });
+    expect(prompt['3']).toEqual({
+      class_type: 'SaveImage',
+      inputs: { images: ['1', 0], filename_prefix: 'out' },
+    });
+  });
+
+  it('wf_002_dynamic_combo_and_defaults_when_short_or_null', () => {
+    const wf: UiWorkflow = {
+      nodes: [
+        {
+          id: 1,
+          type: 'DynNode',
+          widgets_values: ['fast', 8],
+        },
+        {
+          id: 2,
+          type: 'SaveImage',
+          inputs: [{ name: 'images', type: 'IMAGE', link: 1 }],
+          widgets_values: [null as unknown as string],
+        },
+      ],
+      links: [[1, 1, 0, 2, 0, 'IMAGE']],
+    };
+    const { prompt } = toPrompt(wf, INFO);
+    expect(prompt['1']).toEqual({
+      class_type: 'DynNode',
+      inputs: { mode: 'fast', 'mode.steps': 8 },
+    });
+    expect(prompt['2']).toEqual({
+      class_type: 'SaveImage',
+      inputs: { images: ['1', 0], filename_prefix: 'ComfyUI' },
+    });
+  });
+
+  it('wf_002_mode_never_dropped_and_bypass_and_reroute_and_primitive', () => {
+    const wf: UiWorkflow = {
+      nodes: [
+        { id: 1, type: 'LoadImage', widgets_values: ['a.png', 'image'] },
+        {
+          id: 2,
+          type: 'FilterImage',
+          mode: 4,
+          inputs: [{ name: 'image', type: 'IMAGE', link: 1 }],
+          outputs: [{ type: 'IMAGE', links: [2] }],
+          widgets_values: [0.5],
+        },
+        {
+          id: 3,
+          type: 'Reroute',
+          inputs: [{ name: '', type: 'IMAGE', link: 2 }],
+          outputs: [{ type: 'IMAGE', links: [3] }],
+        },
+        {
+          id: 4,
+          type: 'SaveImage',
+          inputs: [{ name: 'images', type: 'IMAGE', link: 3 }],
+          widgets_values: ['bypassed'],
+        },
+        {
+          id: 5,
+          type: 'FilterImage',
+          mode: 2,
+          inputs: [{ name: 'image', type: 'IMAGE', link: 1 }],
+          outputs: [{ type: 'IMAGE', links: [4] }],
+          widgets_values: [0.2],
+        },
+        {
+          id: 6,
+          type: 'SaveImage',
+          inputs: [{ name: 'images', type: 'IMAGE', link: 4 }],
+          widgets_values: ['muted'],
+        },
+        {
+          id: 7,
+          type: 'PrimitiveNode',
+          outputs: [{ type: 'STRING', links: [5] }],
+          widgets_values: ['from-primitive'],
+        },
+        {
+          id: 8,
+          type: 'SaveImage',
+          inputs: [
+            { name: 'images', type: 'IMAGE', link: 1 },
+            { name: 'filename_prefix', type: 'STRING', link: 5, widget: { name: 'filename_prefix' } },
+          ],
+          widgets_values: ['target-val'],
+        },
+      ],
+      links: [
+        [1, 1, 0, 2, 0, 'IMAGE'],
+        [2, 2, 0, 3, 0, 'IMAGE'],
+        [3, 3, 0, 4, 0, 'IMAGE'],
+        [4, 5, 0, 6, 0, 'IMAGE'],
+        [5, 7, 0, 8, 1, 'STRING'],
+      ],
+    };
+    const { prompt } = toPrompt(wf, INFO);
+    expect(prompt['2']).toBeUndefined();
+    expect(prompt['3']).toBeUndefined();
+    expect(prompt['4']?.inputs.images).toEqual(['1', 0]);
+    expect(prompt['5']).toBeUndefined();
+    expect(prompt['6']?.inputs.images).toBeUndefined();
+    expect(prompt['7']).toBeUndefined();
+    expect(prompt['8']?.inputs.filename_prefix).toBe('target-val');
+  });
+
+  it('wf_002_subgraph_outer_inner_and_unlinked_container_widget', () => {
+    const wf: UiWorkflow = {
+      nodes: [
+        { id: 1, type: 'LoadImage', widgets_values: ['a.png', 'image'] },
+        {
+          id: 10,
+          type: 'sub-1',
+          inputs: [
+            { name: 'img', type: 'IMAGE', link: 1 },
+            { name: 'prefix', type: 'STRING', link: null, widget: { name: 'prefix' } },
+          ],
+          outputs: [{ type: 'IMAGE', links: [2] }],
+          widgets_values: ['from-container'],
+        },
+        {
+          id: 2,
+          type: 'SaveImage',
+          inputs: [{ name: 'images', type: 'IMAGE', link: 2 }],
+          widgets_values: ['final'],
+        },
+      ],
+      links: [
+        [1, 1, 0, 10, 0, 'IMAGE'],
+        [2, 10, 0, 2, 0, 'IMAGE'],
+      ],
+      definitions: {
+        subgraphs: [
+          {
+            id: 'sub-1',
+            inputs: [
+              { name: 'img', linkIds: [101] },
+              { name: 'prefix', linkIds: [102] },
+            ],
+            outputs: [{ name: 'out', linkIds: [103] }],
+            nodes: [
+              {
+                id: 20,
+                type: 'FilterImage',
+                inputs: [{ name: 'image', type: 'IMAGE', link: 101 }],
+                outputs: [{ type: 'IMAGE', links: [103] }],
+                widgets_values: [0.8],
+              },
+              {
+                id: 21,
+                type: 'SaveImage',
+                inputs: [
+                  { name: 'images', type: 'IMAGE', link: 101 },
+                  { name: 'filename_prefix', type: 'STRING', link: 102, widget: { name: 'filename_prefix' } },
+                ],
+                widgets_values: ['inner-default'],
+              },
+            ],
+            links: [
+              { id: 101, origin_id: -10, origin_slot: 0, target_id: 20, target_slot: 0 },
+              { id: 102, origin_id: -10, origin_slot: 1, target_id: 21, target_slot: 1 },
+              { id: 103, origin_id: 20, origin_slot: 0, target_id: -20, target_slot: 0 },
+            ],
+          },
+        ],
+      },
+    };
+    const { prompt } = toPrompt(wf, INFO);
+    expect(prompt['10:20']).toEqual({
+      class_type: 'FilterImage',
+      inputs: { image: ['1', 0], strength: 0.8 },
+    });
+    expect(prompt['10:21']).toEqual({
+      class_type: 'SaveImage',
+      inputs: { images: ['1', 0], filename_prefix: 'from-container' },
+    });
+    expect(prompt['2']?.inputs.images).toEqual(['10:20', 0]);
+  });
+
+  it('wf_002_missing_types_notes_and_array_wrapping', () => {
+    const connectedMissing: UiWorkflow = {
+      nodes: [
+        { id: 1, type: 'UnknownNode', outputs: [{ type: 'IMAGE', links: [1] }] },
+        { id: 2, type: 'SaveImage', inputs: [{ name: 'images', type: 'IMAGE', link: 1 }], widgets_values: ['x'] },
+      ],
+      links: [[1, 1, 0, 2, 0, 'IMAGE']],
+    };
+    expect(() => toPrompt(connectedMissing, INFO)).toThrow('UnknownNode');
+
+    const isolatedAndLeftover: UiWorkflow = {
+      nodes: [
+        { id: 1, type: 'IsolatedUnknown' },
+        { id: 2, type: 'ArrayNode', widgets_values: [['a', 'b'], 'extra-widget'] },
+      ],
+      links: [],
+    };
+    const { prompt, notes } = toPrompt(isolatedAndLeftover, INFO);
+    expect(prompt['1']).toBeUndefined();
+    expect(prompt['2']).toEqual({
+      class_type: 'ArrayNode',
+      inputs: { items: { __value__: ['a', 'b'] } },
+    });
+    expect(notes.some((n) => n.includes('IsolatedUnknown'))).toBe(true);
+    expect(notes.some((n) => n.includes('ArrayNode'))).toBe(true);
+  });
+});

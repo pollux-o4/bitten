@@ -2,6 +2,8 @@
 
 export { default as BChip } from './control/BChip.vue';
 export { default as BDial } from './control/BDial.vue';
+export { default as BFileDrop } from './control/BFileDrop.vue';
+export { default as BImagePick } from './control/BImagePick.vue';
 export { default as BPressButton } from './control/BPressButton.vue';
 export { default as BSegmented } from './control/BSegmented.vue';
 export { default as BToggle } from './control/BToggle.vue';
@@ -11,7 +13,9 @@ export type { IconName } from './icons/paths';
 export { default as BBentoGrid } from './structure/BBentoGrid.vue';
 export { default as BMediaTile } from './structure/BMediaTile.vue';
 export { default as BMetricTile } from './structure/BMetricTile.vue';
+export { default as BStatTile } from './structure/BStatTile.vue';
 export { default as BTile } from './structure/BTile.vue';
+export type { Stat, StatTone } from './structure/stat';
 export { default as BGlassBar } from './surface/BGlassBar.vue';
 export { default as BGlassTag } from './surface/BGlassTag.vue';
 export { default as BHud } from './surface/BHud.vue';

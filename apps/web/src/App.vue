@@ -1,25 +1,36 @@
 <script setup lang="ts">
-import { BGlassBar, BToast, type IconName } from '@bitten/ui';
+import { BGlassBar, BIcon, BPressButton, BTile, BToast, type IconName } from '@bitten/ui';
 import { onMounted, ref } from 'vue';
 import { useBitten } from './lib/store';
-import CreateView from './views/CreateView.vue';
 import GalleryView from './views/GalleryView.vue';
-import HomeView from './views/HomeView.vue';
+import HomeView, { type HomeIntent } from './views/HomeView.vue';
+import SettingsView from './views/SettingsView.vue';
 import ViewerOverlay from './views/ViewerOverlay.vue';
+import WorkflowView from './views/WorkflowView.vue';
 
-type View = 'home' | 'create' | 'gallery';
-const views: View[] = ['home', 'create', 'gallery'];
+type View = 'home' | 'gallery' | 'workflow' | 'settings';
+const views: View[] = ['home', 'gallery', 'workflow', 'settings'];
+// 유리 탭 바: 커스텀 SVG 선 아이콘만 표시하고, label은 aria-label·title로 접근성을 유지한다.
 const nav: { id: View; label: string; icon: IconName }[] = [
   { id: 'home', label: '홈', icon: 'home' },
-  { id: 'create', label: '만들기', icon: 'sparkles' },
   { id: 'gallery', label: '갤러리', icon: 'photos' },
+  { id: 'workflow', label: '워크플로', icon: 'workflow' },
+  { id: 'settings', label: '설정', icon: 'settings' },
 ];
+// ADR-0003: 편집 탭은 없다. 편집은 홈 커스텀(사용자가 워크플로에서 승격한 것)으로 한다.
 const fromHash = (): View => views.find((v) => `#${v}` === location.hash) ?? 'home';
 const cur = ref<View>(fromHash());
 const viewing = ref<string>();
-const seed = ref<string>();
+/** 홈을 여는 이유(SSoT, 하나만): 프롬프트 다시 쓰기 · 결과를 이미지로 편집 · 막 승격한 커스텀 설정. */
+const intent = ref<HomeIntent>();
 const toast = ref<{ message: string; undo?: string }>();
-const { state, start, restore } = useBitten();
+const retrying = ref(false);
+const { state, start, restore, reconnect } = useBitten();
+async function retry() {
+  retrying.value = true;
+  await reconnect();
+  retrying.value = false;
+}
 
 const go = (v: string) => {
   const next = (views as string[]).includes(v) ? (v as View) : 'home';
@@ -28,11 +39,16 @@ const go = (v: string) => {
   history.replaceState(null, '', `#${next}`);
 };
 const open = (id: string) => (viewing.value = id);
-const reuse = (p: string) => {
+const toHome = (next: HomeIntent) => {
   viewing.value = undefined;
-  seed.value = p;
-  go('create');
+  intent.value = next;
+  go('home');
 };
+const reuse = (prompt: string) => toHome({ kind: 'prompt', prompt });
+/** 뷰어 → 이 결과를 이미지 옵션이 있는 커스텀에 넣어 홈을 연다(CUS-001). */
+const editFrom = (asset: string) => toHome({ kind: 'image', asset });
+/** 워크플로 → 커스텀으로 승격하면 홈 커스텀에서 옵션을 고른다. */
+const promoted = (custom: string) => toHome({ kind: 'custom', custom });
 
 // 토스트: 5초 뒤 사라지되, 포인터·포커스가 머무는 동안은 멈춘다(IX-06).
 let toastTimer: ReturnType<typeof setTimeout> | undefined;
@@ -58,30 +74,39 @@ onMounted(() => {
 <template>
   <main class="shell">
     <Transition name="v-rise">
-      <p v-if="state.offline" class="offline" role="alert">bitten host에 연결할 수 없어요. 데몬이 켜져 있는지 확인해 주세요.</p>
+      <BTile v-if="state.offline && cur !== 'settings'" class="offline" role="alert">
+        <BIcon name="alert" />
+        <p>bitten host에 연결할 수 없어요.</p>
+        <div class="offline-actions">
+          <BPressButton variant="secondary" :loading="retrying" @click="retry">다시 연결</BPressButton>
+          <BPressButton variant="secondary" @click="go('settings')">설정</BPressButton>
+        </div>
+      </BTile>
     </Transition>
     <Transition name="v-view" mode="out-in">
-      <HomeView v-if="cur === 'home'" @go="go" @open="open" />
-      <CreateView v-else-if="cur === 'create'" :key="seed ?? ''" :seed-prompt="seed" @open="open" />
-      <GalleryView v-else @open="open" @go="go" />
+      <HomeView v-if="cur === 'home'" :key="JSON.stringify(intent ?? {})" :intent="intent" @open="open" />
+      <GalleryView v-else-if="cur === 'gallery'" @open="open" @go="go" />
+      <WorkflowView v-else-if="cur === 'workflow'" @promoted="promoted" />
+      <SettingsView v-else />
     </Transition>
-    <div class="scrim" aria-hidden="true" />
     <Transition name="v-rise">
       <BToast v-if="toast" class="toast" :message="toast.message" action="되돌리기" @action="undo"
         @pointerenter="pauseToast" @pointerleave="armToast" @focusin="pauseToast" @focusout="armToast" />
     </Transition>
-    <BGlassBar class="tab" :items="nav" :current="cur" @select="go" />
+    <BGlassBar class="tab" :items="nav" :current="cur" icon-only @select="go" />
     <Transition name="v-zoom">
-      <ViewerOverlay v-if="viewing" :id="viewing" @close="viewing = undefined" @select="open" @reuse="reuse" @hidden="hidden" />
+      <ViewerOverlay v-if="viewing" :id="viewing" @close="viewing = undefined" @select="open" @reuse="reuse" @edit="editFrom" @hidden="hidden" />
     </Transition>
   </main>
 </template>
 <style scoped>
 .shell{min-height:100dvh;padding:calc(20px + env(safe-area-inset-top)) var(--pad-screen) calc(120px + env(safe-area-inset-bottom));max-width:1120px;margin:0 auto;box-sizing:border-box}
-.tab{position:fixed;left:16px;right:16px;bottom:calc(14px + env(safe-area-inset-bottom));max-width:420px;margin:0 auto;z-index:5}
-.scrim{position:fixed;left:0;right:0;bottom:0;height:calc(110px + env(safe-area-inset-bottom));background:linear-gradient(to top,var(--scrim),transparent);pointer-events:none;z-index:4}
+.tab{position:fixed;left:16px;right:16px;bottom:calc(14px + env(safe-area-inset-bottom));max-width:480px;margin:0 auto;z-index:5}
 .toast{position:fixed;left:16px;right:16px;bottom:calc(92px + env(safe-area-inset-bottom));z-index:6}
-.offline{display:flex;gap:8px;background:var(--tile);border:1px solid var(--danger);color:var(--danger);border-radius:var(--r-control);padding:10px 14px;font-size:var(--fs-footnote);margin:0 0 12px}
+/* 홈의 실패 타일과 같은 문법: 타일 + 경고 아이콘 + 위험색(DESIGN.md §5). */
+.offline{display:flex;flex-wrap:wrap;gap:10px;align-items:center;color:var(--danger);margin:0 0 12px}
+.offline p{margin:0;flex:1;min-width:160px;font-size:var(--fs-footnote)}
+.offline-actions{display:flex;gap:8px}
 :deep(.view .head){display:flex;align-items:center;justify-content:space-between;gap:12px;margin:8px 4px 16px;min-height:var(--touch)}
 :deep(.view h1){font-size:var(--fs-large);margin:0}
 @media (min-width:768px){.shell{padding-left:32px;padding-right:32px}}

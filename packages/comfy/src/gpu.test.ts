@@ -1,6 +1,7 @@
-import { type Aspect, sizeFor } from '@bitten/domain';
-import { describe, expect, it } from 'vitest';
-import { createComfyHttp, MODEL_PRESETS } from './index.ts';
+import { type Aspect, type ComfyPort, editSize, sizeFor } from '@bitten/domain';
+import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { guardGpuSuite } from './gpu-guard.ts';
+import { createComfyHttp, MODEL_PRESETS, TASKS } from './index.ts';
 
 // GEN-002 · JOB-002: 프리셋 × 비율을 실제 GPU(1MP 고정)로 생성하고, 웹소켓 단계 진행을 관측한다.
 // 시드는 매번 바꾼다(같은 그래프면 ComfyUI가 캐시로 건너뛰어 진행 이벤트가 없다).
@@ -12,6 +13,7 @@ const cases = Object.keys(MODEL_PRESETS).flatMap((model) => ASPECTS.map((aspect)
 
 describe.skipIf(!runGpu)('GEN-002 GPU integration', () => {
   const engine = createComfyHttp({ id: 'gpu', label: 'GPU', baseUrl });
+  guardGpuSuite(baseUrl, { beforeAll, beforeEach, afterEach }); // GPU-001
 
   it.each(cases)(
     'gen_002_gpu_%s_%s',
@@ -44,6 +46,68 @@ describe.skipIf(!runGpu)('GEN-002 GPU integration', () => {
       const dv = new DataView(bytes.buffer, bytes.byteOffset);
       expect([dv.getUint32(16), dv.getUint32(20)]).toEqual([width, height]);
       expect(maxStep, 'websocket progress observed').toBeGreaterThan(0);
+    },
+    300_000,
+  );
+});
+
+const seed = () => Math.floor(Math.random() * 2 ** 31);
+async function finish(engine: ComfyPort, pid: string): Promise<Uint8Array> {
+  const started = Date.now();
+  let state = await engine.run(pid);
+  while (state.status !== 'done' && state.status !== 'failed') {
+    if (Date.now() - started > 280_000) throw new Error(`Timeout waiting for ${pid}`);
+    await new Promise((r) => setTimeout(r, 250));
+    state = await engine.run(pid);
+  }
+  expect(state.status, state.error).toBe('done');
+  const first = state.images[0];
+  if (!first) throw new Error('No output image');
+  return engine.image(first);
+}
+const pngSize = (b: Uint8Array) => {
+  const dv = new DataView(b.buffer, b.byteOffset);
+  return [dv.getUint32(16), dv.getUint32(20)];
+};
+
+// EDIT-001·002: 생성한 인물 두 장을 올려 작업 4종을 실제 GPU로 돌린다. 출력은 원본 비율 1MP.
+describe.skipIf(!runGpu)('EDIT-001 GPU integration', () => {
+  const engine = createComfyHttp({ id: 'gpu', label: 'GPU', baseUrl });
+  guardGpuSuite(baseUrl, { beforeAll, beforeEach, afterEach }); // GPU-001
+  const people: { name: string; width: number; height: number }[] = [];
+
+  beforeAll(async () => {
+    const make = async (prompt: string, aspect: Aspect, name: string) => {
+      const { width, height } = sizeFor(aspect);
+      const pid = await engine.submit('z-image-turbo', { prompt, width, height, seed: seed(), batch: 1 });
+      const bytes = await finish(engine, pid);
+      people.push({ name: await engine.upload(bytes, name), width, height });
+    };
+    await make('full body photo of a woman in a red coat standing in a park, natural light', '2:3', 'gpu-src.png');
+    await make(
+      'full body photo of a man with curly black hair in a blue suit, arms crossed, studio',
+      '3:2',
+      'gpu-ref.png',
+    );
+  }, 600_000);
+
+  it.each(Object.keys(TASKS))(
+    'edit_001_gpu_%s',
+    async (task) => {
+      const [source, reference] = people;
+      if (!source || !reference) throw new Error('no inputs');
+      const size = editSize(source.width, source.height);
+      const pid = await engine.submitEdit({
+        task,
+        prompt: task === 'instruct-edit' ? 'make it a snowy night' : '',
+        seed: seed(),
+        ...size,
+        source,
+        reference,
+      });
+      const bytes = await finish(engine, pid);
+      expect(Array.from(bytes.slice(0, 8))).toEqual(PNG_SIG);
+      expect(pngSize(bytes)).toEqual([size.width, size.height]);
     },
     300_000,
   );

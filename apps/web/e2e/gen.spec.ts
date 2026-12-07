@@ -3,13 +3,15 @@ import { expect, test } from '@playwright/test';
 // gen_001 · gal_001 · gal_002: 프롬프트 → 생성(가짜 엔진) → 갤러리 → 뷰어 → 숨김·되돌리기
 test('gen_001_e2e 프롬프트로 생성하면 갤러리와 뷰어에 결과가 나온다', async ({ page }) => {
   const prompt = `e2e 세라믹 머그 ${test.info().project.name} ${Date.now()}`;
-  await page.goto('/#create');
-  await expect(page.getByRole('heading', { name: '만들기' })).toBeVisible();
+  await page.goto('/#home');
+  await expect(page.getByRole('heading', { name: '홈' })).toBeVisible();
   const go = page.getByRole('button', { name: '생성' });
   await expect(go).toBeDisabled();
   await page.getByRole('textbox', { name: '프롬프트' }).fill(prompt);
-  await page.getByRole('radio', { name: '16:9' }).click();
-  await expect(page.getByRole('radio', { name: '16:9' })).toHaveAttribute('aria-checked', 'true');
+  // 비율 다이얼: ↓는 이전 값으로 순환하므로 1:1에서 16:9가 된다.
+  const aspect = page.getByRole('spinbutton', { name: '비율' });
+  await aspect.press('ArrowDown');
+  await expect(aspect).toHaveAttribute('aria-valuetext', '16:9');
   await go.click();
   // job_002: SSE로 단계 진행이 HUD에 보인다(가짜 엔진은 3단계).
   await expect(

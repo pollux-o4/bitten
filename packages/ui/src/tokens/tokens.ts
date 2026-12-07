@@ -1,14 +1,17 @@
 // 디자인 토큰의 단일 원본(SSoT). tokens.css는 이 파일에서 생성한다: `pnpm --filter @bitten/ui tokens`.
 // 계층: primitive → semantic(테마별) → layer(테마별). 컴포넌트는 semantic·layer 변수만 쓴다(DESIGN.md §1).
 
-const primitive = {
+export const primitive = {
   'orange-500': '#ff6a3d',
   'orange-400': '#ff7a4d',
+  'orange-700': '#b83d0b',
   'green-500': '#30d158',
-  'green-600': '#34c759',
-  'red-500': '#ff453a',
-  'red-600': '#ff3b30',
+  'green-700': '#248a3d',
+  'red-400': '#ff6961',
+  'red-700': '#c4001a',
+  black: '#000',
   'gray-50': '#e6e9ef',
+  'gray-750': '#262a31',
   'gray-800': '#2b2f38',
   'gray-850': '#1c1f26',
   'gray-900': '#121418',
@@ -19,22 +22,24 @@ type Primitive = keyof typeof primitive;
 const p = (name: Primitive) => `var(--p-${name})`;
 
 /** 테마와 무관한 값: 서체·크기·간격·모서리·모션. */
-const scale = {
+export const scale = {
   'font-sans': `-apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, "Apple SD Gothic Neo", "Pretendard", sans-serif`,
   'font-mono': `"SF Mono", ui-monospace, Menlo, monospace`,
-  'fs-caption': '11px',
-  'fs-footnote': '12px',
+  'fs-caption': '12px',
+  'fs-footnote': '13px',
   'fs-body': '15px',
   'fs-title': '17px',
-  'fs-metric': '24px',
-  'fs-large': '32px',
+  'fs-metric': '30px',
+  'fs-large': '34px',
   'lh-tight': '1.15',
   'track-tight': '-0.02em',
-  'gap-tile': '12px',
-  'pad-tile': '12px',
-  'pad-screen': '14px',
+  'gap-tile': '16px',
+  'gap-photo': '4px',
+  'pad-tile': '18px',
+  'pad-screen': '18px',
   'r-control': '14px',
   'r-tile': '26px',
+  'r-photo': '6px',
   'r-sheet': '32px',
   'r-pill': '9999px',
   touch: '44px',
@@ -52,9 +57,11 @@ type ThemeTokens = Record<
   | 'ink'
   | 'ink-muted'
   | 'tint'
+  | 'tint-ink'
   | 'on-tint'
   | 'success'
   | 'danger'
+  | 'media-bg'
   | 'tile-shadow'
   | 'tile-edge'
   | 'meter-track'
@@ -71,56 +78,63 @@ type ThemeTokens = Record<
   string
 >;
 
-const lightRaised = '3px 3px 7px #c3c8d2, -3px -3px 7px #fff';
-const darkEdge = 'rgba(255, 255, 255, .12)';
+// 넓은 블러·옅은 대비: 짧고 진한 그림자는 스티커처럼 보인다.
+const lightRaised = '6px 6px 16px #cdd1da, -6px -6px 16px #fff';
+const darkShade = '#16181d';
+const darkLight = '#31353e';
 
 export const themes = {
   light: {
     canvas: p('gray-50'),
     tile: p('gray-50'),
     ink: '#1c1c1e',
-    'ink-muted': '#6b7280',
+    'ink-muted': '#5f6573',
     tint: p('orange-500'),
-    'on-tint': '#fff',
-    success: p('green-600'),
-    danger: p('red-600'),
-    'tile-shadow': '5px 5px 12px #c8cdd6, -5px -5px 12px #fff',
+    'tint-ink': p('orange-700'),
+    'on-tint': '#1c1c1e',
+    success: p('green-700'),
+    danger: p('red-700'),
+    'media-bg': p('black'),
+    'tile-shadow': '12px 12px 30px #cdd1da, -12px -12px 30px #fff',
     'tile-edge': 'transparent',
     'meter-track': 'rgba(0, 0, 0, .08)',
     'neu-control': p('gray-50'),
     'neu-well': p('gray-50'),
     'neu-edge': 'transparent',
     'neu-raised': lightRaised,
-    'neu-pressed': 'inset 3px 3px 6px #c3c8d2, inset -3px -3px 6px #fff',
+    'neu-pressed': 'inset 4px 4px 10px #cdd1da, inset -4px -4px 10px #fff',
     'glass-fill': 'rgba(250, 251, 253, .62)',
     'glass-edge': 'rgba(255, 255, 255, .75)',
     'glass-solid': '#f4f5f8',
     'glass-shadow': '0 8px 32px rgba(20, 24, 36, .14)',
     scrim: 'rgba(230, 233, 239, .9)',
   },
-  // 다크에서는 뉴모피즘 그림자가 보이지 않아 얇은 밝은 테두리·안쪽 음영으로 치환한다(DESIGN.md §3).
+  // 다크 뉴모피즘: 바탕을 짙은 회색으로 올려 어두운 그림자와 옅은 빛이 함께 보이게 한다(DESIGN.md §3).
+  // 바탕·타일·조작부가 같은 색이고 입체는 그림자만 만든다(라이트와 같은 문법). 옅은 테두리는 경계 대비 보강.
   dark: {
-    canvas: p('gray-900'),
-    tile: p('gray-850'),
+    canvas: p('gray-750'),
+    tile: p('gray-750'),
     ink: '#f2f2f7',
-    'ink-muted': '#a1a7b3',
+    'ink-muted': '#a9afbb',
     tint: p('orange-400'),
-    'on-tint': '#fff',
+    'tint-ink': p('orange-400'),
+    'on-tint': '#1c1c1e',
     success: p('green-500'),
-    danger: p('red-500'),
-    'tile-shadow': 'none',
-    'tile-edge': 'rgba(255, 255, 255, .07)',
-    'meter-track': p('gray-950'),
-    'neu-control': p('gray-800'),
-    'neu-well': p('gray-950'),
-    'neu-edge': darkEdge,
-    'neu-raised': `0 0 0 1px ${darkEdge}`,
-    'neu-pressed': 'inset 0 2px 6px rgba(0, 0, 0, .6)',
-    'glass-fill': 'rgba(28, 31, 38, .58)',
-    'glass-edge': 'rgba(255, 255, 255, .16)',
+    danger: p('red-400'),
+    'media-bg': p('black'),
+    'tile-shadow': `12px 12px 30px ${darkShade}, -10px -10px 26px ${darkLight}`,
+    'tile-edge': 'rgba(255, 255, 255, .06)',
+    'meter-track': 'rgba(0, 0, 0, .3)',
+    'neu-control': p('gray-750'),
+    'neu-well': p('gray-750'),
+    'neu-edge': 'rgba(255, 255, 255, .05)',
+    'neu-raised': `6px 6px 16px ${darkShade}, -5px -5px 14px ${darkLight}`,
+    'neu-pressed': `inset 4px 4px 10px ${darkShade}, inset -4px -4px 10px ${darkLight}`,
+    'glass-fill': 'rgba(38, 42, 49, .62)',
+    'glass-edge': 'rgba(255, 255, 255, .12)',
     'glass-solid': p('gray-800'),
-    'glass-shadow': '0 10px 40px rgba(0, 0, 0, .5)',
-    scrim: 'rgba(18, 20, 24, .92)',
+    'glass-shadow': '0 10px 40px rgba(0, 0, 0, .45)',
+    scrim: 'rgba(38, 42, 49, .92)',
   },
 } as const satisfies Record<'light' | 'dark', ThemeTokens>;
 

@@ -44,8 +44,9 @@ module.exports = {
     },
     {
       name: 'ui-no-app-logic',
+      comment: '.storybook 설정은 조립 지점이라 web의 App 스토리·가짜 host를 불러올 수 있다',
       severity: 'error',
-      from: { path: '^packages/ui/' },
+      from: { path: '^packages/ui/', pathNot: '^packages/ui/\\.storybook/' },
       to: { path: '^(apps|packages/(?!ui/))' },
     },
     {

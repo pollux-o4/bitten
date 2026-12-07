@@ -4,7 +4,11 @@ import type { IconName } from '../icons/paths';
 import './glass.css';
 
 /** Surface: 떠 있는 탭 바. 현재 항목은 밝은 알약이 미끄러져 따라간다(IX-07). */
-const props = defineProps<{ items: { id: string; label: string; icon?: IconName }[]; current: string }>();
+const props = defineProps<{
+  items: { id: string; label: string; icon?: IconName }[];
+  current: string;
+  iconOnly?: boolean;
+}>();
 defineEmits<{ select: [id: string] }>();
 const index = () =>
   Math.max(
@@ -15,8 +19,17 @@ const index = () =>
 <template>
   <nav class="gbar glass" aria-label="주요 화면" :style="{ '--n': items.length, '--i': index() }">
     <span class="pill" aria-hidden="true" />
-    <button v-for="it in items" :key="it.id" type="button" :aria-current="it.id === current ? 'page' : undefined" @click="$emit('select', it.id)">
-      <BIcon v-if="it.icon" :name="it.icon" :size="22" />{{ it.label }}
+    <button
+      v-for="it in items"
+      :key="it.id"
+      type="button"
+      :aria-label="iconOnly ? it.label : undefined"
+      :title="iconOnly ? it.label : undefined"
+      :aria-current="it.id === current ? 'page' : undefined"
+      @click="$emit('select', it.id)"
+    >
+      <BIcon v-if="it.icon" :name="it.icon" :size="iconOnly ? 24 : 22" />
+      <template v-if="!iconOnly">{{ it.label }}</template>
     </button>
   </nav>
 </template>
@@ -25,5 +38,5 @@ const index = () =>
 .pill{position:absolute;top:6px;bottom:6px;left:6px;width:calc((100% - 12px) / var(--n));border-radius:var(--r-pill);background:color-mix(in srgb,var(--tint) 14%,transparent);transform:translateX(calc(var(--i) * 100%));transition:transform var(--dur-base) var(--spring)}
 .gbar button{position:relative;flex:1;min-height:52px;border:0;background:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font:600 var(--fs-caption) var(--font-sans);color:var(--ink-muted);cursor:pointer;border-radius:var(--r-pill);transition:color var(--dur-fast),transform var(--dur-fast) var(--spring)}
 .gbar button:active{transform:scale(.94)}
-.gbar button[aria-current=page]{color:var(--tint)}
+.gbar button[aria-current=page]{color:var(--tint-ink)}
 </style>

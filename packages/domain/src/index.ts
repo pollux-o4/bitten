@@ -3,5 +3,16 @@
 export { etaOf } from './eta.ts';
 export { canTransition, nextStatus } from './job.ts';
 export { progressOf } from './progress.ts';
-export { sizeFor } from './size.ts';
+export { editSize, fitArea, frameIn, nearestAspect, sizeFor } from './size.ts';
 export type * from './types.ts';
+export { toGB } from './units.ts';
+export {
+  type ApiGraph,
+  type ApiNode,
+  applyValues,
+  checkGraph,
+  type OptionKind,
+  optionsOf,
+  type WorkflowOption,
+} from './workflow.ts';
+export { isApiGraph, readWorkflowFile, type WorkflowFileData } from './workflow-file.ts';

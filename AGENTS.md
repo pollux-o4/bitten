@@ -34,7 +34,8 @@
 ## 실행·검증
 
 - 환경·실행: mise + pnpm 워크스페이스 · 1회 세팅: `mise install && pnpm install` (스캐폴딩은 `goal-foundation/m1`)
-- 최소 검증: `mise run check:<패키지>` · 완료 전 검사: `mise run check` (Biome · tsc · knip · depcruise · Vitest · Playwright)
+- 최소 검증: `mise run check:<패키지>` · 작업 중 증분 검사: `pnpm check:changed`·`pnpm e2e:changed`(dev 대비 바뀐 것만, tsc 증분 캐시) · 완료 전 검사: `mise run check`
+- GPU 실행 규칙: `GPU-001`(승인·최소 단위·사이 정리·실패 시 중단). (Biome · tsc · knip · depcruise · Vitest · Playwright)
 - 명세 ID ↔ 테스트 이름: `GEN-001` → `gen_001` 접두
 - 테스트 격리: 가짜 ComfyPort(GPU 불필요) · 임시 SQLite · 격리 브라우저 · 운영 데이터 사용 금지
 - UI 검증: Storybook(컴포넌트 상태) · Playwright 데스크톱·모바일 뷰포트 둘 다

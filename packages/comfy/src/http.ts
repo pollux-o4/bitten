@@ -1,12 +1,19 @@
 import {
   type ComfyPort,
+  type EditRequest,
   type EngineHealth,
   type GenParams,
   type ImageRef,
+  isApiGraph,
   progressOf,
   type RunState,
+  toGB,
+  type WorkflowFile,
 } from '@bitten/domain';
+import type { ObjectInfo } from './layout.ts';
 import { createLiveFeed, type SocketFactory } from './live.ts';
+import { toPrompt as buildPrompt, type UiWorkflow } from './prompt.ts';
+import { TASKS } from './tasks.ts';
 import { MODEL_PRESETS, presetFiles } from './templates.ts';
 
 export interface ComfyHttpOptions {
@@ -21,7 +28,11 @@ export interface ComfyHttpOptions {
 type LoaderInfo = Record<string, { input?: { required?: Record<string, ReadonlyArray<ReadonlyArray<string>>> } }>;
 
 interface SystemStatsResponse {
-  readonly devices?: ReadonlyArray<{ readonly name?: string }>;
+  readonly devices?: ReadonlyArray<{
+    readonly name?: string;
+    readonly vram_total?: number;
+    readonly vram_free?: number;
+  }>;
 }
 
 interface QueueResponse {
@@ -63,6 +74,27 @@ export function createComfyHttp(opts: ComfyHttpOptions): ComfyPort {
     return new Set(info[node]?.input?.required?.[input]?.[0] ?? []);
   };
 
+  const prefix = `bitten/${opts.id}`;
+  let cachedInfo: Promise<ObjectInfo> | undefined;
+  const userdataKey = (path: string) => encodeURIComponent(`workflows/${path}`);
+  async function queue(graph: unknown): Promise<string> {
+    live.connect();
+    const res = await doFetch(`${base}/prompt`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ prompt: graph, client_id: clientId }),
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status} /prompt`);
+    const data = (await res.json()) as PromptResponse;
+    const hasNodeErrors = data.node_errors !== undefined && Object.keys(data.node_errors).length > 0;
+    if (data.error || hasNodeErrors) {
+      const msg = typeof data.error === 'string' ? data.error : JSON.stringify(data.error ?? data.node_errors);
+      throw new Error(msg);
+    }
+    if (!data.prompt_id) throw new Error('Missing prompt_id from /prompt');
+    return data.prompt_id;
+  }
+
   async function getJson<T>(path: string, signal?: AbortSignal): Promise<T> {
     const res = await doFetch(`${base}${path}`, signal ? { signal } : undefined);
     if (!res.ok) throw new Error(`HTTP ${res.status} ${path}`);
@@ -78,8 +110,13 @@ export function createComfyHttp(opts: ComfyHttpOptions): ComfyPort {
         const stats = await getJson<SystemStatsResponse>('/system_stats', AbortSignal.timeout(2000));
         const queue = await getJson<QueueResponse>('/queue', AbortSignal.timeout(2000));
         const count = (queue.queue_running?.length ?? 0) + (queue.queue_pending?.length ?? 0);
-        const device = stats.devices?.[0]?.name;
-        return { state: 'up', ...(device ? { device } : {}), queue: count };
+        const dev = stats.devices?.[0];
+        const device = dev?.name;
+        const vram =
+          dev?.vram_total && dev.vram_free !== undefined
+            ? { used: toGB(dev.vram_total - dev.vram_free), total: toGB(dev.vram_total) }
+            : undefined;
+        return { state: 'up', ...(device ? { device } : {}), queue: count, ...(vram ? { vram } : {}) };
       } catch {
         return { state: 'down', queue: 0 };
       }
@@ -88,22 +125,45 @@ export function createComfyHttp(opts: ComfyHttpOptions): ComfyPort {
     async submit(model: string, params: GenParams): Promise<string> {
       const preset = MODEL_PRESETS[model];
       if (!preset) throw new Error(`Unknown model preset: ${model}`);
-      live.connect();
-      const graph = preset.build({ ...params, prefix: `bitten/${opts.id}` });
-      const res = await doFetch(`${base}/prompt`, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ prompt: graph, client_id: clientId }),
-      });
-      if (!res.ok) throw new Error(`HTTP ${res.status} /prompt`);
-      const data = (await res.json()) as PromptResponse;
-      const hasNodeErrors = data.node_errors !== undefined && Object.keys(data.node_errors).length > 0;
-      if (data.error || hasNodeErrors) {
-        const msg = typeof data.error === 'string' ? data.error : JSON.stringify(data.error ?? data.node_errors);
-        throw new Error(msg);
-      }
-      if (!data.prompt_id) throw new Error('Missing prompt_id from /prompt');
-      return data.prompt_id;
+      return queue(preset.build({ ...params, prefix }));
+    },
+
+    async submitEdit(req: EditRequest): Promise<string> {
+      const task = TASKS[req.task];
+      if (!task) throw new Error(`Unknown task: ${req.task}`);
+      return queue(task.build({ ...req, prefix }));
+    },
+
+    submitGraph: (graph) => queue(graph),
+
+    async upload(bytes: Uint8Array, name: string): Promise<string> {
+      const form = new FormData();
+      form.set('image', new Blob([bytes as Uint8Array<ArrayBuffer>]), name);
+      form.set('subfolder', 'bitten');
+      form.set('type', 'input');
+      form.set('overwrite', 'true');
+      const res = await doFetch(`${base}/upload/image`, { method: 'POST', body: form });
+      if (!res.ok) throw new Error(`HTTP ${res.status} /upload/image`);
+      const data = (await res.json()) as { name: string; subfolder?: string };
+      return data.subfolder ? `${data.subfolder}/${data.name}` : data.name;
+    },
+
+    async tasks(): Promise<readonly string[]> {
+      const list = Object.values(TASKS);
+      const [models, loras, nodes] = await Promise.all([
+        this.models(),
+        loaderFiles('LoraLoaderModelOnly', 'lora_name'),
+        Promise.all(
+          [...new Set(list.flatMap((t) => t.nodes))].map(
+            async (n) =>
+              [n, n in (await getJson<Record<string, unknown>>(`/object_info/${n}`).catch(() => ({})))] as const,
+          ),
+        ),
+      ]);
+      const has = new Map(nodes);
+      return list
+        .filter((t) => models.includes(t.model) && loras.has(t.lora) && t.nodes.every((n) => has.get(n)))
+        .map((t) => t.id);
     },
 
     async run(promptId: string): Promise<RunState> {
@@ -163,6 +223,49 @@ export function createComfyHttp(opts: ComfyHttpOptions): ComfyPort {
           return unet.has(f.unet) && clip.has(f.clip) && vae.has(f.vae);
         })
         .map((p) => p.id);
+    },
+
+    async workflowFiles(): Promise<readonly WorkflowFile[]> {
+      const res = await doFetch(`${base}/api/userdata?dir=workflows&recurse=true&full_info=true`);
+      if (res.status === 404) return [];
+      if (!res.ok) throw new Error(`HTTP ${res.status} /api/userdata`);
+      return (await res.json()) as WorkflowFile[];
+    },
+
+    readWorkflow: (path) => getJson(`/api/userdata/${userdataKey(path)}`),
+
+    async writeWorkflow(path: string, data: unknown, overwrite: boolean): Promise<void> {
+      const res = await doFetch(`${base}/api/userdata/${userdataKey(path)}?overwrite=${overwrite}`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(data),
+      });
+      if (res.status === 409) throw new Error('exists');
+      if (!res.ok) throw new Error(`HTTP ${res.status} /api/userdata`);
+    },
+
+    async moveWorkflow(from: string, to: string): Promise<void> {
+      const res = await doFetch(`${base}/api/userdata/${userdataKey(from)}/move/${userdataKey(to)}?overwrite=false`, {
+        method: 'POST',
+      });
+      if (res.status === 409) throw new Error('exists');
+      if (!res.ok) throw new Error(`HTTP ${res.status} /api/userdata/move`);
+    },
+
+    async removeWorkflow(path: string): Promise<void> {
+      const res = await doFetch(`${base}/api/userdata/${userdataKey(path)}`, { method: 'DELETE' });
+      if (!res.ok) throw new Error(`HTTP ${res.status} /api/userdata`);
+    },
+
+    async toPrompt(wf: unknown) {
+      if (isApiGraph(wf)) {
+        return {
+          prompt: wf as Readonly<Record<string, { class_type: string; inputs: Readonly<Record<string, unknown>> }>>,
+          notes: [],
+        };
+      }
+      cachedInfo ??= getJson<ObjectInfo>('/object_info');
+      return buildPrompt(wf as UiWorkflow, await cachedInfo);
     },
   };
 }

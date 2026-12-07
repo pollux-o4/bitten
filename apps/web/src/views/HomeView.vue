@@ -1,49 +1,76 @@
+<script lang="ts">
+/** 홈을 여는 이유. App이 하나만 정해 넘긴다. */
+export type HomeIntent =
+  | { kind: 'prompt'; prompt: string }
+  | { kind: 'image'; asset: string }
+  | { kind: 'custom'; custom: string };
+</script>
 <script setup lang="ts">
-import { BBentoGrid, BGlassTag, BIcon, BMediaTile, BMetricTile, BPressButton, BTile } from '@bitten/ui';
-import { computed } from 'vue';
+import type { JobDto } from '@bitten/contracts';
+import { BBentoGrid, BHud, BIcon, BMediaTile, BSegmented, BStatTile, BTile, type Stat } from '@bitten/ui';
+import { computed, ref } from 'vue';
 import { api } from '../lib/api';
-import { ago, gpuName } from '../lib/format';
+import { progressText, ratioOf, statusText } from '../lib/format';
+import { engineMetric, ramMetric } from '../lib/metrics';
 import { useBitten } from '../lib/store';
+import CustomTile from './CustomTile.vue';
+import GenerateTile from './GenerateTile.vue';
 
+/** 홈 = 생성·커스텀 + 지금 상황(정본: Storybook App/생성). 크기 = 중요도(DESIGN.md §2). 커스텀은 ADR-0003. */
+const props = defineProps<{ intent?: HomeIntent | undefined }>();
+const mode = ref<'gen' | 'custom'>(props.intent && props.intent.kind !== 'prompt' ? 'custom' : 'gen');
+const seedPrompt = computed(() => (props.intent?.kind === 'prompt' ? props.intent.prompt : undefined));
+const sourceAsset = computed(() => (props.intent?.kind === 'image' ? props.intent.asset : undefined));
+const focusCustom = computed(() => (props.intent?.kind === 'custom' ? props.intent.custom : undefined));
+const modes = [
+  { value: 'gen' as const, label: '생성' },
+  { value: 'custom' as const, label: '커스텀' },
+];
+const emit = defineEmits<{ open: [id: string] }>();
 const { state, active } = useBitten();
-const emit = defineEmits<{ go: [view: string]; open: [id: string] }>();
-const engines = computed(() => state.health?.engines ?? []);
-const hero = computed(() => state.assets[0]);
-const thumbs = computed(() => state.assets.slice(1, 5));
+const engines = computed(() => (state.health?.engines ?? []).filter((e) => e.state === 'up'));
+const queue = computed(() => engines.value.reduce((n, e) => n + e.queue, 0));
+const now = computed(() => active.value[0]);
+const latest = computed(() => state.assets[0]);
+const failed = computed(() => state.jobs.filter((j) => j.status === 'failed').slice(0, 1));
+const recent = computed(() => state.assets.slice(latest.value && !now.value ? 1 : 0, 9));
+/** 홈 상태의 단일 목록: 대기열 · 켜진 엔진 VRAM · RAM. 엔진이 하나도 없으면 꺼짐을 같은 목록에 위험으로 둔다. */
+const stats = computed<Stat[]>(() => {
+  const ram = state.health?.ram;
+  return [
+    { label: '대기열', value: queue.value + active.value.length },
+    ...engines.value.filter((e) => e.vram).map(engineMetric),
+    ...(ram ? [ramMetric(ram)] : []),
+    ...(!engines.value.length && state.loaded ? [{ label: '엔진', value: '꺼짐', tone: 'danger' as const }] : []),
+  ];
+});
+const hero = computed(() => !!(now.value || latest.value));
+const engineLabel = (id: string) => state.health?.engines.find((e) => e.id === id)?.label ?? id;
+const preview = (j: JobDto) => (j.preview ? { preview: api.previewUrl(j.id, j.step), progress: j.progress } : {});
 </script>
 <template>
   <section class="view">
-    <header class="head">
-      <h1>홈</h1>
-      <BPressButton variant="primary" shape="round" label="새로 만들기" @click="emit('go', 'create')"><BIcon name="plus" /></BPressButton>
-    </header>
-    <BBentoGrid v-if="!state.loaded" aria-busy="true">
-      <BMediaTile :span="4" :ratio="16 / 10" alt="불러오는 중" loading />
-      <BMediaTile v-for="i in 2" :key="i" :span="2" :ratio="2" alt="불러오는 중" loading />
-    </BBentoGrid>
-    <BBentoGrid v-else>
-      <BMediaTile v-if="hero" :span="4" :ratio="16 / 10" :src="api.fileUrl(hero.id)" :alt="hero.prompt" @select="emit('open', hero.id)">
-        <BGlassTag class="hero-tag">최근 · {{ ago(hero.createdAt) }}</BGlassTag>
+    <header class="head"><h1>홈</h1><BSegmented v-model="mode" label="만들기 방식" :options="modes" /></header>
+    <BBentoGrid>
+      <GenerateTile v-if="mode === 'gen'" :seed-prompt="seedPrompt" />
+      <CustomTile v-else :source-asset="sourceAsset" :focus="focusCustom" />
+      <BMediaTile v-if="now" :rows="2" :ratio="ratioOf(now.aspect)" :alt="now.prompt" loading v-bind="preview(now)">
+        <BHud :title="statusText[now.status]" :detail="progressText(now, engineLabel(now.engine))" :progress="now.progress" />
       </BMediaTile>
-      <BTile v-else :span="4" class="first">
-        <BIcon name="sparkles" :size="32" />
-        <h2>첫 이미지를 만들어 보세요</h2>
-        <p>프롬프트 한 줄이면 로컬 GPU가 바로 그려요.</p>
-        <BPressButton variant="primary" @click="emit('go', 'create')">만들기 시작</BPressButton>
+      <BMediaTile v-else-if="latest" :rows="2" :src="api.fileUrl(latest.id)" :alt="latest.prompt" @select="emit('open', latest.id)" />
+      <BStatTile :stats="stats" :span="hero ? 2 : 4" :rows="hero ? 2 : 1" />
+      <BTile v-for="j in failed" :key="j.id" :span="4" class="failed">
+        <BIcon name="alert" />
+        <p><b>{{ statusText[j.status] }}</b> {{ j.error ?? '' }}</p>
       </BTile>
-      <BMediaTile v-for="a in thumbs" :key="a.id" :span="1" :ratio="1" :src="api.fileUrl(a.id)" :alt="a.prompt" @select="emit('open', a.id)" />
-      <BMetricTile label="진행 중" :value="active.length" unit="개" :span="2" />
-      <BMetricTile label="결과" :value="state.assets.length" unit="장" :span="2" />
-      <BMetricTile v-for="e in engines" :key="e.id" :label="e.label" :value="e.state === 'up' ? gpuName(e.device) || '연결됨' : '꺼짐'"
-        :unit="e.state === 'up' && e.queue ? ` · 대기 ${e.queue}` : ''" :tone="e.state === 'up' ? 'default' : 'danger'" :span="2" class="engine" :class="e.state" />
+      <h2 v-if="recent.length" class="section">최근</h2>
+      <BMediaTile v-for="a in recent" :key="a.id" :span="1" :ratio="1" :src="api.fileUrl(a.id)" :alt="a.prompt" @select="emit('open', a.id)" />
     </BBentoGrid>
   </section>
 </template>
 <style scoped>
-.first{display:grid;justify-items:start;gap:6px;padding:20px;color:var(--tint)}
-.first h2{margin:4px 0 0;font-size:var(--fs-title);color:var(--ink)}
-.first p{margin:0 0 10px;color:var(--ink-muted)}
-.hero-tag{position:absolute;left:12px;bottom:12px}
-.engine :deep(.m-val){font-size:var(--fs-title);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.engine.up :deep(.b-tile__label)::before{content:'';display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--success);margin-right:6px;vertical-align:1px}
+.section{grid-column:1/-1;margin:10px 2px -4px;font-size:var(--fs-title);font-weight:700;letter-spacing:var(--track-tight)}
+.failed{display:flex;gap:10px;align-items:center;color:var(--danger)}
+.failed p{margin:0;color:var(--ink-muted);font-size:var(--fs-footnote)}
+.failed b{color:var(--danger)}
 </style>

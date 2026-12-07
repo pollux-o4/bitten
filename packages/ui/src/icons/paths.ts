@@ -13,6 +13,9 @@ export const ICONS = {
   redo: 'M20 11a8 8 0 1 0-2.3 5.7M20 5v6h-6',
   minus: 'M5 12h14',
   alert: 'M12 8v5m0 3.5h.01M10.3 3.9 2.4 18a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z',
+  workflow:
+    'M4 6a2 2 0 1 0 4 0a2 2 0 1 0-4 0M16 6a2 2 0 1 0 4 0a2 2 0 1 0-4 0M16 18a2 2 0 1 0 4 0a2 2 0 1 0-4 0M8 6h8M8 6c3 0 3 12 8 12',
+  settings: 'M4 6h4m4 0h8M10 4v4M4 12h10m4 0h2M16 10v4M4 18h2m4 0h10M8 16v4',
 } as const;
 
 export type IconName = keyof typeof ICONS;

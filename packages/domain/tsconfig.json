@@ -1,5 +1,10 @@
 {
   "extends": "../../tsconfig.base.json",
-  "compilerOptions": { "allowImportingTsExtensions": true, "types": [] },
+  "compilerOptions": {
+    "allowImportingTsExtensions": true,
+    "types": [],
+    "incremental": true,
+    "tsBuildInfoFile": "./node_modules/.cache/tsconfig.tsbuildinfo"
+  },
   "include": ["src"]
 }

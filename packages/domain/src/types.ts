@@ -8,6 +8,8 @@ export interface EngineHealth {
   readonly state: 'up' | 'starting' | 'down';
   readonly device?: string;
   readonly queue: number;
+  /** GPU 메모리(GB). 엔진이 알려 줄 때만. */
+  readonly vram?: { readonly used: number; readonly total: number };
 }
 
 /** 엔진 출력 이미지 참조(ComfyUI /view 인자). */
@@ -37,7 +39,32 @@ export interface GenParams {
   readonly batch: number;
 }
 
+/** 엔진에 올라간 입력 이미지(EDIT-002). name은 엔진의 LoadImage 값. */
+export interface EngineImage {
+  readonly name: string;
+  readonly width: number;
+  readonly height: number;
+}
+
+/** 편집 작업 요청(EDIT-001). 크기는 editSize로 정한 출력 크기. */
+export interface EditRequest {
+  readonly task: string;
+  readonly prompt: string;
+  readonly seed: number;
+  readonly width: number;
+  readonly height: number;
+  readonly source: EngineImage;
+  readonly reference?: EngineImage;
+}
+
 /** 생성 엔진 포트. ComfyUI HTTP 어댑터(@bitten/comfy)와 테스트용 가짜가 구현한다. */
+export interface WorkflowFile {
+  readonly path: string;
+  readonly size: number;
+  readonly modified: number;
+}
+type ApiGraphLike = Readonly<Record<string, { class_type: string; inputs: Readonly<Record<string, unknown>> }>>;
+
 export interface ComfyPort {
   readonly id: string;
   readonly label: string;
@@ -51,4 +78,25 @@ export interface ComfyPort {
   preview(promptId: string): Uint8Array | undefined;
   /** 이 엔진에서 쓸 수 있는 모델 프리셋 id. */
   models(): Promise<readonly string[]>;
+  /** 입력 이미지를 엔진에 올리고 LoadImage에 넣을 이름을 돌려준다(EDIT-002). */
+  upload(bytes: Uint8Array, name: string): Promise<string>;
+  /** 편집 작업 그래프를 큐에 넣는다(EDIT-001). */
+  submitEdit(req: EditRequest): Promise<string>;
+  /** 사용자 워크플로(API 그래프)를 그대로 큐에 넣는다(WF-002). 엔진이 거절하면 던진다. */
+  submitGraph(
+    graph: Readonly<Record<string, { class_type: string; inputs: Readonly<Record<string, unknown>> }>>,
+  ): Promise<string>;
+  /** WF-002: 엔진 userdata `workflows/` 아래 파일 목록(폴더 없으면 빈 목록). path는 `workflows/` 기준. */
+  workflowFiles(): Promise<readonly WorkflowFile[]>;
+  /** WF-002: 파일 읽기(JSON). 없으면 던진다. */
+  readWorkflow(path: string): Promise<unknown>;
+  /** WF-002: 파일 쓰기. overwrite=false이고 이미 있으면 Error('exists'). */
+  writeWorkflow(path: string, data: unknown, overwrite: boolean): Promise<void>;
+  /** WF-002: 파일 옮기기(이름 바꾸기). 대상이 있으면 Error('exists'). */
+  moveWorkflow(from: string, to: string): Promise<void>;
+  removeWorkflow(path: string): Promise<void>;
+  /** WF-002: UI 워크플로 → API 프롬프트(엔진의 /object_info 기준). API 형식이면 그대로. 엔진에 없는 노드가 연결돼 있으면 던진다. */
+  toPrompt(workflow: unknown): Promise<{ prompt: ApiGraphLike; notes: readonly string[] }>;
+  /** 모델·LoRA·전용 노드가 모두 있는 작업 id. */
+  tasks(): Promise<readonly string[]>;
 }

@@ -2,6 +2,7 @@ import { fileURLToPath } from 'node:url';
 import { createComfyHttp, createFakeComfy } from '@bitten/comfy';
 import { createApp } from './app.ts';
 import { tick } from './jobs.ts';
+import { parseDirs } from './storage.ts';
 import { createFileStore } from './store.ts';
 
 // tailnet 노출은 `tailscale serve`가 맡는다. 데몬 자체는 루프백에만 바인딩한다.
@@ -31,4 +32,6 @@ const loop = async (): Promise<void> => {
 };
 void loop();
 
-createApp({ engines, store }).listen(port, '127.0.0.1', () => console.log(`bitten host http://127.0.0.1:${port}`));
+createApp({ engines, store, modelDirs: parseDirs(process.env.BITTEN_MODEL_DIRS) }).listen(port, '127.0.0.1', () =>
+  console.log(`bitten host http://127.0.0.1:${port}`),
+);

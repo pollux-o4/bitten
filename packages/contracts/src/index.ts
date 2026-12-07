@@ -8,6 +8,9 @@ export type Aspect = v.InferOutput<typeof Aspect>;
 
 export const JOB_STATUSES = ['queued', 'running', 'done', 'failed', 'canceled'] as const;
 
+/** HOST-001: 메모리 사용량(GB). */
+const MemoryDto = v.object({ used: v.number(), total: v.number() });
+
 /** HOST-001: 엔진(ComfyUI 서버) 하나의 상태. */
 export const EngineDto = v.object({
   id: v.string(),
@@ -15,15 +18,48 @@ export const EngineDto = v.object({
   state: v.picklist(['up', 'starting', 'down']),
   device: v.optional(v.string()),
   queue: v.pipe(v.number(), v.integer(), v.minValue(0)),
+  vram: v.optional(MemoryDto),
 });
 export type EngineDto = v.InferOutput<typeof EngineDto>;
 
-export const HealthDto = v.object({ ok: v.boolean(), engines: v.array(EngineDto) });
+/** HOST-001: ram은 host가 돌아가는 기기의 시스템 메모리(엔진들이 같은 기기라 엔진마다 두지 않는다). */
+export const HealthDto = v.object({ ok: v.boolean(), engines: v.array(EngineDto), ram: v.optional(MemoryDto) });
 export type HealthDto = v.InferOutput<typeof HealthDto>;
 
 /** GEN-001: 생성에 쓸 수 있는 모델 프리셋(워크플로 템플릿 하나에 대응). */
 export const ModelDto = v.object({ id: v.string(), label: v.string(), steps: v.number() });
 export type ModelDto = v.InferOutput<typeof ModelDto>;
+
+/** EDIT-001: 편집 작업(엔진 하나 이상이 모델·LoRA·노드를 모두 가진 것만). */
+export const TaskDto = v.object({
+  id: v.string(),
+  label: v.string(),
+  model: v.string(),
+  needsReference: v.boolean(),
+  needsPrompt: v.boolean(),
+});
+export type TaskDto = v.InferOutput<typeof TaskDto>;
+
+/** EDIT-002: 올린 입력 이미지. 크기는 파일 머리에서 읽는다. */
+export const UploadDto = v.object({ id: v.string(), width: v.number(), height: v.number() });
+export type UploadDto = v.InferOutput<typeof UploadDto>;
+
+const Id = v.pipe(v.string(), v.regex(/^[\w-]{1,64}$/));
+/** EDIT-002: 편집 입력 = 갤러리 결과 또는 올린 파일. */
+export const ImageInput = v.union([v.strictObject({ asset: Id }), v.strictObject({ upload: Id })]);
+export type ImageInput = v.InferOutput<typeof ImageInput>;
+
+/** EDIT-001: 편집 요청. 출력 크기는 원본 비율의 1MP(host가 계산). */
+export const CreateEditDto = v.object({
+  task: v.string(),
+  prompt: v.optional(v.pipe(v.string(), v.trim(), v.maxLength(4000)), ''),
+  source: ImageInput,
+  reference: v.optional(ImageInput),
+  count: v.optional(v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(4)), 1),
+  seed: v.optional(v.pipe(v.number(), v.integer(), v.minValue(0))),
+  engine: v.optional(v.string()),
+});
+export type CreateEditDto = v.InferInput<typeof CreateEditDto>;
 
 /** GEN-001: 생성 요청. seed가 없으면 host가 정한다. */
 export const CreateJobDto = v.object({
@@ -53,6 +89,12 @@ export const JobDto = v.object({
   eta: v.optional(v.number()),
   preview: v.optional(v.boolean()),
   error: v.optional(v.string()),
+  /** EDIT-001: 편집 결과면 작업 id와 원본 에셋·업로드 id. */
+  task: v.optional(v.string()),
+  sourceId: v.optional(v.string()),
+  /** WF-002·CUS-001: 워크플로·커스텀 실행이면 그 id. */
+  workflow: v.optional(v.string()),
+  custom: v.optional(v.string()),
   assetIds: v.array(v.string()),
   createdAt: v.number(),
 });
@@ -69,14 +111,139 @@ export const AssetDto = v.object({
   seed: v.number(),
   createdAt: v.number(),
   favorite: v.boolean(),
+  /** EDIT-001: 편집 결과면 작업 id와 원본 에셋·업로드 id. */
+  task: v.optional(v.string()),
+  sourceId: v.optional(v.string()),
 });
 export type AssetDto = v.InferOutput<typeof AssetDto>;
 
 export const PatchAssetDto = v.object({ favorite: v.optional(v.boolean()) });
 export type PatchAssetDto = v.InferInput<typeof PatchAssetDto>;
 
+/** HOST-003: 엔진 모델 폴더가 놓인 디스크의 용량(바이트). */
+export const DiskDto = v.object({ engine: v.string(), label: v.string(), total: v.number(), free: v.number() });
+export type DiskDto = v.InferOutput<typeof DiskDto>;
+/** HOST-003: 모델 프리셋 하나가 디스크에서 차지하는 크기. missing = 찾지 못한 파일 수. */
+export const ModelUsageDto = v.object({ id: v.string(), label: v.string(), bytes: v.number(), missing: v.number() });
+export type ModelUsageDto = v.InferOutput<typeof ModelUsageDto>;
+export const StorageDto = v.object({ disks: v.array(DiskDto), models: v.array(ModelUsageDto) });
+export type StorageDto = v.InferOutput<typeof StorageDto>;
+
+/** WF-002: 옵션 하나(링크가 아닌 입력값). 키 `<노드>.<입력>`. */
+export const OPTION_KINDS = ['text', 'number', 'boolean', 'image'] as const;
+export const WorkflowOptionDto = v.object({
+  key: v.string(),
+  node: v.string(),
+  input: v.string(),
+  /** 노드 종류(예: KSampler). 라벨은 화면이 정한다. */
+  type: v.string(),
+  kind: v.picklist(OPTION_KINDS),
+  value: v.unknown(),
+});
+export type WorkflowOptionDto = v.InferOutput<typeof WorkflowOptionDto>;
+
+/**
+ * WF-002: 엔진 userdata `workflows/` 폴더의 파일 하나. ComfyUI가 원본이다.
+ * id = `<엔진 id>:<workflows/ 아래 경로>`(URL에서는 encodeURIComponent). notes = 옮기지 못한 확장 위젯 등(비면 프론트엔드와 같은 결과).
+ */
+export const WorkflowDto = v.object({
+  id: v.string(),
+  name: v.string(),
+  engine: v.string(),
+  path: v.string(),
+  nodes: v.number(),
+  modified: v.number(),
+  notes: v.array(v.string()),
+});
+export type WorkflowDto = v.InferOutput<typeof WorkflowDto>;
+
+/** WF-002: 보기 묶음(단계). folded면 접어서 보여준다. */
+export const WorkflowGroupDto = v.object({
+  stage: v.string(),
+  title: v.string(),
+  color: v.string(),
+  folded: v.boolean(),
+  nodes: v.array(v.object({ id: v.string(), type: v.string() })),
+});
+export type WorkflowGroupDto = v.InferOutput<typeof WorkflowGroupDto>;
+
+export const WorkflowDetailDto = v.object({
+  ...WorkflowDto.entries,
+  groups: v.array(WorkflowGroupDto),
+  options: v.array(WorkflowOptionDto),
+  graph: v.record(v.string(), v.unknown()),
+});
+export type WorkflowDetailDto = v.InferOutput<typeof WorkflowDetailDto>;
+
+const Name = v.pipe(v.string(), v.trim(), v.minLength(1), v.maxLength(80));
+const Values = v.record(v.string(), v.unknown());
+
+/** WF-002: 이름 바꾸기 = 엔진 폴더 안에서 파일 옮기기. 세부 값은 ComfyUI 편집기나 실행 값(RunDto)으로 바꾼다. */
+export const PatchWorkflowDto = v.object({ name: Name });
+export type PatchWorkflowDto = v.InferInput<typeof PatchWorkflowDto>;
+
+/** WF-002·CUS-001: 실행. 이미지 옵션 값은 ImageInput. */
+export const RunDto = v.object({
+  values: v.optional(Values, {}),
+  count: v.optional(v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(4)), 1),
+  engine: v.optional(v.string()),
+});
+export type RunDto = v.InferInput<typeof RunDto>;
+
+/** CUS-001: 홈에 승격한 워크플로. exposed = 홈에서 바꿀 옵션 키, values = 고정값. */
+export const CustomDto = v.object({
+  id: v.string(),
+  name: v.string(),
+  workflow: v.string(),
+  exposed: v.array(v.string()),
+  values: Values,
+  createdAt: v.number(),
+});
+export type CustomDto = v.InferOutput<typeof CustomDto>;
+export const CreateCustomDto = v.object({
+  workflow: v.pipe(v.string(), v.minLength(1), v.maxLength(512)),
+  name: Name,
+  exposed: v.optional(v.array(v.string()), []),
+});
+export type CreateCustomDto = v.InferInput<typeof CreateCustomDto>;
+export const PatchCustomDto = v.object({
+  name: v.optional(Name),
+  exposed: v.optional(v.array(v.string())),
+  values: v.optional(Values),
+});
+export type PatchCustomDto = v.InferInput<typeof PatchCustomDto>;
+
+const EngineUrl = v.pipe(
+  v.string(),
+  v.trim(),
+  v.regex(/^https?:\/\/[^\s/$.?#].[^\s]*$/i, 'http:// 또는 https:// 주소여야 합니다'),
+  v.maxLength(256),
+);
+
+/** HOST-001: 설정에서 관리하는 ComfyUI 엔진 연결 정보. managed=false면 환경변수로 고정된 엔진. */
+export const EngineConfigDto = v.object({
+  id: Id,
+  label: Name,
+  url: v.string(),
+  managed: v.boolean(),
+});
+export type EngineConfigDto = v.InferOutput<typeof EngineConfigDto>;
+
+export const CreateEngineDto = v.object({
+  label: Name,
+  url: EngineUrl,
+});
+export type CreateEngineDto = v.InferInput<typeof CreateEngineDto>;
+
+export const PatchEngineDto = v.object({
+  label: v.optional(Name),
+  url: v.optional(EngineUrl),
+});
+export type PatchEngineDto = v.InferInput<typeof PatchEngineDto>;
+
 /**
  * 엔드포인트 표(SSoT). web 클라이언트와 host 라우트가 같은 키를 쓴다.
+ * GET  /api/storage → StorageDto (HOST-003)
  * GET  /api/health → HealthDto        GET  /api/models → ModelDto[]
  * POST /api/jobs  (CreateJobDto) → JobDto[]   GET /api/jobs → JobDto[] (최신 순)
  * POST /api/jobs/:id/cancel → JobDto      GET /api/jobs/:id/preview → image/jpeg (JOB-002)
@@ -84,6 +251,14 @@ export type PatchAssetDto = v.InferInput<typeof PatchAssetDto>;
  * GET  /api/assets → AssetDto[] (최신 순, 숨김 제외)
  * PATCH /api/assets/:id (PatchAssetDto) → AssetDto   DELETE /api/assets/:id → 204 (숨김, GAL-002)
  * POST /api/assets/:id/restore → AssetDto     GET /api/assets/:id/file → image/png
+ * GET  /api/tasks → TaskDto[]   POST /api/uploads (이미지 바이트) → UploadDto
+ * POST /api/edits (CreateEditDto) → JobDto[]
+ * GET  /api/workflows → WorkflowDto[] (모든 엔진의 workflows/ 폴더, WF-002)
+ * POST /api/workflows/import?name=<파일 이름>&engine=<id?> (파일 바이트: .json·.png·.webp) → WorkflowDetailDto, 같은 이름 있으면 409
+ * GET  /api/workflows/:id → WorkflowDetailDto   PATCH (PatchWorkflowDto) → WorkflowDetailDto   DELETE → 204
+ * POST /api/workflows/:id/run (RunDto) → JobDto[]
+ * GET  /api/customs → CustomDto[]   POST /api/customs (CreateCustomDto) → CustomDto (CUS-001)
+ * PATCH /api/customs/:id (PatchCustomDto) → CustomDto   DELETE → 204   POST /api/customs/:id/run (RunDto) → JobDto[]
  */
 export const API = {
   health: '/api/health',
@@ -91,4 +266,11 @@ export const API = {
   jobs: '/api/jobs',
   events: '/api/events',
   assets: '/api/assets',
+  tasks: '/api/tasks',
+  uploads: '/api/uploads',
+  edits: '/api/edits',
+  storage: '/api/storage',
+  workflows: '/api/workflows',
+  customs: '/api/customs',
+  engines: '/api/engines',
 } as const;

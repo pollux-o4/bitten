@@ -1,0 +1,1194 @@
+{
+  "last_node_id": 18,
+  "last_link_id": 31,
+  "nodes": [
+    {
+      "id": 8,
+      "type": "UNETLoader",
+      "title": "모델",
+      "pos": [30, 80],
+      "size": [320, 100],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "unet_name",
+          "localized_name": "unet_name",
+          "type": "COMBO",
+          "link": null,
+          "widget": {
+            "name": "unet_name"
+          }
+        },
+        {
+          "name": "weight_dtype",
+          "localized_name": "weight_dtype",
+          "type": "COMBO",
+          "link": null,
+          "widget": {
+            "name": "weight_dtype"
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "name": "MODEL",
+          "localized_name": "MODEL",
+          "type": "MODEL",
+          "links": [12]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "UNETLoader"
+      },
+      "widgets_values": ["krea2/krea2_turbo_int8_convrot.safetensors", "default"]
+    },
+    {
+      "id": 9,
+      "type": "CLIPLoader",
+      "title": "텍스트 인코더",
+      "pos": [30, 250],
+      "size": [320, 130],
+      "flags": {},
+      "order": 1,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "clip_name",
+          "localized_name": "clip_name",
+          "type": "COMBO",
+          "link": null,
+          "widget": {
+            "name": "clip_name"
+          }
+        },
+        {
+          "name": "type",
+          "localized_name": "type",
+          "type": "COMBO",
+          "link": null,
+          "widget": {
+            "name": "type"
+          }
+        },
+        {
+          "name": "device",
+          "localized_name": "device",
+          "type": "COMBO",
+          "link": null,
+          "widget": {
+            "name": "device"
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "name": "CLIP",
+          "localized_name": "CLIP",
+          "type": "CLIP",
+          "links": [21]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "CLIPLoader"
+      },
+      "widgets_values": ["qwen3_vl/Huihui-Qwen3-VL-4B-Thinking-abliterated-int8_convrot.safetensors", "krea2", null]
+    },
+    {
+      "id": 10,
+      "type": "VAELoader",
+      "title": "VAE",
+      "pos": [30, 450],
+      "size": [320, 70],
+      "flags": {},
+      "order": 2,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "vae_name",
+          "localized_name": "vae_name",
+          "type": "COMBO",
+          "link": null,
+          "widget": {
+            "name": "vae_name"
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "name": "VAE",
+          "localized_name": "VAE",
+          "type": "VAE",
+          "links": [13, 17, 30]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "VAELoader"
+      },
+      "widgets_values": ["qwen_image/qwen_image_vae.safetensors"]
+    },
+    {
+      "id": 11,
+      "type": "LoraLoaderModelOnly",
+      "title": "LoRA",
+      "pos": [410, 80],
+      "size": [320, 100],
+      "flags": {},
+      "order": 3,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "model",
+          "localized_name": "model",
+          "type": "MODEL",
+          "link": 12
+        },
+        {
+          "name": "lora_name",
+          "localized_name": "lora_name",
+          "type": "COMBO",
+          "link": null,
+          "widget": {
+            "name": "lora_name"
+          }
+        },
+        {
+          "name": "strength_model",
+          "localized_name": "strength_model",
+          "type": "FLOAT",
+          "link": null,
+          "widget": {
+            "name": "strength_model"
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "name": "MODEL",
+          "localized_name": "MODEL",
+          "type": "MODEL",
+          "links": [14]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "LoraLoaderModelOnly"
+      },
+      "widgets_values": ["krea2/classified/edit/krea2_identity_edit_v1_2_orign.safetensors", 1]
+    },
+    {
+      "id": 12,
+      "type": "f0920b27-7ac0-5a81-a7f5-12b36dbf6adb",
+      "title": "입력 (7개 노드)",
+      "pos": [870, 80],
+      "size": [280, 140],
+      "flags": {},
+      "order": 4,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "vae_1",
+          "localized_name": "vae_1",
+          "type": "VAE",
+          "link": 13
+        }
+      ],
+      "outputs": [
+        {
+          "name": "원본 잠재",
+          "localized_name": "원본 잠재",
+          "type": "LATENT",
+          "links": [15]
+        },
+        {
+          "name": "참고 잠재",
+          "localized_name": "참고 잠재",
+          "type": "LATENT",
+          "links": [16]
+        },
+        {
+          "name": "원본 크기 맞춤",
+          "localized_name": "원본 크기 맞춤",
+          "type": "IMAGE",
+          "links": [18, 22]
+        },
+        {
+          "name": "참고 크기 맞춤",
+          "localized_name": "참고 크기 맞춤",
+          "type": "IMAGE",
+          "links": [19, 23]
+        },
+        {
+          "name": "빈 잠재",
+          "localized_name": "빈 잠재",
+          "type": "LATENT",
+          "links": [20, 28]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "f0920b27-7ac0-5a81-a7f5-12b36dbf6adb"
+      },
+      "widgets_values": []
+    },
+    {
+      "id": 13,
+      "type": "Krea2EditModelPatch",
+      "title": "Krea 편집 패치",
+      "pos": [1290, 80],
+      "size": [320, 330],
+      "flags": {},
+      "order": 5,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "model",
+          "localized_name": "model",
+          "type": "MODEL",
+          "link": 14
+        },
+        {
+          "name": "source_latent",
+          "localized_name": "source_latent",
+          "type": "LATENT",
+          "link": 15
+        },
+        {
+          "name": "source_latent_b",
+          "localized_name": "source_latent_b",
+          "type": "LATENT",
+          "link": 16,
+          "shape": 7
+        },
+        {
+          "name": "vae",
+          "localized_name": "vae",
+          "type": "VAE",
+          "link": 17,
+          "shape": 7
+        },
+        {
+          "name": "source_image",
+          "localized_name": "source_image",
+          "type": "IMAGE",
+          "link": 18,
+          "shape": 7
+        },
+        {
+          "name": "source_image_b",
+          "localized_name": "source_image_b",
+          "type": "IMAGE",
+          "link": 19,
+          "shape": 7
+        },
+        {
+          "name": "target_latent",
+          "localized_name": "target_latent",
+          "type": "LATENT",
+          "link": 20,
+          "shape": 7
+        },
+        {
+          "name": "ref_boost",
+          "localized_name": "ref_boost",
+          "type": "FLOAT",
+          "link": null,
+          "widget": {
+            "name": "ref_boost"
+          }
+        },
+        {
+          "name": "ref_boost_a",
+          "localized_name": "ref_boost_a",
+          "type": "FLOAT",
+          "link": null,
+          "widget": {
+            "name": "ref_boost_a"
+          }
+        },
+        {
+          "name": "fit_mode",
+          "localized_name": "fit_mode",
+          "type": "COMBO",
+          "link": null,
+          "widget": {
+            "name": "fit_mode"
+          }
+        },
+        {
+          "name": "ref_position",
+          "localized_name": "ref_position",
+          "type": "COMBO",
+          "link": null,
+          "widget": {
+            "name": "ref_position"
+          }
+        },
+        {
+          "name": "ref_position_a",
+          "localized_name": "ref_position_a",
+          "type": "COMBO",
+          "link": null,
+          "widget": {
+            "name": "ref_position_a"
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "name": "MODEL",
+          "localized_name": "MODEL",
+          "type": "MODEL",
+          "links": [25]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "Krea2EditModelPatch"
+      },
+      "widgets_values": [4, 1, "fit", "aligned (trained)", "aligned (trained)"]
+    },
+    {
+      "id": 14,
+      "type": "Krea2EditGroundedEncode",
+      "title": "프롬프트",
+      "pos": [1290, 480],
+      "size": [360, 310],
+      "flags": {},
+      "order": 6,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "clip",
+          "localized_name": "clip",
+          "type": "CLIP",
+          "link": 21
+        },
+        {
+          "name": "image",
+          "localized_name": "image",
+          "type": "IMAGE",
+          "link": 22,
+          "shape": 7
+        },
+        {
+          "name": "image_b",
+          "localized_name": "image_b",
+          "type": "IMAGE",
+          "link": 23,
+          "shape": 7
+        },
+        {
+          "name": "prompt",
+          "localized_name": "prompt",
+          "type": "STRING",
+          "link": null,
+          "widget": {
+            "name": "prompt"
+          }
+        },
+        {
+          "name": "grounding_px",
+          "localized_name": "grounding_px",
+          "type": "INT",
+          "link": null,
+          "widget": {
+            "name": "grounding_px"
+          }
+        },
+        {
+          "name": "system_prompt",
+          "localized_name": "system_prompt",
+          "type": "STRING",
+          "link": null,
+          "widget": {
+            "name": "system_prompt"
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "name": "CONDITIONING",
+          "localized_name": "CONDITIONING",
+          "type": "CONDITIONING",
+          "links": [24, 26]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "Krea2EditGroundedEncode"
+      },
+      "widgets_values": ["", 768, ""]
+    },
+    {
+      "id": 15,
+      "type": "ConditioningZeroOut",
+      "title": "빈 부정 조건",
+      "pos": [1710, 80],
+      "size": [320, 40],
+      "flags": {},
+      "order": 7,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "conditioning",
+          "localized_name": "conditioning",
+          "type": "CONDITIONING",
+          "link": 24
+        }
+      ],
+      "outputs": [
+        {
+          "name": "CONDITIONING",
+          "localized_name": "CONDITIONING",
+          "type": "CONDITIONING",
+          "links": [27]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "ConditioningZeroOut"
+      },
+      "widgets_values": []
+    },
+    {
+      "id": 16,
+      "type": "KSampler",
+      "title": "샘플러",
+      "pos": [2170, 80],
+      "size": [320, 280],
+      "flags": {},
+      "order": 8,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "model",
+          "localized_name": "model",
+          "type": "MODEL",
+          "link": 25
+        },
+        {
+          "name": "positive",
+          "localized_name": "positive",
+          "type": "CONDITIONING",
+          "link": 26
+        },
+        {
+          "name": "negative",
+          "localized_name": "negative",
+          "type": "CONDITIONING",
+          "link": 27
+        },
+        {
+          "name": "latent_image",
+          "localized_name": "latent_image",
+          "type": "LATENT",
+          "link": 28
+        },
+        {
+          "name": "seed",
+          "localized_name": "seed",
+          "type": "INT",
+          "link": null,
+          "widget": {
+            "name": "seed"
+          }
+        },
+        {
+          "name": "steps",
+          "localized_name": "steps",
+          "type": "INT",
+          "link": null,
+          "widget": {
+            "name": "steps"
+          }
+        },
+        {
+          "name": "cfg",
+          "localized_name": "cfg",
+          "type": "FLOAT",
+          "link": null,
+          "widget": {
+            "name": "cfg"
+          }
+        },
+        {
+          "name": "sampler_name",
+          "localized_name": "sampler_name",
+          "type": "COMBO",
+          "link": null,
+          "widget": {
+            "name": "sampler_name"
+          }
+        },
+        {
+          "name": "scheduler",
+          "localized_name": "scheduler",
+          "type": "COMBO",
+          "link": null,
+          "widget": {
+            "name": "scheduler"
+          }
+        },
+        {
+          "name": "denoise",
+          "localized_name": "denoise",
+          "type": "FLOAT",
+          "link": null,
+          "widget": {
+            "name": "denoise"
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "name": "LATENT",
+          "localized_name": "LATENT",
+          "type": "LATENT",
+          "links": [29]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "KSampler"
+      },
+      "widgets_values": [1, "fixed", 10, 1, "euler", "simple", 1]
+    },
+    {
+      "id": 17,
+      "type": "VAEDecode",
+      "title": "디코드",
+      "pos": [2630, 80],
+      "size": [320, 70],
+      "flags": {},
+      "order": 9,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "samples",
+          "localized_name": "samples",
+          "type": "LATENT",
+          "link": 29
+        },
+        {
+          "name": "vae",
+          "localized_name": "vae",
+          "type": "VAE",
+          "link": 30
+        }
+      ],
+      "outputs": [
+        {
+          "name": "IMAGE",
+          "localized_name": "IMAGE",
+          "type": "IMAGE",
+          "links": [31]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "VAEDecode"
+      },
+      "widgets_values": []
+    },
+    {
+      "id": 18,
+      "type": "SaveImage",
+      "title": "저장",
+      "pos": [3010, 80],
+      "size": [320, 70],
+      "flags": {},
+      "order": 10,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "images",
+          "localized_name": "images",
+          "type": "IMAGE",
+          "link": 31
+        },
+        {
+          "name": "filename_prefix",
+          "localized_name": "filename_prefix",
+          "type": "STRING",
+          "link": null,
+          "widget": {
+            "name": "filename_prefix"
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "name": "images",
+          "localized_name": "images",
+          "type": "IMAGE",
+          "links": []
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "SaveImage"
+      },
+      "widgets_values": ["bitten"]
+    }
+  ],
+  "links": [
+    [12, 8, 0, 11, 0, "MODEL"],
+    [13, 10, 0, 12, 0, "VAE"],
+    [14, 11, 0, 13, 0, "MODEL"],
+    [15, 12, 0, 13, 1, "LATENT"],
+    [16, 12, 1, 13, 2, "LATENT"],
+    [17, 10, 0, 13, 3, "VAE"],
+    [18, 12, 2, 13, 4, "IMAGE"],
+    [19, 12, 3, 13, 5, "IMAGE"],
+    [20, 12, 4, 13, 6, "LATENT"],
+    [21, 9, 0, 14, 0, "CLIP"],
+    [22, 12, 2, 14, 1, "IMAGE"],
+    [23, 12, 3, 14, 2, "IMAGE"],
+    [24, 14, 0, 15, 0, "CONDITIONING"],
+    [25, 13, 0, 16, 0, "MODEL"],
+    [26, 14, 0, 16, 1, "CONDITIONING"],
+    [27, 15, 0, 16, 2, "CONDITIONING"],
+    [28, 12, 4, 16, 3, "LATENT"],
+    [29, 16, 0, 17, 0, "LATENT"],
+    [30, 10, 0, 17, 1, "VAE"],
+    [31, 17, 0, 18, 0, "IMAGE"]
+  ],
+  "groups": [
+    {
+      "id": 1,
+      "title": "모델",
+      "bounding": [0, 0, 760, 550],
+      "color": "#3f789e",
+      "flags": {}
+    },
+    {
+      "id": 2,
+      "title": "입력",
+      "bounding": [840, 0, 340, 250],
+      "color": "#8A8",
+      "flags": {}
+    },
+    {
+      "id": 3,
+      "title": "조건",
+      "bounding": [1260, 0, 800, 820],
+      "color": "#b58b2a",
+      "flags": {}
+    },
+    {
+      "id": 4,
+      "title": "샘플링",
+      "bounding": [2140, 0, 380, 390],
+      "color": "#a1309b",
+      "flags": {}
+    },
+    {
+      "id": 5,
+      "title": "출력",
+      "bounding": [2600, 0, 760, 180],
+      "color": "#b06634",
+      "flags": {}
+    }
+  ],
+  "config": {},
+  "extra": {
+    "ds": {
+      "scale": 0.75,
+      "offset": [40, 40]
+    }
+  },
+  "version": 0.4,
+  "definitions": {
+    "subgraphs": [
+      {
+        "id": "f0920b27-7ac0-5a81-a7f5-12b36dbf6adb",
+        "version": 1,
+        "state": {
+          "lastGroupId": 0,
+          "lastNodeId": 7,
+          "lastLinkId": 11,
+          "lastRerouteId": 0
+        },
+        "revision": 0,
+        "config": {},
+        "name": "입력",
+        "inputNode": {
+          "id": -10,
+          "bounding": [0, 0, 120, 70]
+        },
+        "outputNode": {
+          "id": -20,
+          "bounding": [1380, 0, 120, 160]
+        },
+        "inputs": [
+          {
+            "id": "c34ad729-acd7-53ca-ad5a-2d5698dd90e5",
+            "name": "vae_1",
+            "localized_name": "VAE",
+            "type": "VAE",
+            "linkIds": [4, 6]
+          }
+        ],
+        "outputs": [
+          {
+            "id": "93d4fcb8-bf12-5d52-aee9-c09c91bfd3b3",
+            "name": "원본 잠재",
+            "localized_name": "원본 잠재",
+            "type": "LATENT",
+            "linkIds": [7]
+          },
+          {
+            "id": "f1808fb4-72e5-58a9-aa5c-8536cd56416c",
+            "name": "참고 잠재",
+            "localized_name": "참고 잠재",
+            "type": "LATENT",
+            "linkIds": [8]
+          },
+          {
+            "id": "63fabbef-579b-5646-a045-c639bec685d8",
+            "name": "원본 크기 맞춤",
+            "localized_name": "원본 크기 맞춤",
+            "type": "IMAGE",
+            "linkIds": [9]
+          },
+          {
+            "id": "71927145-16f6-583a-ace2-c6e79f5d7c97",
+            "name": "참고 크기 맞춤",
+            "localized_name": "참고 크기 맞춤",
+            "type": "IMAGE",
+            "linkIds": [10]
+          },
+          {
+            "id": "602d11a0-157d-5526-a5f9-9ce69f72bc58",
+            "name": "빈 잠재",
+            "localized_name": "빈 잠재",
+            "type": "LATENT",
+            "linkIds": [11]
+          }
+        ],
+        "widgets": [],
+        "nodes": [
+          {
+            "id": 1,
+            "type": "LoadImage",
+            "title": "원본 이미지",
+            "pos": [200, 30],
+            "size": [360, 380],
+            "flags": {},
+            "order": 0,
+            "mode": 0,
+            "inputs": [
+              {
+                "name": "image",
+                "localized_name": "image",
+                "type": "COMBO",
+                "link": null,
+                "widget": {
+                  "name": "image"
+                }
+              }
+            ],
+            "outputs": [
+              {
+                "name": "IMAGE",
+                "localized_name": "IMAGE",
+                "type": "IMAGE",
+                "links": [1]
+              },
+              {
+                "name": "MASK",
+                "localized_name": "MASK",
+                "type": "MASK",
+                "links": []
+              }
+            ],
+            "properties": {
+              "Node name for S&R": "LoadImage"
+            },
+            "widgets_values": ["source.png"]
+          },
+          {
+            "id": 2,
+            "type": "EmptySD3LatentImage",
+            "title": "빈 잠재",
+            "pos": [200, 480],
+            "size": [320, 130],
+            "flags": {},
+            "order": 1,
+            "mode": 0,
+            "inputs": [
+              {
+                "name": "width",
+                "localized_name": "width",
+                "type": "INT",
+                "link": null,
+                "widget": {
+                  "name": "width"
+                }
+              },
+              {
+                "name": "height",
+                "localized_name": "height",
+                "type": "INT",
+                "link": null,
+                "widget": {
+                  "name": "height"
+                }
+              },
+              {
+                "name": "batch_size",
+                "localized_name": "batch_size",
+                "type": "INT",
+                "link": null,
+                "widget": {
+                  "name": "batch_size"
+                }
+              }
+            ],
+            "outputs": [
+              {
+                "name": "LATENT",
+                "localized_name": "LATENT",
+                "type": "LATENT",
+                "links": [11]
+              }
+            ],
+            "properties": {
+              "Node name for S&R": "EmptySD3LatentImage"
+            },
+            "widgets_values": [832, 1216, 1]
+          },
+          {
+            "id": 3,
+            "type": "LoadImage",
+            "title": "참고 이미지",
+            "pos": [200, 680],
+            "size": [360, 380],
+            "flags": {},
+            "order": 2,
+            "mode": 0,
+            "inputs": [
+              {
+                "name": "image",
+                "localized_name": "image",
+                "type": "COMBO",
+                "link": null,
+                "widget": {
+                  "name": "image"
+                }
+              }
+            ],
+            "outputs": [
+              {
+                "name": "IMAGE",
+                "localized_name": "IMAGE",
+                "type": "IMAGE",
+                "links": [2]
+              },
+              {
+                "name": "MASK",
+                "localized_name": "MASK",
+                "type": "MASK",
+                "links": []
+              }
+            ],
+            "properties": {
+              "Node name for S&R": "LoadImage"
+            },
+            "widgets_values": ["reference.png"]
+          },
+          {
+            "id": 4,
+            "type": "ImageScale",
+            "title": "원본 크기 맞춤",
+            "pos": [620, 30],
+            "size": [320, 160],
+            "flags": {},
+            "order": 3,
+            "mode": 0,
+            "inputs": [
+              {
+                "name": "image",
+                "localized_name": "image",
+                "type": "IMAGE",
+                "link": 1
+              },
+              {
+                "name": "upscale_method",
+                "localized_name": "upscale_method",
+                "type": "COMBO",
+                "link": null,
+                "widget": {
+                  "name": "upscale_method"
+                }
+              },
+              {
+                "name": "width",
+                "localized_name": "width",
+                "type": "INT",
+                "link": null,
+                "widget": {
+                  "name": "width"
+                }
+              },
+              {
+                "name": "height",
+                "localized_name": "height",
+                "type": "INT",
+                "link": null,
+                "widget": {
+                  "name": "height"
+                }
+              },
+              {
+                "name": "crop",
+                "localized_name": "crop",
+                "type": "COMBO",
+                "link": null,
+                "widget": {
+                  "name": "crop"
+                }
+              }
+            ],
+            "outputs": [
+              {
+                "name": "IMAGE",
+                "localized_name": "IMAGE",
+                "type": "IMAGE",
+                "links": [3, 9]
+              }
+            ],
+            "properties": {
+              "Node name for S&R": "ImageScale"
+            },
+            "widgets_values": ["lanczos", 832, 1216, "disabled"]
+          },
+          {
+            "id": 5,
+            "type": "ImageScale",
+            "title": "참고 크기 맞춤",
+            "pos": [620, 260],
+            "size": [320, 160],
+            "flags": {},
+            "order": 4,
+            "mode": 0,
+            "inputs": [
+              {
+                "name": "image",
+                "localized_name": "image",
+                "type": "IMAGE",
+                "link": 2
+              },
+              {
+                "name": "upscale_method",
+                "localized_name": "upscale_method",
+                "type": "COMBO",
+                "link": null,
+                "widget": {
+                  "name": "upscale_method"
+                }
+              },
+              {
+                "name": "width",
+                "localized_name": "width",
+                "type": "INT",
+                "link": null,
+                "widget": {
+                  "name": "width"
+                }
+              },
+              {
+                "name": "height",
+                "localized_name": "height",
+                "type": "INT",
+                "link": null,
+                "widget": {
+                  "name": "height"
+                }
+              },
+              {
+                "name": "crop",
+                "localized_name": "crop",
+                "type": "COMBO",
+                "link": null,
+                "widget": {
+                  "name": "crop"
+                }
+              }
+            ],
+            "outputs": [
+              {
+                "name": "IMAGE",
+                "localized_name": "IMAGE",
+                "type": "IMAGE",
+                "links": [5, 10]
+              }
+            ],
+            "properties": {
+              "Node name for S&R": "ImageScale"
+            },
+            "widgets_values": ["lanczos", 832, 1216, "disabled"]
+          },
+          {
+            "id": 6,
+            "type": "VAEEncode",
+            "title": "원본 잠재",
+            "pos": [1000, 30],
+            "size": [320, 70],
+            "flags": {},
+            "order": 5,
+            "mode": 0,
+            "inputs": [
+              {
+                "name": "pixels",
+                "localized_name": "pixels",
+                "type": "IMAGE",
+                "link": 3
+              },
+              {
+                "name": "vae",
+                "localized_name": "vae",
+                "type": "VAE",
+                "link": 4
+              }
+            ],
+            "outputs": [
+              {
+                "name": "LATENT",
+                "localized_name": "LATENT",
+                "type": "LATENT",
+                "links": [7]
+              }
+            ],
+            "properties": {
+              "Node name for S&R": "VAEEncode"
+            },
+            "widgets_values": []
+          },
+          {
+            "id": 7,
+            "type": "VAEEncode",
+            "title": "참고 잠재",
+            "pos": [1000, 170],
+            "size": [320, 70],
+            "flags": {},
+            "order": 6,
+            "mode": 0,
+            "inputs": [
+              {
+                "name": "pixels",
+                "localized_name": "pixels",
+                "type": "IMAGE",
+                "link": 5
+              },
+              {
+                "name": "vae",
+                "localized_name": "vae",
+                "type": "VAE",
+                "link": 6
+              }
+            ],
+            "outputs": [
+              {
+                "name": "LATENT",
+                "localized_name": "LATENT",
+                "type": "LATENT",
+                "links": [8]
+              }
+            ],
+            "properties": {
+              "Node name for S&R": "VAEEncode"
+            },
+            "widgets_values": []
+          }
+        ],
+        "groups": [],
+        "links": [
+          {
+            "id": 1,
+            "origin_id": 1,
+            "origin_slot": 0,
+            "target_id": 4,
+            "target_slot": 0,
+            "type": "IMAGE"
+          },
+          {
+            "id": 2,
+            "origin_id": 3,
+            "origin_slot": 0,
+            "target_id": 5,
+            "target_slot": 0,
+            "type": "IMAGE"
+          },
+          {
+            "id": 3,
+            "origin_id": 4,
+            "origin_slot": 0,
+            "target_id": 6,
+            "target_slot": 0,
+            "type": "IMAGE"
+          },
+          {
+            "id": 4,
+            "origin_id": -10,
+            "origin_slot": 0,
+            "target_id": 6,
+            "target_slot": 1,
+            "type": "VAE"
+          },
+          {
+            "id": 5,
+            "origin_id": 5,
+            "origin_slot": 0,
+            "target_id": 7,
+            "target_slot": 0,
+            "type": "IMAGE"
+          },
+          {
+            "id": 6,
+            "origin_id": -10,
+            "origin_slot": 0,
+            "target_id": 7,
+            "target_slot": 1,
+            "type": "VAE"
+          },
+          {
+            "id": 7,
+            "origin_id": 6,
+            "origin_slot": 0,
+            "target_id": -20,
+            "target_slot": 0,
+            "type": "LATENT"
+          },
+          {
+            "id": 8,
+            "origin_id": 7,
+            "origin_slot": 0,
+            "target_id": -20,
+            "target_slot": 1,
+            "type": "LATENT"
+          },
+          {
+            "id": 9,
+            "origin_id": 4,
+            "origin_slot": 0,
+            "target_id": -20,
+            "target_slot": 2,
+            "type": "IMAGE"
+          },
+          {
+            "id": 10,
+            "origin_id": 5,
+            "origin_slot": 0,
+            "target_id": -20,
+            "target_slot": 3,
+            "type": "IMAGE"
+          },
+          {
+            "id": 11,
+            "origin_id": 2,
+            "origin_slot": 0,
+            "target_id": -20,
+            "target_slot": 4,
+            "type": "LATENT"
+          }
+        ],
+        "extra": {}
+      }
+    ]
+  }
+}

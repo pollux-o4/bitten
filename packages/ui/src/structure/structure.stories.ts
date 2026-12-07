@@ -1,13 +1,21 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite';
 import { onUnmounted, ref } from 'vue';
-import { BBentoGrid, BGlassTag, BHud, BMediaTile, BMetricTile, BTile } from '../index';
+import { BBentoGrid, BGlassTag, BHud, BMediaTile, BMetricTile, BStatTile, BTile } from '../index';
 
-const meta: Meta = { title: 'Structure (Bento)/Tiles' };
+const meta: Meta = { title: 'Components/Structure/Tiles' };
 export default meta;
 export const Metrics: StoryObj = {
   render: () => ({
-    components: { BBentoGrid, BMetricTile },
-    template: `<BBentoGrid style="max-width:360px"><BMetricTile label="대기열" :value="3" /><BMetricTile label="VRAM" value="14.2" unit="/24GB" :progress="0.58" /><BMetricTile label="원격" value="연결됨" tone="success" :span="4" /></BBentoGrid>`,
+    components: { BBentoGrid, BMetricTile, BStatTile },
+    // BStatTile: 여러 수치를 한 타일로 묶는다. 위험은 색 + 수치로 이중 표시.
+    setup: () => ({
+      stats: [
+        { label: '대기열', value: 0 },
+        { label: 'VRAM · Radeon RX 9060 XT', value: '9.8', unit: '/15.9GB', progress: 0.62 },
+        { label: 'RAM', value: '28.1', unit: '/30.3GB', progress: 0.93, tone: 'danger' },
+      ],
+    }),
+    template: `<BBentoGrid style="max-width:360px"><BMetricTile label="대기열" :value="3" /><BMetricTile label="VRAM" value="14.2" unit="/24GB" :progress="0.58" /><BMetricTile label="원격" value="연결됨" tone="success" :span="4" /><BStatTile :stats="stats" :span="4" /></BBentoGrid>`,
   }),
 };
 export const Media: StoryObj = {
@@ -36,5 +44,13 @@ export const Plain: StoryObj = {
   render: () => ({
     components: { BTile },
     template: `<BTile label="빈 상태" style="max-width:300px">아직 만든 결과가 없어요.</BTile>`,
+  }),
+};
+export const Photos: StoryObj = {
+  name: 'Photos (갤러리 격자)',
+  render: () => ({
+    components: { BBentoGrid, BMediaTile },
+    setup: () => ({ n: Array.from({ length: 9 }, (_, i) => i) }),
+    template: `<BBentoGrid photos style="max-width:360px"><BMediaTile v-for="i in n" :key="i" :alt="'사진 ' + i" :span="1" :ratio="1" /></BBentoGrid>`,
   }),
 };

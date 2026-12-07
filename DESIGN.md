@@ -1,7 +1,7 @@
 ---
 
 name: bitten
-version: 0.4.0
+version: 0.5.0
 direction: hybrid — bento structure · neumorphic controls · glass surfaces
 themes: [light, dark]
 token-source: packages/ui/src/tokens/tokens.ts
@@ -40,7 +40,9 @@ token-source: packages/ui/src/tokens/tokens.ts
 
 - `light`·`dark` 두 테마. `<html data-theme="light|dark">`로 강제하고, 속성이 없으면 `prefers-color-scheme`을 따른다.
 - 테마가 바꾸는 것은 semantic·layer 토큰 값뿐이다. 컴포넌트는 테마별 분기를 갖지 않는다.
-- 다크에서 뉴모피즘 그림자는 보이지 않으므로 `--neu-raised`를 얇은 밝은 테두리, `--neu-pressed`를 어두운 안쪽 음영으로 치환한다(토큰에서 처리).
+- 두 테마 모두 뉴모피즘이다. 바탕·타일·조작부는 같은 색이고 입체는 그림자 한 쌍(어두운 그림자 + 옅은 빛)만 만든다.
+- 다크 바탕은 검정이 아니라 짙은 회색이다. 검정 위에서는 어두운 그림자가 보이지 않기 때문이다. 경계 대비는 아주 옅은 테두리(`--neu-edge`·`--tile-edge`)로 보강한다.
+- 글자 대비: `--ink`·`--ink-muted`는 두 테마 바탕 위에서 4.5:1 이상(`tokens.test.ts`가 검사).
 - 뷰어 이미지 영역은 테마와 무관하게 검정 배경.
 
 ## 레이어 공통 표면
@@ -75,13 +77,16 @@ token-source: packages/ui/src/tokens/tokens.ts
 
 ## 5. 상태 표시 규칙
 
-- 눌림·선택은 그림자만으로 표시하지 않는다. 항상 `--tint` 글자색이나 채움을 함께 쓴다(WCAG 1.4.1 색 외 단서 + 1.4.11 비텍스트 대비).
+- 눌림·선택은 그림자만으로 표시하지 않는다. 항상 `--tint-ink` 글자색이나 `--tint` 채움을 함께 쓴다(WCAG 1.4.1 색 외 단서 + 1.4.11 비텍스트 대비).
+- 강조색은 역할별 토큰 둘: `--tint`는 채움(그 위 글자는 `--on-tint`), `--tint-ink`는 바탕 위 글자. 대비는 `tokens.test.ts`가 검사한다.
+- 비활성은 평면(그림자 없음)으로 그린다. 눌림(inset)은 '켜짐' 문법이므로 비활성에 쓰지 않는다. 주 버튼 비활성은 옅은 강조색 평면으로 위계를 유지한다.
 - 진행 중은 `BHud`의 링, 완료는 결과 이미지 자체, 실패는 `--danger` + 복구 동작.
 
 ## 6. Do / Don't
 
 - Do: 새 컴포넌트는 먼저 레이어를 정하고 해당 폴더(`structure/` `control/` `surface/`)에 둔다.
 - Do: Storybook에 라이트·다크 모두의 상태별 스토리를 둔다.
+- Do: 스토리는 독자별 입구에 둔다. 부품 상태는 `Components/<레이어>/<묶음>`, 조립된 화면의 사용자 상황은 `App/<기능>`(명세 ID·`review` 태그). 한 단계가 5개를 넘으면 하위 묶음으로 쪼갠다(`UI-001`).
 - Don't: primitive 토큰·임의 색을 컴포넌트에 하드코딩하지 않는다.
 - Don't: ComfyUI 노드·위젯 모양을 재정의하지 않는다(`ADR-0001`).
 - Don't: `backdrop-filter`를 Surface 레이어 밖에서 쓰지 않는다. `prefers-reduced-transparency`에서는 불투명 대체.

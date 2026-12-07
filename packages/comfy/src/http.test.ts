@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createComfyHttp } from './index.ts';
+import { TASKS } from './tasks.ts';
 import { MODEL_PRESETS } from './templates.ts';
 
 const ZI = MODEL_PRESETS['z-image-turbo'] ?? never();
@@ -50,7 +51,9 @@ describe('createComfyHttp', () => {
       baseUrl: 'http://127.0.0.1:18188',
       fetch: makeFetch((url) => {
         if (url.endsWith('/system_stats')) {
-          return jsonRes({ devices: [{ name: 'AMD Radeon RX 7900 XTX' }] });
+          return jsonRes({
+            devices: [{ name: 'AMD Radeon RX 7900 XTX', vram_total: 24 * 2 ** 30, vram_free: 6 * 2 ** 30 }],
+          });
         }
         if (url.endsWith('/queue')) {
           return jsonRes({
@@ -69,6 +72,7 @@ describe('createComfyHttp', () => {
       state: 'up',
       device: 'AMD Radeon RX 7900 XTX',
       queue: 3,
+      vram: { used: 18, total: 24 },
     });
   });
 
@@ -248,5 +252,153 @@ describe('createComfyHttp', () => {
     ws.text('executing', { node: null, prompt_id: 'p-1' });
     ws.preview([1]); // 실행 중인 prompt가 없으면 버린다
     expect(engine.preview('p-1')).toEqual(new Uint8Array([255, 216, 255]));
+  });
+});
+
+describe('EDIT-001·002 편집 경로', () => {
+  const QW = MODEL_PRESETS['qwen-image-turbo'] ?? never();
+  const head = TASKS['head-swap'] ?? never();
+  const loaders = (url: string) => {
+    const one = (node: string, input: string, files: string[]) =>
+      jsonRes({ [node]: { input: { required: { [input]: [files] } } } });
+    if (url.endsWith('/object_info/UNETLoader')) return one('UNETLoader', 'unet_name', [QW.unet]);
+    if (url.endsWith('/object_info/CLIPLoader')) return one('CLIPLoader', 'clip_name', [QW.clip]);
+    if (url.endsWith('/object_info/VAELoader')) return one('VAELoader', 'vae_name', [QW.vae]);
+    if (url.endsWith('/object_info/LoraLoaderModelOnly')) return one('LoraLoaderModelOnly', 'lora_name', [head.lora]);
+    for (const n of head.nodes) if (url.endsWith(`/object_info/${n}`)) return jsonRes({ [n]: { input: {} } });
+    return jsonRes({});
+  };
+
+  it('edit_001_tasks_need_model_lora_and_nodes', async () => {
+    const engine = createComfyHttp({ id: 'amd', label: 'AMD', baseUrl: 'http://e', fetch: makeFetch(loaders) });
+    // 머리 교체 LoRA만 있다. 지시 편집은 Krea2 모델이 없다.
+    expect(await engine.tasks()).toEqual(['head-swap']);
+  });
+
+  it('edit_002_upload_posts_multipart_into_bitten_subfolder', async () => {
+    let form: FormData | undefined;
+    const engine = createComfyHttp({
+      id: 'amd',
+      label: 'AMD',
+      baseUrl: 'http://e',
+      fetch: makeFetch((url, init) => {
+        if (url.endsWith('/upload/image')) {
+          form = init?.body as FormData;
+          return jsonRes({ name: 'u1.png', subfolder: 'bitten', type: 'input' });
+        }
+        return jsonRes({});
+      }),
+    });
+    expect(await engine.upload(new Uint8Array([1, 2]), 'u1.png')).toBe('bitten/u1.png');
+    expect(form?.get('subfolder')).toBe('bitten');
+    expect((form?.get('image') as File | undefined)?.name).toBe('u1.png');
+  });
+
+  it('edit_001_submit_edit_posts_task_graph', async () => {
+    let body: { prompt: Record<string, { class_type: string; inputs: Record<string, unknown> }> } | undefined;
+    const engine = createComfyHttp({
+      id: 'amd',
+      label: 'AMD',
+      baseUrl: 'http://e',
+      socket: (u) => new FakeSocket(u),
+      fetch: makeFetch((url, init) => {
+        if (url.endsWith('/prompt')) {
+          body = JSON.parse(String(init?.body));
+          return jsonRes({ prompt_id: 'p9' });
+        }
+        return jsonRes({});
+      }),
+    });
+    const img = (name: string) => ({ name, width: 800, height: 1200 });
+    const pid = await engine.submitEdit({
+      task: 'head-swap',
+      prompt: '',
+      seed: 5,
+      width: 832,
+      height: 1248,
+      source: img('bitten/s.png'),
+      reference: img('bitten/r.png'),
+    });
+    expect(pid).toBe('p9');
+    expect(body?.prompt.source?.inputs.image).toBe('bitten/s.png');
+    expect(body?.prompt.save?.inputs.filename_prefix).toBe('bitten/amd');
+    await expect(
+      engine.submitEdit({ task: 'nope', prompt: '', seed: 1, width: 8, height: 8, source: img('x') }),
+    ).rejects.toThrow();
+  });
+
+  it('wf_002_userdata_workflow_crud_and_409_exists', async () => {
+    const calls: string[] = [];
+    const engine = createComfyHttp({
+      id: 'amd',
+      label: 'AMD',
+      baseUrl: 'http://127.0.0.1:18188',
+      fetch: makeFetch(async (url, init) => {
+        calls.push(`${init?.method ?? 'GET'} ${url}`);
+        if (url.endsWith('/api/userdata?dir=workflows&recurse=true&full_info=true')) {
+          return new Response('not found', { status: 404 });
+        }
+        if (url.endsWith('/api/userdata/workflows%2Fa.json') && (init?.method ?? 'GET') === 'GET') {
+          return jsonRes({ nodes: [] });
+        }
+        if (url.endsWith('/api/userdata/workflows%2Fa.json?overwrite=false')) {
+          return new Response('conflict', { status: 409 });
+        }
+        if (url.endsWith('/api/userdata/workflows%2Fa.json?overwrite=true')) {
+          expect(init?.body).toBe('{"nodes":[1]}');
+          return jsonRes({});
+        }
+        if (url.endsWith('/api/userdata/workflows%2Fa.json/move/workflows%2Fb.json?overwrite=false')) {
+          return new Response('conflict', { status: 409 });
+        }
+        if (url.endsWith('/api/userdata/workflows%2Fa.json') && init?.method === 'DELETE') {
+          return new Response(null, { status: 204 });
+        }
+        return new Response('unexpected', { status: 500 });
+      }),
+    });
+
+    expect(await engine.workflowFiles()).toEqual([]);
+    expect(await engine.readWorkflow('a.json')).toEqual({ nodes: [] });
+    await expect(engine.writeWorkflow('a.json', { nodes: [1] }, false)).rejects.toThrow('exists');
+    await engine.writeWorkflow('a.json', { nodes: [1] }, true);
+    await expect(engine.moveWorkflow('a.json', 'b.json')).rejects.toThrow('exists');
+    await engine.removeWorkflow('a.json');
+    expect(calls.length).toBe(6);
+  });
+
+  it('wf_002_toPrompt_passthrough_and_caches_object_info', async () => {
+    let infoCalls = 0;
+    const engine = createComfyHttp({
+      id: 'amd',
+      label: 'AMD',
+      baseUrl: 'http://127.0.0.1:18188',
+      fetch: makeFetch((url) => {
+        if (url.endsWith('/object_info')) {
+          infoCalls++;
+          return jsonRes({
+            SaveImage: {
+              input: { required: { filename_prefix: ['STRING', { default: 'ComfyUI' }] }, optional: {} },
+              output: [],
+            },
+          });
+        }
+        return new Response('not found', { status: 404 });
+      }),
+    });
+
+    const api = { '1': { class_type: 'SaveImage', inputs: { filename_prefix: 'x' } } };
+    expect(await engine.toPrompt(api)).toEqual({ prompt: api, notes: [] });
+    expect(infoCalls).toBe(0);
+
+    const ui = {
+      nodes: [{ id: 1, type: 'SaveImage', widgets_values: ['out'] }],
+      links: [],
+    };
+    const r1 = await engine.toPrompt(ui);
+    const r2 = await engine.toPrompt(ui);
+    expect(r1.prompt['1']).toEqual({ class_type: 'SaveImage', inputs: { filename_prefix: 'out' } });
+    expect(r2.prompt['1']).toEqual({ class_type: 'SaveImage', inputs: { filename_prefix: 'out' } });
+    expect(infoCalls).toBe(1);
   });
 });

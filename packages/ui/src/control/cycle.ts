@@ -3,5 +3,5 @@ export function cycle<T>(options: readonly T[], current: T, delta: number): T | 
   const n = options.length;
   if (n === 0) return undefined;
   const i = options.indexOf(current);
-  return options[((((i < 0 ? 0 : i) + delta) % n) + n) % n];
+  return options[(((Math.max(0, i) + delta) % n) + n) % n];
 }
