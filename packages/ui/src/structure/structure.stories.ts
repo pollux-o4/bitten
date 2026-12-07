@@ -7,11 +7,13 @@ export default meta;
 export const Metrics: StoryObj = {
   render: () => ({
     components: { BBentoGrid, BMetricTile, BStatTile },
-    // BStatTile: 여러 수치를 한 타일로 묶는다. 위험은 색 + 수치로 이중 표시.
+    // BStatTile: 색은 신호. 평소 무채색 · 작업 중 강조색 · 주의 · 위험.
     setup: () => ({
       stats: [
-        { label: '대기열', value: 0 },
-        { label: 'VRAM · Radeon RX 9060 XT', value: '9.8', unit: '/15.9GB', progress: 0.62 },
+        { label: '대기열', value: 2, tone: 'active' },
+        { label: 'VRAM · Radeon RX 9060 XT', value: '9.8', unit: '/15.9GB', progress: 0.62, tone: 'active' },
+        { label: 'VRAM · RTX 4060', value: '0.2', unit: '/7.6GB', progress: 0.03 },
+        { label: '저장 공간', value: '120', unit: 'GB 남음', progress: 0.8, tone: 'warning' },
         { label: 'RAM', value: '28.1', unit: '/30.3GB', progress: 0.93, tone: 'danger' },
       ],
     }),
