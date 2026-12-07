@@ -20,7 +20,7 @@ import {
 import * as v from 'valibot';
 import { computed, reactive } from 'vue';
 import { api } from './api';
-import { setActiveHostId } from './hosts';
+import { getPrimaryEngine, setPrimaryEngine as savePrimaryEngine, setActiveHostId } from './hosts';
 import { mergeById } from './merge';
 
 const ACTIVE = new Set(['queued', 'running']);
@@ -29,6 +29,7 @@ const state = reactive({
   health: null as HealthDto | null,
   models: [] as ModelDto[],
   engines: [] as EngineConfigDto[],
+  primaryEngine: getPrimaryEngine(),
   /** WF-002·CUS-001: 워크플로 목록과 홈 커스텀. */
   workflows: [] as WorkflowDto[],
   customs: [] as CustomDto[],
@@ -197,7 +198,16 @@ export function useBitten() {
       await refresh();
       loop();
     },
-    create: (req: CreateJobDto) => run(async () => queued(await api.create(req))),
+    create: (req: CreateJobDto) =>
+      run(async () => {
+        const hasPrimary =
+          state.primaryEngine !== 'auto' && state.health?.engines.some((e) => e.id === state.primaryEngine);
+        return queued(await api.create(req.engine || !hasPrimary ? req : { ...req, engine: state.primaryEngine }));
+      }),
+    setPrimaryEngine: (id: string) => {
+      state.primaryEngine = id || 'auto';
+      savePrimaryEngine(state.primaryEngine);
+    },
     runWorkflow: (id: string, req: RunDto) => run(async () => queued(await api.runWorkflow(id, req))),
     runCustom: (id: string, req: RunDto) => run(async () => queued(await api.runCustom(id, req))),
     loadLibrary: () => run(loadLibrary),

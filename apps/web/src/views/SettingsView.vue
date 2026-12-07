@@ -9,7 +9,17 @@ import { useBitten } from '../lib/store';
 import { applyTheme, loadTheme, saveTheme, type Theme } from '../lib/theme';
 
 /** 설정(UI-002): 화면 테마 · host 프로필 · 엔진 · 저장 공간 · 모델 크기. */
-const { state, loadStorage, loadEngines, createEngine, patchEngine, removeEngine, selectHost, reconnect } = useBitten();
+const {
+  state,
+  loadStorage,
+  loadEngines,
+  createEngine,
+  patchEngine,
+  removeEngine,
+  selectHost,
+  setPrimaryEngine,
+  reconnect,
+} = useBitten();
 const currentOrigin = typeof location !== 'undefined' ? location.origin : '';
 const retrying = ref(false);
 async function retry() {
@@ -183,6 +193,14 @@ const tiles = computed(() => [
   ...(state.storage?.disks ?? []).map((d) => ({ key: `disk-${d.engine}`, metric: diskMetric(d) })),
 ]);
 const models = computed(() => bySize(state.storage?.models ?? []));
+const engineChoices = computed(() => [
+  { value: 'auto', label: '자동' },
+  ...(state.health?.engines ?? []).map((e) => ({ value: e.id, label: e.label })),
+]);
+const primaryEngine = computed({
+  get: () => (engineChoices.value.some((o) => o.value === state.primaryEngine) ? state.primaryEngine : 'auto'),
+  set: (v: string) => setPrimaryEngine(v),
+});
 </script>
 <template>
   <section class="view">
@@ -194,6 +212,10 @@ const models = computed(() => bySize(state.storage?.models ?? []));
 
       <template v-if="!state.offline">
         <BTile :span="4" label="ComfyUI">
+          <div v-if="engineChoices.length > 2" class="primary-pick">
+            <span class="pick-label">기본 실행 엔진</span>
+            <BSegmented v-model="primaryEngine" label="기본 실행 엔진" :options="engineChoices" class="seg" />
+          </div>
           <ul v-if="state.engines.length" class="list">
             <li v-for="e in state.engines" :key="e.id" class="item-row">
               <div class="item-info">
@@ -306,6 +328,8 @@ const models = computed(() => bySize(state.storage?.models ?? []));
 </template>
 <style scoped>
 .seg{margin-top:8px}
+.primary-pick{margin-top:8px}
+.pick-label{display:block;font-size:var(--fs-footnote);color:var(--ink-muted)}
 .host-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:8px}
 .host-status{font-size:var(--fs-body);font-weight:600}
 .host-status.danger{color:var(--danger)}

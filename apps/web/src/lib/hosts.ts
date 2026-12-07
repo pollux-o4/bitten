@@ -80,8 +80,20 @@ export function setActiveHostId(id: string, s?: StorageLike): void {
   store.setItem(ACTIVE_KEY, next);
 }
 
+const PRIMARY_ENGINE_KEY = 'bitten.primaryEngine';
+
 export function activeBaseUrl(s?: StorageLike): string {
   const hosts = loadHosts(s);
   const id = getActiveHostId(s);
   return hosts.find((h) => h.id === id)?.url ?? '';
+}
+
+export function getPrimaryEngine(s?: StorageLike): string {
+  return resolveStorage(s)?.getItem(PRIMARY_ENGINE_KEY) || 'auto';
+}
+
+export function setPrimaryEngine(id: string, s?: StorageLike): void {
+  const store = resolveStorage(s);
+  if (!store) return;
+  store.setItem(PRIMARY_ENGINE_KEY, id || 'auto');
 }
