@@ -1,4 +1,5 @@
 // WF-002: ComfyUI 편집기 형식(UI JSON)의 노드 배치. 미리보기 지도를 그리는 데만 쓰고 실행 그래프와는 무관하다.
+import { num, pair, rec, str } from './json-shape.ts';
 import type { NodeWidgets } from './types.ts';
 
 export interface LayoutNode {
@@ -38,19 +39,6 @@ export interface WorkflowLayout {
   links: LayoutLink[];
   groups: LayoutGroup[];
 }
-
-const num = (v: unknown): number | undefined => (typeof v === 'number' && Number.isFinite(v) ? v : undefined);
-const str = (v: unknown): string | undefined => (typeof v === 'string' && v ? v : undefined);
-/** ComfyUI는 pos·size를 [x,y] 또는 {0:x,1:y}로 저장한다. */
-function pair(v: unknown): [number, number] | undefined {
-  if (!v || typeof v !== 'object') return undefined;
-  const o = v as Record<string, unknown>;
-  const a = num(o[0]);
-  const b = num(o[1]);
-  return a === undefined || b === undefined ? undefined : [a, b];
-}
-const rec = (v: unknown): Record<string, unknown> | undefined =>
-  v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : undefined;
 
 /** 읽을 수 있는 묶음 상자(bounding 숫자 4개). 지도와 배치 저장이 같은 순번을 쓰도록 한 판정. */
 export const validBounding = (g: unknown): boolean => {

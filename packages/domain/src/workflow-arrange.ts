@@ -1,5 +1,12 @@
 // WF-003: ComfyUI 워크플로 배치 정리(자동 정렬)와 배치 저장. 노드 위치·묶음 상자만 다루고 배선·값·노드 구성은 건드리지 않는다.
-import { type LayoutGroup, type LayoutNode, validBounding, type WorkflowLayout } from './workflow-layout.ts';
+import { rec } from './json-shape.ts';
+import {
+  type LayoutGroup,
+  type LayoutLink,
+  type LayoutNode,
+  validBounding,
+  type WorkflowLayout,
+} from './workflow-layout.ts';
 
 /** 노드 id → 본문 왼쪽 위 [x, y](ComfyUI pos) · 묶음 순서대로 [x, y, w, h](ComfyUI bounding). */
 export interface Placement {
@@ -112,42 +119,90 @@ function owner(n: LayoutNode, groups: readonly LayoutGroup[]): number {
   return best;
 }
 
-/**
- * 자동 정리: 같은 층 배치를 두 단계로 쓴다(Composite) — ① 묶음 안 노드끼리 ② 묶음·묶음 밖 노드를 한 덩어리씩.
- * ComfyUI 묶음은 들어 있는 노드를 감싸도록 다시 맞추고, 전체 왼쪽 위는 원래 자리에 둔다.
- */
-export function arrange(layout: WorkflowLayout): Placement {
-  const { nodes, links, groups } = layout;
-  const box = (n: LayoutNode): Item => ({ id: n.id, w: n.w, h: n.h + NODE_TITLE_H, y: n.y });
-  const home = new Map(nodes.map((n) => [n.id, owner(n, groups)]));
-  const unit = (id: string) => {
-    const g = home.get(id) ?? -1;
-    return g < 0 ? id : `g${g}`;
-  };
+interface LayerResult {
+  at: Map<string, { x: number; y: number }>;
+  w: number;
+  h: number;
+}
 
-  // ① 묶음 안.
-  const inner = groups.map((g, k) => {
-    const members = nodes.filter((n) => home.get(n.id) === k);
+const toItem = (n: LayoutNode): Item => ({ id: n.id, w: n.w, h: n.h + NODE_TITLE_H, y: n.y });
+const unitId = (id: string, home: ReadonlyMap<string, number>): string => {
+  const g = home.get(id) ?? -1;
+  return g < 0 ? id : `g${g}`;
+};
+
+/** 묶음 인덱스별로 소속 노드를 한 번의 순회로 모은다. */
+function groupMembers(
+  nodes: readonly LayoutNode[],
+  home: ReadonlyMap<string, number>,
+  groupCount: number,
+): LayoutNode[][] {
+  const buckets: LayoutNode[][] = Array.from({ length: groupCount }, () => []);
+  for (const n of nodes) {
+    const g = home.get(n.id) ?? -1;
+    if (g >= 0) buckets[g]?.push(n);
+  }
+  return buckets;
+}
+
+/** ① 묶음 안 노드끼리 층 배치한다. 빈 묶음은 기존 크기를 유지한다. */
+function arrangeGroups(
+  groups: readonly LayoutGroup[],
+  membersByGroup: readonly (readonly LayoutNode[])[],
+  links: readonly LayoutLink[],
+): LayerResult[] {
+  return groups.map((g, k) => {
+    const members = membersByGroup[k] ?? [];
+    if (!members.length) return { at: new Map(), w: g.w, h: g.h };
     const ids = new Set(members.map((n) => n.id));
-    const r = layered(
-      members.map(box),
-      links.filter((l) => ids.has(l.from) && ids.has(l.to)).map((l) => [l.from, l.to] as const),
-    );
-    // 빈 묶음은 크기를 지킨다.
-    return members.length ? { ...r, w: r.w + PAD * 2, h: r.h + HEAD + PAD } : { at: r.at, w: g.w, h: g.h };
+    const innerLinks: [string, string][] = [];
+    for (const l of links) {
+      if (ids.has(l.from) && ids.has(l.to)) innerLinks.push([l.from, l.to]);
+    }
+    const r = layered(members.map(toItem), innerLinks);
+    return { at: r.at, w: r.w + PAD * 2, h: r.h + HEAD + PAD };
   });
-  // ② 덩어리끼리.
-  const units: Item[] = [
-    ...groups.map((g, k) => ({ id: `g${k}`, w: inner[k]?.w ?? g.w, h: inner[k]?.h ?? g.h, y: g.y })),
-    ...nodes.filter((n) => (home.get(n.id) ?? -1) < 0).map(box),
-  ];
-  const outer = layered(
-    units,
-    links.map((l) => [unit(l.from), unit(l.to)] as const),
-  );
+}
 
-  const x0 = Math.min(...nodes.map((n) => n.x), ...groups.map((g) => g.x));
-  const y0 = Math.min(...nodes.map((n) => n.y - NODE_TITLE_H), ...groups.map((g) => g.y));
+/** ② 묶음과 묶음 밖 노드를 한 덩어리씩 층 배치한다. */
+function arrangeOuter(
+  groups: readonly LayoutGroup[],
+  inner: readonly LayerResult[],
+  nodes: readonly LayoutNode[],
+  home: ReadonlyMap<string, number>,
+  links: readonly LayoutLink[],
+): LayerResult {
+  const units: Item[] = [];
+  for (let k = 0; k < groups.length; k++) {
+    const g = groups[k];
+    if (g) units.push({ id: `g${k}`, w: inner[k]?.w ?? g.w, h: inner[k]?.h ?? g.h, y: g.y });
+  }
+  for (const n of nodes) {
+    if ((home.get(n.id) ?? -1) < 0) units.push(toItem(n));
+  }
+  const outerLinks: [string, string][] = links.map((l) => [unitId(l.from, home), unitId(l.to, home)]);
+  return layered(units, outerLinks);
+}
+
+/** 계산된 상대 좌표를 원래 전체 왼쪽 위(x0, y0) 기준의 Placement로 조립한다. */
+function buildPlacement(
+  nodes: readonly LayoutNode[],
+  groups: readonly LayoutGroup[],
+  home: ReadonlyMap<string, number>,
+  inner: readonly LayerResult[],
+  outer: LayerResult,
+): Placement {
+  let x0 = Number.POSITIVE_INFINITY;
+  let y0 = Number.POSITIVE_INFINITY;
+  for (const n of nodes) {
+    if (n.x < x0) x0 = n.x;
+    if (n.y - NODE_TITLE_H < y0) y0 = n.y - NODE_TITLE_H;
+  }
+  for (const g of groups) {
+    if (g.x < x0) x0 = g.x;
+    if (g.y < y0) y0 = g.y;
+  }
+
   const out: Placement = { nodes: {}, groups: [] };
   groups.forEach((g, k) => {
     const o = outer.at.get(`g${k}`) ?? { x: 0, y: 0 };
@@ -155,16 +210,27 @@ export function arrange(layout: WorkflowLayout): Placement {
   });
   for (const n of nodes) {
     const g = home.get(n.id) ?? -1;
-    const base = g < 0 ? { x: 0, y: 0 } : { x: PAD, y: HEAD };
-    const o = outer.at.get(unit(n.id)) ?? { x: 0, y: 0 };
+    const baseX = g < 0 ? 0 : PAD;
+    const baseY = g < 0 ? 0 : HEAD;
+    const o = outer.at.get(unitId(n.id, home)) ?? { x: 0, y: 0 };
     const p = g < 0 ? { x: 0, y: 0 } : (inner[g]?.at.get(n.id) ?? { x: 0, y: 0 });
-    out.nodes[n.id] = [Math.round(x0 + o.x + base.x + p.x), Math.round(y0 + o.y + base.y + p.y + NODE_TITLE_H)];
+    out.nodes[n.id] = [Math.round(x0 + o.x + baseX + p.x), Math.round(y0 + o.y + baseY + p.y + NODE_TITLE_H)];
   }
   return out;
 }
 
-const rec = (v: unknown): Record<string, unknown> | undefined =>
-  v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : undefined;
+/**
+ * 자동 정리: 같은 층 배치를 두 단계로 쓴다(Composite) — ① 묶음 안 노드끼리 ② 묶음·묶음 밖 노드를 한 덩어리씩.
+ * ComfyUI 묶음은 들어 있는 노드를 감싸도록 다시 맞추고, 전체 왼쪽 위는 원래 자리에 둔다.
+ */
+export function arrange(layout: WorkflowLayout): Placement {
+  const { nodes, links, groups } = layout;
+  const home = new Map(nodes.map((n) => [n.id, owner(n, groups)]));
+  const membersByGroup = groupMembers(nodes, home, groups.length);
+  const inner = arrangeGroups(groups, membersByGroup, links);
+  const outer = arrangeOuter(groups, inner, nodes, home, links);
+  return buildPlacement(nodes, groups, home, inner, outer);
+}
 
 /** UI JSON에 배치만 덮어쓴 새 객체(원본은 그대로). 모르는 노드 id·남는 묶음 값은 무시한다. */
 export function applyPlacement(raw: unknown, p: Placement): unknown {
