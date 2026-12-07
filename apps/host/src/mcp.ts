@@ -15,6 +15,8 @@ type ToolDef = {
   buildPath: (id?: string) => string;
   needsId: boolean;
   needsBody: boolean;
+  /** GET 쿼리로 넘길 인자(이름 → JSON Schema). inputSchema의 properties와 같다. */
+  query?: Readonly<Record<string, { type: 'string' | 'integer'; description: string; minimum?: number }>>;
   inputSchema: Record<string, unknown>;
   annotations: ToolAnnotations;
 };
@@ -55,6 +57,13 @@ const IDEMPOTENT_DESTRUCTIVE: ToolAnnotations = {
   destructiveHint: true,
   idempotentHint: true,
 };
+
+const MODEL_FILES_QUERY = {
+  kind: { type: 'string', description: 'ComfyUI 모델 종류(model_kinds_list의 kind)' },
+  q: { type: 'string', description: '이름·종류 검색어(대소문자 무시)' },
+  offset: { type: 'integer', minimum: 0, description: '건너뛸 개수(기본 0)' },
+  limit: { type: 'integer', minimum: 1, description: '한 쪽 개수(기본 50, 최대 200)' },
+} as const;
 
 const EMPTY_SCHEMA = {
   type: 'object',
@@ -254,7 +263,7 @@ const TOOLS: ToolDef[] = [
   },
   {
     name: 'storage_get',
-    description: '저장소 상태 조회',
+    description: '저장소 요약: 디스크 여유, 모델이 놓인 폴더, 모델 파일 수·크기 합',
     method: 'GET',
     buildPath: () => '/api/storage',
     needsId: false,
@@ -262,7 +271,33 @@ const TOOLS: ToolDef[] = [
     inputSchema: EMPTY_SCHEMA,
     annotations: READ_ONLY,
   },
+  {
+    name: 'model_kinds_list',
+    description: '모델 종류별(loras·vae 등) 파일 수·크기 합, 큰 순',
+    method: 'GET',
+    buildPath: () => '/api/model-kinds',
+    needsId: false,
+    needsBody: false,
+    inputSchema: EMPTY_SCHEMA,
+    annotations: READ_ONLY,
+  },
+  {
+    name: 'model_files_list',
+    description: '모델 파일 목록(크기 큰 순, 쪽 단위). kind로 종류, q로 이름 검색',
+    method: 'GET',
+    buildPath: () => '/api/model-files',
+    needsId: false,
+    needsBody: false,
+    query: MODEL_FILES_QUERY,
+    inputSchema: querySchema(MODEL_FILES_QUERY),
+    annotations: READ_ONLY,
+  },
 ];
+
+/** 쿼리 인자만 받는 읽기 도구의 스키마. */
+function querySchema(query: NonNullable<ToolDef['query']>) {
+  return { type: 'object', properties: { ...query }, additionalProperties: false };
+}
 
 const TOOL_MAP = new Map(TOOLS.map((tool) => [tool.name, tool]));
 
@@ -361,7 +396,8 @@ export function createMcpHandler(opts: {
       }
 
       // inputSchema(additionalProperties: false)와 같은 규칙: 모르는 인자, 객체가 아닌 body는 거부한다.
-      const allowed = new Set([...(tool.needsId ? ['id'] : []), ...(tool.needsBody ? ['body'] : [])]);
+      const queryKeys = Object.keys(tool.query ?? {});
+      const allowed = new Set([...(tool.needsId ? ['id'] : []), ...(tool.needsBody ? ['body'] : []), ...queryKeys]);
       const extra = Object.keys(args).find((k) => !allowed.has(k));
       if (extra) {
         return rpcError(id, -32602, `Unknown argument: ${extra}`);
@@ -378,8 +414,17 @@ export function createMcpHandler(opts: {
         pathId = args.id;
       }
 
+      const search = new URLSearchParams();
+      for (const key of queryKeys) {
+        const value = args[key];
+        if (value === undefined) continue;
+        const ok = tool.query?.[key]?.type === 'integer' ? Number.isInteger(value) : typeof value === 'string';
+        if (!ok) return rpcError(id, -32602, `Invalid argument: ${key}`);
+        search.set(key, String(value));
+      }
+      const qs = search.size ? `?${search}` : '';
       const body = tool.needsBody ? args.body : undefined;
-      const { status, json } = await opts.call(tool.method, tool.buildPath(pathId), body);
+      const { status, json } = await opts.call(tool.method, tool.buildPath(pathId) + qs, body);
 
       // 실패는 상태·메시지를 같은 모양으로 준다(MCP-001). 본문이 비어도 상태는 남긴다.
       const isError = status >= 400;

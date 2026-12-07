@@ -19,6 +19,8 @@ const EXPECTED_TOOLS = [
   'jobs_cancel',
   'assets_list',
   'storage_get',
+  'model_kinds_list',
+  'model_files_list',
 ];
 
 describe('MCP-001', () => {
@@ -266,5 +268,18 @@ describe('MCP-001', () => {
     expect(authorizeMcp({ remoteAddress: '::ffff:127.0.0.1' })).toBe(200);
     expect(authorizeMcp({ remoteAddress: '10.0.0.5' })).toBe(403);
     expect(authorizeMcp({})).toBe(403);
+  });
+
+  it('mcp_001_query_args: 쿼리 인자는 형식을 확인해 URL로 넘기고, 모르는 인자는 거부한다', async () => {
+    const call = vi.fn<McpCallFn>().mockResolvedValue({ status: 200, json: { items: [], total: 0 } });
+    const handler = createMcpHandler({ call, version: '0.1.0' });
+    const run = (args: Record<string, unknown>) =>
+      handler({ jsonrpc: '2.0', id: 9, method: 'tools/call', params: { name: 'model_files_list', arguments: args } });
+    await run({ kind: 'loras', q: 'flux 1', limit: 20 });
+    expect(call).toHaveBeenLastCalledWith('GET', '/api/model-files?kind=loras&q=flux+1&limit=20', undefined);
+    await run({});
+    expect(call).toHaveBeenLastCalledWith('GET', '/api/model-files', undefined);
+    expect(await run({ limit: '20' })).toMatchObject({ error: { code: -32602 } });
+    expect(await run({ path: '/etc' })).toMatchObject({ error: { code: -32602 } });
   });
 });
