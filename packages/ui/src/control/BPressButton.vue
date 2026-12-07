@@ -17,7 +17,7 @@ withDefaults(
 </script>
 <template>
   <a v-if="href" class="pb neu" :class="[variant, shape]" :href="href" :download="download" :aria-label="label"><slot /></a>
-  <button v-else class="pb neu" :class="[variant, shape, { loading }]" :disabled="disabled || loading" :aria-label="label" :aria-busy="loading || undefined">
+  <button v-else type="button" class="pb neu" :class="[variant, shape, { loading }]" :disabled="disabled || loading" :aria-label="label" :aria-busy="loading || undefined">
     <span v-if="loading" class="spin" aria-hidden="true" /><slot />
   </button>
 </template>

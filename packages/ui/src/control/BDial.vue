@@ -11,7 +11,7 @@ const step = (delta: number) => {
 };
 </script>
 <template>
-  <button class="dial neu" role="spinbutton" :aria-label="label" :aria-valuetext="String(model)"
+  <button type="button" class="dial neu" role="spinbutton" :aria-label="label" :aria-valuetext="String(model)"
     @click="step(1)" @keydown.up.prevent="step(1)" @keydown.down.prevent="step(-1)">
     <Transition name="tick" mode="out-in"><b :key="String(model)">{{ model }}</b></Transition><span>{{ label }}</span>
   </button>
