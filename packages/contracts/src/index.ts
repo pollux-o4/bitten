@@ -213,6 +213,34 @@ export const PatchCustomDto = v.object({
 });
 export type PatchCustomDto = v.InferInput<typeof PatchCustomDto>;
 
+const EngineUrl = v.pipe(
+  v.string(),
+  v.trim(),
+  v.regex(/^https?:\/\/[^\s/$.?#].[^\s]*$/i, 'http:// 또는 https:// 주소여야 합니다'),
+  v.maxLength(256),
+);
+
+/** HOST-001: 설정에서 관리하는 ComfyUI 엔진 연결 정보. managed=false면 환경변수로 고정된 엔진. */
+export const EngineConfigDto = v.object({
+  id: Id,
+  label: Name,
+  url: v.string(),
+  managed: v.boolean(),
+});
+export type EngineConfigDto = v.InferOutput<typeof EngineConfigDto>;
+
+export const CreateEngineDto = v.object({
+  label: Name,
+  url: EngineUrl,
+});
+export type CreateEngineDto = v.InferInput<typeof CreateEngineDto>;
+
+export const PatchEngineDto = v.object({
+  label: v.optional(Name),
+  url: v.optional(EngineUrl),
+});
+export type PatchEngineDto = v.InferInput<typeof PatchEngineDto>;
+
 /**
  * 엔드포인트 표(SSoT). web 클라이언트와 host 라우트가 같은 키를 쓴다.
  * GET  /api/storage → StorageDto (HOST-003)
@@ -244,4 +272,5 @@ export const API = {
   storage: '/api/storage',
   workflows: '/api/workflows',
   customs: '/api/customs',
+  engines: '/api/engines',
 } as const;
