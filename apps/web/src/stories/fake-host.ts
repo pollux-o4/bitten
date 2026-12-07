@@ -40,10 +40,13 @@ const models: ModelDto[] = [
   { id: 'sdxl', label: 'SDXL base', steps: 30 },
 ];
 const workflow: WorkflowDetailDto = {
-  id: 'w1',
-  name: '머리 교체',
+  id: 'local:edit/head-swap.json',
+  name: 'head-swap',
+  engine: 'local',
+  path: 'edit/head-swap.json',
   nodes: 4,
-  createdAt: T0,
+  modified: T0,
+  notes: [],
   groups: [
     { stage: 'input', title: '입력', color: '#88aa88', folded: false, nodes: [{ id: '1', type: 'LoadImage' }] },
     {
@@ -66,7 +69,14 @@ const workflow: WorkflowDetailDto = {
 };
 const { groups: _g, options: _o, graph: _r, ...workflowRow } = workflow;
 const customs: CustomDto[] = [
-  { id: 'c1', name: '머리 교체', workflow: 'w1', exposed: ['1.image', '5.text'], values: {}, createdAt: T0 },
+  {
+    id: 'c1',
+    name: '머리 교체',
+    workflow: 'local:edit/head-swap.json',
+    exposed: ['1.image', '5.text'],
+    values: {},
+    createdAt: T0,
+  },
 ];
 const health = (busy: boolean): HealthDto => ({
   ok: true,
@@ -117,7 +127,8 @@ const FILE = new RegExp(`^(${API.assets}/[\\w-]+/file|${API.jobs}/[\\w-]+/previe
 
 function respond(s: Scenario, path: string): { type: string; body: string } | undefined {
   if (FILE.test(path)) return { type: 'image/svg+xml', body: art(path) };
-  if (path === `${API.workflows}/${workflow.id}`) return { type: 'application/json', body: JSON.stringify(workflow) };
+  if (path === `${API.workflows}/${encodeURIComponent(workflow.id)}`)
+    return { type: 'application/json', body: JSON.stringify(workflow) };
   const route = ROUTES[path as keyof typeof ROUTES] as ((s: Scenario) => unknown) | undefined;
   return route && { type: 'application/json', body: JSON.stringify(route(s)) };
 }

@@ -25,7 +25,7 @@ function png(width: number, height: number, rgb: [number, number, number]): Buff
   ]);
 }
 
-// wf_002 · cus_001: 워크플로 가져오기 → 커스텀으로 승격 → 옵션 토글 → 실행 → 뷰어 "편집"으로 다시 커스텀
+// wf_002 · cus_001: 워크플로 파일 올리기 → 커스텀으로 승격 → 옵션 토글 → 실행 → 뷰어 "편집"으로 다시 커스텀
 const GRAPH = {
   '1': { class_type: 'LoadImage', inputs: { image: 'source.png' } },
   '5': { class_type: 'CLIPTextEncode', inputs: { clip: ['2', 0], text: '기본' } },
@@ -35,12 +35,13 @@ const GRAPH = {
 
 test('cus_001_e2e 워크플로를 커스텀으로 올려 필요한 옵션만 바꿔 실행한다', async ({ page }) => {
   const tag = `${test.info().project.name} ${Date.now()}`;
-  const name = `머리 교체 ${tag}`;
+  const name = `head-swap-${tag.replace(/\W+/g, '-')}`;
   const prompt = `e2e 커스텀 ${tag}`;
   await page.goto('/#workflow');
-  await page.getByRole('textbox', { name: '워크플로 이름' }).fill(name);
-  await page.getByRole('textbox', { name: 'API 형식 JSON' }).fill(JSON.stringify(GRAPH));
-  await page.getByRole('button', { name: '가져오기' }).click();
+  // WF-002: 올리기 = 엔진 workflows/ 폴더에 파일로 저장(이름은 파일 이름).
+  await page
+    .getByLabel('워크플로 올리기 고르기')
+    .setInputFiles({ name: `${name}.json`, mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(GRAPH)) });
   await expect(page.getByRole('heading', { name })).toBeVisible();
   await expect(page.getByRole('listitem').filter({ hasText: '샘플링' })).toBeVisible();
 

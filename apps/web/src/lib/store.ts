@@ -4,7 +4,6 @@ import {
   type AssetDto,
   type CreateCustomDto,
   type CreateJobDto,
-  type CreateWorkflowDto,
   type CustomDto,
   type HealthDto,
   JobDto,
@@ -141,9 +140,9 @@ export function useBitten() {
     loadLibrary: () => run(loadLibrary),
     details,
     detail,
-    importWorkflow: (req: CreateWorkflowDto) =>
+    importWorkflow: (file: File) =>
       run(async () => {
-        const d = await api.importWorkflow(req);
+        const d = await api.importWorkflow(file);
         details.set(d.id, d);
         await loadLibrary();
         return d;
@@ -151,7 +150,9 @@ export function useBitten() {
     patchWorkflow: (id: string, req: PatchWorkflowDto) =>
       run(async () => {
         const d = await api.patchWorkflow(id, req);
+        details.delete(id);
         details.set(d.id, d);
+        await loadLibrary();
         return d;
       }),
     createCustom: (req: CreateCustomDto) =>

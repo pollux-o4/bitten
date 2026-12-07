@@ -4,7 +4,6 @@ import {
   AssetDto,
   type CreateCustomDto,
   type CreateJobDto,
-  type CreateWorkflowDto,
   CustomDto,
   HealthDto,
   JobDto,
@@ -30,6 +29,8 @@ async function call<S extends v.GenericSchema>(schema: S, path: string, init?: R
 }
 
 const json = (method: string, body: unknown): RequestInit => ({ method, body: JSON.stringify(body) });
+/** 워크플로 id(`엔진:경로`)는 `/`를 담으므로 한 경로 조각으로 인코딩한다. */
+const wf = (id: string) => `${API.workflows}/${encodeURIComponent(id)}`;
 
 export const api = {
   health: () => call(HealthDto, API.health),
@@ -41,11 +42,16 @@ export const api = {
   upload: (file: Blob) =>
     call(UploadDto, API.uploads, { method: 'POST', body: file, headers: { 'content-type': file.type } }),
   workflows: () => call(v.array(WorkflowDto), API.workflows),
-  workflow: (id: string) => call(WorkflowDetailDto, `${API.workflows}/${id}`),
-  importWorkflow: (req: CreateWorkflowDto) => call(WorkflowDetailDto, API.workflows, json('POST', req)),
-  patchWorkflow: (id: string, req: PatchWorkflowDto) =>
-    call(WorkflowDetailDto, `${API.workflows}/${id}`, json('PATCH', req)),
-  runWorkflow: (id: string, req: RunDto) => call(v.array(JobDto), `${API.workflows}/${id}/run`, json('POST', req)),
+  workflow: (id: string) => call(WorkflowDetailDto, wf(id)),
+  /** WF-002: 파일(.json·.png·.webp) 바이트를 그대로 보낸다. 엔진 workflows/ 폴더에 저장된다. */
+  importWorkflow: (file: File) =>
+    call(WorkflowDetailDto, `${API.workflows}/import?name=${encodeURIComponent(file.name)}`, {
+      method: 'POST',
+      body: file,
+      headers: { 'content-type': 'application/octet-stream' },
+    }),
+  patchWorkflow: (id: string, req: PatchWorkflowDto) => call(WorkflowDetailDto, wf(id), json('PATCH', req)),
+  runWorkflow: (id: string, req: RunDto) => call(v.array(JobDto), `${wf(id)}/run`, json('POST', req)),
   customs: () => call(v.array(CustomDto), API.customs),
   createCustom: (req: CreateCustomDto) => call(CustomDto, API.customs, json('POST', req)),
   patchCustom: (id: string, req: PatchCustomDto) => call(CustomDto, `${API.customs}/${id}`, json('PATCH', req)),
