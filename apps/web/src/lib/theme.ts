@@ -15,3 +15,18 @@ export function applyTheme(t: Theme, root: Root = document.documentElement) {
   if (t === 'system') root.removeAttribute('data-theme');
   else root.setAttribute('data-theme', t);
 }
+
+type Doc = {
+  documentElement: Root & Pick<Element, 'classList'>;
+  startViewTransition?: (update: () => void) => { finished: Promise<unknown> };
+};
+const reducedMotion = () => globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? true;
+
+/** 사용자 전환: 화면 전체를 한 번에 교차 페이드한다(View Transition). 개별 color 전환이 섞여 옛 색이 남는 중간 상태를 없앤다.
+ *  지원하지 않거나 동작 줄이기면 즉시 적용(Strategy). */
+export function switchTheme(t: Theme, doc: Doc = document as unknown as Doc, reduce = reducedMotion()) {
+  const root = doc.documentElement;
+  if (reduce || !doc.startViewTransition) return applyTheme(t, root);
+  root.classList.add('theming');
+  doc.startViewTransition(() => applyTheme(t, root)).finished.finally(() => root.classList.remove('theming'));
+}

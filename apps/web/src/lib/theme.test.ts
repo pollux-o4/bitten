@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyTheme, loadTheme, saveTheme } from './theme';
+import { applyTheme, loadTheme, saveTheme, switchTheme } from './theme';
 
 const mem = () => {
   const m = new Map<string, string>();
@@ -29,5 +29,32 @@ describe('UI-002 테마 설정', () => {
     expect(r.a.get('data-theme')).toBe('light');
     applyTheme('system', r);
     expect(r.a.has('data-theme')).toBe(false);
+  });
+  it('ui_002_switch: 전환 API가 있으면 그 안에서 적용하고 끝나면 표시를 지운다, 동작 줄이기면 즉시 적용', async () => {
+    const r = root();
+    const cls = new Set<string>();
+    let done!: () => void;
+    const doc = {
+      documentElement: {
+        ...r,
+        classList: {
+          add: (c: string) => void cls.add(c),
+          remove: (c: string) => void cls.delete(c),
+        } as unknown as DOMTokenList,
+      },
+      startViewTransition: (u: () => void) => {
+        u();
+        return { finished: new Promise<void>((res) => (done = res)) };
+      },
+    };
+    switchTheme('dark', doc, false);
+    expect(r.a.get('data-theme')).toBe('dark');
+    expect(cls.has('theming')).toBe(true);
+    done();
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(cls.has('theming')).toBe(false);
+    switchTheme('light', { documentElement: doc.documentElement }, true);
+    expect(r.a.get('data-theme')).toBe('light');
   });
 });

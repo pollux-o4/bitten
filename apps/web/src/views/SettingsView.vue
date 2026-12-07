@@ -6,7 +6,7 @@ import { bytes } from '../lib/format';
 import { getActiveHostId, type HostProfile, loadHosts, normalizeHostUrl, saveHosts } from '../lib/hosts';
 import { bySize, diskMetric, engineMetric } from '../lib/metrics';
 import { useBitten } from '../lib/store';
-import { applyTheme, loadTheme, saveTheme, type Theme } from '../lib/theme';
+import { loadTheme, saveTheme, switchTheme, type Theme } from '../lib/theme';
 
 /** 설정(UI-002): 화면 테마 · host 프로필 · 엔진 · 저장 공간 · 모델 크기. */
 const {
@@ -35,7 +35,7 @@ async function retry() {
 const theme = ref<Theme>(loadTheme());
 watch(theme, (t) => {
   saveTheme(t);
-  applyTheme(t);
+  switchTheme(t);
 });
 const themes = [
   { value: 'system' as const, label: '시스템' },
