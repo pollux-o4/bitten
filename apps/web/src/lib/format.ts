@@ -46,3 +46,25 @@ const GIB = 2 ** 30;
 export const gib = (n: number) => n / GIB;
 /** HOST-003: 디스크·모델 크기. 1GB 이상은 한 자리 GB, 아래는 MB. */
 export const bytes = (n: number) => (n >= GIB ? `${gib(n).toFixed(1)}GB` : `${Math.round(n / MIB)}MB`);
+
+/** GAL: 갤러리 날짜 묶음(사진 앱 패턴). 최신순 입력의 순서를 지키고, 오늘·어제·이번 주·그 이전은 '<년>년 <월>월'. */
+export function dayGroups<T extends { createdAt: number }>(items: readonly T[], now = Date.now()) {
+  const day = (t: number) => new Date(t).setHours(0, 0, 0, 0);
+  const today = day(now);
+  const label = (t: number) => {
+    const d = Math.round((today - day(t)) / 86400000);
+    if (d <= 0) return '오늘';
+    if (d === 1) return '어제';
+    if (d < 7) return '이번 주';
+    const x = new Date(t);
+    return `${x.getFullYear()}년 ${x.getMonth() + 1}월`;
+  };
+  const groups: { label: string; items: T[] }[] = [];
+  for (const it of items) {
+    const l = label(it.createdAt);
+    const last = groups.at(-1);
+    if (last?.label === l) last.items.push(it);
+    else groups.push({ label: l, items: [it] });
+  }
+  return groups;
+}

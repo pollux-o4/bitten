@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ago, bytes, gpuName, progressText, ratioOf } from './format';
+import { ago, bytes, dayGroups, gpuName, progressText, ratioOf } from './format';
 
 describe('format', () => {
   it('host_003 bytes는 GB(2^30 단위) 한 자리, 1GB 미만은 MB', () => {
@@ -26,5 +26,19 @@ describe('JOB-002 진행 문구', () => {
     expect(progressText({ ...base, step: 8, steps: 8, eta: 0 }, 'AMD')).toBe('8/8단계 · 곧 끝나요 · AMD');
     expect(progressText({ ...base, eta: 75 }, 'AMD')).toBe('약 1분 15초 · AMD');
     expect(progressText({ ...base, status: 'queued' }, 'NVIDIA')).toBe('NVIDIA 대기열');
+  });
+});
+
+describe('dayGroups', () => {
+  const now = new Date(2026, 11, 7, 15).getTime();
+  const at = (d: number, m = 11, y = 2026) => ({ createdAt: new Date(y, m, d, 9).getTime() });
+  it('gal_003 최신순을 오늘·어제·이번 주·월로 묶는다', () => {
+    const g = dayGroups([at(7), at(7), at(6), at(3), at(20, 10), at(2, 10)], now);
+    expect(g.map((x) => [x.label, x.items.length])).toEqual([
+      ['오늘', 2],
+      ['어제', 1],
+      ['이번 주', 1],
+      ['2026년 11월', 2],
+    ]);
   });
 });

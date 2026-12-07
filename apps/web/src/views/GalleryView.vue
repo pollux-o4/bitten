@@ -2,16 +2,18 @@
 import { BBentoGrid, BChip, BIcon, BMediaTile, BPressButton, BTile } from '@bitten/ui';
 import { computed, ref } from 'vue';
 import { api } from '../lib/api';
+import { dayGroups } from '../lib/format';
 import { useBitten } from '../lib/store';
 
 const { state } = useBitten();
 const emit = defineEmits<{ open: [id: string]; go: [view: string] }>();
 const filter = ref<'all' | 'fav'>('all');
 const items = computed(() => (filter.value === 'fav' ? state.assets.filter((a) => a.favorite) : state.assets));
+const groups = computed(() => dayGroups(items.value));
 </script>
 <template>
   <section class="view">
-    <header class="head"><h1>갤러리</h1>
+    <header class="head"><h1>갤러리<span v-if="items.length" class="count">{{ items.length }}장</span></h1>
       <div class="chips" role="group" aria-label="보기"><BChip :pressed="filter === 'all'" @toggle="filter = 'all'">전체</BChip><BChip :pressed="filter === 'fav'" @toggle="filter = 'fav'">즐겨찾기</BChip></div>
     </header>
     <BBentoGrid v-if="!items.length">
@@ -22,13 +24,23 @@ const items = computed(() => (filter.value === 'fav' ? state.assets.filter((a) =
       </BTile>
     </BBentoGrid>
     <!-- 사진 앱처럼 정사각 격자로 고르게 채운다(VD-13). 원본 비율은 뷰어에서 본다. -->
-    <BBentoGrid v-else animate photos>
-      <BMediaTile v-for="a in items" :key="a.id" :span="1" :ratio="1" :src="api.fileUrl(a.id)" :alt="a.prompt" @select="emit('open', a.id)" />
-    </BBentoGrid>
+    <!-- 날짜 묶음(사진 앱 패턴): 언제 만든 것인지로 찾는다. -->
+    <template v-else>
+    <section v-for="g in groups" :key="g.label" class="day" :aria-label="g.label">
+      <h2 class="day-head">{{ g.label }}</h2>
+      <BBentoGrid animate photos>
+        <BMediaTile v-for="a in g.items" :key="a.id" :span="1" :ratio="1" :src="api.fileUrl(a.id)" :alt="a.prompt" :share-id="a.id" @select="emit('open', a.id)" />
+      </BBentoGrid>
+    </section>
+    </template>
   </section>
 </template>
 <style scoped>
 .chips{display:flex;gap:8px}
 .empty{display:grid;justify-items:center;text-align:center;gap:10px;padding:32px 20px;color:var(--ink-muted)}
 .empty p{margin:0}
+.count{margin-left:8px;font-size:var(--fs-footnote);font-weight:500;color:var(--ink-muted);font-variant-numeric:tabular-nums}
+.day+.day{margin-top:28px}
+.empty p{text-wrap:balance}
+.day-head{margin:0 4px 10px;font-size:var(--fs-footnote);font-weight:600;color:var(--ink-muted)}
 </style>
