@@ -26,7 +26,8 @@ export default defineConfig({
       reuseExistingServer: false,
     },
     {
-      command: `BITTEN_WEB_PORT=${port} BITTEN_HOST_URL=http://127.0.0.1:${hostPort} pnpm --filter @bitten/web dev`,
+      // 전용 포트·임시 데이터로 격리되므로 개발 서버(5310)가 켜져 있어도 함께 뜬다: Vite의 프로젝트 단위 잠금을 건너뛴다.
+      command: `BITTEN_WEB_PORT=${port} BITTEN_HOST_URL=http://127.0.0.1:${hostPort} pnpm --filter @bitten/web dev --bypass-lock`,
       url,
       reuseExistingServer: false,
     },
