@@ -105,8 +105,10 @@ export async function listWorkflows(deps: Pick<Deps, 'engines'>): Promise<Workfl
 
 export async function getWorkflowDetail(deps: Pick<Deps, 'engines'>, id: string): Promise<WorkflowDetailDto> {
   const { engine, path } = parseWorkflowId(deps.engines, id);
-  const { prompt, notes } = await loadPrompt(engine, path, id);
-  const files = await engine.workflowFiles().catch(() => []);
+  const [{ prompt, notes }, files] = await Promise.all([
+    loadPrompt(engine, path, id),
+    engine.workflowFiles().catch(() => []),
+  ]);
   const modified = files.find((f) => f.path === path)?.modified ?? 0;
   return {
     id,
@@ -135,13 +137,10 @@ export async function importWorkflow(
     chosen = deps.engines.find((e) => e.id === input.engine);
     if (!chosen) throw new HttpError(404, `engine not found: ${input.engine}`);
   } else {
-    for (const e of deps.engines) {
-      const h = await e.health().catch(() => undefined);
-      if (h?.state === 'up') {
-        chosen = e;
-        break;
-      }
-    }
+    const statuses = await Promise.all(
+      deps.engines.map(async (e) => ({ engine: e, up: (await e.health().catch(() => undefined))?.state === 'up' })),
+    );
+    chosen = statuses.find((s) => s.up)?.engine;
     if (!chosen) throw new HttpError(503, 'no engine available');
   }
 
