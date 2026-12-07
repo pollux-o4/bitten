@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import type { EngineConfigDto, StorageDto } from '@bitten/contracts';
-import { BListGroup, BPressButton, BTile } from '@bitten/ui';
+import { BDisclosure, BMeter, BPressButton, BTile } from '@bitten/ui';
 import { computed, ref } from 'vue';
 import { bytes } from '../lib/format';
-import { groupModels } from '../lib/modelLibrary';
+import { groupModels, shortPath } from '../lib/modelLibrary';
 
 /** HOST-003: 엔진이 가진 모델 파일, 종류별 묶음. 요약 타일 + 종류마다 접힌 목록(펼친 종류만 기억). */
 const props = defineProps<{
@@ -18,6 +18,13 @@ const total = computed(() => groups.value.reduce((sum, g) => sum + g.bytes, 0));
 const count = computed(() => props.storage?.models.length ?? 0);
 const sizeUnknown = computed(() => groups.value.every((g) => g.unknown === g.rows.length));
 const unreadable = computed(() => (props.storage?.unreadable ?? []).map((id) => engineLabels.value[id] ?? id));
+
+/** 모델이 실제로 놓인 폴더, 전체 대비 비중. 경로는 끝 두 조각만 보이고 전체는 title로. */
+const roots = computed(() => {
+  const list = props.storage?.roots ?? [];
+  const sum = list.reduce((acc, r) => acc + r.bytes, 0) || 1;
+  return list.map((r) => ({ ...r, short: shortPath(r.path), share: r.bytes / sum }));
+});
 
 const openKinds = ref(new Set<string>());
 function toggleKind(kind: string) {
@@ -35,7 +42,7 @@ const showMore = (kind: string) => {
 };
 </script>
 <template>
-  <BTile :span="4" label="모델">
+  <BTile :span="4" label="모델" class="lib">
     <p v-if="failed" class="note danger" role="alert">모델 목록을 불러오지 못했어요.</p>
     <p v-else-if="!storage" class="note" role="status">모델을 세고 있어요…</p>
     <template v-else>
@@ -49,43 +56,65 @@ const showMore = (kind: string) => {
         {{ unreadable.join(' · ') }}에서 모델 목록을 받지 못했어요.
       </p>
       <p v-if="storage.truncated" class="note">모델이 너무 많아 일부만 보여요.</p>
+
+      <section v-if="roots.length" class="block" aria-label="모델 위치">
+        <h3 class="block-title">위치</h3>
+        <ul class="roots">
+          <li v-for="r in roots" :key="r.path" class="root">
+            <div class="root-line">
+              <span class="root-path" :title="r.path">{{ r.short }}</span>
+              <span class="size">{{ r.files }}개 · {{ bytes(r.bytes) }}</span>
+            </div>
+            <BMeter :progress="r.share" :label="`${r.path} 모델 비중`" />
+          </li>
+        </ul>
+      </section>
+
+      <section v-if="groups.length" class="block" aria-label="모델 종류">
+        <h3 class="block-title">종류</h3>
+        <BDisclosure
+          v-for="g in groups"
+          :key="g.kind"
+          :title="g.unknown === g.rows.length ? g.label : `${g.label} · ${bytes(g.bytes)}`"
+          :count="g.rows.length"
+          :open="openKinds.has(g.kind)"
+          @update:open="toggleKind(g.kind)"
+        >
+          <ul class="files">
+            <li v-for="m in g.rows.slice(0, rowsOf(g.kind))" :key="m.key" class="model">
+              <span class="model-text">
+                <span class="model-name" :title="m.dir ? `${m.dir}/${m.base}` : m.base">{{ m.base }}</span>
+                <span v-if="m.dir || m.only" class="model-meta">{{ [m.dir, m.only].filter(Boolean).join(' · ') }}</span>
+              </span>
+              <span class="size">{{ m.bytes === undefined ? '—' : bytes(m.bytes) }}</span>
+            </li>
+          </ul>
+          <div v-if="g.rows.length > rowsOf(g.kind)">
+            <BPressButton variant="secondary" type="button" @click="showMore(g.kind)">
+              {{ Math.min(MORE_STEP, g.rows.length - rowsOf(g.kind)) }}개 더 보기
+            </BPressButton>
+          </div>
+        </BDisclosure>
+      </section>
     </template>
   </BTile>
-  <BListGroup
-    v-for="g in groups"
-    :key="g.kind"
-    class="span"
-    :title="g.unknown === g.rows.length ? g.label : `${g.label} · ${bytes(g.bytes)}`"
-    :count="g.rows.length"
-    collapsible
-    :open="openKinds.has(g.kind)"
-    @update:open="toggleKind(g.kind)"
-  >
-    <li v-for="m in g.rows.slice(0, rowsOf(g.kind))" :key="m.key" class="model">
-      <span class="model-text">
-        <span class="model-name" :title="m.dir ? `${m.dir}/${m.base}` : m.base">{{ m.base }}</span>
-        <span v-if="m.dir || m.only" class="model-meta">{{ [m.dir, m.only].filter(Boolean).join(' · ') }}</span>
-      </span>
-      <span class="size">{{ m.bytes === undefined ? '—' : bytes(m.bytes) }}</span>
-    </li>
-    <li v-if="g.rows.length > rowsOf(g.kind)" class="more">
-      <BPressButton variant="secondary" type="button" @click="showMore(g.kind)">
-        {{ Math.min(MORE_STEP, g.rows.length - rowsOf(g.kind)) }}개 더 보기
-      </BPressButton>
-    </li>
-  </BListGroup>
 </template>
 <style scoped>
 .note{margin:10px 0 0;color:var(--ink-muted);font-size:var(--fs-footnote);line-height:1.5}
 .note.danger{color:var(--danger)}
-.span{grid-column:1/-1}
 .model-sum{margin:8px 0 0;font-size:var(--fs-body);color:var(--ink-muted);font-variant-numeric:tabular-nums}
 .model-sum b{font-size:var(--fs-title);color:var(--ink);margin-right:4px}
-.model{position:relative;display:flex;align-items:center;gap:12px;min-height:var(--touch);padding:8px var(--pad-tile)}
-.model+.model::before{content:'';position:absolute;top:0;right:0;left:var(--pad-tile);border-top:1px solid color-mix(in srgb,var(--ink) 10%,transparent)}
+.block{margin-top:16px;padding-top:12px;border-top:1px solid color-mix(in srgb,var(--ink) 10%,transparent)}
+.block-title{margin:0 0 8px;font-size:var(--fs-footnote);font-weight:600;color:var(--ink-muted)}
+.roots{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.root{display:grid;gap:6px}
+.root-line{display:flex;align-items:baseline;gap:12px}
+.root-path{flex:1;min-width:0;font-size:var(--fs-body);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.files{list-style:none;margin:0;padding:0}
+.model{position:relative;display:flex;align-items:center;gap:12px;min-height:var(--touch);padding:6px 0}
+.model+.model{border-top:1px solid color-mix(in srgb,var(--ink) 8%,transparent)}
 .model-text{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
 .model-name{font-size:var(--fs-body);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .model-meta{font-size:var(--fs-footnote);color:var(--ink-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.more{padding:8px var(--pad-tile) 4px}
-.size{font-variant-numeric:tabular-nums;color:var(--ink-muted);white-space:nowrap}
+.size{font-variant-numeric:tabular-nums;color:var(--ink-muted);white-space:nowrap;font-size:var(--fs-footnote)}
 </style>

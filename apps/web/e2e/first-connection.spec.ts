@@ -158,6 +158,7 @@ test('host_003_models_grouped_by_kind', async ({ page }) => {
         ],
         unreadable: [],
         truncated: false,
+        roots: [],
       },
     }),
   );

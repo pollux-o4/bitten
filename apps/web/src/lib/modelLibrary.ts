@@ -48,6 +48,11 @@ const split = (name: string) => {
   const at = Math.max(name.lastIndexOf('/'), name.lastIndexOf('\\'));
   return at < 0 ? { dir: '', base: name } : { dir: name.slice(0, at), base: name.slice(at + 1) };
 };
+/** 긴 경로는 끝 두 조각만(`…/GenRel/comfyui-amd/models` → `comfyui-amd/models`). 구분자는 / 와 \\ 둘 다. */
+export function shortPath(path: string): string {
+  const parts = path.split(/[\\/]+/).filter(Boolean);
+  return parts.length <= 2 ? path : parts.slice(-2).join('/');
+}
 const bigFirst = (a?: number, b?: number) => (b ?? -1) - (a ?? -1);
 
 /** 종류별로 묶고 큰 것부터. 시간 O(n log n), 공간 O(n). */

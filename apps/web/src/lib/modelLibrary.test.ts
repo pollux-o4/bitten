@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { groupModels, kindLabel } from './modelLibrary';
+import { groupModels, kindLabel, shortPath } from './modelLibrary';
 
 describe('HOST-003 모델 목록 묶기', () => {
   const models = [
@@ -28,5 +28,11 @@ describe('HOST-003 모델 목록 묶기', () => {
   it('host_003_unknown_kind_label: 모르는 종류는 폴더 이름 그대로', () => {
     expect(kindLabel('odd_kind')).toBe('odd_kind');
     expect(kindLabel('vae')).toBe('VAE');
+  });
+
+  it('host_003_short_path', () => {
+    expect(shortPath('/run/media/u/Fanxiang/ai-model-nvme')).toBe('Fanxiang/ai-model-nvme');
+    expect(shortPath('C:\\ai\\models\\comfy')).toBe('models/comfy');
+    expect(shortPath('/srv')).toBe('/srv');
   });
 });

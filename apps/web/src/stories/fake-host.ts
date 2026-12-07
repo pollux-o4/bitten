@@ -111,6 +111,7 @@ const running: JobDto = {
 const GB = 2 ** 30; // 화면과 같은 이진 단위
 const storage = (full: boolean): StorageDto => ({
   disks: [{ engine: 'local', label: 'RTX 4090', total: 2000 * GB, free: (full ? 92 : 812) * GB }],
+  roots: [{ path: '/srv/ai/models', bytes: 30.7 * GB, files: 2 }],
   models: [
     { kind: 'diffusion_models', name: 'flux1-dev.safetensors', bytes: 23.8 * GB, engines: ['local'] },
     { kind: 'checkpoints', name: 'sdxl/sd_xl_base_1.0.safetensors', bytes: 6.9 * GB, engines: ['local'] },
