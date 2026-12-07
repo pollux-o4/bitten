@@ -93,7 +93,7 @@ function drop(e: DragEvent) {
 .none{padding:8px 2px}
 .empty{display:grid;justify-items:center;gap:6px;text-align:center;padding:32px var(--pad-tile);color:var(--ink-muted)}
 .empty b{color:var(--ink)}
-.empty p{max-width:44ch;margin:0}
+.empty p{max-width:44ch;margin:0;text-wrap:balance}
 .over{outline:2px dashed var(--tint);outline-offset:-8px;border-radius:var(--r-control)}
 .drop-hint{position:fixed;inset:auto 0 50% 0;margin:auto;width:max-content;display:flex;align-items:center;gap:10px;padding:14px 20px;border-radius:var(--r-pill);background:var(--tint);color:var(--on-tint);font-weight:600;pointer-events:none}
 </style>

@@ -22,8 +22,10 @@ withDefaults(defineProps<{ label?: string; stats: readonly Stat[]; span?: 1 | 2 
   </BTile>
 </template>
 <style scoped>
-.stat{display:flex;flex-direction:column}
-.s-list{margin:4px 0 0;display:flex;flex-direction:column;justify-content:space-between;gap:14px;flex:1}
+.stat{display:flex;flex-direction:column;container-type:inline-size}
+.s-list{margin:4px 0 0;display:flex;flex-direction:column;gap:18px}
+/* 넓은 타일: 수치를 가로로 나란히 둔다(긴 막대 한 줄 대신 비교 가능한 열). */
+@container (min-width:560px){.s-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));column-gap:32px}}
 .s-row{display:grid;row-gap:4px;min-width:0}
 .s-row dt{font-size:var(--fs-footnote);font-weight:500;color:var(--ink-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .s-row dd{margin:0;font-size:var(--fs-title)}
