@@ -8,3 +8,7 @@ test-results/
 .env*
 !.env.example
 data/
+
+# Claude Code 로컬 도구 상태(기기별 경로 포함, CFG-001)
+.claude/worktrees/
+.claude/launch.json
