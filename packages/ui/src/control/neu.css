@@ -11,6 +11,11 @@
     transform var(--dur-fast) var(--spring);
 }
 
+.neu:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
 /* 눌림·켜짐: 그림자 + 강조색으로 이중 표시(DESIGN.md §5). */
 .neu:active:not(:disabled),
 .neu[aria-pressed="true"] {
@@ -23,11 +28,6 @@
   background: var(--neu-well);
   box-shadow: var(--neu-pressed);
   color: var(--ink);
-}
-
-.neu:disabled {
-  opacity: 0.45;
-  cursor: default;
 }
 
 /* 포인터 기기에서만 hover 반응(IX-13). 터치에서는 hover가 눌림 뒤에 남지 않게 한다. */
