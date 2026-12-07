@@ -2,6 +2,7 @@
 
 export { default as BChip } from './control/BChip.vue';
 export { default as BDial } from './control/BDial.vue';
+export { default as BImagePick } from './control/BImagePick.vue';
 export { default as BPressButton } from './control/BPressButton.vue';
 export { default as BSegmented } from './control/BSegmented.vue';
 export { default as BToggle } from './control/BToggle.vue';

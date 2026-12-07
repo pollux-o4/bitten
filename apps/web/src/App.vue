@@ -18,6 +18,7 @@ const fromHash = (): View => views.find((v) => `#${v}` === location.hash) ?? 'ho
 const cur = ref<View>(fromHash());
 const viewing = ref<string>();
 const seed = ref<string>();
+const editSource = ref<string>();
 const toast = ref<{ message: string; undo?: string }>();
 const { state, start, restore } = useBitten();
 
@@ -30,7 +31,15 @@ const go = (v: string) => {
 const open = (id: string) => (viewing.value = id);
 const reuse = (p: string) => {
   viewing.value = undefined;
+  editSource.value = undefined;
   seed.value = p;
+  go('create');
+};
+/** 뷰어 → 이 결과를 원본으로 편집(EDIT-002). */
+const editFrom = (id: string) => {
+  viewing.value = undefined;
+  seed.value = undefined;
+  editSource.value = id;
   go('create');
 };
 
@@ -62,7 +71,7 @@ onMounted(() => {
     </Transition>
     <Transition name="v-view" mode="out-in">
       <HomeView v-if="cur === 'home'" @go="go" @open="open" />
-      <CreateView v-else-if="cur === 'create'" :key="seed ?? ''" :seed-prompt="seed" @open="open" />
+      <CreateView v-else-if="cur === 'create'" :key="`${seed ?? ''}|${editSource ?? ''}`" :seed-prompt="seed" :edit-source="editSource" @open="open" />
       <GalleryView v-else @open="open" @go="go" />
     </Transition>
     <div class="scrim" aria-hidden="true" />
@@ -72,7 +81,7 @@ onMounted(() => {
     </Transition>
     <BGlassBar class="tab" :items="nav" :current="cur" @select="go" />
     <Transition name="v-zoom">
-      <ViewerOverlay v-if="viewing" :id="viewing" @close="viewing = undefined" @select="open" @reuse="reuse" @hidden="hidden" />
+      <ViewerOverlay v-if="viewing" :id="viewing" @close="viewing = undefined" @select="open" @reuse="reuse" @edit="editFrom" @hidden="hidden" />
     </Transition>
   </main>
 </template>

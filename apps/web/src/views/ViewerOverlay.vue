@@ -7,7 +7,13 @@ import { useBitten } from '../lib/store';
 
 /** 사진 앱식 뷰어. 항상 다크(이미지 영역 검정, DESIGN.md §3). 넘겨도 다시 마운트하지 않는다(IX-04). */
 const props = defineProps<{ id: string }>();
-const emit = defineEmits<{ close: []; select: [id: string]; reuse: [prompt: string]; hidden: [id: string] }>();
+const emit = defineEmits<{
+  close: [];
+  select: [id: string];
+  reuse: [prompt: string];
+  edit: [id: string];
+  hidden: [id: string];
+}>();
 const { state, favorite, hide } = useBitten();
 const asset = computed(() => state.assets.find((a) => a.id === props.id));
 const index = computed(() => state.assets.findIndex((a) => a.id === props.id));
@@ -92,12 +98,13 @@ async function remove() {
     <Transition name="v-rise">
       <BSheet v-show="chrome" label="이미지 정보" class="sheet">
         <p class="prompt">{{ asset.prompt }}</p>
-        <p class="meta">{{ asset.model }} · {{ asset.width }}×{{ asset.height }} · seed {{ asset.seed }} · {{ ago(asset.createdAt) }}</p>
+        <p class="meta"><template v-if="asset.task">{{ state.tasks.find((t) => t.id === asset?.task)?.label ?? asset.task }} · </template>{{ asset.model }} · {{ asset.width }}×{{ asset.height }} · seed {{ asset.seed }} · {{ ago(asset.createdAt) }}</p>
         <div class="actions">
           <BPressButton variant="on-glass" shape="round" :label="asset.favorite ? '즐겨찾기 해제' : '즐겨찾기'" :aria-pressed="asset.favorite" :class="{ fav: asset.favorite }" @click="favorite(asset)">
             <BIcon name="heart" :filled="asset.favorite" />
           </BPressButton>
           <BPressButton variant="primary" class="reuse" @click="emit('reuse', asset.prompt)"><BIcon name="redo" :size="18" />이 프롬프트로</BPressButton>
+          <BPressButton v-if="state.tasks.length" variant="on-glass" class="edit" @click="emit('edit', asset.id)"><BIcon name="sparkles" :size="18" />편집</BPressButton>
           <a class="dl" :href="api.fileUrl(asset.id)" :download="`bitten-${asset.id}.png`" aria-label="내려받기"><BIcon name="download" /></a>
           <BPressButton variant="on-glass" shape="round" label="숨기기" @click="remove"><BIcon name="hide" /></BPressButton>
         </div>

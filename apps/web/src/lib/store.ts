@@ -1,5 +1,14 @@
 // 앱 상태 단일 원본. 작업 목록은 SSE로 받고(JOB-002), 끊기면 적응형 폴링으로 돌아간다.
-import { API, type AssetDto, type CreateJobDto, type HealthDto, JobDto, type ModelDto } from '@bitten/contracts';
+import {
+  API,
+  type AssetDto,
+  type CreateEditDto,
+  type CreateJobDto,
+  type HealthDto,
+  JobDto,
+  type ModelDto,
+  type TaskDto,
+} from '@bitten/contracts';
 import * as v from 'valibot';
 import { computed, reactive } from 'vue';
 import { api } from './api';
@@ -10,6 +19,7 @@ const ACTIVE = new Set(['queued', 'running']);
 const state = reactive({
   health: null as HealthDto | null,
   models: [] as ModelDto[],
+  tasks: [] as TaskDto[],
   jobs: [] as JobDto[],
   assets: [] as AssetDto[],
   error: '' as string,
@@ -53,6 +63,7 @@ async function refresh() {
     Object.assign(state, { health, assets, offline: false, loaded: true });
     if (jobs) applyJobs(jobs);
     if (!state.models.length) state.models = await api.models();
+    if (!state.tasks.length) state.tasks = await api.tasks();
   } catch {
     state.offline = true;
   }
@@ -95,6 +106,14 @@ export function useBitten() {
         loop();
         return jobs;
       }),
+    edit: (req: CreateEditDto) =>
+      run(async () => {
+        const jobs = await api.edit(req);
+        state.jobs = mergeById(jobs, state.jobs);
+        loop();
+        return jobs;
+      }),
+    upload: (file: Blob) => run(() => api.upload(file)),
     cancel: (id: string) => run(() => api.cancel(id).then(refresh)),
     favorite: (a: AssetDto) =>
       run(async () => {

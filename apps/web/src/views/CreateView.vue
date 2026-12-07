@@ -5,10 +5,17 @@ import { computed, ref, watchEffect } from 'vue';
 import { api } from '../lib/api';
 import { progressText, ratioOf, statusText } from '../lib/format';
 import { useBitten } from '../lib/store';
+import EditForm from './EditForm.vue';
 
 const { state, create } = useBitten();
 const emit = defineEmits<{ open: [id: string] }>();
-const props = defineProps<{ seedPrompt?: string | undefined }>();
+const props = defineProps<{ seedPrompt?: string | undefined; editSource?: string | undefined }>();
+/** 생성 / 편집(EDIT-001). 편집 작업이 하나도 없으면 전환을 숨긴다. */
+const mode = ref<'gen' | 'edit'>(props.editSource ? 'edit' : 'gen');
+const modes = [
+  { value: 'gen', label: '새로 만들기' },
+  { value: 'edit', label: '편집' },
+] as const;
 
 const prompt = ref(props.seedPrompt ?? '');
 const aspect = ref<Aspect>('1:1');
@@ -51,7 +58,9 @@ function retry(j: JobDto) {
     <header class="head"><h1>만들기</h1></header>
     <BBentoGrid>
       <BTile :span="4">
-        <form ref="well" class="form" @submit.prevent="submit">
+        <BSegmented v-if="state.tasks.length" v-model="mode" label="방식" :options="[...modes]" class="mode" />
+        <EditForm v-if="mode === 'edit'" :source-asset="editSource" />
+        <form v-else ref="well" class="form" @submit.prevent="submit">
           <BWell v-model="prompt" label="프롬프트" :rows="3" placeholder="어떤 장면을 만들까요?" @keydown.meta.enter="submit" @keydown.ctrl.enter="submit" />
           <BSegmented v-if="models.length > 1" v-model="model" label="모델" :options="models" />
           <BSegmented v-model="aspect" label="비율" :options="aspects">
@@ -88,6 +97,7 @@ function retry(j: JobDto) {
 </template>
 <style scoped>
 .form{display:grid;gap:12px;scroll-margin:24px}
+.mode{margin-bottom:12px}
 .row{display:flex;align-items:center;gap:10px}
 .count{flex:1}
 .go{min-width:112px}

@@ -1,5 +1,16 @@
 // host API 클라이언트. 응답은 contracts 스키마로 검증한다(경계에서 한 번).
-import { API, AssetDto, type CreateJobDto, HealthDto, JobDto, ModelDto, type PatchAssetDto } from '@bitten/contracts';
+import {
+  API,
+  AssetDto,
+  type CreateEditDto,
+  type CreateJobDto,
+  HealthDto,
+  JobDto,
+  ModelDto,
+  type PatchAssetDto,
+  TaskDto,
+  UploadDto,
+} from '@bitten/contracts';
 import * as v from 'valibot';
 
 async function call<S extends v.GenericSchema>(schema: S, path: string, init?: RequestInit): Promise<v.InferOutput<S>> {
@@ -18,6 +29,11 @@ export const api = {
   models: () => call(v.array(ModelDto), API.models),
   jobs: () => call(v.array(JobDto), API.jobs),
   create: (req: CreateJobDto) => call(v.array(JobDto), API.jobs, json('POST', req)),
+  tasks: () => call(v.array(TaskDto), API.tasks),
+  /** EDIT-002: 파일 바이트를 그대로 보낸다. */
+  upload: (file: Blob) =>
+    call(UploadDto, API.uploads, { method: 'POST', body: file, headers: { 'content-type': file.type } }),
+  edit: (req: CreateEditDto) => call(v.array(JobDto), API.edits, json('POST', req)),
   cancel: (id: string) => call(JobDto, `${API.jobs}/${id}/cancel`, { method: 'POST' }),
   assets: () => call(v.array(AssetDto), API.assets),
   patch: (id: string, body: PatchAssetDto) => call(AssetDto, `${API.assets}/${id}`, json('PATCH', body)),
