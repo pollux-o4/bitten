@@ -20,7 +20,7 @@ export const statusText: Record<JobDto['status'], string> = {
   canceled: '취소됨',
 };
 
-/** 엔진 장치 문자열에서 사람이 읽을 GPU 이름만 남긴다(VD-01). 'cuda:0 AMD Radeon RX 9060 XT : native' → 'Radeon RX 9060 XT'. */
+/** 엔진 장치 문자열에서 사람이 읽을 GPU 이름만 남긴다(VD-01). 'cuda:0 AMD Radeon RX 9060 XT : native' → 'Radeon RX 9060 XT'. cfg-001-ok */
 export const gpuName = (device = '') =>
   device
     .replace(/^cuda:\d+\s*/, '')
@@ -44,8 +44,13 @@ const MIB = 2 ** 20;
 const GIB = 2 ** 30;
 /** 바이트 → GB 수(소수 없음). */
 export const gib = (n: number) => n / GIB;
-/** HOST-003: 디스크·모델 크기. 1GB 이상은 한 자리 GB, 아래는 MB. */
-export const bytes = (n: number) => (n >= GIB ? `${gib(n).toFixed(1)}GB` : `${Math.round(n / MIB)}MB`);
+/** HOST-003: 디스크·모델 크기. 1GB 이상은 한 자리 GB, 1MB 이상은 MB, 그 아래는 KB(작은 설정 파일이 0MB로 보이지 않게). */
+export const bytes = (n: number) =>
+  n >= GIB
+    ? `${gib(n).toFixed(1)}GB`
+    : n >= MIB
+      ? `${Math.round(n / MIB)}MB`
+      : `${n > 0 ? Math.max(1, Math.round(n / 1024)) : 0}KB`;
 
 /** GAL: 갤러리 날짜 묶음(사진 앱 패턴). 최신순 입력의 순서를 지키고, 오늘·어제·이번 주·그 이전은 '<년>년 <월>월'. */
 export function dayGroups<T extends { createdAt: number }>(items: readonly T[], now = Date.now()) {

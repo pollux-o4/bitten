@@ -112,10 +112,14 @@ const GB = 2 ** 30; // 화면과 같은 이진 단위
 const storage = (full: boolean): StorageDto => ({
   disks: [{ engine: 'local', label: 'RTX 4090', total: 2000 * GB, free: (full ? 92 : 812) * GB }],
   models: [
-    { id: 'flux', label: 'Flux dev', bytes: 33.7 * GB, missing: 0 },
-    { id: 'sdxl', label: 'SDXL base', bytes: 6.9 * GB, missing: 0 },
-    { id: 'qwen-edit', label: 'Qwen Image Edit', bytes: 20.4 * GB, missing: 1 },
+    { kind: 'diffusion_models', name: 'flux1-dev.safetensors', bytes: 23.8 * GB, engines: ['local'] },
+    { kind: 'checkpoints', name: 'sdxl/sd_xl_base_1.0.safetensors', bytes: 6.9 * GB, engines: ['local'] },
+    { kind: 'text_encoders', name: 't5xxl_fp16.safetensors', bytes: 9.8 * GB, engines: ['local'] },
+    { kind: 'vae', name: 'ae.safetensors', bytes: 0.3 * GB, engines: ['local'] },
+    { kind: 'loras', name: 'style/film-grain.safetensors', bytes: 0.2 * GB, engines: ['local'] },
   ],
+  unreadable: [],
+  truncated: false,
 });
 
 /** 경로는 contracts의 API 표가 원본. 시나리오별 응답만 여기서 정한다(표 기반, 분기 없음). */

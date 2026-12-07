@@ -1,6 +1,6 @@
 import type { DiskDto, EngineDto } from '@bitten/contracts';
 import { describe, expect, it } from 'vitest';
-import { bySize, diskMetric, engineMetric, ramMetric, ratio, usageTone } from './metrics';
+import { diskMetric, engineMetric, ramMetric, ratio, usageTone } from './metrics';
 
 const engine = (over: Partial<EngineDto> = {}): EngineDto => ({
   id: 'a',
@@ -66,10 +66,5 @@ describe('지표 타일 어댑터(HOST-001·HOST-003)', () => {
       tone: 'danger',
     });
     expect(diskMetric({ ...d, free: 500 * G }).tone).toBe('default');
-  });
-  it('host_003_by_size: 원본을 바꾸지 않고 큰 순서', () => {
-    const m = [{ bytes: 1 }, { bytes: 3 }, { bytes: 2 }];
-    expect(bySize(m).map((x) => x.bytes)).toEqual([3, 2, 1]);
-    expect(m[0]?.bytes).toBe(1);
   });
 });

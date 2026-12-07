@@ -54,7 +54,3 @@ export function diskMetric(d: DiskDto): Metric {
     tone: usageTone(ratio(d.total - d.free, d.total)),
   };
 }
-
-/** 큰 것부터. 원본 배열은 그대로 둔다. O(n log n). */
-export const bySize = <T extends { bytes: number }>(items: readonly T[]) =>
-  [...items].sort((a, b) => b.bytes - a.bytes);
