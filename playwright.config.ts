@@ -4,6 +4,8 @@ import { defineConfig, devices } from '@playwright/test';
 const port = Number(process.env.BITTEN_E2E_PORT ?? 5311);
 const url = `http://127.0.0.1:${port}`;
 const hostPort = port + 1;
+/** HOST-004: 연결 성공 e2e가 실제 host로 등록할 가짜 ComfyUI. 프로젝트(뷰포트)마다 한 포트(first-connection.spec이 같은 규칙으로 고른다). */
+const fakeComfyPorts = { desktop: port + 2, mobile: port + 3 } as const;
 const data = `${process.env.TMPDIR ?? '/tmp'}/bitten-e2e-${Date.now()}`;
 
 // AGENTS.md: 데스크톱·모바일 뷰포트 둘 다, 격리 브라우저.
@@ -21,7 +23,12 @@ export default defineConfig({
   // 가짜 엔진(GPU 불필요) + 임시 데이터 폴더로 host를 띄운다(AGENTS.md 테스트 격리).
   webServer: [
     {
-      command: `BITTEN_FAKE=1 BITTEN_PORT=${hostPort} BITTEN_DATA_DIR=${data} pnpm --filter @bitten/host start`,
+      command: `node apps/web/e2e/support/fake-comfy.ts ${fakeComfyPorts.desktop},${fakeComfyPorts.mobile}`,
+      url: `http://127.0.0.1:${fakeComfyPorts.desktop}/system_stats`,
+      reuseExistingServer: false,
+    },
+    {
+      command: `BITTEN_FAKE=1 BITTEN_ENGINES= BITTEN_MODEL_DIRS= BITTEN_PORT=${hostPort} BITTEN_DATA_DIR=${data} pnpm --filter @bitten/host start`,
       url: `http://127.0.0.1:${hostPort}/api/health`,
       reuseExistingServer: false,
     },

@@ -6,6 +6,7 @@ import {
   type CreateEngineDto,
   type CreateJobDto,
   CustomDto,
+  DiscoveredEngineDto,
   EngineConfigDto,
   HealthDto,
   JobDto,
@@ -53,7 +54,10 @@ async function call<S extends v.GenericSchema>(
 
 async function remove(path: string): Promise<void> {
   const res = await fetch(url(path), { method: 'DELETE' });
-  if (!res.ok) throw new Error(`삭제 실패 (${res.status})`);
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({}));
+    throw new Error((body as { error?: string }).error ?? `삭제하지 못했어요 (${res.status})`);
+  }
 }
 
 const json = (method: string, body: unknown): RequestInit => ({ method, body: JSON.stringify(body) });
@@ -64,6 +68,7 @@ export const api = {
   health: () => call(HealthDto, API.health, undefined, HEALTH_TIMEOUT_MS),
   models: () => call(v.array(ModelDto), API.models),
   engines: () => call(v.array(EngineConfigDto), API.engines),
+  discover: () => call(v.array(DiscoveredEngineDto), API.discover),
   createEngine: (req: CreateEngineDto) => call(EngineConfigDto, API.engines, json('POST', req)),
   patchEngine: (id: string, req: PatchEngineDto) =>
     call(EngineConfigDto, `${API.engines}/${encodeURIComponent(id)}`, json('PATCH', req)),

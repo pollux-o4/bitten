@@ -6,6 +6,7 @@ import {
   type CreateEngineDto,
   type CreateJobDto,
   type CustomDto,
+  type DiscoveredEngineDto,
   type EngineConfigDto,
   type HealthDto,
   JobDto,
@@ -30,6 +31,8 @@ const state = reactive({
   health: null as HealthDto | null,
   models: [] as ModelDto[],
   engines: [] as EngineConfigDto[],
+  /** HOST-004: 엔진이 없을 때 같은 PC 기본 포트에서 찾은 ComfyUI. */
+  discovered: [] as DiscoveredEngineDto[],
   primaryEngine: getPrimaryEngine(),
   /** WF-002·CUS-001: 워크플로 목록과 홈 커스텀. */
   workflows: [] as WorkflowDto[],
@@ -55,6 +58,23 @@ let es: EventSource | undefined;
 let live = false; // SSE 연결 중이면 작업 폴링을 쉰다.
 let offlineStreak = 0; // 오프라인 연속 실패 횟수(지수 백오프용).
 let inflight: Promise<void> | undefined;
+/** 세대 표식: host 전환·엔진 변경마다 올린다. 이전 세대의 응답은 새 상태를 덮지 않고 버린다. */
+let epoch = 0;
+function nextEpoch() {
+  epoch += 1;
+  inflight = undefined;
+}
+
+/** 동작 자리에서 보여 줄 결과. 실패 문구는 전역 state.error에 섞지 않는다. */
+export type Outcome<T> = { ok: true; value: T } | { ok: false; error: string };
+const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
+async function attempt<T>(fn: () => Promise<T>): Promise<Outcome<T>> {
+  try {
+    return { ok: true, value: await fn() };
+  } catch (e) {
+    return { ok: false, error: message(e) };
+  }
+}
 
 /** 새 작업 목록을 반영하고, 끝난 작업이 생기면 결과 목록을 다시 받는다. */
 function applyJobs(jobs: JobDto[]) {
@@ -94,13 +114,18 @@ function listen() {
  * 하위 리소스(jobs·assets·models·workflows)의 부분 실패(404 등)로 앱 전체를 오프라인 오진하지 않는다.
  */
 async function syncOnce() {
+  const my = epoch;
+  const stale = () => my !== epoch;
   try {
-    state.health = await api.health();
+    const health = await api.health();
+    if (stale()) return;
+    state.health = health;
     state.offline = false;
     state.offlineReason = '';
     state.loaded = true;
     offlineStreak = 0;
   } catch (e) {
+    if (stale()) return;
     state.offline = true;
     state.offlineReason =
       e instanceof DOMException && e.name === 'TimeoutError'
@@ -114,22 +139,48 @@ async function syncOnce() {
   listen();
 
   const [jobsRes, assetsRes] = await Promise.allSettled([live ? Promise.resolve(null) : api.jobs(), api.assets()]);
+  if (stale()) return;
   if (jobsRes.status === 'fulfilled' && jobsRes.value) applyJobs(jobsRes.value);
   if (assetsRes.status === 'fulfilled') state.assets = assetsRes.value;
 
   if (!state.models.length) {
     try {
-      state.models = await api.models();
+      const models = await api.models();
+      if (stale()) return;
+      state.models = models;
     } catch {
       // 모델 목록은 선택적 초기화; 실패해도 연결 상태를 깨지 않는다.
     }
   }
   if (!state.workflows.length && !state.customs.length) {
     try {
-      await loadLibrary();
+      await loadLibrary(my);
     } catch {
       // 워크플로/커스텀 조회 실패는 해당 화면에서 처리한다.
     }
+  }
+}
+
+/** 엔진 구성이 바뀌면 엔진에서 온 목록(모델·워크플로·저장소)을 다시 받는다. */
+async function reloadAfterEngineChange(): Promise<void> {
+  nextEpoch(); // 변경 전에 떠난 새로고침이 새 엔진 구성을 덮지 않게 한다
+  state.models = [];
+  await refresh();
+  await loadLibrary().catch(() => undefined);
+  await loadStorage();
+}
+
+async function loadStorage() {
+  const my = epoch;
+  try {
+    const storage = await api.storage();
+    if (my !== epoch) return;
+    state.storage = storage;
+    state.storageError = false;
+  } catch {
+    if (my !== epoch) return;
+    state.storage = null; // 지난 값을 남기면 실패 안내와 모순된 목록이 함께 보인다
+    state.storageError = true;
   }
 }
 
@@ -171,8 +222,10 @@ async function detail(id: string, fresh = false): Promise<WorkflowDetailDto | un
   }
 }
 
-async function loadLibrary() {
-  [state.workflows, state.customs] = await Promise.all([api.workflows(), api.customs()]);
+async function loadLibrary(my = epoch) {
+  const [workflows, customs] = await Promise.all([api.workflows(), api.customs()]);
+  if (my !== epoch) return;
+  [state.workflows, state.customs] = [workflows, customs];
 }
 
 /** 작업을 넣고 목록에 합친다(SSE가 먼저 왔을 수 있다). */
@@ -212,7 +265,7 @@ export function useBitten() {
     },
     runWorkflow: (id: string, req: RunDto) => run(async () => queued(await api.runWorkflow(id, req))),
     runCustom: (id: string, req: RunDto) => run(async () => queued(await api.runCustom(id, req))),
-    loadLibrary: () => run(loadLibrary),
+    loadLibrary: () => run(() => loadLibrary()),
     details,
     detail,
     importWorkflow: (file: File) =>
@@ -271,40 +324,50 @@ export function useBitten() {
         await api.remove(`${API.customs}/${id}`);
         state.customs = state.customs.filter((c) => c.id !== id);
       }),
+    /** HOST-004: 엔진 동작은 결과를 돌려주고, 화면이 그 동작 자리에 문구를 보인다. */
     loadEngines: () =>
-      run(async () => {
-        state.engines = await api.engines();
-        return state.engines;
+      attempt(async () => {
+        const my = epoch;
+        const engines = await api.engines();
+        // 찾기는 연결이 하나도 없을 때만 한다(이미 쓰는 사람에게 불필요한 요청을 보내지 않는다).
+        const discovered = engines.length ? [] : await api.discover().catch(() => []);
+        if (my !== epoch) return state.engines;
+        state.engines = engines;
+        state.discovered = discovered;
+        return engines;
       }),
     createEngine: (req: CreateEngineDto) =>
-      run(async () => {
+      attempt(async () => {
         const e = await api.createEngine(req);
         state.engines = [...state.engines, e];
-        await refresh();
+        state.discovered = [];
+        await reloadAfterEngineChange();
         return e;
       }),
     patchEngine: (id: string, req: PatchEngineDto) =>
-      run(async () => {
+      attempt(async () => {
         const next = await api.patchEngine(id, req);
         state.engines = state.engines.map((e) => (e.id === next.id ? next : e));
-        await refresh();
+        await reloadAfterEngineChange();
         return next;
       }),
     removeEngine: (id: string) =>
-      run(async () => {
+      attempt(async () => {
         await api.removeEngine(id);
         state.engines = state.engines.filter((e) => e.id !== id);
-        await refresh();
+        if (state.engines.length === 0) state.discovered = await api.discover().catch(() => []);
+        await reloadAfterEngineChange();
       }),
     selectHost: async (id: string) => {
       setActiveHostId(id);
       unlisten();
-      inflight = undefined;
+      nextEpoch();
       details.clear();
       state.models = [];
       state.workflows = [];
       state.customs = [];
       state.engines = [];
+      state.discovered = [];
       state.jobs = [];
       state.assets = [];
       state.storage = null;
@@ -314,14 +377,7 @@ export function useBitten() {
       offlineStreak = 0;
       await refresh();
     },
-    loadStorage: async () => {
-      try {
-        state.storage = await api.storage();
-        state.storageError = false;
-      } catch {
-        state.storageError = true;
-      }
-    },
+    loadStorage,
     upload: (file: Blob) => run(() => api.upload(file)),
     cancel: (id: string) => run(() => api.cancel(id).then(refresh)),
     favorite: (a: AssetDto) =>

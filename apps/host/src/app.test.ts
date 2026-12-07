@@ -25,10 +25,9 @@ describe('host_001_routes', () => {
     expect(parsed.ram).toEqual({ used: 24, total: 32 });
   });
 
-  it('host_003_route: GET /api/storage는 폴더 설정이 없으면 빈 디스크와 프리셋별 없음 수를 준다', async () => {
+  it('host_003_route: GET /api/storage는 폴더 설정이 없으면 빈 디스크, 엔진이 알려 준 모델만 준다', async () => {
     const parsed = v.parse(StorageDto, await (await fetch(url('/api/storage'))).json());
-    expect(parsed.disks).toEqual([]);
-    expect(parsed.models.every((m) => m.bytes === 0 && m.missing === 3)).toBe(true);
+    expect(parsed).toEqual({ disks: [], models: [], unreadable: [], truncated: false });
   });
 
   it('host_001_models: GET /api/models는 엔진 모델 합집합을 준다', async () => {

@@ -3,12 +3,13 @@
 import { randomUUID } from 'node:crypto';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { freemem, totalmem } from 'node:os';
-import { createComfyHttp, MODEL_PRESETS as PRESET_FILES } from '@bitten/comfy';
+import { createComfyHttp } from '@bitten/comfy';
 import {
   CreateCustomDto,
   CreateEditDto,
   CreateEngineDto,
   CreateJobDto,
+  type DiscoveredEngineDto,
   type EngineConfigDto,
   type HealthDto,
   type ModelDto,
@@ -22,6 +23,8 @@ import {
 } from '@bitten/contracts';
 import { type ComfyPort, toGB } from '@bitten/domain';
 import * as v from 'valibot';
+import { discoverEngines } from './discover.ts';
+import { checkEngineUrl, defaultLookup, type LookupFn } from './engine-url.ts';
 import { imageInfo } from './image.ts';
 import {
   cancelJob,
@@ -34,7 +37,8 @@ import {
   toJobDto,
   UPLOAD_PREFIX,
 } from './jobs.ts';
-import { readStorage } from './storage.ts';
+import { authorizeMcp, createMcpHandler, isSupportedVersion } from './mcp.ts';
+import { readStorage, resolveModelFolders } from './storage.ts';
 import type { EngineRecord, Store } from './store.ts';
 import {
   arrangeWorkflow,
@@ -63,6 +67,16 @@ export interface HostDeps {
   random?: () => number;
   /** HOST-001: 동적 엔진 생성기. 테스트가 가짜 ComfyPort로 바꾼다. */
   createEngine?: (cfg: { id: string; label: string; url: string }) => ComfyPort;
+  /** HOST-004: 같은 PC 기본 포트에서 ComfyUI 찾기. known = 이미 등록된 주소. 테스트·가짜 모드가 바꿔 끼운다. */
+  discover?: (known: readonly string[]) => Promise<DiscoveredEngineDto[]>;
+  /** HOST-004: 환경변수로 고정된 엔진 주소(찾기에서 뺀다). */
+  fixedUrls?: readonly string[];
+  /** MCP-001: 있으면 /mcp에 Bearer 토큰 필수, 없으면 loopback만. */
+  mcpToken?: string;
+  /** HOST-004: 엔진 주소의 이름 풀이(주소 정책 검사용). 테스트가 바꿔 끼운다. */
+  lookup?: LookupFn;
+  /** host 자신의 포트(자기 자신을 엔진으로 등록하지 않게). createApp이 채운다. */
+  selfPort?: () => number | undefined;
 }
 
 type Params = Record<string, string>;
@@ -128,20 +142,51 @@ function normalizeUrl(url: string): string {
   return url.replace(/\/+$/, '');
 }
 
+/** HOST-004: 주소 정책을 통과하고 실제로 ComfyUI가 응답해야 등록한다. 실패하면 저장하지 않는다. */
+async function admitEngine(
+  deps: Required<HostDeps>,
+  cfg: { id: string; label: string; url: string },
+): Promise<ComfyPort> {
+  const reason = await checkEngineUrl(cfg.url, { lookup: deps.lookup, selfPort: deps.selfPort() });
+  if (reason) throw new HttpError(400, reason);
+  const port = deps.createEngine(cfg);
+  const health = await port.health().catch(() => ({ state: 'down' as const }));
+  if (health.state !== 'up') throw new HttpError(422, 'ComfyUI에 연결할 수 없어요. 주소와 실행 여부를 확인해 주세요.');
+  return port;
+}
+
 function requireManagedEngine(store: Store, fixedIds: ReadonlySet<string>, id: string): EngineRecord {
-  if (fixedIds.has(id)) throw new HttpError(400, 'cannot modify unmanaged engine');
+  if (fixedIds.has(id)) throw new HttpError(400, 'host에서 관리하는 엔진은 여기서 바꿀 수 없어요.');
   const existing = store.engines.get(id);
-  if (!existing) throw new HttpError(404, 'engine not found');
+  if (!existing) throw new HttpError(404, '이미 없는 엔진이에요. 화면을 새로 고쳐 주세요.');
   return existing;
 }
 
 const OCTET = '(?:25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]?\\d)';
+/** Tailscale 주소 대역 100.64.0.0/10만. */
+const CGNAT = `100\\.(?:6[4-9]|[7-9]\\d|1[01]\\d|12[0-7])\\.${OCTET}\\.${OCTET}`;
+const ALLOWED_HOST = new RegExp(
+  `^(?:localhost|127\\.0\\.0\\.1|\\[::1\\]|${CGNAT}|[a-z0-9-]+(?:\\.[a-z0-9-]+)*\\.ts\\.net)(?::\\d{1,5})?$`,
+  'i',
+);
 const ORIGIN_PATTERNS = [
   /^http:\/\/localhost(?::\d{1,5})?$/,
   /^http:\/\/127\.0\.0\.1(?::\d{1,5})?$/,
-  new RegExp(`^http:\\/\\/100\\.${OCTET}\\.${OCTET}\\.${OCTET}(?::\\d{1,5})?$`),
+  /^http:\/\/\[::1\](?::\d{1,5})?$/,
+  new RegExp(`^http:\\/\\/${CGNAT}(?::\\d{1,5})?$`),
   /^https:\/\/[a-z0-9-]+(?:\.[a-z0-9-]+)*\.ts\.net(?::\d{1,5})?$/i,
 ];
+
+const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
+const LOOPBACK_HOST = /^(?:localhost|127\.0\.0\.1|\[::1\])(?::\d{1,5})?$/i;
+const isProxyHeader = (h: string) =>
+  h === 'forwarded' || h === 'via' || h.startsWith('x-forwarded-') || h.startsWith('tailscale-');
+
+/** MCP-001: 프록시(tailscale serve 등)를 거쳤거나 Host가 루프백 이름이 아니면 루프백 신뢰를 주지 않는다(DNS 리바인딩·프록시 우회 차단). */
+function isDirectLoopback(req: IncomingMessage): boolean {
+  if (Object.keys(req.headers).some(isProxyHeader)) return false;
+  return LOOPBACK_HOST.test(req.headers.host ?? '');
+}
 
 function isAllowedOrigin(origin: string): boolean {
   return ORIGIN_PATTERNS.some((re) => re.test(origin));
@@ -172,13 +217,19 @@ const routes: Route[] = [
     return { json: [...fixed, ...managed] };
   }),
 
+  route('GET', '/api/engines/discover', async ({ deps }) => {
+    const known = [...deps.fixedUrls, ...[...deps.store.engines.list()].map((e) => e.url)];
+    return { json: await deps.discover(known) };
+  }),
+
   route('POST', '/api/engines', async ({ deps, req }) => {
     const dto = parseDto(CreateEngineDto, await readJson(req));
     const url = normalizeUrl(dto.url);
     const id = `eng-${randomUUID().slice(0, 8)}`;
+    const port = await admitEngine(deps, { id, label: dto.label, url });
     const record: EngineRecord = { id, label: dto.label, url, createdAt: deps.now() };
     deps.store.engines.save(record);
-    deps.engines.push(deps.createEngine({ id, label: dto.label, url }));
+    deps.engines.push(port);
     const body: EngineConfigDto = { id, label: dto.label, url, managed: true };
     return { status: 201, json: body };
   }),
@@ -189,8 +240,10 @@ const routes: Route[] = [
     const dto = parseDto(PatchEngineDto, await readJson(req));
     const label = dto.label ?? existing.label;
     const url = dto.url !== undefined ? normalizeUrl(dto.url) : existing.url;
+    // 주소가 바뀔 때만 다시 확인한다(이름만 바꾸는 건 꺼진 엔진에도 허용).
+    const nextPort =
+      url === existing.url ? deps.createEngine({ id, label, url }) : await admitEngine(deps, { id, label, url });
     deps.store.engines.save({ ...existing, label, url });
-    const nextPort = deps.createEngine({ id, label, url });
     const idx = deps.engines.findIndex((e) => e.id === id);
     if (idx >= 0) deps.engines[idx] = nextPort;
     else deps.engines.push(nextPort);
@@ -233,7 +286,8 @@ const routes: Route[] = [
 
   route('GET', '/api/storage', async ({ deps }) => {
     const labels = Object.fromEntries(deps.engines.map((e) => [e.id, e.label]));
-    return { json: await readStorage(deps.modelDirs, Object.values(PRESET_FILES), labels) };
+    const folders = await resolveModelFolders(deps.engines, deps.modelDirs);
+    return { json: await readStorage(deps.engines, folders, labels) };
   }),
 
   route('POST', '/api/jobs', async ({ deps, req }) => {
@@ -437,6 +491,14 @@ export function createApp(rawDeps: HostDeps): Server {
     random: rawDeps.random ?? Math.random,
     createEngine:
       rawDeps.createEngine ?? ((cfg) => createComfyHttp({ id: cfg.id, label: cfg.label, baseUrl: cfg.url })),
+    discover: rawDeps.discover ?? ((known) => discoverEngines({ fetch, known })),
+    fixedUrls: rawDeps.fixedUrls ?? [],
+    mcpToken: rawDeps.mcpToken ?? '',
+    lookup: rawDeps.lookup ?? defaultLookup,
+    selfPort: () => {
+      const addr = server.address();
+      return typeof addr === 'object' && addr ? addr.port : undefined;
+    },
   };
 
   const fixedEngines = [...rawDeps.engines];
@@ -447,8 +509,51 @@ export function createApp(rawDeps: HostDeps): Server {
     }
   }
 
-  return createServer(async (req, res) => {
+  // MCP-001: 도구는 같은 host 라우트를 HTTP로 부른다(검증·오류 판정을 다시 구현하지 않는다).
+  const selfBase = () => {
+    const addr = server.address();
+    return `http://127.0.0.1:${typeof addr === 'object' && addr ? addr.port : 0}`;
+  };
+  const mcp = createMcpHandler({
+    version: '0.0.0',
+    call: async (method, path, body) => {
+      const init: RequestInit =
+        body === undefined
+          ? { method }
+          : { method, headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) };
+      const res = await fetch(`${selfBase()}${path}`, init);
+      const text = await res.text();
+      let json: unknown = null;
+      try {
+        json = text ? JSON.parse(text) : null;
+      } catch {
+        json = { text };
+      }
+      return { status: res.status, json };
+    },
+  });
+
+  const server = createServer(async (req, res) => {
+    let reqPath: string;
+    try {
+      reqPath = new URL(req.url ?? '/', 'http://localhost').pathname;
+    } catch {
+      res.writeHead(400).end();
+      return;
+    }
+    // DNS 리바인딩: Host가 루프백·tailnet 이름이 아니면 거부한다.
+    if (!ALLOWED_HOST.test(req.headers.host ?? '')) {
+      res.writeHead(421).end();
+      return;
+    }
+    if (reqPath === '/mcp') return serveMcp(req, res);
     applyCors(req, res);
+    // CSRF: 상태를 바꾸는 요청은 허용 목록 밖 Origin을 거부한다.
+    const origin = req.headers.origin;
+    if (origin && !SAFE_METHODS.has(req.method ?? 'GET') && !isAllowedOrigin(origin)) {
+      res.writeHead(403).end();
+      return;
+    }
     if (req.method === 'OPTIONS') {
       res.writeHead(204).end();
       return;
@@ -478,4 +583,52 @@ export function createApp(rawDeps: HostDeps): Server {
       res.writeHead(500).end();
     }
   });
+
+  /** MCP-001: 브라우저 요청(Origin 있음)은 거부한다 — 웹 페이지가 loopback MCP를 부르는 우회를 막는다. */
+  async function serveMcp(req: IncomingMessage, res: ServerResponse): Promise<void> {
+    const send = (status: number, body?: unknown) => {
+      if (body === undefined) res.writeHead(status).end();
+      else res.writeHead(status, { 'content-type': 'application/json' }).end(JSON.stringify(body));
+    };
+    try {
+      if (req.method !== 'POST') {
+        res.writeHead(405, { allow: 'POST' }).end();
+        return;
+      }
+      const remote = isDirectLoopback(req) ? req.socket.remoteAddress : undefined;
+      const auth = req.headers.origin
+        ? 403
+        : authorizeMcp({
+            ...(req.headers.authorization ? { authorization: req.headers.authorization } : {}),
+            ...(remote ? { remoteAddress: remote } : {}),
+            ...(deps.mcpToken ? { token: deps.mcpToken } : {}),
+          });
+      if (auth !== 200) return send(auth);
+      const accept = req.headers.accept ?? '*/*';
+      if (!/application\/json|\*\/\*|application\/\*/.test(accept)) return send(406);
+      const version = req.headers['mcp-protocol-version'];
+      if (typeof version === 'string' && !isSupportedVersion(version)) {
+        return send(400, {
+          jsonrpc: '2.0',
+          id: null,
+          error: { code: -32600, message: 'Unsupported protocol version' },
+        });
+      }
+      let message: unknown;
+      try {
+        message = await readJson(req);
+      } catch (err) {
+        if (err instanceof HttpError && err.status === 413) return send(413);
+        return send(400, { jsonrpc: '2.0', id: null, error: { code: -32700, message: 'Parse error' } });
+      }
+      const reply = await mcp(message);
+      if (reply === undefined) send(202);
+      else send(200, reply);
+    } catch (err) {
+      console.error(err);
+      if (!res.headersSent) send(500);
+    }
+  }
+
+  return server;
 }

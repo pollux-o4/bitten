@@ -2,11 +2,12 @@
 import type { EngineConfigDto } from '@bitten/contracts';
 import { BBentoGrid, BIcon, BMetricTile, BPressButton, BSegmented, BTile, BWell } from '@bitten/ui';
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
-import { bytes } from '../lib/format';
+import { gpuName } from '../lib/format';
 import { getActiveHostId, type HostProfile, loadHosts, normalizeHostUrl, saveHosts } from '../lib/hosts';
-import { bySize, diskMetric, engineMetric } from '../lib/metrics';
-import { useBitten } from '../lib/store';
+import { diskMetric, engineMetric } from '../lib/metrics';
+import { type Outcome, useBitten } from '../lib/store';
 import { loadTheme, saveTheme, switchTheme, type Theme } from '../lib/theme';
+import ModelLibrary from './ModelLibrary.vue';
 
 /** 설정(UI-002): 화면 테마 · host 프로필 · 엔진 · 저장 공간 · 모델 크기. */
 const {
@@ -22,15 +23,22 @@ const {
 } = useBitten();
 const currentOrigin = typeof location !== 'undefined' ? location.origin : '';
 const retrying = ref(false);
-async function retry() {
-  retrying.value = true;
-  await reconnect();
-  if (!state.offline) {
-    void loadStorage();
-    void loadEngines();
-  }
-  retrying.value = false;
+function loadAll() {
+  if (state.offline) return;
+  void loadStorage();
+  void loadEngines();
 }
+/** 연결을 바꾸는 동작(재연결·host 전환) 뒤에는 늘 같은 순서: 진행 표시 → 동작 → 다시 읽기. */
+async function reconnectWith(fn: () => Promise<unknown>) {
+  retrying.value = true;
+  try {
+    await fn();
+    loadAll();
+  } finally {
+    retrying.value = false;
+  }
+}
+const retry = () => reconnectWith(reconnect);
 
 const theme = ref<Theme>(loadTheme());
 watch(theme, (t) => {
@@ -54,13 +62,7 @@ const nextHostId = () =>
 async function chooseHost(id: string) {
   if (activeHostId.value === id) return;
   activeHostId.value = id;
-  retrying.value = true;
-  await selectHost(id);
-  if (!state.offline) {
-    void loadStorage();
-    void loadEngines();
-  }
-  retrying.value = false;
+  await reconnectWith(() => selectHost(id));
 }
 function startAddHost() {
   hostError.value = '';
@@ -95,13 +97,7 @@ async function submitHost() {
   hosts.value = loadHosts();
   hostForm.value = null;
   if (editingId && activeHostId.value === editingId) {
-    retrying.value = true;
-    await selectHost(editingId);
-    if (!state.offline) {
-      void loadStorage();
-      void loadEngines();
-    }
-    retrying.value = false;
+    await reconnectWith(() => selectHost(editingId));
   }
 }
 async function deleteHost(id: string) {
@@ -112,67 +108,98 @@ async function deleteHost(id: string) {
   hosts.value = loadHosts();
   activeHostId.value = getActiveHostId();
   if (wasActive) {
-    retrying.value = true;
-    await selectHost(activeHostId.value);
-    if (!state.offline) {
-      void loadStorage();
-      void loadEngines();
-    }
-    retrying.value = false;
+    await reconnectWith(() => selectHost(activeHostId.value));
   }
 }
 
 const engineForm = ref<{ id?: string; label: string; url: string } | null>(null);
-const engineError = ref('');
-const engineBusy = ref(false);
+/** HOST-004: 동작마다 진행·실패를 따로 둔다. 실패 문구는 host가 준 것을 그대로 보인다. */
+type EngineAction = { kind: 'form' } | { kind: 'found'; url: string } | { kind: 'remove'; id: string };
+const pending = ref<EngineAction | null>(null);
+const formError = ref('');
+const foundError = ref<{ url: string; text: string } | null>(null);
+const removeError = ref<{ id: string; text: string } | null>(null);
+const engineBusy = computed(() => pending.value !== null);
+const isPending = (a: EngineAction) => JSON.stringify(pending.value) === JSON.stringify(a);
+
+async function act<T>(action: EngineAction, fn: () => Promise<Outcome<T>>): Promise<Outcome<T> | undefined> {
+  if (pending.value) return undefined;
+  pending.value = action;
+  try {
+    return await fn();
+  } finally {
+    pending.value = null;
+  }
+}
 
 function startAddEngine() {
-  engineError.value = '';
+  formError.value = '';
   engineForm.value = { label: '', url: '' };
 }
 function startEditEngine(e: EngineConfigDto) {
-  engineError.value = '';
+  formError.value = '';
+  removeError.value = null;
   engineForm.value = { id: e.id, label: e.label, url: e.url };
 }
 function cancelEngine() {
-  engineError.value = '';
+  formError.value = '';
   engineForm.value = null;
 }
 async function submitEngine() {
-  if (!engineForm.value || engineBusy.value) return;
+  if (!engineForm.value) return;
   const label = engineForm.value.label.trim();
   const url = normalizeHostUrl(engineForm.value.url);
   if (!label) {
-    engineError.value = '엔진 이름을 입력해 주세요.';
+    formError.value = '엔진 이름을 입력해 주세요.';
     return;
   }
   if (!url) {
-    engineError.value = 'http:// 또는 https:// 주소여야 합니다.';
+    formError.value = 'http:// 또는 https://로 시작하는 주소를 넣어 주세요.';
     return;
   }
-  engineError.value = '';
-  engineBusy.value = true;
+  formError.value = '';
   const editingId = engineForm.value.id;
-  const res = editingId ? await patchEngine(editingId, { label, url }) : await createEngine({ label, url });
-  engineBusy.value = false;
-  if (res) engineForm.value = null;
+  const res = await act({ kind: 'form' }, () =>
+    editingId ? patchEngine(editingId, { label, url }) : createEngine({ label, url }),
+  );
+  if (!res) return;
+  if (res.ok) engineForm.value = null;
+  else formError.value = res.error;
+}
+/** 한 줄 칸이라 Enter는 제출이다. 한글 조합 중의 Enter는 글자를 확정하는 키라 건너뛴다. */
+function submitOnEnter(e: KeyboardEvent) {
+  if (e.isComposing) return;
+  e.preventDefault();
+  void submitEngine();
+}
+function labelFromUrl(url: string): string {
+  try {
+    return new URL(url).host || url;
+  } catch {
+    return url;
+  }
+}
+/** HOST-004: 찾은 서버를 주소의 host:port 이름으로 등록한다(이름은 나중에 편집). */
+async function connectFound(url: string) {
+  foundError.value = null;
+  const res = await act({ kind: 'found', url }, () => createEngine({ label: labelFromUrl(url), url }));
+  if (res && !res.ok) foundError.value = { url, text: res.error };
 }
 async function deleteEngine(id: string) {
-  if (engineBusy.value) return;
   if (engineForm.value?.id === id) cancelEngine();
-  engineError.value = '';
-  engineBusy.value = true;
-  await removeEngine(id);
-  engineBusy.value = false;
+  removeError.value = null;
+  const res = await act({ kind: 'remove', id }, () => removeEngine(id));
+  if (res && !res.ok) removeError.value = { id, text: res.error };
 }
+const submitLabel = computed(() => {
+  if (!isPending({ kind: 'form' })) return engineForm.value?.id ? '저장' : '연결';
+  return '연결 확인 중…';
+});
 
 const STORAGE_POLL_MS = 30_000; // 디스크는 천천히 바뀐다
 let timer: ReturnType<typeof setInterval> | undefined;
 onMounted(() => {
-  if (!state.offline) {
-    void loadStorage();
-    void loadEngines();
-  }
+  loadAll();
   timer = setInterval(() => {
     if (!state.offline) void loadStorage();
   }, STORAGE_POLL_MS);
@@ -181,18 +208,21 @@ onUnmounted(() => clearInterval(timer));
 watch(
   () => state.offline,
   (offline) => {
-    if (!offline) {
-      void loadStorage();
-      void loadEngines();
-    }
+    if (!offline) loadAll();
   },
 );
 
+/** 목록 점 색: health가 알려 준 상태(모르면 흐리게). */
+function engineState(id: string): 'up' | 'down' | 'unknown' {
+  const h = state.health?.engines.find((e) => e.id === id);
+  return h ? (h.state === 'up' ? 'up' : 'down') : 'unknown';
+}
 const tiles = computed(() => [
   ...(state.health?.engines ?? []).map((e) => ({ key: `engine-${e.id}`, metric: engineMetric(e) })),
-  ...(state.storage?.disks ?? []).map((d) => ({ key: `disk-${d.engine}`, metric: diskMetric(d) })),
+  ...(state.storage?.disks ?? []).map((d, i) => ({ key: `disk-${d.engine}-${i}`, metric: diskMetric(d) })),
 ]);
-const models = computed(() => bySize(state.storage?.models ?? []));
+/** HOST-004: 엔진이 없을 때 안내하는 공식 설치 페이지. */
+const COMFY_INSTALL_URL = 'https://www.comfy.org/download';
 const engineChoices = computed(() => [
   { value: 'auto', label: '자동' },
   ...(state.health?.engines ?? []).map((e) => ({ value: e.id, label: e.label })),
@@ -217,60 +247,118 @@ const primaryEngine = computed({
             <BSegmented v-model="primaryEngine" label="기본 실행 엔진" :options="engineChoices" class="seg" />
           </div>
           <ul v-if="state.engines.length" class="list">
-            <li v-for="e in state.engines" :key="e.id" class="item-row">
-              <div class="item-info">
-                <span class="item-name">{{ e.label }}</span>
-                <span class="item-url">{{ e.url }}</span>
+            <li v-for="e in state.engines" :key="e.id" class="engine">
+              <div class="item-row">
+                <span class="dot" :class="engineState(e.id)" aria-hidden="true" />
+                <div class="item-info">
+                  <span class="item-name">{{ e.label }}</span>
+                  <span class="item-url">{{ e.url }}</span>
+                </div>
+                <span v-if="!e.managed" class="item-fixed">host에서 관리</span>
+                <div v-else class="item-actions">
+                  <BPressButton variant="secondary" type="button" :disabled="engineBusy" @click="startEditEngine(e)">
+                    편집
+                  </BPressButton>
+                  <BPressButton
+                    variant="secondary"
+                    type="button"
+                    :loading="isPending({ kind: 'remove', id: e.id })"
+                    :disabled="engineBusy"
+                    :aria-label="`${e.label} 삭제`"
+                    @click="deleteEngine(e.id)"
+                  >
+                    삭제
+                  </BPressButton>
+                </div>
               </div>
-              <span v-if="!e.managed" class="item-fixed">환경변수 고정</span>
-              <div v-else class="item-actions">
-                <BPressButton variant="secondary" type="button" @click="startEditEngine(e)">편집</BPressButton>
-                <BPressButton variant="secondary" type="button" :disabled="engineBusy" @click="deleteEngine(e.id)">
-                  삭제
-                </BPressButton>
-              </div>
+              <p v-if="removeError?.id === e.id" class="b-err inline-err" role="alert">
+                <BIcon name="alert" :size="16" />{{ removeError.text }}
+              </p>
             </li>
           </ul>
-          <p v-else class="note">등록된 ComfyUI가 없어요.</p>
+          <div v-else-if="!engineForm && state.discovered.length" class="first-connect">
+            <p class="first-title">이 PC에서 ComfyUI를 찾았어요</p>
+            <p class="note lead">연결을 누르면 응답을 확인한 뒤 바로 등록해요.</p>
+            <ul class="list">
+              <li v-for="d in state.discovered" :key="d.url" class="found">
+                <div class="item-row">
+                  <span class="dot" :class="foundError?.url === d.url ? 'down' : 'up'" aria-hidden="true" />
+                  <div class="item-info">
+                    <span class="item-name">{{ d.device ? gpuName(d.device) : 'ComfyUI' }}</span>
+                    <span class="item-url">{{ d.url }}</span>
+                  </div>
+                  <BPressButton
+                    variant="primary"
+                    type="button"
+                    :loading="isPending({ kind: 'found', url: d.url })"
+                    :disabled="engineBusy"
+                    :aria-label="`${d.device ? gpuName(d.device) : 'ComfyUI'} ${foundError?.url === d.url ? '다시 연결' : '연결'}`"
+                    @click="connectFound(d.url)"
+                  >
+                    {{ foundError?.url === d.url ? '다시 연결' : '연결' }}
+                  </BPressButton>
+                </div>
+                <p v-if="foundError?.url === d.url" class="b-err inline-err" role="alert">
+                  <BIcon name="alert" :size="16" />{{ foundError.text }}
+                </p>
+              </li>
+            </ul>
+          </div>
+          <div v-else-if="!engineForm" class="first-connect">
+            <p class="first-title">ComfyUI를 연결해 주세요</p>
+            <p class="note lead">이미 실행 중인 ComfyUI 주소를 넣으면 바로 생성할 수 있어요.</p>
+          </div>
 
-          <form v-if="engineForm" class="b-form subform" @submit.prevent="submitEngine">
-            <BWell v-model="engineForm.label" label="이름" :rows="1" placeholder="예: RTX 4090" />
-            <BWell v-model="engineForm.url" label="주소" :rows="1" placeholder="http://127.0.0.1:8188" />
-            <p v-if="engineError || state.error" class="b-err" role="alert">
-              <BIcon name="alert" :size="16" />{{ engineError || state.error }}
-            </p>
+          <form v-if="engineForm" class="b-form subform" :aria-busy="isPending({ kind: 'form' })" @submit.prevent="submitEngine">
+            <p class="form-title">{{ engineForm.id ? 'ComfyUI 편집' : '주소로 연결' }}</p>
+            <label class="field">
+              <span class="field-label" aria-hidden="true">이름</span>
+              <BWell v-model="engineForm.label" label="이름" :rows="1" placeholder="예: 작업실 PC" @keydown.enter="submitOnEnter" />
+            </label>
+            <label class="field">
+              <span class="field-label" aria-hidden="true">주소</span>
+              <BWell
+                v-model="engineForm.url"
+                label="주소"
+                :rows="1"
+                placeholder="http://127.0.0.1:8188"
+                inputmode="url"
+                autocapitalize="off"
+                autocomplete="off"
+                spellcheck="false"
+                @keydown.enter="submitOnEnter"
+              />
+            </label>
+            <p v-if="formError" class="b-err" role="alert"><BIcon name="alert" :size="16" />{{ formError }}</p>
+            <p v-else-if="isPending({ kind: 'form' })" class="note" role="status">ComfyUI가 응답하는지 확인하고 있어요.</p>
             <div class="b-row">
-              <BPressButton variant="secondary" type="button" @click="cancelEngine">취소</BPressButton>
+              <BPressButton variant="secondary" type="button" :disabled="engineBusy" @click="cancelEngine">취소</BPressButton>
               <BPressButton
                 variant="primary"
                 type="submit"
-                :loading="engineBusy"
-                :disabled="!engineForm.label.trim() || !engineForm.url.trim()"
+                :loading="isPending({ kind: 'form' })"
+                :disabled="engineBusy || !engineForm.label.trim() || !engineForm.url.trim()"
               >
-                저장
+                {{ submitLabel }}
               </BPressButton>
             </div>
           </form>
           <div v-else class="b-row add-row">
-            <BPressButton variant="secondary" type="button" @click="startAddEngine">ComfyUI 추가</BPressButton>
+            <template v-if="state.engines.length">
+              <BPressButton variant="secondary" type="button" @click="startAddEngine">ComfyUI 추가</BPressButton>
+            </template>
+            <template v-else>
+              <BPressButton :variant="state.discovered.length ? 'secondary' : 'primary'" type="button" @click="startAddEngine">주소로 연결</BPressButton>
+              <BPressButton variant="secondary" :href="COMFY_INSTALL_URL" target="_blank" rel="noopener">ComfyUI가 처음이에요</BPressButton>
+            </template>
           </div>
         </BTile>
 
         <BMetricTile v-for="t in tiles" :key="t.key" v-bind="t.metric" />
 
-        <BTile :span="4" label="모델">
-          <p v-if="state.storageError" class="note danger" role="alert">용량 정보를 불러오지 못했어요.</p>
-          <p v-else-if="state.storage && !state.storage.disks.length" class="note">
-            모델 폴더가 설정되지 않아 크기를 알 수 없어요. host에 <code>BITTEN_MODEL_DIRS</code>를 지정해 주세요.
-          </p>
-          <ul v-if="models.length" class="models">
-            <li v-for="m in models" :key="m.id">
-              <span class="name">{{ m.label }}</span>
-              <span v-if="m.missing" class="miss">파일 {{ m.missing }}개 없음</span>
-              <span class="size">{{ m.bytes ? bytes(m.bytes) : '—' }}</span>
-            </li>
-          </ul>
-        </BTile>
+        <template v-if="state.engines.length">
+          <ModelLibrary :storage="state.storage" :failed="!!state.storageError" :engines="state.engines" />
+        </template>
       </template>
 
       <BTile :span="4" :label="state.offline ? '연결 끊김' : '다른 기기 연결'">
@@ -350,9 +438,17 @@ const primaryEngine = computed({
 .item-actions{display:flex;gap:8px;margin-left:auto}
 .subform{margin-top:12px;padding-top:12px;border-top:1px solid color-mix(in srgb,var(--ink) 12%,transparent)}
 .add-row{margin-top:12px}
-.models{list-style:none;margin:6px 0 0;padding:0}
-.models li{display:flex;align-items:center;gap:8px;min-height:var(--touch);font-size:var(--fs-body)}
-.name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.miss{color:var(--danger);font-size:var(--fs-footnote);white-space:nowrap}
-.size{font-variant-numeric:tabular-nums;color:var(--ink-muted);white-space:nowrap}
+.first-connect{display:grid;gap:4px}
+.first-title{margin:0;font-size:var(--fs-body);font-weight:600}
+.lead{margin-top:2px}
+.field{display:grid;gap:6px}
+.field-label{font-size:var(--fs-footnote);font-weight:600;color:var(--ink-muted)}
+.form-title{margin:0;font-size:var(--fs-footnote);font-weight:600;color:var(--ink-muted)}
+.engine,.found{display:grid;gap:6px;container-type:inline-size}
+/* 좁은 칸에서 동작 버튼이 줄을 넘기면 오른쪽에 떠 있지 않고 이름 글줄(점 다음)에 맞춰 내려온다. */
+@container (max-width:340px){.engine .item-actions,.found .item-row>:last-child{margin-left:18px;flex-basis:100%}}
+.inline-err{margin:0 0 4px 18px}
+.dot{width:8px;height:8px;flex:none;border-radius:50%;background:color-mix(in srgb,var(--ink) 25%,transparent)}
+.dot.up{background:var(--success);box-shadow:0 0 0 3px color-mix(in srgb,var(--success) 18%,transparent)}
+.dot.down{background:var(--danger);box-shadow:0 0 0 3px color-mix(in srgb,var(--danger) 18%,transparent)}
 </style>

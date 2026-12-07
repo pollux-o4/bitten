@@ -7,7 +7,7 @@ export type HomeIntent =
 </script>
 <script setup lang="ts">
 import type { JobDto } from '@bitten/contracts';
-import { BAura, BBentoGrid, BHud, BIcon, BMediaTile, BSegmented, BStatTile, BTile, type Stat } from '@bitten/ui';
+import { BAura, BBentoGrid, BHud, BIcon, BMediaTile, BPressButton, BSegmented, BStatTile, BTile, type Stat } from '@bitten/ui';
 import { computed, ref } from 'vue';
 import { api } from '../lib/api';
 import { progressText, ratioOf, statusText } from '../lib/format';
@@ -28,6 +28,8 @@ const modes = [
 ];
 const emit = defineEmits<{ open: [id: string] }>();
 const { state, active } = useBitten();
+/** HOST-004: 등록된 엔진이 없음(꺼짐과 다르다). */
+const unconnected = computed(() => state.loaded && !!state.health && state.health.engines.length === 0);
 const engines = computed(() => (state.health?.engines ?? []).filter((e) => e.state === 'up'));
 const queue = computed(() => engines.value.reduce((n, e) => n + e.queue, 0));
 const now = computed(() => active.value[0]);
@@ -43,7 +45,7 @@ const stats = computed<Stat[]>(() => {
     { label: '대기열', value: waiting.value, tone: waiting.value > 0 ? 'active' : 'default' },
     ...engines.value.filter((e) => e.vram).map(engineMetric),
     ...(ram ? [ramMetric(ram)] : []),
-    ...(!engines.value.length && state.loaded ? [{ label: '엔진', value: '꺼짐', tone: 'danger' as const }] : []),
+    ...(!engines.value.length && state.loaded && !unconnected.value ? [{ label: '엔진', value: '꺼짐', tone: 'danger' as const }] : []),
   ];
 });
 const hero = computed(() => !!(now.value || latest.value));
@@ -55,7 +57,12 @@ const preview = (j: JobDto) => (j.preview ? { preview: api.previewUrl(j.id, j.st
     <BAura :active="!!now" />
     <header class="head"><h1>홈</h1><BSegmented v-model="mode" label="만들기 방식" :options="modes" /></header>
     <BBentoGrid>
-      <GenerateTile v-if="mode === 'gen'" :seed-prompt="seedPrompt" />
+      <BTile v-if="unconnected" :span="4" class="connect">
+        <p class="connect-title">ComfyUI를 연결해 주세요</p>
+        <p class="connect-note">연결하면 여기서 바로 이미지를 만들 수 있어요.</p>
+        <BPressButton href="#settings">ComfyUI 연결</BPressButton>
+      </BTile>
+      <GenerateTile v-else-if="mode === 'gen'" :seed-prompt="seedPrompt" />
       <CustomTile v-else :source-asset="sourceAsset" :focus="focusCustom" />
       <BMediaTile v-if="now" :rows="2" :ratio="ratioOf(now.aspect)" :alt="now.prompt" loading v-bind="preview(now)">
         <BHud :title="statusText[now.status]" :detail="progressText(now, engineLabel(now.engine))" :progress="now.progress" />
@@ -72,6 +79,9 @@ const preview = (j: JobDto) => (j.preview ? { preview: api.previewUrl(j.id, j.st
   </section>
 </template>
 <style scoped>
+.connect{display:grid;gap:8px;justify-items:start}
+.connect-title{margin:0;font-size:var(--fs-body);font-weight:600}
+.connect-note{margin:0 0 4px;color:var(--ink-muted);font-size:var(--fs-footnote)}
 .section{grid-column:1/-1;margin:10px 2px -4px;font-size:var(--fs-title);font-weight:700;letter-spacing:var(--track-tight)}
 .failed{display:flex;gap:10px;align-items:center;color:var(--danger)}
 .failed p{margin:0;color:var(--ink-muted);font-size:var(--fs-footnote)}
