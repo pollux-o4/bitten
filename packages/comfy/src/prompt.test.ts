@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ObjectInfo } from './layout.ts';
-import { toPrompt, type UiWorkflow } from './prompt.ts';
+import { nodeWidgets, toPrompt, type UiWorkflow } from './prompt.ts';
 
 const INFO: ObjectInfo = {
   CheckpointLoaderSimple: {
@@ -316,5 +316,36 @@ describe('toPrompt', () => {
     });
     expect(notes.some((n) => n.includes('IsolatedUnknown'))).toBe(true);
     expect(notes.some((n) => n.includes('ArrayNode'))).toBe(true);
+  });
+});
+
+describe('nodeWidgets', () => {
+  it('wf_002_위젯_이름은_변환과_같은_규칙_서브그래프는_입력이름_없는노드는_missing', () => {
+    const wf: UiWorkflow = {
+      nodes: [
+        { id: 3, type: 'KSampler', widgets_values: [7, 'randomize', 20, 8, 'euler', 'normal', 1] },
+        { id: 4, type: 'GhostNode', widgets_values: ['x', null] },
+        {
+          id: 5,
+          type: 'sub-1',
+          inputs: [
+            { name: 'a', widget: { name: 'seed' } },
+            { name: 'm', link: 1 },
+          ],
+          widgets_values: [42],
+        },
+        { id: 6, type: 'Note', widgets_values: [''] },
+      ],
+      links: [],
+      definitions: { subgraphs: [{ id: 'sub-1', nodes: [], links: [], inputs: [], outputs: [] }] },
+    };
+    const w = nodeWidgets(wf, INFO);
+    expect(w['3']?.widgets.slice(0, 2)).toEqual([
+      { name: 'seed', value: 7 },
+      { name: 'steps', value: 20 },
+    ]);
+    expect(w['4']).toEqual({ widgets: [{ name: '', value: 'x' }], missing: true });
+    expect(w['5']).toEqual({ widgets: [{ name: 'seed', value: 42 }] });
+    expect(w['6']).toBeUndefined();
   });
 });

@@ -14,7 +14,7 @@ import {
 import { choicesOf } from './choices.ts';
 import type { ObjectInfo } from './layout.ts';
 import { createLiveFeed, type SocketFactory } from './live.ts';
-import { toPrompt as buildPrompt, type UiWorkflow } from './prompt.ts';
+import { toPrompt as buildPrompt, nodeWidgets, type UiWorkflow } from './prompt.ts';
 import { TASKS } from './tasks.ts';
 import { MODEL_PRESETS, presetFiles } from './templates.ts';
 
@@ -268,7 +268,7 @@ export function createComfyHttp(opts: ComfyHttpOptions): ComfyPort {
       }
       const info = await cachedInfo;
       const res = buildPrompt(wf as UiWorkflow, info);
-      return { ...res, choices: choicesOf(res.prompt, info) };
+      return { ...res, choices: choicesOf(res.prompt, info), widgets: nodeWidgets(wf as UiWorkflow, info) };
     },
   };
 }

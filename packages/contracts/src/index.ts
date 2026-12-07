@@ -181,6 +181,12 @@ export const WorkflowLayoutDto = v.object({
       mode: v.number(),
       color: v.optional(v.string()),
       bgcolor: v.optional(v.string()),
+      /** 노드 본문 위젯 줄(ComfyUI와 같은 값, 이름은 엔진 /object_info). name ''은 이름 모르는 확장 위젯 값. */
+      widgets: v.optional(v.array(v.object({ name: v.string(), value: v.unknown() }))),
+      /** 엔진에 없는 노드. */
+      missing: v.optional(v.literal(true)),
+      /** 서브그래프 컨테이너(title은 정의 이름). */
+      subgraph: v.optional(v.literal(true)),
     }),
   ),
   links: v.array(v.object({ from: v.string(), to: v.string(), type: v.string() })),

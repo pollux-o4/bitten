@@ -3,7 +3,7 @@ import type { ApiGraph, ComfyPort, RunState } from '@bitten/domain';
 import { choicesOf } from './choices.ts';
 import objectInfo from './fixtures/object-info.json' with { type: 'json' };
 import type { ObjectInfo } from './layout.ts';
-import { toPrompt as buildPrompt, type UiWorkflow } from './prompt.ts';
+import { toPrompt as buildPrompt, nodeWidgets, type UiWorkflow } from './prompt.ts';
 
 export { type ComfyHttpOptions, createComfyHttp } from './http.ts';
 
@@ -90,8 +90,9 @@ export function createFakeComfy(
           };
         }
       }
-      const res = buildPrompt(wf as UiWorkflow, objectInfo as unknown as ObjectInfo);
-      return { ...res, choices: choicesOf(res.prompt, objectInfo as unknown as ObjectInfo) };
+      const info = objectInfo as unknown as ObjectInfo;
+      const res = buildPrompt(wf as UiWorkflow, info);
+      return { ...res, choices: choicesOf(res.prompt, info), widgets: nodeWidgets(wf as UiWorkflow, info) };
     },
   };
 }

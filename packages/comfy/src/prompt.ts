@@ -1,7 +1,7 @@
 // WF-002: 저장된 UI 워크플로(ComfyUI 0.4) → 엔진에 넣는 API 프롬프트.
 // ComfyUI 프론트엔드 graphToPrompt·ExecutableNodeDTO의 규칙을 따른다. 정답 대조: prompt.test.ts(실제 프론트엔드 출력).
 // 위젯 이름·순서의 원본은 엔진의 /object_info다.
-import type { ApiGraph } from '@bitten/domain';
+import type { ApiGraph, NodeWidgets } from '@bitten/domain';
 import type { ObjectInfo } from './layout.ts';
 
 type Spec = readonly [unknown, Readonly<Record<string, unknown>>?];
@@ -143,22 +143,31 @@ function readWidgets(
   }
 }
 
-/** 저장된 widgets_values를 위젯 이름 → 값으로. 객체 형식(일부 확장)은 그대로 쓴다. */
-function widgetValues(node: UiNode, info: ObjectInfo, notes: string[]): Map<string, unknown> {
+/**
+ * 저장된 widgets_values → 위젯 이름별 값 + 이름을 모르는 나머지(프론트엔드 확장 위젯).
+ * 위젯 이름·순서 규칙의 유일한 구현: 실행 변환(widgetValues)과 그래프 지도(nodeWidgets)가 함께 쓴다.
+ */
+function namedWidgets(node: UiNode, info: ObjectInfo): { named: Map<string, unknown>; rest: unknown[] } {
   const wv = node.widgets_values ?? [];
-  const out = new Map<string, unknown>();
+  const named = new Map<string, unknown>();
   if (!Array.isArray(wv)) {
-    for (const [k, v] of Object.entries(wv)) out.set(k, v);
-    return out;
+    for (const [k, v] of Object.entries(wv)) named.set(k, v);
+    return { named, rest: [] };
   }
   const spec = info[node.type];
-  if (!spec) return out;
+  if (!spec) return { named, rest: [...wv] };
   const at = { i: 0 };
-  readWidgets(spec.input, spec.input_order, wv, at, '', out);
-  // 남은 값은 프론트엔드 확장이 만든 위젯이다. 이름은 확장 코드만 알므로 빼고, 빠졌다는 사실을 알린다(버튼의 빈 값은 제외).
-  if (wv.slice(at.i).some((v) => v !== null && v !== ''))
-    notes.push(`extension widgets skipped: ${node.type} #${node.id}`);
-  return out;
+  readWidgets(spec.input, spec.input_order, wv, at, '', named);
+  return { named, rest: wv.slice(at.i) };
+}
+/** 버튼 같은 빈 값은 뺀다. */
+const meaningful = (v: unknown) => v !== null && v !== '' && v !== undefined;
+
+/** 실행 변환용 위젯 값. 이름 모르는 값은 빼고, 빠졌다는 사실을 알린다. */
+function widgetValues(node: UiNode, info: ObjectInfo, notes: string[]): Map<string, unknown> {
+  const { named, rest } = namedWidgets(node, info);
+  if (rest.some(meaningful)) notes.push(`extension widgets skipped: ${node.type} #${node.id}`);
+  return named;
 }
 
 /** 서브그래프 컨테이너의 위젯 값: 컨테이너 입력 중 위젯이 달린 것의 순서. */
@@ -286,4 +295,32 @@ export function toPrompt(wf: UiWorkflow, info: ObjectInfo): Converted {
     for (const [k, v] of Object.entries(node.inputs))
       if (Array.isArray(v) && typeof v[0] === 'string' && !(v[0] in out)) delete node.inputs[k];
   return { prompt: out, notes };
+}
+
+/**
+ * 최상위 노드별 위젯 줄. ComfyUI 편집기가 노드 본문에 그리는 값과 같은 원본(widgets_values + /object_info)이다. O(위젯 수).
+ * 서브그래프 컨테이너는 위젯이 달린 입력 이름으로, 엔진에 없는 노드는 이름 없이 저장 값만 보인다.
+ */
+export function nodeWidgets(wf: UiWorkflow, info: ObjectInfo): Record<string, NodeWidgets> {
+  const defs = new Set((wf.definitions?.subgraphs ?? []).map((d) => d.id));
+  const out: Record<string, NodeWidgets> = {};
+  for (const node of wf.nodes) {
+    const wv = node.widgets_values;
+    if (defs.has(node.type)) {
+      const names = (node.inputs ?? []).filter((i) => i.widget).map((i) => i.widget?.name ?? i.name);
+      const values = Array.isArray(wv) ? wv : [];
+      out[String(node.id)] = {
+        widgets: names.map((name, i) => ({ name, value: values[i] })).filter((r) => meaningful(r.value)),
+      };
+      continue;
+    }
+    const { named, rest } = namedWidgets(node, info);
+    const widgets = [
+      ...[...named].map(([name, value]) => ({ name, value })),
+      ...rest.filter(meaningful).map((value) => ({ name: '', value })),
+    ];
+    const missing = !info[node.type] && !VIRTUAL.has(node.type);
+    if (widgets.length || missing) out[String(node.id)] = missing ? { widgets, missing: true } : { widgets };
+  }
+  return out;
 }
