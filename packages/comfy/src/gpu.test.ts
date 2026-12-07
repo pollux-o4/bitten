@@ -1,5 +1,6 @@
 import { type Aspect, type ComfyPort, editSize, sizeFor } from '@bitten/domain';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { guardGpuSuite } from './gpu-guard.ts';
 import { createComfyHttp, MODEL_PRESETS, TASKS } from './index.ts';
 
 // GEN-002 · JOB-002: 프리셋 × 비율을 실제 GPU(1MP 고정)로 생성하고, 웹소켓 단계 진행을 관측한다.
@@ -12,6 +13,7 @@ const cases = Object.keys(MODEL_PRESETS).flatMap((model) => ASPECTS.map((aspect)
 
 describe.skipIf(!runGpu)('GEN-002 GPU integration', () => {
   const engine = createComfyHttp({ id: 'gpu', label: 'GPU', baseUrl });
+  guardGpuSuite(baseUrl, { beforeAll, beforeEach, afterEach }); // GPU-001
 
   it.each(cases)(
     'gen_002_gpu_%s_%s',
@@ -71,6 +73,7 @@ const pngSize = (b: Uint8Array) => {
 // EDIT-001·002: 생성한 인물 두 장을 올려 작업 4종을 실제 GPU로 돌린다. 출력은 원본 비율 1MP.
 describe.skipIf(!runGpu)('EDIT-001 GPU integration', () => {
   const engine = createComfyHttp({ id: 'gpu', label: 'GPU', baseUrl });
+  guardGpuSuite(baseUrl, { beforeAll, beforeEach, afterEach }); // GPU-001
   const people: { name: string; width: number; height: number }[] = [];
 
   beforeAll(async () => {
