@@ -8,6 +8,9 @@ export type Aspect = v.InferOutput<typeof Aspect>;
 
 export const JOB_STATUSES = ['queued', 'running', 'done', 'failed', 'canceled'] as const;
 
+/** HOST-001: 메모리 사용량(GB). */
+const MemoryDto = v.object({ used: v.number(), total: v.number() });
+
 /** HOST-001: 엔진(ComfyUI 서버) 하나의 상태. */
 export const EngineDto = v.object({
   id: v.string(),
@@ -15,11 +18,12 @@ export const EngineDto = v.object({
   state: v.picklist(['up', 'starting', 'down']),
   device: v.optional(v.string()),
   queue: v.pipe(v.number(), v.integer(), v.minValue(0)),
-  vram: v.optional(v.object({ used: v.number(), total: v.number() })),
+  vram: v.optional(MemoryDto),
 });
 export type EngineDto = v.InferOutput<typeof EngineDto>;
 
-export const HealthDto = v.object({ ok: v.boolean(), engines: v.array(EngineDto) });
+/** HOST-001: ram은 host가 돌아가는 기기의 시스템 메모리(엔진들이 같은 기기라 엔진마다 두지 않는다). */
+export const HealthDto = v.object({ ok: v.boolean(), engines: v.array(EngineDto), ram: v.optional(MemoryDto) });
 export type HealthDto = v.InferOutput<typeof HealthDto>;
 
 /** GEN-001: 생성에 쓸 수 있는 모델 프리셋(워크플로 템플릿 하나에 대응). */

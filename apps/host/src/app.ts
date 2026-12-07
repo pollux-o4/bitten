@@ -2,6 +2,7 @@
 
 import { randomUUID } from 'node:crypto';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
+import { freemem, totalmem } from 'node:os';
 import { MODEL_PRESETS as PRESET_FILES } from '@bitten/comfy';
 import {
   CreateEditDto,
@@ -33,6 +34,8 @@ export interface HostDeps {
   store: Store;
   /** HOST-003: 엔진 id → ComfyUI models 폴더. */
   modelDirs?: Record<string, string>;
+  /** HOST-001: 시스템 메모리(바이트). 테스트가 바꿔 끼운다. */
+  memory?: () => { total: number; free: number };
   now?: () => number;
   random?: () => number;
 }
@@ -59,6 +62,9 @@ interface Route {
 function route(method: string, path: string, handler: Route['handler']): Route {
   return { method, segments: path.split('/').filter(Boolean), handler };
 }
+
+/** 바이트 → GB(소수 한 자리). 엔진 VRAM과 같은 단위(2^30). */
+const toGB = (b: number) => Math.round((b / 2 ** 30) * 10) / 10;
 
 const MAX_UPLOAD = 20 * 1024 * 1024;
 
@@ -103,7 +109,9 @@ const routes: Route[] = [
         }
       }),
     );
-    const body: HealthDto = { ok: engines.some((e) => e.state === 'up'), engines };
+    const { total, free } = deps.memory();
+    const ram = { used: toGB(total - free), total: toGB(total) };
+    const body: HealthDto = { ok: engines.some((e) => e.state === 'up'), engines, ram };
     return { json: body };
   }),
 
@@ -249,6 +257,7 @@ export function createApp(rawDeps: HostDeps): Server {
     store: rawDeps.store,
     now: rawDeps.now ?? Date.now,
     modelDirs: rawDeps.modelDirs ?? {},
+    memory: rawDeps.memory ?? (() => ({ total: totalmem(), free: freemem() })),
     random: rawDeps.random ?? Math.random,
   };
 

@@ -9,6 +9,7 @@ import { createMemoryStore } from './store.ts';
 const app = createApp({
   engines: [createFakeComfy('amd')],
   store: createMemoryStore(),
+  memory: () => ({ total: 32 * 2 ** 30, free: 8 * 2 ** 30 }),
 }).listen(0, '127.0.0.1');
 afterAll(() => app.close());
 const url = (path: string) => `http://127.0.0.1:${(app.address() as AddressInfo).port}${path}`;
@@ -21,6 +22,7 @@ describe('host_001_routes', () => {
     expect(parsed.engines).toEqual([
       { id: 'amd', label: 'amd', state: 'up', device: 'fake', queue: 0, vram: { used: 6.2, total: 16 } },
     ]);
+    expect(parsed.ram).toEqual({ used: 24, total: 32 });
   });
 
   it('host_003_route: GET /api/storage는 폴더 설정이 없으면 빈 디스크와 프리셋별 없음 수를 준다', async () => {
