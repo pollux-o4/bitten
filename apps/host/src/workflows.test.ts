@@ -1,6 +1,6 @@
 import type { AddressInfo } from 'node:net';
 import { createFakeComfy } from '@bitten/comfy';
-import { CustomDto, JobDto, WorkflowDetailDto, WorkflowDto } from '@bitten/contracts';
+import { CustomDto, JobDto, PlacementDto, WorkflowDetailDto, WorkflowDto } from '@bitten/contracts';
 import type { ComfyPort } from '@bitten/domain';
 import * as v from 'valibot';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -180,6 +180,35 @@ describe('WF-002 워크플로', () => {
       await (await call('GET', `/api/workflows/${encodeURIComponent('a:ui.json')}`)).json(),
     );
     expect(d.layout?.nodes[0]).toMatchObject({ id: '1', type: 'KSampler', x: 10, w: 300 });
+  });
+
+  it('wf_003_정리_제안은_파일을_안바꾸고_저장은_원본을_bak에_남기며_그사이_바뀌면_409', async () => {
+    const ui = {
+      nodes: [
+        { id: 1, type: 'A', pos: [500, 0], size: [100, 50] },
+        { id: 2, type: 'B', pos: [0, 0], size: [100, 50], widgets_values: [7] },
+      ],
+      links: [[1, 1, 0, 2, 0, 'IMAGE']],
+    };
+    const { engine, files } = spy('a', { 'ui.json': ui });
+    engine.toPrompt = async () => ({ prompt: GRAPH as never, notes: [] });
+    const { call } = await start([engine]);
+    const id = encodeURIComponent('a:ui.json');
+    const p = v.parse(PlacementDto, await (await call('GET', `/api/workflows/${id}/arrange`)).json());
+    expect((p.nodes['1'] ?? [0])[0]).toBeLessThan((p.nodes['2'] ?? [0])[0]);
+    expect(files.get('ui.json')?.data).toBe(ui);
+
+    const opened = v.parse(WorkflowDetailDto, await (await call('GET', `/api/workflows/${id}`)).json());
+    expect(
+      (await call('PUT', `/api/workflows/${id}/layout`, { modified: opened.modified + 1, placement: p })).status,
+    ).toBe(409);
+    const saved = v.parse(
+      WorkflowDetailDto,
+      await (await call('PUT', `/api/workflows/${id}/layout`, { modified: opened.modified, placement: p })).json(),
+    );
+    expect(saved.layout?.nodes.find((n) => n.id === '2')?.x).toBe(p.nodes['2']?.[0]);
+    expect(files.get('ui.json.bak')?.data).toBe(ui);
+    expect((files.get('ui.json')?.data as typeof ui | undefined)?.nodes[1]?.widgets_values).toEqual([7]);
   });
 
   it('wf_002_엔진이 알려 준 콤보 선택지를 옵션에 싣는다', async () => {

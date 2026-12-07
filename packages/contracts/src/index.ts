@@ -221,6 +221,17 @@ const Folder = v.pipe(
 export const PatchWorkflowDto = v.object({ name: v.optional(Name), folder: v.optional(Folder) });
 export type PatchWorkflowDto = v.InferInput<typeof PatchWorkflowDto>;
 
+/** WF-003 배치: 노드 id → ComfyUI pos [x, y] · 묶음 순서대로 bounding [x, y, w, h]. */
+const Pair = v.tuple([v.number(), v.number()]);
+export const PlacementDto = v.object({
+  nodes: v.record(v.string(), Pair),
+  groups: v.array(v.tuple([v.number(), v.number(), v.number(), v.number()])),
+});
+export type PlacementDto = v.InferOutput<typeof PlacementDto>;
+/** WF-003 배치 저장: modified는 연 때의 파일 수정 시각(다르면 409 — 그 사이 ComfyUI에서 저장함). */
+export const SaveLayoutDto = v.object({ modified: v.number(), placement: PlacementDto });
+export type SaveLayoutDto = v.InferInput<typeof SaveLayoutDto>;
+
 /** WF-002·CUS-001: 실행. 이미지 옵션 값은 ImageInput. */
 export const RunDto = v.object({
   values: v.optional(Values, {}),
@@ -297,6 +308,7 @@ export type PatchEngineDto = v.InferInput<typeof PatchEngineDto>;
  * GET  /api/workflows/:id → WorkflowDetailDto   PATCH (PatchWorkflowDto) → WorkflowDetailDto   DELETE → 204
  * POST /api/workflows/:id/duplicate → WorkflowDetailDto (같은 폴더에 '<이름> 복사본[ n]')
  * POST /api/workflows/:id/run (RunDto) → JobDto[]
+ * GET  /api/workflows/:id/arrange → PlacementDto (자동 정리 제안, 저장 안 함)   PUT /api/workflows/:id/layout (SaveLayoutDto) → WorkflowDetailDto (원본은 <경로>.bak, 409 = 그 사이 바뀜) (WF-003)
  * GET  /api/customs → CustomDto[]   POST /api/customs (CreateCustomDto) → CustomDto (CUS-001)
  * PATCH /api/customs/:id (PatchCustomDto) → CustomDto   DELETE → 204   POST /api/customs/:id/run (RunDto) → JobDto[]
  */

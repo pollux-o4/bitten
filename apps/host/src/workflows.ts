@@ -9,13 +9,17 @@ import {
   type JobDto,
   type PatchCustomDto,
   type PatchWorkflowDto,
+  type PlacementDto,
   type RunDto,
+  type SaveLayoutDto,
   type WorkflowDetailDto,
   type WorkflowDto,
 } from '@bitten/contracts';
 import {
   type ApiGraph,
+  applyPlacement,
   applyValues,
+  arrange,
   type ComfyPort,
   layoutOf,
   nearestAspect,
@@ -398,4 +402,30 @@ function sizeOf(g: ApiGraph, img?: { width: number; height: number }): { width: 
     if (typeof width === 'number' && typeof height === 'number' && width > 0 && height > 0) return { width, height };
   }
   return img ? { width: img.width, height: img.height } : { width: 1024, height: 1024 };
+}
+
+/** WF-003 자동 정리 제안(파일은 그대로). UI 형식이 아니면 400. */
+export async function arrangeWorkflow(deps: Pick<Deps, 'engines'>, id: string): Promise<PlacementDto> {
+  const { engine, path } = parseWorkflowId(deps.engines, id);
+  const layout = layoutOf(await readRaw(engine, path, id));
+  if (!layout) throw new HttpError(400, 'not a ComfyUI editor workflow');
+  return arrange(layout);
+}
+
+/**
+ * WF-003 배치 저장: 노드 위치·묶음 상자만 바꿔 원본 파일에 쓴다. 쓰기 전 원본을 `<경로>.bak`에 남긴다(목록에는 .json만 보인다).
+ * 연 뒤 파일이 바뀌었으면(ComfyUI에서 저장) 409로 멈춘다.
+ */
+export async function saveWorkflowLayout(
+  deps: Pick<Deps, 'engines'>,
+  id: string,
+  dto: SaveLayoutDto,
+): Promise<WorkflowDetailDto> {
+  const { engine, path } = parseWorkflowId(deps.engines, id);
+  const [raw, files] = await Promise.all([readRaw(engine, path, id), engine.workflowFiles()]);
+  const modified = files.find((f) => f.path === path)?.modified ?? 0;
+  if (modified !== dto.modified) throw new HttpError(409, 'workflow changed since it was opened');
+  await engine.writeWorkflow(`${path}.bak`, raw, true);
+  await engine.writeWorkflow(path, applyPlacement(raw, dto.placement), true);
+  return getWorkflowDetail(deps, id);
 }

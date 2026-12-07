@@ -17,6 +17,7 @@ import {
   PatchEngineDto,
   PatchWorkflowDto,
   RunDto,
+  SaveLayoutDto,
   type UploadDto,
 } from '@bitten/contracts';
 import { type ComfyPort, toGB } from '@bitten/domain';
@@ -36,6 +37,7 @@ import {
 import { readStorage } from './storage.ts';
 import type { EngineRecord, Store } from './store.ts';
 import {
+  arrangeWorkflow,
   createCustom,
   duplicateWorkflow,
   getWorkflowDetail,
@@ -47,6 +49,7 @@ import {
   removeWorkflow,
   runCustom,
   runWorkflow,
+  saveWorkflowLayout,
 } from './workflows.ts';
 
 export interface HostDeps {
@@ -149,7 +152,7 @@ function applyCors(req: IncomingMessage, res: ServerResponse): void {
   const origin = req.headers.origin;
   if (origin && isAllowedOrigin(origin)) {
     res.setHeader('access-control-allow-origin', origin);
-    res.setHeader('access-control-allow-methods', 'GET, POST, PATCH, DELETE, OPTIONS');
+    res.setHeader('access-control-allow-methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
     res.setHeader('access-control-allow-headers', 'content-type');
   }
 }
@@ -280,6 +283,12 @@ const routes: Route[] = [
   }),
   route('POST', '/api/workflows/:workflowId/duplicate', async ({ deps, params }) => ({
     json: await duplicateWorkflow(deps, params.workflowId ?? ''),
+  })),
+  route('GET', '/api/workflows/:workflowId/arrange', async ({ deps, params }) => ({
+    json: await arrangeWorkflow(deps, params.workflowId ?? ''),
+  })),
+  route('PUT', '/api/workflows/:workflowId/layout', async ({ deps, params, req }) => ({
+    json: await saveWorkflowLayout(deps, params.workflowId ?? '', parseDto(SaveLayoutDto, await readJson(req))),
   })),
   route('POST', '/api/workflows/:workflowId/run', async ({ deps, params, req }) => ({
     json: await runWorkflow(deps, params.workflowId ?? '', parseDto(RunDto, await readJson(req))),

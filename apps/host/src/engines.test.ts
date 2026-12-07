@@ -70,7 +70,7 @@ describe('host_001_cors', () => {
     expect(preflight.status).toBe(204);
     expect(preflight.headers.get('access-control-allow-origin')).toBe(origin);
     expect(preflight.headers.get('vary')).toBe('Origin');
-    expect(preflight.headers.get('access-control-allow-methods')).toBe('GET, POST, PATCH, DELETE, OPTIONS');
+    expect(preflight.headers.get('access-control-allow-methods')).toBe('GET, POST, PUT, PATCH, DELETE, OPTIONS');
     expect(preflight.headers.get('access-control-allow-headers')).toBe('content-type');
 
     const res = await call(API.engines, { headers: { Origin: origin } });
