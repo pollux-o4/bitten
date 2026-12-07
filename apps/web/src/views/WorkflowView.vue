@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { BBentoGrid, BFileDrop, BIcon, BPressButton, BTile, BWell } from '@bitten/ui';
-import { computed, ref } from 'vue';
+import { computed, onMounted, onUnmounted, ref } from 'vue';
 import { changedValues, initialValues } from '../lib/options';
 import { useBitten } from '../lib/store';
 import FoldList from './FoldList.vue';
@@ -74,6 +74,17 @@ async function promote() {
   const c = open.value && (await createCustom({ workflow: open.value.id, name: open.value.name }));
   if (c) emit('promoted', c.id);
 }
+function sync() {
+  if (!openId.value && document.visibilityState === 'visible') void loadLibrary();
+}
+onMounted(() => {
+  window.addEventListener('focus', sync);
+  document.addEventListener('visibilitychange', sync);
+});
+onUnmounted(() => {
+  window.removeEventListener('focus', sync);
+  document.removeEventListener('visibilitychange', sync);
+});
 </script>
 <template>
   <section class="view" :class="{ over }" @dragover.prevent="over = !open" @dragleave.self="over = false" @drop.prevent="drop">
@@ -120,10 +131,9 @@ async function promote() {
         </BTile>
       </template>
       <BTile :span="4" label="추가하기">
-        <BFileDrop label="워크플로 올리기" :accept="ACCEPT" hint="ComfyUI JSON이나 결과 이미지(PNG·WebP)를 탭하거나 끌어 놓기" :busy="importing" @pick="take" @reject="reject" />
+        <BFileDrop label="워크플로 올리기" :accept="ACCEPT" hint="JSON · PNG · WebP 파일을 탭하거나 끌어 놓기" :busy="importing" @pick="take" @reject="reject" />
         <p v-if="notice || state.error" class="b-err" role="alert"><BIcon name="alert" :size="16" />{{ notice || state.error }}</p>
-        <p class="b-meta">ComfyUI에서 만들어 저장한 워크플로는 같은 폴더라 새로고침하면 바로 보여요.</p>
-        <p class="b-meta">에이전트는 <code>pnpm bitten workflow import &lt;file&gt;</code>로 같은 일을 해요.</p>
+        <p v-if="!folders.length" class="b-meta">ComfyUI에서 저장한 워크플로가 여기에 나타나요.</p>
       </BTile>
     </BBentoGrid>
   </section>
