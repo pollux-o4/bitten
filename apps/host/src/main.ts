@@ -20,6 +20,10 @@ const engines =
         });
 
 const store = createFileStore(process.env.BITTEN_DATA_DIR ?? fileURLToPath(new URL('../../../data', import.meta.url)));
+process.on('SIGINT', () => {
+  store.close();
+  process.exit(0);
+});
 // 폴링은 겹치지 않게 직렬로 돈다(겹치면 같은 결과를 두 번 저장할 수 있다).
 const loop = async (): Promise<void> => {
   await tick(store, engines).catch((err: unknown) => console.error(err));

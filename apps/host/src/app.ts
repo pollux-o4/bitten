@@ -1,5 +1,5 @@
 // 로컬 데몬 HTTP 경계. 라우트 표로 세그먼트를 매칭하고 valibot으로 입력을 검증한다.
-import { createServer, type IncomingMessage, type Server } from 'node:http';
+import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { CreateJobDto, type HealthDto, type ModelDto, PatchAssetDto } from '@bitten/contracts';
 import type { ComfyPort } from '@bitten/domain';
 import * as v from 'valibot';
@@ -14,7 +14,13 @@ export interface HostDeps {
 }
 
 type Params = Record<string, string>;
-type RouteResult = { status?: number; json: unknown } | { status?: number; png: Uint8Array } | { status: 204 };
+type RouteResult =
+  | { status?: number; json: unknown }
+  | { file: Uint8Array; type: string; cache: string }
+  | { status: 204 };
+
+// 결과 파일은 id별로 불변이라 길게 캐시하고, 미리보기는 계속 바뀌므로 캐시하지 않는다.
+const IMMUTABLE = 'private, max-age=31536000, immutable';
 
 interface Route {
   method: string;
@@ -111,7 +117,14 @@ const routes: Route[] = [
   route('GET', '/api/assets/:id/file', async ({ deps, params }) => {
     const bytes = await deps.store.readImage(params.id ?? '');
     if (!bytes) throw new HttpError(404, 'image not found');
-    return { png: bytes };
+    return { file: bytes, type: 'image/png', cache: IMMUTABLE };
+  }),
+
+  route('GET', '/api/jobs/:id/preview', ({ deps, params }) => {
+    const job = deps.store.getJob(params.id ?? '');
+    const bytes = job && deps.engines.find((e) => e.id === job.engine)?.preview(job.promptId);
+    if (!job?.preview || !bytes) throw new HttpError(404, 'no preview');
+    return { file: bytes, type: 'image/jpeg', cache: 'no-store' };
   }),
 ];
 
@@ -145,6 +158,28 @@ function matchRoute(method: string, path: string): { route: Route; params: Param
   return null;
 }
 
+/** JOB-002: 작업 목록을 SSE로 보낸다. 연결 즉시 한 번, 이후 바뀔 때마다(한 틱에 여러 번 바뀌면 한 번으로 묶는다). */
+function streamJobs(store: Store, res: ServerResponse): void {
+  res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-store', connection: 'keep-alive' });
+  const send = () => res.write(`event: jobs\ndata: ${JSON.stringify(store.listJobs().map(toJobDto))}\n\n`);
+  let pending = false;
+  const off = store.subscribe(() => {
+    if (pending) return;
+    pending = true;
+    setImmediate(() => {
+      pending = false;
+      send();
+    });
+  });
+  // 프록시가 유휴 연결을 끊지 않도록 주석 줄로 깨운다.
+  const ping = setInterval(() => res.write(': ping\n\n'), 25_000);
+  res.on('close', () => {
+    off();
+    clearInterval(ping);
+  });
+  send();
+}
+
 export function createApp(rawDeps: HostDeps): Server {
   const deps: Required<HostDeps> = {
     engines: rawDeps.engines,
@@ -155,6 +190,7 @@ export function createApp(rawDeps: HostDeps): Server {
 
   return createServer(async (req, res) => {
     const path = new URL(req.url ?? '/', 'http://localhost').pathname;
+    if (req.method === 'GET' && path === '/api/events') return streamJobs(deps.store, res);
     const match = matchRoute(req.method ?? 'GET', path);
     if (!match) {
       res.writeHead(404).end();
@@ -164,14 +200,8 @@ export function createApp(rawDeps: HostDeps): Server {
       const result = await match.route.handler({ deps, params: match.params, req });
       if ('json' in result) {
         res.writeHead(result.status ?? 200, { 'content-type': 'application/json' }).end(JSON.stringify(result.json));
-      } else if ('png' in result) {
-        // 결과 파일은 id별로 불변이라 길게 캐시한다.
-        res
-          .writeHead(result.status ?? 200, {
-            'content-type': 'image/png',
-            'cache-control': 'private, max-age=31536000, immutable',
-          })
-          .end(result.png);
+      } else if ('file' in result) {
+        res.writeHead(200, { 'content-type': result.type, 'cache-control': result.cache }).end(result.file);
       } else {
         res.writeHead(result.status).end();
       }

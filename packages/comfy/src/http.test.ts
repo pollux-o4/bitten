@@ -1,5 +1,36 @@
 import { describe, expect, it } from 'vitest';
 import { createComfyHttp } from './index.ts';
+import { MODEL_PRESETS } from './templates.ts';
+
+const ZI = MODEL_PRESETS['z-image-turbo'] ?? never();
+const KR = MODEL_PRESETS['krea2-turbo'] ?? never();
+function never(): never {
+  throw new Error('preset');
+}
+
+/** 테스트용 웹소켓: 어댑터가 단 핸들러를 직접 부른다. */
+class FakeSocket {
+  static last: FakeSocket | undefined;
+  binaryType = '';
+  onmessage: ((e: { data: unknown }) => void) | null = null;
+  onclose: (() => void) | null = null;
+  onerror: (() => void) | null = null;
+  constructor(readonly url: string) {
+    FakeSocket.last = this;
+  }
+  close() {}
+  text(type: string, data: unknown) {
+    this.onmessage?.({ data: JSON.stringify({ type, data }) });
+  }
+  preview(bytes: number[]) {
+    const buf = new Uint8Array(8 + bytes.length);
+    const dv = new DataView(buf.buffer);
+    dv.setUint32(0, 1);
+    dv.setUint32(4, 1);
+    buf.set(bytes, 8);
+    this.onmessage?.({ data: buf.buffer });
+  }
+}
 
 type MockRoute = (url: string, init?: RequestInit) => Response | Promise<Response>;
 
@@ -75,7 +106,7 @@ describe('createComfyHttp', () => {
     });
 
     expect(pid).toBe('pid-123');
-    expect(postedBody?.client_id).toBe('bitten');
+    expect(postedBody?.client_id).toMatch(/^bitten-amd-/);
     const graph = postedBody?.prompt as Record<string, { inputs: Record<string, unknown> }>;
     expect(graph['5']?.inputs.text).toBe('a cat');
     expect(graph['7']?.inputs).toEqual({ width: 1344, height: 768, batch_size: 1 });
@@ -153,7 +184,7 @@ describe('createComfyHttp', () => {
     });
 
     expect(await engine.run('p-wait')).toEqual({ status: 'queued', progress: 0, images: [] });
-    expect(await engine.run('p-run')).toEqual({ status: 'running', progress: 0.5, images: [] });
+    expect(await engine.run('p-run')).toEqual({ status: 'running', progress: 0, images: [] });
   });
 
   it('gen_001_cancel_and_image_and_models', async () => {
@@ -166,13 +197,13 @@ describe('createComfyHttp', () => {
       fetch: makeFetch((url, init) => {
         calls.push(`${init?.method ?? 'GET'} ${url}`);
         if (url.includes('/view?')) return new Response(pngBytes, { status: 200 });
-        if (url.endsWith('/object_info/UNETLoader')) {
-          return jsonRes({
-            UNETLoader: {
-              input: { required: { unet_name: [['z_image/z_image_turbo_int8_convrot.safetensors']] } },
-            },
-          });
-        }
+        if (url.endsWith('/object_info/UNETLoader'))
+          return jsonRes({ UNETLoader: { input: { required: { unet_name: [[ZI.unet, KR.unet]] } } } });
+        if (url.endsWith('/object_info/CLIPLoader'))
+          return jsonRes({ CLIPLoader: { input: { required: { clip_name: [[ZI.clip, KR.clip]] } } } });
+        // Krea2 VAE가 없으므로 Krea2는 쓸 수 없다(GEN-002).
+        if (url.endsWith('/object_info/VAELoader'))
+          return jsonRes({ VAELoader: { input: { required: { vae_name: [[ZI.vae]] } } } });
         if (url.endsWith('/queue') && !init?.method) return jsonRes({ queue_running: [[0, 'p-1']], queue_pending: [] });
         return jsonRes({});
       }),
@@ -187,6 +218,35 @@ describe('createComfyHttp', () => {
     const img = await engine.image({ filename: 'a.png', subfolder: 'b', type: 'output' });
     expect(img).toEqual(pngBytes);
 
-    expect(await engine.models()).toEqual(['z-image-turbo']);
+    expect(await engine.models()).toEqual(['z-image-turbo']); // gen_002: 파일 셋 다 있어야 함
+  });
+
+  it('job_002_socket_progress_and_preview_follow_executing_prompt', async () => {
+    const engine = createComfyHttp({
+      id: 'amd',
+      label: 'AMD',
+      baseUrl: 'http://127.0.0.1:18188',
+      socket: (url) => new FakeSocket(url),
+      fetch: makeFetch((url) => {
+        if (url.endsWith('/prompt')) return jsonRes({ prompt_id: 'p-1', node_errors: {} });
+        if (url.includes('/history/')) return jsonRes({});
+        if (url.endsWith('/queue')) return jsonRes({ queue_running: [[0, 'p-1']], queue_pending: [] });
+        return jsonRes({});
+      }),
+    });
+    await engine.submit('z-image-turbo', { prompt: 'x', width: 1024, height: 1024, seed: 1, batch: 1 });
+    const ws = FakeSocket.last ?? never();
+    expect(ws.url).toMatch(/^ws:\/\/127\.0\.0\.1:18188\/ws\?clientId=bitten-amd-/);
+
+    ws.text('execution_start', { prompt_id: 'p-1' });
+    ws.text('progress', { value: 3, max: 8, prompt_id: 'p-1' });
+    ws.preview([255, 216, 255]);
+    expect(await engine.run('p-1')).toEqual({ status: 'running', progress: 3 / 8, step: 3, steps: 8, images: [] });
+    expect(engine.preview('p-1')).toEqual(new Uint8Array([255, 216, 255]));
+    expect(engine.preview('p-other')).toBeUndefined();
+
+    ws.text('executing', { node: null, prompt_id: 'p-1' });
+    ws.preview([1]); // 실행 중인 prompt가 없으면 버린다
+    expect(engine.preview('p-1')).toEqual(new Uint8Array([255, 216, 255]));
   });
 });

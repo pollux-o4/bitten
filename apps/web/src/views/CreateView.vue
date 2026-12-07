@@ -3,7 +3,7 @@ import { ASPECTS, type Aspect, type JobDto } from '@bitten/contracts';
 import { BBentoGrid, BHud, BIcon, BMediaTile, BPressButton, BSegmented, BTile, BWell } from '@bitten/ui';
 import { computed, ref, watchEffect } from 'vue';
 import { api } from '../lib/api';
-import { ratioOf, statusText } from '../lib/format';
+import { progressText, ratioOf, statusText } from '../lib/format';
 import { useBitten } from '../lib/store';
 
 const { state, create } = useBitten();
@@ -25,6 +25,13 @@ const counts = [1, 2, 3, 4].map((n) => ({ value: n, label: `${n}장` }));
 const ready = computed(() => prompt.value.trim().length > 0 && !!model.value);
 const recent = computed(() => state.jobs.slice(0, 8));
 const live = (j: JobDto) => j.status === 'queued' || j.status === 'running';
+const engineLabel = (id: string) => state.health?.engines.find((e) => e.id === id)?.label ?? id;
+const chosen = computed(() => state.models.find((m) => m.id === model.value));
+/** 결과가 있으면 결과, 생성 중이면 잠재 미리보기(JOB-002). */
+const media = (j: JobDto) => ({
+  ...(j.assetIds[0] ? { src: api.fileUrl(j.assetIds[0]) } : {}),
+  ...(j.preview ? { preview: api.previewUrl(j.id, j.step), progress: j.progress } : {}),
+});
 
 async function submit() {
   if (!ready.value || busy.value) return;
@@ -56,7 +63,7 @@ function retry(j: JobDto) {
               <BIcon v-if="!busy" name="sparkles" :size="18" />생성
             </BPressButton>
           </div>
-          <p class="meta">{{ state.models.find((m) => m.id === model)?.label ?? '모델 없음' }} · 1MP · ⌘/Ctrl + Enter</p>
+          <p class="meta">{{ chosen ? `${chosen.label} · ${chosen.steps}단계` : '모델 없음' }} · 1MP · ⌘/Ctrl + Enter</p>
           <p v-if="state.error" class="err" role="alert"><BIcon name="alert" :size="16" />{{ state.error }}</p>
         </form>
       </BTile>
@@ -70,9 +77,9 @@ function retry(j: JobDto) {
           <BPressButton @click="retry(j)"><BIcon name="redo" :size="18" />다시 채우기</BPressButton>
         </BTile>
         <BMediaTile v-else :span="2" :ratio="ratioOf(j.aspect)" :alt="j.prompt" :loading="live(j)"
-          v-bind="j.assetIds[0] ? { src: api.fileUrl(j.assetIds[0]) } : {}" @select="j.assetIds[0] && emit('open', j.assetIds[0])">
+          v-bind="media(j)" @select="j.assetIds[0] && emit('open', j.assetIds[0])">
           <Transition name="v-rise">
-            <BHud v-if="live(j)" :title="statusText[j.status]" :detail="`${Math.round(j.progress * 100)}% · ${j.engine}`" :progress="j.progress" />
+            <BHud v-if="live(j)" :title="statusText[j.status]" :detail="progressText(j, engineLabel(j.engine))" :progress="j.progress" />
           </Transition>
         </BMediaTile>
       </template>

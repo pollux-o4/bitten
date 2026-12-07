@@ -1,0 +1,96 @@
+// JOB-002: ComfyUI 웹소켓에서 단계 진행과 잠재 미리보기를 모은다.
+// 끊겨도 상태 판정은 HTTP(history·queue)가 맡으므로, 여기는 있으면 좋은 정보만 갖는다.
+
+interface SocketLike {
+  binaryType: string;
+  onmessage: ((e: { data: unknown }) => void) | null;
+  onclose: (() => void) | null;
+  onerror: (() => void) | null;
+  close(): void;
+}
+export type SocketFactory = (url: string) => SocketLike;
+
+interface Live {
+  step: number;
+  steps: number;
+  preview?: Uint8Array;
+}
+
+const PREVIEW_IMAGE = 1;
+const PREVIEW_WITH_METADATA = 4;
+const MAX_BACKOFF = 30_000;
+
+const defaultSocket: SocketFactory = (url) => new WebSocket(url) as unknown as SocketLike;
+
+export function createLiveFeed(url: string, make: SocketFactory = defaultSocket) {
+  const jobs = new Map<string, Live>();
+  let executing: string | null = null;
+  let socket: SocketLike | null = null;
+  let backoff = 1000;
+
+  const entry = (id: string) => {
+    const e = jobs.get(id) ?? { step: 0, steps: 0 };
+    jobs.set(id, e);
+    return e;
+  };
+
+  function onText(raw: string) {
+    const msg = JSON.parse(raw) as { type?: string; data?: Record<string, unknown> };
+    const d = msg.data ?? {};
+    const pid = typeof d.prompt_id === 'string' ? d.prompt_id : null;
+    if (msg.type === 'execution_start') executing = pid;
+    else if (msg.type === 'executing') executing = d.node === null ? null : (pid ?? executing);
+    else if (msg.type === 'progress' && pid) Object.assign(entry(pid), { step: Number(d.value), steps: Number(d.max) });
+    else if (msg.type === 'execution_error' || msg.type === 'execution_interrupted') executing = null;
+  }
+
+  function onBinary(buf: ArrayBuffer) {
+    const dv = new DataView(buf);
+    const kind = dv.getUint32(0);
+    if (kind === PREVIEW_IMAGE && executing) {
+      entry(executing).preview = new Uint8Array(buf.slice(8));
+    } else if (kind === PREVIEW_WITH_METADATA) {
+      const len = dv.getUint32(4);
+      const meta = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 8, len))) as { prompt_id?: string };
+      const pid = meta.prompt_id ?? executing;
+      if (pid) entry(pid).preview = new Uint8Array(buf.slice(8 + len));
+    }
+  }
+
+  function connect() {
+    if (socket) return;
+    try {
+      socket = make(url);
+    } catch {
+      return;
+    }
+    socket.binaryType = 'arraybuffer';
+    socket.onmessage = (e) => {
+      backoff = 1000;
+      try {
+        if (typeof e.data === 'string') onText(e.data);
+        else if (e.data instanceof ArrayBuffer) onBinary(e.data);
+      } catch {
+        // 형식이 다른 메시지는 무시한다(진행 정보는 보조 신호).
+      }
+    };
+    socket.onerror = () => socket?.close();
+    socket.onclose = () => {
+      socket = null;
+      executing = null;
+      // 지수 백오프로 다시 붙는다. 프로세스 종료를 막지 않는다.
+      setTimeout(connect, backoff).unref?.();
+      backoff = Math.min(MAX_BACKOFF, backoff * 2);
+    };
+  }
+
+  return {
+    connect,
+    progress(id: string): { step: number; steps: number } | undefined {
+      const e = jobs.get(id);
+      return e && e.steps > 0 ? { step: e.step, steps: e.steps } : undefined;
+    },
+    preview: (id: string) => jobs.get(id)?.preview,
+    forget: (id: string) => void jobs.delete(id),
+  };
+}

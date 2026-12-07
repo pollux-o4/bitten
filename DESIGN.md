@@ -57,21 +57,21 @@ token-source: packages/ui/src/tokens/tokens.ts
 
 ## 4. 컴포넌트 명세
 
-| 컴포넌트       | 레이어    | 상태                                             | 접근성                                 |
-| -------------- | --------- | ------------------------------------------------ | -------------------------------------- |
-| `BTile`        | Structure | 기본 · 선택 가능(`interactive`)                  | `interactive`면 button 역할, 포커스 링 |
-| `BMetricTile`  | Structure | 값 · 진행 막대(선택)                             | 값은 텍스트로 노출                     |
-| `BMediaTile`   | Structure | 이미지 · 로딩 · 영상(길이 태그)                  | `alt` 필수                             |
-| `BPressButton` | Control   | raised · pressed(active) · disabled · `on-glass` | 최소 44px, 강조색으로 상태 이중 표시   |
-| `BDial`        | Control   | 값 · 단위 · 포커스                               | `role="spinbutton"`, ↑/↓ 키            |
-| `BSegmented`   | Control   | 선택 · 넘침 시 스냅 스크롤                       | `radiogroup`, ←/→ 키                   |
-| `BChip`        | Control   | off · on                                         | `aria-pressed`                         |
-| `BToggle`      | Control   | off · on · disabled                              | `role="switch"`                        |
-| `BWell`        | Control   | 빈 값 · 입력 중                                  | 실제 `textarea`                        |
-| `BGlassBar`    | Surface   | 항목 · 현재 항목                                 | `nav` + `aria-current`                 |
-| `BHud`         | Surface   | 진행률 · 남은 시간                               | `role="status"`                        |
-| `BSheet`       | Surface   | 열림(손잡이)                                     | `role="dialog"`                        |
-| `BToast`       | Surface   | 메시지 · 복구 동작                               | `role="status"`, 포인터·포커스 중 멈춤 |
+| 컴포넌트       | 레이어    | 상태                                                   | 접근성                                 |
+| -------------- | --------- | ------------------------------------------------------ | -------------------------------------- |
+| `BTile`        | Structure | 기본 · 선택 가능(`interactive`)                        | `interactive`면 button 역할, 포커스 링 |
+| `BMetricTile`  | Structure | 값 · 진행 막대(선택)                                   | 값은 텍스트로 노출                     |
+| `BMediaTile`   | Structure | 이미지 · 로딩 · 잠재 미리보기(진행에 따라 선명) · 영상 | `alt` 필수, 미리보기는 장식            |
+| `BPressButton` | Control   | raised · pressed(active) · disabled · `on-glass`       | 최소 44px, 강조색으로 상태 이중 표시   |
+| `BDial`        | Control   | 값 · 단위 · 포커스                                     | `role="spinbutton"`, ↑/↓ 키            |
+| `BSegmented`   | Control   | 선택 · 넘침 시 스냅 스크롤                             | `radiogroup`, ←/→ 키                   |
+| `BChip`        | Control   | off · on                                               | `aria-pressed`                         |
+| `BToggle`      | Control   | off · on · disabled                                    | `role="switch"`                        |
+| `BWell`        | Control   | 빈 값 · 입력 중                                        | 실제 `textarea`                        |
+| `BGlassBar`    | Surface   | 항목 · 현재 항목                                       | `nav` + `aria-current`                 |
+| `BHud`         | Surface   | 진행률 · 남은 시간                                     | `role="status"`                        |
+| `BSheet`       | Surface   | 열림(손잡이)                                           | `role="dialog"`                        |
+| `BToast`       | Surface   | 메시지 · 복구 동작                                     | `role="status"`, 포인터·포커스 중 멈춤 |
 
 ## 5. 상태 표시 규칙
 

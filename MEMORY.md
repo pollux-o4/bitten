@@ -4,8 +4,9 @@
 
 ## Now
 
-- 완료: `goal-mvp/m1-e2e-mvp` (dev 브랜치, main 미병합)
-- 다음 후보: 실시간 진행률(ComfyUI websocket), 작업 영속화(SQLite), 엔진 분산(장 단위), `goal-remote-access/m1-tailscale`
+- 완료: `goal-mvp/m1-e2e-mvp`(main 병합), JOB-002 실시간 진행·미리보기, JOB-003 SQLite 영속화, HOST-002 장별 배정, GEN-002 프리셋 3종
+- 다음 후보: 프리셋별 기본 단계·시드 고정 UI, 편집(EDIT-), `goal-remote-access/m1-tailscale`
+- 주의: GPU 테스트는 매번 새 시드(같은 그래프는 ComfyUI 캐시로 진행 이벤트가 없다). `node:sqlite`는 Node 24에서 ExperimentalWarning을 낸다.
 
 ## Decisions (pointer)
 

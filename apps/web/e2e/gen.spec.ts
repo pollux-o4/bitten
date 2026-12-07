@@ -11,6 +11,13 @@ test('gen_001_e2e 프롬프트로 생성하면 갤러리와 뷰어에 결과가 
   await page.getByRole('radio', { name: '16:9' }).click();
   await expect(page.getByRole('radio', { name: '16:9' })).toHaveAttribute('aria-checked', 'true');
   await go.click();
+  // job_002: SSE로 단계 진행이 HUD에 보인다(가짜 엔진은 3단계).
+  await expect(
+    page
+      .getByRole('status')
+      .filter({ hasText: /\/3단계/ })
+      .first(),
+  ).toBeVisible({ timeout: 5_000 });
   // 진행 중이면 HUD, 끝나면 결과 이미지
   await expect(page.getByRole('img', { name: prompt }).first()).toBeVisible({ timeout: 15_000 });
   await expect(page.locator(`img[alt="${prompt}"]`).first()).toBeVisible({ timeout: 15_000 });

@@ -1,5 +1,6 @@
 // 도메인 공개 API. 외부 패키지를 import하지 않는다(depcruise 규칙 domain-no-external).
 
+export { etaOf } from './eta.ts';
 export { canTransition, nextStatus } from './job.ts';
 export { progressOf } from './progress.ts';
 export { sizeFor } from './size.ts';
