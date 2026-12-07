@@ -1,7 +1,7 @@
 // 디자인 토큰의 단일 원본(SSoT). tokens.css는 이 파일에서 생성한다: `pnpm --filter @bitten/ui tokens`.
 // 계층: primitive → semantic(테마별) → layer(테마별). 컴포넌트는 semantic·layer 변수만 쓴다(DESIGN.md §1).
 
-const primitive = {
+export const primitive = {
   'orange-500': '#ff6a3d',
   'orange-400': '#ff7a4d',
   'green-500': '#30d158',
@@ -9,6 +9,7 @@ const primitive = {
   'red-500': '#ff453a',
   'red-600': '#ff3b30',
   'gray-50': '#e6e9ef',
+  'gray-750': '#262a31',
   'gray-800': '#2b2f38',
   'gray-850': '#1c1f26',
   'gray-900': '#121418',
@@ -72,14 +73,15 @@ type ThemeTokens = Record<
 >;
 
 const lightRaised = '3px 3px 7px #c3c8d2, -3px -3px 7px #fff';
-const darkEdge = 'rgba(255, 255, 255, .12)';
+const darkShade = '#16181d';
+const darkLight = '#31353e';
 
 export const themes = {
   light: {
     canvas: p('gray-50'),
     tile: p('gray-50'),
     ink: '#1c1c1e',
-    'ink-muted': '#6b7280',
+    'ink-muted': '#5f6573',
     tint: p('orange-500'),
     'on-tint': '#fff',
     success: p('green-600'),
@@ -98,29 +100,30 @@ export const themes = {
     'glass-shadow': '0 8px 32px rgba(20, 24, 36, .14)',
     scrim: 'rgba(230, 233, 239, .9)',
   },
-  // 다크에서는 뉴모피즘 그림자가 보이지 않아 얇은 밝은 테두리·안쪽 음영으로 치환한다(DESIGN.md §3).
+  // 다크 뉴모피즘: 바탕을 짙은 회색으로 올려 어두운 그림자와 옅은 빛이 함께 보이게 한다(DESIGN.md §3).
+  // 바탕·타일·조작부가 같은 색이고 입체는 그림자만 만든다(라이트와 같은 문법). 옅은 테두리는 경계 대비 보강.
   dark: {
-    canvas: p('gray-900'),
-    tile: p('gray-850'),
+    canvas: p('gray-750'),
+    tile: p('gray-750'),
     ink: '#f2f2f7',
-    'ink-muted': '#a1a7b3',
+    'ink-muted': '#a9afbb',
     tint: p('orange-400'),
     'on-tint': '#fff',
     success: p('green-500'),
     danger: p('red-500'),
-    'tile-shadow': 'none',
-    'tile-edge': 'rgba(255, 255, 255, .07)',
-    'meter-track': p('gray-950'),
-    'neu-control': p('gray-800'),
-    'neu-well': p('gray-950'),
-    'neu-edge': darkEdge,
-    'neu-raised': `0 0 0 1px ${darkEdge}`,
-    'neu-pressed': 'inset 0 2px 6px rgba(0, 0, 0, .6)',
-    'glass-fill': 'rgba(28, 31, 38, .58)',
-    'glass-edge': 'rgba(255, 255, 255, .16)',
+    'tile-shadow': `6px 6px 14px ${darkShade}, -5px -5px 12px ${darkLight}`,
+    'tile-edge': 'rgba(255, 255, 255, .03)',
+    'meter-track': 'rgba(0, 0, 0, .3)',
+    'neu-control': p('gray-750'),
+    'neu-well': p('gray-750'),
+    'neu-edge': 'rgba(255, 255, 255, .05)',
+    'neu-raised': `3px 3px 7px ${darkShade}, -3px -3px 7px ${darkLight}`,
+    'neu-pressed': `inset 3px 3px 6px ${darkShade}, inset -3px -3px 6px ${darkLight}`,
+    'glass-fill': 'rgba(38, 42, 49, .62)',
+    'glass-edge': 'rgba(255, 255, 255, .12)',
     'glass-solid': p('gray-800'),
-    'glass-shadow': '0 10px 40px rgba(0, 0, 0, .5)',
-    scrim: 'rgba(18, 20, 24, .92)',
+    'glass-shadow': '0 10px 40px rgba(0, 0, 0, .45)',
+    scrim: 'rgba(38, 42, 49, .92)',
   },
 } as const satisfies Record<'light' | 'dark', ThemeTokens>;
 

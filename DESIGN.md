@@ -1,7 +1,7 @@
 ---
 
 name: bitten
-version: 0.4.0
+version: 0.5.0
 direction: hybrid — bento structure · neumorphic controls · glass surfaces
 themes: [light, dark]
 token-source: packages/ui/src/tokens/tokens.ts
@@ -40,7 +40,9 @@ token-source: packages/ui/src/tokens/tokens.ts
 
 - `light`·`dark` 두 테마. `<html data-theme="light|dark">`로 강제하고, 속성이 없으면 `prefers-color-scheme`을 따른다.
 - 테마가 바꾸는 것은 semantic·layer 토큰 값뿐이다. 컴포넌트는 테마별 분기를 갖지 않는다.
-- 다크에서 뉴모피즘 그림자는 보이지 않으므로 `--neu-raised`를 얇은 밝은 테두리, `--neu-pressed`를 어두운 안쪽 음영으로 치환한다(토큰에서 처리).
+- 두 테마 모두 뉴모피즘이다. 바탕·타일·조작부는 같은 색이고 입체는 그림자 한 쌍(어두운 그림자 + 옅은 빛)만 만든다.
+- 다크 바탕은 검정이 아니라 짙은 회색이다. 검정 위에서는 어두운 그림자가 보이지 않기 때문이다. 경계 대비는 아주 옅은 테두리(`--neu-edge`·`--tile-edge`)로 보강한다.
+- 글자 대비: `--ink`·`--ink-muted`는 두 테마 바탕 위에서 4.5:1 이상(`tokens.test.ts`가 검사).
 - 뷰어 이미지 영역은 테마와 무관하게 검정 배경.
 
 ## 레이어 공통 표면

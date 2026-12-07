@@ -8,6 +8,7 @@
   --p-red-500: #ff453a;
   --p-red-600: #ff3b30;
   --p-gray-50: #e6e9ef;
+  --p-gray-750: #262a31;
   --p-gray-800: #2b2f38;
   --p-gray-850: #1c1f26;
   --p-gray-900: #121418;
@@ -43,7 +44,7 @@
   --canvas: var(--p-gray-50);
   --tile: var(--p-gray-50);
   --ink: #1c1c1e;
-  --ink-muted: #6b7280;
+  --ink-muted: #5f6573;
   --tint: var(--p-orange-500);
   --on-tint: #fff;
   --success: var(--p-green-600);
@@ -66,53 +67,53 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     color-scheme: dark;
-    --canvas: var(--p-gray-900);
-    --tile: var(--p-gray-850);
+    --canvas: var(--p-gray-750);
+    --tile: var(--p-gray-750);
     --ink: #f2f2f7;
-    --ink-muted: #a1a7b3;
+    --ink-muted: #a9afbb;
     --tint: var(--p-orange-400);
     --on-tint: #fff;
     --success: var(--p-green-500);
     --danger: var(--p-red-500);
-    --tile-shadow: none;
-    --tile-edge: rgba(255, 255, 255, .07);
-    --meter-track: var(--p-gray-950);
-    --neu-control: var(--p-gray-800);
-    --neu-well: var(--p-gray-950);
-    --neu-edge: rgba(255, 255, 255, .12);
-    --neu-raised: 0 0 0 1px rgba(255, 255, 255, .12);
-    --neu-pressed: inset 0 2px 6px rgba(0, 0, 0, .6);
-    --glass-fill: rgba(28, 31, 38, .58);
-    --glass-edge: rgba(255, 255, 255, .16);
+    --tile-shadow: 6px 6px 14px #16181d, -5px -5px 12px #31353e;
+    --tile-edge: rgba(255, 255, 255, .03);
+    --meter-track: rgba(0, 0, 0, .3);
+    --neu-control: var(--p-gray-750);
+    --neu-well: var(--p-gray-750);
+    --neu-edge: rgba(255, 255, 255, .05);
+    --neu-raised: 3px 3px 7px #16181d, -3px -3px 7px #31353e;
+    --neu-pressed: inset 3px 3px 6px #16181d, inset -3px -3px 6px #31353e;
+    --glass-fill: rgba(38, 42, 49, .62);
+    --glass-edge: rgba(255, 255, 255, .12);
     --glass-solid: var(--p-gray-800);
-    --glass-shadow: 0 10px 40px rgba(0, 0, 0, .5);
-    --scrim: rgba(18, 20, 24, .92);
+    --glass-shadow: 0 10px 40px rgba(0, 0, 0, .45);
+    --scrim: rgba(38, 42, 49, .92);
   }
 }
 
 [data-theme="dark"] {
   color-scheme: dark;
-  --canvas: var(--p-gray-900);
-  --tile: var(--p-gray-850);
+  --canvas: var(--p-gray-750);
+  --tile: var(--p-gray-750);
   --ink: #f2f2f7;
-  --ink-muted: #a1a7b3;
+  --ink-muted: #a9afbb;
   --tint: var(--p-orange-400);
   --on-tint: #fff;
   --success: var(--p-green-500);
   --danger: var(--p-red-500);
-  --tile-shadow: none;
-  --tile-edge: rgba(255, 255, 255, .07);
-  --meter-track: var(--p-gray-950);
-  --neu-control: var(--p-gray-800);
-  --neu-well: var(--p-gray-950);
-  --neu-edge: rgba(255, 255, 255, .12);
-  --neu-raised: 0 0 0 1px rgba(255, 255, 255, .12);
-  --neu-pressed: inset 0 2px 6px rgba(0, 0, 0, .6);
-  --glass-fill: rgba(28, 31, 38, .58);
-  --glass-edge: rgba(255, 255, 255, .16);
+  --tile-shadow: 6px 6px 14px #16181d, -5px -5px 12px #31353e;
+  --tile-edge: rgba(255, 255, 255, .03);
+  --meter-track: rgba(0, 0, 0, .3);
+  --neu-control: var(--p-gray-750);
+  --neu-well: var(--p-gray-750);
+  --neu-edge: rgba(255, 255, 255, .05);
+  --neu-raised: 3px 3px 7px #16181d, -3px -3px 7px #31353e;
+  --neu-pressed: inset 3px 3px 6px #16181d, inset -3px -3px 6px #31353e;
+  --glass-fill: rgba(38, 42, 49, .62);
+  --glass-edge: rgba(255, 255, 255, .12);
   --glass-solid: var(--p-gray-800);
-  --glass-shadow: 0 10px 40px rgba(0, 0, 0, .5);
-  --scrim: rgba(18, 20, 24, .92);
+  --glass-shadow: 0 10px 40px rgba(0, 0, 0, .45);
+  --scrim: rgba(38, 42, 49, .92);
 }
 
 @media (prefers-reduced-transparency: reduce) {
