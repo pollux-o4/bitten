@@ -12,6 +12,7 @@ import {
   JobDto,
   ModelDto,
   ModelFilePageDto,
+  type ModelFileQuery,
   ModelKindDto,
   type PatchAssetDto,
   type PatchCustomDto,
@@ -27,13 +28,6 @@ import {
 } from '@bitten/contracts';
 import * as v from 'valibot';
 import { activeBaseUrl } from './hosts';
-
-export interface ModelFileQuery {
-  readonly kind?: string;
-  readonly q?: string;
-  readonly offset?: number;
-  readonly limit?: number;
-}
 
 const url = (path: string) => `${activeBaseUrl()}${path}`;
 
@@ -87,7 +81,7 @@ export const api = {
   storage: () => call(StorageDto, API.storage),
   modelKinds: () => call(v.array(ModelKindDto), API.modelKinds),
   /** HOST-003: 종류·검색어로 거른 모델 파일 한 쪽. 빈 값은 보내지 않는다. */
-  modelFiles: (query: ModelFileQuery) => {
+  modelFiles: (query: Partial<ModelFileQuery>) => {
     const qs = new URLSearchParams();
     for (const [k, val] of Object.entries(query)) if (val !== undefined && val !== '') qs.set(k, String(val));
     return call(ModelFilePageDto, `${API.modelFiles}?${qs}`);

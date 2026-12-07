@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { kindLabel, shortPath, toRow } from './modelLibrary';
+import { kindLabel, nameParts, shortPath, toRow } from './modelLibrary';
 
 describe('HOST-003 모델 화면 표시 규칙', () => {
+  it('host_003_name_parts: 흔한 확장자는 빼고, _ - . 뒤에서만 끊을 조각으로 나눈다', () => {
+    expect(nameParts('qwen3.5_9b_int8.safetensors')).toEqual(['qwen3.', '5_', '9b_', 'int8']);
+    expect(nameParts('model.gguf')).toEqual(['model.', 'gguf']);
+    expect(nameParts('ae')).toEqual(['ae']);
+  });
+
   const labels = { amd: 'AMD', nv: 'NVIDIA' };
 
   it('host_003_row: 하위 폴더와 파일 이름을 나누고, 크기를 모르면 비운다', () => {

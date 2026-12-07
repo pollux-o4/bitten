@@ -7,11 +7,13 @@ import {
   type EngineConfigDto,
   type HealthDto,
   type JobDto,
-  MODEL_FILES_LIMIT,
+  MODEL_FILE_ORDER,
   type ModelDto,
   type ModelFileDto,
   type ModelFilePageDto,
-  type ModelKindDto,
+  modelKinds,
+  pageModelFiles,
+  parseModelFileQuery,
   type StorageDto,
   type WorkflowDetailDto,
 } from '@bitten/contracts';
@@ -128,15 +130,32 @@ const MODEL_FILES: ModelFileDto[] = [
   { kind: 'vae', name: 'ae.safetensors', bytes: 0.3 * GB, engines: ['local'] },
   { kind: 'loras', name: 'style/film-grain.safetensors', bytes: 0.2 * GB, engines: ['local'] },
 ];
+const LORA_DIRS = ['flux/', 'flux/', 'sdxl/style/', 'qwen/', ''];
+const LORA_NAMES = [
+  'film-grain',
+  'detail-tweaker',
+  'anime-lineart',
+  'cinematic-light',
+  'watercolor',
+  'add-detail-xl',
+  'pixel-art',
+];
 /** 많은 모델: 종류 여럿, LoRA는 한 쪽(50개)을 넘겨 '더 보기'까지 보인다. 긴 이름·하위 폴더 포함. */
 const MANY_FILES: ModelFileDto[] = [
   ...MODEL_FILES,
   ...Array.from({ length: 73 }, (_, i) => ({
     kind: 'loras',
-    name: `${i % 3 ? 'flux' : 'sdxl/style'}/lora-${i}-detail-tweaker-extremely-long-name-v2.safetensors`,
-    bytes: (300 - i) * 2 ** 20,
+    name: `${LORA_DIRS[i % LORA_DIRS.length]}${LORA_NAMES[i % LORA_NAMES.length]}-v${1 + Math.floor(i / LORA_NAMES.length)}.safetensors`,
+    bytes: (300 - i * 3) * 2 ** 20,
     engines: ['local'],
   })),
+  // 긴 이름 하나: 줄임표·툴팁 확인용
+  {
+    kind: 'loras',
+    name: 'flux/Huihui-Qwen3-VL-8B-Instruct-abliterated-detail-tweaker-xl_int8_convrot.safetensors',
+    bytes: 412 * 2 ** 20,
+    engines: ['local'],
+  },
   ...Array.from({ length: 6 }, (_, i) => ({
     kind: 'upscale_models',
     name: `4x-ultra-${i}.pth`,
@@ -169,32 +188,12 @@ const storage = (s: Scenario): StorageDto | undefined => {
     truncated: false,
   };
 };
-const modelKinds = (s: Scenario): ModelKindDto[] | undefined => {
-  const list = filesOf(s);
-  return list
-    ?.reduce((kinds, f) => {
-      const k =
-        kinds.find((x) => x.kind === f.kind) ?? kinds[kinds.push({ kind: f.kind, files: 0, bytes: 0, unknown: 0 }) - 1];
-      if (k) {
-        k.files += 1;
-        k.bytes += f.bytes ?? 0;
-      }
-      return kinds;
-    }, [] as ModelKindDto[])
-    .sort((a, b) => b.bytes - a.bytes);
-};
-/** host와 같은 규칙(종류·검색어 거름, 쪽 나눔)을 작게 흉내 낸다. */
+/** host와 같은 알고리즘(contracts)을 쓴다. 정렬은 요청마다 하지만 스토리 데이터는 작다. */
 const modelFiles = (s: Scenario, qs: URLSearchParams): ModelFilePageDto | undefined => {
   const list = filesOf(s);
   if (!list) return undefined;
-  const kind = qs.get('kind');
-  const q = (qs.get('q') ?? '').toLowerCase();
-  const offset = Number(qs.get('offset') ?? 0);
-  const limit = Number(qs.get('limit') ?? MODEL_FILES_LIMIT.default);
-  const hit = list
-    .filter((f) => (!kind || f.kind === kind) && (!q || `${f.kind}/${f.name}`.toLowerCase().includes(q)))
-    .sort((a, b) => (b.bytes ?? 0) - (a.bytes ?? 0));
-  return { items: hit.slice(offset, offset + limit), total: hit.length, offset, limit };
+  const query = parseModelFileQuery(qs);
+  return pageModelFiles([...list].sort(MODEL_FILE_ORDER[query.sort]), query);
 };
 
 /** 경로는 contracts의 API 표가 원본. 시나리오별 응답만 여기서 정한다(표 기반, 분기 없음). */
@@ -207,7 +206,10 @@ export const ROUTES = {
   [API.jobs]: (s: Scenario) => (s === 'generating' ? [running] : []),
   [API.assets]: () => assets,
   [API.storage]: (s: Scenario) => storage(s),
-  [API.modelKinds]: (s: Scenario) => modelKinds(s),
+  [API.modelKinds]: (s: Scenario) => {
+    const list = filesOf(s);
+    return list && modelKinds(list);
+  },
   [API.modelFiles]: (s: Scenario, qs: URLSearchParams = new URLSearchParams()) => modelFiles(s, qs),
 } satisfies Partial<Record<(typeof API)[keyof typeof API], (s: Scenario, qs?: URLSearchParams) => unknown>>;
 

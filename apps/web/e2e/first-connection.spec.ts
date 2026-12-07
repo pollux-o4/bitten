@@ -165,16 +165,16 @@ test('host_003_summary_drills_into_library', async ({ page }) => {
   const asked: string[] = [];
   await page.route('**/api/model-files?*', (r) => {
     asked.push(new URL(r.request().url()).search);
-    r.fulfill({ json: { items: [grain], total: 1, offset: 0, limit: 50 } });
+    r.fulfill({ json: { items: [grain], dirs: [], total: 1, offset: 0, limit: 50 } });
   });
   await openSettings(page, [{ id: 'desk', label: '책상 PC' }]);
   await expect(page.getByText('2개', { exact: true })).toBeVisible();
-  await expect(page.getByText('grain.safetensors')).toHaveCount(0); // 설정에는 파일 목록이 없다
+  await expect(page.getByTitle(/grain\.safetensors/)).toHaveCount(0); // 설정에는 파일 목록이 없다
   await page.getByRole('button', { name: /모델 라이브러리/ }).click();
   await expect(page.getByRole('heading', { name: '모델 라이브러리' })).toBeVisible();
   await page.getByRole('button', { name: /LoRA/ }).click();
   await expect(page.getByRole('heading', { name: 'LoRA' })).toBeVisible();
-  await expect(page.getByText('grain.safetensors')).toBeVisible();
+  await expect(page.getByTitle(/grain\.safetensors/)).toBeVisible();
   expect(asked.at(-1)).toContain('kind=loras');
   await page.getByRole('button', { name: '종류로' }).click();
   await expect(page.getByRole('heading', { name: '모델 라이브러리' })).toBeVisible();
@@ -191,15 +191,15 @@ test('host_003_library_search_asks_host', async ({ page }) => {
     const q = new URL(r.request().url()).searchParams.get('q');
     const items =
       q === 'detail' ? [{ kind: 'loras', name: 'flux/detail.safetensors', bytes: 2 ** 20, engines: ['desk'] }] : [];
-    r.fulfill({ json: { items, total: items.length, offset: 0, limit: 50 } });
+    r.fulfill({ json: { items, dirs: [], total: items.length, offset: 0, limit: 50 } });
   });
   await openSettings(page, [{ id: 'desk', label: '책상 PC' }]);
   await page.goto('/#models');
   const search = page.getByRole('searchbox', { name: '모델 검색' });
   await search.fill('detail');
-  await expect(page.getByText('detail.safetensors')).toBeVisible();
+  await expect(page.getByTitle(/detail\.safetensors/)).toBeVisible();
   await search.fill('없는모델');
-  await expect(page.getByRole('status').filter({ hasText: '검색 결과가 없어요' })).toBeVisible();
+  await expect(page.getByRole('status').filter({ hasText: '맞는 파일이 없어요' })).toBeVisible();
   await page.getByRole('button', { name: '설정으로' }).click(); // 바로 연 주소에서도 앱 안 위 화면으로
   await expect(page.getByRole('heading', { name: '설정' })).toBeVisible();
 });
