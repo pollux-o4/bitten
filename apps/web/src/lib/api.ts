@@ -82,6 +82,8 @@ export const api = {
       headers: { 'content-type': 'application/octet-stream' },
     }),
   patchWorkflow: (id: string, req: PatchWorkflowDto) => call(WorkflowDetailDto, wf(id), json('PATCH', req)),
+  duplicateWorkflow: (id: string) => call(WorkflowDetailDto, `${wf(id)}/duplicate`, { method: 'POST' }),
+  removeWorkflow: (id: string) => remove(wf(id)),
   runWorkflow: (id: string, req: RunDto) => call(v.array(JobDto), `${wf(id)}/run`, json('POST', req)),
   customs: () => call(v.array(CustomDto), API.customs),
   createCustom: (req: CreateCustomDto) => call(CustomDto, API.customs, json('POST', req)),

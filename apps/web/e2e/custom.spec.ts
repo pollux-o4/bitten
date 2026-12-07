@@ -40,7 +40,7 @@ test('cus_001_e2e 워크플로를 커스텀으로 올려 필요한 옵션만 바
   await page.goto('/#workflow');
   // WF-002: 올리기 = 엔진 workflows/ 폴더에 파일로 저장(이름은 파일 이름).
   await page
-    .getByLabel('워크플로 올리기 고르기')
+    .getByLabel('워크플로 파일 고르기')
     .setInputFiles({ name: `${name}.json`, mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(GRAPH)) });
   await expect(page.getByRole('heading', { name })).toBeVisible();
   await expect(page.getByRole('listitem').filter({ hasText: '샘플링' })).toBeVisible();
