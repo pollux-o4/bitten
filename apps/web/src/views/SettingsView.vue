@@ -199,7 +199,7 @@ const models = computed(() => bySize(state.storage?.models ?? []));
           <BPressButton variant="secondary" :loading="retrying" @click="retry">다시 연결</BPressButton>
         </div>
         <p v-if="state.offline" class="note">
-          host가 꺼져 있으면 브라우저에서 직접 켤 수 없어요. 로컬에서 데몬을 실행한 뒤 다시 연결해 주세요.
+          {{ state.offlineReason || '서버가 응답하지 않아요.' }} host가 꺼져 있으면 브라우저에서 직접 켤 수 없어요. 로컬에서 데몬을 실행한 뒤 다시 연결해 주세요.
         </p>
 
         <ul class="list">

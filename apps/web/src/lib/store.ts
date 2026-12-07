@@ -39,6 +39,7 @@ const state = reactive({
   assets: [] as AssetDto[],
   error: '' as string,
   offline: false,
+  offlineReason: '' as string,
   loaded: false,
 });
 
@@ -94,10 +95,15 @@ async function syncOnce() {
   try {
     state.health = await api.health();
     state.offline = false;
+    state.offlineReason = '';
     state.loaded = true;
     offlineStreak = 0;
-  } catch {
+  } catch (e) {
     state.offline = true;
+    state.offlineReason =
+      e instanceof DOMException && e.name === 'TimeoutError'
+        ? '응답 시간이 초과되었어요(4초).'
+        : '서버가 응답하지 않아요.';
     offlineStreak = Math.min(offlineStreak + 1, 5);
     unlisten();
     return;

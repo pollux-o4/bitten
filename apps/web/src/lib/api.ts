@@ -25,8 +25,23 @@ import { activeBaseUrl } from './hosts';
 
 const url = (path: string) => `${activeBaseUrl()}${path}`;
 
-async function call<S extends v.GenericSchema>(schema: S, path: string, init?: RequestInit): Promise<v.InferOutput<S>> {
-  const res = await fetch(url(path), { ...init, headers: { 'content-type': 'application/json', ...init?.headers } });
+const HEALTH_TIMEOUT_MS = 4000;
+
+async function call<S extends v.GenericSchema>(
+  schema: S,
+  path: string,
+  init?: RequestInit,
+  timeoutMs?: number,
+): Promise<v.InferOutput<S>> {
+  const signal =
+    timeoutMs && typeof AbortSignal !== 'undefined' && 'timeout' in AbortSignal
+      ? AbortSignal.timeout(timeoutMs)
+      : init?.signal;
+  const res = await fetch(url(path), {
+    ...init,
+    ...(signal ? { signal } : {}),
+    headers: { 'content-type': 'application/json', ...init?.headers },
+  });
   if (!res.ok) {
     const body = await res.json().catch(() => ({}));
     throw new Error((body as { error?: string }).error ?? `요청 실패 (${res.status})`);
@@ -44,7 +59,7 @@ const json = (method: string, body: unknown): RequestInit => ({ method, body: JS
 const wf = (id: string) => `${API.workflows}/${encodeURIComponent(id)}`;
 
 export const api = {
-  health: () => call(HealthDto, API.health),
+  health: () => call(HealthDto, API.health, undefined, HEALTH_TIMEOUT_MS),
   models: () => call(v.array(ModelDto), API.models),
   engines: () => call(v.array(EngineConfigDto), API.engines),
   createEngine: (req: CreateEngineDto) => call(EngineConfigDto, API.engines, json('POST', req)),
