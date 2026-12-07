@@ -1,4 +1,5 @@
 import { timingSafeEqual } from 'node:crypto';
+import { MODEL_FILE_SORTS } from '@bitten/contracts';
 
 type JsonRpcId = string | number | null;
 
@@ -16,7 +17,9 @@ type ToolDef = {
   needsId: boolean;
   needsBody: boolean;
   /** GET 쿼리로 넘길 인자(이름 → JSON Schema). inputSchema의 properties와 같다. */
-  query?: Readonly<Record<string, { type: 'string' | 'integer'; description: string; minimum?: number }>>;
+  query?: Readonly<
+    Record<string, { type: 'string' | 'integer'; description: string; minimum?: number; enum?: readonly string[] }>
+  >;
   inputSchema: Record<string, unknown>;
   annotations: ToolAnnotations;
 };
@@ -61,6 +64,8 @@ const IDEMPOTENT_DESTRUCTIVE: ToolAnnotations = {
 const MODEL_FILES_QUERY = {
   kind: { type: 'string', description: 'ComfyUI 모델 종류(model_kinds_list의 kind)' },
   q: { type: 'string', description: '이름·종류 검색어(대소문자 무시)' },
+  dir: { type: 'string', description: '하위 폴더(응답 dirs의 dir, 최상위는 ".")' },
+  sort: { type: 'string', enum: MODEL_FILE_SORTS, description: '정렬(기본 size = 크기 큰 순)' },
   offset: { type: 'integer', minimum: 0, description: '건너뛸 개수(기본 0)' },
   limit: { type: 'integer', minimum: 1, description: '한 쪽 개수(기본 50, 최대 200)' },
 } as const;
@@ -283,7 +288,8 @@ const TOOLS: ToolDef[] = [
   },
   {
     name: 'model_files_list',
-    description: '모델 파일 목록(크기 큰 순, 쪽 단위). kind로 종류, q로 이름 검색',
+    description:
+      '모델 파일 목록(쪽 단위, 하위 폴더별 합 포함). kind로 종류, q로 이름 검색, dir로 하위 폴더, sort로 정렬',
     method: 'GET',
     buildPath: () => '/api/model-files',
     needsId: false,
@@ -418,7 +424,11 @@ export function createMcpHandler(opts: {
       for (const key of queryKeys) {
         const value = args[key];
         if (value === undefined) continue;
-        const ok = tool.query?.[key]?.type === 'integer' ? Number.isInteger(value) : typeof value === 'string';
+        const spec = tool.query?.[key];
+        const ok =
+          spec?.type === 'integer'
+            ? Number.isInteger(value)
+            : typeof value === 'string' && (!spec?.enum || spec.enum.includes(value));
         if (!ok) return rpcError(id, -32602, `Invalid argument: ${key}`);
         search.set(key, String(value));
       }

@@ -30,7 +30,7 @@ describe('host_001_routes', () => {
     expect(parsed).toEqual({ disks: [], roots: [], files: 0, bytes: 0, unknown: 0, unreadable: [], truncated: false });
     expect(v.parse(v.array(ModelKindDto), await (await fetch(url('/api/model-kinds'))).json())).toEqual([]);
     const page = v.parse(ModelFilePageDto, await (await fetch(url('/api/model-files?limit=999&offset=-3'))).json());
-    expect(page).toEqual({ items: [], total: 0, offset: 0, limit: 200 });
+    expect(page).toEqual({ items: [], dirs: [], total: 0, offset: 0, limit: 200 });
   });
 
   it('host_001_models: GET /api/models는 엔진 모델 합집합을 준다', async () => {

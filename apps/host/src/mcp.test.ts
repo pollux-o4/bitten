@@ -281,5 +281,8 @@ describe('MCP-001', () => {
     expect(call).toHaveBeenLastCalledWith('GET', '/api/model-files', undefined);
     expect(await run({ limit: '20' })).toMatchObject({ error: { code: -32602 } });
     expect(await run({ path: '/etc' })).toMatchObject({ error: { code: -32602 } });
+    await run({ dir: 'flux', sort: 'name' });
+    expect(call).toHaveBeenLastCalledWith('GET', '/api/model-files?dir=flux&sort=name', undefined);
+    expect(await run({ sort: 'date' })).toMatchObject({ error: { code: -32602 } }); // enum 밖
   });
 });

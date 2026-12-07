@@ -17,6 +17,7 @@ import {
   PatchCustomDto,
   PatchEngineDto,
   PatchWorkflowDto,
+  parseModelFileQuery,
   RunDto,
   SaveLayoutDto,
   type UploadDto,
@@ -38,7 +39,7 @@ import {
   UPLOAD_PREFIX,
 } from './jobs.ts';
 import { authorizeMcp, createMcpHandler, isSupportedVersion } from './mcp.ts';
-import { type Catalog, catalogFor, kindsOf, pageOf, parseFileQuery, summarize } from './model-catalog.ts';
+import { type Catalog, catalogFor, kindsOf, pageOf, summarize } from './model-catalog.ts';
 import type { EngineRecord, Store } from './store.ts';
 import {
   arrangeWorkflow,
@@ -303,7 +304,7 @@ const routes: Route[] = [
   route('GET', '/api/storage', async ({ catalog }) => ({ json: summarize(await catalog()) })),
   route('GET', '/api/model-kinds', async ({ catalog }) => ({ json: kindsOf(await catalog()) })),
   route('GET', '/api/model-files', async ({ catalog, url }) => ({
-    json: pageOf(await catalog(), parseFileQuery(url.searchParams)),
+    json: pageOf(await catalog(), parseModelFileQuery(url.searchParams)),
   })),
 
   route('POST', '/api/jobs', async ({ deps, req }) => {

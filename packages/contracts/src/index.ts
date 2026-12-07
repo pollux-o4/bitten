@@ -123,17 +123,6 @@ export type PatchAssetDto = v.InferInput<typeof PatchAssetDto>;
 /** HOST-003: 엔진 모델 폴더가 놓인 디스크의 용량(바이트). */
 export const DiskDto = v.object({ engine: v.string(), label: v.string(), total: v.number(), free: v.number() });
 export type DiskDto = v.InferOutput<typeof DiskDto>;
-/**
- * HOST-003: ComfyUI가 실제로 가진 모델 파일 하나. kind = ComfyUI 폴더 종류(loras 등), name = 그 종류 폴더 기준 경로.
- * bytes는 host가 파일을 읽을 수 있을 때만(엔진이 다른 기기면 없다). engines = 이 파일을 보는 엔진 id들.
- */
-export const ModelFileDto = v.object({
-  kind: v.string(),
-  name: v.string(),
-  bytes: v.optional(v.number()),
-  engines: v.array(v.string()),
-});
-export type ModelFileDto = v.InferOutput<typeof ModelFileDto>;
 /** unreadable = 모델 목록을 받지 못한 엔진 id. truncated = 상한에 걸려 일부만 담겼다. */
 /** HOST-003: 모델이 실제로 놓인 폴더(링크 해제)와 그 안 모델 파일의 합. 같은 파일은 한 번만 센다. */
 export const ModelRootDto = v.object({ path: v.string(), bytes: v.number(), files: v.number() });
@@ -151,19 +140,6 @@ export const StorageDto = v.object({
   truncated: v.boolean(),
 });
 export type StorageDto = v.InferOutput<typeof StorageDto>;
-/** HOST-003: 종류 하나의 합(라이브러리 첫 화면). 큰 순. */
-export const ModelKindDto = v.object({ kind: v.string(), files: v.number(), bytes: v.number(), unknown: v.number() });
-export type ModelKindDto = v.InferOutput<typeof ModelKindDto>;
-/** HOST-003: 모델 파일 한 쪽. 정렬은 크기 큰 순(모르는 크기는 뒤), 같으면 이름. */
-export const ModelFilePageDto = v.object({
-  items: v.array(ModelFileDto),
-  total: v.number(),
-  offset: v.number(),
-  limit: v.number(),
-});
-export type ModelFilePageDto = v.InferOutput<typeof ModelFilePageDto>;
-/** GET /api/model-files 쿼리. kind·q는 선택, limit 1~200(기본 50). */
-export const MODEL_FILES_LIMIT = { default: 50, max: 200 } as const;
 
 /** WF-002: 옵션 하나(링크가 아닌 입력값). 키 `<노드>.<입력>`. */
 export const OPTION_KINDS = ['text', 'number', 'boolean', 'image'] as const;
@@ -353,7 +329,7 @@ export type PatchEngineDto = v.InferInput<typeof PatchEngineDto>;
  * POST /api/workflows/:id/duplicate → WorkflowDetailDto (같은 폴더에 '<이름> 복사본[ n]')
  * POST /api/workflows/:id/run (RunDto) → JobDto[]
  * GET  /api/workflows/:id/arrange → PlacementDto (자동 정리 제안, 저장 안 함)   PUT /api/workflows/:id/layout (SaveLayoutDto) → WorkflowDetailDto (원본은 <경로>.bak, 409 = 그 사이 바뀜) (WF-003)
- * GET  /api/storage → StorageDto(요약)   GET /api/model-kinds → ModelKindDto[]   GET /api/model-files?kind&q&offset&limit → ModelFilePageDto (HOST-003)
+ * GET  /api/storage → StorageDto(요약)   GET /api/model-kinds → ModelKindDto[]   GET /api/model-files?kind&q&dir&sort&offset&limit → ModelFilePageDto (HOST-003)
  * GET  /api/customs → CustomDto[]   POST /api/customs (CreateCustomDto) → CustomDto (CUS-001)
  * PATCH /api/customs/:id (PatchCustomDto) → CustomDto   DELETE → 204   POST /api/customs/:id/run (RunDto) → JobDto[]
  */
@@ -375,3 +351,5 @@ export const API = {
   discover: '/api/engines/discover',
   mcp: '/mcp',
 } as const;
+
+export * from './model-files.ts';
