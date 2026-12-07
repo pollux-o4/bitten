@@ -1,9 +1,9 @@
 /* 생성 파일: 직접 수정 금지. 원본은 tokens.ts (`pnpm --filter @bitten/ui tokens`). */
 
 :root {
-  --p-orange-500: #ff6a3d;
-  --p-orange-400: #ff7a4d;
-  --p-orange-700: #b83d0b;
+  --p-wine-300: #e3899a;
+  --p-wine-500: #cc4466;
+  --p-wine-700: #7a2338;
   --p-green-500: #30d158;
   --p-green-700: #248a3d;
   --p-amber-400: #ffb340;
@@ -51,9 +51,9 @@
   --tile: var(--p-gray-50);
   --ink: #1c1c1e;
   --ink-muted: #5f6573;
-  --tint: var(--p-orange-500);
-  --tint-ink: var(--p-orange-700);
-  --on-tint: #1c1c1e;
+  --tint: var(--p-wine-700);
+  --tint-ink: var(--p-wine-700);
+  --on-tint: #ffffff;
   --success: var(--p-green-700);
   --warning: var(--p-amber-700);
   --danger: var(--p-red-700);
@@ -80,9 +80,9 @@
     --tile: var(--p-gray-750);
     --ink: #f2f2f7;
     --ink-muted: #a9afbb;
-    --tint: var(--p-orange-400);
-    --tint-ink: var(--p-orange-400);
-    --on-tint: #1c1c1e;
+    --tint: var(--p-wine-500);
+    --tint-ink: var(--p-wine-300);
+    --on-tint: #ffffff;
     --success: var(--p-green-500);
     --warning: var(--p-amber-400);
     --danger: var(--p-red-400);
@@ -109,9 +109,9 @@
   --tile: var(--p-gray-750);
   --ink: #f2f2f7;
   --ink-muted: #a9afbb;
-  --tint: var(--p-orange-400);
-  --tint-ink: var(--p-orange-400);
-  --on-tint: #1c1c1e;
+  --tint: var(--p-wine-500);
+  --tint-ink: var(--p-wine-300);
+  --on-tint: #ffffff;
   --success: var(--p-green-500);
   --warning: var(--p-amber-400);
   --danger: var(--p-red-400);

@@ -31,6 +31,7 @@ describe('tokens', () => {
     expect(contrast(th.danger, th.tile), '오류 문구').toBeGreaterThanOrEqual(4.5);
     expect(contrast(th.warning, th.tile), '주의 수치').toBeGreaterThanOrEqual(4.5);
     expect(contrast(th.success, th.tile), '진행 막대(비텍스트 1.4.11)').toBeGreaterThanOrEqual(3);
+    expect(contrast(th.tint, th.tile), '토글·진행 링(비텍스트 1.4.11)').toBeGreaterThanOrEqual(3);
   });
 
   it('라이트·다크가 같은 토큰 키 집합을 가진다', () => {
