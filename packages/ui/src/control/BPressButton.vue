@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import './neu.css';
 
-/** Control: 누르는 버튼. primary=강조색 채움, secondary=돌출, on-glass=Surface 위 평면형. */
+/** Control: 누르는 버튼. primary=강조색 채움, secondary=돌출, on-glass=Surface 위 평면형. href가 있으면 같은 모양의 링크(내려받기 등). */
 withDefaults(
   defineProps<{
     variant?: 'primary' | 'secondary' | 'on-glass';
@@ -9,16 +9,20 @@ withDefaults(
     disabled?: boolean;
     label?: string;
     loading?: boolean;
+    href?: string;
+    download?: string;
   }>(),
   { variant: 'secondary', shape: 'pill' },
 );
 </script>
 <template>
-  <button class="pb neu" :class="[variant, shape, { loading }]" :disabled="disabled || loading" :aria-label="label" :aria-busy="loading || undefined">
+  <a v-if="href" class="pb neu" :class="[variant, shape]" :href="href" :download="download" :aria-label="label"><slot /></a>
+  <button v-else class="pb neu" :class="[variant, shape, { loading }]" :disabled="disabled || loading" :aria-label="label" :aria-busy="loading || undefined">
     <span v-if="loading" class="spin" aria-hidden="true" /><slot />
   </button>
 </template>
 <style scoped>
+a.pb{text-decoration:none;box-sizing:border-box}
 .pb{min-height:var(--touch);min-width:var(--touch);border-radius:var(--r-control);padding:0 18px;font-weight:600;font-size:var(--fs-body);display:inline-flex;align-items:center;justify-content:center;gap:6px}
 .pb.round{border-radius:50%;padding:0}
 .pb:active:not(:disabled){transform:scale(.96)}

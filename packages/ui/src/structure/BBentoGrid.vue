@@ -1,11 +1,16 @@
 <script setup lang="ts">
-/** Structure: 벤토 격자. 자식 Tile의 span이 중요도를 표현한다. animate면 항목 추가·제거·이동을 전환한다. */
-withDefaults(defineProps<{ columns?: number; animate?: boolean }>(), { columns: 4 });
+/**
+ * Structure: 벤토 격자. 자식 Tile의 span이 중요도를 표현한다. animate면 항목 추가·제거·이동을 전환한다.
+ * photos면 사진 앱식 고른 격자(좁은 간격·작은 모서리, 모바일 3열·넓은 화면 6열). 크기가 모두 같으므로 columns는 무시한다.
+ */
+withDefaults(defineProps<{ columns?: number; animate?: boolean; photos?: boolean }>(), { columns: 4 });
 </script>
 <template>
-  <TransitionGroup v-if="animate" tag="div" name="v-tile" class="b-grid" :style="{ '--cols': columns }"><slot /></TransitionGroup>
-  <div v-else class="b-grid" :style="{ '--cols': columns }"><slot /></div>
+  <TransitionGroup v-if="animate" tag="div" name="v-tile" class="b-grid" :class="{ photos }" :style="{ '--cols': columns }"><slot /></TransitionGroup>
+  <div v-else class="b-grid" :class="{ photos }" :style="{ '--cols': columns }"><slot /></div>
 </template>
 <style scoped>
 .b-grid{position:relative;display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:var(--gap-tile);grid-auto-flow:dense}
+.b-grid.photos{--gap-tile:var(--gap-photo);--r-tile:var(--r-photo);grid-template-columns:repeat(3,minmax(0,1fr))}
+@media (min-width:768px){.b-grid.photos{grid-template-columns:repeat(6,minmax(0,1fr))}}
 </style>

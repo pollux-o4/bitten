@@ -38,3 +38,11 @@ export const Plain: StoryObj = {
     template: `<BTile label="빈 상태" style="max-width:300px">아직 만든 결과가 없어요.</BTile>`,
   }),
 };
+export const Photos: StoryObj = {
+  name: 'Photos (갤러리 격자)',
+  render: () => ({
+    components: { BBentoGrid, BMediaTile },
+    setup: () => ({ n: Array.from({ length: 9 }, (_, i) => i) }),
+    template: `<BBentoGrid photos style="max-width:360px"><BMediaTile v-for="i in n" :key="i" :alt="'사진 ' + i" :span="1" :ratio="1" /></BBentoGrid>`,
+  }),
+};

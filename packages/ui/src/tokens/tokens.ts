@@ -5,9 +5,10 @@ export const primitive = {
   'orange-500': '#ff6a3d',
   'orange-400': '#ff7a4d',
   'green-500': '#30d158',
-  'green-600': '#34c759',
-  'red-500': '#ff453a',
-  'red-600': '#ff3b30',
+  'green-700': '#248a3d',
+  'red-400': '#ff6961',
+  'red-700': '#c4001a',
+  black: '#000',
   'gray-50': '#e6e9ef',
   'gray-750': '#262a31',
   'gray-800': '#2b2f38',
@@ -32,10 +33,12 @@ const scale = {
   'lh-tight': '1.15',
   'track-tight': '-0.02em',
   'gap-tile': '12px',
+  'gap-photo': '4px',
   'pad-tile': '12px',
   'pad-screen': '14px',
   'r-control': '14px',
   'r-tile': '26px',
+  'r-photo': '6px',
   'r-sheet': '32px',
   'r-pill': '9999px',
   touch: '44px',
@@ -56,6 +59,7 @@ type ThemeTokens = Record<
   | 'on-tint'
   | 'success'
   | 'danger'
+  | 'media-bg'
   | 'tile-shadow'
   | 'tile-edge'
   | 'meter-track'
@@ -84,8 +88,9 @@ export const themes = {
     'ink-muted': '#5f6573',
     tint: p('orange-500'),
     'on-tint': '#fff',
-    success: p('green-600'),
-    danger: p('red-600'),
+    success: p('green-700'),
+    danger: p('red-700'),
+    'media-bg': p('black'),
     'tile-shadow': '5px 5px 12px #c8cdd6, -5px -5px 12px #fff',
     'tile-edge': 'transparent',
     'meter-track': 'rgba(0, 0, 0, .08)',
@@ -110,7 +115,8 @@ export const themes = {
     tint: p('orange-400'),
     'on-tint': '#fff',
     success: p('green-500'),
-    danger: p('red-500'),
+    danger: p('red-400'),
+    'media-bg': p('black'),
     'tile-shadow': `6px 6px 14px ${darkShade}, -5px -5px 12px ${darkLight}`,
     'tile-edge': 'rgba(255, 255, 255, .03)',
     'meter-track': 'rgba(0, 0, 0, .3)',
