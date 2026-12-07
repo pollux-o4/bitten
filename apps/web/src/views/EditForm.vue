@@ -67,7 +67,7 @@ async function submit() {
 </script>
 <template>
   <form class="form" @submit.prevent="submit">
-    <div class="chips" role="group" aria-label="편집 작업">
+    <div class="chips b-scroll-x" role="group" aria-label="편집 작업">
       <BChip v-for="t in state.tasks" :key="t.id" :pressed="task === t.id" @toggle="task = t.id">{{ t.label }}</BChip>
     </div>
     <div class="slots">
@@ -91,7 +91,7 @@ async function submit() {
 .form{display:grid;gap:12px}
 .slots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;max-width:420px}
 .row{display:flex;align-items:center;gap:10px}
-.chips{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 2px;margin:-4px -2px}
+.chips{display:flex;gap:8px;scroll-snap-type:x mandatory;padding:4px 2px;margin:-4px -2px}
 .chips>*{flex:none;scroll-snap-align:start}
 .go{margin-left:auto;height:56px;min-width:84px}
 .meta{flex:1;min-width:0;margin:0;color:var(--ink-muted);font-size:var(--fs-caption)}

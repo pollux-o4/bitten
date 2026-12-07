@@ -1,4 +1,19 @@
 /* 문서 기본값. 토큰만 참조한다. */
+/* 세로 스크롤바 자리를 항상 비워 둔다: 내용 길이·스크롤 잠금이 바뀌어도 폭이 흔들리지 않는다. */
+html {
+  scrollbar-gutter: stable;
+}
+
+/* 가로로 넘기는 줄의 유일한 원본. 막대를 숨기고 끝에서 페이지까지 밀리지 않게 한다. */
+.b-scroll-x {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+.b-scroll-x::-webkit-scrollbar {
+  display: none;
+}
+
 body {
   margin: 0;
   background: var(--canvas);

@@ -21,6 +21,7 @@ const RULES: [string, (src: string) => RegExpMatchArray | null][] = [
   ['backdrop-filter는 Surface 부품만', (s) => style(s).match(/backdrop-filter/g)],
   ['!important로 부품을 덮어쓰지 않는다', (s) => style(s).match(/!important/g)],
   ['손으로 만든 버튼·입력 대신 Control 부품', (s) => template(s).match(/<(button|input|select|textarea)\b/g)],
+  ['스크롤 영역은 b-scroll-x(막대·흔들림 방지)로만', (s) => style(s).match(/overflow(-[xy])?\s*:\s*(auto|scroll)/g)],
   ['스타일 입힌 링크 대신 BPressButton href', (s) => template(s).match(/<a\b[^>]*class=/g)],
 ];
 
