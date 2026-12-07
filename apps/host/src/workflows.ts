@@ -1,9 +1,9 @@
-// WF-002 · CUS-001: 워크플로 보관·실행과 커스텀. 그래프 원본은 그대로 두고 실행 때 값만 덮어쓴다.
+// WF-002 · CUS-001: 엔진 userdata `workflows/` 기반 워크플로 조회·가져오기·실행과 커스텀.
 import { randomUUID } from 'node:crypto';
+import { basename, dirname, extname } from 'node:path';
 import { groupsOf } from '@bitten/comfy';
 import {
   type CreateCustomDto,
-  type CreateWorkflowDto,
   type CustomDto,
   ImageInput,
   type JobDto,
@@ -17,14 +17,14 @@ import {
   type ApiGraph,
   applyValues,
   type ComfyPort,
-  checkGraph,
   nearestAspect,
   optionsOf,
+  readWorkflowFile,
   type WorkflowOption,
 } from '@bitten/domain';
 import * as v from 'valibot';
-import { candidates, enqueue, HttpError, loadInput, type Offers } from './jobs.ts';
-import type { Store, WorkflowRecord } from './store.ts';
+import { candidates, enqueue, HttpError, loadInput } from './jobs.ts';
+import type { Store } from './store.ts';
 
 interface Deps {
   engines: ComfyPort[];
@@ -35,21 +35,18 @@ interface Deps {
 
 const SEED_INPUTS = new Set(['seed', 'noise_seed']);
 const PROMPT_INPUTS = new Set(['text', 'prompt', 'positive']);
-// 어떤 그래프든 받아 보고, 못 돌리면 엔진이 거절한다(HOST-002의 다음 엔진으로).
-const anyEngine: Offers = async () => ['*'];
 
-export const toWorkflowDto = ({ graph: _g, ...dto }: WorkflowRecord): WorkflowDto => dto;
-export const toDetail = (w: WorkflowRecord): WorkflowDetailDto => ({
-  ...toWorkflowDto(w),
-  groups: groupsOf(w.graph),
-  options: optionsOf(w.graph).map((o) => ({ ...o, type: w.graph[o.node]?.class_type ?? '' })),
-  graph: w.graph,
-});
-
-function getWorkflow(store: Store, id: string): WorkflowRecord {
-  const w = store.workflows.get(id);
-  if (!w) throw new HttpError(404, `workflow not found: ${id}`);
-  return w;
+/** `<engine>:<path>` 형식의 워크플로 id를 분해한다. */
+function parseWorkflowId(engines: readonly ComfyPort[], id: string): { engine: ComfyPort; path: string } {
+  const sep = id.indexOf(':');
+  if (sep <= 0) throw new HttpError(404, `workflow not found: ${id}`);
+  const engineId = id.slice(0, sep);
+  const path = id.slice(sep + 1);
+  const engine = engines.find((e) => e.id === engineId);
+  if (!engine || !path || path.startsWith('/') || path.includes('\\') || path.split('/').includes('..')) {
+    throw new HttpError(404, `workflow not found: ${id}`);
+  }
+  return { engine, path };
 }
 
 function apply(graph: ApiGraph, values: Record<string, unknown>): ApiGraph {
@@ -60,48 +57,158 @@ function apply(graph: ApiGraph, values: Record<string, unknown>): ApiGraph {
   }
 }
 
-export function importWorkflow(deps: Deps, dto: CreateWorkflowDto): WorkflowDetailDto {
-  const checked = checkGraph(dto.graph);
-  if ('error' in checked) throw new HttpError(400, checked.error);
-  const rec: WorkflowRecord = {
-    id: randomUUID(),
-    name: dto.name,
-    nodes: Object.keys(checked.graph).length,
-    createdAt: deps.now(),
-    graph: checked.graph as WorkflowRecord['graph'],
-  };
-  deps.store.workflows.save(rec);
-  return toDetail(rec);
+async function loadPrompt(
+  engine: ComfyPort,
+  path: string,
+  id: string,
+): Promise<{ prompt: ApiGraph; notes: readonly string[] }> {
+  let raw: unknown;
+  try {
+    raw = await engine.readWorkflow(path);
+  } catch {
+    throw new HttpError(404, `workflow not found: ${id}`);
+  }
+  try {
+    const res = await engine.toPrompt(raw);
+    return { prompt: res.prompt as ApiGraph, notes: res.notes };
+  } catch (err) {
+    throw new HttpError(422, err instanceof Error ? err.message : String(err));
+  }
 }
 
-export function patchWorkflow(store: Store, id: string, dto: PatchWorkflowDto): WorkflowDetailDto {
-  const w = getWorkflow(store, id);
-  const next: WorkflowRecord = {
-    ...w,
-    ...(dto.name ? { name: dto.name } : {}),
-    graph: (dto.values ? apply(w.graph, dto.values) : w.graph) as WorkflowRecord['graph'],
-  };
-  store.workflows.save(next);
-  return toDetail(next);
+export async function listWorkflows(deps: Pick<Deps, 'engines'>): Promise<WorkflowDto[]> {
+  const perEngine = await Promise.all(
+    deps.engines.map(async (e) => {
+      try {
+        const files = await e.workflowFiles();
+        return files
+          .filter((f) => f.path.toLowerCase().endsWith('.json'))
+          .map(
+            (f): WorkflowDto => ({
+              id: `${e.id}:${f.path}`,
+              name: basename(f.path, extname(f.path)),
+              engine: e.id,
+              path: f.path,
+              nodes: 0,
+              modified: f.modified,
+              notes: [],
+            }),
+          );
+      } catch {
+        // 내려간 엔진은 건너뛴다.
+        return [];
+      }
+    }),
+  );
+  return perEngine.flat();
 }
 
-export function removeWorkflow(store: Store, id: string): void {
-  getWorkflow(store, id);
-  store.workflows.remove(id);
+export async function getWorkflowDetail(deps: Pick<Deps, 'engines'>, id: string): Promise<WorkflowDetailDto> {
+  const { engine, path } = parseWorkflowId(deps.engines, id);
+  const { prompt, notes } = await loadPrompt(engine, path, id);
+  const files = await engine.workflowFiles().catch(() => []);
+  const modified = files.find((f) => f.path === path)?.modified ?? 0;
+  return {
+    id,
+    name: basename(path, extname(path)),
+    engine: engine.id,
+    path,
+    nodes: Object.keys(prompt).length,
+    modified,
+    notes: [...notes],
+    groups: groupsOf(prompt),
+    options: optionsOf(prompt).map((o) => ({ ...o, type: prompt[o.node]?.class_type ?? '' })),
+    graph: prompt as Record<string, unknown>,
+  };
+}
+
+export async function importWorkflow(
+  deps: Pick<Deps, 'engines'>,
+  input: { name: string; bytes: Uint8Array; engine?: string },
+): Promise<WorkflowDetailDto> {
+  const parsed = readWorkflowFile(input.name, input.bytes);
+  const data = parsed?.workflow ?? parsed?.prompt;
+  if (!data) throw new HttpError(400, 'no workflow');
+
+  let chosen: ComfyPort | undefined;
+  if (input.engine) {
+    chosen = deps.engines.find((e) => e.id === input.engine);
+    if (!chosen) throw new HttpError(404, `engine not found: ${input.engine}`);
+  } else {
+    for (const e of deps.engines) {
+      const h = await e.health().catch(() => undefined);
+      if (h?.state === 'up') {
+        chosen = e;
+        break;
+      }
+    }
+    if (!chosen) throw new HttpError(503, 'no engine available');
+  }
+
+  const base = basename(input.name, extname(input.name));
+  const path = `${base}.json`;
+  try {
+    await chosen.writeWorkflow(path, data, false);
+  } catch (err) {
+    if (err instanceof Error && err.message === 'exists') {
+      throw new HttpError(409, `workflow already exists: ${path}`);
+    }
+    throw err;
+  }
+  return getWorkflowDetail(deps, `${chosen.id}:${path}`);
+}
+
+export async function patchWorkflow(
+  deps: Pick<Deps, 'engines'>,
+  id: string,
+  dto: PatchWorkflowDto,
+): Promise<WorkflowDetailDto> {
+  const { engine, path } = parseWorkflowId(deps.engines, id);
+  const dir = dirname(path);
+  const nextName = dto.name.endsWith('.json') ? dto.name : `${dto.name}.json`;
+  const to = dir === '.' ? nextName : `${dir}/${nextName}`;
+  if (to !== path) {
+    try {
+      await engine.moveWorkflow(path, to);
+    } catch (err) {
+      if (err instanceof Error && err.message === 'exists') {
+        throw new HttpError(409, `workflow already exists: ${to}`);
+      }
+      throw new HttpError(404, `workflow not found: ${id}`);
+    }
+  }
+  return getWorkflowDetail(deps, `${engine.id}:${to}`);
+}
+
+export async function removeWorkflow(deps: Pick<Deps, 'engines'>, id: string): Promise<void> {
+  const { engine, path } = parseWorkflowId(deps.engines, id);
+  try {
+    await engine.removeWorkflow(path);
+  } catch {
+    throw new HttpError(404, `workflow not found: ${id}`);
+  }
 }
 
 /** 키가 그래프 옵션인지 확인한다(CUS-001: 없는 키는 저장 전에 막는다). */
-function checkKeys(w: WorkflowRecord, keys: readonly string[]): void {
-  const known = new Set(optionsOf(w.graph).map((o) => o.key));
+function checkKeys(prompt: ApiGraph, keys: readonly string[]): void {
+  const known = new Set(optionsOf(prompt).map((o) => o.key));
   const bad = keys.filter((k) => !known.has(k));
   if (bad.length) throw new HttpError(400, `unknown option: ${bad.join(', ')}`);
 }
 
-export function createCustom(deps: Deps, dto: CreateCustomDto): CustomDto {
-  const w = getWorkflow(deps.store, dto.workflow);
+export async function createCustom(deps: Deps, dto: CreateCustomDto): Promise<CustomDto> {
+  const { engine, path } = parseWorkflowId(deps.engines, dto.workflow);
+  const { prompt } = await loadPrompt(engine, path, dto.workflow);
   const exposed = dto.exposed ?? [];
-  checkKeys(w, exposed);
-  const c: CustomDto = { id: randomUUID(), name: dto.name, workflow: w.id, exposed, values: {}, createdAt: deps.now() };
+  checkKeys(prompt, exposed);
+  const c: CustomDto = {
+    id: randomUUID(),
+    name: dto.name,
+    workflow: dto.workflow,
+    exposed,
+    values: {},
+    createdAt: deps.now(),
+  };
   deps.store.customs.save(c);
   return c;
 }
@@ -112,18 +219,23 @@ function getCustom(store: Store, id: string): CustomDto {
   return c;
 }
 
-export function patchCustom(store: Store, id: string, dto: PatchCustomDto): CustomDto {
-  const c = getCustom(store, id);
-  const w = getWorkflow(store, c.workflow);
-  if (dto.exposed) checkKeys(w, dto.exposed);
-  if (dto.values) checkKeys(w, Object.keys(dto.values));
+export async function patchCustom(
+  deps: Pick<Deps, 'engines' | 'store'>,
+  id: string,
+  dto: PatchCustomDto,
+): Promise<CustomDto> {
+  const c = getCustom(deps.store, id);
+  const { engine, path } = parseWorkflowId(deps.engines, c.workflow);
+  const { prompt } = await loadPrompt(engine, path, c.workflow);
+  if (dto.exposed) checkKeys(prompt, dto.exposed);
+  if (dto.values) checkKeys(prompt, Object.keys(dto.values));
   const next: CustomDto = {
     ...c,
     ...(dto.name ? { name: dto.name } : {}),
     ...(dto.exposed ? { exposed: dto.exposed } : {}),
     ...(dto.values ? { values: { ...c.values, ...dto.values } } : {}),
   };
-  store.customs.save(next);
+  deps.store.customs.save(next);
   return next;
 }
 
@@ -132,29 +244,37 @@ export function removeCustom(store: Store, id: string): void {
   store.customs.remove(id);
 }
 
-export function runWorkflow(deps: Deps, id: string, dto: RunDto): Promise<JobDto[]> {
-  const w = getWorkflow(deps.store, id);
-  return run(deps, w, dto.values ?? {}, dto, { workflow: w.id, label: w.name });
+export async function runWorkflow(deps: Deps, id: string, dto: RunDto): Promise<JobDto[]> {
+  const { engine, path } = parseWorkflowId(deps.engines, id);
+  const { prompt } = await loadPrompt(engine, path, id);
+  const label = basename(path, extname(path));
+  return run(deps, engine, prompt, dto.values ?? {}, dto, { workflow: id, label });
 }
 
-export function runCustom(deps: Deps, id: string, dto: RunDto): Promise<JobDto[]> {
+export async function runCustom(deps: Deps, id: string, dto: RunDto): Promise<JobDto[]> {
   const c = getCustom(deps.store, id);
-  const w = getWorkflow(deps.store, c.workflow);
+  const { engine, path } = parseWorkflowId(deps.engines, c.workflow);
+  const { prompt } = await loadPrompt(engine, path, c.workflow);
   const values = dto.values ?? {};
   const hidden = Object.keys(values).filter((k) => !c.exposed.includes(k));
   if (hidden.length) throw new HttpError(400, `not exposed: ${hidden.join(', ')}`);
-  return run(deps, w, { ...c.values, ...values }, dto, { workflow: w.id, custom: c.id, label: c.name });
+  return run(deps, engine, prompt, { ...c.values, ...values }, dto, {
+    workflow: c.workflow,
+    custom: c.id,
+    label: c.name,
+  });
 }
 
-/** 실행: 이미지 값은 고른 엔진에 올리고, 사용자가 정하지 않은 시드는 장마다 새로 뽑는다. 옵션 목록은 한 번만 만든다. */
+/** 실행: 워크플로가 놓인 엔진에서만 돌린다. 이미지 값은 그 엔진에 올리고, 시드는 장마다 새로 뽑는다. */
 async function run(
   deps: Deps,
-  w: WorkflowRecord,
+  engine: ComfyPort,
+  prompt: ApiGraph,
   values: Record<string, unknown>,
   dto: RunDto,
   origin: { workflow: string; custom?: string; label: string },
 ): Promise<JobDto[]> {
-  const options = optionsOf(w.graph);
+  const options = optionsOf(prompt);
   const kinds = new Map(options.map((o) => [o.key, o.kind]));
   const plain: Record<string, unknown> = {};
   const images = new Map<string, Awaited<ReturnType<typeof loadInput>>>();
@@ -165,12 +285,12 @@ async function run(
       images.set(key, await loadInput(deps.store, input.output));
     } else plain[key] = value;
   }
-  const base = apply(w.graph, plain);
+  const base = apply(prompt, plain);
   const seeds = options.filter((o) => SEED_INPUTS.has(o.input) && !(o.key in values)).map((o) => o.key);
   const first = images.values().next().value;
   const size = sizeOf(base, first);
   return enqueue(deps, {
-    pool: await candidates(deps.engines, anyEngine, '*', dto.engine),
+    pool: await candidates([engine], async () => ['*'], '*', engine.id),
     count: dto.count ?? 1,
     fields: {
       prompt: promptOf(base, options) || origin.label,

@@ -3,10 +3,56 @@ import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createFakeComfy } from '@bitten/comfy';
-import { afterEach, describe, expect, it } from 'vitest';
+import type { ComfyPort } from '@bitten/domain';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createApp } from './app.ts';
 import { runCli } from './cli.ts';
 import { createMemoryStore } from './store.ts';
+
+vi.mock('@bitten/domain', async (importOriginal) => {
+  const mod = await importOriginal<typeof import('@bitten/domain')>();
+  if (typeof (mod as { readWorkflowFile?: unknown }).readWorkflowFile === 'function') return mod;
+  return {
+    ...mod,
+    readWorkflowFile: (name: string, bytes: Uint8Array) => {
+      if (!name.toLowerCase().endsWith('.json')) return undefined;
+      try {
+        return { prompt: JSON.parse(Buffer.from(bytes).toString('utf8')) };
+      } catch {
+        return undefined;
+      }
+    },
+  };
+});
+
+function fakeEngine(id = 'a'): ComfyPort {
+  const base = createFakeComfy(id);
+  const files = new Map<string, { data: unknown; modified: number }>();
+  return {
+    ...base,
+    workflowFiles: async () => [...files.entries()].map(([path, { modified }]) => ({ path, size: 10, modified })),
+    readWorkflow: async (path) => {
+      const f = files.get(path);
+      if (!f) throw new Error(`not found: ${path}`);
+      return f.data;
+    },
+    writeWorkflow: async (path, data, overwrite) => {
+      if (!overwrite && files.has(path)) throw new Error('exists');
+      files.set(path, { data, modified: 100 });
+    },
+    moveWorkflow: async (from, to) => {
+      const f = files.get(from);
+      if (!f) throw new Error(`not found: ${from}`);
+      if (files.has(to)) throw new Error('exists');
+      files.delete(from);
+      files.set(to, f);
+    },
+    removeWorkflow: async (path) => {
+      if (!files.delete(path)) throw new Error(`not found: ${path}`);
+    },
+    toPrompt: async (wf) => ({ prompt: wf as never, notes: [] }),
+  };
+}
 
 const servers: Array<{ close: () => void }> = [];
 afterEach(() => {
@@ -15,7 +61,7 @@ afterEach(() => {
 
 describe('CUS-001 CLI', () => {
   it('cus_001_cli 가져오기 → 커스텀 추가 → 토글 → 실행을 화면 없이 한다', async () => {
-    const server = createApp({ engines: [createFakeComfy('a')], store: createMemoryStore() });
+    const server = createApp({ engines: [fakeEngine('a')], store: createMemoryStore() });
     await new Promise<void>((ok) => server.listen(0, '127.0.0.1', ok));
     servers.push(server);
     const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;

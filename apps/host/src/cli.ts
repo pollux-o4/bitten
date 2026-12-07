@@ -1,7 +1,7 @@
 // WF-002 · CUS-001: 에이전트용 CLI. 화면과 같은 host API만 부른다(ADR-0003). 결과는 JSON 한 덩어리로 stdout에.
 // 사용: pnpm bitten <명령> — `pnpm bitten help`
 import { readFile } from 'node:fs/promises';
-import { basename, extname } from 'node:path';
+import { basename } from 'node:path';
 import { parseArgs } from 'node:util';
 import { API } from '@bitten/contracts';
 
@@ -87,16 +87,15 @@ export async function runCli(argv: string[], deps: { fetch: Fetch; base: string 
     case 'custom list':
       return call('GET', base);
     case 'workflow show':
-      return call('GET', `${base}/${need(arg, 'id')}`);
+      return call('GET', `${base}/${encodeURIComponent(need(arg, 'id'))}`);
     case 'workflow import': {
       const file = need(arg, '파일');
-      const graph = JSON.parse(await readFile(file, 'utf8'));
-      return call('POST', base, { name: o.name ?? basename(file, extname(file)), graph });
+      const bytes = new Uint8Array(await readFile(file));
+      return call('POST', `${base}/import?name=${encodeURIComponent(basename(file))}`, undefined, bytes);
     }
     case 'workflow set':
-      return call('PATCH', `${base}/${need(arg, 'id')}`, {
-        ...(o.name ? { name: o.name } : {}),
-        ...(o.set ? { values: sets() } : {}),
+      return call('PATCH', `${base}/${encodeURIComponent(need(arg, 'id'))}`, {
+        name: need(o.name, '--name'),
       });
     case 'custom add':
       return call('POST', base, {
@@ -111,9 +110,11 @@ export async function runCli(argv: string[], deps: { fetch: Fetch; base: string 
         ...(o.set ? { values: sets() } : {}),
       });
     case 'workflow run':
+      return call('POST', `${base}/${encodeURIComponent(need(arg, 'id'))}/run`, await runBody());
     case 'custom run':
       return call('POST', `${base}/${need(arg, 'id')}/run`, await runBody());
     case 'workflow rm':
+      return call('DELETE', `${base}/${encodeURIComponent(need(arg, 'id'))}`);
     case 'custom rm':
       return call('DELETE', `${base}/${need(arg, 'id')}`);
     default:

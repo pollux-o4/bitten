@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, readFileSync, renameSync } from 'node:fs';
 import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import type { AssetDto, CustomDto, JobDto, WorkflowDto } from '@bitten/contracts';
+import type { AssetDto, CustomDto, JobDto } from '@bitten/contracts';
 
 export interface JobRecord extends JobDto {
   promptId: string;
@@ -16,12 +16,7 @@ export interface AssetRecord extends AssetDto {
   hidden: boolean;
 }
 
-/** WF-002: 원본 API 그래프를 그대로 보관한다. */
-export interface WorkflowRecord extends WorkflowDto {
-  graph: Record<string, { class_type: string; inputs: Record<string, unknown> }>;
-}
-
-/** id로 찾고 만든 순으로 나열하는 문서 묶음(워크플로·커스텀). */
+/** id로 찾고 만든 순으로 나열하는 문서 묶음(커스텀). */
 interface Collection<T extends { id: string; createdAt: number }> {
   list(): T[];
   get(id: string): T | undefined;
@@ -30,7 +25,6 @@ interface Collection<T extends { id: string; createdAt: number }> {
 }
 
 export interface Store {
-  workflows: Collection<WorkflowRecord>;
   customs: Collection<CustomDto>;
   saveImage(id: string, bytes: Uint8Array): Promise<void>;
   readImage(id: string): Promise<Uint8Array | null>;
@@ -87,7 +81,6 @@ function createSqliteStore(path: string, images: ImageIo): Store {
   const listeners = new Set<() => void>();
 
   return {
-    workflows: collection<WorkflowRecord>('workflow'),
     customs: collection<CustomDto>('custom'),
     saveImage: images.save,
     readImage: images.read,

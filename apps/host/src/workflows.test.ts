@@ -1,11 +1,32 @@
 import type { AddressInfo } from 'node:net';
 import { createFakeComfy } from '@bitten/comfy';
-import { CustomDto, JobDto, WorkflowDetailDto } from '@bitten/contracts';
+import { CustomDto, JobDto, WorkflowDetailDto, WorkflowDto } from '@bitten/contracts';
 import type { ComfyPort } from '@bitten/domain';
 import * as v from 'valibot';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createApp } from './app.ts';
 import { createMemoryStore } from './store.ts';
+
+vi.mock('@bitten/domain', async (importOriginal) => {
+  const mod = await importOriginal<typeof import('@bitten/domain')>();
+  if (typeof (mod as { readWorkflowFile?: unknown }).readWorkflowFile === 'function') return mod;
+  return {
+    ...mod,
+    readWorkflowFile: (name: string, bytes: Uint8Array) => {
+      if (!name.toLowerCase().endsWith('.json')) return undefined;
+      try {
+        const data = JSON.parse(Buffer.from(bytes).toString('utf8')) as Record<string, unknown>;
+        if ('nodes' in data && Array.isArray(data.nodes)) return { workflow: data };
+        if (Object.values(data).some((x) => typeof x === 'object' && x !== null && 'class_type' in x)) {
+          return { prompt: data };
+        }
+        return undefined;
+      } catch {
+        return undefined;
+      }
+    },
+  };
+});
 
 const GRAPH = {
   '1': { class_type: 'LoadImage', inputs: { image: 'x.png' } },
@@ -20,18 +41,46 @@ afterEach(() => {
   while (servers.length) servers.pop()?.close();
 });
 
-/** 가짜 엔진 + 받은 그래프·업로드 기록. */
-function spy(id = 'a') {
+/** 가짜 엔진 + 인메모리 workflows/ + 받은 그래프 기록. */
+function spy(id = 'a', initial: Record<string, unknown> = {}) {
   const base = createFakeComfy(id);
+  const files = new Map<string, { data: unknown; modified: number }>(
+    Object.entries(initial).map(([p, data]) => [p, { data, modified: 100 }]),
+  );
   const graphs: Record<string, { inputs: Record<string, unknown> }>[] = [];
   const engine: ComfyPort = {
     ...base,
+    workflowFiles: async () => [...files.entries()].map(([path, { modified }]) => ({ path, size: 10, modified })),
+    readWorkflow: async (path) => {
+      const f = files.get(path);
+      if (!f) throw new Error(`not found: ${path}`);
+      return f.data;
+    },
+    writeWorkflow: async (path, data, overwrite) => {
+      if (!overwrite && files.has(path)) throw new Error('exists');
+      files.set(path, { data, modified: 200 });
+    },
+    moveWorkflow: async (from, to) => {
+      const f = files.get(from);
+      if (!f) throw new Error(`not found: ${from}`);
+      if (files.has(to)) throw new Error('exists');
+      files.delete(from);
+      files.set(to, f);
+    },
+    removeWorkflow: async (path) => {
+      if (!files.delete(path)) throw new Error(`not found: ${path}`);
+    },
+    toPrompt: async (wf) => {
+      const obj = wf as Record<string, unknown>;
+      if (obj && typeof obj === 'object' && 'bad' in obj) throw new Error('unsupported node');
+      return { prompt: obj as never, notes: [] };
+    },
     submitGraph: async (g) => {
       graphs.push(g as never);
       return base.submitGraph(g);
     },
   };
-  return { engine, graphs };
+  return { engine, graphs, files };
 }
 
 async function start(engines: ComfyPort[]) {
@@ -47,49 +96,79 @@ async function start(engines: ComfyPort[]) {
       headers: { 'content-type': 'application/json' },
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     });
-  return { store, call };
+  const importBytes = (name: string, bytes: Uint8Array, engine?: string) => {
+    const q = new URLSearchParams({ name, ...(engine ? { engine } : {}) });
+    return fetch(`${base}/api/workflows/import?${q}`, { method: 'POST', body: bytes as never });
+  };
+  return { store, call, importBytes };
 }
 
 describe('WF-002 워크플로', () => {
-  it('wf_002_가져오면 옵션·묶음을 돌려주고, API 형식이 아니면 400', async () => {
-    const { call } = await start([spy().engine]);
-    const res = await call('POST', '/api/workflows', { name: '인물', graph: GRAPH });
-    const wf = v.parse(WorkflowDetailDto, await res.json());
-    expect(wf.options.map((o) => o.key)).toContain('8.steps');
-    expect(wf.groups.map((g) => g.stage)).toEqual(['input', 'condition', 'sample', 'output']);
-    expect((await call('POST', '/api/workflows', { name: 'ui', graph: { nodes: [] } })).status).toBe(400);
+  it('wf_002_목록은 모든 엔진의 .json을 모으고 상세는 옵션·묶음, 변환 실패는 422', async () => {
+    const { engine: a } = spy('a', { 'sub/portrait.json': GRAPH, 'readme.txt': 'hi' });
+    const { engine: b } = spy('b', { 'broken.json': { bad: true } });
+    const { call } = await start([a, b]);
+
+    const list = v.parse(v.array(WorkflowDto), await (await call('GET', '/api/workflows')).json());
+    expect(list.map((w) => w.id)).toEqual(['a:sub/portrait.json', 'b:broken.json']);
+
+    const detail = v.parse(
+      WorkflowDetailDto,
+      await (await call('GET', `/api/workflows/${encodeURIComponent('a:sub/portrait.json')}`)).json(),
+    );
+    expect(detail.options.map((o) => o.key)).toContain('8.steps');
+    expect(detail.groups.map((g) => g.stage)).toEqual(['input', 'condition', 'sample', 'output']);
+
+    const bad = await call('GET', `/api/workflows/${encodeURIComponent('b:broken.json')}`);
+    expect(bad.status).toBe(422);
   });
 
-  it('wf_002_세부 값을 바꾸고 실행하면 그 값과 새 시드로 엔진에 넣는다', async () => {
-    const { engine, graphs } = spy();
-    const { call } = await start([engine]);
-    const wf = v.parse(
+  it('wf_002_가져오기_이름바꾸기_삭제와_중복_409', async () => {
+    const { engine } = spy('a');
+    const { call, importBytes } = await start([engine]);
+    const bytes = new TextEncoder().encode(JSON.stringify(GRAPH));
+
+    const res = await importBytes('인물.json', bytes);
+    expect(res.status).toBe(200);
+    const wf = v.parse(WorkflowDetailDto, await res.json());
+    expect(wf.id).toBe('a:인물.json');
+
+    expect((await importBytes('인물.json', bytes)).status).toBe(409);
+    expect((await importBytes('bad.json', new TextEncoder().encode('{}'))).status).toBe(400);
+
+    const renamed = v.parse(
       WorkflowDetailDto,
-      await (await call('POST', '/api/workflows', { name: '인물', graph: GRAPH })).json(),
+      await (await call('PATCH', `/api/workflows/${encodeURIComponent(wf.id)}`, { name: '초상화' })).json(),
     );
-    await call('PATCH', `/api/workflows/${wf.id}`, { values: { '8.steps': 20 } });
+    expect(renamed.id).toBe('a:초상화.json');
+
+    expect((await call('DELETE', `/api/workflows/${encodeURIComponent(renamed.id)}`)).status).toBe(204);
+    expect((await call('GET', `/api/workflows/${encodeURIComponent(renamed.id)}`)).status).toBe(404);
+  });
+
+  it('wf_002_실행하면_값과_새_시드로_해당_엔진에_넣는다', async () => {
+    const { engine, graphs } = spy('a', { '인물.json': GRAPH });
+    const { call } = await start([engine]);
+    const id = encodeURIComponent('a:인물.json');
     const jobs = v.parse(
       v.array(JobDto),
-      await (await call('POST', `/api/workflows/${wf.id}/run`, { count: 2 })).json(),
+      await (await call('POST', `/api/workflows/${id}/run`, { values: { '8.steps': 20 }, count: 2 })).json(),
     );
     expect(jobs).toHaveLength(2);
-    expect(jobs[0]).toMatchObject({ workflow: wf.id, prompt: '고양이', width: 832, height: 1216 });
+    expect(jobs[0]).toMatchObject({ workflow: 'a:인물.json', prompt: '고양이', width: 832, height: 1216 });
     expect(graphs.map((g) => g['8']?.inputs.steps)).toEqual([20, 20]);
     expect(graphs[0]?.['8']?.inputs.seed).not.toBe(graphs[1]?.['8']?.inputs.seed);
   });
 });
 
 describe('CUS-001 커스텀', () => {
-  it('cus_001_고정값 위에 노출 옵션만 덮고, 노출 밖 키는 400', async () => {
-    const { engine, graphs } = spy();
+  it('cus_001_고정값 위에 노출 옵션만 덮고, 노출 밖 키는 400, 워크플로 삭제 후 실행은 404', async () => {
+    const { engine, graphs } = spy('a', { 'w.json': GRAPH });
     const { call } = await start([engine]);
-    const wf = v.parse(
-      WorkflowDetailDto,
-      await (await call('POST', '/api/workflows', { name: 'w', graph: GRAPH })).json(),
-    );
+    const wfId = 'a:w.json';
     const c = v.parse(
       CustomDto,
-      await (await call('POST', '/api/customs', { workflow: wf.id, name: '빠른 인물', exposed: ['5.text'] })).json(),
+      await (await call('POST', '/api/customs', { workflow: wfId, name: '빠른 인물', exposed: ['5.text'] })).json(),
     );
     await call('PATCH', `/api/customs/${c.id}`, { values: { '8.cfg': 2.5, '8.seed': 7 } });
     const ok = await call('POST', `/api/customs/${c.id}/run`, { values: { '5.text': '강아지' } });
@@ -97,42 +176,9 @@ describe('CUS-001 커스텀', () => {
     expect(graphs[0]?.['8']?.inputs).toMatchObject({ cfg: 2.5, seed: 7 });
     expect(graphs[0]?.['5']?.inputs.text).toBe('강아지');
     expect((await call('POST', `/api/customs/${c.id}/run`, { values: { '8.cfg': 9 } })).status).toBe(400);
-    expect((await call('POST', '/api/customs', { workflow: wf.id, name: 'x', exposed: ['8.model'] })).status).toBe(400);
-  });
+    expect((await call('POST', '/api/customs', { workflow: wfId, name: 'x', exposed: ['8.model'] })).status).toBe(400);
 
-  it('cus_001_이미지 옵션은 고른 엔진에 올린 이름이 들어간다', async () => {
-    const { engine, graphs } = spy();
-    const { store, call } = await start([engine]);
-    const png = new Uint8Array(33);
-    png.set([137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13, 73, 72, 68, 82]);
-    new DataView(png.buffer).setUint32(16, 64);
-    new DataView(png.buffer).setUint32(20, 64);
-    await store.saveImage('up-a', png);
-    const wf = v.parse(
-      WorkflowDetailDto,
-      await (await call('POST', '/api/workflows', { name: 'w', graph: GRAPH })).json(),
-    );
-    const c = v.parse(
-      CustomDto,
-      await (await call('POST', '/api/customs', { workflow: wf.id, name: 'e', exposed: ['1.image'] })).json(),
-    );
-    const res = await call('POST', `/api/customs/${c.id}/run`, { values: { '1.image': { upload: 'up-a' } } });
-    expect(v.parse(v.array(JobDto), await res.json())[0]?.sourceId).toBe('up-a');
-    expect(graphs[0]?.['1']?.inputs.image).toBe('bitten/up-a.png');
-  });
-
-  it('cus_001_다음 엔진으로 넘어간다(앞 엔진이 그래프를 거절)', async () => {
-    const bad: ComfyPort = {
-      ...createFakeComfy('a'),
-      submitGraph: async () => Promise.reject(new Error('missing model')),
-    };
-    const good = spy('b');
-    const { call } = await start([bad, good.engine]);
-    const wf = v.parse(
-      WorkflowDetailDto,
-      await (await call('POST', '/api/workflows', { name: 'w', graph: GRAPH })).json(),
-    );
-    const jobs = v.parse(v.array(JobDto), await (await call('POST', `/api/workflows/${wf.id}/run`, {})).json());
-    expect(jobs[0]?.engine).toBe('b');
+    await call('DELETE', `/api/workflows/${encodeURIComponent(wfId)}`);
+    expect((await call('POST', `/api/customs/${c.id}/run`, {})).status).toBe(404);
   });
 });

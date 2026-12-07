@@ -8,7 +8,6 @@ import {
   CreateCustomDto,
   CreateEditDto,
   CreateJobDto,
-  CreateWorkflowDto,
   type HealthDto,
   type ModelDto,
   PatchAssetDto,
@@ -35,15 +34,15 @@ import { readStorage } from './storage.ts';
 import type { Store } from './store.ts';
 import {
   createCustom,
+  getWorkflowDetail,
   importWorkflow,
+  listWorkflows,
   patchCustom,
   patchWorkflow,
   removeCustom,
   removeWorkflow,
   runCustom,
   runWorkflow,
-  toDetail,
-  toWorkflowDto,
 } from './workflows.ts';
 
 export interface HostDeps {
@@ -170,32 +169,35 @@ const routes: Route[] = [
     return { json: await submitEdits(deps, dto) };
   }),
 
-  route('GET', '/api/workflows', ({ deps }) => ({ json: deps.store.workflows.list().map(toWorkflowDto) })),
-  route('POST', '/api/workflows', async ({ deps, req }) => ({
-    json: importWorkflow(deps, parseDto(CreateWorkflowDto, await readJson(req, MAX_WORKFLOW))),
-  })),
-  route('GET', '/api/workflows/:id', ({ deps, params }) => {
-    const w = deps.store.workflows.get(params.id ?? '');
-    if (!w) throw new HttpError(404, 'workflow not found');
-    return { json: toDetail(w) };
+  route('GET', '/api/workflows', async ({ deps }) => ({ json: await listWorkflows(deps) })),
+  route('POST', '/api/workflows/import', async ({ deps, req }) => {
+    const q = new URL(req.url ?? '', 'http://localhost').searchParams;
+    const name = q.get('name');
+    if (!name) throw new HttpError(400, 'name required');
+    const engine = q.get('engine') ?? undefined;
+    const bytes = await readBytes(req, MAX_WORKFLOW);
+    return { json: await importWorkflow(deps, { name, bytes, ...(engine ? { engine } : {}) }) };
   }),
-  route('PATCH', '/api/workflows/:id', async ({ deps, params, req }) => ({
-    json: patchWorkflow(deps.store, params.id ?? '', parseDto(PatchWorkflowDto, await readJson(req))),
+  route('GET', '/api/workflows/:workflowId', async ({ deps, params }) => ({
+    json: await getWorkflowDetail(deps, params.workflowId ?? ''),
   })),
-  route('DELETE', '/api/workflows/:id', ({ deps, params }) => {
-    removeWorkflow(deps.store, params.id ?? '');
+  route('PATCH', '/api/workflows/:workflowId', async ({ deps, params, req }) => ({
+    json: await patchWorkflow(deps, params.workflowId ?? '', parseDto(PatchWorkflowDto, await readJson(req))),
+  })),
+  route('DELETE', '/api/workflows/:workflowId', async ({ deps, params }) => {
+    await removeWorkflow(deps, params.workflowId ?? '');
     return { status: 204 };
   }),
-  route('POST', '/api/workflows/:id/run', async ({ deps, params, req }) => ({
-    json: await runWorkflow(deps, params.id ?? '', parseDto(RunDto, await readJson(req))),
+  route('POST', '/api/workflows/:workflowId/run', async ({ deps, params, req }) => ({
+    json: await runWorkflow(deps, params.workflowId ?? '', parseDto(RunDto, await readJson(req))),
   })),
 
   route('GET', '/api/customs', ({ deps }) => ({ json: deps.store.customs.list() })),
   route('POST', '/api/customs', async ({ deps, req }) => ({
-    json: createCustom(deps, parseDto(CreateCustomDto, await readJson(req))),
+    json: await createCustom(deps, parseDto(CreateCustomDto, await readJson(req))),
   })),
   route('PATCH', '/api/customs/:id', async ({ deps, params, req }) => ({
-    json: patchCustom(deps.store, params.id ?? '', parseDto(PatchCustomDto, await readJson(req))),
+    json: await patchCustom(deps, params.id ?? '', parseDto(PatchCustomDto, await readJson(req))),
   })),
   route('DELETE', '/api/customs/:id', ({ deps, params }) => {
     removeCustom(deps.store, params.id ?? '');
@@ -251,6 +253,19 @@ const routes: Route[] = [
   }),
 ];
 
+/** 워크플로 id(`<engine>:<path>`)는 URL 인코딩된 경로를 복원하되 경로 조작을 차단한다. */
+function decodeWorkflowId(seg: string): string | null {
+  let decoded: string;
+  try {
+    decoded = decodeURIComponent(seg);
+  } catch {
+    return null;
+  }
+  if (!decoded || decoded.length > 512 || decoded.includes('\0') || decoded.includes('\\')) return null;
+  if (decoded.split('/').some((s) => s === '..' || s === '.')) return null;
+  return decoded;
+}
+
 function matchRoute(method: string, path: string): { route: Route; params: Params } | null {
   const segs = path.split('/').filter(Boolean);
   for (const r of routes) {
@@ -264,7 +279,14 @@ function matchRoute(method: string, path: string): { route: Route; params: Param
         matched = false;
         break;
       }
-      if (pattern.startsWith(':')) {
+      if (pattern === ':workflowId') {
+        const decoded = decodeWorkflowId(seg);
+        if (!decoded) {
+          matched = false;
+          break;
+        }
+        params.workflowId = decoded;
+      } else if (pattern.startsWith(':')) {
         // id 파라미터는 영숫자·하이픈만 허용(파일 경로로 쓰이므로 경로 조작 차단).
         if (!/^[\w-]{1,64}$/.test(seg)) {
           matched = false;
