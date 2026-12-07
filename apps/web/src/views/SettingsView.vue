@@ -10,6 +10,7 @@ import { applyTheme, loadTheme, saveTheme, type Theme } from '../lib/theme';
 
 /** 설정(UI-002): 화면 테마 · host 프로필 · 엔진 · 저장 공간 · 모델 크기. */
 const { state, loadStorage, loadEngines, createEngine, patchEngine, removeEngine, selectHost, reconnect } = useBitten();
+const currentOrigin = typeof location !== 'undefined' ? location.origin : '';
 const retrying = ref(false);
 async function retry() {
   retrying.value = true;
@@ -212,7 +213,7 @@ const models = computed(() => bySize(state.storage?.models ?? []));
             >
               {{ h.name }}
             </BPressButton>
-            <span class="item-url">{{ h.url || '현재 출처' }}</span>
+            <span class="item-url">{{ h.url || currentOrigin }}</span>
             <div v-if="h.id !== 'default'" class="item-actions">
               <BPressButton variant="secondary" type="button" @click="startEditHost(h)">편집</BPressButton>
               <BPressButton variant="secondary" type="button" @click="deleteHost(h.id)">삭제</BPressButton>
