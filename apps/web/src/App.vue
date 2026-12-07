@@ -2,16 +2,16 @@
 import { BGlassBar, BToast, type IconName } from '@bitten/ui';
 import { onMounted, ref } from 'vue';
 import { useBitten } from './lib/store';
-import CreateView from './views/CreateView.vue';
+import EditView from './views/EditView.vue';
 import GalleryView from './views/GalleryView.vue';
 import HomeView from './views/HomeView.vue';
 import ViewerOverlay from './views/ViewerOverlay.vue';
 
-type View = 'home' | 'create' | 'gallery';
-const views: View[] = ['home', 'create', 'gallery'];
+type View = 'home' | 'edit' | 'gallery';
+const views: View[] = ['home', 'edit', 'gallery'];
 const nav: { id: View; label: string; icon: IconName }[] = [
   { id: 'home', label: '홈', icon: 'home' },
-  { id: 'create', label: '만들기', icon: 'sparkles' },
+  { id: 'edit', label: '편집', icon: 'sparkles' },
   { id: 'gallery', label: '갤러리', icon: 'photos' },
 ];
 const fromHash = (): View => views.find((v) => `#${v}` === location.hash) ?? 'home';
@@ -33,14 +33,14 @@ const reuse = (p: string) => {
   viewing.value = undefined;
   editSource.value = undefined;
   seed.value = p;
-  go('create');
+  go('home');
 };
 /** 뷰어 → 이 결과를 원본으로 편집(EDIT-002). */
 const editFrom = (id: string) => {
   viewing.value = undefined;
   seed.value = undefined;
   editSource.value = id;
-  go('create');
+  go('edit');
 };
 
 // 토스트: 5초 뒤 사라지되, 포인터·포커스가 머무는 동안은 멈춘다(IX-06).
@@ -70,8 +70,8 @@ onMounted(() => {
       <p v-if="state.offline" class="offline" role="alert">bitten host에 연결할 수 없어요. 데몬이 켜져 있는지 확인해 주세요.</p>
     </Transition>
     <Transition name="v-view" mode="out-in">
-      <HomeView v-if="cur === 'home'" @go="go" @open="open" />
-      <CreateView v-else-if="cur === 'create'" :key="`${seed ?? ''}|${editSource ?? ''}`" :seed-prompt="seed" :edit-source="editSource" @open="open" />
+      <HomeView v-if="cur === 'home'" :key="seed ?? ''" :seed-prompt="seed" @open="open" />
+      <EditView v-else-if="cur === 'edit'" :key="editSource ?? ''" :source-asset="editSource" />
       <GalleryView v-else @open="open" @go="go" />
     </Transition>
     <div class="scrim" aria-hidden="true" />

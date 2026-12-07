@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { ImageInput } from '@bitten/contracts';
-import { BIcon, BImagePick, BPressButton, BSegmented, BWell } from '@bitten/ui';
+import { BChip, BDial, BIcon, BImagePick, BPressButton, BWell } from '@bitten/ui';
 import { computed, ref, watchEffect } from 'vue';
 import { api } from '../lib/api';
 import { useBitten } from '../lib/store';
@@ -26,8 +26,6 @@ watchEffect(() => {
   if (!task.value && state.tasks[0]) task.value = state.tasks[0].id;
 });
 const chosen = computed(() => state.tasks.find((t) => t.id === task.value));
-const tasks = computed(() => state.tasks.map((t) => ({ value: t.id, label: t.label })));
-const counts = [1, 2, 3, 4].map((n) => ({ value: n, label: `${n}장` }));
 const missing = computed(() => {
   const t = chosen.value;
   if (!t) return '쓸 수 있는 편집 작업이 없어요';
@@ -69,7 +67,9 @@ async function submit() {
 </script>
 <template>
   <form class="form" @submit.prevent="submit">
-    <BSegmented v-model="task" label="편집 작업" :options="tasks" />
+    <div class="chips" role="group" aria-label="편집 작업">
+      <BChip v-for="t in state.tasks" :key="t.id" :pressed="task === t.id" @toggle="task = t.id">{{ t.label }}</BChip>
+    </div>
     <div class="slots">
       <BImagePick label="원본" hint="바꿀 사진" :src="source?.src" :busy="loading === 'source'"
         @pick="pick('source', $event)" @clear="source = undefined" />
@@ -80,10 +80,8 @@ async function submit() {
       :placeholder="chosen?.needsPrompt ? '예: 밤 장면으로 바꿔 줘' : '비워 두면 기본 틀로 편집해요'"
       @keydown.meta.enter="submit" @keydown.ctrl.enter="submit" />
     <div class="row">
-      <BSegmented v-model="count" label="장수" :options="counts" class="count" />
-      <BPressButton variant="primary" type="submit" class="go" :disabled="!!missing" :loading="busy">
-        <BIcon v-if="!busy" name="sparkles" :size="18" />편집
-      </BPressButton>
+      <BDial v-model="count" label="장" :options="[1, 2, 3, 4]" />
+      <BPressButton variant="primary" type="submit" class="go" :disabled="!!missing" :loading="busy">편집</BPressButton>
     </div>
     <p class="meta">{{ missing || `${chosen?.label} · 원본 비율 1MP` }}</p>
     <p v-if="state.error" class="err" role="alert"><BIcon name="alert" :size="16" />{{ state.error }}</p>
@@ -93,8 +91,9 @@ async function submit() {
 .form{display:grid;gap:12px}
 .slots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;max-width:420px}
 .row{display:flex;align-items:center;gap:10px}
-.count{flex:1}
-.go{min-width:112px}
-.meta{margin:-2px 4px 0;color:var(--ink-muted);font-size:var(--fs-caption)}
+.chips{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 2px;margin:-4px -2px}
+.chips>*{flex:none;scroll-snap-align:start}
+.go{margin-left:auto;height:56px;min-width:84px}
+.meta{flex:1;min-width:0;margin:0;color:var(--ink-muted);font-size:var(--fs-caption)}
 .err{display:flex;gap:6px;align-items:center;color:var(--danger);font-size:var(--fs-footnote);margin:0}
 </style>

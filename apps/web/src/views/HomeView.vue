@@ -1,49 +1,48 @@
 <script setup lang="ts">
-import { BBentoGrid, BGlassTag, BIcon, BMediaTile, BMetricTile, BPressButton, BTile } from '@bitten/ui';
+import type { JobDto } from '@bitten/contracts';
+import { BBentoGrid, BHud, BIcon, BMediaTile, BMetricTile, BTile } from '@bitten/ui';
 import { computed } from 'vue';
 import { api } from '../lib/api';
-import { ago, gpuName } from '../lib/format';
+import { progressText, ratioOf, statusText } from '../lib/format';
 import { useBitten } from '../lib/store';
+import GenerateTile from './GenerateTile.vue';
 
+/** 홈 = 생성 + 지금 상황(정본: Storybook App/생성). 크기 = 중요도(DESIGN.md §2). */
+defineProps<{ seedPrompt?: string | undefined }>();
+const emit = defineEmits<{ open: [id: string] }>();
 const { state, active } = useBitten();
-const emit = defineEmits<{ go: [view: string]; open: [id: string] }>();
-const engines = computed(() => state.health?.engines ?? []);
-const hero = computed(() => state.assets[0]);
-const thumbs = computed(() => state.assets.slice(1, 5));
+const engines = computed(() => (state.health?.engines ?? []).filter((e) => e.state === 'up'));
+const queue = computed(() => engines.value.reduce((n, e) => n + e.queue, 0));
+const now = computed(() => active.value[0]);
+const latest = computed(() => state.assets[0]);
+const failed = computed(() => state.jobs.filter((j) => j.status === 'failed').slice(0, 1));
+const recent = computed(() => state.assets.slice(latest.value && !now.value ? 1 : 0, 9));
+const engineLabel = (id: string) => state.health?.engines.find((e) => e.id === id)?.label ?? id;
+const preview = (j: JobDto) => (j.preview ? { preview: api.previewUrl(j.id, j.step), progress: j.progress } : {});
 </script>
 <template>
   <section class="view">
-    <header class="head">
-      <h1>홈</h1>
-      <BPressButton variant="primary" shape="round" label="새로 만들기" @click="emit('go', 'create')"><BIcon name="plus" /></BPressButton>
-    </header>
-    <BBentoGrid v-if="!state.loaded" aria-busy="true">
-      <BMediaTile :span="4" :ratio="16 / 10" alt="불러오는 중" loading />
-      <BMediaTile v-for="i in 2" :key="i" :span="2" :ratio="2" alt="불러오는 중" loading />
-    </BBentoGrid>
-    <BBentoGrid v-else>
-      <BMediaTile v-if="hero" :span="4" :ratio="16 / 10" :src="api.fileUrl(hero.id)" :alt="hero.prompt" @select="emit('open', hero.id)">
-        <BGlassTag class="hero-tag">최근 · {{ ago(hero.createdAt) }}</BGlassTag>
+    <header class="head"><h1>홈</h1></header>
+    <BBentoGrid>
+      <GenerateTile :seed-prompt="seedPrompt" />
+      <BMediaTile v-if="now" :rows="2" :ratio="ratioOf(now.aspect)" :alt="now.prompt" loading v-bind="preview(now)">
+        <BHud :title="statusText[now.status]" :detail="progressText(now, engineLabel(now.engine))" :progress="now.progress" />
       </BMediaTile>
-      <BTile v-else :span="4" class="first">
-        <BIcon name="sparkles" :size="32" />
-        <h2>첫 이미지를 만들어 보세요</h2>
-        <p>프롬프트 한 줄이면 로컬 GPU가 바로 그려요.</p>
-        <BPressButton variant="primary" @click="emit('go', 'create')">만들기 시작</BPressButton>
+      <BMediaTile v-else-if="latest" :rows="2" :src="api.fileUrl(latest.id)" :alt="latest.prompt" @select="emit('open', latest.id)" />
+      <BMetricTile label="대기열" :value="queue + active.length" />
+      <BMetricTile v-for="e in engines.filter((x) => x.vram)" :key="e.id" :label="`VRAM · ${e.label}`"
+        :value="e.vram?.used ?? 0" :unit="`/${e.vram?.total}GB`" :progress="(e.vram?.used ?? 0) / (e.vram?.total || 1)" />
+      <BTile v-for="j in failed" :key="j.id" :span="4" class="failed">
+        <BIcon name="alert" />
+        <p><b>{{ statusText[j.status] }}</b> {{ j.error ?? '' }}</p>
       </BTile>
-      <BMediaTile v-for="a in thumbs" :key="a.id" :span="1" :ratio="1" :src="api.fileUrl(a.id)" :alt="a.prompt" @select="emit('open', a.id)" />
-      <BMetricTile label="진행 중" :value="active.length" unit="개" :span="2" />
-      <BMetricTile label="결과" :value="state.assets.length" unit="장" :span="2" />
-      <BMetricTile v-for="e in engines" :key="e.id" :label="e.label" :value="e.state === 'up' ? gpuName(e.device) || '연결됨' : '꺼짐'"
-        :unit="e.state === 'up' && e.queue ? ` · 대기 ${e.queue}` : ''" :tone="e.state === 'up' ? 'default' : 'danger'" :span="2" class="engine" :class="e.state" />
+      <BMediaTile v-for="a in recent" :key="a.id" :span="1" :ratio="1" :src="api.fileUrl(a.id)" :alt="a.prompt" @select="emit('open', a.id)" />
+      <BMetricTile v-if="!engines.length && state.loaded" label="엔진" value="꺼짐" tone="danger" :span="4" />
     </BBentoGrid>
   </section>
 </template>
 <style scoped>
-.first{display:grid;justify-items:start;gap:6px;padding:20px;color:var(--tint)}
-.first h2{margin:4px 0 0;font-size:var(--fs-title);color:var(--ink)}
-.first p{margin:0 0 10px;color:var(--ink-muted)}
-.hero-tag{position:absolute;left:12px;bottom:12px}
-.engine :deep(.m-val){font-size:var(--fs-title);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.engine.up :deep(.b-tile__label)::before{content:'';display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--success);margin-right:6px;vertical-align:1px}
+.failed{display:flex;gap:10px;align-items:center;color:var(--danger)}
+.failed p{margin:0;color:var(--ink-muted);font-size:var(--fs-footnote)}
+.failed b{color:var(--danger)}
 </style>
