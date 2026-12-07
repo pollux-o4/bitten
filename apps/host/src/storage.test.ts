@@ -29,7 +29,15 @@ describe('HOST-003 모델 용량', () => {
     put(b, 'vae/v.st', 7);
     const s = await readStorage({ a, b, gone: join(a, 'nope') }, [preset], {});
     expect(s.models[0]).toMatchObject({ bytes: 7, missing: 2 });
-    expect(s.disks.map((d) => d.engine)).toEqual(['a', 'b']);
+    expect(s.disks.map((d) => d.engine)).toEqual(['a']); // 임시 폴더 둘은 같은 디스크
+  });
+
+  it('host_003_same_disk: 같은 디스크의 엔진들은 한 칸으로 합치고 라벨을 잇는다', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'bitten-same-'));
+    const other = mkdtempSync(join(tmpdir(), 'bitten-same2-'));
+    const s = await readStorage({ a: root, b: other }, [], { a: 'AMD', b: 'NVIDIA' });
+    expect(s.disks).toHaveLength(1);
+    expect(s.disks[0]).toMatchObject({ engine: 'a', label: 'AMD · NVIDIA' });
   });
 
   it('host_003_env: engine=dir 목록을 읽는다', () => {
