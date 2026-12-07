@@ -1,13 +1,15 @@
 <script setup lang="ts">
 import type { WorkflowLayoutDto } from '@bitten/contracts';
-import { BIcon, BPressButton, splitPath } from '@bitten/ui';
+import { splitPath } from '@bitten/ui';
 import { computed, ref, toRef, watch } from 'vue';
 import { linkColor, NODE, TITLE_H } from '../lib/comfyLook';
-import { type Move, membersOf } from '../lib/layoutDraft';
-import { type Grab, type Pt, usePanZoom } from '../lib/panZoom';
-import { type Guide, snapBox } from '../lib/snap';
-import { type Box, boundsOf } from '../lib/viewport';
+import type { Move } from '../lib/layoutDraft';
+import { nodeBox, useLayoutGrab } from '../lib/layoutGrab';
+import { usePanZoom } from '../lib/panZoom';
+import { boundsOf } from '../lib/viewport';
 import type { MapRow } from '../lib/workflowLibrary';
+import MapMinimap from './MapMinimap.vue';
+import MapZoomBar from './MapZoomBar.vue';
 
 /**
  * WF-002 그래프 지도: ComfyUI 편집기에 보이는 배치·색 그대로 그린다(ADR-0001: 노드 모양은 ComfyUI 원본을 따른다).
@@ -61,119 +63,48 @@ function tap(target: Element) {
   const id = target.closest<SVGElement>('[data-node]')?.dataset.node;
   if (id && (props.editable.has(id) || props.editing)) emit('select', id);
 }
-
-const nodeBox = (n: { x: number; y: number; w: number; h: number }): Box => ({
-  x: n.x,
-  y: n.y - TITLE_H,
-  w: n.w,
-  h: n.h + TITLE_H,
-});
-const guides = ref<Guide[]>([]);
-/**
- * 끌기 시작: 노드 하나, 또는 묶음 머리면 묶음 + 든 노드. 처음 움직일 때 movestart(되돌리기 한 칸)를 낸다.
- * 앞장서는 상자(끈 노드·묶음)를 나머지 상자의 선에 붙이고, 같이 가는 것들은 같은 거리만큼 옮긴다. 움직일 때마다 O(n).
- */
-function grab(target: Element, from: Pt): Grab | undefined {
-  if (!props.editing) return undefined;
-  const nodeId = target.closest<SVGElement>('[data-node]')?.dataset.node;
-  const gAttr = target.closest<SVGElement>('[data-group]')?.dataset.group;
-  const gi = gAttr === undefined ? -1 : Number(gAttr);
-  const group = props.layout.groups[gi];
-  const node = nodeId ? byId.value.get(nodeId) : undefined;
-  const lead: Box | undefined = node ? nodeBox(node) : nodeId ? undefined : group;
-  if (!lead) return undefined;
-  const ids = new Set(nodeId ? [nodeId] : group ? membersOf(props.layout, group) : []);
-  const starts = props.layout.nodes.filter((n) => ids.has(n.id)).map((n) => [n.id, n.x, n.y] as const);
-  const others = [
-    ...props.layout.nodes.filter((n) => !ids.has(n.id)).map(nodeBox),
-    ...props.layout.groups.filter((_, k) => k !== gi),
-  ];
-  let started = false;
-  return {
-    move(p, e) {
-      let dx = p.x - from.x;
-      let dy = p.y - from.y;
-      if (e.shiftKey && Math.abs(dx) > Math.abs(dy)) dy = 0;
-      else if (e.shiftKey) dx = 0;
-      if (!started) {
-        started = true;
-        emit('movestart');
-      }
-      const s = e.altKey
-        ? { dx: 0, dy: 0, guides: [] }
-        : snapBox({ ...lead, x: lead.x + dx, y: lead.y + dy }, others, 6 * unit.value);
-      guides.value = s.guides;
-      dx = Math.round(dx + s.dx);
-      dy = Math.round(dy + s.dy);
-      emit('move', {
-        nodes: starts.map(([id, x, y]) => [id, x + dx, y + dy] as const),
-        ...(group ? { groups: [[gi, group.x + dx, group.y + dy] as const] } : {}),
-      });
-    },
-    end() {
-      guides.value = [];
-    },
-  };
-}
-const {
-  view,
-  unit,
-  percent,
-  fit,
-  zoomIn,
-  zoomOut,
-  actual,
-  centerAt,
-  show: showBox,
-  on,
-} = usePanZoom(svg, bounds, {
+/** 확대 도구 막대 높이만큼 위를 비워 맞춘다(도구가 노드를 가리지 않게). */
+const TOOLBAR_PX = 56;
+const drag = useLayoutGrab(
+  toRef(() => props.layout),
+  () => pz.unit.value,
+  {
+    start: () => emit('movestart'),
+    move: (m) => emit('move', m),
+  },
+);
+const pz = usePanZoom(svg, bounds, {
   tap,
-  grab,
+  grab: (t, p) => (props.editing ? drag.grab(t, p) : undefined),
   free: toRef(() => Boolean(props.editing)),
+  insetTop: TOOLBAR_PX,
 });
-watch(() => props.fitTick, fit);
+const { view, unit, on } = pz;
+watch(() => props.fitTick, pz.fit);
 
 function showFocus() {
   const n = props.focus ? byId.value.get(props.focus) : undefined;
-  if (n) showBox(nodeBox(n));
+  if (n) pz.show(nodeBox(n));
 }
+/** 확대 단축키(Command 표). 수정 키와 함께면 브라우저·편집 단축키에 맡긴다. */
+const KEYS: Record<string, () => void> = {
+  '+': pz.zoomIn,
+  '=': pz.zoomIn,
+  '-': pz.zoomOut,
+  _: pz.zoomOut,
+  'Shift+Digit1': pz.fit,
+  'Shift+Digit0': pz.actual,
+  'Shift+Digit2': showFocus,
+};
 function key(e: KeyboardEvent) {
-  const k = e.key;
   if (e.ctrlKey || e.metaKey || e.altKey) return;
-  const act =
-    k === '+' || k === '='
-      ? zoomIn
-      : k === '-' || k === '_'
-        ? zoomOut
-        : e.shiftKey && e.code === 'Digit1'
-          ? fit
-          : e.shiftKey && e.code === 'Digit0'
-            ? actual
-            : e.shiftKey && e.code === 'Digit2'
-              ? showFocus
-              : undefined;
+  const act = (e.shiftKey ? KEYS[`Shift+${e.code}`] : undefined) ?? KEYS[e.key];
   if (!act) return;
   e.preventDefault();
   act();
 }
-
-/** 미니맵: 전체 배치와 보이는 영역. 지도가 다 보이면 숨긴다. 누르거나 끌면 그 자리를 가운데로. */
-const MINI_W = 150;
-const mini = computed(() => {
-  const b = bounds.value;
-  const h = Math.min(110, (MINI_W * b.h) / b.w);
-  return { b, w: (h * b.w) / b.h, h, hidden: view.w >= b.w * 0.95 && view.h >= b.h * 0.95 };
-});
-const miniAt = (e: PointerEvent) => {
-  const r = (e.currentTarget as SVGSVGElement).getBoundingClientRect();
-  const { b } = mini.value;
-  centerAt({ x: b.x + ((e.clientX - r.left) / r.width) * b.w, y: b.y + ((e.clientY - r.top) / r.height) * b.h });
-};
-function miniDown(e: PointerEvent) {
-  (e.currentTarget as Element).setPointerCapture(e.pointerId);
-  miniAt(e);
-}
-const miniMove = (e: PointerEvent) => (e.buttons ? miniAt(e) : undefined);
+/** 캔버스를 누르면 포커스를 받아 단축키가 바로 듣는다. */
+const focusCanvas = () => svg.value?.focus({ preventScroll: true });
 
 const byId = computed(() => new Map(props.layout.nodes.map((n) => [n.id, n])));
 /** ComfyUI처럼 출력(오른쪽)에서 입력(왼쪽)으로 휘는 곡선. 슬롯 위치는 근사(제목 막대 아래 첫 줄). */
@@ -211,11 +142,13 @@ const summary = computed(
       class="canvas"
       :class="{ fill, editing }"
       :style="{ background: NODE.canvas, aspectRatio: `${bounds.w} / ${bounds.h}` }"
-      role="img"
+      role="group"
+      tabindex="0"
       :aria-label="`ComfyUI 그래프 지도 — ${summary}`"
       :viewBox="`${view.x} ${view.y} ${view.w} ${view.h}`"
       preserveAspectRatio="xMidYMid meet"
       v-on="on"
+      @pointerdown.capture="focusCanvas"
     >
       <defs>
         <pattern id="wf-dots" :width="20" :height="20" patternUnits="userSpaceOnUse">
@@ -252,22 +185,10 @@ const summary = computed(
         <rect v-if="n.id === focus || n.id === hover" class="ring" :class="{ soft: n.id !== focus }" :x="n.x - ring" :y="n.y - TITLE_H - ring"
           :width="n.w + ring * 2" :height="n.h + TITLE_H + ring * 2" rx="10" fill="none" :stroke-width="ring" />
       </g>
-      <line v-for="(l, i) in guides" :key="`l${i}`" class="guide" v-bind="l" />
+      <line v-for="(l, i) in drag.guides.value" :key="`l${i}`" class="guide" v-bind="l" />
     </svg>
-    <div class="zoom" role="toolbar" aria-label="확대">
-      <BPressButton class="step" shape="round" label="축소 (−)" @click="zoomOut"><BIcon name="minus" :size="16" /></BPressButton>
-      <BPressButton class="pct step" label="100%로 (Shift+0)" @click="actual">{{ percent }}%</BPressButton>
-      <BPressButton class="step" shape="round" label="확대 (+)" @click="zoomIn"><BIcon name="plus" :size="16" /></BPressButton>
-      <BPressButton shape="round" label="화면에 맞추기 (Shift+1)" @click="fit"><BIcon name="fit" :size="16" /></BPressButton>
-    </div>
-    <svg v-if="!mini.hidden" class="mini" :width="mini.w" :height="mini.h" :viewBox="`${mini.b.x} ${mini.b.y} ${mini.b.w} ${mini.b.h}`"
-      aria-hidden="true" @pointerdown="miniDown" @pointermove="miniMove">
-      <rect :x="mini.b.x" :y="mini.b.y" :width="mini.b.w" :height="mini.b.h" :fill="NODE.canvas" />
-      <rect v-for="(g, i) in layout.groups" :key="`mg${i}`" :x="g.x" :y="g.y" :width="g.w" :height="g.h" :fill="g.color ?? NODE.group" fill-opacity=".35" />
-      <rect v-for="n in layout.nodes" :key="`mn${n.id}`" :x="n.x" :y="n.y - TITLE_H" :width="n.w" :height="n.h + TITLE_H"
-        :fill="n.id === focus ? undefined : NODE.dim" :class="{ 'mini-on': n.id === focus }" />
-      <rect class="mini-view" :x="view.x" :y="view.y" :width="view.w" :height="view.h" fill="none" />
-    </svg>
+    <MapZoomBar :percent="pz.percent.value" @zoom-in="pz.zoomIn" @zoom-out="pz.zoomOut" @actual="pz.actual" @fit="pz.fit" />
+    <MapMinimap :layout="layout" :bounds="bounds" :view="view" :focus="focus" @center="pz.centerAt" />
     </div>
     <figcaption class="bar">
       <span v-if="editing" class="b-meta">노드·묶음 머리를 끌어 옮겨요 · 다른 노드 선에 붙어요(Alt 누르면 안 붙음, Shift 한 축) · 휠·한 손가락으로 화면 이동</span>
@@ -282,18 +203,13 @@ const summary = computed(
 .stage{position:relative}
 svg.canvas{display:block;width:100%;min-height:240px;max-height:min(60vh,560px);border-radius:var(--r-control);touch-action:pan-y;cursor:grab;user-select:none}
 svg.canvas:active{cursor:grabbing}
+svg.canvas:focus{outline:none}
+svg.canvas:focus-visible{outline:2px solid var(--tint);outline-offset:-2px}
 svg.canvas.editing{touch-action:none;outline:2px solid color-mix(in srgb,var(--tint) 55%,transparent);outline-offset:-2px}
 svg.canvas.editing [data-node]{cursor:move}
 .handle{cursor:move}
 .guide{stroke:var(--tint);stroke-width:1.5px;vector-effect:non-scaling-stroke;stroke-dasharray:4 3;pointer-events:none}
-.zoom{position:absolute;top:8px;right:8px;display:flex;align-items:center;gap:4px;padding:4px;border-radius:999px;background:color-mix(in srgb,var(--canvas) 82%,transparent)}
-.zoom :deep(.pct){min-width:56px;font-variant-numeric:tabular-nums}
-.mini{position:absolute;right:8px;bottom:8px;border-radius:6px;box-shadow:0 0 0 1px color-mix(in srgb,var(--ink-muted) 40%,transparent);cursor:crosshair;touch-action:none}
-.mini-view{stroke:var(--tint);stroke-width:2px;vector-effect:non-scaling-stroke}
-.mini-on{fill:var(--tint)}
 svg.canvas.editing{min-height:min(60vh,520px)}
-/* 좁은 화면: 확대는 두 손가락으로, 도구는 맞춤만 남겨 지도를 가리지 않는다. */
-@media (max-width:600px){.zoom :deep(.step){display:none}.mini{display:none}}
 svg.canvas.fill{min-height:min(360px,calc(100dvh - 260px));max-height:calc(100dvh - 260px)}
 .widget{font:12px/1 var(--font-sans)}
 .node-title{font-weight:600;font-family:var(--font-sans)}

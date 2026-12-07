@@ -158,8 +158,9 @@ function loop() {
 
 /** 워크플로 상세 캐시(SSoT): 커스텀·워크플로 화면이 같은 상세를 본다. 바꾸면 이 캐시를 갈아 끼운다. */
 const details = reactive(new Map<string, WorkflowDetailDto>());
-async function detail(id: string): Promise<WorkflowDetailDto | undefined> {
-  const hit = details.get(id);
+/** fresh = 캐시를 건너뛰고 다시 읽어 바꿔 끼운다(읽는 동안 화면은 이전 값을 그대로 보여 편집 상태가 이어진다). */
+async function detail(id: string, fresh = false): Promise<WorkflowDetailDto | undefined> {
+  const hit = fresh ? undefined : details.get(id);
   if (hit) return hit;
   try {
     const d = await api.workflow(id);
@@ -230,10 +231,7 @@ export function useBitten() {
         return d;
       }),
     /** 파일에서 다시 읽는다(ComfyUI에서 바뀐 것을 받기). */
-    reloadWorkflow: (id: string) => {
-      details.delete(id);
-      return detail(id);
-    },
+    reloadWorkflow: (id: string) => detail(id, true),
     arrangeWorkflow: (id: string) => run(() => api.arrangeWorkflow(id)),
     saveLayout: (id: string, req: SaveLayoutDto) =>
       run(async () => {

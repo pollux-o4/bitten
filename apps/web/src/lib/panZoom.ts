@@ -1,5 +1,5 @@
 import { computed, onMounted, onUnmounted, type Ref, reactive, watch } from 'vue';
-import { type Box, fitBox, zoomAt } from './viewport';
+import { type Box, fitInset, zoomAt } from './viewport';
 
 export type Pt = { x: number; y: number };
 const TAP = 6;
@@ -20,6 +20,8 @@ export interface PanZoomOptions {
    * 아니면 휠·한 손가락 터치는 페이지 스크롤에 맡긴다(지도가 스크롤을 가로채지 않게).
    */
   free?: Ref<boolean>;
+  /** 맞출 때 위쪽에 비울 화면 px(지도 위에 뜬 도구 막대). */
+  insetTop?: number;
 }
 
 /**
@@ -35,7 +37,7 @@ export function usePanZoom(svg: Ref<SVGSVGElement | undefined>, bounds: Ref<Box>
   /** 확대율(%): 그래프 1단위 = 화면 1px이 100%. */
   const percent = computed(() => Math.round(100 / unit.value));
   const minW = () => Math.min(200, size.w * 0.25 || 200);
-  const fit = () => Object.assign(view, fitBox(bounds.value, size.h / size.w));
+  const fit = () => Object.assign(view, fitInset(bounds.value, size.w, size.h, opts.insetTop ?? 0));
   const zoom = (factor: number, c: Pt) =>
     Object.assign(view, zoomAt(view, factor, c.x, c.y, minW(), Math.max(bounds.value.w, view.w) * 3));
   const middle = (): Pt => ({ x: view.x + view.w / 2, y: view.y + view.h / 2 });

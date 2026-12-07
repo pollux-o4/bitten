@@ -34,6 +34,17 @@ export function fitBox(b: Box, aspect: number): Box {
   return { x: b.x - (w - b.w) / 2, y: b.y - (h - b.h) / 2, w, h };
 }
 
+/**
+ * 화면(wPx × hPx) 위쪽 topPx를 비우고 b를 맞춘 보기 상자. 비운 띠도 보기 상자에 들어가 화면 비율은 그대로다.
+ * 지도 위에 뜬 도구 막대가 노드를 가리지 않게 한다.
+ */
+export function fitInset(b: Box, wPx: number, hPx: number, topPx: number): Box {
+  const top = Math.min(topPx, hPx / 3);
+  const f = fitBox(b, (hPx - top) / wPx);
+  const pad = (top * f.w) / (wPx || 1);
+  return { x: f.x, y: f.y - pad, w: f.w, h: f.h + pad };
+}
+
 /** (cx, cy)를 고정점으로 factor배 확대·축소. 너비는 [min, max]로 묶는다. */
 export function zoomAt(v: Box, factor: number, cx: number, cy: number, min: number, max: number): Box {
   const w = Math.min(max, Math.max(min, v.w * factor));

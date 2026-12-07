@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { boundsOf, fitBox, zoomAt } from './viewport';
+import { boundsOf, fitBox, fitInset, zoomAt } from './viewport';
 
 describe('viewport', () => {
   it('wf_002_모든_상자를_담는_상자와_여백_비면_기본', () => {
@@ -22,5 +22,12 @@ describe('viewport', () => {
     const v = zoomAt({ x: 0, y: 0, w: 100, h: 50 }, 0.5, 50, 25, 10, 1000);
     expect(v).toEqual({ x: 25, y: 12.5, w: 50, h: 25 });
     expect(zoomAt(v, 0.01, 0, 0, 10, 1000).w).toBe(10);
+  });
+  it('wf_003_위쪽_도구_막대만큼_비우고_화면_비율은_그대로', () => {
+    // 화면 100×100, 위 20px 비움 → 내용은 100×80 칸에 맞고(단위 1), 보기 상자는 위로 20 늘어난다.
+    const v = fitInset({ x: 0, y: 0, w: 100, h: 80 }, 100, 100, 20);
+    expect(v).toEqual({ x: 0, y: -20, w: 100, h: 100 });
+    const short = fitInset({ x: 0, y: 0, w: 100, h: 80 }, 100, 30, 20);
+    expect(short.h / short.w).toBeCloseTo(0.3);
   });
 });

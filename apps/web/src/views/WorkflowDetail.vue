@@ -3,13 +3,14 @@ import type { WorkflowDetailDto } from '@bitten/contracts';
 import { BBentoGrid, BIcon, BPressButton, BTile } from '@bitten/ui';
 import { computed, nextTick, ref, toRef, watch } from 'vue';
 import { useBusy } from '../lib/busy';
-import { useLayoutDraft } from '../lib/layoutDraft';
+import { useLayoutEditor } from '../lib/layoutEditor';
 import { useMedia } from '../lib/media';
 import { changedValues, initialValues } from '../lib/options';
 import { useBitten } from '../lib/store';
 import { workflowKind } from '../lib/workflowKind';
 import { editableNodes, mapRows } from '../lib/workflowLibrary';
 import { nodeOrder, sectionsOf } from '../lib/workflowSections';
+import MapEditBar from './MapEditBar.vue';
 import NodeSheet from './NodeSheet.vue';
 import WorkflowFileTile from './WorkflowFileTile.vue';
 import WorkflowGraph from './WorkflowGraph.vue';
@@ -25,7 +26,7 @@ import WorkflowValues from './WorkflowValues.vue';
 const props = defineProps<{ workflow: WorkflowDetailDto }>();
 const emit = defineEmits<{ back: []; opened: [id: string]; removed: [name: string]; promoted: [customId: string] }>();
 const bitten = useBitten();
-const busy = useBusy<'run' | 'arrange' | 'save'>();
+const busy = useBusy<'run'>();
 
 const values = ref<Record<string, unknown>>({});
 const focus = ref('');
@@ -40,52 +41,17 @@ watch(
   { immediate: true },
 );
 
-const editing = ref(false);
-const draft = useLayoutDraft(toRef(() => props.workflow.layout));
-const fitTick = ref(0);
-const saveFailed = ref(false);
-async function arrange() {
-  const p = await busy.during('arrange', () => bitten.arrangeWorkflow(props.workflow.id));
-  if (!p) return;
-  draft.replace(p);
-  fitTick.value++;
-}
-async function save() {
-  saveFailed.value = false;
-  const d = await busy.during('save', () =>
-    bitten.saveLayout(props.workflow.id, { modified: props.workflow.modified, placement: draft.placement() }),
-  );
-  if (d) editing.value = false;
-  else saveFailed.value = true;
-}
-async function reopen() {
-  saveFailed.value = false;
-  await bitten.reloadWorkflow(props.workflow.id);
-}
-function stopEditing() {
-  draft.discard();
-  editing.value = false;
-  saveFailed.value = false;
-}
-/** 편집 단축키(지도·도구 막대 안에서). */
-function editKey(e: KeyboardEvent) {
-  if (!editing.value) return;
-  const mod = e.ctrlKey || e.metaKey;
-  const k = e.key.toLowerCase();
-  if (mod && k === 'z') (e.shiftKey ? draft.redo : draft.undo)();
-  else if (mod && k === 'y') draft.redo();
-  else if (e.key === 'Escape') stopEditing();
-  else if (!mod && e.key.startsWith('Arrow') && focus.value) {
-    const n = draft.layout.value?.nodes.find((x) => x.id === focus.value);
-    if (!n) return;
-    const d = e.shiftKey ? 10 : 1;
-    const dx = e.key === 'ArrowLeft' ? -d : e.key === 'ArrowRight' ? d : 0;
-    const dy = e.key === 'ArrowUp' ? -d : e.key === 'ArrowDown' ? d : 0;
-    if (!e.repeat) draft.begin();
-    draft.move({ nodes: [[n.id, n.x + dx, n.y + dy]] });
-  } else return;
-  e.preventDefault();
-}
+const editor = useLayoutEditor(
+  toRef(() => props.workflow),
+  focus,
+  {
+    arrange: bitten.arrangeWorkflow,
+    save: bitten.saveLayout,
+    reload: bitten.reloadWorkflow,
+  },
+);
+const { draft, editing } = editor;
+const back = () => editor.confirmLeave() && emit('back');
 const wide = useMedia('(min-width: 1024px)');
 const editable = computed(() => editableNodes(props.workflow.options));
 const rows = computed(() =>
@@ -130,7 +96,7 @@ async function promote() {
 <template>
   <section>
     <header class="head">
-      <BPressButton shape="round" label="목록으로" @click="emit('back')"><BIcon name="chevron" class="back" :size="20" /></BPressButton>
+      <BPressButton shape="round" label="목록으로" @click="back"><BIcon name="chevron" class="back" :size="20" /></BPressButton>
       <div class="title">
         <h1>{{ workflow.name }}</h1>
         <p class="b-meta">{{ workflowKind(workflow.name).label }} · {{ workflow.engine.toUpperCase() }} · workflows/{{ workflow.path }}</p>
@@ -138,24 +104,10 @@ async function promote() {
     </header>
 
     <BBentoGrid :columns="wide ? 5 : 4">
-      <BTile :span="wide ? 3 : 4" label="그래프" :class="{ pinned: wide }" @keydown="editKey">
-        <div v-if="draft.layout.value" class="edit-bar" role="toolbar" aria-label="배치 편집">
-          <template v-if="editing">
-            <BPressButton variant="secondary" :loading="busy.is('arrange')" @click="arrange"><BIcon name="sparkles" :size="16" />자동 정리</BPressButton>
-            <BPressButton shape="round" label="되돌리기 (⌘Z)" :disabled="!draft.canUndo.value" @click="draft.undo"><BIcon name="redo" :size="16" class="flip" /></BPressButton>
-            <BPressButton shape="round" label="다시 하기 (⇧⌘Z)" :disabled="!draft.canRedo.value" @click="draft.redo"><BIcon name="redo" :size="16" /></BPressButton>
-            <span class="spacer" />
-            <BPressButton variant="secondary" @click="stopEditing">취소</BPressButton>
-            <BPressButton variant="primary" :disabled="!draft.dirty.value" :loading="busy.is('save')" @click="save"><BIcon name="check" :size="16" />ComfyUI 파일에 저장</BPressButton>
-          </template>
-          <BPressButton v-else variant="secondary" @click="editing = true"><BIcon name="edit" :size="16" />배치 편집</BPressButton>
-        </div>
-        <p v-if="saveFailed" class="b-err" role="alert">
-          <BIcon name="alert" :size="16" />저장하지 못했어요: {{ bitten.state.error }}. 그 사이 ComfyUI에서 저장했다면 다시 열어 주세요.
-          <BPressButton variant="secondary" @click="reopen">다시 열기</BPressButton>
-        </p>
+      <BTile :span="wide ? 3 : 4" label="그래프" :class="{ pinned: wide }" @keydown="editor.key">
+        <MapEditBar v-if="draft.layout.value" :editor="editor" :error="bitten.state.error" />
         <WorkflowMap v-if="draft.layout.value" :layout="draft.layout.value" :rows="rows" :editable="editable" :fill="wide" :focus="focus" :hover="hover"
-          :editing="editing" :fit-tick="fitTick" @select="select" @movestart="draft.begin" @move="draft.move" />
+          :editing="editing" :fit-tick="editor.fitTick.value" @select="select" @movestart="draft.begin" @move="draft.move" />
         <WorkflowGraph v-else :groups="workflow.groups" />
         <p v-if="editing" class="b-meta">위치와 묶음 상자만 바뀌어요(배선·값은 그대로). 저장 전 원본은 같은 폴더에 .bak으로 남아요. ComfyUI에 이 워크플로가 열려 있으면 저장 뒤 다시 불러오세요.</p>
         <p v-else class="b-meta">ComfyUI 편집기와 같은 배치예요. 배선은 ComfyUI에서 고치면 여기에 바로 반영돼요.</p>
@@ -192,7 +144,4 @@ async function promote() {
 /* 넓은 화면: 지도는 값 목록을 내리는 동안 제자리에 머문다. */
 .pinned{position:sticky;top:12px;align-self:start}
 .files{margin-top:var(--gap-tile)}
-.edit-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:8px}
-.edit-bar .spacer{flex:1}
-.flip{transform:scaleX(-1)}
 </style>
