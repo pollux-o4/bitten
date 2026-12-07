@@ -1,4 +1,5 @@
 import {
+  type ApiGraph,
   type ComfyPort,
   type EditRequest,
   type EngineHealth,
@@ -10,6 +11,7 @@ import {
   toGB,
   type WorkflowFile,
 } from '@bitten/domain';
+import { choicesOf } from './choices.ts';
 import type { ObjectInfo } from './layout.ts';
 import { createLiveFeed, type SocketFactory } from './live.ts';
 import { toPrompt as buildPrompt, type UiWorkflow } from './prompt.ts';
@@ -258,14 +260,15 @@ export function createComfyHttp(opts: ComfyHttpOptions): ComfyPort {
     },
 
     async toPrompt(wf: unknown) {
-      if (isApiGraph(wf)) {
-        return {
-          prompt: wf as Readonly<Record<string, { class_type: string; inputs: Readonly<Record<string, unknown>> }>>,
-          notes: [],
-        };
-      }
       cachedInfo ??= getJson<ObjectInfo>('/object_info');
-      return buildPrompt(wf as UiWorkflow, await cachedInfo);
+      if (isApiGraph(wf)) {
+        const prompt = wf as ApiGraph;
+        const info = await cachedInfo.catch(() => undefined);
+        return { prompt, notes: [], ...(info ? { choices: choicesOf(prompt, info) } : {}) };
+      }
+      const info = await cachedInfo;
+      const res = buildPrompt(wf as UiWorkflow, info);
+      return { ...res, choices: choicesOf(res.prompt, info) };
     },
   };
 }

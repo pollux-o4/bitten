@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import type { ImageInput, WorkflowOptionDto } from '@bitten/contracts';
-import { BImagePick, BToggle, BWell } from '@bitten/ui';
+import { BCombo, BImagePick, BToggle, BWell } from '@bitten/ui';
 import { computed, ref } from 'vue';
 import { api } from '../lib/api';
 import { optionLabel, parseOption } from '../lib/options';
 import { useBitten } from '../lib/store';
 
-/** WF-002·CUS-001: 옵션 하나의 입력 칸. 종류별 Control 부품, 값은 그래프 값(이미지는 ImageInput). */
+/** WF-002·CUS-001: 옵션 하나의 입력 칸. 종류별 Control 부품(엔진이 선택지를 주면 고르기), 값은 그래프 값(이미지는 ImageInput). */
 const props = defineProps<{ option: WorkflowOptionDto }>();
 const value = defineModel<unknown>({ required: true });
 const { upload } = useBitten();
@@ -20,6 +20,7 @@ const text = computed({
     if (next !== undefined) value.value = next;
   },
 });
+const selected = computed({ get: () => String(value.value ?? ''), set: (v: string) => (value.value = v) });
 const on = computed({ get: () => value.value === true, set: (b: boolean) => (value.value = b) });
 const src = computed(() => {
   const v = value.value as Partial<{ asset: string; upload: string }> | undefined;
@@ -37,6 +38,10 @@ async function pick(file: File) {
   <div class="field">
     <BImagePick v-if="option.kind === 'image'" :label="label" :src="src" :busy="busy"
       :hint="typeof value === 'string' ? value : undefined" @pick="pick" @clear="value = option.value" />
+    <template v-else-if="option.choices?.length">
+      <span class="name">{{ label }}</span>
+      <BCombo v-model="selected" :label="label" :options="option.choices" />
+    </template>
     <template v-else-if="option.kind === 'boolean'">
       <span class="name">{{ label }}</span><BToggle v-model="on" :label="label" />
     </template>

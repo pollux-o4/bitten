@@ -228,6 +228,21 @@ export function useBitten() {
         await loadLibrary();
         return d;
       }),
+    duplicateWorkflow: (id: string) =>
+      run(async () => {
+        const d = await api.duplicateWorkflow(id);
+        details.set(d.id, d);
+        await loadLibrary();
+        return d;
+      }),
+    /** 엔진 workflows/에서 파일을 지운다(되돌릴 수 없음 — 화면이 확인을 받는다). */
+    removeWorkflow: (id: string) =>
+      run(async () => {
+        await api.removeWorkflow(id);
+        details.delete(id);
+        state.workflows = state.workflows.filter((w) => w.id !== id);
+        return true;
+      }),
     createCustom: (req: CreateCustomDto) =>
       run(async () => {
         const c = await api.createCustom(req);

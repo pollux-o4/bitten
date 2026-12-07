@@ -1,4 +1,5 @@
 // 도메인 타입(계약). 구현 파일은 이 파일만 import한다.
+import type { ApiGraph } from './workflow.ts';
 
 export type JobStatus = 'queued' | 'running' | 'done' | 'failed' | 'canceled';
 export type Aspect = '1:1' | '4:5' | '3:4' | '2:3' | '9:16' | '5:4' | '4:3' | '3:2' | '16:9';
@@ -63,7 +64,6 @@ export interface WorkflowFile {
   readonly size: number;
   readonly modified: number;
 }
-type ApiGraphLike = Readonly<Record<string, { class_type: string; inputs: Readonly<Record<string, unknown>> }>>;
 
 export interface ComfyPort {
   readonly id: string;
@@ -83,9 +83,7 @@ export interface ComfyPort {
   /** 편집 작업 그래프를 큐에 넣는다(EDIT-001). */
   submitEdit(req: EditRequest): Promise<string>;
   /** 사용자 워크플로(API 그래프)를 그대로 큐에 넣는다(WF-002). 엔진이 거절하면 던진다. */
-  submitGraph(
-    graph: Readonly<Record<string, { class_type: string; inputs: Readonly<Record<string, unknown>> }>>,
-  ): Promise<string>;
+  submitGraph(graph: ApiGraph): Promise<string>;
   /** WF-002: 엔진 userdata `workflows/` 아래 파일 목록(폴더 없으면 빈 목록). path는 `workflows/` 기준. */
   workflowFiles(): Promise<readonly WorkflowFile[]>;
   /** WF-002: 파일 읽기(JSON). 없으면 던진다. */
@@ -96,7 +94,12 @@ export interface ComfyPort {
   moveWorkflow(from: string, to: string): Promise<void>;
   removeWorkflow(path: string): Promise<void>;
   /** WF-002: UI 워크플로 → API 프롬프트(엔진의 /object_info 기준). API 형식이면 그대로. 엔진에 없는 노드가 연결돼 있으면 던진다. */
-  toPrompt(workflow: unknown): Promise<{ prompt: ApiGraphLike; notes: readonly string[] }>;
+  toPrompt(workflow: unknown): Promise<{
+    prompt: ApiGraph;
+    notes: readonly string[];
+    /** 콤보 입력 `<노드>.<입력>`의 선택지(엔진 /object_info). 엔진이 알려 주지 못하면 없다. */
+    choices?: Readonly<Record<string, readonly string[]>>;
+  }>;
   /** 모델·LoRA·전용 노드가 모두 있는 작업 id. */
   tasks(): Promise<readonly string[]>;
 }

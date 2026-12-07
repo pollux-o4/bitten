@@ -37,6 +37,7 @@ import { readStorage } from './storage.ts';
 import type { EngineRecord, Store } from './store.ts';
 import {
   createCustom,
+  duplicateWorkflow,
   getWorkflowDetail,
   importWorkflow,
   listWorkflows,
@@ -277,6 +278,9 @@ const routes: Route[] = [
     await removeWorkflow(deps, params.workflowId ?? '');
     return { status: 204 };
   }),
+  route('POST', '/api/workflows/:workflowId/duplicate', async ({ deps, params }) => ({
+    json: await duplicateWorkflow(deps, params.workflowId ?? ''),
+  })),
   route('POST', '/api/workflows/:workflowId/run', async ({ deps, params, req }) => ({
     json: await runWorkflow(deps, params.workflowId ?? '', parseDto(RunDto, await readJson(req))),
   })),

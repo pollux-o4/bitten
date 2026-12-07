@@ -1,0 +1,25 @@
+// WF-002: 콤보 위젯(모델 파일·샘플러 등)의 선택지. ComfyUI 프론트엔드가 드롭다운에 쓰는 /object_info 값 그대로다.
+import type { ApiGraph } from '@bitten/domain';
+import type { ObjectInfo } from './layout.ts';
+
+/** spec이 콤보면 문자열 선택지. 옛 형식 `[[...], {}]`과 V3 `['COMBO', { options: [...] }]` 둘 다. */
+function listOf(spec: unknown): string[] | undefined {
+  if (!Array.isArray(spec)) return undefined;
+  const [head, opts] = spec as [unknown, Record<string, unknown> | undefined];
+  const raw = Array.isArray(head) ? head : head === 'COMBO' && Array.isArray(opts?.options) ? opts.options : undefined;
+  return raw?.filter((x): x is string => typeof x === 'string');
+}
+
+/** 키 `<노드>.<입력>` → 선택지. 링크 입력과 콤보가 아닌 입력은 빠진다. */
+export function choicesOf(graph: ApiGraph, info: ObjectInfo): Record<string, string[]> {
+  const out: Record<string, string[]> = {};
+  for (const [id, node] of Object.entries(graph)) {
+    const spec = info[node.class_type]?.input;
+    if (!spec) continue;
+    for (const input of Object.keys(node.inputs)) {
+      const list = listOf(spec.required?.[input] ?? spec.optional?.[input]);
+      if (list?.length) out[`${id}.${input}`] = list;
+    }
+  }
+  return out;
+}
