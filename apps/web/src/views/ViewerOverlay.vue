@@ -18,7 +18,7 @@ const { state, favorite, hide } = useBitten();
 const asset = computed(() => state.assets.find((a) => a.id === props.id));
 const index = computed(() => state.assets.findIndex((a) => a.id === props.id));
 const root = ref<HTMLElement>();
-const closeBtn = ref<HTMLElement>();
+const closeBtn = ref<{ $el: HTMLElement }>();
 const chrome = ref(true);
 
 const step = (d: number) => {
@@ -71,7 +71,7 @@ const onKey = (e: KeyboardEvent) => {
 };
 onMounted(() => {
   before = document.activeElement;
-  closeBtn.value?.focus();
+  closeBtn.value?.$el.focus();
   addEventListener('keydown', onKey);
   document.documentElement.style.overflow = 'hidden';
 });
@@ -90,7 +90,7 @@ async function remove() {
     <div class="bg" :style="backdrop" />
     <header class="top" :class="{ off: !chrome }">
       <span class="count">{{ index + 1 }} / {{ state.assets.length }}</span>
-      <button ref="closeBtn" class="close" type="button" aria-label="닫기" @click="emit('close')"><BIcon name="close" :size="20" /></button>
+      <BPressButton ref="closeBtn" variant="on-glass" shape="round" label="닫기" @click="emit('close')"><BIcon name="close" :size="20" /></BPressButton>
     </header>
     <div class="stage" @pointerdown="down" @pointermove="move" @pointerup="up" @pointercancel="up">
       <img :key="asset.id" :src="api.fileUrl(asset.id)" :alt="asset.prompt" :style="imgStyle" draggable="false" />
@@ -105,7 +105,7 @@ async function remove() {
           </BPressButton>
           <BPressButton variant="primary" class="reuse" @click="emit('reuse', asset.prompt)"><BIcon name="redo" :size="18" />이 프롬프트로</BPressButton>
           <BPressButton v-if="state.tasks.length" variant="on-glass" class="edit" @click="emit('edit', asset.id)"><BIcon name="sparkles" :size="18" />편집</BPressButton>
-          <a class="dl" :href="api.fileUrl(asset.id)" :download="`bitten-${asset.id}.png`" aria-label="내려받기"><BIcon name="download" /></a>
+          <BPressButton variant="on-glass" shape="round" label="내려받기" :href="api.fileUrl(asset.id)" :download="`bitten-${asset.id}.png`"><BIcon name="download" /></BPressButton>
           <BPressButton variant="on-glass" shape="round" label="숨기기" @click="remove"><BIcon name="hide" /></BPressButton>
         </div>
       </BSheet>
@@ -114,19 +114,18 @@ async function remove() {
 </template>
 <style scoped>
 .viewer{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;color:var(--ink);touch-action:none}
-.bg{position:absolute;inset:0;background:#000}
+.bg{position:absolute;inset:0;background:var(--media-bg)}
 .top{position:relative;z-index:1;display:flex;align-items:center;justify-content:space-between;padding:calc(10px + env(safe-area-inset-top)) 12px 6px 20px;transition:opacity var(--dur-base)}
 .top.off,.sheet[style*='none']{opacity:0}
 .count{font-size:var(--fs-footnote);color:var(--ink-muted);font-variant-numeric:tabular-nums}
-.close{width:40px;height:40px;display:grid;place-items:center;border-radius:50%;border:1px solid var(--glass-edge);background:var(--glass-fill);backdrop-filter:var(--glass-blur);-webkit-backdrop-filter:var(--glass-blur);color:var(--ink);cursor:pointer;transition:transform var(--dur-fast) var(--spring)}
-.close:active,.dl:active{transform:scale(.92)}
 .stage{position:relative;flex:1;min-height:0;display:grid;place-items:center;overflow:hidden;cursor:grab}
 .stage img{max-width:100%;max-height:100%;object-fit:contain;user-select:none;transition:transform var(--dur-base) var(--spring)}
 .sheet{position:relative;margin:0 12px calc(12px + env(safe-area-inset-bottom));max-width:560px;width:calc(100% - 24px);align-self:center;box-sizing:border-box}
 .prompt{margin:0 0 4px;font-weight:600;line-height:1.35}
 .meta{margin:0 0 14px;color:var(--ink-muted);font-size:var(--fs-footnote)}
 .actions{display:flex;gap:10px;align-items:center}
-.reuse{flex:1}
+.reuse{flex:1;white-space:nowrap}
+/* 좁은 화면: 주 동작은 한 줄을 다 쓰고, 아이콘 동작은 그 아래 줄에 고르게(IX: 글자 세로 줄바꿈 방지). */
+@media (max-width:479px){.actions{flex-wrap:wrap;justify-content:space-between}.reuse{flex:1 0 100%;order:-1}}
 .fav{color:var(--danger)}
-.dl{width:var(--touch);height:var(--touch);flex:none;display:grid;place-items:center;border-radius:50%;border:1px solid var(--glass-edge);color:var(--ink);transition:transform var(--dur-fast) var(--spring)}
 </style>

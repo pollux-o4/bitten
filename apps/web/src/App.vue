@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { BGlassBar, BToast } from '@bitten/ui';
+import { BGlassBar, BIcon, BTile, BToast } from '@bitten/ui';
 import { onMounted, ref } from 'vue';
 import { useBitten } from './lib/store';
 import EditView from './views/EditView.vue';
@@ -70,7 +70,7 @@ onMounted(() => {
 <template>
   <main class="shell">
     <Transition name="v-rise">
-      <p v-if="state.offline" class="offline" role="alert">bitten host에 연결할 수 없어요. 데몬이 켜져 있는지 확인해 주세요.</p>
+      <BTile v-if="state.offline" class="offline" role="alert"><BIcon name="alert" /><p>bitten host에 연결할 수 없어요. 데몬이 켜져 있는지 확인해 주세요.</p></BTile>
     </Transition>
     <Transition name="v-view" mode="out-in">
       <HomeView v-if="cur === 'home'" :key="seed ?? ''" :seed-prompt="seed" @open="open" />
@@ -92,7 +92,9 @@ onMounted(() => {
 .shell{min-height:100dvh;padding:calc(20px + env(safe-area-inset-top)) var(--pad-screen) calc(120px + env(safe-area-inset-bottom));max-width:1120px;margin:0 auto;box-sizing:border-box}
 .tab{position:fixed;left:16px;right:16px;bottom:calc(14px + env(safe-area-inset-bottom));max-width:420px;margin:0 auto;z-index:5}
 .toast{position:fixed;left:16px;right:16px;bottom:calc(92px + env(safe-area-inset-bottom));z-index:6}
-.offline{display:flex;gap:8px;background:var(--tile);border:1px solid var(--danger);color:var(--danger);border-radius:var(--r-control);padding:10px 14px;font-size:var(--fs-footnote);margin:0 0 12px}
+/* 홈의 실패 타일과 같은 문법: 타일 + 경고 아이콘 + 위험색(DESIGN.md §5). */
+.offline{display:flex;gap:10px;align-items:center;color:var(--danger);margin:0 0 12px}
+.offline p{margin:0;font-size:var(--fs-footnote)}
 :deep(.view .head){display:flex;align-items:center;justify-content:space-between;gap:12px;margin:8px 4px 16px;min-height:var(--touch)}
 :deep(.view h1){font-size:var(--fs-large);margin:0}
 @media (min-width:768px){.shell{padding-left:32px;padding-right:32px}}

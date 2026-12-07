@@ -81,8 +81,7 @@ const models = computed(() => [...(storage.value?.models ?? [])].sort((a, b) => 
 .note.danger{color:var(--danger)}
 .note code{font-size:var(--fs-caption)}
 .models{list-style:none;margin:6px 0 0;padding:0}
-.models li{display:flex;align-items:center;gap:8px;min-height:var(--touch);border-top:1px solid var(--tile-edge);font-size:var(--fs-body)}
-.models li:first-child{border-top:0}
+.models li{display:flex;align-items:center;gap:8px;min-height:var(--touch);font-size:var(--fs-body)}
 .name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .miss{color:var(--danger);font-size:var(--fs-footnote);white-space:nowrap}
 .size{font-variant-numeric:tabular-nums;color:var(--ink-muted);white-space:nowrap}

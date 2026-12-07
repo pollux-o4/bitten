@@ -18,11 +18,11 @@ const items = computed(() => (filter.value === 'fav' ? state.assets.filter((a) =
       <BTile :span="4" class="empty">
         <BIcon :name="filter === 'fav' ? 'heart' : 'photos'" :size="32" />
         <p>{{ filter === 'fav' ? '즐겨찾기한 이미지가 없어요. 뷰어에서 하트를 눌러 보세요.' : '아직 결과가 없어요.' }}</p>
-        <BPressButton v-if="filter === 'all'" variant="primary" @click="emit('go', 'create')">이미지 만들기</BPressButton>
+        <BPressButton v-if="filter === 'all'" variant="primary" @click="emit('go', 'home')">이미지 만들기</BPressButton>
       </BTile>
     </BBentoGrid>
     <!-- 사진 앱처럼 정사각 격자로 고르게 채운다(VD-13). 원본 비율은 뷰어에서 본다. -->
-    <BBentoGrid v-else animate class="photos">
+    <BBentoGrid v-else animate photos>
       <BMediaTile v-for="a in items" :key="a.id" :span="1" :ratio="1" :src="api.fileUrl(a.id)" :alt="a.prompt" @select="emit('open', a.id)" />
     </BBentoGrid>
   </section>
@@ -31,8 +31,4 @@ const items = computed(() => (filter.value === 'fav' ? state.assets.filter((a) =
 .chips{display:flex;gap:8px}
 .empty{display:grid;justify-items:center;text-align:center;gap:10px;padding:32px 20px;color:var(--ink-muted)}
 .empty p{margin:0}
-.photos{--gap-tile:4px;--r-tile:6px}
-.photos :deep(.b-tile){--r-tile:6px;border-radius:6px}
-@media (min-width:768px){.photos{--cols:6 !important;--gap-tile:6px}}
-@media (max-width:767px){.photos{--cols:3 !important}}
 </style>
