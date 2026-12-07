@@ -166,6 +166,13 @@ describe('HOST-004 엔진 등록 확인', () => {
     expect(await list()).toHaveLength(1);
   });
 
+  it('host_004_register_rejects_duplicate_url', async () => {
+    const before = (await list()).length;
+    const dup = await add(`http://127.0.0.1:${at(comfy)}/`);
+    expect(dup.status).toBe(409);
+    expect(await list()).toHaveLength(before);
+  });
+
   it('host_004_register_rejects_dead_metadata_and_self_without_saving', async () => {
     const before = (await list()).length;
     const dead = await add('http://127.0.0.1:9');

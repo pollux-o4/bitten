@@ -16,12 +16,13 @@ const mem = () => {
 };
 
 describe('HOST-001 host 서버 프로필 관리', () => {
-  it('host_001_normalize_url: http/https만 허용하고 끝 슬래시를 제거한다', () => {
+  it('host_001_normalize_url: http/https만 허용, 스킴 없으면 http, 끝 슬래시 제거', () => {
     expect(normalizeHostUrl('http://localhost:8787')).toBe('http://localhost:8787');
     expect(normalizeHostUrl('  https://gpu.tailnet.ts.net///  ')).toBe('https://gpu.tailnet.ts.net');
     expect(normalizeHostUrl('https://example.com:8443/bitten/')).toBe('https://example.com:8443/bitten');
     expect(normalizeHostUrl('ftp://example.com')).toBeUndefined();
-    expect(normalizeHostUrl('localhost:8787')).toBeUndefined();
+    expect(normalizeHostUrl('localhost:8787')).toBe('http://localhost:8787');
+    expect(normalizeHostUrl('100.81.175.44:18188')).toBe('http://100.81.175.44:18188');
     expect(normalizeHostUrl('http://')).toBeUndefined();
     expect(normalizeHostUrl('   ')).toBeUndefined();
   });

@@ -24,9 +24,13 @@ function resolveStorage(s?: StorageLike): StorageLike | undefined {
 /** http:// 또는 https:// 주소만 허용하고 끝의 슬래시(/)를 모두 제거한다. */
 export function normalizeHostUrl(raw: string): string | undefined {
   const trimmed = raw.trim();
-  if (!/^https?:\/\//i.test(trimmed)) return undefined;
+  if (!trimmed) return undefined;
+  // 스킴 없이 넣은 `host:port`는 http로 본다(ComfyUI·tailnet 주소는 대개 http). 다른 스킴은 거절.
+  const hasScheme = /^[a-z][a-z\d+.-]*:\/\//i.test(trimmed);
+  if (hasScheme && !/^https?:\/\//i.test(trimmed)) return undefined;
+  const withScheme = hasScheme ? trimmed : `http://${trimmed}`;
   try {
-    const parsed = new URL(trimmed);
+    const parsed = new URL(withScheme);
     if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return undefined;
     return parsed.href.replace(/\/+$/, '');
   } catch {

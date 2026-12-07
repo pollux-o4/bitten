@@ -141,6 +141,15 @@ function parseDto<TSchema extends v.GenericSchema>(schema: TSchema, data: unknow
 function normalizeUrl(url: string): string {
   return url.replace(/\/+$/, '');
 }
+/** 같은 서버 판정 키: 스킴·호스트(소문자)·포트, 끝 슬래시 무시. */
+function urlKey(url: string): string {
+  try {
+    const u = new URL(url);
+    return `${u.protocol}//${u.host}${u.pathname.replace(/\/+$/, '')}`;
+  } catch {
+    return normalizeUrl(url);
+  }
+}
 
 /** HOST-004: 주소 정책을 통과하고 실제로 ComfyUI가 응답해야 등록한다. 실패하면 저장하지 않는다. */
 async function admitEngine(
@@ -149,6 +158,9 @@ async function admitEngine(
 ): Promise<ComfyPort> {
   const reason = await checkEngineUrl(cfg.url, { lookup: deps.lookup, selfPort: deps.selfPort() });
   if (reason) throw new HttpError(400, reason);
+  const same = (u: string) => urlKey(u) === urlKey(cfg.url);
+  const taken = deps.fixedUrls.some(same) || [...deps.store.engines.list()].some((e) => e.id !== cfg.id && same(e.url));
+  if (taken) throw new HttpError(409, '이미 연결된 ComfyUI예요.');
   const port = deps.createEngine(cfg);
   const health = await port.health().catch(() => ({ state: 'down' as const }));
   if (health.state !== 'up') throw new HttpError(422, 'ComfyUI에 연결할 수 없어요. 주소와 실행 여부를 확인해 주세요.');

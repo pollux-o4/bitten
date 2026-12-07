@@ -85,7 +85,7 @@ async function submitHost() {
     return;
   }
   if (!url) {
-    hostError.value = 'http:// 또는 https:// 주소여야 합니다.';
+    hostError.value = '주소를 확인해 주세요. 예: 100.64.0.2:7860';
     return;
   }
   hostError.value = '';
@@ -154,7 +154,7 @@ async function submitEngine() {
     return;
   }
   if (!url) {
-    formError.value = 'http:// 또는 https://로 시작하는 주소를 넣어 주세요.';
+    formError.value = '주소를 확인해 주세요. 예: 100.64.0.2:8188';
     return;
   }
   formError.value = '';
