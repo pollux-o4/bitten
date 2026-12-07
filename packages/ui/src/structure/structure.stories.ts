@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite';
+import { onUnmounted, ref } from 'vue';
 import { BBentoGrid, BGlassTag, BHud, BMediaTile, BMetricTile, BTile } from '../index';
 
 const meta: Meta = { title: 'Structure (Bento)/Tiles' };
@@ -15,6 +16,22 @@ export const Media: StoryObj = {
     template: `<BBentoGrid style="max-width:360px"><BMediaTile alt="네온 골목" :span="4" :height="180"><BGlassTag>오늘 · 2장</BGlassTag></BMediaTile><BMediaTile alt="생성 중" :rows="2" loading><BHud title="생성 중" detail="18/28 · 7초" :progress="0.64" /></BMediaTile><BMediaTile alt="머그" /><BMediaTile alt="숲 영상"><BGlassTag>0:04</BGlassTag></BMediaTile></BBentoGrid>`,
   }),
 };
+/** JOB-002: 잠재 미리보기가 진행에 따라 선명해지고, 결과가 오면 그 위로 덮인다. */
+const svg = (a: string, b: string) =>
+  `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 9"><defs><linearGradient id="g"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs><rect width="16" height="9" fill="url(#g)"/><circle cx="11" cy="4" r="2.5" fill="#fff8"/></svg>`)}`;
+export const LivePreview: StoryObj = {
+  render: () => ({
+    components: { BBentoGrid, BMediaTile, BHud },
+    setup() {
+      const p = ref(0.1);
+      const timer = setInterval(() => (p.value = p.value >= 1 ? 0.1 : Math.round((p.value + 0.15) * 100) / 100), 700);
+      onUnmounted(() => clearInterval(timer));
+      return { p, live: svg('#3a86ff', '#ff6a3d'), done: svg('#264653', '#e76f51') };
+    },
+    template: `<BBentoGrid style="max-width:360px"><BMediaTile alt="생성 중" :span="4" :ratio="16/9" :preview="live" :progress="p" :src="p >= 1 ? done : undefined"><BHud v-if="p < 1" title="생성 중" :detail="\`\${Math.round(p * 8)}/8단계 · 약 3초 남음\`" :progress="p" /></BMediaTile></BBentoGrid>`,
+  }),
+};
+
 export const Plain: StoryObj = {
   render: () => ({
     components: { BTile },

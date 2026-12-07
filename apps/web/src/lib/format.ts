@@ -27,3 +27,14 @@ export const gpuName = (device = '') =>
     .replace(/\s*:\s*\S+$/, '')
     .replace(/^(AMD|NVIDIA GeForce|NVIDIA)\s+/, '')
     .trim();
+
+const duration = (s: number) => (s < 60 ? `${s}초` : `${Math.floor(s / 60)}분${s % 60 ? ` ${s % 60}초` : ''}`);
+
+/** JOB-002: HUD 보조 문구. 단계 · 남은 시간 · 엔진. 대기 중이면 어느 엔진 대기열인지만. */
+export function progressText(j: Pick<JobDto, 'status' | 'step' | 'steps' | 'eta'>, engine: string): string {
+  if (j.status === 'queued') return `${engine} 대기열`;
+  const parts: string[] = [];
+  if (j.step !== undefined && j.steps) parts.push(`${j.step}/${j.steps}단계`);
+  if (j.eta !== undefined) parts.push(j.eta <= 0 ? '곧 끝나요' : `약 ${duration(j.eta)}`);
+  return [...parts, engine].join(' · ');
+}

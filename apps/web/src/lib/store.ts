@@ -1,5 +1,6 @@
-// 앱 상태 단일 원본. 진행 중 작업이 있으면 빠르게, 없으면 느리게 폴링한다(적응형 간격).
-import type { AssetDto, CreateJobDto, HealthDto, JobDto, ModelDto } from '@bitten/contracts';
+// 앱 상태 단일 원본. 작업 목록은 SSE로 받고(JOB-002), 끊기면 적응형 폴링으로 돌아간다.
+import { API, type AssetDto, type CreateJobDto, type HealthDto, JobDto, type ModelDto } from '@bitten/contracts';
+import * as v from 'valibot';
 import { computed, reactive } from 'vue';
 import { api } from './api';
 
@@ -17,11 +18,39 @@ const state = reactive({
 
 const active = computed(() => state.jobs.filter((j) => ACTIVE.has(j.status)));
 let timer: ReturnType<typeof setTimeout> | undefined;
+let live = false; // SSE 연결 중이면 작업 폴링을 쉰다.
+
+/** 새 작업 목록을 반영하고, 끝난 작업이 생기면 결과 목록을 다시 받는다. */
+function applyJobs(jobs: JobDto[]) {
+  const was = new Map(state.jobs.map((j) => [j.id, j.status]));
+  state.jobs = jobs;
+  if (jobs.some((j) => j.status === 'done' && was.get(j.id) !== 'done' && was.has(j.id)))
+    void api.assets().then((a) => {
+      state.assets = a;
+    });
+}
+
+function listen() {
+  if (typeof EventSource === 'undefined') return;
+  const es = new EventSource(API.events);
+  es.onopen = () => {
+    live = true;
+  };
+  es.onerror = () => {
+    live = false; // EventSource가 스스로 다시 붙는다. 그동안은 폴링.
+    loop();
+  };
+  es.addEventListener('jobs', (e) => {
+    const parsed = v.safeParse(v.array(JobDto), JSON.parse((e as MessageEvent<string>).data));
+    if (parsed.success) applyJobs(parsed.output);
+  });
+}
 
 async function refresh() {
   try {
-    const [health, jobs, assets] = await Promise.all([api.health(), api.jobs(), api.assets()]);
-    Object.assign(state, { health, jobs, assets, offline: false, loaded: true });
+    const [health, jobs, assets] = await Promise.all([api.health(), live ? null : api.jobs(), api.assets()]);
+    Object.assign(state, { health, assets, offline: false, loaded: true });
+    if (jobs) applyJobs(jobs);
     if (!state.models.length) state.models = await api.models();
   } catch {
     state.offline = true;
@@ -35,7 +64,7 @@ function loop() {
       if (!document.hidden) await refresh();
       loop();
     },
-    active.value.length ? 700 : 4000,
+    active.value.length && !live ? 700 : 4000,
   );
 }
 
@@ -55,6 +84,7 @@ export function useBitten() {
     active,
     start: async () => {
       await refresh();
+      listen();
       loop();
     },
     create: (req: CreateJobDto) =>
