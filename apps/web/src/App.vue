@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { BGlassBar, BToast, type IconName } from '@bitten/ui';
+import { BGlassBar, BToast } from '@bitten/ui';
 import { onMounted, ref } from 'vue';
 import { useBitten } from './lib/store';
 import EditView from './views/EditView.vue';
@@ -10,11 +10,12 @@ import ViewerOverlay from './views/ViewerOverlay.vue';
 
 type View = 'home' | 'edit' | 'gallery' | 'settings';
 const views: View[] = ['home', 'edit', 'gallery', 'settings'];
-const nav: { id: View; label: string; icon: IconName }[] = [
-  { id: 'home', label: '홈', icon: 'home' },
-  { id: 'edit', label: '편집', icon: 'sparkles' },
-  { id: 'gallery', label: '갤러리', icon: 'photos' },
-  { id: 'settings', label: '설정', icon: 'sliders' },
+// 정본(Storybook App) 문법: 유리 탭 바는 글자만, 콘텐츠 위에 떠서 뒤가 비친다(DESIGN.md §2 Surface).
+const nav: { id: View; label: string }[] = [
+  { id: 'home', label: '홈' },
+  { id: 'edit', label: '편집' },
+  { id: 'gallery', label: '갤러리' },
+  { id: 'settings', label: '설정' },
 ];
 const fromHash = (): View => views.find((v) => `#${v}` === location.hash) ?? 'home';
 const cur = ref<View>(fromHash());
@@ -77,7 +78,6 @@ onMounted(() => {
       <GalleryView v-else-if="cur === 'gallery'" @open="open" @go="go" />
       <SettingsView v-else />
     </Transition>
-    <div class="scrim" aria-hidden="true" />
     <Transition name="v-rise">
       <BToast v-if="toast" class="toast" :message="toast.message" action="되돌리기" @action="undo"
         @pointerenter="pauseToast" @pointerleave="armToast" @focusin="pauseToast" @focusout="armToast" />
@@ -91,7 +91,6 @@ onMounted(() => {
 <style scoped>
 .shell{min-height:100dvh;padding:calc(20px + env(safe-area-inset-top)) var(--pad-screen) calc(120px + env(safe-area-inset-bottom));max-width:1120px;margin:0 auto;box-sizing:border-box}
 .tab{position:fixed;left:16px;right:16px;bottom:calc(14px + env(safe-area-inset-bottom));max-width:420px;margin:0 auto;z-index:5}
-.scrim{position:fixed;left:0;right:0;bottom:0;height:calc(110px + env(safe-area-inset-bottom));background:linear-gradient(to top,var(--scrim),transparent);pointer-events:none;z-index:4}
 .toast{position:fixed;left:16px;right:16px;bottom:calc(92px + env(safe-area-inset-bottom));z-index:6}
 .offline{display:flex;gap:8px;background:var(--tile);border:1px solid var(--danger);color:var(--danger);border-radius:var(--r-control);padding:10px 14px;font-size:var(--fs-footnote);margin:0 0 12px}
 :deep(.view .head){display:flex;align-items:center;justify-content:space-between;gap:12px;margin:8px 4px 16px;min-height:var(--touch)}
