@@ -26,7 +26,7 @@ describe.skipIf(!runGpu)('GEN-002 GPU integration', () => {
         batch: 1,
       });
 
-      let maxStep = 0;
+      let maxStep = 0; // 걸린 시간은 vitest --reporter=verbose의 테스트 시간으로 본다.
       let state = await engine.run(pid);
       while (state.status !== 'done' && state.status !== 'failed') {
         if (Date.now() - started > 280_000) throw new Error(`Timeout waiting for ${pid}`);
@@ -44,9 +44,6 @@ describe.skipIf(!runGpu)('GEN-002 GPU integration', () => {
       const dv = new DataView(bytes.buffer, bytes.byteOffset);
       expect([dv.getUint32(16), dv.getUint32(20)]).toEqual([width, height]);
       expect(maxStep, 'websocket progress observed').toBeGreaterThan(0);
-      console.log(
-        `${model} ${aspect} ${width}x${height} ${((Date.now() - started) / 1000).toFixed(1)}s steps≤${maxStep}`,
-      );
     },
     300_000,
   );

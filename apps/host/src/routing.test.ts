@@ -39,4 +39,11 @@ describe('HOST-002 엔진 배정', () => {
     await expect(submitJobs(deps(engines), { ...req, engine: 'amd' })).rejects.toMatchObject({ status: 400 });
     await expect(submitJobs(deps(engines), { ...req, engine: 'x' })).rejects.toBeInstanceOf(HttpError);
   });
+
+  it('host_002_submit_refusal_falls_back_to_next_engine', async () => {
+    const flaky = { ...createFakeComfy('amd'), submit: async () => Promise.reject(new Error('HTTP 503 /prompt')) };
+    const jobs = await submitJobs(deps([flaky, createFakeComfy('nvidia')]), { ...req, count: 2 });
+    expect(count(jobs)).toEqual({ nvidia: 2 });
+    await expect(submitJobs(deps([flaky]), req)).rejects.toMatchObject({ status: 503 });
+  });
 });

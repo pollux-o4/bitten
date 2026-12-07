@@ -2,7 +2,7 @@
 import { randomUUID } from 'node:crypto';
 import { MODEL_PRESETS as PRESETS } from '@bitten/comfy';
 import type { AssetDto, CreateJobDto, JobDto, ModelDto } from '@bitten/contracts';
-import { type ComfyPort, etaOf, nextStatus, sizeFor } from '@bitten/domain';
+import { type ComfyPort, etaOf, type GenParams, nextStatus, sizeFor } from '@bitten/domain';
 import type { AssetRecord, JobRecord, Store } from './store.ts';
 
 export class HttpError extends Error {
@@ -56,6 +56,28 @@ function assign(pool: Candidate[]): ComfyPort {
   return best.engine;
 }
 
+/** 한가한 엔진부터 넣고, 거절(503 등)하면 그 엔진을 이번 요청에서 빼고 다음 엔진에 넣는다(HOST-002). */
+async function submitSomewhere(
+  pool: Candidate[],
+  model: string,
+  params: GenParams,
+): Promise<{ engine: ComfyPort; promptId: string }> {
+  let last: unknown;
+  while (pool.length) {
+    const engine = assign(pool);
+    try {
+      return { engine, promptId: await engine.submit(model, params) };
+    } catch (err) {
+      last = err;
+      pool.splice(
+        pool.findIndex((c) => c.engine === engine),
+        1,
+      );
+    }
+  }
+  throw new HttpError(503, `all engines refused: ${last instanceof Error ? last.message : String(last)}`);
+}
+
 export async function submitJobs(
   deps: { engines: ComfyPort[]; store: Store; now: () => number; random: () => number },
   input: CreateJobDto,
@@ -66,15 +88,9 @@ export async function submitJobs(
   const created: JobDto[] = [];
 
   for (let i = 0; i < count; i++) {
-    const engine = assign(pool);
     const seed = input.seed !== undefined ? input.seed + i : Math.floor(deps.random() * 2 ** 31);
-    const promptId = await engine.submit(input.model, {
-      prompt: input.prompt,
-      width,
-      height,
-      seed,
-      batch: 1,
-    });
+    const params = { prompt: input.prompt, width, height, seed, batch: 1 };
+    const { engine, promptId } = await submitSomewhere(pool, input.model, params);
     const record: JobRecord = {
       id: randomUUID(),
       prompt: input.prompt,
