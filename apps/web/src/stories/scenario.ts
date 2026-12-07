@@ -2,7 +2,7 @@
 import type { SCENARIOS } from './fake-host';
 
 export const scenario =
-  (s: (typeof SCENARIOS)[number], tab: 'home' | 'gallery' | 'workflow' | 'settings') => async () => {
+  (s: (typeof SCENARIOS)[number], tab: 'home' | 'gallery' | 'workflow' | 'settings' | 'models') => async () => {
     await cookieStore.set({ name: 'bitten-scenario', value: s, path: '/' });
     history.replaceState(null, '', `${location.pathname}${location.search}#${tab}`);
   };

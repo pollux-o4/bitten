@@ -32,7 +32,9 @@ const SCHEMAS: Record<keyof typeof ROUTES, v.GenericSchema> = {
 describe('UI-001 가짜 host는 계약을 지킨다', () => {
   it.each(SCENARIOS.filter((s) => s !== 'offline'))('ui_001_fake_contract: %s', (s) => {
     for (const [path, route] of Object.entries(ROUTES)) {
-      const r = v.safeParse(SCHEMAS[path as keyof typeof ROUTES], route(s));
+      const body = route(s);
+      if (body === undefined) continue; // 이 시나리오에서 실패(404)하는 경로
+      const r = v.safeParse(SCHEMAS[path as keyof typeof ROUTES], body);
       expect(r.issues?.map((i) => `${path}: ${i.message}`) ?? []).toEqual([]);
     }
   });

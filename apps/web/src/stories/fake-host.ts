@@ -17,7 +17,15 @@ import {
 } from '@bitten/contracts';
 import type { Plugin } from 'vite';
 
-export const SCENARIOS = ['generating', 'idle', 'offline', 'disk-full'] as const;
+export const SCENARIOS = [
+  'generating',
+  'idle',
+  'offline',
+  'disk-full',
+  'models-many',
+  'models-empty',
+  'models-failed',
+] as const;
 type Scenario = (typeof SCENARIOS)[number];
 
 const T0 = 1_765_000_000_000;
@@ -120,28 +128,74 @@ const MODEL_FILES: ModelFileDto[] = [
   { kind: 'vae', name: 'ae.safetensors', bytes: 0.3 * GB, engines: ['local'] },
   { kind: 'loras', name: 'style/film-grain.safetensors', bytes: 0.2 * GB, engines: ['local'] },
 ];
-const sumBytes = (list: readonly ModelFileDto[]) => list.reduce((s, f) => s + (f.bytes ?? 0), 0);
-const storage = (full: boolean): StorageDto => ({
-  disks: [{ engine: 'local', label: 'RTX 4090', total: 2000 * GB, free: (full ? 92 : 812) * GB }],
-  roots: [{ path: '/srv/ai/models', bytes: sumBytes(MODEL_FILES), files: MODEL_FILES.length }],
-  files: MODEL_FILES.length,
-  bytes: sumBytes(MODEL_FILES),
-  unknown: 0,
-  unreadable: [],
-  truncated: false,
-});
-const modelKinds = (): ModelKindDto[] =>
-  [...new Set(MODEL_FILES.map((f) => f.kind))].map((kind) => {
-    const list = MODEL_FILES.filter((f) => f.kind === kind);
-    return { kind, files: list.length, bytes: sumBytes(list), unknown: 0 };
-  });
-/** 쿼리 없이 첫 쪽만(스토리는 파일 수가 적다). */
-const modelFiles = (): ModelFilePageDto => ({
-  items: MODEL_FILES,
-  total: MODEL_FILES.length,
-  offset: 0,
-  limit: MODEL_FILES_LIMIT.default,
-});
+/** 많은 모델: 종류 여럿, LoRA는 한 쪽(50개)을 넘겨 '더 보기'까지 보인다. 긴 이름·하위 폴더 포함. */
+const MANY_FILES: ModelFileDto[] = [
+  ...MODEL_FILES,
+  ...Array.from({ length: 73 }, (_, i) => ({
+    kind: 'loras',
+    name: `${i % 3 ? 'flux' : 'sdxl/style'}/lora-${i}-detail-tweaker-extremely-long-name-v2.safetensors`,
+    bytes: (300 - i) * 2 ** 20,
+    engines: ['local'],
+  })),
+  ...Array.from({ length: 6 }, (_, i) => ({
+    kind: 'upscale_models',
+    name: `4x-ultra-${i}.pth`,
+    bytes: 67 * 2 ** 20,
+    engines: ['local'],
+  })),
+];
+/** 시나리오 → 모델 파일. undefined면 모델 경로가 실패한다(404). */
+const filesOf = (s: Scenario): readonly ModelFileDto[] | undefined =>
+  s === 'models-failed' ? undefined : s === 'models-empty' ? [] : s === 'models-many' ? MANY_FILES : MODEL_FILES;
+const sumBytes = (list: readonly ModelFileDto[]) => list.reduce((n, f) => n + (f.bytes ?? 0), 0);
+const storage = (s: Scenario): StorageDto | undefined => {
+  const list = filesOf(s);
+  if (!list) return undefined;
+  const half = Math.ceil(list.length * 0.85);
+  return {
+    disks: [{ engine: 'local', label: 'RTX 4090', total: 2000 * GB, free: (s === 'disk-full' ? 92 : 812) * GB }],
+    roots: list.length
+      ? s === 'models-many'
+        ? [
+            { path: '/run/media/me/nvme/ai-model-nvme', bytes: sumBytes(list.slice(0, half)), files: half },
+            { path: '/home/me/GenRel/comfyui/models', bytes: sumBytes(list.slice(half)), files: list.length - half },
+          ]
+        : [{ path: '/srv/ai/models', bytes: sumBytes(list), files: list.length }]
+      : [],
+    files: list.length,
+    bytes: sumBytes(list),
+    unknown: 0,
+    unreadable: [],
+    truncated: false,
+  };
+};
+const modelKinds = (s: Scenario): ModelKindDto[] | undefined => {
+  const list = filesOf(s);
+  return list
+    ?.reduce((kinds, f) => {
+      const k =
+        kinds.find((x) => x.kind === f.kind) ?? kinds[kinds.push({ kind: f.kind, files: 0, bytes: 0, unknown: 0 }) - 1];
+      if (k) {
+        k.files += 1;
+        k.bytes += f.bytes ?? 0;
+      }
+      return kinds;
+    }, [] as ModelKindDto[])
+    .sort((a, b) => b.bytes - a.bytes);
+};
+/** host와 같은 규칙(종류·검색어 거름, 쪽 나눔)을 작게 흉내 낸다. */
+const modelFiles = (s: Scenario, qs: URLSearchParams): ModelFilePageDto | undefined => {
+  const list = filesOf(s);
+  if (!list) return undefined;
+  const kind = qs.get('kind');
+  const q = (qs.get('q') ?? '').toLowerCase();
+  const offset = Number(qs.get('offset') ?? 0);
+  const limit = Number(qs.get('limit') ?? MODEL_FILES_LIMIT.default);
+  const hit = list
+    .filter((f) => (!kind || f.kind === kind) && (!q || `${f.kind}/${f.name}`.toLowerCase().includes(q)))
+    .sort((a, b) => (b.bytes ?? 0) - (a.bytes ?? 0));
+  return { items: hit.slice(offset, offset + limit), total: hit.length, offset, limit };
+};
 
 /** 경로는 contracts의 API 표가 원본. 시나리오별 응답만 여기서 정한다(표 기반, 분기 없음). */
 export const ROUTES = {
@@ -152,19 +206,20 @@ export const ROUTES = {
   [API.customs]: () => customs,
   [API.jobs]: (s: Scenario) => (s === 'generating' ? [running] : []),
   [API.assets]: () => assets,
-  [API.storage]: (s: Scenario) => storage(s === 'disk-full'),
-  [API.modelKinds]: () => modelKinds(),
-  [API.modelFiles]: () => modelFiles(),
-} satisfies Partial<Record<(typeof API)[keyof typeof API], (s: Scenario) => unknown>>;
+  [API.storage]: (s: Scenario) => storage(s),
+  [API.modelKinds]: (s: Scenario) => modelKinds(s),
+  [API.modelFiles]: (s: Scenario, qs: URLSearchParams = new URLSearchParams()) => modelFiles(s, qs),
+} satisfies Partial<Record<(typeof API)[keyof typeof API], (s: Scenario, qs?: URLSearchParams) => unknown>>;
 
 const FILE = new RegExp(`^(${API.assets}/[\\w-]+/file|${API.jobs}/[\\w-]+/preview)`);
 
-function respond(s: Scenario, path: string): { type: string; body: string } | undefined {
+function respond(s: Scenario, path: string, qs: URLSearchParams): { type: string; body: string } | undefined {
   if (FILE.test(path)) return { type: 'image/svg+xml', body: art(path) };
   if (path === `${API.workflows}/${encodeURIComponent(workflow.id)}`)
     return { type: 'application/json', body: JSON.stringify(workflow) };
-  const route = ROUTES[path as keyof typeof ROUTES] as ((s: Scenario) => unknown) | undefined;
-  return route && { type: 'application/json', body: JSON.stringify(route(s)) };
+  const route = ROUTES[path as keyof typeof ROUTES] as ((s: Scenario, qs: URLSearchParams) => unknown) | undefined;
+  const body = route?.(s, qs);
+  return body === undefined ? undefined : { type: 'application/json', body: JSON.stringify(body) };
 }
 
 /** id마다 다른 색의 그라데이션. 실제 사진 대신 화면 구성만 검수한다. */
@@ -182,7 +237,10 @@ export function fakeHost(): Plugin {
         if (!url.startsWith('/api/')) return next(); // API 표 밖 경로는 Storybook이 처리
         if (url.startsWith(API.events)) return void res.writeHead(204).end(); // SSE 없음 → 폴링
         const s = (req.headers.cookie?.match(/bitten-scenario=([\w-]+)/)?.[1] ?? 'idle') as Scenario;
-        const hit = s === 'offline' ? undefined : respond(s, url.split('?')[0] as string);
+        const hit =
+          s === 'offline'
+            ? undefined
+            : respond(s, url.split('?')[0] as string, new URLSearchParams(url.split('?')[1] ?? ''));
         res.statusCode = hit ? 200 : s === 'offline' ? 503 : 404;
         res.setHeader('content-type', hit?.type ?? 'application/json');
         res.end(hit?.body ?? '{}');
