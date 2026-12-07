@@ -15,6 +15,7 @@ export {
   optionsOf,
   type WorkflowOption,
 } from './workflow.ts';
+export { applyPlacement, arrange, type Placement } from './workflow-arrange.ts';
 export { isApiGraph, readWorkflowFile, type WorkflowFileData } from './workflow-file.ts';
 export {
   type LayoutGroup,

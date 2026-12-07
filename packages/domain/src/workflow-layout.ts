@@ -52,6 +52,12 @@ function pair(v: unknown): [number, number] | undefined {
 const rec = (v: unknown): Record<string, unknown> | undefined =>
   v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : undefined;
 
+/** 읽을 수 있는 묶음 상자(bounding 숫자 4개). 지도와 배치 저장이 같은 순번을 쓰도록 한 판정. */
+export const validBounding = (g: unknown): boolean => {
+  const b = rec(g)?.bounding;
+  return Array.isArray(b) && b.length >= 4 && b.slice(0, 4).every((x) => num(x) !== undefined);
+};
+
 /** 파일 안 서브그래프 정의: id → 이름. */
 function subgraphNames(root: Record<string, unknown>): Map<string, string> {
   const defs = rec(root.definitions)?.subgraphs;
@@ -111,9 +117,8 @@ export function layoutOf(raw: unknown, widgets?: Readonly<Record<string, NodeWid
   const groups: LayoutGroup[] = [];
   for (const item of Array.isArray(root.groups) ? root.groups : []) {
     const g = rec(item);
-    const b = Array.isArray(g?.bounding) ? (g.bounding as unknown[]).map(num) : [];
-    const [x, y, w, h] = b;
-    if (!g || x === undefined || y === undefined || w === undefined || h === undefined) continue;
+    if (!g || !validBounding(g)) continue;
+    const [x, y, w, h] = g.bounding as [number, number, number, number];
     groups.push({ title: str(g.title) ?? '', x, y, w, h, color: str(g.color) });
   }
   return nodes.length ? { nodes, links, groups } : undefined;
