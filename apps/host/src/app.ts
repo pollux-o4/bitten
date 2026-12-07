@@ -3,15 +3,18 @@
 import { randomUUID } from 'node:crypto';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { freemem, totalmem } from 'node:os';
-import { MODEL_PRESETS as PRESET_FILES } from '@bitten/comfy';
+import { createComfyHttp, MODEL_PRESETS as PRESET_FILES } from '@bitten/comfy';
 import {
   CreateCustomDto,
   CreateEditDto,
+  CreateEngineDto,
   CreateJobDto,
+  type EngineConfigDto,
   type HealthDto,
   type ModelDto,
   PatchAssetDto,
   PatchCustomDto,
+  PatchEngineDto,
   PatchWorkflowDto,
   RunDto,
   type UploadDto,
@@ -31,7 +34,7 @@ import {
   UPLOAD_PREFIX,
 } from './jobs.ts';
 import { readStorage } from './storage.ts';
-import type { Store } from './store.ts';
+import type { EngineRecord, Store } from './store.ts';
 import {
   createCustom,
   getWorkflowDetail,
@@ -54,6 +57,8 @@ export interface HostDeps {
   memory?: () => { total: number; free: number };
   now?: () => number;
   random?: () => number;
+  /** HOST-001: 동적 엔진 생성기. 테스트가 가짜 ComfyPort로 바꾼다. */
+  createEngine?: (cfg: { id: string; label: string; url: string }) => ComfyPort;
 }
 
 type Params = Record<string, string>;
@@ -70,6 +75,8 @@ interface Route {
   segments: string[];
   handler: (ctx: {
     deps: Required<HostDeps>;
+    fixedEngines: readonly ComfyPort[];
+    fixedIds: ReadonlySet<string>;
     params: Params;
     req: IncomingMessage;
   }) => Promise<RouteResult> | RouteResult;
@@ -113,7 +120,89 @@ function parseDto<TSchema extends v.GenericSchema>(schema: TSchema, data: unknow
   return res.output;
 }
 
+function normalizeUrl(url: string): string {
+  return url.replace(/\/+$/, '');
+}
+
+function requireManagedEngine(store: Store, fixedIds: ReadonlySet<string>, id: string): EngineRecord {
+  if (fixedIds.has(id)) throw new HttpError(400, 'cannot modify unmanaged engine');
+  const existing = store.engines.get(id);
+  if (!existing) throw new HttpError(404, 'engine not found');
+  return existing;
+}
+
+const OCTET = '(?:25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]?\\d)';
+const ORIGIN_PATTERNS = [
+  /^http:\/\/localhost(?::\d{1,5})?$/,
+  /^http:\/\/127\.0\.0\.1(?::\d{1,5})?$/,
+  new RegExp(`^http:\\/\\/100\\.${OCTET}\\.${OCTET}\\.${OCTET}(?::\\d{1,5})?$`),
+  /^https:\/\/[a-z0-9-]+(?:\.[a-z0-9-]+)*\.ts\.net(?::\d{1,5})?$/i,
+];
+
+function isAllowedOrigin(origin: string): boolean {
+  return ORIGIN_PATTERNS.some((re) => re.test(origin));
+}
+
+function applyCors(req: IncomingMessage, res: ServerResponse): void {
+  res.setHeader('vary', 'Origin');
+  const origin = req.headers.origin;
+  if (origin && isAllowedOrigin(origin)) {
+    res.setHeader('access-control-allow-origin', origin);
+    res.setHeader('access-control-allow-methods', 'GET, POST, PATCH, DELETE, OPTIONS');
+    res.setHeader('access-control-allow-headers', 'content-type');
+  }
+}
+
 const routes: Route[] = [
+  route('GET', '/api/engines', ({ deps, fixedEngines, fixedIds }) => {
+    const fixed: EngineConfigDto[] = fixedEngines.map((e) => ({
+      id: e.id,
+      label: e.label,
+      url: '',
+      managed: false,
+    }));
+    const managed: EngineConfigDto[] = [...deps.store.engines.list()]
+      .reverse()
+      .filter((e) => !fixedIds.has(e.id))
+      .map((e) => ({ id: e.id, label: e.label, url: e.url, managed: true }));
+    return { json: [...fixed, ...managed] };
+  }),
+
+  route('POST', '/api/engines', async ({ deps, req }) => {
+    const dto = parseDto(CreateEngineDto, await readJson(req));
+    const url = normalizeUrl(dto.url);
+    const id = `eng-${randomUUID().slice(0, 8)}`;
+    const record: EngineRecord = { id, label: dto.label, url, createdAt: deps.now() };
+    deps.store.engines.save(record);
+    deps.engines.push(deps.createEngine({ id, label: dto.label, url }));
+    const body: EngineConfigDto = { id, label: dto.label, url, managed: true };
+    return { status: 201, json: body };
+  }),
+
+  route('PATCH', '/api/engines/:id', async ({ deps, fixedIds, params, req }) => {
+    const id = params.id ?? '';
+    const existing = requireManagedEngine(deps.store, fixedIds, id);
+    const dto = parseDto(PatchEngineDto, await readJson(req));
+    const label = dto.label ?? existing.label;
+    const url = dto.url !== undefined ? normalizeUrl(dto.url) : existing.url;
+    deps.store.engines.save({ ...existing, label, url });
+    const nextPort = deps.createEngine({ id, label, url });
+    const idx = deps.engines.findIndex((e) => e.id === id);
+    if (idx >= 0) deps.engines[idx] = nextPort;
+    else deps.engines.push(nextPort);
+    const body: EngineConfigDto = { id, label, url, managed: true };
+    return { json: body };
+  }),
+
+  route('DELETE', '/api/engines/:id', ({ deps, fixedIds, params }) => {
+    const id = params.id ?? '';
+    requireManagedEngine(deps.store, fixedIds, id);
+    deps.store.engines.remove(id);
+    const idx = deps.engines.findIndex((e) => e.id === id);
+    if (idx >= 0) deps.engines.splice(idx, 1);
+    return { status: 204 };
+  }),
+
   route('GET', '/api/health', async ({ deps }) => {
     const engines = await Promise.all(
       deps.engines.map(async (e) => {
@@ -333,9 +422,24 @@ export function createApp(rawDeps: HostDeps): Server {
     modelDirs: rawDeps.modelDirs ?? {},
     memory: rawDeps.memory ?? (() => ({ total: totalmem(), free: freemem() })),
     random: rawDeps.random ?? Math.random,
+    createEngine:
+      rawDeps.createEngine ?? ((cfg) => createComfyHttp({ id: cfg.id, label: cfg.label, baseUrl: cfg.url })),
   };
 
+  const fixedEngines = [...rawDeps.engines];
+  const fixedIds = new Set(fixedEngines.map((e) => e.id));
+  for (const saved of [...deps.store.engines.list()].reverse()) {
+    if (!deps.engines.some((e) => e.id === saved.id)) {
+      deps.engines.push(deps.createEngine({ id: saved.id, label: saved.label, url: saved.url }));
+    }
+  }
+
   return createServer(async (req, res) => {
+    applyCors(req, res);
+    if (req.method === 'OPTIONS') {
+      res.writeHead(204).end();
+      return;
+    }
     const path = new URL(req.url ?? '/', 'http://localhost').pathname;
     if (req.method === 'GET' && path === '/api/events') return streamJobs(deps.store, res);
     const match = matchRoute(req.method ?? 'GET', path);
@@ -344,7 +448,7 @@ export function createApp(rawDeps: HostDeps): Server {
       return;
     }
     try {
-      const result = await match.route.handler({ deps, params: match.params, req });
+      const result = await match.route.handler({ deps, fixedEngines, fixedIds, params: match.params, req });
       if ('json' in result) {
         res.writeHead(result.status ?? 200, { 'content-type': 'application/json' }).end(JSON.stringify(result.json));
       } else if ('file' in result) {

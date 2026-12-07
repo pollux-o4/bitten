@@ -16,6 +16,13 @@ export interface AssetRecord extends AssetDto {
   hidden: boolean;
 }
 
+export interface EngineRecord {
+  id: string;
+  label: string;
+  url: string;
+  createdAt: number;
+}
+
 /** id로 찾고 만든 순으로 나열하는 문서 묶음(커스텀). */
 interface Collection<T extends { id: string; createdAt: number }> {
   list(): T[];
@@ -26,6 +33,7 @@ interface Collection<T extends { id: string; createdAt: number }> {
 
 export interface Store {
   customs: Collection<CustomDto>;
+  engines: Collection<EngineRecord>;
   saveImage(id: string, bytes: Uint8Array): Promise<void>;
   readImage(id: string): Promise<Uint8Array | null>;
   listJobs(): JobRecord[];
@@ -82,6 +90,7 @@ function createSqliteStore(path: string, images: ImageIo): Store {
 
   return {
     customs: collection<CustomDto>('custom'),
+    engines: collection<EngineRecord>('engine'),
     saveImage: images.save,
     readImage: images.read,
     listJobs: () => q.jobs.all().map(parse<JobRecord>),
