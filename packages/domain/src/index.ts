@@ -15,3 +15,4 @@ export {
   optionsOf,
   type WorkflowOption,
 } from './workflow.ts';
+export { readWorkflowFile } from './workflow-file.ts';

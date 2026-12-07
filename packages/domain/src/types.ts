@@ -58,6 +58,13 @@ export interface EditRequest {
 }
 
 /** 생성 엔진 포트. ComfyUI HTTP 어댑터(@bitten/comfy)와 테스트용 가짜가 구현한다. */
+export interface WorkflowFile {
+  readonly path: string;
+  readonly size: number;
+  readonly modified: number;
+}
+type ApiGraphLike = Readonly<Record<string, { class_type: string; inputs: Readonly<Record<string, unknown>> }>>;
+
 export interface ComfyPort {
   readonly id: string;
   readonly label: string;
@@ -79,6 +86,17 @@ export interface ComfyPort {
   submitGraph(
     graph: Readonly<Record<string, { class_type: string; inputs: Readonly<Record<string, unknown>> }>>,
   ): Promise<string>;
+  /** WF-002: 엔진 userdata `workflows/` 아래 파일 목록(폴더 없으면 빈 목록). path는 `workflows/` 기준. */
+  workflowFiles(): Promise<readonly WorkflowFile[]>;
+  /** WF-002: 파일 읽기(JSON). 없으면 던진다. */
+  readWorkflow(path: string): Promise<unknown>;
+  /** WF-002: 파일 쓰기. overwrite=false이고 이미 있으면 Error('exists'). */
+  writeWorkflow(path: string, data: unknown, overwrite: boolean): Promise<void>;
+  /** WF-002: 파일 옮기기(이름 바꾸기). 대상이 있으면 Error('exists'). */
+  moveWorkflow(from: string, to: string): Promise<void>;
+  removeWorkflow(path: string): Promise<void>;
+  /** WF-002: UI 워크플로 → API 프롬프트(엔진의 /object_info 기준). API 형식이면 그대로. 엔진에 없는 노드가 연결돼 있으면 던진다. */
+  toPrompt(workflow: unknown): Promise<{ prompt: ApiGraphLike; notes: readonly string[] }>;
   /** 모델·LoRA·전용 노드가 모두 있는 작업 id. */
   tasks(): Promise<readonly string[]>;
 }

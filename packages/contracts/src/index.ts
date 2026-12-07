@@ -142,7 +142,19 @@ export const WorkflowOptionDto = v.object({
 });
 export type WorkflowOptionDto = v.InferOutput<typeof WorkflowOptionDto>;
 
-export const WorkflowDto = v.object({ id: v.string(), name: v.string(), nodes: v.number(), createdAt: v.number() });
+/**
+ * WF-002: 엔진 userdata `workflows/` 폴더의 파일 하나. ComfyUI가 원본이다.
+ * id = `<엔진 id>:<workflows/ 아래 경로>`(URL에서는 encodeURIComponent). notes = 옮기지 못한 확장 위젯 등(비면 프론트엔드와 같은 결과).
+ */
+export const WorkflowDto = v.object({
+  id: v.string(),
+  name: v.string(),
+  engine: v.string(),
+  path: v.string(),
+  nodes: v.number(),
+  modified: v.number(),
+  notes: v.array(v.string()),
+});
 export type WorkflowDto = v.InferOutput<typeof WorkflowDto>;
 
 /** WF-002: 보기 묶음(단계). folded면 접어서 보여준다. */
@@ -166,11 +178,8 @@ export type WorkflowDetailDto = v.InferOutput<typeof WorkflowDetailDto>;
 const Name = v.pipe(v.string(), v.trim(), v.minLength(1), v.maxLength(80));
 const Values = v.record(v.string(), v.unknown());
 
-/** WF-002: 가져오기. graph는 ComfyUI API 그래프(검사는 host). */
-export const CreateWorkflowDto = v.object({ name: Name, graph: v.record(v.string(), v.unknown()) });
-export type CreateWorkflowDto = v.InferInput<typeof CreateWorkflowDto>;
-/** WF-002: 이름 바꾸기·세부 값 바꾸기(원본 그래프에 쓴다). */
-export const PatchWorkflowDto = v.object({ name: v.optional(Name), values: v.optional(Values) });
+/** WF-002: 이름 바꾸기 = 엔진 폴더 안에서 파일 옮기기. 세부 값은 ComfyUI 편집기나 실행 값(RunDto)으로 바꾼다. */
+export const PatchWorkflowDto = v.object({ name: Name });
 export type PatchWorkflowDto = v.InferInput<typeof PatchWorkflowDto>;
 
 /** WF-002·CUS-001: 실행. 이미지 옵션 값은 ImageInput. */
@@ -192,7 +201,7 @@ export const CustomDto = v.object({
 });
 export type CustomDto = v.InferOutput<typeof CustomDto>;
 export const CreateCustomDto = v.object({
-  workflow: Id,
+  workflow: v.pipe(v.string(), v.minLength(1), v.maxLength(512)),
   name: Name,
   exposed: v.optional(v.array(v.string()), []),
 });
@@ -216,7 +225,8 @@ export type PatchCustomDto = v.InferInput<typeof PatchCustomDto>;
  * POST /api/assets/:id/restore → AssetDto     GET /api/assets/:id/file → image/png
  * GET  /api/tasks → TaskDto[]   POST /api/uploads (이미지 바이트) → UploadDto
  * POST /api/edits (CreateEditDto) → JobDto[]
- * GET  /api/workflows → WorkflowDto[]   POST /api/workflows (CreateWorkflowDto) → WorkflowDetailDto (WF-002)
+ * GET  /api/workflows → WorkflowDto[] (모든 엔진의 workflows/ 폴더, WF-002)
+ * POST /api/workflows/import?name=<파일 이름>&engine=<id?> (파일 바이트: .json·.png·.webp) → WorkflowDetailDto, 같은 이름 있으면 409
  * GET  /api/workflows/:id → WorkflowDetailDto   PATCH (PatchWorkflowDto) → WorkflowDetailDto   DELETE → 204
  * POST /api/workflows/:id/run (RunDto) → JobDto[]
  * GET  /api/customs → CustomDto[]   POST /api/customs (CreateCustomDto) → CustomDto (CUS-001)
