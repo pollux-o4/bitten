@@ -1,9 +1,29 @@
 // 로컬 데몬 HTTP 경계. 라우트 표로 세그먼트를 매칭하고 valibot으로 입력을 검증한다.
+
+import { randomUUID } from 'node:crypto';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
-import { CreateJobDto, type HealthDto, type ModelDto, PatchAssetDto } from '@bitten/contracts';
+import {
+  CreateEditDto,
+  CreateJobDto,
+  type HealthDto,
+  type ModelDto,
+  PatchAssetDto,
+  type UploadDto,
+} from '@bitten/contracts';
 import type { ComfyPort } from '@bitten/domain';
 import * as v from 'valibot';
-import { cancelJob, HttpError, MODEL_PRESETS, submitJobs, toAssetDto, toJobDto } from './jobs.ts';
+import { imageInfo } from './image.ts';
+import {
+  cancelJob,
+  HttpError,
+  MODEL_PRESETS,
+  submitEdits,
+  submitJobs,
+  TASK_LIST,
+  toAssetDto,
+  toJobDto,
+  UPLOAD_PREFIX,
+} from './jobs.ts';
 import type { Store } from './store.ts';
 
 export interface HostDeps {
@@ -34,6 +54,19 @@ interface Route {
 
 function route(method: string, path: string, handler: Route['handler']): Route {
   return { method, segments: path.split('/').filter(Boolean), handler };
+}
+
+const MAX_UPLOAD = 20 * 1024 * 1024;
+
+async function readBytes(req: IncomingMessage, limit: number): Promise<Uint8Array> {
+  const chunks: Buffer[] = [];
+  let size = 0;
+  for await (const chunk of req) {
+    size += (chunk as Buffer).length;
+    if (size > limit) throw new HttpError(413, 'too large');
+    chunks.push(chunk as Buffer);
+  }
+  return new Uint8Array(Buffer.concat(chunks));
 }
 
 async function readJson(req: IncomingMessage): Promise<unknown> {
@@ -80,6 +113,27 @@ const routes: Route[] = [
   route('POST', '/api/jobs', async ({ deps, req }) => {
     const dto = parseDto(CreateJobDto, await readJson(req));
     return { json: await submitJobs(deps, dto) };
+  }),
+
+  route('GET', '/api/tasks', async ({ deps }) => {
+    const lists = await Promise.all(deps.engines.map((e) => e.tasks().catch(() => [] as readonly string[])));
+    const ids = new Set(lists.flat());
+    return { json: TASK_LIST.filter((t) => ids.has(t.id)) };
+  }),
+
+  route('POST', '/api/uploads', async ({ deps, req }) => {
+    const bytes = await readBytes(req, MAX_UPLOAD);
+    const info = imageInfo(bytes);
+    if (!info) throw new HttpError(415, 'PNG·JPEG·WebP만 올릴 수 있다');
+    const id = `${UPLOAD_PREFIX}${randomUUID()}`;
+    await deps.store.saveImage(id, bytes);
+    const body: UploadDto = { id, width: info.width, height: info.height };
+    return { json: body };
+  }),
+
+  route('POST', '/api/edits', async ({ deps, req }) => {
+    const dto = parseDto(CreateEditDto, await readJson(req));
+    return { json: await submitEdits(deps, dto) };
   }),
 
   route('GET', '/api/jobs', ({ deps }) => ({ json: deps.store.listJobs().map(toJobDto) })),

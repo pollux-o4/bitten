@@ -11,12 +11,17 @@ import {
   BTile,
   BToggle,
   BWell,
-} from './index';
+} from '../index';
 
-// 세 레이어를 조합한 화면 예시. 레이어 허용 관계(DESIGN.md §2)를 그대로 따른다.
-const meta: Meta = { title: 'Screens/Home', parameters: { layout: 'centered' } };
+// 검수용(App): 조립된 생성 화면을 사용자 상황별로 보여 준다. 레이어 허용 관계는 DESIGN.md §2를 따른다.
+const meta: Meta = {
+  title: 'App/생성',
+  tags: ['review'],
+  parameters: { layout: 'centered', spec: 'GEN-001' },
+};
 export default meta;
-export const Home: StoryObj = {
+export const Generating: StoryObj = {
+  name: '생성 중',
   render: () => ({
     components: { BBentoGrid, BDial, BGlassBar, BHud, BMediaTile, BMetricTile, BPressButton, BTile, BToggle, BWell },
     setup: () => ({

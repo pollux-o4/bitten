@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/vue3-vite';
 import { onUnmounted, ref } from 'vue';
 import { BBentoGrid, BGlassTag, BHud, BMediaTile, BMetricTile, BTile } from '../index';
 
-const meta: Meta = { title: 'Structure (Bento)/Tiles' };
+const meta: Meta = { title: 'Components/Structure/Tiles' };
 export default meta;
 export const Metrics: StoryObj = {
   render: () => ({

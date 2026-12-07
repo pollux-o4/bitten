@@ -3,5 +3,5 @@
 export { etaOf } from './eta.ts';
 export { canTransition, nextStatus } from './job.ts';
 export { progressOf } from './progress.ts';
-export { editSize, fitArea, frameIn, sizeFor } from './size.ts';
+export { editSize, fitArea, frameIn, nearestAspect, sizeFor } from './size.ts';
 export type * from './types.ts';

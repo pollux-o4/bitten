@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Aspect } from './index.ts';
-import { editSize, fitArea, frameIn, sizeFor } from './size.ts';
+import { editSize, fitArea, frameIn, nearestAspect, sizeFor } from './size.ts';
 
 const TARGET_AREA = 1048576;
 const ALL_ASPECTS: readonly Aspect[] = ['1:1', '4:5', '3:4', '2:3', '9:16', '5:4', '4:3', '3:2', '16:9'];
@@ -51,5 +51,13 @@ describe('EDIT-001 편집 크기', () => {
   });
   it('edit_001_pose_frame_fits_and_centers_without_stretch', () => {
     expect(frameIn(500, 1000, 1024, 1024)).toEqual({ width: 512, height: 1024, left: 256, top: 0 });
+  });
+});
+
+describe('EDIT-001 표시 비율', () => {
+  it('edit_001_nearest_aspect_picks_closest_named_ratio', () => {
+    expect(nearestAspect(1000, 1500)).toBe('2:3');
+    expect(nearestAspect(1920, 1080)).toBe('16:9');
+    expect(nearestAspect(500, 500)).toBe('1:1');
   });
 });

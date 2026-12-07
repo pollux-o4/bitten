@@ -40,3 +40,15 @@ export function frameIn(width: number, height: number, canvasW: number, canvasH:
   const h = Math.max(1, Math.round(height * k));
   return { width: w, height: h, left: Math.floor((canvasW - w) / 2), top: Math.floor((canvasH - h) / 2) };
 }
+
+/** EDIT-001: 편집 결과의 표시용 비율. 이름 비율 중 로그 비가 가장 가까운 것(갤러리 필터·타일용). */
+export function nearestAspect(width: number, height: number): Aspect {
+  const r = Math.log(width / height);
+  const ratio = (a: string) => {
+    const [w, h] = a.split(':').map(Number);
+    return Math.log((w ?? 1) / (h ?? 1));
+  };
+  return (Object.keys(SIZE_MAP) as Aspect[]).reduce((best, a) =>
+    Math.abs(ratio(a) - r) < Math.abs(ratio(best) - r) ? a : best,
+  );
+}

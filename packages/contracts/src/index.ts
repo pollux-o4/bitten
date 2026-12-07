@@ -25,6 +25,37 @@ export type HealthDto = v.InferOutput<typeof HealthDto>;
 export const ModelDto = v.object({ id: v.string(), label: v.string(), steps: v.number() });
 export type ModelDto = v.InferOutput<typeof ModelDto>;
 
+/** EDIT-001: 편집 작업(엔진 하나 이상이 모델·LoRA·노드를 모두 가진 것만). */
+export const TaskDto = v.object({
+  id: v.string(),
+  label: v.string(),
+  model: v.string(),
+  needsReference: v.boolean(),
+  needsPrompt: v.boolean(),
+});
+export type TaskDto = v.InferOutput<typeof TaskDto>;
+
+/** EDIT-002: 올린 입력 이미지. 크기는 파일 머리에서 읽는다. */
+export const UploadDto = v.object({ id: v.string(), width: v.number(), height: v.number() });
+export type UploadDto = v.InferOutput<typeof UploadDto>;
+
+const Id = v.pipe(v.string(), v.regex(/^[\w-]{1,64}$/));
+/** EDIT-002: 편집 입력 = 갤러리 결과 또는 올린 파일. */
+export const ImageInput = v.union([v.strictObject({ asset: Id }), v.strictObject({ upload: Id })]);
+export type ImageInput = v.InferOutput<typeof ImageInput>;
+
+/** EDIT-001: 편집 요청. 출력 크기는 원본 비율의 1MP(host가 계산). */
+export const CreateEditDto = v.object({
+  task: v.string(),
+  prompt: v.optional(v.pipe(v.string(), v.trim(), v.maxLength(4000)), ''),
+  source: ImageInput,
+  reference: v.optional(ImageInput),
+  count: v.optional(v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(4)), 1),
+  seed: v.optional(v.pipe(v.number(), v.integer(), v.minValue(0))),
+  engine: v.optional(v.string()),
+});
+export type CreateEditDto = v.InferInput<typeof CreateEditDto>;
+
 /** GEN-001: 생성 요청. seed가 없으면 host가 정한다. */
 export const CreateJobDto = v.object({
   prompt: v.pipe(v.string(), v.trim(), v.minLength(1), v.maxLength(4000)),
@@ -53,6 +84,9 @@ export const JobDto = v.object({
   eta: v.optional(v.number()),
   preview: v.optional(v.boolean()),
   error: v.optional(v.string()),
+  /** EDIT-001: 편집 결과면 작업 id와 원본 에셋·업로드 id. */
+  task: v.optional(v.string()),
+  sourceId: v.optional(v.string()),
   assetIds: v.array(v.string()),
   createdAt: v.number(),
 });
@@ -69,6 +103,9 @@ export const AssetDto = v.object({
   seed: v.number(),
   createdAt: v.number(),
   favorite: v.boolean(),
+  /** EDIT-001: 편집 결과면 작업 id와 원본 에셋·업로드 id. */
+  task: v.optional(v.string()),
+  sourceId: v.optional(v.string()),
 });
 export type AssetDto = v.InferOutput<typeof AssetDto>;
 
@@ -84,6 +121,8 @@ export type PatchAssetDto = v.InferInput<typeof PatchAssetDto>;
  * GET  /api/assets → AssetDto[] (최신 순, 숨김 제외)
  * PATCH /api/assets/:id (PatchAssetDto) → AssetDto   DELETE /api/assets/:id → 204 (숨김, GAL-002)
  * POST /api/assets/:id/restore → AssetDto     GET /api/assets/:id/file → image/png
+ * GET  /api/tasks → TaskDto[]   POST /api/uploads (이미지 바이트) → UploadDto
+ * POST /api/edits (CreateEditDto) → JobDto[]
  */
 export const API = {
   health: '/api/health',
@@ -91,4 +130,7 @@ export const API = {
   jobs: '/api/jobs',
   events: '/api/events',
   assets: '/api/assets',
+  tasks: '/api/tasks',
+  uploads: '/api/uploads',
+  edits: '/api/edits',
 } as const;
