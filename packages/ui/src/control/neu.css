@@ -8,6 +8,8 @@
   cursor: pointer;
   transition:
     box-shadow var(--dur-fast),
+    background-color var(--dur-base),
+    color var(--dur-base),
     transform var(--dur-fast) var(--spring);
 }
 
@@ -28,6 +30,7 @@
   background: var(--neu-well);
   box-shadow: var(--neu-pressed);
   color: var(--ink);
+  transition: background-color var(--dur-base);
 }
 
 /* 포인터 기기에서만 hover 반응(IX-13). 터치에서는 hover가 눌림 뒤에 남지 않게 한다. */

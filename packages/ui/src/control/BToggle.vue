@@ -10,8 +10,8 @@ const on = defineModel<boolean>({ required: true });
 </template>
 <style scoped>
 .tog{width:52px;height:30px;border-radius:15px;position:relative;cursor:pointer;flex:none}
-.tog::after{content:"";position:absolute;top:2px;left:2px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:1px 2px 4px rgba(0,0,0,.25);transition:left var(--dur-base) var(--spring)}
+.tog::after{content:"";position:absolute;top:2px;left:2px;width:24px;height:24px;border-radius:50%;background:var(--on-tint);box-shadow:var(--neu-raised-sm);transition:transform var(--dur-base) var(--spring)}
 .tog[aria-checked=true]{background:var(--success)}
-.tog[aria-checked=true]::after{left:24px}
+.tog[aria-checked=true]::after{transform:translateX(22px)}
 .tog:disabled{opacity:.4}
 </style>
