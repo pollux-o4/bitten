@@ -17,5 +17,5 @@ const shown = computed(() =>
 <style scoped>
 .b-value{font-weight:700;letter-spacing:var(--track-tight);font-variant-numeric:tabular-nums;white-space:nowrap;transition:color var(--dur-base) ease}
 .b-value small{font-size:var(--fs-footnote);font-weight:500;color:var(--ink-muted);margin-left:2px}
-.b-value.success{color:var(--success)}.b-value.danger{color:var(--danger)}
+.b-value.active{color:var(--tint-ink)}.b-value.success{color:var(--success)}.b-value.warning{color:var(--warning)}.b-value.danger{color:var(--danger)}
 </style>

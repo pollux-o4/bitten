@@ -12,5 +12,5 @@ defineProps<{ progress: number; label: string; tone?: StatTone | undefined }>();
 <style scoped>
 .b-meter{height:var(--meter-h,4px);border-radius:2px;background:var(--meter-track);overflow:hidden}
 .b-meter i{display:block;height:100%;border-radius:inherit;background:color-mix(in srgb,var(--ink) 72%,transparent);transition:transform var(--dur-slow) var(--spring),background-color var(--dur-base) ease;will-change:transform}
-.b-meter.success i{background:var(--success)}.b-meter.danger i{background:var(--danger)}
+.b-meter.active i{background:var(--tint)}.b-meter.success i{background:var(--success)}.b-meter.warning i{background:var(--warning)}.b-meter.danger i{background:var(--danger)}
 </style>

@@ -1,20 +1,27 @@
 // 계약 DTO → 디자인 시스템 Stat(Adapter). 화면은 계산하지 않고 이 결과를 그대로 넘긴다.
 // 형태의 원본은 @bitten/ui의 Stat이다(SSoT). 여기서는 tone을 항상 채운다.
 import type { DiskDto, EngineDto, HealthDto } from '@bitten/contracts';
-import type { Stat } from '@bitten/ui';
+import type { Stat, StatTone } from '@bitten/ui';
 import { gib, gpuName } from './format';
 
-export type Metric = Stat & { tone: 'default' | 'danger' };
+export type Metric = Stat & { tone: StatTone };
 
 /** 0~1로 자른 비율. 분모가 0이면 0. */
 export const ratio = (part: number, whole: number) => (whole > 0 ? Math.min(1, Math.max(0, part / whole)) : 0);
 
-const STATE_TEXT: Record<EngineDto['state'], string> = { up: '켜짐', starting: '켜는 중', down: '꺼짐' };
+// 색은 신호다: 평소엔 무채색, 의미가 생기는 순간에만 톤을 켠다(DESIGN.md §5).
+const STATE: Record<EngineDto['state'], { text: string; tone: StatTone }> = {
+  up: { text: '켜짐', tone: 'default' },
+  starting: { text: '켜는 중', tone: 'warning' },
+  down: { text: '꺼짐', tone: 'danger' },
+};
 
-/** 사용률이 이 값을 넘으면 위험(RAM은 스왑, 디스크는 저장 실패). VRAM은 ComfyUI가 일부러 채우므로 경고하지 않는다. */
-const HIGH_USAGE = 0.9;
-const usageTone = (used: number, total: number): Metric['tone'] =>
-  ratio(used, total) > HIGH_USAGE ? 'danger' : 'default';
+/** 사용률 단계(오름차순). 첫 번째로 넘은 경계의 톤. RAM은 스왑, 디스크는 저장 실패가 위험. O(단계 수). */
+const USAGE_STEPS: readonly (readonly [over: number, tone: StatTone])[] = [
+  [0.9, 'danger'],
+  [0.75, 'warning'],
+];
+export const usageTone = (r: number): StatTone => USAGE_STEPS.find(([over]) => r > over)?.[1] ?? 'default';
 
 type Memory = NonNullable<EngineDto['vram']>;
 const memoryMetric = (label: string, m: Memory, tone: Metric['tone'] = 'default'): Metric => ({
@@ -25,15 +32,17 @@ const memoryMetric = (label: string, m: Memory, tone: Metric['tone'] = 'default'
   tone,
 });
 
-/** HOST-001: 켜져 있고 VRAM을 알면 사용량, 아니면 엔진 상태. */
+/** HOST-001: 켜져 있고 VRAM을 알면 사용량, 아니면 엔진 상태.
+ * VRAM은 ComfyUI가 일부러 채우므로 사용률로 경고하지 않고, 작업 중일 때만 강조색(active)으로 켠다. */
 export function engineMetric(e: EngineDto): Metric {
-  if (e.state === 'up' && e.vram) return memoryMetric(`VRAM · ${gpuName(e.device) || e.label}`, e.vram);
-  return { label: `엔진 · ${e.label}`, value: STATE_TEXT[e.state], tone: e.state === 'down' ? 'danger' : 'default' };
+  if (e.state === 'up' && e.vram)
+    return memoryMetric(`VRAM · ${gpuName(e.device) || e.label}`, e.vram, e.queue > 0 ? 'active' : 'default');
+  return { label: `엔진 · ${e.label}`, value: STATE[e.state].text, tone: STATE[e.state].tone };
 }
 
 /** HOST-001: host 기기의 시스템 메모리. */
 export const ramMetric = (ram: NonNullable<HealthDto['ram']>): Metric =>
-  memoryMetric('RAM', ram, usageTone(ram.used, ram.total));
+  memoryMetric('RAM', ram, usageTone(ratio(ram.used, ram.total)));
 
 /** HOST-003: 남은 용량을 크게, 막대는 사용 비율. */
 export function diskMetric(d: DiskDto): Metric {
@@ -42,7 +51,7 @@ export function diskMetric(d: DiskDto): Metric {
     value: gib(d.free).toFixed(0),
     unit: 'GB 남음',
     progress: ratio(d.total - d.free, d.total),
-    tone: usageTone(d.total - d.free, d.total),
+    tone: usageTone(ratio(d.total - d.free, d.total)),
   };
 }
 
