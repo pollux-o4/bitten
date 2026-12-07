@@ -25,18 +25,18 @@ const p = (name: Primitive) => `var(--p-${name})`;
 export const scale = {
   'font-sans': `-apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, "Apple SD Gothic Neo", "Pretendard", sans-serif`,
   'font-mono': `"SF Mono", ui-monospace, Menlo, monospace`,
-  'fs-caption': '11px',
-  'fs-footnote': '12px',
+  'fs-caption': '12px',
+  'fs-footnote': '13px',
   'fs-body': '15px',
   'fs-title': '17px',
-  'fs-metric': '24px',
-  'fs-large': '32px',
+  'fs-metric': '30px',
+  'fs-large': '34px',
   'lh-tight': '1.15',
   'track-tight': '-0.02em',
-  'gap-tile': '12px',
+  'gap-tile': '16px',
   'gap-photo': '4px',
-  'pad-tile': '12px',
-  'pad-screen': '14px',
+  'pad-tile': '18px',
+  'pad-screen': '18px',
   'r-control': '14px',
   'r-tile': '26px',
   'r-photo': '6px',
@@ -78,7 +78,8 @@ type ThemeTokens = Record<
   string
 >;
 
-const lightRaised = '3px 3px 7px #c3c8d2, -3px -3px 7px #fff';
+// 넓은 블러·옅은 대비: 짧고 진한 그림자는 스티커처럼 보인다.
+const lightRaised = '6px 6px 16px #cdd1da, -6px -6px 16px #fff';
 const darkShade = '#16181d';
 const darkLight = '#31353e';
 
@@ -94,14 +95,14 @@ export const themes = {
     success: p('green-700'),
     danger: p('red-700'),
     'media-bg': p('black'),
-    'tile-shadow': '5px 5px 12px #c8cdd6, -5px -5px 12px #fff',
+    'tile-shadow': '12px 12px 30px #cdd1da, -12px -12px 30px #fff',
     'tile-edge': 'transparent',
     'meter-track': 'rgba(0, 0, 0, .08)',
     'neu-control': p('gray-50'),
     'neu-well': p('gray-50'),
     'neu-edge': 'transparent',
     'neu-raised': lightRaised,
-    'neu-pressed': 'inset 3px 3px 6px #c3c8d2, inset -3px -3px 6px #fff',
+    'neu-pressed': 'inset 4px 4px 10px #cdd1da, inset -4px -4px 10px #fff',
     'glass-fill': 'rgba(250, 251, 253, .62)',
     'glass-edge': 'rgba(255, 255, 255, .75)',
     'glass-solid': '#f4f5f8',
@@ -121,14 +122,14 @@ export const themes = {
     success: p('green-500'),
     danger: p('red-400'),
     'media-bg': p('black'),
-    'tile-shadow': `6px 6px 14px ${darkShade}, -5px -5px 12px ${darkLight}`,
-    'tile-edge': 'rgba(255, 255, 255, .03)',
+    'tile-shadow': `12px 12px 30px ${darkShade}, -10px -10px 26px ${darkLight}`,
+    'tile-edge': 'rgba(255, 255, 255, .06)',
     'meter-track': 'rgba(0, 0, 0, .3)',
     'neu-control': p('gray-750'),
     'neu-well': p('gray-750'),
     'neu-edge': 'rgba(255, 255, 255, .05)',
-    'neu-raised': `3px 3px 7px ${darkShade}, -3px -3px 7px ${darkLight}`,
-    'neu-pressed': `inset 3px 3px 6px ${darkShade}, inset -3px -3px 6px ${darkLight}`,
+    'neu-raised': `6px 6px 16px ${darkShade}, -5px -5px 14px ${darkLight}`,
+    'neu-pressed': `inset 4px 4px 10px ${darkShade}, inset -4px -4px 10px ${darkLight}`,
     'glass-fill': 'rgba(38, 42, 49, .62)',
     'glass-edge': 'rgba(255, 255, 255, .12)',
     'glass-solid': p('gray-800'),

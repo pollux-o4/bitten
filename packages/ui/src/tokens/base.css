@@ -2,6 +2,15 @@
 /* 세로 스크롤바 자리를 항상 비워 둔다: 내용 길이·스크롤 잠금이 바뀌어도 폭이 흔들리지 않는다. */
 html {
   scrollbar-gutter: stable;
+  /* 브라우저 기본 표면도 시스템 색을 따른다: 스크롤바 · 선택 · 캐럿. */
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--ink) 22%, transparent) transparent;
+  caret-color: var(--tint);
+}
+
+::selection {
+  background: color-mix(in srgb, var(--tint) 32%, transparent);
+  color: inherit;
 }
 
 /* 가로로 넘기는 줄의 유일한 원본. 막대를 숨기고 끝에서 페이지까지 밀리지 않게 한다. */
@@ -28,7 +37,8 @@ html {
 .b-go {
   margin-left: auto;
   height: 56px;
-  min-width: 84px;
+  min-width: 104px;
+  padding-inline: 22px;
 }
 .b-chips {
   display: flex;

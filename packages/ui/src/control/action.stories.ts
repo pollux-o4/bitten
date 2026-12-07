@@ -1,13 +1,13 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite';
 import { ref } from 'vue';
-import { BChip, BPressButton, BToggle } from '../index';
+import { BChip, BIcon, BPressButton, BToggle } from '../index';
 
 const meta: Meta = { title: 'Components/Control/Action' };
 export default meta;
 export const Buttons: StoryObj = {
   render: () => ({
-    components: { BPressButton },
-    template: `<div style="display:flex;gap:16px;flex-wrap:wrap;padding:12px"><BPressButton variant="primary">생성</BPressButton><BPressButton>다시</BPressButton><BPressButton shape="round" label="즐겨찾기">♡</BPressButton><BPressButton disabled>비활성</BPressButton><BPressButton href="#" download="a.png">내려받기 링크</BPressButton></div>`,
+    components: { BIcon, BPressButton },
+    template: `<div style="display:flex;gap:16px;flex-wrap:wrap;padding:12px"><BPressButton variant="primary">생성</BPressButton><BPressButton>다시</BPressButton><BPressButton shape="round" label="즐겨찾기"><BIcon name="heart" /></BPressButton><BPressButton disabled>비활성</BPressButton><BPressButton variant="primary" disabled>주 버튼 비활성</BPressButton><BPressButton href="#" download="a.png">내려받기 링크</BPressButton></div>`,
   }),
 };
 export const ChipsAndToggle: StoryObj = {

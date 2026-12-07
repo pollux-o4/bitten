@@ -23,11 +23,12 @@ withDefaults(
 </template>
 <style scoped>
 a.pb{text-decoration:none;box-sizing:border-box}
-.pb{min-height:var(--touch);min-width:var(--touch);border-radius:var(--r-control);padding:0 18px;font-weight:600;font-size:var(--fs-body);display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.pb{min-height:var(--touch);min-width:var(--touch);border-radius:var(--r-pill);padding:0 18px;font-weight:600;font-size:var(--fs-body);display:inline-flex;align-items:center;justify-content:center;gap:6px}
 .pb.round{border-radius:50%;padding:0}
 .pb:active:not(:disabled){transform:scale(.96)}
 .pb.primary,.pb.primary:active:not(:disabled){background:var(--tint);color:var(--on-tint);border-color:transparent;box-shadow:0 6px 18px color-mix(in srgb,var(--tint) 35%,transparent)}
-.pb.primary:disabled{opacity:1;background:var(--neu-well);color:var(--ink-muted);box-shadow:var(--neu-pressed)}
+/* 비활성 주 버튼: 눌림(inset)은 '켜짐' 문법이라 쓰지 않는다. 평면 + 옅은 강조색으로 '주 동작이지만 아직 못 누름'을 표시(M3 disabled container). */
+.pb.primary:disabled{opacity:1;background:color-mix(in srgb,var(--tint) 14%,var(--neu-control));color:var(--ink-muted);border-color:var(--neu-edge);box-shadow:none}
 .pb.primary:active:not(:disabled){filter:brightness(.92)}
 .pb.on-glass,.pb.on-glass:active:not(:disabled){box-shadow:none;border-color:var(--glass-edge);background:transparent}
 .pb.on-glass:active:not(:disabled){background:var(--glass-fill)}
