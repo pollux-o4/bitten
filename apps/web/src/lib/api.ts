@@ -8,6 +8,7 @@ import {
   JobDto,
   ModelDto,
   type PatchAssetDto,
+  StorageDto,
   TaskDto,
   UploadDto,
 } from '@bitten/contracts';
@@ -30,6 +31,7 @@ export const api = {
   jobs: () => call(v.array(JobDto), API.jobs),
   create: (req: CreateJobDto) => call(v.array(JobDto), API.jobs, json('POST', req)),
   tasks: () => call(v.array(TaskDto), API.tasks),
+  storage: () => call(StorageDto, API.storage),
   /** EDIT-002: 파일 바이트를 그대로 보낸다. */
   upload: (file: Blob) =>
     call(UploadDto, API.uploads, { method: 'POST', body: file, headers: { 'content-type': file.type } }),

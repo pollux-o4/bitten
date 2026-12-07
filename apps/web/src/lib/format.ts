@@ -38,3 +38,6 @@ export function progressText(j: Pick<JobDto, 'status' | 'step' | 'steps' | 'eta'
   if (j.eta !== undefined) parts.push(j.eta <= 0 ? '곧 끝나요' : `약 ${duration(j.eta)}`);
   return [...parts, engine].join(' · ');
 }
+
+/** HOST-003: 디스크·모델 크기. 디스크 표기와 같은 1000 단위. */
+export const bytes = (n: number) => (n >= 1e9 ? `${(n / 1e9).toFixed(1)}GB` : `${Math.round(n / 1e6)}MB`);

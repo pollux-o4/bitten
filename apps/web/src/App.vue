@@ -5,14 +5,16 @@ import { useBitten } from './lib/store';
 import EditView from './views/EditView.vue';
 import GalleryView from './views/GalleryView.vue';
 import HomeView from './views/HomeView.vue';
+import SettingsView from './views/SettingsView.vue';
 import ViewerOverlay from './views/ViewerOverlay.vue';
 
-type View = 'home' | 'edit' | 'gallery';
-const views: View[] = ['home', 'edit', 'gallery'];
+type View = 'home' | 'edit' | 'gallery' | 'settings';
+const views: View[] = ['home', 'edit', 'gallery', 'settings'];
 const nav: { id: View; label: string; icon: IconName }[] = [
   { id: 'home', label: '홈', icon: 'home' },
   { id: 'edit', label: '편집', icon: 'sparkles' },
   { id: 'gallery', label: '갤러리', icon: 'photos' },
+  { id: 'settings', label: '설정', icon: 'sliders' },
 ];
 const fromHash = (): View => views.find((v) => `#${v}` === location.hash) ?? 'home';
 const cur = ref<View>(fromHash());
@@ -72,7 +74,8 @@ onMounted(() => {
     <Transition name="v-view" mode="out-in">
       <HomeView v-if="cur === 'home'" :key="seed ?? ''" :seed-prompt="seed" @open="open" />
       <EditView v-else-if="cur === 'edit'" :key="editSource ?? ''" :source-asset="editSource" />
-      <GalleryView v-else @open="open" @go="go" />
+      <GalleryView v-else-if="cur === 'gallery'" @open="open" @go="go" />
+      <SettingsView v-else />
     </Transition>
     <div class="scrim" aria-hidden="true" />
     <Transition name="v-rise">

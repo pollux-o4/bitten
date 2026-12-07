@@ -1,9 +1,9 @@
 // Storybook 전용 가짜 host. 실제 화면이 쓰는 /api를 시나리오별 고정 데이터로 답한다(GPU·데몬 불필요).
 // 시나리오는 스토리가 쿠키(bitten-scenario)로 고른다. JSON·이미지 요청이 같은 경로를 타므로 한 곳에서 처리한다.
-import type { AssetDto, HealthDto, JobDto, ModelDto, TaskDto } from '@bitten/contracts';
+import type { AssetDto, HealthDto, JobDto, ModelDto, StorageDto, TaskDto } from '@bitten/contracts';
 import type { Plugin } from 'vite';
 
-export const SCENARIOS = ['generating', 'idle', 'offline'] as const;
+export const SCENARIOS = ['generating', 'idle', 'offline', 'disk-full'] as const;
 type Scenario = (typeof SCENARIOS)[number];
 
 const T0 = 1_765_000_000_000;
@@ -58,6 +58,16 @@ const running: JobDto = {
   createdAt: T0,
 };
 
+const GB = 1e9;
+const storage = (full: boolean): StorageDto => ({
+  disks: [{ engine: 'local', label: 'RTX 4090', total: 2000 * GB, free: (full ? 92 : 812) * GB }],
+  models: [
+    { id: 'flux', label: 'Flux dev', bytes: 33.7 * GB, missing: 0 },
+    { id: 'sdxl', label: 'SDXL base', bytes: 6.9 * GB, missing: 0 },
+    { id: 'qwen-edit', label: 'Qwen Image Edit', bytes: 20.4 * GB, missing: 1 },
+  ],
+});
+
 function respond(s: Scenario, path: string): { type: string; body: string } | undefined {
   const json = (v: unknown) => ({ type: 'application/json', body: JSON.stringify(v) });
   if (/^\/api\/(assets\/[\w-]+\/file|jobs\/[\w-]+\/preview)/.test(path))
@@ -73,6 +83,8 @@ function respond(s: Scenario, path: string): { type: string; body: string } | un
       return json(s === 'generating' ? [running] : []);
     case '/api/assets':
       return json(assets);
+    case '/api/storage':
+      return json(storage(s === 'disk-full'));
   }
   return undefined;
 }
@@ -91,7 +103,7 @@ export function fakeHost(): Plugin {
         const url = req.url ?? '';
         if (!url.startsWith('/api/')) return next();
         if (url.startsWith('/api/events')) return void res.writeHead(204).end(); // SSE 없음 → 폴링
-        const s = (req.headers.cookie?.match(/bitten-scenario=(\w+)/)?.[1] ?? 'idle') as Scenario;
+        const s = (req.headers.cookie?.match(/bitten-scenario=([\w-]+)/)?.[1] ?? 'idle') as Scenario;
         const hit = s === 'offline' ? undefined : respond(s, url.split('?')[0] as string);
         res.statusCode = hit ? 200 : s === 'offline' ? 503 : 404;
         res.setHeader('content-type', hit?.type ?? 'application/json');
