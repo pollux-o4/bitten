@@ -2,7 +2,17 @@
 import { randomUUID } from 'node:crypto';
 import { MODEL_PRESETS as PRESETS, TASKS } from '@bitten/comfy';
 import type { AssetDto, CreateEditDto, CreateJobDto, ImageInput, JobDto, ModelDto, TaskDto } from '@bitten/contracts';
-import { type ComfyPort, editSize, etaOf, nearestAspect, nextStatus, sizeFor } from '@bitten/domain';
+import {
+  type ComfyPort,
+  editSize,
+  etaOf,
+  judge,
+  nearestAspect,
+  nextStatus,
+  type Observation,
+  type RunState,
+  sizeFor,
+} from '@bitten/domain';
 import { imageInfo } from './image.ts';
 import type { AssetRecord, JobRecord, Store } from './store.ts';
 
@@ -109,6 +119,8 @@ type JobFields = Omit<
 /**
  * 생성·편집·워크플로 실행의 공통 골격(Template Method): 장마다 시드를 정하고, 한가한 엔진에 넣고(HOST-002), 기록한다.
  * seed를 주면 장마다 +1, 없으면 장마다 새로 뽑는다.
+ * 모두 넣거나 하나도 남기지 않는다: 중간에 실패하면 이미 넣은 장을 엔진에서 취소하고(보상) 던진다.
+ * 기록은 모두 넣은 뒤에 한 번에 한다. 응답이 실패인데 보이지 않는 작업이 GPU에 남지 않게.
  */
 export async function enqueue(
   deps: Deps,
@@ -120,25 +132,31 @@ export async function enqueue(
     submit: (engine: ComfyPort, seed: number) => Promise<string>;
   },
 ): Promise<JobDto[]> {
-  const created: JobDto[] = [];
-  for (let i = 0; i < job.count; i++) {
-    const seed = job.seed !== undefined ? job.seed + i : Math.floor(deps.random() * 2 ** 31);
-    const { engine, promptId } = await submitSomewhere(job.pool, (e) => job.submit(e, seed));
-    const record: JobRecord = {
-      ...job.fields,
-      id: randomUUID(),
-      engine: engine.id,
-      status: 'queued',
-      progress: 0,
-      assetIds: [],
-      createdAt: deps.now(),
-      promptId,
-      seed,
-    };
-    deps.store.saveJob(record);
-    created.push(toJobDto(record));
+  const records: JobRecord[] = [];
+  const placed: Array<{ engine: ComfyPort; promptId: string }> = [];
+  try {
+    for (let i = 0; i < job.count; i++) {
+      const seed = job.seed !== undefined ? job.seed + i : Math.floor(deps.random() * 2 ** 31);
+      const { engine, promptId } = await submitSomewhere(job.pool, (e) => job.submit(e, seed));
+      placed.push({ engine, promptId });
+      records.push({
+        ...job.fields,
+        id: randomUUID(),
+        engine: engine.id,
+        status: 'queued',
+        progress: 0,
+        assetIds: [],
+        createdAt: deps.now(),
+        promptId,
+        seed,
+      });
+    }
+  } catch (err) {
+    await Promise.all(placed.map((p) => p.engine.cancel(p.promptId).catch(() => {})));
+    throw err;
   }
-  return created;
+  for (const record of records) deps.store.saveJob(record);
+  return records.map(toJobDto);
 }
 
 export async function submitJobs(deps: Deps, input: CreateJobDto): Promise<JobDto[]> {
@@ -225,79 +243,133 @@ export async function submitEdits(deps: Deps, input: CreateEditDto): Promise<Job
   });
 }
 
+/** 엔진이 취소를 확인해야 canceled로 기록한다. 확인 못 하면 502로 알리고 작업은 그대로 둔다(GPU에 남은 채 취소로 보이지 않게). */
 export async function cancelJob(store: Store, engines: ComfyPort[], id: string): Promise<JobDto> {
   const job = store.getJob(id);
   if (!job) throw new HttpError(404, 'job not found');
   if (TERMINAL.has(job.status)) return toJobDto(job);
 
   const engine = engines.find((e) => e.id === job.engine);
-  await engine?.cancel(job.promptId).catch(() => {});
+  try {
+    await engine?.cancel(job.promptId);
+  } catch (err) {
+    throw new HttpError(502, `engine did not confirm cancel: ${messageOf(err)}`);
+  }
   const updated: JobRecord = { ...idle(job), status: 'canceled' };
   store.saveJob(updated);
   return toJobDto(updated);
 }
+
+const messageOf = (err: unknown) => (err instanceof Error ? err.message : String(err));
 
 /** 실행 중에만 의미 있는 필드(JOB-002)를 뺀다. */
 function idle({ step: _a, steps: _b, eta: _c, preview: _d, since: _e, ...rest }: JobRecord): JobRecord {
   return rest;
 }
 
-/** 실행 중인 작업을 폴링해 상태를 전이하고 완료 시 에셋을 저장한다. */
-export async function tick(store: Store, engines: ComfyPort[], now: () => number = Date.now): Promise<void> {
-  const active = store.listJobs().filter((j) => !TERMINAL.has(j.status));
-  await Promise.all(
-    active.map(async (job) => {
-      const engine = engines.find((e) => e.id === job.engine);
-      if (!engine) {
-        store.saveJob({ ...job, status: 'failed', error: `engine ${job.engine} not found` });
-        return;
-      }
-      try {
-        const state = await engine.run(job.promptId);
-        const status = nextStatus(job.status, state.status);
-        if (status === 'done') {
-          const assetIds: string[] = [];
-          for (const ref of state.images) {
-            const bytes = await engine.image(ref);
-            const assetId = randomUUID();
-            await store.saveImage(assetId, bytes);
-            store.saveAsset({
-              id: assetId,
-              jobId: job.id,
-              prompt: job.prompt,
-              model: job.model,
-              width: job.width,
-              height: job.height,
-              seed: job.seed,
-              createdAt: now(),
-              favorite: false,
-              hidden: false,
-              ...(job.task ? { task: job.task } : {}),
-              ...(job.sourceId ? { sourceId: job.sourceId } : {}),
-            });
-            assetIds.push(assetId);
+/**
+ * 조정 루프(JOB-001): 엔진이 정본, 기록은 그 사본. 엔진마다 한 번 관측하고(observe) 작업마다 판정(judge)해 맞춘다.
+ * lastSeen(엔진이 마지막으로 작업을 보여 준 시각)은 메모리에만 둔다. 매 회차 저장하지 않기 위해서이며,
+ * 처음 만난 작업은 그 시각부터 센다(재시작 직후 바로 버리지 않는다).
+ */
+export function createReconciler(store: Store, engines: readonly ComfyPort[], now: () => number = Date.now) {
+  const lastSeen = new Map<string, number>();
+
+  async function settle(engine: ComfyPort, job: JobRecord, obs: Observation, at: number): Promise<void> {
+    const verdict = judge(obs, lastSeen.get(job.id) ?? at, at); // ?? at: tick이 먼저 채우므로 닿지 않는다(타입용)
+    if (verdict.kind === 'wait') return;
+    if (verdict.kind === 'abandon') {
+      // 엔진에 닿으면 치운다. 닿지 않으면 할 수 있는 게 없다(엔진이 돌아오면 그쪽 기록으로 끝난다).
+      await engine.cancel(job.promptId).catch(() => {});
+      store.saveJob({ ...idle(job), status: 'failed', error: verdict.error });
+      return;
+    }
+    try {
+      await apply(store, engine, job, verdict.state, at);
+      lastSeen.set(job.id, at);
+    } catch (err) {
+      // 결과 내려받기 실패 등은 관측 실패와 같게 다룬다: 유예 안에서는 다음 회차에 다시.
+      await settle(engine, job, err instanceof Error ? err : new Error(messageOf(err)), at);
+    }
+  }
+
+  return {
+    async tick(): Promise<void> {
+      const active = store.listJobs().filter((j) => !TERMINAL.has(j.status));
+      const at = now();
+      // 끝난 작업은 잊고, 처음 만난 작업은 지금부터 유예를 센다. O(활성 + 기억).
+      const ids = new Set(active.map((j) => j.id));
+      for (const id of lastSeen.keys()) if (!ids.has(id)) lastSeen.delete(id);
+      for (const id of ids) if (!lastSeen.has(id)) lastSeen.set(id, at);
+      await Promise.all(
+        [...groupBy(active, (j) => j.engine)].map(async ([engineId, jobs]) => {
+          const engine = engines.find((e) => e.id === engineId);
+          if (!engine) {
+            for (const job of jobs)
+              store.saveJob({ ...idle(job), status: 'failed', error: `engine ${engineId} not found` });
+            return;
           }
-          store.saveJob({ ...idle(job), status: 'done', progress: 1, assetIds });
-        } else if (status === 'failed') {
-          store.saveJob({ ...idle(job), status: 'failed', error: state.error ?? 'engine failed' });
-        } else {
-          const at = now();
-          const next: JobRecord = { ...idle(job), status, progress: Math.max(job.progress, state.progress) };
-          if (state.step !== undefined && state.steps) {
-            const since = job.since ?? { step: state.step, at };
-            const eta = etaOf({ step: state.step, steps: state.steps }, since, at);
-            Object.assign(next, { step: state.step, steps: state.steps, since }, eta === undefined ? {} : { eta });
-          }
-          if (engine.preview(job.promptId)) next.preview = true;
-          if (JSON.stringify(next) !== JSON.stringify(job)) store.saveJob(next);
-        }
-      } catch (err) {
-        store.saveJob({
-          ...idle(job),
-          status: 'failed',
-          error: err instanceof Error ? err.message : String(err),
-        });
-      }
-    }),
-  );
+          const seen = await engine
+            .observe(jobs.map((j) => j.promptId))
+            .catch((err: unknown) => new Error(messageOf(err)));
+          await Promise.all(
+            jobs.map((job) => settle(engine, job, seen instanceof Error ? seen : seen.get(job.promptId), at)),
+          );
+        }),
+      );
+    },
+  };
+}
+
+function groupBy<T, K>(items: readonly T[], key: (item: T) => K): Map<K, T[]> {
+  const groups = new Map<K, T[]>();
+  for (const item of items) {
+    const k = key(item);
+    const group = groups.get(k);
+    if (group) group.push(item);
+    else groups.set(k, [item]);
+  }
+  return groups;
+}
+
+/** 관측한 상태를 기록에 반영한다. done이면 결과를 모두 받은 뒤에야 저장한다(일부만 저장된 채 재시도하지 않게). */
+async function apply(store: Store, engine: ComfyPort, job: JobRecord, state: RunState, at: number): Promise<void> {
+  const status = nextStatus(job.status, state.status);
+  if (status === 'done') {
+    const images = await Promise.all(state.images.map((ref) => engine.image(ref)));
+    const assetIds: string[] = [];
+    for (const bytes of images) {
+      const assetId = randomUUID();
+      await store.saveImage(assetId, bytes);
+      store.saveAsset({
+        id: assetId,
+        jobId: job.id,
+        prompt: job.prompt,
+        model: job.model,
+        width: job.width,
+        height: job.height,
+        seed: job.seed,
+        createdAt: at,
+        favorite: false,
+        hidden: false,
+        ...(job.task ? { task: job.task } : {}),
+        ...(job.sourceId ? { sourceId: job.sourceId } : {}),
+      });
+      assetIds.push(assetId);
+    }
+    store.saveJob({ ...idle(job), status: 'done', progress: 1, assetIds });
+    return;
+  }
+  if (status === 'failed') {
+    store.saveJob({ ...idle(job), status: 'failed', error: state.error ?? 'engine failed' });
+    return;
+  }
+  const next: JobRecord = { ...idle(job), status, progress: Math.max(job.progress, state.progress) };
+  if (state.step !== undefined && state.steps) {
+    const since = job.since ?? { step: state.step, at };
+    const eta = etaOf({ step: state.step, steps: state.steps }, since, at);
+    Object.assign(next, { step: state.step, steps: state.steps, since }, eta === undefined ? {} : { eta });
+  }
+  if (engine.preview(job.promptId)) next.preview = true;
+  if (JSON.stringify(next) !== JSON.stringify(job)) store.saveJob(next);
 }

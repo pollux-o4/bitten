@@ -5,8 +5,10 @@ import type { ComfyPort, EditRequest } from '@bitten/domain';
 import * as v from 'valibot';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createApp } from './app.ts';
-import { tick } from './jobs.ts';
+import { createReconciler } from './jobs.ts';
 import { createMemoryStore } from './store.ts';
+
+const tick = (...args: Parameters<typeof createReconciler>) => createReconciler(...args).tick();
 
 function png(width: number, height: number): Uint8Array {
   const b = new Uint8Array(33);

@@ -7,7 +7,7 @@ import { toPrompt as buildPrompt, nodeWidgets, type UiWorkflow } from './prompt.
 
 export { type ComfyHttpOptions, createComfyHttp } from './http.ts';
 
-/** GPU 없이 쓰는 가짜 엔진. submit 후 run()을 부를 때마다 진행하고 3번째에 done. 테스트·E2E 전용. */
+/** GPU 없이 쓰는 가짜 엔진. submit 후 observe()할 때마다 진행하고 3번째에 done. 테스트·E2E 전용. */
 export function createFakeComfy(
   id = 'fake',
   opts: {
@@ -39,13 +39,18 @@ export function createFakeComfy(
       runs.set(pid, 0);
       return pid;
     },
-    run: async (pid): Promise<RunState> => {
-      const t = (runs.get(pid) ?? 0) + 1;
-      runs.set(pid, t);
-      if (opts.fail) return { status: 'failed', progress: 0, images: [], error: 'fake failure' };
-      if (t >= 3)
-        return { status: 'done', progress: 1, images: [{ filename: `${pid}.png`, subfolder: '', type: 'output' }] };
-      return { status: 'running', progress: t / 3, step: t, steps: 3, images: [] };
+    observe: async (pids) => {
+      const step = (pid: string, t: number): RunState => {
+        runs.set(pid, t);
+        if (opts.fail) return { status: 'failed', progress: 0, images: [], error: 'fake failure' };
+        if (t >= 3)
+          return { status: 'done', progress: 1, images: [{ filename: `${pid}.png`, subfolder: '', type: 'output' }] };
+        return { status: 'running', progress: t / 3, step: t, steps: 3, images: [] };
+      };
+      // 모르는 id(취소됨·엔진 재시작)는 결과에 없다. 실제 엔진과 같은 계약.
+      return new Map(
+        pids.flatMap((pid) => (runs.has(pid) ? [[pid, step(pid, (runs.get(pid) ?? 0) + 1)] as const] : [])),
+      );
     },
     cancel: async (pid) => void runs.delete(pid),
     image: async () => png,
