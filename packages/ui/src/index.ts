@@ -15,6 +15,7 @@ export { splitPath, wordFilter } from './control/path';
 export { default as BIcon } from './icons/BIcon.vue';
 export type { IconName } from './icons/paths';
 export { default as BBentoGrid } from './structure/BBentoGrid.vue';
+export { default as BDisclosure } from './structure/BDisclosure.vue';
 export { default as BListGroup } from './structure/BListGroup.vue';
 export { default as BListRow } from './structure/BListRow.vue';
 export { default as BMediaTile } from './structure/BMediaTile.vue';
