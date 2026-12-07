@@ -3,6 +3,7 @@ import { API, type AssetDto, type CreateJobDto, type HealthDto, JobDto, type Mod
 import * as v from 'valibot';
 import { computed, reactive } from 'vue';
 import { api } from './api';
+import { mergeById } from './merge';
 
 const ACTIVE = new Set(['queued', 'running']);
 
@@ -90,7 +91,7 @@ export function useBitten() {
     create: (req: CreateJobDto) =>
       run(async () => {
         const jobs = await api.create(req);
-        state.jobs = [...jobs, ...state.jobs];
+        state.jobs = mergeById(jobs, state.jobs); // SSE가 먼저 왔을 수 있다
         loop();
         return jobs;
       }),

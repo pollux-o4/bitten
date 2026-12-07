@@ -41,7 +41,7 @@ watch(
 .mt{position:relative;height:100%;background:var(--meter-track)}
 .mt img{opacity:0;transform:scale(1.02);transition:opacity var(--dur-slow) ease-out,transform var(--dur-slow) var(--spring)}
 .mt img.in{opacity:1;transform:none}
-.mt__live{filter:blur(calc((1 - var(--p)) * 10px + 2px)) saturate(calc(.7 + var(--p) * .3));transform:scale(1.06);transition:filter var(--dur-slow) linear}
+.mt img.mt__live{opacity:1;filter:blur(calc((1 - var(--p)) * 10px + 2px)) saturate(calc(.7 + var(--p) * .3));transform:scale(1.06);transition:filter var(--dur-slow) linear}
 .mt img,.mt__ph{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .mt__ph{background:radial-gradient(circle at 30% 30%,#f4a261,transparent 70%),conic-gradient(from 40deg,#3a86ff,#f4a261,#3a86ff)}
 .mt__ph.loading{filter:blur(14px) saturate(.7);animation:pulse 1.6s ease-in-out infinite}
