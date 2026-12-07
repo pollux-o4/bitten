@@ -82,6 +82,7 @@ token-source: packages/ui/src/tokens/tokens.ts
 
 - Do: 새 컴포넌트는 먼저 레이어를 정하고 해당 폴더(`structure/` `control/` `surface/`)에 둔다.
 - Do: Storybook에 라이트·다크 모두의 상태별 스토리를 둔다.
+- Do: 스토리는 독자별 입구에 둔다. 부품 상태는 `Components/<레이어>/<묶음>`, 조립된 화면의 사용자 상황은 `App/<기능>`(명세 ID·`review` 태그). 한 단계가 5개를 넘으면 하위 묶음으로 쪼갠다(`UI-001`).
 - Don't: primitive 토큰·임의 색을 컴포넌트에 하드코딩하지 않는다.
 - Don't: ComfyUI 노드·위젯 모양을 재정의하지 않는다(`ADR-0001`).
 - Don't: `backdrop-filter`를 Surface 레이어 밖에서 쓰지 않는다. `prefers-reduced-transparency`에서는 불투명 대체.
