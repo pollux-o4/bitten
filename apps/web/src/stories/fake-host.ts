@@ -4,6 +4,7 @@ import {
   API,
   type AssetDto,
   type CustomDto,
+  type EngineConfigDto,
   type HealthDto,
   type JobDto,
   type ModelDto,
@@ -78,6 +79,8 @@ const customs: CustomDto[] = [
     createdAt: T0,
   },
 ];
+const engines: EngineConfigDto[] = [{ id: 'local', label: 'RTX 4090', url: 'http://127.0.0.1:8188', managed: false }];
+
 const health = (busy: boolean): HealthDto => ({
   ok: true,
   engines: [
@@ -116,6 +119,7 @@ const storage = (full: boolean): StorageDto => ({
 export const ROUTES = {
   [API.health]: (s: Scenario) => health(s === 'generating'),
   [API.models]: () => models,
+  [API.engines]: () => engines,
   [API.workflows]: () => [workflowRow],
   [API.customs]: () => customs,
   [API.jobs]: (s: Scenario) => (s === 'generating' ? [running] : []),

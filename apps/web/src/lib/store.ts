@@ -3,11 +3,14 @@ import {
   API,
   type AssetDto,
   type CreateCustomDto,
+  type CreateEngineDto,
   type CreateJobDto,
   type CustomDto,
+  type EngineConfigDto,
   type HealthDto,
   JobDto,
   type ModelDto,
+  type PatchEngineDto,
   type PatchWorkflowDto,
   type RunDto,
   type StorageDto,
@@ -17,6 +20,7 @@ import {
 import * as v from 'valibot';
 import { computed, reactive } from 'vue';
 import { api } from './api';
+import { setActiveHostId } from './hosts';
 import { mergeById } from './merge';
 
 const ACTIVE = new Set(['queued', 'running']);
@@ -24,6 +28,7 @@ const ACTIVE = new Set(['queued', 'running']);
 const state = reactive({
   health: null as HealthDto | null,
   models: [] as ModelDto[],
+  engines: [] as EngineConfigDto[],
   /** WF-002·CUS-001: 워크플로 목록과 홈 커스텀. */
   workflows: [] as WorkflowDto[],
   customs: [] as CustomDto[],
@@ -66,7 +71,7 @@ function unlisten() {
 
 function listen() {
   if (typeof EventSource === 'undefined' || es || state.offline) return;
-  const source = new EventSource(API.events);
+  const source = new EventSource(api.eventsUrl());
   es = source;
   source.onopen = () => {
     live = true;
@@ -122,10 +127,12 @@ async function syncOnce() {
 
 /** Single-flight: 동시에 여러 번 호출돼도 하나의 요청만 보낸다. */
 function refresh(): Promise<void> {
-  inflight ??= syncOnce().finally(() => {
-    inflight = undefined;
+  if (inflight) return inflight;
+  const p = syncOnce().finally(() => {
+    if (inflight === p) inflight = undefined;
   });
-  return inflight;
+  inflight = p;
+  return p;
 }
 
 function nextDelay(): number {
@@ -222,6 +229,49 @@ export function useBitten() {
         await api.remove(`${API.customs}/${id}`);
         state.customs = state.customs.filter((c) => c.id !== id);
       }),
+    loadEngines: () =>
+      run(async () => {
+        state.engines = await api.engines();
+        return state.engines;
+      }),
+    createEngine: (req: CreateEngineDto) =>
+      run(async () => {
+        const e = await api.createEngine(req);
+        state.engines = [...state.engines, e];
+        await refresh();
+        return e;
+      }),
+    patchEngine: (id: string, req: PatchEngineDto) =>
+      run(async () => {
+        const next = await api.patchEngine(id, req);
+        state.engines = state.engines.map((e) => (e.id === next.id ? next : e));
+        await refresh();
+        return next;
+      }),
+    removeEngine: (id: string) =>
+      run(async () => {
+        await api.removeEngine(id);
+        state.engines = state.engines.filter((e) => e.id !== id);
+        await refresh();
+      }),
+    selectHost: async (id: string) => {
+      setActiveHostId(id);
+      unlisten();
+      inflight = undefined;
+      details.clear();
+      state.models = [];
+      state.workflows = [];
+      state.customs = [];
+      state.engines = [];
+      state.jobs = [];
+      state.assets = [];
+      state.storage = null;
+      state.storageError = false;
+      state.health = null;
+      state.error = '';
+      offlineStreak = 0;
+      await refresh();
+    },
     loadStorage: async () => {
       try {
         state.storage = await api.storage();

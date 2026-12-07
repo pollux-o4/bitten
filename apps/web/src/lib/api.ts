@@ -3,13 +3,16 @@ import {
   API,
   AssetDto,
   type CreateCustomDto,
+  type CreateEngineDto,
   type CreateJobDto,
   CustomDto,
+  EngineConfigDto,
   HealthDto,
   JobDto,
   ModelDto,
   type PatchAssetDto,
   type PatchCustomDto,
+  type PatchEngineDto,
   type PatchWorkflowDto,
   type RunDto,
   StorageDto,
@@ -18,14 +21,22 @@ import {
   WorkflowDto,
 } from '@bitten/contracts';
 import * as v from 'valibot';
+import { activeBaseUrl } from './hosts';
+
+const url = (path: string) => `${activeBaseUrl()}${path}`;
 
 async function call<S extends v.GenericSchema>(schema: S, path: string, init?: RequestInit): Promise<v.InferOutput<S>> {
-  const res = await fetch(path, { ...init, headers: { 'content-type': 'application/json', ...init?.headers } });
+  const res = await fetch(url(path), { ...init, headers: { 'content-type': 'application/json', ...init?.headers } });
   if (!res.ok) {
     const body = await res.json().catch(() => ({}));
     throw new Error((body as { error?: string }).error ?? `요청 실패 (${res.status})`);
   }
   return v.parse(schema, await res.json());
+}
+
+async function remove(path: string): Promise<void> {
+  const res = await fetch(url(path), { method: 'DELETE' });
+  if (!res.ok) throw new Error(`삭제 실패 (${res.status})`);
 }
 
 const json = (method: string, body: unknown): RequestInit => ({ method, body: JSON.stringify(body) });
@@ -35,6 +46,11 @@ const wf = (id: string) => `${API.workflows}/${encodeURIComponent(id)}`;
 export const api = {
   health: () => call(HealthDto, API.health),
   models: () => call(v.array(ModelDto), API.models),
+  engines: () => call(v.array(EngineConfigDto), API.engines),
+  createEngine: (req: CreateEngineDto) => call(EngineConfigDto, API.engines, json('POST', req)),
+  patchEngine: (id: string, req: PatchEngineDto) =>
+    call(EngineConfigDto, `${API.engines}/${encodeURIComponent(id)}`, json('PATCH', req)),
+  removeEngine: (id: string) => remove(`${API.engines}/${encodeURIComponent(id)}`),
   jobs: () => call(v.array(JobDto), API.jobs),
   create: (req: CreateJobDto) => call(v.array(JobDto), API.jobs, json('POST', req)),
   storage: () => call(StorageDto, API.storage),
@@ -56,19 +72,14 @@ export const api = {
   createCustom: (req: CreateCustomDto) => call(CustomDto, API.customs, json('POST', req)),
   patchCustom: (id: string, req: PatchCustomDto) => call(CustomDto, `${API.customs}/${id}`, json('PATCH', req)),
   runCustom: (id: string, req: RunDto) => call(v.array(JobDto), `${API.customs}/${id}/run`, json('POST', req)),
-  remove: async (path: string) => {
-    const res = await fetch(path, { method: 'DELETE' });
-    if (!res.ok) throw new Error(`삭제 실패 (${res.status})`);
-  },
+  remove,
   cancel: (id: string) => call(JobDto, `${API.jobs}/${id}/cancel`, { method: 'POST' }),
   assets: () => call(v.array(AssetDto), API.assets),
   patch: (id: string, body: PatchAssetDto) => call(AssetDto, `${API.assets}/${id}`, json('PATCH', body)),
-  hide: async (id: string) => {
-    const res = await fetch(`${API.assets}/${id}`, { method: 'DELETE' });
-    if (!res.ok) throw new Error(`삭제 실패 (${res.status})`);
-  },
+  hide: (id: string) => remove(`${API.assets}/${id}`),
   restore: (id: string) => call(AssetDto, `${API.assets}/${id}/restore`, { method: 'POST' }),
-  fileUrl: (id: string) => `${API.assets}/${id}/file`,
+  eventsUrl: () => url(API.events),
+  fileUrl: (id: string) => url(`${API.assets}/${id}/file`),
   /** 미리보기는 캐시하지 않으므로 단계마다 주소를 바꿔 새 프레임을 받는다. */
-  previewUrl: (id: string, step = 0) => `${API.jobs}/${id}/preview?s=${step}`,
+  previewUrl: (id: string, step = 0) => url(`${API.jobs}/${id}/preview?s=${step}`),
 };

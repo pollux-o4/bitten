@@ -1,20 +1,26 @@
 <script setup lang="ts">
-import { BBentoGrid, BMetricTile, BPressButton, BSegmented, BTile } from '@bitten/ui';
+import type { EngineConfigDto } from '@bitten/contracts';
+import { BBentoGrid, BIcon, BMetricTile, BPressButton, BSegmented, BTile, BWell } from '@bitten/ui';
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { bytes } from '../lib/format';
+import { getActiveHostId, type HostProfile, loadHosts, normalizeHostUrl, saveHosts } from '../lib/hosts';
 import { bySize, diskMetric, engineMetric } from '../lib/metrics';
 import { useBitten } from '../lib/store';
 import { applyTheme, loadTheme, saveTheme, type Theme } from '../lib/theme';
 
-/** 설정(UI-002): 화면 테마 · 엔진 · 저장 공간 · 모델 크기. 값 계산은 lib/metrics(Adapter), 상태는 store(SSoT). */
-const { state, loadStorage, reconnect } = useBitten();
+/** 설정(UI-002): 화면 테마 · host 프로필 · 엔진 · 저장 공간 · 모델 크기. */
+const { state, loadStorage, loadEngines, createEngine, patchEngine, removeEngine, selectHost, reconnect } = useBitten();
 const retrying = ref(false);
 async function retry() {
   retrying.value = true;
   await reconnect();
-  if (!state.offline) await loadStorage();
+  if (!state.offline) {
+    void loadStorage();
+    void loadEngines();
+  }
   retrying.value = false;
 }
+
 const theme = ref<Theme>(loadTheme());
 watch(theme, (t) => {
   saveTheme(t);
@@ -26,13 +32,150 @@ const themes = [
   { value: 'dark' as const, label: '다크' },
 ];
 
+const hosts = ref<HostProfile[]>(loadHosts());
+const activeHostId = ref<string>(getActiveHostId());
+const hostForm = ref<{ id?: string; name: string; url: string } | null>(null);
+const hostError = ref('');
+
+const nextHostId = () =>
+  typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function' ? crypto.randomUUID() : `host-${Date.now()}`;
+
+async function chooseHost(id: string) {
+  if (activeHostId.value === id) return;
+  activeHostId.value = id;
+  retrying.value = true;
+  await selectHost(id);
+  if (!state.offline) {
+    void loadStorage();
+    void loadEngines();
+  }
+  retrying.value = false;
+}
+function startAddHost() {
+  hostError.value = '';
+  hostForm.value = { name: '', url: '' };
+}
+function startEditHost(h: HostProfile) {
+  hostError.value = '';
+  hostForm.value = { id: h.id, name: h.name, url: h.url };
+}
+function cancelHost() {
+  hostError.value = '';
+  hostForm.value = null;
+}
+async function submitHost() {
+  if (!hostForm.value) return;
+  const name = hostForm.value.name.trim();
+  const url = normalizeHostUrl(hostForm.value.url);
+  if (!name) {
+    hostError.value = '서버 이름을 입력해 주세요.';
+    return;
+  }
+  if (!url) {
+    hostError.value = 'http:// 또는 https:// 주소여야 합니다.';
+    return;
+  }
+  hostError.value = '';
+  const editingId = hostForm.value.id;
+  const next = editingId
+    ? hosts.value.map((h) => (h.id === editingId ? { ...h, name, url } : h))
+    : [...hosts.value, { id: nextHostId(), name, url }];
+  saveHosts(next);
+  hosts.value = loadHosts();
+  hostForm.value = null;
+  if (editingId && activeHostId.value === editingId) {
+    retrying.value = true;
+    await selectHost(editingId);
+    if (!state.offline) {
+      void loadStorage();
+      void loadEngines();
+    }
+    retrying.value = false;
+  }
+}
+async function deleteHost(id: string) {
+  if (id === 'default') return;
+  const wasActive = activeHostId.value === id;
+  if (hostForm.value?.id === id) cancelHost();
+  saveHosts(hosts.value.filter((h) => h.id !== id));
+  hosts.value = loadHosts();
+  activeHostId.value = getActiveHostId();
+  if (wasActive) {
+    retrying.value = true;
+    await selectHost(activeHostId.value);
+    if (!state.offline) {
+      void loadStorage();
+      void loadEngines();
+    }
+    retrying.value = false;
+  }
+}
+
+const engineForm = ref<{ id?: string; label: string; url: string } | null>(null);
+const engineError = ref('');
+const engineBusy = ref(false);
+
+function startAddEngine() {
+  engineError.value = '';
+  engineForm.value = { label: '', url: '' };
+}
+function startEditEngine(e: EngineConfigDto) {
+  engineError.value = '';
+  engineForm.value = { id: e.id, label: e.label, url: e.url };
+}
+function cancelEngine() {
+  engineError.value = '';
+  engineForm.value = null;
+}
+async function submitEngine() {
+  if (!engineForm.value || engineBusy.value) return;
+  const label = engineForm.value.label.trim();
+  const url = normalizeHostUrl(engineForm.value.url);
+  if (!label) {
+    engineError.value = '엔진 이름을 입력해 주세요.';
+    return;
+  }
+  if (!url) {
+    engineError.value = 'http:// 또는 https:// 주소여야 합니다.';
+    return;
+  }
+  engineError.value = '';
+  engineBusy.value = true;
+  const editingId = engineForm.value.id;
+  const res = editingId ? await patchEngine(editingId, { label, url }) : await createEngine({ label, url });
+  engineBusy.value = false;
+  if (res) engineForm.value = null;
+}
+async function deleteEngine(id: string) {
+  if (engineBusy.value) return;
+  if (engineForm.value?.id === id) cancelEngine();
+  engineError.value = '';
+  engineBusy.value = true;
+  await removeEngine(id);
+  engineBusy.value = false;
+}
+
 const STORAGE_POLL_MS = 30_000; // 디스크는 천천히 바뀐다
 let timer: ReturnType<typeof setInterval> | undefined;
 onMounted(() => {
-  void loadStorage();
-  timer = setInterval(loadStorage, STORAGE_POLL_MS);
+  if (!state.offline) {
+    void loadStorage();
+    void loadEngines();
+  }
+  timer = setInterval(() => {
+    if (!state.offline) void loadStorage();
+  }, STORAGE_POLL_MS);
 });
 onUnmounted(() => clearInterval(timer));
+watch(
+  () => state.offline,
+  (offline) => {
+    if (!offline) {
+      void loadStorage();
+      void loadEngines();
+    }
+  },
+);
 
 const tiles = computed(() => [
   ...(state.health?.engines ?? []).map((e) => ({ key: `engine-${e.id}`, metric: engineMetric(e) })),
@@ -58,9 +201,83 @@ const models = computed(() => bySize(state.storage?.models ?? []));
         <p v-if="state.offline" class="note">
           host가 꺼져 있으면 브라우저에서 직접 켤 수 없어요. 로컬에서 데몬을 실행한 뒤 다시 연결해 주세요.
         </p>
+
+        <ul class="list">
+          <li v-for="h in hosts" :key="h.id" class="item-row">
+            <BPressButton
+              :variant="h.id === activeHostId ? 'primary' : 'secondary'"
+              :aria-pressed="h.id === activeHostId"
+              type="button"
+              @click="chooseHost(h.id)"
+            >
+              {{ h.name }}
+            </BPressButton>
+            <span class="item-url">{{ h.url || '현재 출처' }}</span>
+            <div v-if="h.id !== 'default'" class="item-actions">
+              <BPressButton variant="secondary" type="button" @click="startEditHost(h)">편집</BPressButton>
+              <BPressButton variant="secondary" type="button" @click="deleteHost(h.id)">삭제</BPressButton>
+            </div>
+          </li>
+        </ul>
+
+        <form v-if="hostForm" class="b-form subform" @submit.prevent="submitHost">
+          <BWell v-model="hostForm.name" label="서버 이름" :rows="1" placeholder="예: 집 데스크톱" />
+          <BWell v-model="hostForm.url" label="서버 주소" :rows="1" placeholder="http://100.x.x.x:8787" />
+          <p v-if="hostError" class="b-err" role="alert"><BIcon name="alert" :size="16" />{{ hostError }}</p>
+          <div class="b-row">
+            <BPressButton variant="secondary" type="button" @click="cancelHost">취소</BPressButton>
+            <BPressButton variant="primary" type="submit" :disabled="!hostForm.name.trim() || !hostForm.url.trim()">
+              저장
+            </BPressButton>
+          </div>
+        </form>
+        <div v-else class="b-row add-row">
+          <BPressButton variant="secondary" type="button" @click="startAddHost">서버 추가</BPressButton>
+        </div>
       </BTile>
 
       <template v-if="!state.offline">
+        <BTile :span="4" label="ComfyUI 엔진">
+          <ul v-if="state.engines.length" class="list">
+            <li v-for="e in state.engines" :key="e.id" class="item-row">
+              <div class="item-info">
+                <span class="item-name">{{ e.label }}</span>
+                <span class="item-url">{{ e.url }}</span>
+              </div>
+              <span v-if="!e.managed" class="item-fixed">환경변수 고정</span>
+              <div v-else class="item-actions">
+                <BPressButton variant="secondary" type="button" @click="startEditEngine(e)">편집</BPressButton>
+                <BPressButton variant="secondary" type="button" :disabled="engineBusy" @click="deleteEngine(e.id)">
+                  삭제
+                </BPressButton>
+              </div>
+            </li>
+          </ul>
+          <p v-else class="note">등록된 엔진이 없어요.</p>
+
+          <form v-if="engineForm" class="b-form subform" @submit.prevent="submitEngine">
+            <BWell v-model="engineForm.label" label="엔진 이름" :rows="1" placeholder="예: RTX 4090" />
+            <BWell v-model="engineForm.url" label="엔진 주소" :rows="1" placeholder="http://127.0.0.1:8188" />
+            <p v-if="engineError || state.error" class="b-err" role="alert">
+              <BIcon name="alert" :size="16" />{{ engineError || state.error }}
+            </p>
+            <div class="b-row">
+              <BPressButton variant="secondary" type="button" @click="cancelEngine">취소</BPressButton>
+              <BPressButton
+                variant="primary"
+                type="submit"
+                :loading="engineBusy"
+                :disabled="!engineForm.label.trim() || !engineForm.url.trim()"
+              >
+                저장
+              </BPressButton>
+            </div>
+          </form>
+          <div v-else class="b-row add-row">
+            <BPressButton variant="secondary" type="button" @click="startAddEngine">엔진 추가</BPressButton>
+          </div>
+        </BTile>
+
         <BMetricTile v-for="t in tiles" :key="t.key" v-bind="t.metric" />
 
         <BTile :span="4" label="모델">
@@ -88,6 +305,15 @@ const models = computed(() => bySize(state.storage?.models ?? []));
 .note{margin:10px 0 0;color:var(--ink-muted);font-size:var(--fs-footnote);line-height:1.5}
 .note.danger{color:var(--danger)}
 .note code{font-size:var(--fs-caption)}
+.list{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px}
+.item-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-height:var(--touch)}
+.item-info{display:flex;flex-direction:column;gap:2px;flex:1;min-width:140px}
+.item-name{font-size:var(--fs-body);font-weight:600}
+.item-url{flex:1;min-width:120px;color:var(--ink-muted);font-size:var(--fs-footnote);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.item-fixed{color:var(--ink-muted);font-size:var(--fs-footnote);white-space:nowrap}
+.item-actions{display:flex;gap:8px;margin-left:auto}
+.subform{margin-top:12px;padding-top:12px;border-top:1px solid color-mix(in srgb,var(--ink) 12%,transparent)}
+.add-row{margin-top:12px}
 .models{list-style:none;margin:6px 0 0;padding:0}
 .models li{display:flex;align-items:center;gap:8px;min-height:var(--touch);font-size:var(--fs-body)}
 .name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
