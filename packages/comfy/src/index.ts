@@ -4,14 +4,17 @@ import type { ComfyPort, RunState } from '@bitten/domain';
 export { type ComfyHttpOptions, createComfyHttp } from './http.ts';
 
 /** GPU 없이 쓰는 가짜 엔진. submit 후 run()을 부를 때마다 진행하고 3번째에 done. 테스트·E2E 전용. */
-export function createFakeComfy(id = 'fake', opts: { fail?: boolean } = {}): ComfyPort {
+export function createFakeComfy(
+  id = 'fake',
+  opts: { fail?: boolean; models?: readonly string[]; queue?: number } = {},
+): ComfyPort {
   const runs = new Map<string, number>();
   let n = 0;
   const png = Uint8Array.from([137, 80, 78, 71, 13, 10, 26, 10]);
   return {
     id,
     label: id,
-    health: async () => ({ state: 'up', device: 'fake', queue: runs.size }),
+    health: async () => ({ state: 'up', device: 'fake', queue: (opts.queue ?? 0) + runs.size }),
     submit: async () => {
       const pid = `${id}-p${++n}`;
       runs.set(pid, 0);
@@ -23,10 +26,14 @@ export function createFakeComfy(id = 'fake', opts: { fail?: boolean } = {}): Com
       if (opts.fail) return { status: 'failed', progress: 0, images: [], error: 'fake failure' };
       if (t >= 3)
         return { status: 'done', progress: 1, images: [{ filename: `${pid}.png`, subfolder: '', type: 'output' }] };
-      return { status: 'running', progress: t / 3, images: [] };
+      return { status: 'running', progress: t / 3, step: t, steps: 3, images: [] };
     },
     cancel: async (pid) => void runs.delete(pid),
     image: async () => png,
-    models: async () => ['z-image-turbo'],
+    preview: (pid) => (runs.has(pid) ? png : undefined),
+    models: async () => opts.models ?? ['z-image-turbo'],
   };
 }
+
+/** GEN-002: 프리셋 표시 정보(id·이름·단계). 원본은 templates.ts. */
+export { MODEL_PRESETS } from './templates.ts';

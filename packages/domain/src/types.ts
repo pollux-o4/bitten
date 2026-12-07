@@ -21,6 +21,9 @@ export interface ImageRef {
 export interface RunState {
   readonly status: 'queued' | 'running' | 'done' | 'failed';
   readonly progress: number;
+  /** 샘플러 단계(JOB-002). 엔진이 알려 줄 때만 있다. */
+  readonly step?: number;
+  readonly steps?: number;
   readonly images: readonly ImageRef[];
   readonly error?: string;
 }
@@ -44,6 +47,8 @@ export interface ComfyPort {
   run(promptId: string): Promise<RunState>;
   cancel(promptId: string): Promise<void>;
   image(ref: ImageRef): Promise<Uint8Array>;
+  /** 실행 중 최신 잠재 미리보기(JOB-002). 없으면 undefined. */
+  preview(promptId: string): Uint8Array | undefined;
   /** 이 엔진에서 쓸 수 있는 모델 프리셋 id. */
   models(): Promise<readonly string[]>;
 }

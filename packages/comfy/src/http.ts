@@ -1,12 +1,24 @@
-import type { ComfyPort, EngineHealth, GenParams, ImageRef, RunState } from '@bitten/domain';
-import { MODEL_PRESETS } from './templates.ts';
+import {
+  type ComfyPort,
+  type EngineHealth,
+  type GenParams,
+  type ImageRef,
+  progressOf,
+  type RunState,
+} from '@bitten/domain';
+import { createLiveFeed, type SocketFactory } from './live.ts';
+import { MODEL_PRESETS, presetFiles } from './templates.ts';
 
 export interface ComfyHttpOptions {
   readonly id: string;
   readonly label: string;
   readonly baseUrl: string;
   readonly fetch?: typeof fetch;
+  /** 진행 웹소켓 생성기(JOB-002). 기본은 전역 WebSocket. */
+  readonly socket?: SocketFactory;
 }
+
+type LoaderInfo = Record<string, { input?: { required?: Record<string, ReadonlyArray<ReadonlyArray<string>>> } }>;
 
 interface SystemStatsResponse {
   readonly devices?: ReadonlyArray<{ readonly name?: string }>;
@@ -44,6 +56,12 @@ function hasId(items: ReadonlyArray<readonly unknown[]> | undefined, promptId: s
 export function createComfyHttp(opts: ComfyHttpOptions): ComfyPort {
   const base = opts.baseUrl.replace(/\/+$/, '');
   const doFetch = opts.fetch ?? globalThis.fetch;
+  const clientId = `bitten-${opts.id}-${Math.random().toString(36).slice(2, 10)}`;
+  const live = createLiveFeed(`${base.replace(/^http/, 'ws')}/ws?clientId=${clientId}`, opts.socket);
+  const loaderFiles = async (node: string, input: string) => {
+    const info = await getJson<LoaderInfo>(`/object_info/${node}`);
+    return new Set(info[node]?.input?.required?.[input]?.[0] ?? []);
+  };
 
   async function getJson<T>(path: string, signal?: AbortSignal): Promise<T> {
     const res = await doFetch(`${base}${path}`, signal ? { signal } : undefined);
@@ -70,11 +88,12 @@ export function createComfyHttp(opts: ComfyHttpOptions): ComfyPort {
     async submit(model: string, params: GenParams): Promise<string> {
       const preset = MODEL_PRESETS[model];
       if (!preset) throw new Error(`Unknown model preset: ${model}`);
+      live.connect();
       const graph = preset.build({ ...params, prefix: `bitten/${opts.id}` });
       const res = await doFetch(`${base}/prompt`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ prompt: graph, client_id: 'bitten' }),
+        body: JSON.stringify({ prompt: graph, client_id: clientId }),
       });
       if (!res.ok) throw new Error(`HTTP ${res.status} /prompt`);
       const data = (await res.json()) as PromptResponse;
@@ -99,6 +118,7 @@ export function createComfyHttp(opts: ComfyHttpOptions): ComfyPort {
         for (const out of Object.values(entry.outputs ?? {})) {
           if (out.images) images.push(...out.images);
         }
+        live.forget(promptId);
         return { status: 'done', progress: 1, images };
       }
 
@@ -106,7 +126,9 @@ export function createComfyHttp(opts: ComfyHttpOptions): ComfyPort {
       if (hasId(queue.queue_pending, promptId)) {
         return { status: 'queued', progress: 0, images: [] };
       }
-      return { status: 'running', progress: 0.5, images: [] };
+      const p = live.progress(promptId);
+      if (!p) return { status: 'running', progress: 0, images: [] };
+      return { status: 'running', progress: Math.min(0.99, progressOf(p.step, p.steps)), ...p, images: [] };
     },
 
     async cancel(promptId: string): Promise<void> {
@@ -127,13 +149,19 @@ export function createComfyHttp(opts: ComfyHttpOptions): ComfyPort {
       return new Uint8Array(await res.arrayBuffer());
     },
 
+    preview: (promptId) => live.preview(promptId),
+
     async models(): Promise<readonly string[]> {
-      const info = await getJson<{
-        UNETLoader?: { input?: { required?: { unet_name?: ReadonlyArray<ReadonlyArray<string>> } } };
-      }>('/object_info/UNETLoader');
-      const available = new Set(info.UNETLoader?.input?.required?.unet_name?.[0] ?? []);
+      const [unet, clip, vae] = await Promise.all([
+        loaderFiles('UNETLoader', 'unet_name'),
+        loaderFiles('CLIPLoader', 'clip_name'),
+        loaderFiles('VAELoader', 'vae_name'),
+      ]);
       return Object.values(MODEL_PRESETS)
-        .filter((p) => available.has(p.unetName))
+        .filter((p) => {
+          const f = presetFiles(p);
+          return unet.has(f.unet) && clip.has(f.clip) && vae.has(f.vae);
+        })
         .map((p) => p.id);
     },
   };

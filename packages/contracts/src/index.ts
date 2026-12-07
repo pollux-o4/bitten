@@ -47,6 +47,11 @@ export const JobDto = v.object({
   engine: v.string(),
   status: v.picklist(JOB_STATUSES),
   progress: v.pipe(v.number(), v.minValue(0), v.maxValue(1)),
+  /** JOB-002: 실행 중 샘플러 단계, 남은 초, 미리보기 유무(GET /api/jobs/:id/preview). */
+  step: v.optional(v.number()),
+  steps: v.optional(v.number()),
+  eta: v.optional(v.number()),
+  preview: v.optional(v.boolean()),
   error: v.optional(v.string()),
   assetIds: v.array(v.string()),
   createdAt: v.number(),
@@ -74,7 +79,8 @@ export type PatchAssetDto = v.InferInput<typeof PatchAssetDto>;
  * 엔드포인트 표(SSoT). web 클라이언트와 host 라우트가 같은 키를 쓴다.
  * GET  /api/health → HealthDto        GET  /api/models → ModelDto[]
  * POST /api/jobs  (CreateJobDto) → JobDto[]   GET /api/jobs → JobDto[] (최신 순)
- * POST /api/jobs/:id/cancel → JobDto
+ * POST /api/jobs/:id/cancel → JobDto      GET /api/jobs/:id/preview → image/jpeg (JOB-002)
+ * GET  /api/events → SSE `jobs` 이벤트(JobDto[], 바뀔 때마다)
  * GET  /api/assets → AssetDto[] (최신 순, 숨김 제외)
  * PATCH /api/assets/:id (PatchAssetDto) → AssetDto   DELETE /api/assets/:id → 204 (숨김, GAL-002)
  * POST /api/assets/:id/restore → AssetDto     GET /api/assets/:id/file → image/png
@@ -83,5 +89,6 @@ export const API = {
   health: '/api/health',
   models: '/api/models',
   jobs: '/api/jobs',
+  events: '/api/events',
   assets: '/api/assets',
 } as const;
