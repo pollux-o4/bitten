@@ -22,7 +22,7 @@ type Primitive = keyof typeof primitive;
 const p = (name: Primitive) => `var(--p-${name})`;
 
 /** 테마와 무관한 값: 서체·크기·간격·모서리·모션. */
-const scale = {
+export const scale = {
   'font-sans': `-apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, "Apple SD Gothic Neo", "Pretendard", sans-serif`,
   'font-mono': `"SF Mono", ui-monospace, Menlo, monospace`,
   'fs-caption': '11px',
