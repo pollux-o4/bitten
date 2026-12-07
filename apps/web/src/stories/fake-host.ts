@@ -79,7 +79,10 @@ const customs: CustomDto[] = [
     createdAt: T0,
   },
 ];
-const engines: EngineConfigDto[] = [{ id: 'local', label: 'RTX 4090', url: 'http://127.0.0.1:8188', managed: false }];
+const engines: EngineConfigDto[] = [
+  { id: 'local', label: 'RTX 4090', url: 'http://127.0.0.1:8188', managed: false },
+  { id: 'eng-sub', label: '서브 GPU', url: 'http://100.64.0.2:8188', managed: true },
+];
 
 const health = (busy: boolean): HealthDto => ({
   ok: true,
