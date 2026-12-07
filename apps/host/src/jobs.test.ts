@@ -5,8 +5,10 @@ import type { ComfyPort } from '@bitten/domain';
 import * as v from 'valibot';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createApp } from './app.ts';
-import { tick } from './jobs.ts';
+import { createReconciler } from './jobs.ts';
 import { createMemoryStore } from './store.ts';
+
+const tick = (...args: Parameters<typeof createReconciler>) => createReconciler(...args).tick();
 
 vi.mock('@bitten/domain', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@bitten/domain')>();

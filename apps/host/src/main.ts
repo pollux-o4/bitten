@@ -2,7 +2,7 @@ import { fileURLToPath } from 'node:url';
 import { createComfyHttp, createFakeComfy } from '@bitten/comfy';
 import { createApp } from './app.ts';
 import { engineSpecs } from './config.ts';
-import { tick } from './jobs.ts';
+import { createReconciler } from './jobs.ts';
 import { parseDirs } from './storage.ts';
 import { createFileStore } from './store.ts';
 
@@ -19,8 +19,9 @@ process.on('SIGINT', () => {
   process.exit(0);
 });
 // 폴링은 겹치지 않게 직렬로 돈다(겹치면 같은 결과를 두 번 저장할 수 있다).
+const reconciler = createReconciler(store, engines);
 const loop = async (): Promise<void> => {
-  await tick(store, engines).catch((err: unknown) => console.error(err));
+  await reconciler.tick().catch((err: unknown) => console.error(err));
   setTimeout(loop, 700);
 };
 void loop();

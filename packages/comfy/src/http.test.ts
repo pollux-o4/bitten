@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createComfyHttp } from './index.ts';
+import { runOf } from './run-of.test-support.ts';
 import { TASKS } from './tasks.ts';
 import { MODEL_PRESETS } from './templates.ts';
 
@@ -159,13 +160,13 @@ describe('createComfyHttp', () => {
       }),
     });
 
-    expect(await engine.run('p-ok')).toEqual({
+    expect(await runOf(engine, 'p-ok')).toEqual({
       status: 'done',
       progress: 1,
       images: [{ filename: 'out.png', subfolder: 'bitten', type: 'output' }],
     });
 
-    const failed = await engine.run('p-err');
+    const failed = await runOf(engine, 'p-err');
     expect(failed.status).toBe('failed');
     expect(failed.error).toContain('OOM');
   });
@@ -187,8 +188,8 @@ describe('createComfyHttp', () => {
       }),
     });
 
-    expect(await engine.run('p-wait')).toEqual({ status: 'queued', progress: 0, images: [] });
-    expect(await engine.run('p-run')).toEqual({ status: 'running', progress: 0, images: [] });
+    expect(await runOf(engine, 'p-wait')).toEqual({ status: 'queued', progress: 0, images: [] });
+    expect(await runOf(engine, 'p-run')).toEqual({ status: 'running', progress: 0, images: [] });
   });
 
   it('gen_001_cancel_and_image_and_models', async () => {
@@ -245,7 +246,7 @@ describe('createComfyHttp', () => {
     ws.text('execution_start', { prompt_id: 'p-1' });
     ws.text('progress', { value: 3, max: 8, prompt_id: 'p-1' });
     ws.preview([255, 216, 255]);
-    expect(await engine.run('p-1')).toEqual({ status: 'running', progress: 3 / 8, step: 3, steps: 8, images: [] });
+    expect(await runOf(engine, 'p-1')).toEqual({ status: 'running', progress: 3 / 8, step: 3, steps: 8, images: [] });
     expect(engine.preview('p-1')).toEqual(new Uint8Array([255, 216, 255]));
     expect(engine.preview('p-other')).toBeUndefined();
 
@@ -532,5 +533,47 @@ describe('HOST-003 모델 폴더 및 경로 정규화', () => {
       }),
     });
     expect(await engine.models()).toEqual(['qwen-image-turbo']);
+  });
+});
+
+describe('job_001 reconcile observations', () => {
+  const at = (fetch: typeof globalThis.fetch) =>
+    createComfyHttp({ id: 'amd', label: 'AMD', baseUrl: 'http://127.0.0.1:18188', fetch });
+
+  it('job_001_observe_reads_queue_once_and_history_only_for_finished', async () => {
+    const calls: string[] = [];
+    const engine = at(
+      makeFetch((url) => {
+        calls.push(url.replace('http://127.0.0.1:18188', ''));
+        if (url.endsWith('/queue')) return jsonRes({ queue_running: [[0, 'p-run']], queue_pending: [[1, 'p-wait']] });
+        if (url.endsWith('/history/p-ok'))
+          return jsonRes({ 'p-ok': { status: { status_str: 'success' }, outputs: {} } });
+        return jsonRes({});
+      }),
+    );
+
+    const seen = await engine.observe(['p-wait', 'p-run', 'p-ok', 'p-gone']);
+
+    expect(seen.get('p-wait')?.status).toBe('queued');
+    expect(seen.get('p-run')?.status).toBe('running');
+    expect(seen.get('p-ok')?.status).toBe('done');
+    expect(seen.has('p-gone')).toBe(false); // 기록에도 대기열에도 없으면 '실행 중'이 아니라 모른다
+    expect(calls.filter((c) => c === '/queue')).toHaveLength(1);
+    expect(calls.filter((c) => c.startsWith('/history/')).sort()).toEqual(['/history/p-gone', '/history/p-ok']);
+  });
+
+  it('job_001_cancel_throws_when_engine_refuses_and_interrupts_only_its_prompt', async () => {
+    await expect(at(makeFetch(() => jsonRes({}, 500))).cancel('p-1')).rejects.toThrow('HTTP 500 /queue');
+
+    const bodies: string[] = [];
+    const engine = at(
+      makeFetch((url, init) => {
+        if (url.endsWith('/interrupt')) bodies.push(String(init?.body));
+        if (url.endsWith('/queue') && !init?.method) return jsonRes({ queue_running: [[0, 'p-1']] });
+        return jsonRes({});
+      }),
+    );
+    await engine.cancel('p-1');
+    expect(bodies).toEqual([JSON.stringify({ prompt_id: 'p-1' })]);
   });
 });

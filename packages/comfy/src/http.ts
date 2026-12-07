@@ -66,8 +66,9 @@ function extractError(messages: ReadonlyArray<unknown> | undefined): string {
   return messages.map((m) => (typeof m === 'string' ? m : JSON.stringify(m))).join('; ');
 }
 
-function hasId(items: ReadonlyArray<readonly unknown[]> | undefined, promptId: string): boolean {
-  return (items ?? []).some((item) => item[1] === promptId);
+/** 대기열 항목 [번호, prompt_id, ...]의 id 집합. 조회 O(1). */
+function idsOf(items: ReadonlyArray<readonly unknown[]> | undefined): ReadonlySet<unknown> {
+  return new Set((items ?? []).map((item) => item[1]));
 }
 
 const FOLDER_KINDS_MAX = 64;
@@ -91,11 +92,15 @@ function isAbsoluteModelPath(item: unknown): item is string {
     (item.startsWith('/') || /^[A-Za-z]:[\\/]/.test(item))
   );
 }
+/** 엔진이 응답하지 않을 때 조정 루프가 멈추지 않도록 모든 요청에 거는 기본 시간 제한. */
+const REQUEST_TIMEOUT_MS = 30_000;
 
 /** ComfyUI HTTP API 어댑터. */
 export function createComfyHttp(opts: ComfyHttpOptions): ComfyPort {
   const base = opts.baseUrl.replace(/\/+$/, '');
-  const doFetch = opts.fetch ?? globalThis.fetch;
+  const rawFetch = opts.fetch ?? globalThis.fetch;
+  const doFetch = (url: string, init?: RequestInit) =>
+    rawFetch(url, { ...init, signal: init?.signal ?? AbortSignal.timeout(REQUEST_TIMEOUT_MS) });
   const clientId = `bitten-${opts.id}-${Math.random().toString(36).slice(2, 10)}`;
   const live = createLiveFeed(`${base.replace(/^http/, 'ws')}/ws?clientId=${clientId}`, opts.socket);
   const loaderFiles = async (node: string, input: string) => {
@@ -134,6 +139,34 @@ export function createComfyHttp(opts: ComfyHttpOptions): ComfyPort {
     const res = await doFetch(`${base}${path}`, signal ? { signal } : undefined);
     if (!res.ok) throw new Error(`HTTP ${res.status} ${path}`);
     return (await res.json()) as T;
+  }
+
+  /** 상태를 바꾸는 요청. 엔진이 받아들였는지 확인한다. */
+  async function post(path: string, body: unknown): Promise<void> {
+    const res = await doFetch(`${base}${path}`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status} ${path}`);
+  }
+
+  function runningState(id: string): RunState {
+    const p = live.progress(id);
+    if (!p) return { status: 'running', progress: 0, images: [] };
+    return { status: 'running', progress: Math.min(0.99, progressOf(p.step, p.steps)), ...p, images: [] };
+  }
+
+  /** 기록에서 끝난 작업의 상태. 기록에도 없으면 undefined(엔진이 모른다). */
+  async function finished(id: string): Promise<RunState | undefined> {
+    const history = await getJson<Record<string, HistoryEntry>>(`/history/${encodeURIComponent(id)}`);
+    const entry = history[id];
+    if (!entry) return undefined;
+    live.forget(id);
+    if (entry.status?.status_str === 'error')
+      return { status: 'failed', progress: 0, images: [], error: extractError(entry.status.messages) };
+    const images = Object.values(entry.outputs ?? {}).flatMap((out) => out.images ?? []);
+    return { status: 'done', progress: 1, images };
   }
 
   return {
@@ -201,40 +234,29 @@ export function createComfyHttp(opts: ComfyHttpOptions): ComfyPort {
         .map((t) => t.id);
     },
 
-    async run(promptId: string): Promise<RunState> {
-      const history = await getJson<Record<string, HistoryEntry>>(`/history/${encodeURIComponent(promptId)}`);
-      const entry = history[promptId];
-      if (entry) {
-        const statusStr = entry.status?.status_str;
-        if (statusStr === 'error') {
-          return { status: 'failed', progress: 0, images: [], error: extractError(entry.status?.messages) };
-        }
-        const images: ImageRef[] = [];
-        for (const out of Object.values(entry.outputs ?? {})) {
-          if (out.images) images.push(...out.images);
-        }
-        live.forget(promptId);
-        return { status: 'done', progress: 1, images };
-      }
-
+    /**
+     * 대기열 한 번 + 대기열에 없는 것만 기록 조회: 엔진당 요청 1 + 끝난 작업 수.
+     * 대기열을 먼저 읽는다. ComfyUI는 기록을 쓴 뒤 실행 목록에서 빼므로, 대기열에 없으면 기록에 있다(사이 경합 없음).
+     */
+    async observe(promptIds: readonly string[]): Promise<ReadonlyMap<string, RunState>> {
       const queue = await getJson<QueueResponse>('/queue');
-      if (hasId(queue.queue_pending, promptId)) {
-        return { status: 'queued', progress: 0, images: [] };
-      }
-      const p = live.progress(promptId);
-      if (!p) return { status: 'running', progress: 0, images: [] };
-      return { status: 'running', progress: Math.min(0.99, progressOf(p.step, p.steps)), ...p, images: [] };
+      const pending = idsOf(queue.queue_pending);
+      const running = idsOf(queue.queue_running);
+      const seen = await Promise.all(
+        promptIds.map(async (id): Promise<[string, RunState | undefined]> => {
+          if (pending.has(id)) return [id, { status: 'queued', progress: 0, images: [] }];
+          if (running.has(id)) return [id, runningState(id)];
+          return [id, await finished(id)];
+        }),
+      );
+      return new Map(seen.filter((e): e is [string, RunState] => e[1] !== undefined));
     },
 
     async cancel(promptId: string): Promise<void> {
-      await doFetch(`${base}/queue`, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ delete: [promptId] }),
-      });
-      // 다른 작업을 끊지 않도록, 지금 실행 중인 것이 이 작업일 때만 interrupt한다.
+      await post('/queue', { delete: [promptId] });
+      // 다른 작업을 끊지 않도록 대상을 지정한다. prompt_id를 모르는 옛 엔진을 위해 실행 중일 때만 보낸다.
       const queue = await getJson<QueueResponse>('/queue');
-      if (hasId(queue.queue_running, promptId)) await doFetch(`${base}/interrupt`, { method: 'POST' });
+      if (idsOf(queue.queue_running).has(promptId)) await post('/interrupt', { prompt_id: promptId });
     },
 
     async image(ref: ImageRef): Promise<Uint8Array> {

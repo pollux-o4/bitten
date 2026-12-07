@@ -78,7 +78,12 @@ export interface ComfyPort {
   health(): Promise<EngineHealth>;
   /** 모델 프리셋 id로 워크플로를 만들어 큐에 넣고 엔진 쪽 prompt id를 돌려준다. */
   submit(model: string, params: GenParams): Promise<string>;
-  run(promptId: string): Promise<RunState>;
+  /**
+   * 여러 작업을 한 번에 관측한다(JOB-001 조정 루프). 엔진이 모르는 id는 결과에 없다.
+   * 엔진에 닿지 못하면 던진다.
+   */
+  observe(promptIds: readonly string[]): Promise<ReadonlyMap<string, RunState>>;
+  /** 대기열에서 빼고, 실행 중이면 그 작업만 끊는다. 엔진이 확인하지 못하면 던진다. */
   cancel(promptId: string): Promise<void>;
   image(ref: ImageRef): Promise<Uint8Array>;
   /** 실행 중 최신 잠재 미리보기(JOB-002). 없으면 undefined. */

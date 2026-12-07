@@ -4,8 +4,10 @@ import { JobDto } from '@bitten/contracts';
 import * as v from 'valibot';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createApp } from './app.ts';
-import { submitJobs, tick } from './jobs.ts';
+import { createReconciler, submitJobs } from './jobs.ts';
 import { createMemoryStore } from './store.ts';
+
+const tick = (...args: Parameters<typeof createReconciler>) => createReconciler(...args).tick();
 
 const servers: Array<{ close: () => void; closeAllConnections: () => void }> = [];
 afterEach(() => {

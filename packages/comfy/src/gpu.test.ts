@@ -2,6 +2,7 @@ import { type Aspect, type ComfyPort, editSize, sizeFor } from '@bitten/domain';
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { guardGpuSuite } from './gpu-guard.ts';
 import { createComfyHttp, MODEL_PRESETS, TASKS } from './index.ts';
+import { runOf } from './run-of.test-support.ts';
 
 // GEN-002 · JOB-002: 프리셋 × 비율을 실제 GPU(1MP 고정)로 생성하고, 웹소켓 단계 진행을 관측한다.
 // 시드는 매번 바꾼다(같은 그래프면 ComfyUI가 캐시로 건너뛰어 진행 이벤트가 없다).
@@ -29,11 +30,11 @@ describe.skipIf(!runGpu || !baseUrl)('GEN-002 GPU integration', () => {
       });
 
       let maxStep = 0; // 걸린 시간은 vitest --reporter=verbose의 테스트 시간으로 본다.
-      let state = await engine.run(pid);
+      let state = await runOf(engine, pid);
       while (state.status !== 'done' && state.status !== 'failed') {
         if (Date.now() - started > 280_000) throw new Error(`Timeout waiting for ${pid}`);
         await new Promise((r) => setTimeout(r, 250));
-        state = await engine.run(pid);
+        state = await runOf(engine, pid);
         maxStep = Math.max(maxStep, state.step ?? 0);
       }
 
@@ -54,11 +55,11 @@ describe.skipIf(!runGpu || !baseUrl)('GEN-002 GPU integration', () => {
 const seed = () => Math.floor(Math.random() * 2 ** 31);
 async function finish(engine: ComfyPort, pid: string): Promise<Uint8Array> {
   const started = Date.now();
-  let state = await engine.run(pid);
+  let state = await runOf(engine, pid);
   while (state.status !== 'done' && state.status !== 'failed') {
     if (Date.now() - started > 280_000) throw new Error(`Timeout waiting for ${pid}`);
     await new Promise((r) => setTimeout(r, 250));
-    state = await engine.run(pid);
+    state = await runOf(engine, pid);
   }
   expect(state.status, state.error).toBe('done');
   const first = state.images[0];
