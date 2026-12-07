@@ -32,6 +32,7 @@ describe('workflowSections', () => {
         opt('2', 'text', 'text'),
         opt('2', 'width'),
         opt('4', 'x'),
+        { ...opt('2', 'image', 'image'), choices: ['a.png'] },
       ],
       layout,
     );
@@ -41,7 +42,7 @@ describe('workflowSections', () => {
       ['뒤', ['N1']],
       ['묶음 밖', ['N4']],
     ]);
-    expect(s[0]?.nodes[0]?.options.map((o) => o.input)).toEqual(['seed', 'text']);
+    expect(s[0]?.nodes[0]?.options.map((o) => o.input)).toEqual(['seed', 'text', 'image']);
   });
   it('wf_002_배치없으면_한칸', () => {
     expect(sectionsOf([opt('9', 'cfg'), opt('2', 'steps')]).map((x) => [x.title, x.nodes.map((n) => n.id)])).toEqual([

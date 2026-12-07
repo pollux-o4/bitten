@@ -53,6 +53,6 @@ async function pick(file: File) {
   </div>
 </template>
 <style scoped>
-.field{display:grid;gap:6px}
+.field{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;min-width:0}
 .name{font-size:var(--fs-caption);color:var(--ink-muted)}
 </style>

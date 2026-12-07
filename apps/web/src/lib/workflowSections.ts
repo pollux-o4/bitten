@@ -17,9 +17,9 @@ export interface Section {
 }
 
 const KEY_INPUTS = new Set(['text', 'prompt', 'negative_prompt', 'seed', 'noise_seed']);
-/** 자주 바꾸는 값: 프롬프트·시드·입력 이미지. 모델 파일·sigmas 같은 설정 값은 묶음에 둔다. */
+/** 자주 바꾸는 값: 입력 이미지·프롬프트·시드. 모델 파일·sigmas 같은 설정 값은 묶음에 둔다. */
 const isKeyOption = (o: Pick<WorkflowOptionDto, 'kind' | 'input' | 'choices'>) =>
-  !o.choices?.length && (o.kind === 'image' || KEY_INPUTS.has(o.input));
+  o.kind === 'image' || (!o.choices?.length && KEY_INPUTS.has(o.input));
 
 type Box = { x: number; y: number; w: number; h: number };
 const inside = (b: Box, x: number, y: number) => x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h;
