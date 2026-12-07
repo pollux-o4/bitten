@@ -1,17 +1,17 @@
 <script setup lang="ts">
 import type { WorkflowDetailDto } from '@bitten/contracts';
 import { BBentoGrid, BIcon, BPressButton, BTile } from '@bitten/ui';
-import { computed, ref, watch } from 'vue';
+import { computed, nextTick, ref, watch } from 'vue';
 import { useBusy } from '../lib/busy';
 import { changedValues, initialValues } from '../lib/options';
 import { useBitten } from '../lib/store';
 import { workflowKind } from '../lib/workflowKind';
 import { widgetsByNode } from '../lib/workflowLibrary';
-import FoldList from './FoldList.vue';
-import OptionField from './OptionField.vue';
+import { sectionsOf } from '../lib/workflowSections';
 import WorkflowFileTile from './WorkflowFileTile.vue';
 import WorkflowGraph from './WorkflowGraph.vue';
 import WorkflowMap from './WorkflowMap.vue';
+import WorkflowValues from './WorkflowValues.vue';
 
 /** WF-002 상세: 그래프 지도 · 이번 실행 값 · 파일. 배선과 저장 값은 ComfyUI 편집기에서, 여기서는 이번 실행 값만 바꾼다. */
 const props = defineProps<{ workflow: WorkflowDetailDto }>();
@@ -20,12 +20,26 @@ const bitten = useBitten();
 const busy = useBusy<'run'>();
 
 const values = ref<Record<string, unknown>>({});
+const focus = ref('');
+const hover = ref('');
 watch(
   () => props.workflow,
-  (w) => (values.value = initialValues(w.options)),
+  (w) => {
+    values.value = initialValues(w.options);
+    focus.value = '';
+  },
   { immediate: true },
 );
 const widgets = computed(() => widgetsByNode(props.workflow.options, values.value));
+/** 값 칸 배치(옵션·배치가 바뀔 때만 다시 계산). 지도의 노드 고르기 ↔ 값 칸 강조는 focus·hover 둘로 잇는다. */
+const sections = computed(() => sectionsOf(props.workflow.options, props.workflow.layout));
+const titles = computed(() => new Map(props.workflow.layout?.nodes.map((n) => [n.id, n.title])));
+/** 같은 노드를 다시 눌러도 다시 데려가도록 한 번 비운다. */
+async function select(id: string) {
+  focus.value = '';
+  await nextTick();
+  focus.value = id;
+}
 
 const run = () =>
   busy.during('run', () =>
@@ -48,7 +62,7 @@ async function promote() {
 
     <BBentoGrid>
       <BTile :span="4" label="그래프">
-        <WorkflowMap v-if="workflow.layout" :layout="workflow.layout" :widgets="widgets" />
+        <WorkflowMap v-if="workflow.layout" :layout="workflow.layout" :widgets="widgets" :focus="focus" :hover="hover" @select="select" />
         <WorkflowGraph v-else :groups="workflow.groups" />
         <p class="b-meta">ComfyUI 편집기와 같은 배치예요. 배선은 ComfyUI에서 고치면 여기에 바로 반영돼요.</p>
       </BTile>
@@ -57,9 +71,7 @@ async function promote() {
           <p v-if="workflow.notes.length" class="b-meta" role="note">
             <BIcon name="alert" :size="16" />ComfyUI 확장 값 {{ workflow.notes.length }}개는 여기서 실행할 때 빠져요: {{ workflow.notes.join(' · ') }}
           </p>
-          <FoldList v-slot="{ item }" :items="workflow.options" noun="옵션">
-            <OptionField v-model="values[item.key]" :option="item" />
-          </FoldList>
+          <WorkflowValues v-model="values" v-model:focus="focus" v-model:hover="hover" :sections="sections" :titles="titles" />
           <div class="b-row">
             <BPressButton variant="secondary" type="button" @click="promote">커스텀으로</BPressButton>
             <BPressButton variant="primary" type="submit" class="b-go" :loading="busy.is('run')">실행</BPressButton>

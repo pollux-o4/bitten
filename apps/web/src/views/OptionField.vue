@@ -7,10 +7,11 @@ import { optionLabel, parseOption } from '../lib/options';
 import { useBitten } from '../lib/store';
 
 /** WF-002·CUS-001: 옵션 하나의 입력 칸. 종류별 Control 부품(엔진이 선택지를 주면 고르기), 값은 그래프 값(이미지는 ImageInput). */
-const props = defineProps<{ option: WorkflowOptionDto }>();
+/** label: 칸 위에 보일 이름(없으면 '입력 · 노드 종류'). */
+const props = defineProps<{ option: WorkflowOptionDto; label?: string }>();
 const value = defineModel<unknown>({ required: true });
 const { upload } = useBitten();
-const label = computed(() => optionLabel(props.option));
+const label = computed(() => props.label ?? optionLabel(props.option));
 const busy = ref(false);
 
 const text = computed({

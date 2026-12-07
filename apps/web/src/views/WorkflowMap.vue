@@ -1,26 +1,31 @@
 <script setup lang="ts">
 import type { WorkflowLayoutDto } from '@bitten/contracts';
 import { BIcon, BPressButton, splitPath } from '@bitten/ui';
-import { computed, reactive, ref, watch } from 'vue';
+import { computed, onMounted, onUnmounted, reactive, ref, watch } from 'vue';
 import { linkColor, NODE, TITLE_H } from '../lib/comfyLook';
 
 /**
  * WF-002 그래프 지도: ComfyUI 편집기에 보이는 배치·색 그대로 그린다(ADR-0001: 노드 모양은 ComfyUI 원본을 따른다).
  * 끌어서 옮기기 · Ctrl/⌘+휠·두 손가락으로 확대 · 맞춤. 강조색 점 = 이 화면에서 바꿀 수 있는 값이 있는 노드(본문에 그 값이 보인다).
+ * 그런 노드를 누르면(또는 Tab·Enter) select로 알리고, focus·hover 노드는 테두리로 강조한다(값 칸과 짝).
+ * 글자는 화면 px 기준 크기를 지킨다: 축소하면 제목을 키워 읽히게 하고, 위젯 줄은 읽을 수 있을 만큼 확대했을 때만 그린다.
  */
 const props = defineProps<{
   layout: WorkflowLayoutDto;
   /** 노드별 위젯 값(입력 이름·값). 있으면 노드 본문에 ComfyUI 위젯 줄처럼 그리고, 제목 점을 강조색으로 칠한다. */
   widgets?: ReadonlyMap<string, readonly { input: string; value: unknown }[]>;
+  /** 고른 노드(값 칸에서 보고 있는 노드). */
+  focus?: string;
+  /** 값 칸에서 가리키는 노드. */
+  hover?: string;
 }>();
+const emit = defineEmits<{ select: [id: string] }>();
 const ROW = 24;
-const show = (v: unknown) => {
-  const s = typeof v === 'string' ? splitPath(v).name : JSON.stringify(v);
-  return s.length > 28 ? `${s.slice(0, 27)}…` : s;
-};
+const clip = (s: string, n: number) => (s.length > n ? `${s.slice(0, Math.max(1, n - 1))}…` : s);
+const show = (v: unknown) => clip(typeof v === 'string' ? splitPath(v).name : JSON.stringify(v), 28);
 /** 본문 높이에 들어가는 줄만. */
 const rowsOf = (n: { id: string; h: number }) =>
-  (props.widgets?.get(n.id) ?? []).slice(0, Math.max(0, Math.floor((n.h - 8) / ROW)));
+  rowsVisible.value ? (props.widgets?.get(n.id) ?? []).slice(0, Math.max(0, Math.floor((n.h - 8) / ROW))) : [];
 
 const PAD = 60;
 const bounds = computed(() => {
@@ -61,6 +66,23 @@ const wires = computed(() =>
 );
 
 const svg = ref<SVGSVGElement>();
+/** 지도 칸의 화면 너비(px). 그래프 단위 ↔ 화면 px 비율을 반응형으로 쓰려고 지켜본다. */
+const px = ref(1);
+let ro: ResizeObserver | undefined;
+onMounted(() => {
+  ro = new ResizeObserver(([e]) => (px.value = e?.contentRect.width || 1));
+  if (svg.value) ro.observe(svg.value);
+});
+onUnmounted(() => ro?.disconnect());
+/** 화면 1px당 그래프 단위. */
+const unit = computed(() => view.w / px.value);
+/** 제목은 화면에서 최소 12px로 보이게, 위젯 줄은 12px 글자가 화면 8px 이상일 때만. */
+const titleSize = computed(() => Math.max(15, 12 * unit.value));
+/** 묶음 제목은 묶음 머리 띠(약 34) 안에서만 키운다. */
+const groupSize = computed(() => Math.min(30, Math.max(22, 13 * unit.value)));
+const rowsVisible = computed(() => 12 / unit.value >= 8);
+const titleOf = (n: { title: string; w: number }) => clip(n.title, Math.floor((n.w - 34) / (titleSize.value * 0.62)));
+const ring = computed(() => 3 * unit.value);
 const pointers = new Map<number, { x: number; y: number }>();
 let pinch = 0;
 /** 화면 px → 그래프 단위 비율. */
@@ -88,7 +110,11 @@ function wheel(e: WheelEvent) {
   const p = at(e);
   zoom(Math.exp(e.deltaY * 0.0015), p.x, p.y);
 }
+/** 누른 노드와 시작점: 거의 안 움직이고 떼면 고르기(끌기와 구분). */
+let press: { id: string; x: number; y: number } | undefined;
 function down(e: PointerEvent) {
+  const id = (e.target as Element).closest<SVGElement>('[data-node]')?.dataset.node;
+  press = id && props.widgets?.has(id) ? { id, x: e.clientX, y: e.clientY } : undefined;
   svg.value?.setPointerCapture(e.pointerId);
   pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
   if (pointers.size === 2) pinch = spread();
@@ -121,6 +147,9 @@ function move(e: PointerEvent) {
   }
 }
 function up(e: PointerEvent) {
+  if (press && e.type === 'pointerup' && Math.hypot(e.clientX - press.x, e.clientY - press.y) < 6)
+    emit('select', press.id);
+  press = undefined;
   pointers.delete(e.pointerId);
   pinch = 0;
 }
@@ -154,10 +183,13 @@ const summary = computed(
       <rect :x="view.x" :y="view.y" :width="view.w" :height="view.h" fill="url(#wf-dots)" />
       <g v-for="(g, i) in layout.groups" :key="`g${i}`">
         <rect :x="g.x" :y="g.y" :width="g.w" :height="g.h" rx="6" :fill="g.color ?? NODE.group" fill-opacity=".22" :stroke="g.color ?? NODE.group" stroke-opacity=".5" />
-        <text :x="g.x + 10" :y="g.y + 26" class="group-title" :fill="NODE.text">{{ g.title }}</text>
+        <text :x="g.x + 10" :y="g.y + groupSize * 1.15" :font-size="groupSize" class="group-title" :fill="NODE.text">{{ g.title }}</text>
       </g>
       <path v-for="w in wires" :key="w.key" :d="w.d" :stroke="w.color" fill="none" stroke-width="3" stroke-opacity=".9" />
-      <g v-for="n in layout.nodes" :key="n.id" :opacity="n.mode === 2 ? 0.4 : 1">
+      <g v-for="n in layout.nodes" :key="n.id" :data-node="n.id" :opacity="n.mode === 2 ? 0.4 : 1"
+        :class="{ pick: widgets?.has(n.id) }" :tabindex="widgets?.has(n.id) ? 0 : undefined"
+        :role="widgets?.has(n.id) ? 'button' : undefined" :aria-label="widgets?.has(n.id) ? `${n.title} 값 보기` : undefined"
+        @keydown.enter.prevent="emit('select', n.id)" @keydown.space.prevent="emit('select', n.id)">
         <title>{{ n.title }}{{ n.title === n.type ? '' : ` (${n.type})` }} #{{ n.id }}</title>
         <rect :x="n.x" :y="n.y - TITLE_H" :width="n.w" :height="n.h + TITLE_H" rx="8" :fill="n.bgcolor ?? NODE.body" />
         <path :d="`M${n.x} ${n.y}V${n.y - TITLE_H + 8}q0 -8 8 -8H${n.x + n.w - 8}q8 0 8 8V${n.y}Z`" :fill="n.color ?? NODE.title" />
@@ -168,11 +200,13 @@ const summary = computed(
           <text :x="n.x + 18" :y="n.y + 20 + i * ROW" class="widget" :fill="NODE.dim">{{ w.input }}</text>
           <text :x="n.x + n.w - 18" :y="n.y + 20 + i * ROW" class="widget" text-anchor="end" :fill="NODE.text">{{ show(w.value) }}</text>
         </g>
-        <text :x="n.x + 28" :y="n.y - TITLE_H / 2 + 5" class="node-title" :fill="NODE.text">{{ n.title }}</text>
+        <text :x="n.x + 28" :y="n.y - TITLE_H / 2 + titleSize * 0.35" class="node-title" :font-size="titleSize" :fill="NODE.text">{{ titleOf(n) }}</text>
+        <rect v-if="n.id === focus || n.id === hover" class="ring" :class="{ soft: n.id !== focus }" :x="n.x - ring" :y="n.y - TITLE_H - ring"
+          :width="n.w + ring * 2" :height="n.h + TITLE_H + ring * 2" rx="10" fill="none" :stroke-width="ring" />
       </g>
     </svg>
     <figcaption class="bar">
-      <span class="b-meta">{{ summary }} · 끌기·두 손가락으로 이동, Ctrl/⌘+휠·벌리기로 확대</span>
+      <span class="b-meta">{{ summary }} · 점 찍힌 노드를 누르면 그 값으로 가요 · Ctrl/⌘+휠·벌리기로 확대</span>
       <span v-if="widgets?.size" class="legend"><i class="swatch" />바꿀 수 있는 값</span>
       <BPressButton shape="round" label="화면에 맞추기" @click="fit"><BIcon name="fit" :size="18" /></BPressButton>
     </figcaption>
@@ -184,8 +218,13 @@ const summary = computed(
 svg.canvas{display:block;width:100%;min-height:240px;max-height:min(60vh,560px);border-radius:var(--r-control);touch-action:pan-y;cursor:grab;user-select:none}
 svg.canvas:active{cursor:grabbing}
 .widget{font:12px/1 var(--font-sans)}
-.node-title{font:600 15px/1 var(--font-sans)}
-.group-title{font:700 22px/1 var(--font-sans)}
+.node-title{font-weight:600;font-family:var(--font-sans)}
+.pick{cursor:pointer}
+.pick:focus{outline:none}
+.pick:focus-visible>rect:first-of-type{stroke:var(--tint);stroke-width:3px;vector-effect:non-scaling-stroke}
+.ring{stroke:var(--tint);pointer-events:none}
+.ring.soft{stroke-opacity:.55}
+.group-title{font-weight:700;font-family:var(--font-sans)}
 .editable{fill:var(--tint)}
 .bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .bar .b-meta{margin:0;margin-right:auto}
