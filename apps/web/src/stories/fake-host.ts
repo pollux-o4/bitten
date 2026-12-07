@@ -67,7 +67,7 @@ const running: JobDto = {
   createdAt: T0,
 };
 
-const GB = 1e9;
+const GB = 2 ** 30; // 화면과 같은 이진 단위
 const storage = (full: boolean): StorageDto => ({
   disks: [{ engine: 'local', label: 'RTX 4090', total: 2000 * GB, free: (full ? 92 : 812) * GB }],
   models: [

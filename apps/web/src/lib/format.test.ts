@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { ago, bytes, gpuName, progressText, ratioOf } from './format';
 
 describe('format', () => {
-  it('host_003 bytes는 GB(1000 단위) 한 자리, 1GB 미만은 MB', () => {
-    expect(bytes(12_345_000_000)).toBe('12.3GB');
-    expect(bytes(450_000_000)).toBe('450MB');
+  it('host_003 bytes는 GB(2^30 단위) 한 자리, 1GB 미만은 MB', () => {
+    expect(bytes(12.3 * 2 ** 30)).toBe('12.3GB');
+    expect(bytes(450 * 2 ** 20)).toBe('450MB');
     expect(bytes(0)).toBe('0MB');
   });
   it('host_001 gpuName은 장치 문자열에서 GPU 이름만 남긴다', () => {

@@ -39,5 +39,10 @@ export function progressText(j: Pick<JobDto, 'status' | 'step' | 'steps' | 'eta'
   return [...parts, engine].join(' · ');
 }
 
-/** HOST-003: 디스크·모델 크기. 디스크 표기와 같은 1000 단위. */
-export const bytes = (n: number) => (n >= 1e9 ? `${(n / 1e9).toFixed(1)}GB` : `${Math.round(n / 1e6)}MB`);
+/** 이진 단위. host가 주는 메모리 GB(domain toGB)와 같아야 한 화면의 GB가 같은 뜻이 된다. */
+const MIB = 2 ** 20;
+const GIB = 2 ** 30;
+/** 바이트 → GB 수(소수 없음). */
+export const gib = (n: number) => n / GIB;
+/** HOST-003: 디스크·모델 크기. 1GB 이상은 한 자리 GB, 아래는 MB. */
+export const bytes = (n: number) => (n >= GIB ? `${gib(n).toFixed(1)}GB` : `${Math.round(n / MIB)}MB`);

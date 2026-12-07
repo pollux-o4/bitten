@@ -44,8 +44,9 @@ describe('지표 타일 어댑터(HOST-001·HOST-003)', () => {
     expect(ramMetric({ used: 29, total: 30 }).tone).toBe('danger');
   });
 
-  it('host_003_disk_metric: 남은 GB, 사용 비율, 10% 미만이면 위험', () => {
-    const d: DiskDto = { engine: 'a', label: 'AMD', total: 1000e9, free: 90e9 };
+  it('host_003_disk_metric: 남은 GB(2^30), 사용 비율, 사용 90% 넘으면 위험', () => {
+    const G = 2 ** 30;
+    const d: DiskDto = { engine: 'a', label: 'AMD', total: 1000 * G, free: 90 * G };
     expect(diskMetric(d)).toEqual({
       label: '저장 공간 · AMD',
       value: '90',
@@ -53,7 +54,7 @@ describe('지표 타일 어댑터(HOST-001·HOST-003)', () => {
       progress: 0.91,
       tone: 'danger',
     });
-    expect(diskMetric({ ...d, free: 500e9 }).tone).toBe('default');
+    expect(diskMetric({ ...d, free: 500 * G }).tone).toBe('default');
   });
   it('host_003_by_size: 원본을 바꾸지 않고 큰 순서', () => {
     const m = [{ bytes: 1 }, { bytes: 3 }, { bytes: 2 }];

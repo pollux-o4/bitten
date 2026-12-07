@@ -1,6 +1,6 @@
 // 계약 DTO → BMetricTile 속성(Adapter). 화면은 계산하지 않고 이 결과를 그대로 넘긴다.
 import type { DiskDto, EngineDto, HealthDto } from '@bitten/contracts';
-import { gpuName } from './format';
+import { gib, gpuName } from './format';
 
 export interface Metric {
   label: string;
@@ -14,11 +14,11 @@ export interface Metric {
 export const ratio = (part: number, whole: number) => (whole > 0 ? Math.min(1, Math.max(0, part / whole)) : 0);
 
 const STATE_TEXT: Record<EngineDto['state'], string> = { up: '켜짐', starting: '켜는 중', down: '꺼짐' };
-/** 디스크 여유가 이 비율 아래면 위험으로 표시한다. */
-const LOW_DISK = 0.1;
 
-/** 시스템 메모리가 이 비율을 넘으면 스왑 위험으로 표시한다(VRAM은 ComfyUI가 일부러 채우므로 경고하지 않는다). */
-const HIGH_RAM = 0.9;
+/** 사용률이 이 값을 넘으면 위험(RAM은 스왑, 디스크는 저장 실패). VRAM은 ComfyUI가 일부러 채우므로 경고하지 않는다. */
+const HIGH_USAGE = 0.9;
+const usageTone = (used: number, total: number): Metric['tone'] =>
+  ratio(used, total) > HIGH_USAGE ? 'danger' : 'default';
 
 type Memory = NonNullable<EngineDto['vram']>;
 const memoryMetric = (label: string, m: Memory, tone: Metric['tone'] = 'default'): Metric => ({
@@ -37,16 +37,16 @@ export function engineMetric(e: EngineDto): Metric {
 
 /** HOST-001: host 기기의 시스템 메모리. */
 export const ramMetric = (ram: NonNullable<HealthDto['ram']>): Metric =>
-  memoryMetric('RAM', ram, ratio(ram.used, ram.total) > HIGH_RAM ? 'danger' : 'default');
+  memoryMetric('RAM', ram, usageTone(ram.used, ram.total));
 
 /** HOST-003: 남은 용량을 크게, 막대는 사용 비율. */
 export function diskMetric(d: DiskDto): Metric {
   return {
     label: `저장 공간 · ${d.label}`,
-    value: (d.free / 1e9).toFixed(0),
+    value: gib(d.free).toFixed(0),
     unit: 'GB 남음',
     progress: ratio(d.total - d.free, d.total),
-    tone: ratio(d.free, d.total) < LOW_DISK ? 'danger' : 'default',
+    tone: usageTone(d.total - d.free, d.total),
   };
 }
 
