@@ -135,8 +135,12 @@ export const ModelFileDto = v.object({
 });
 export type ModelFileDto = v.InferOutput<typeof ModelFileDto>;
 /** unreadable = 모델 목록을 받지 못한 엔진 id. truncated = 상한에 걸려 일부만 담겼다. */
+/** HOST-003: 모델이 실제로 놓인 폴더(링크 해제)와 그 안 모델 파일의 합. 같은 파일은 한 번만 센다. */
+export const ModelRootDto = v.object({ path: v.string(), bytes: v.number(), files: v.number() });
+export type ModelRootDto = v.InferOutput<typeof ModelRootDto>;
 export const StorageDto = v.object({
   disks: v.array(DiskDto),
+  roots: v.array(ModelRootDto),
   models: v.array(ModelFileDto),
   unreadable: v.array(v.string()),
   truncated: v.boolean(),

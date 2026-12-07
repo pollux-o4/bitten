@@ -1,7 +1,7 @@
 // HOST-003: 엔진이 알려 준 모델 파일 이름(정본)에 host가 읽을 수 있는 크기를 붙이고, 같은 실제 파일을 한 줄로 합친다.
-import { stat } from 'node:fs/promises';
-import { join } from 'node:path';
-import type { ModelFileDto } from '@bitten/contracts';
+import { realpath, stat } from 'node:fs/promises';
+import { dirname, join, sep } from 'node:path';
+import type { ModelFileDto, ModelRootDto } from '@bitten/contracts';
 import type { ComfyPort } from '@bitten/domain';
 import { limited } from './concurrency.ts';
 
@@ -36,16 +36,19 @@ interface Seen {
   readonly name: string;
 }
 interface Located {
-  readonly path: string;
+  /** 실제 파일 정체(장치:inode). 심볼릭 링크·하드 링크로 여러 경로에 보여도 한 파일. */
+  readonly id: string;
+  /** 파일을 찾은 종류 폴더. */
+  readonly dir: string;
   readonly bytes: number;
   /** 자기 종류 폴더에서 찾았는가. 아니면 별칭이라 같은 파일의 원래 종류 줄에 합친다. */
   readonly direct: boolean;
 }
 
-const size = async (path: string) => {
+const identify = async (path: string) => {
   try {
-    const s = await stat(path);
-    return s.isFile() ? s.size : undefined;
+    const s = await stat(path); // 링크를 따라간다
+    return s.isFile() ? { id: `${s.dev}:${s.ino}`, bytes: s.size } : undefined;
   } catch {
     return undefined;
   }
@@ -53,9 +56,8 @@ const size = async (path: string) => {
 
 async function firstFile(dirs: readonly string[], name: string) {
   for (const dir of dirs) {
-    const path = join(dir, name);
-    const bytes = await size(path);
-    if (bytes !== undefined) return { path, bytes };
+    const hit = await identify(join(dir, name));
+    if (hit) return { ...hit, dir };
   }
   return undefined;
 }
@@ -102,24 +104,25 @@ async function listFiles(engines: readonly ComfyPort[], dirs: Record<string, Mod
   return { seen: all.slice(0, FILES_MAX), unreadable, truncated: all.length > FILES_MAX };
 }
 
-type Row = { kind: string; name: string; bytes?: number; engines: Set<string>; direct: boolean };
+type Row = { kind: string; name: string; bytes?: number; engines: Set<string>; direct: boolean; dir?: string };
 
 /**
  * 같은 파일(절대 경로, 경로를 모르면 종류·이름)을 한 줄로 합치고 보는 엔진을 잇는다.
  * 별칭 종류가 먼저 들어왔으면 파일이 실제로 있는 종류로 바꾼다.
  * 시간: 파일 F·종류당 폴더 R일 때 stat O(F·R)(동시 8), 합치기 O(F). 공간 O(F + 종류 수·R).
+ * 같은 파일 판정은 장치:inode라 링크로 여러 번 보여도 한 번만 센다.
  */
-function merge(seen: readonly Seen[], located: readonly (Located | undefined)[]): ModelFileDto[] {
+function merge(seen: readonly Seen[], located: readonly (Located | undefined)[]): Row[] {
   const byKey = new Map<string, Row>();
   seen.forEach(({ scope, name }, i) => {
     const at = located[i];
-    const key = at ? `path:${at.path}` : `name:${scope.kind}/${name}`;
+    const key = at ? `file:${at.id}` : `name:${scope.kind}/${name}`;
     const hit = byKey.get(key);
     if (!hit) {
       byKey.set(key, {
         kind: scope.kind,
         name,
-        ...(at ? { bytes: at.bytes } : {}),
+        ...(at ? { bytes: at.bytes, dir: at.dir } : {}),
         engines: new Set([scope.engine]),
         direct: at?.direct ?? false,
       });
@@ -128,7 +131,35 @@ function merge(seen: readonly Seen[], located: readonly (Located | undefined)[])
     hit.engines.add(scope.engine);
     if (at?.direct && !hit.direct) Object.assign(hit, { kind: scope.kind, name, direct: true });
   });
-  return [...byKey.values()].map(({ direct: _, engines, ...row }) => ({ ...row, engines: [...engines] }));
+  return [...byKey.values()];
+}
+
+const toDto = ({ direct: _, dir: __, engines, ...row }: Row): ModelFileDto => ({ ...row, engines: [...engines] });
+
+/**
+ * 모델이 실제로 놓인 폴더: 종류 폴더의 실제 경로(링크 해제)의 부모. 다른 루트 안에 든 루트는 바깥 루트로 합친다.
+ * 시간 O(F + D log D)(D = 종류 폴더 수), realpath는 폴더마다 한 번.
+ */
+async function rootsOf(rows: readonly Row[]): Promise<ModelRootDto[]> {
+  const dirs = [...new Set(rows.flatMap((r) => (r.dir ? [r.dir] : [])))];
+  const parentOf = new Map(
+    await Promise.all(dirs.map(async (d) => [d, dirname(await realpath(d).catch(() => d))] as const)),
+  );
+  const outer = [...new Set(parentOf.values())].sort();
+  const top = new Map<string, string>();
+  let current: string | undefined;
+  for (const p of outer) {
+    if (!current || !(p === current || p.startsWith(current + sep))) current = p;
+    top.set(p, current);
+  }
+  const acc = new Map<string, ModelRootDto>();
+  for (const r of rows) {
+    if (!r.dir || r.bytes === undefined) continue;
+    const path = top.get(parentOf.get(r.dir) ?? '') ?? r.dir;
+    const hit = acc.get(path) ?? { path, bytes: 0, files: 0 };
+    acc.set(path, { path, bytes: hit.bytes + r.bytes, files: hit.files + 1 });
+  }
+  return [...acc.values()].sort((a, b) => b.bytes - a.bytes);
 }
 
 export async function readModels(engines: readonly ComfyPort[], dirs: Record<string, ModelFolders>) {
@@ -137,5 +168,6 @@ export async function readModels(engines: readonly ComfyPort[], dirs: Record<str
     seen.map((s) => () => locate(s)),
     STAT_CONCURRENCY,
   );
-  return { models: merge(seen, located), unreadable, truncated };
+  const rows = merge(seen, located);
+  return { models: rows.map(toDto), roots: await rootsOf(rows), unreadable, truncated };
 }

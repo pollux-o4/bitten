@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, realpathSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createFakeComfy } from '@bitten/comfy';
@@ -44,6 +44,19 @@ describe('HOST-003 모델 용량', () => {
     const files = { vae: ['v.safetensors'] };
     const s = await readStorage([fake('a', files), fake('b', files)], { a: foldersOf(root), b: foldersOf(root) }, {});
     expect(s.models).toEqual([{ kind: 'vae', name: 'v.safetensors', bytes: 7, engines: ['a', 'b'] }]);
+  });
+
+  it('host_003_linked_once: 링크로 두 경로에 보이는 같은 파일은 한 번 세고, 실제 폴더를 루트로 보인다', async () => {
+    const base = realpathSync(mkdtempSync(join(tmpdir(), 'bitten-link-')));
+    const real = join(base, 'nvme');
+    put(real, 'loras/l.safetensors', 5);
+    mkdirSync(join(base, 'app'), { recursive: true });
+    symlinkSync(real, join(base, 'app', 'models'));
+    const e = fake('e', { loras: ['l.safetensors'] });
+    const dirs = { e: { loras: [join(base, 'app', 'models', 'loras'), join(real, 'loras')] } };
+    const s = await readStorage([e], dirs, {});
+    expect(s.models).toEqual([{ kind: 'loras', name: 'l.safetensors', bytes: 5, engines: ['e'] }]);
+    expect(s.roots).toEqual([{ path: real, bytes: 5, files: 1 }]);
   });
 
   it('host_003_alias_kind: 옛 별칭 종류(clip)가 같은 파일을 알려 주면 실제 종류(text_encoders) 한 줄로 합친다', async () => {
