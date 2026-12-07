@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { groupModels, kindLabel, shortPath } from './modelLibrary';
+import { filterGroups, groupModels, kindLabel, shortPath } from './modelLibrary';
 
 describe('HOST-003 모델 목록 묶기', () => {
   const models = [
@@ -34,5 +34,24 @@ describe('HOST-003 모델 목록 묶기', () => {
     expect(shortPath('/run/media/u/Fanxiang/ai-model-nvme')).toBe('Fanxiang/ai-model-nvme');
     expect(shortPath('C:\\ai\\models\\comfy')).toBe('models/comfy');
     expect(shortPath('/srv')).toBe('/srv');
+  });
+
+  it('host_003_filter_groups: 이름·폴더·종류로 거르고 합계를 다시 센다', () => {
+    const groups = groupModels(
+      [
+        { kind: 'loras', name: 'flux/detail.safetensors', bytes: 10, engines: ['a'] },
+        { kind: 'loras', name: 'anime.safetensors', bytes: 20, engines: ['a'] },
+        { kind: 'vae', name: 'flux-vae.safetensors', bytes: 5, engines: ['a'] },
+      ],
+      { a: 'A' },
+    );
+    const byName = filterGroups(groups, ' FLUX ');
+    expect(byName.map((g) => [g.kind, g.rows.length, g.bytes])).toEqual([
+      ['loras', 1, 10],
+      ['vae', 1, 5],
+    ]);
+    expect(filterGroups(groups, 'lora').map((g) => g.rows.length)).toEqual([2]); // 종류 라벨이 맞으면 그 종류 전부
+    expect(filterGroups(groups, 'zzz')).toEqual([]);
+    expect(filterGroups(groups, '')).toHaveLength(2);
   });
 });

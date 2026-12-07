@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import type { EngineConfigDto, StorageDto } from '@bitten/contracts';
-import { BDisclosure, BMeter, BPressButton, BTile } from '@bitten/ui';
+import { BDisclosure, BMeter, BPressButton, BSearch, BTile } from '@bitten/ui';
 import { computed, ref } from 'vue';
 import { bytes } from '../lib/format';
-import { groupModels, shortPath } from '../lib/modelLibrary';
+import { filterGroups, groupModels, shortPath } from '../lib/modelLibrary';
 
 /** HOST-003: 엔진이 가진 모델 파일, 종류별 묶음. 요약 타일 + 종류마다 접힌 목록(펼친 종류만 기억). */
 const props = defineProps<{
@@ -13,10 +13,16 @@ const props = defineProps<{
 }>();
 
 const engineLabels = computed(() => Object.fromEntries(props.engines.map((e) => [e.id, e.label])));
-const groups = computed(() => groupModels(props.storage?.models ?? [], engineLabels.value));
-const total = computed(() => groups.value.reduce((sum, g) => sum + g.bytes, 0));
+const allGroups = computed(() => groupModels(props.storage?.models ?? [], engineLabels.value));
+/** 워크플로 목록과 같은 규칙: 많을 때만 검색 칸, 검색 중에는 맞는 종류를 모두 펼친다. */
+const SEARCH_FROM = 8;
+const query = ref('');
+const searching = computed(() => !!query.value.trim());
+const groups = computed(() => filterGroups(allGroups.value, query.value));
+const isOpen = (kind: string) => searching.value || openKinds.value.has(kind);
+const total = computed(() => allGroups.value.reduce((sum, g) => sum + g.bytes, 0));
 const count = computed(() => props.storage?.models.length ?? 0);
-const sizeUnknown = computed(() => groups.value.every((g) => g.unknown === g.rows.length));
+const sizeUnknown = computed(() => allGroups.value.every((g) => g.unknown === g.rows.length));
 const unreadable = computed(() => (props.storage?.unreadable ?? []).map((id) => engineLabels.value[id] ?? id));
 
 /** 모델이 실제로 놓인 폴더, 전체 대비 비중. 경로는 끝 두 조각만 보이고 전체는 title로. */
@@ -32,9 +38,9 @@ function toggleKind(kind: string) {
   if (!next.delete(kind)) next.add(kind);
   openKinds.value = next;
 }
-/** 파일이 많은 종류(LoRA 수백 개)는 처음 이만큼만 보이고 '더 보기'로 늘린다. */
-const ROWS_STEP = 30;
-const MORE_STEP = ROWS_STEP * 4;
+/** 파일이 많은 종류(LoRA 수백 개)는 처음 이만큼만 보이고(찾기는 검색이 맡는다) '더 보기'로 늘린다. */
+const ROWS_STEP = 10;
+const MORE_STEP = ROWS_STEP * 3;
 const shown = ref<Record<string, number>>({});
 const rowsOf = (kind: string) => shown.value[kind] ?? ROWS_STEP;
 const showMore = (kind: string) => {
@@ -70,15 +76,23 @@ const showMore = (kind: string) => {
         </ul>
       </section>
 
-      <section v-if="groups.length" class="block" aria-label="모델 종류">
+      <section v-if="allGroups.length" class="block" aria-label="모델 종류">
         <h3 class="block-title">종류</h3>
+        <BSearch
+          v-if="count > SEARCH_FROM"
+          v-model="query"
+          label="모델 검색"
+          placeholder="이름·폴더·종류로 찾기"
+          class="search"
+        />
+        <p v-if="searching && !groups.length" class="note" role="status">'{{ query.trim() }}' 검색 결과가 없어요.</p>
         <BDisclosure
           v-for="g in groups"
           :key="g.kind"
           :title="g.unknown === g.rows.length ? g.label : `${g.label} · ${bytes(g.bytes)}`"
           :count="g.rows.length"
-          :open="openKinds.has(g.kind)"
-          @update:open="toggleKind(g.kind)"
+          :open="isOpen(g.kind)"
+          @update:open="!searching && toggleKind(g.kind)"
         >
           <ul class="files">
             <li v-for="m in g.rows.slice(0, rowsOf(g.kind))" :key="m.key" class="model">
@@ -106,6 +120,7 @@ const showMore = (kind: string) => {
 .model-sum b{font-size:var(--fs-title);color:var(--ink);margin-right:4px}
 .block{margin-top:16px;padding-top:12px;border-top:1px solid color-mix(in srgb,var(--ink) 10%,transparent)}
 .block-title{margin:0 0 8px;font-size:var(--fs-footnote);font-weight:600;color:var(--ink-muted)}
+.search{margin-bottom:8px}
 .roots{list-style:none;margin:0;padding:0;display:grid;gap:12px}
 .root{display:grid;gap:6px}
 .root-line{display:flex;align-items:baseline;gap:12px}

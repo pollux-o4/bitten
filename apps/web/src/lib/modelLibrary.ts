@@ -87,3 +87,25 @@ export function groupModels(
     }))
     .sort((a, b) => b.bytes - a.bytes || b.rows.length - a.rows.length);
 }
+
+/**
+ * 이름·하위 폴더·종류 라벨로 거른다(대소문자 무시). 빈 검색어는 그대로. 합계·개수는 남은 줄 기준으로 다시 센다.
+ * 시간 O(n), 정렬은 groupModels 결과를 그대로 둔다.
+ */
+export function filterGroups(groups: readonly ModelGroup[], query: string): ModelGroup[] {
+  const q = query.trim().toLowerCase();
+  if (!q) return [...groups];
+  return groups.flatMap((g) => {
+    const kindHit = g.label.toLowerCase().includes(q) || g.kind.toLowerCase().includes(q);
+    const rows = kindHit ? g.rows : g.rows.filter((r) => `${r.dir}/${r.base}`.toLowerCase().includes(q));
+    if (!rows.length) return [];
+    return [
+      {
+        ...g,
+        rows,
+        bytes: rows.reduce((sum, r) => sum + (r.bytes ?? 0), 0),
+        unknown: rows.filter((r) => r.bytes === undefined).length,
+      },
+    ];
+  });
+}

@@ -171,3 +171,24 @@ test('host_003_models_grouped_by_kind', async ({ page }) => {
   await expect(page.getByText('style', { exact: true })).toBeVisible();
   await expect(page.getByText(/^(체크포인트|LoRA)/).first()).toHaveText(/체크포인트/); // 큰 종류가 먼저
 });
+
+test('host_003_models_search_opens_matches', async ({ page }) => {
+  // 많을 때만 검색 칸. 검색하면 맞는 파일이 든 종류가 펼쳐지고, 없으면 그렇게 말한다.
+  const models = Array.from({ length: 12 }, (_, i) => ({
+    kind: i % 2 ? 'loras' : 'vae',
+    name: `${i % 2 ? 'style' : 'base'}/m${i}.safetensors`,
+    bytes: 2 ** 20 * (i + 1),
+    engines: ['desk'],
+  }));
+  models.push({ kind: 'loras', name: 'flux/detail.safetensors', bytes: 2 ** 20, engines: ['desk'] });
+  await page.route('**/api/storage', (r) =>
+    r.fulfill({ json: { disks: [], roots: [], models, unreadable: [], truncated: false } }),
+  );
+  await openSettings(page, [{ id: 'desk', label: '책상 PC' }]);
+  const search = page.getByRole('searchbox', { name: '모델 검색' });
+  await search.fill('detail');
+  await expect(page.getByText('detail.safetensors')).toBeVisible();
+  await expect(page.getByRole('button', { name: /VAE/ })).toHaveCount(0);
+  await search.fill('없는모델');
+  await expect(page.getByRole('status').filter({ hasText: '검색 결과가 없어요' })).toBeVisible();
+});
