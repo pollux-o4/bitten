@@ -25,6 +25,8 @@
   --fs-title: 17px;
   --fs-metric: 30px;
   --fs-large: 34px;
+  --fs-display: clamp(30px, 4.6vw, 44px);
+  --track-display: -0.03em;
   --lh-tight: 1.15;
   --track-tight: -0.02em;
   --gap-tile: 16px;
@@ -40,6 +42,9 @@
   --dur-fast: 120ms;
   --dur-base: 280ms;
   --dur-slow: 420ms;
+  --dur-enter: 620ms;
+  --stagger: 34ms;
+  --dur-loop: 2.6s;
   --spring: cubic-bezier(.32, .72, 0, 1);
   --glass-blur: blur(28px) saturate(190%);
 }
@@ -143,6 +148,8 @@
     --dur-fast: 0ms;
     --dur-base: 0ms;
     --dur-slow: 0ms;
+    --dur-enter: 0ms;
+    --stagger: 0ms;
   }
 }
 

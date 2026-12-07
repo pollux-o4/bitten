@@ -33,6 +33,8 @@ export const scale = {
   'fs-title': '17px',
   'fs-metric': '30px',
   'fs-large': '34px',
+  'fs-display': 'clamp(30px, 4.6vw, 44px)',
+  'track-display': '-0.03em',
   'lh-tight': '1.15',
   'track-tight': '-0.02em',
   'gap-tile': '16px',
@@ -48,6 +50,10 @@ export const scale = {
   'dur-fast': '120ms',
   'dur-base': '280ms',
   'dur-slow': '420ms',
+  /** 처음 나타남(격자 차례 등장) · 항목 간 간격 · 반복 연출 한 바퀴. */
+  'dur-enter': '620ms',
+  stagger: '34ms',
+  'dur-loop': '2.6s',
   spring: 'cubic-bezier(.32, .72, 0, 1)',
   'glass-blur': 'blur(28px) saturate(190%)',
 } as const;
@@ -170,7 +176,11 @@ export function toCss(): string {
     // 동작 줄이기: 길이 토큰을 0으로 만들어 모든 전환이 즉시 끝나게 한다(IX-15).
     rule(
       '@media (prefers-reduced-motion: reduce)',
-      rule(':root', '    --dur-fast: 0ms;\n    --dur-base: 0ms;\n    --dur-slow: 0ms;', '  '),
+      rule(
+        ':root',
+        '    --dur-fast: 0ms;\n    --dur-base: 0ms;\n    --dur-slow: 0ms;\n    --dur-enter: 0ms;\n    --stagger: 0ms;',
+        '  ',
+      ),
     ),
     '',
   ].join('\n\n');

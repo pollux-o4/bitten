@@ -14,6 +14,8 @@ export { default as BWell } from './control/BWell.vue';
 export { splitPath, wordFilter } from './control/path';
 export { default as BIcon } from './icons/BIcon.vue';
 export type { IconName } from './icons/paths';
+export { useSharedEnter } from './motion/shared';
+export { default as BAura } from './structure/BAura.vue';
 export { default as BBentoGrid } from './structure/BBentoGrid.vue';
 export { default as BDisclosure } from './structure/BDisclosure.vue';
 export { default as BListGroup } from './structure/BListGroup.vue';
