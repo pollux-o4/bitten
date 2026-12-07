@@ -3,6 +3,9 @@ import { defineConfig } from 'vite';
 
 export default defineConfig({
   plugins: [vue()],
+  optimizeDeps: {
+    exclude: ['@bitten/ui', '@bitten/contracts', '@bitten/domain'],
+  },
   server: {
     host: '127.0.0.1',
     port: Number(process.env.BITTEN_WEB_PORT ?? 5310),
