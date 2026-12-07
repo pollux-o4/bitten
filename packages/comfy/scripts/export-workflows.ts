@@ -1,5 +1,5 @@
 // WF-001: 프리셋·작업 그래프를 ComfyUI UI 워크플로로 내보낸다.
-// 사용: pnpm workflows:export [--engine <ComfyUI URL>] [--install]
+// 사용: pnpm workflows:export --engine <ComfyUI URL> [--install]   (또는 BITTEN_COMFY_URL)
 //   --install: 엔진 사용자 워크플로 workflows/bitten/<id>.json에 덮어쓴다.
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -10,11 +10,15 @@ import { MODEL_PRESETS } from '../src/templates.ts';
 
 const { values } = parseArgs({
   options: {
-    engine: { type: 'string', default: 'http://127.0.0.1:18188' },
+    engine: { type: 'string', default: process.env.BITTEN_COMFY_URL },
     install: { type: 'boolean', default: false },
   },
 });
-const engine = String(values.engine).replace(/\/$/, '');
+if (!values.engine) {
+  console.error('ComfyUI 주소가 필요하다: --engine <URL> 또는 BITTEN_COMFY_URL (CFG-001)');
+  process.exit(1);
+}
+const engine = values.engine.replace(/\/$/, '');
 const info = (await (await fetch(`${engine}/object_info`)).json()) as ObjectInfo;
 
 const sample = { prompt: '', seed: 1, width: 832, height: 1216, prefix: 'bitten' };

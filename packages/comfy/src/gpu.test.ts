@@ -8,10 +8,10 @@ import { createComfyHttp, MODEL_PRESETS, TASKS } from './index.ts';
 const PNG_SIG = [137, 80, 78, 71, 13, 10, 26, 10];
 const ASPECTS: readonly Aspect[] = ['1:1', '16:9', '9:16'];
 const runGpu = process.env.BITTEN_GPU === '1';
-const baseUrl = process.env.BITTEN_GPU_URL ?? 'http://127.0.0.1:18188';
+const baseUrl = process.env.BITTEN_GPU_URL ?? process.env.BITTEN_COMFY_URL ?? ''; // CFG-001: 대상은 .env·셸에서만
 const cases = Object.keys(MODEL_PRESETS).flatMap((model) => ASPECTS.map((aspect) => [model, aspect] as const));
 
-describe.skipIf(!runGpu)('GEN-002 GPU integration', () => {
+describe.skipIf(!runGpu || !baseUrl)('GEN-002 GPU integration', () => {
   const engine = createComfyHttp({ id: 'gpu', label: 'GPU', baseUrl });
   guardGpuSuite(baseUrl, { beforeAll, beforeEach, afterEach }); // GPU-001
 

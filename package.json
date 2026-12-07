@@ -14,12 +14,13 @@
     "depcruise": "depcruise apps packages --config .dependency-cruiser.cjs",
     "test": "vitest run",
     "e2e": "playwright test",
-    "check": "pnpm lint && pnpm typecheck && pnpm knip && pnpm depcruise && pnpm ratchet && pnpm test",
+    "check": "pnpm lint && pnpm typecheck && pnpm knip && pnpm depcruise && pnpm ratchet && pnpm device-neutral && pnpm test",
     "ratchet": "node scripts/ratchet-shortcuts.ts",
     "workflows:export": "pnpm --filter @bitten/comfy workflows:export",
     "check:changed": "biome check --changed --since=dev && pnpm typecheck && vitest run --changed dev",
     "e2e:changed": "playwright test --only-changed=dev",
-    "bitten": "node apps/host/src/cli.ts"
+    "bitten": "node apps/host/src/cli.ts",
+    "device-neutral": "node scripts/check-device-neutral.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.10",

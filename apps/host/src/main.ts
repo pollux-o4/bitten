@@ -1,24 +1,17 @@
 import { fileURLToPath } from 'node:url';
 import { createComfyHttp, createFakeComfy } from '@bitten/comfy';
 import { createApp } from './app.ts';
+import { engineSpecs } from './config.ts';
 import { tick } from './jobs.ts';
 import { parseDirs } from './storage.ts';
 import { createFileStore } from './store.ts';
 
 // tailnet 노출은 `tailscale serve`가 맡는다. 데몬 자체는 루프백에만 바인딩한다.
 const port = Number(process.env.BITTEN_PORT ?? 7860);
-const enginesSpec = process.env.BITTEN_ENGINES ?? 'amd=http://127.0.0.1:18188,nvidia=http://127.0.0.1:18190';
 const engines =
   process.env.BITTEN_FAKE === '1'
     ? [createFakeComfy('fake')]
-    : enginesSpec
-        .split(',')
-        .map((entry) => entry.trim())
-        .filter(Boolean)
-        .map((entry) => {
-          const [id = '', baseUrl = ''] = entry.split('=');
-          return createComfyHttp({ id, label: id.toUpperCase(), baseUrl });
-        });
+    : engineSpecs(process.env).map(({ id, baseUrl }) => createComfyHttp({ id, label: id.toUpperCase(), baseUrl }));
 
 const store = createFileStore(process.env.BITTEN_DATA_DIR ?? fileURLToPath(new URL('../../../data', import.meta.url)));
 process.on('SIGINT', () => {
@@ -32,6 +25,12 @@ const loop = async (): Promise<void> => {
 };
 void loop();
 
-createApp({ engines, store, modelDirs: parseDirs(process.env.BITTEN_MODEL_DIRS) }).listen(port, '127.0.0.1', () =>
-  console.log(`bitten host http://127.0.0.1:${port}`),
-);
+createApp({
+  engines,
+  store,
+  modelDirs: parseDirs(process.env.BITTEN_MODEL_DIRS),
+  fixedUrls: engineSpecs(process.env).map((e) => e.baseUrl),
+  // 가짜 모드(e2e)는 실제 포트를 찌르지 않는다.
+  ...(process.env.BITTEN_FAKE === '1' ? { discover: async () => [] } : {}),
+  ...(process.env.BITTEN_MCP_TOKEN ? { mcpToken: process.env.BITTEN_MCP_TOKEN } : {}),
+}).listen(port, '127.0.0.1', () => console.log(`bitten host http://127.0.0.1:${port}`));

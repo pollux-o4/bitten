@@ -1,5 +1,5 @@
 // WF-001 화면 검사: 내보낸 UI 워크플로를 실제 ComfyUI 프런트엔드에 불러와 렌더 크기 기준으로 겹침·그룹 이탈을 잰다.
-// 실행: BITTEN_COMFY_URL=http://127.0.0.1:18188 pnpm e2e comfy-workflows --project desktop (먼저 pnpm workflows:export)
+// 실행: BITTEN_COMFY_URL=<ComfyUI 주소> pnpm e2e comfy-workflows --project desktop (먼저 pnpm workflows:export)
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test } from '@playwright/test';
