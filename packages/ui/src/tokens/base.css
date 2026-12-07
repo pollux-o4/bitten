@@ -23,6 +23,13 @@ html {
   display: none;
 }
 
+/* 세로로 내리는 칸(시트 본문 등)의 유일한 원본. 끝에서 페이지까지 밀리지 않게, 막대는 얇게 보인다(남은 양을 알린다). */
+.b-scroll-y {
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  scrollbar-width: thin;
+}
+
 /* 타일 안 조작 폼의 유일한 원본: 세로 쌓기 · 버튼 줄(주 버튼은 오른쪽 끝) · 칩 줄 · 보조 글 · 오류 줄. */
 .b-form {
   display: grid;

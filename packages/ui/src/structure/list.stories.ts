@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite';
 import { ref } from 'vue';
-import { BListGroup, BListRow } from '../index';
+import { BDisclosure, BListGroup, BListRow } from '../index';
 
 const meta: Meta = { title: 'Components/Structure/List' };
 export default meta;
@@ -15,6 +15,16 @@ export const Grouped: StoryObj = {
       </BListGroup>
       <BListGroup v-model:open="shut" title="Common" icon="folder" :count="14" collapsible />
       <BListGroup title="고정 묶음"><BListRow title="clear-cache" icon="settings" /></BListGroup>
+    </div>`,
+  }),
+};
+export const Disclosure: StoryObj = {
+  render: () => ({
+    components: { BDisclosure },
+    setup: () => ({ a: ref(true), b: ref(false) }),
+    template: `<div style="display:grid;gap:12px;max-width:520px;padding:12px">
+      <BDisclosure v-model:open="a" title="모델" color="#335" :count="3"><p>본문</p></BDisclosure>
+      <BDisclosure v-model:open="b" title="접힌 구획" :count="5"><p>본문</p></BDisclosure>
     </div>`,
   }),
 };

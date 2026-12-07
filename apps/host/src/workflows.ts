@@ -123,21 +123,41 @@ export async function listWorkflows(deps: Pick<Deps, 'engines'>): Promise<Workfl
 
 export async function getWorkflowDetail(deps: Pick<Deps, 'engines'>, id: string): Promise<WorkflowDetailDto> {
   const { engine, path } = parseWorkflowId(deps.engines, id);
-  const [{ prompt, notes, raw, choices }, files] = await Promise.all([
-    loadPrompt(engine, path, id),
+  const raw = await readRaw(engine, path, id);
+  const [converted, widgets, files] = await Promise.all([
+    engine.toPrompt(raw).then(
+      (r) => ({ ok: true as const, ...r }),
+      (err: unknown) => ({ ok: false as const, reason: err instanceof Error ? err.message : String(err) }),
+    ),
+    engine.describe(raw).catch(() => ({})),
     engine.workflowFiles().catch(() => []),
   ]);
   const modified = files.find((f) => f.path === path)?.modified ?? 0;
-  const layout = layoutOf(raw);
-  return {
+  const layout = layoutOf(raw, widgets);
+  const base = {
     id,
     name: basename(path, extname(path)),
     engine: engine.id,
     path,
-    nodes: Object.keys(prompt).length,
     modified,
-    notes: [...notes],
     ...(layout ? { layout } : {}),
+  };
+  // 실행 변환이 막혀도(엔진에 없는 노드 등) 지도는 보여 주고 까닭을 알린다.
+  if (!converted.ok)
+    return {
+      ...base,
+      blocked: converted.reason,
+      nodes: layout?.nodes.length ?? 0,
+      notes: [],
+      groups: [],
+      options: [],
+      graph: {},
+    };
+  const { prompt, notes, choices = {} } = converted;
+  return {
+    ...base,
+    nodes: Object.keys(prompt).length,
+    notes: [...notes],
     groups: groupsOf(prompt),
     options: optionsOf(prompt).map((o) => {
       const list = choices[o.key];

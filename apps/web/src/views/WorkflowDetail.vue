@@ -1,31 +1,71 @@
 <script setup lang="ts">
 import type { WorkflowDetailDto } from '@bitten/contracts';
 import { BBentoGrid, BIcon, BPressButton, BTile } from '@bitten/ui';
-import { computed, ref, watch } from 'vue';
+import { computed, nextTick, ref, watch } from 'vue';
 import { useBusy } from '../lib/busy';
+import { useMedia } from '../lib/media';
 import { changedValues, initialValues } from '../lib/options';
 import { useBitten } from '../lib/store';
 import { workflowKind } from '../lib/workflowKind';
-import { widgetsByNode } from '../lib/workflowLibrary';
-import FoldList from './FoldList.vue';
-import OptionField from './OptionField.vue';
+import { editableNodes, mapRows } from '../lib/workflowLibrary';
+import { nodeOrder, sectionsOf } from '../lib/workflowSections';
+import NodeSheet from './NodeSheet.vue';
 import WorkflowFileTile from './WorkflowFileTile.vue';
 import WorkflowGraph from './WorkflowGraph.vue';
 import WorkflowMap from './WorkflowMap.vue';
+import WorkflowValues from './WorkflowValues.vue';
 
-/** WF-002 상세: 그래프 지도 · 이번 실행 값 · 파일. 배선과 저장 값은 ComfyUI 편집기에서, 여기서는 이번 실행 값만 바꾼다. */
+/**
+ * WF-002 상세: 그래프 지도 · 이번 실행 값 · 파일. 배선과 저장 값은 ComfyUI 편집기에서, 여기서는 이번 실행 값만 바꾼다.
+ * 지도에서 노드를 고르면(focus) 넓은 화면은 옆의 값 목록이 그 노드로 가고(지도는 고정), 좁은 화면은 노드 시트가 뜬다.
+ */
 const props = defineProps<{ workflow: WorkflowDetailDto }>();
 const emit = defineEmits<{ back: []; opened: [id: string]; removed: [name: string]; promoted: [customId: string] }>();
 const bitten = useBitten();
 const busy = useBusy<'run'>();
 
 const values = ref<Record<string, unknown>>({});
+const focus = ref('');
+const hover = ref('');
 watch(
   () => props.workflow,
-  (w) => (values.value = initialValues(w.options)),
+  (w) => {
+    values.value = initialValues(w.options);
+    focus.value = '';
+  },
   { immediate: true },
 );
-const widgets = computed(() => widgetsByNode(props.workflow.options, values.value));
+const wide = useMedia('(min-width: 1024px)');
+const editable = computed(() => editableNodes(props.workflow.options));
+const rows = computed(() =>
+  props.workflow.layout ? mapRows(props.workflow.layout, props.workflow.options, values.value) : new Map(),
+);
+/** 값 칸 배치(옵션·배치가 바뀔 때만 다시 계산). 지도의 노드 고르기 ↔ 값 칸 강조는 focus·hover 둘로 잇는다. */
+const sections = computed(() => sectionsOf(props.workflow.options, props.workflow.layout));
+const titles = computed(() => new Map(props.workflow.layout?.nodes.map((n) => [n.id, n.title])));
+/** 같은 노드를 다시 눌러도 다시 데려가도록 한 번 비운다. */
+async function select(id: string) {
+  focus.value = '';
+  await nextTick();
+  focus.value = id;
+}
+/** 노드 시트: 고른 노드의 옵션과 값 목록 순서 안의 위치. */
+const order = computed(() => nodeOrder(sections.value));
+const sheet = computed(() => {
+  const id = focus.value;
+  if (wide.value || !id || !editable.value.has(id)) return undefined;
+  return {
+    id,
+    title: titles.value.get(id) ?? props.workflow.options.find((o) => o.node === id)?.type ?? id,
+    options: props.workflow.options.filter((o) => o.node === id),
+    index: order.value.indexOf(id),
+  };
+});
+function step(delta: 1 | -1) {
+  const n = order.value.length;
+  const at = order.value.indexOf(focus.value);
+  focus.value = order.value[(at + delta + n) % n] ?? '';
+}
 
 const run = () =>
   busy.during('run', () =>
@@ -46,20 +86,21 @@ async function promote() {
       </div>
     </header>
 
-    <BBentoGrid>
-      <BTile :span="4" label="그래프">
-        <WorkflowMap v-if="workflow.layout" :layout="workflow.layout" :widgets="widgets" />
+    <BBentoGrid :columns="wide ? 5 : 4">
+      <BTile :span="wide ? 3 : 4" label="그래프" :class="{ pinned: wide }">
+        <WorkflowMap v-if="workflow.layout" :layout="workflow.layout" :rows="rows" :editable="editable" :fill="wide" :focus="focus" :hover="hover" @select="select" />
         <WorkflowGraph v-else :groups="workflow.groups" />
         <p class="b-meta">ComfyUI 편집기와 같은 배치예요. 배선은 ComfyUI에서 고치면 여기에 바로 반영돼요.</p>
       </BTile>
-      <BTile :span="4" label="이번 실행 값">
-        <form class="b-form" @submit.prevent="run">
+      <BTile :span="wide ? 2 : 4" label="이번 실행 값">
+        <p v-if="workflow.blocked" class="b-err" role="alert">
+          <BIcon name="alert" :size="16" />이 엔진에서는 실행할 수 없어요: {{ workflow.blocked }}. ComfyUI에서 노드를 설치하거나 고친 뒤 다시 열어 주세요.
+        </p>
+        <form v-else class="b-form" @submit.prevent="run">
           <p v-if="workflow.notes.length" class="b-meta" role="note">
             <BIcon name="alert" :size="16" />ComfyUI 확장 값 {{ workflow.notes.length }}개는 여기서 실행할 때 빠져요: {{ workflow.notes.join(' · ') }}
           </p>
-          <FoldList v-slot="{ item }" :items="workflow.options" noun="옵션">
-            <OptionField v-model="values[item.key]" :option="item" />
-          </FoldList>
+          <WorkflowValues v-model="values" v-model:focus="focus" v-model:hover="hover" :sections="sections" :titles="titles" :follow="wide" />
           <div class="b-row">
             <BPressButton variant="secondary" type="button" @click="promote">커스텀으로</BPressButton>
             <BPressButton variant="primary" type="submit" class="b-go" :loading="busy.is('run')">실행</BPressButton>
@@ -67,8 +108,11 @@ async function promote() {
           <p v-if="bitten.state.error" class="b-err" role="alert"><BIcon name="alert" :size="16" />{{ bitten.state.error }}</p>
         </form>
       </BTile>
+    </BBentoGrid>
+    <BBentoGrid class="files">
       <WorkflowFileTile :workflow="workflow" @opened="emit('opened', $event)" @removed="emit('removed', $event)" />
     </BBentoGrid>
+    <NodeSheet v-if="sheet" v-model="values" v-bind="sheet" :total="order.length" @step="step" @close="focus = ''" />
   </section>
 </template>
 <style scoped>
@@ -77,4 +121,7 @@ async function promote() {
 .title h1{margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .title .b-meta{margin:2px 0 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .back{transform:rotate(180deg)}
+/* 넓은 화면: 지도는 값 목록을 내리는 동안 제자리에 머문다. */
+.pinned{position:sticky;top:12px;align-self:start}
+.files{margin-top:var(--gap-tile)}
 </style>

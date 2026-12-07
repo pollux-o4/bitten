@@ -181,6 +181,12 @@ export const WorkflowLayoutDto = v.object({
       mode: v.number(),
       color: v.optional(v.string()),
       bgcolor: v.optional(v.string()),
+      /** 노드 본문 위젯 줄(ComfyUI와 같은 값, 이름은 엔진 /object_info). name ''은 이름 모르는 확장 위젯 값. */
+      widgets: v.optional(v.array(v.object({ name: v.string(), value: v.unknown() }))),
+      /** 엔진에 없는 노드. */
+      missing: v.optional(v.literal(true)),
+      /** 서브그래프 컨테이너(title은 정의 이름). */
+      subgraph: v.optional(v.literal(true)),
     }),
   ),
   links: v.array(v.object({ from: v.string(), to: v.string(), type: v.string() })),
@@ -189,6 +195,8 @@ export const WorkflowLayoutDto = v.object({
 export type WorkflowLayoutDto = v.InferOutput<typeof WorkflowLayoutDto>;
 
 export const WorkflowDetailDto = v.object({
+  /** 실행으로 바꿀 수 없을 때 까닭(엔진에 없는 노드 등). 있으면 지도만 보이고 실행·커스텀은 막힌다. */
+  blocked: v.optional(v.string()),
   ...WorkflowDto.entries,
   layout: v.optional(WorkflowLayoutDto),
   groups: v.array(WorkflowGroupDto),

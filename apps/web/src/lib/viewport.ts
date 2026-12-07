@@ -1,0 +1,42 @@
+// WF-002 그래프 지도의 보기 영역 계산(순수 함수). 화면 상태·이벤트는 usePanZoom이 맡는다.
+
+export interface Box {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+/** 상자들을 모두 담는 상자 + 여백. 한 번 훑기, 추가 배열 없음. O(n) 시간 · O(1) 공간. 비었으면 기본 상자. */
+export function boundsOf(boxes: Iterable<Box>, pad = 0): Box {
+  let x0 = Number.POSITIVE_INFINITY;
+  let y0 = Number.POSITIVE_INFINITY;
+  let x1 = Number.NEGATIVE_INFINITY;
+  let y1 = Number.NEGATIVE_INFINITY;
+  for (const b of boxes) {
+    x0 = Math.min(x0, b.x);
+    y0 = Math.min(y0, b.y);
+    x1 = Math.max(x1, b.x + b.w);
+    y1 = Math.max(y1, b.y + b.h);
+  }
+  if (x0 > x1) return { x: 0, y: 0, w: 1, h: 1 };
+  return { x: x0 - pad, y: y0 - pad, w: x1 - x0 + pad * 2, h: y1 - y0 + pad * 2 };
+}
+
+/**
+ * b 전체가 보이면서 화면 비율(aspect = 높이/너비)과 같은 상자(가운데 정렬).
+ * viewBox와 화면 비율이 같아야 화면 px ↔ 그래프 단위가 한 비율이 되어 끌기·확대·글자 크기 계산이 맞는다.
+ */
+export function fitBox(b: Box, aspect: number): Box {
+  if (!aspect || !Number.isFinite(aspect)) return { ...b };
+  const h = Math.max(b.h, b.w * aspect);
+  const w = h / aspect;
+  return { x: b.x - (w - b.w) / 2, y: b.y - (h - b.h) / 2, w, h };
+}
+
+/** (cx, cy)를 고정점으로 factor배 확대·축소. 너비는 [min, max]로 묶는다. */
+export function zoomAt(v: Box, factor: number, cx: number, cy: number, min: number, max: number): Box {
+  const w = Math.min(max, Math.max(min, v.w * factor));
+  const k = w / v.w;
+  return { x: cx - (cx - v.x) * k, y: cy - (cy - v.y) * k, w, h: v.h * k };
+}

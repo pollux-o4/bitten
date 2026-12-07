@@ -1,4 +1,4 @@
-import type { WorkflowDto } from '@bitten/contracts';
+import type { WorkflowDto, WorkflowLayoutDto } from '@bitten/contracts';
 import { splitPath } from '@bitten/ui';
 
 /** WF-002 목록 규칙(순수 함수). 화면은 이 결과만 그린다. */
@@ -32,17 +32,36 @@ export function since(ms: number, now = Date.now()): string {
   return new Date(ms).toLocaleDateString('ko', { year: 'numeric', month: 'short', day: 'numeric' });
 }
 
-/** 노드별 위젯 줄(입력 이름·현재 값). 그래프 지도가 노드 본문에 그린다. O(n). */
-export function widgetsByNode(
-  options: readonly { key: string; node: string; input: string; value: unknown }[],
-  values: Readonly<Record<string, unknown>>,
-): Map<string, { input: string; value: unknown }[]> {
-  const map = new Map<string, { input: string; value: unknown }[]>();
-  for (const o of options) {
-    const row = { input: o.input, value: values[o.key] ?? o.value };
-    const rows = map.get(o.node);
-    if (rows) rows.push(row);
-    else map.set(o.node, [row]);
-  }
-  return map;
+export interface MapRow {
+  name: string;
+  value: unknown;
+  /** 이 화면에서 바꿀 수 있는 값(옵션 키 `<노드>.<이름>`이 있다). */
+  editable: boolean;
 }
+/**
+ * 그래프 지도 노드별 위젯 줄. 원본은 ComfyUI 파일의 위젯 줄(layout)이고, 바꿀 수 있는 값만 이번 실행 값으로 덮는다.
+ * O(위젯 줄 + 옵션).
+ */
+export function mapRows(
+  layout: WorkflowLayoutDto,
+  options: readonly { key: string }[],
+  values: Readonly<Record<string, unknown>>,
+): Map<string, MapRow[]> {
+  const keys = new Set(options.map((o) => o.key));
+  const out = new Map<string, MapRow[]>();
+  for (const n of layout.nodes) {
+    if (!n.widgets?.length) continue;
+    out.set(
+      n.id,
+      n.widgets.map((w) => {
+        const key = `${n.id}.${w.name}`;
+        const editable = !!w.name && keys.has(key);
+        return { name: w.name, value: editable && key in values ? values[key] : w.value, editable };
+      }),
+    );
+  }
+  return out;
+}
+
+/** 바꿀 수 있는 값이 있는 노드. O(옵션). */
+export const editableNodes = (options: readonly { node: string }[]) => new Set(options.map((o) => o.node));

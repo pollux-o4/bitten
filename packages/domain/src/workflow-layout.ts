@@ -1,4 +1,5 @@
 // WF-002: ComfyUI 편집기 형식(UI JSON)의 노드 배치. 미리보기 지도를 그리는 데만 쓰고 실행 그래프와는 무관하다.
+import type { NodeWidgets } from './types.ts';
 
 export interface LayoutNode {
   id: string;
@@ -12,6 +13,12 @@ export interface LayoutNode {
   bgcolor?: string | undefined;
   /** 0 켜짐 · 2 꺼짐(mute) · 4 건너뜀(bypass) — ComfyUI 값 그대로. */
   mode: number;
+  /** 노드 본문 위젯 줄(엔진이 이름을 붙인 값). 없으면 빈 노드. */
+  widgets?: { name: string; value: unknown }[] | undefined;
+  /** 엔진에 없는 노드. */
+  missing?: true | undefined;
+  /** 서브그래프 컨테이너(제목은 정의의 이름). */
+  subgraph?: true | undefined;
 }
 export interface LayoutLink {
   from: string;
@@ -45,10 +52,25 @@ function pair(v: unknown): [number, number] | undefined {
 const rec = (v: unknown): Record<string, unknown> | undefined =>
   v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : undefined;
 
-/** UI JSON이 아니면(API 형식 등) undefined. 알 수 없는 항목은 건너뛴다. */
-export function layoutOf(raw: unknown): WorkflowLayout | undefined {
+/** 파일 안 서브그래프 정의: id → 이름. */
+function subgraphNames(root: Record<string, unknown>): Map<string, string> {
+  const defs = rec(root.definitions)?.subgraphs;
+  const out = new Map<string, string>();
+  for (const d of Array.isArray(defs) ? defs : []) {
+    const id = str(rec(d)?.id);
+    if (id) out.set(id, str(rec(d)?.name) ?? '서브그래프');
+  }
+  return out;
+}
+
+/**
+ * UI JSON이 아니면(API 형식 등) undefined. 알 수 없는 항목은 건너뛴다.
+ * widgets(엔진이 이름을 붙인 노드별 위젯 줄)가 있으면 노드에 합친다. O(노드 + 연결 + 묶음).
+ */
+export function layoutOf(raw: unknown, widgets?: Readonly<Record<string, NodeWidgets>>): WorkflowLayout | undefined {
   const root = rec(raw);
   if (!root || !Array.isArray(root.nodes)) return undefined;
+  const subgraphs = subgraphNames(root);
   const nodes: LayoutNode[] = [];
   for (const item of root.nodes) {
     const n = rec(item);
@@ -56,10 +78,16 @@ export function layoutOf(raw: unknown): WorkflowLayout | undefined {
     if (!n || !pos || n.id === undefined) continue;
     const size = pair(n.size) ?? [200, 80];
     const type = str(n.type) ?? 'Node';
+    const id = String(n.id);
+    const sub = subgraphs.get(type);
+    const facts = widgets?.[id];
     nodes.push({
-      id: String(n.id),
+      id,
       type,
-      title: str(n.title) ?? type,
+      title: str(n.title) ?? sub ?? type,
+      ...(facts?.widgets.length ? { widgets: [...facts.widgets] } : {}),
+      ...(facts?.missing ? { missing: true } : {}),
+      ...(sub ? { subgraph: true } : {}),
       x: pos[0],
       y: pos[1],
       w: size[0],

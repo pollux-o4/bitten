@@ -1,0 +1,29 @@
+<script setup lang="ts">
+import type { WorkflowOptionDto } from '@bitten/contracts';
+import { fieldParts, isWideOption } from '../lib/workflowSections';
+import OptionField from './OptionField.vue';
+
+/**
+ * WF-002: 옵션 묶음 하나의 입력 칸 배치(값 목록·노드 시트가 함께 쓴다).
+ * 이미지는 썸네일 줄, 짧은 값은 나란한 격자, 자유 글·긴 이름은 한 줄 전체. 칸마다 data-values-node로 노드를 알린다.
+ */
+defineProps<{ options: readonly WorkflowOptionDto[]; labelOf: (o: WorkflowOptionDto) => string; focus?: string }>();
+const values = defineModel<Record<string, unknown>>({ required: true });
+</script>
+<template>
+  <div v-for="part in fieldParts(options)" :key="part.kind" :class="part.kind">
+    <div v-for="o in part.options" :key="o.key" class="cell" :class="{ wide: isWideOption(o), on: focus === o.node }" :data-values-node="o.node">
+      <OptionField v-model="values[o.key]" :option="o" :label="labelOf(o)" />
+    </div>
+  </div>
+</template>
+<style scoped>
+/* 짧은 값은 나란히: 칸 최소 너비 240px(모델 파일 이름이 읽히는 폭), 좁은 화면에선 한 줄. */
+.fields{display:grid;gap:12px 14px;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr))}
+/* 이미지는 썸네일 줄(3:4, 너비 96~148px, 폰에서도 2장 나란히). */
+.thumbs{display:flex;flex-wrap:wrap;gap:12px}
+.thumbs>.cell{flex:1 1 96px;max-width:148px}
+.cell{min-width:0;border-radius:var(--r-control);transition:background var(--dur-fast)}
+.cell.on{background:color-mix(in srgb,var(--tint) 12%,transparent)}
+.cell.wide{grid-column:1/-1}
+</style>

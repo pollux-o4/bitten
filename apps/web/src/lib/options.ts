@@ -18,7 +18,9 @@ const NAMES: Record<string, string> = {
   scheduler: '스케줄러',
 };
 
-export const optionLabel = (o: Pick<WorkflowOptionDto, 'input' | 'type'>) => `${NAMES[o.input] ?? o.input} · ${o.type}`;
+/** 입력 이름만(노드 칸 안에서 쓴다). */
+export const inputName = (input: string) => NAMES[input] ?? input;
+export const optionLabel = (o: Pick<WorkflowOptionDto, 'input' | 'type'>) => `${inputName(o.input)} · ${o.type}`;
 
 /** CUS-001: 한 층에 4±1개. 5개 이하면 다 펼치고, 넘으면 앞 4개만 펼친다. */
 const FOLD_AFTER = 5;

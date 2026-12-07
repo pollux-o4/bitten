@@ -1,6 +1,6 @@
 import type { WorkflowDto } from '@bitten/contracts';
 import { describe, expect, it } from 'vitest';
-import { foldersOf, groupByFolder, since, widgetsByNode } from './workflowLibrary';
+import { foldersOf, groupByFolder, mapRows, since } from './workflowLibrary';
 
 const wf = (path: string) =>
   ({ id: `amd:${path}`, path, name: path, engine: 'amd', modified: 0 }) as unknown as WorkflowDto;
@@ -24,17 +24,36 @@ describe('workflowLibrary', () => {
     expect(since(now - 1000, now)).toBe('오늘');
     expect(since(now - 3 * 86_400_000, now)).toContain('3');
   });
-  it('wf_002_노드별_위젯_줄은_바뀐_값을_쓴다', () => {
-    const m = widgetsByNode(
-      [
-        { key: '1.a', node: '1', input: 'a', value: 1 },
-        { key: '1.b', node: '1', input: 'b', value: 2 },
+  it('wf_002_지도_위젯_줄은_파일_값이고_바꿀수있는_값만_이번_값으로', () => {
+    const node = (id: string, widgets?: { name: string; value: unknown }[]) => ({
+      id,
+      type: 'T',
+      title: 'T',
+      x: 0,
+      y: 0,
+      w: 1,
+      h: 1,
+      mode: 0,
+      ...(widgets ? { widgets } : {}),
+    });
+    const layout = {
+      nodes: [
+        node('1', [
+          { name: 'a', value: 1 },
+          { name: 'b', value: 2 },
+          { name: '', value: 'x' },
+        ]),
+        node('2'),
       ],
-      { '1.b': 9 },
-    );
+      links: [],
+      groups: [],
+    };
+    const m = mapRows(layout, [{ key: '1.b' }], { '1.b': 9, '1.a': 5 });
     expect(m.get('1')).toEqual([
-      { input: 'a', value: 1 },
-      { input: 'b', value: 9 },
+      { name: 'a', value: 1, editable: false },
+      { name: 'b', value: 9, editable: true },
+      { name: '', value: 'x', editable: false },
     ]);
+    expect(m.has('2')).toBe(false);
   });
 });

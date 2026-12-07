@@ -95,7 +95,7 @@ function key(e: KeyboardEvent) {
   </div>
 </template>
 <style scoped>
-.combo{display:grid;gap:6px;min-width:0}
+.combo{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;min-width:0}
 .combo__value{display:flex;align-items:center;gap:10px;width:100%;min-height:var(--touch);padding:8px 14px;border-radius:var(--r-control);font:inherit;color:var(--ink);text-align:left;cursor:pointer}
 .combo__value:focus-visible{outline:2px solid var(--tint);outline-offset:2px}
 .combo__text{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}

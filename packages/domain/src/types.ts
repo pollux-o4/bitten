@@ -65,6 +65,13 @@ export interface WorkflowFile {
   readonly modified: number;
 }
 
+/** WF-002 그래프 지도: 최상위 노드 하나의 위젯 줄(ComfyUI 노드 본문과 같은 값). 이름 모르는 확장 위젯 값은 name ''. */
+export interface NodeWidgets {
+  readonly widgets: readonly { readonly name: string; readonly value: unknown }[];
+  /** 엔진에 없는 노드(프론트엔드 전용 노드 제외). */
+  readonly missing?: true;
+}
+
 export interface ComfyPort {
   readonly id: string;
   readonly label: string;
@@ -100,6 +107,8 @@ export interface ComfyPort {
     /** 콤보 입력 `<노드>.<입력>`의 선택지(엔진 /object_info). 엔진이 알려 주지 못하면 없다. */
     choices?: Readonly<Record<string, readonly string[]>>;
   }>;
+  /** WF-002 지도: UI 형식이면 최상위 노드 id → 위젯 줄(엔진 /object_info로 이름을 붙인다). 실행 변환과 따로 — 변환이 막혀도 지도는 그린다. */
+  describe(workflow: unknown): Promise<Readonly<Record<string, NodeWidgets>>>;
   /** 모델·LoRA·전용 노드가 모두 있는 작업 id. */
   tasks(): Promise<readonly string[]>;
 }

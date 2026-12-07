@@ -44,6 +44,7 @@ function drop(e: DragEvent) {
 .area img{width:100%;height:100%;object-fit:cover}
 .empty{display:grid;justify-items:center;gap:4px;padding:12px;text-align:center;color:var(--ink-muted);font-size:var(--fs-footnote)}
 .empty b{color:var(--ink);font-weight:600}
+.empty small{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
 .tag{position:absolute;left:8px;bottom:8px;padding:2px 8px;border-radius:var(--r-pill);background:var(--glass-fill);backdrop-filter:var(--glass-blur);-webkit-backdrop-filter:var(--glass-blur);font-size:var(--fs-caption);pointer-events:none}
 .clear{position:absolute;top:6px;right:6px;width:32px;height:32px;display:grid;place-items:center;border-radius:50%;border:1px solid var(--glass-edge);background:var(--glass-fill);backdrop-filter:var(--glass-blur);-webkit-backdrop-filter:var(--glass-blur);color:var(--ink);cursor:pointer}
 </style>

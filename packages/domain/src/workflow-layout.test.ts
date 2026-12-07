@@ -30,4 +30,20 @@ describe('layoutOf', () => {
     expect(layoutOf({ '3': { class_type: 'KSampler', inputs: {} } })).toBeUndefined();
     expect(layoutOf({ nodes: [] })).toBeUndefined();
   });
+  it('wf_002_서브그래프는_정의_이름_위젯줄과_missing을_합친다', () => {
+    const l = layoutOf(
+      {
+        nodes: [
+          { id: 1, type: 'abc-uuid', pos: [0, 0] },
+          { id: 2, type: 'Ghost', pos: [300, 0] },
+        ],
+        links: [],
+        definitions: { subgraphs: [{ id: 'abc-uuid', name: '얼굴 보정' }] },
+      },
+      { '1': { widgets: [{ name: 'seed', value: 3 }] }, '2': { widgets: [], missing: true } },
+    );
+    expect(l?.nodes[0]).toMatchObject({ title: '얼굴 보정', subgraph: true, widgets: [{ name: 'seed', value: 3 }] });
+    expect(l?.nodes[1]).toMatchObject({ title: 'Ghost', missing: true });
+    expect(l?.nodes[1]?.widgets).toBeUndefined();
+  });
 });
