@@ -12,12 +12,12 @@ export const primitive = {
   'red-400': '#ff6961',
   'red-700': '#c4001a',
   black: '#000',
-  'gray-50': '#e6e9ef',
-  'gray-750': '#262a31',
-  'gray-800': '#2b2f38',
-  'gray-850': '#1c1f26',
-  'gray-900': '#121418',
-  'gray-950': '#0b0c0f',
+  'sand-50': '#e9e6df',
+  'sand-750': '#2b2925',
+  'sand-800': '#33302b',
+  'sand-850': '#201e1b',
+  'sand-900': '#151412',
+  'sand-950': '#0d0c0b',
 } as const;
 
 type Primitive = keyof typeof primitive;
@@ -78,6 +78,7 @@ type ThemeTokens = Record<
   | 'neu-well'
   | 'neu-edge'
   | 'neu-raised'
+  | 'neu-raised-sm'
   | 'neu-pressed'
   | 'glass-fill'
   | 'glass-edge'
@@ -87,17 +88,30 @@ type ThemeTokens = Record<
   string
 >;
 
-// 넓은 블러·옅은 대비: 짧고 진한 그림자는 스티커처럼 보인다.
-const lightRaised = '6px 6px 16px #cdd1da, -6px -6px 16px #fff';
-const darkShade = '#16181d';
-const darkLight = '#31353e';
+// 뉴모피즘 높이 단계: [거리, 블러]. 넓은 블러·옅은 대비가 기본(짧고 진한 그림자는 스티커처럼 보인다).
+// raised-sm은 홈(well) 안 돌출용: 큰 그림자는 홈 밖으로 번진다.
+const elevation = { 'tile-shadow': [12, 30], 'neu-raised': [6, 16], 'neu-raised-sm': [2, 5] } as const;
+const pressed = [4, 10] as const;
+
+/** 두 색(그림자·빛)에서 모든 입체 토큰을 만든다(Factory). lightRatio < 1이면 빛 쪽을 줄인다(어두운 바탕에서 빛이 번지지 않게). */
+const neu = (shade: string, light: string, lightRatio = 1) => {
+  const l = (n: number) => Math.round(n * lightRatio);
+  const out = Object.fromEntries(
+    Object.entries(elevation).map(([k, [d, b]]) => [
+      k,
+      `${d}px ${d}px ${b}px ${shade}, -${l(d)}px -${l(d)}px ${l(b)}px ${light}`,
+    ]),
+  ) as Record<keyof typeof elevation, string>;
+  const [d, b] = pressed;
+  return { ...out, 'neu-pressed': `inset ${d}px ${d}px ${b}px ${shade}, inset -${d}px -${d}px ${b}px ${light}` };
+};
 
 export const themes = {
   light: {
-    canvas: p('gray-50'),
-    tile: p('gray-50'),
-    ink: '#1c1c1e',
-    'ink-muted': '#5f6573',
+    canvas: p('sand-50'),
+    tile: p('sand-50'),
+    ink: '#25221d',
+    'ink-muted': '#635d53',
     tint: p('wine-700'),
     'tint-ink': p('wine-700'),
     'on-tint': '#ffffff',
@@ -105,27 +119,25 @@ export const themes = {
     warning: p('amber-700'),
     danger: p('red-700'),
     'media-bg': p('black'),
-    'tile-shadow': '12px 12px 30px #cdd1da, -12px -12px 30px #fff',
+    ...neu('#c9c1b2', '#fffdf8'),
     'tile-edge': 'transparent',
-    'meter-track': 'rgba(0, 0, 0, .08)',
-    'neu-control': p('gray-50'),
-    'neu-well': p('gray-50'),
+    'meter-track': 'rgba(60, 45, 20, .09)',
+    'neu-control': p('sand-50'),
+    'neu-well': p('sand-50'),
     'neu-edge': 'transparent',
-    'neu-raised': lightRaised,
-    'neu-pressed': 'inset 4px 4px 10px #cdd1da, inset -4px -4px 10px #fff',
-    'glass-fill': 'rgba(250, 251, 253, .62)',
+    'glass-fill': 'rgba(250, 248, 242, .62)',
     'glass-edge': 'rgba(255, 255, 255, .75)',
-    'glass-solid': '#f4f5f8',
-    'glass-shadow': '0 8px 32px rgba(20, 24, 36, .14)',
-    scrim: 'rgba(230, 233, 239, .9)',
+    'glass-solid': '#f4f1ea',
+    'glass-shadow': '0 8px 32px rgba(48, 36, 20, .14)',
+    scrim: 'rgba(233, 230, 223, .9)',
   },
   // 다크 뉴모피즘: 바탕을 짙은 회색으로 올려 어두운 그림자와 옅은 빛이 함께 보이게 한다(DESIGN.md §3).
   // 바탕·타일·조작부가 같은 색이고 입체는 그림자만 만든다(라이트와 같은 문법). 옅은 테두리는 경계 대비 보강.
   dark: {
-    canvas: p('gray-750'),
-    tile: p('gray-750'),
-    ink: '#f2f2f7',
-    'ink-muted': '#a9afbb',
+    canvas: p('sand-750'),
+    tile: p('sand-750'),
+    ink: '#f3efe7',
+    'ink-muted': '#b5aea2',
     // 다크 와인: 짙은 회색 위 비텍스트 3:1 하한 → 채도 높은 크림슨 와인 + 흰 글자(밝고 탁하면 핑크로 보임)
     tint: p('wine-500'),
     'tint-ink': p('wine-300'),
@@ -134,19 +146,17 @@ export const themes = {
     warning: p('amber-400'),
     danger: p('red-400'),
     'media-bg': p('black'),
-    'tile-shadow': `12px 12px 30px ${darkShade}, -10px -10px 26px ${darkLight}`,
+    ...neu('#181613', '#3b3731', 0.85),
     'tile-edge': 'rgba(255, 255, 255, .06)',
     'meter-track': 'rgba(0, 0, 0, .3)',
-    'neu-control': p('gray-750'),
-    'neu-well': p('gray-750'),
+    'neu-control': p('sand-750'),
+    'neu-well': p('sand-750'),
     'neu-edge': 'rgba(255, 255, 255, .05)',
-    'neu-raised': `6px 6px 16px ${darkShade}, -5px -5px 14px ${darkLight}`,
-    'neu-pressed': `inset 4px 4px 10px ${darkShade}, inset -4px -4px 10px ${darkLight}`,
-    'glass-fill': 'rgba(38, 42, 49, .62)',
+    'glass-fill': 'rgba(43, 41, 37, .62)',
     'glass-edge': 'rgba(255, 255, 255, .12)',
-    'glass-solid': p('gray-800'),
+    'glass-solid': p('sand-800'),
     'glass-shadow': '0 10px 40px rgba(0, 0, 0, .45)',
-    scrim: 'rgba(38, 42, 49, .92)',
+    scrim: 'rgba(43, 41, 37, .92)',
   },
 } as const satisfies Record<'light' | 'dark', ThemeTokens>;
 
