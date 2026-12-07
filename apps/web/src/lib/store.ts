@@ -193,5 +193,6 @@ export function useBitten() {
         state.assets = state.assets.filter((a) => a.id !== id);
       }),
     restore: (id: string) => run(() => api.restore(id).then(refresh)),
+    reconnect: refresh,
   };
 }

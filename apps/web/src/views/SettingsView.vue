@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { BBentoGrid, BMetricTile, BSegmented, BTile } from '@bitten/ui';
+import { BBentoGrid, BMetricTile, BPressButton, BSegmented, BTile } from '@bitten/ui';
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { bytes } from '../lib/format';
 import { bySize, diskMetric, engineMetric } from '../lib/metrics';
@@ -7,7 +7,14 @@ import { useBitten } from '../lib/store';
 import { applyTheme, loadTheme, saveTheme, type Theme } from '../lib/theme';
 
 /** 설정(UI-002): 화면 테마 · 엔진 · 저장 공간 · 모델 크기. 값 계산은 lib/metrics(Adapter), 상태는 store(SSoT). */
-const { state, loadStorage } = useBitten();
+const { state, loadStorage, reconnect } = useBitten();
+const retrying = ref(false);
+async function retry() {
+  retrying.value = true;
+  await reconnect();
+  if (!state.offline) await loadStorage();
+  retrying.value = false;
+}
 const theme = ref<Theme>(loadTheme());
 watch(theme, (t) => {
   saveTheme(t);
@@ -41,6 +48,18 @@ const models = computed(() => bySize(state.storage?.models ?? []));
         <BSegmented v-model="theme" label="화면 테마" :options="themes" class="seg" />
       </BTile>
 
+      <BTile :span="4" label="bitten host">
+        <div class="host-row">
+          <span class="host-status" :class="{ danger: state.offline }">
+            {{ state.offline ? '연결 끊김' : state.health ? `연결됨 · 엔진 ${state.health.engines.length}대` : '확인 중' }}
+          </span>
+          <BPressButton variant="secondary" :loading="retrying" @click="retry">다시 연결</BPressButton>
+        </div>
+        <p v-if="state.offline" class="note">
+          host가 꺼져 있으면 브라우저에서 직접 켤 수 없어요. 로컬에서 데몬을 실행한 뒤 다시 연결해 주세요.
+        </p>
+      </BTile>
+
       <BMetricTile v-for="t in tiles" :key="t.key" v-bind="t.metric" />
 
       <BTile :span="4" label="모델">
@@ -61,6 +80,9 @@ const models = computed(() => bySize(state.storage?.models ?? []));
 </template>
 <style scoped>
 .seg{margin-top:8px}
+.host-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:8px}
+.host-status{font-size:var(--fs-body);font-weight:600}
+.host-status.danger{color:var(--danger)}
 .note{margin:6px 0 0;color:var(--ink-muted);font-size:var(--fs-footnote);line-height:1.5}
 .note.danger{color:var(--danger)}
 .note code{font-size:var(--fs-caption)}

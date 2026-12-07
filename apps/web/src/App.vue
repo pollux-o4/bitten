@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { BGlassBar, BIcon, BTile, BToast } from '@bitten/ui';
+import { BGlassBar, BIcon, BPressButton, BTile, BToast } from '@bitten/ui';
 import { onMounted, ref } from 'vue';
 import { useBitten } from './lib/store';
 import GalleryView from './views/GalleryView.vue';
@@ -24,7 +24,13 @@ const viewing = ref<string>();
 /** 홈을 여는 이유(SSoT, 하나만): 프롬프트 다시 쓰기 · 결과를 이미지로 편집 · 막 승격한 커스텀 설정. */
 const intent = ref<HomeIntent>();
 const toast = ref<{ message: string; undo?: string }>();
-const { state, start, restore } = useBitten();
+const retrying = ref(false);
+const { state, start, restore, reconnect } = useBitten();
+async function retry() {
+  retrying.value = true;
+  await reconnect();
+  retrying.value = false;
+}
 
 const go = (v: string) => {
   const next = (views as string[]).includes(v) ? (v as View) : 'home';
@@ -68,7 +74,14 @@ onMounted(() => {
 <template>
   <main class="shell">
     <Transition name="v-rise">
-      <BTile v-if="state.offline" class="offline" role="alert"><BIcon name="alert" /><p>bitten host에 연결할 수 없어요. 데몬이 켜져 있는지 확인해 주세요.</p></BTile>
+      <BTile v-if="state.offline" class="offline" role="alert">
+        <BIcon name="alert" />
+        <p>bitten host에 연결할 수 없어요.</p>
+        <div class="offline-actions">
+          <BPressButton variant="secondary" :loading="retrying" @click="retry">다시 연결</BPressButton>
+          <BPressButton v-if="cur !== 'settings'" variant="secondary" @click="go('settings')">설정</BPressButton>
+        </div>
+      </BTile>
     </Transition>
     <Transition name="v-view" mode="out-in">
       <HomeView v-if="cur === 'home'" :key="JSON.stringify(intent ?? {})" :intent="intent" @open="open" />
@@ -91,8 +104,9 @@ onMounted(() => {
 .tab{position:fixed;left:16px;right:16px;bottom:calc(14px + env(safe-area-inset-bottom));max-width:480px;margin:0 auto;z-index:5}
 .toast{position:fixed;left:16px;right:16px;bottom:calc(92px + env(safe-area-inset-bottom));z-index:6}
 /* 홈의 실패 타일과 같은 문법: 타일 + 경고 아이콘 + 위험색(DESIGN.md §5). */
-.offline{display:flex;gap:10px;align-items:center;color:var(--danger);margin:0 0 12px}
-.offline p{margin:0;font-size:var(--fs-footnote)}
+.offline{display:flex;flex-wrap:wrap;gap:10px;align-items:center;color:var(--danger);margin:0 0 12px}
+.offline p{margin:0;flex:1;min-width:160px;font-size:var(--fs-footnote)}
+.offline-actions{display:flex;gap:8px}
 :deep(.view .head){display:flex;align-items:center;justify-content:space-between;gap:12px;margin:8px 4px 16px;min-height:var(--touch)}
 :deep(.view h1){font-size:var(--fs-large);margin:0}
 @media (min-width:768px){.shell{padding-left:32px;padding-right:32px}}
