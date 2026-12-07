@@ -133,7 +133,8 @@ function readWidgets(
       if (!spec || !isWidget(spec)) continue;
       const saved = wv[at.i++];
       const value = saved ?? defaultOf(spec);
-      out.set(prefix + name, value);
+      // 저장 값도 기본값도 없으면 입력을 비운다(JSON이 undefined를 지워 키 없는 값이 화면 계약을 깬다).
+      if (value !== undefined) out.set(prefix + name, value);
       if (spec[1]?.control_after_generate) at.i++;
       if (UPLOADS.some((k) => spec[1]?.[k])) at.i++;
       if (spec[0] !== DYNAMIC) continue;

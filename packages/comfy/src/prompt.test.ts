@@ -146,6 +146,19 @@ describe('toPrompt', () => {
     });
   });
 
+  it('wf_002_no_saved_value_and_no_default_leaves_input_absent_not_undefined', () => {
+    // 엔진에 이미지가 하나도 없으면 콤보 선택지가 비어 기본값도 없다.
+    const info: ObjectInfo = {
+      ...INFO,
+      LoadImage: {
+        output: ['IMAGE', 'MASK'],
+        output_name: ['IMAGE', 'MASK'],
+        input: { required: { image: [[], { image_upload: true }] } },
+      },
+    };
+    const wf: UiWorkflow = { nodes: [{ id: 1, type: 'LoadImage' }], links: [] };
+    expect(toPrompt(wf, info).prompt['1']?.inputs).toEqual({});
+  });
   it('wf_002_mode_never_dropped_and_bypass_and_reroute_and_primitive', () => {
     const wf: UiWorkflow = {
       nodes: [
