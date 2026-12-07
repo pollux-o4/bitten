@@ -113,8 +113,18 @@ export type AssetDto = v.InferOutput<typeof AssetDto>;
 export const PatchAssetDto = v.object({ favorite: v.optional(v.boolean()) });
 export type PatchAssetDto = v.InferInput<typeof PatchAssetDto>;
 
+/** HOST-003: 엔진 모델 폴더가 놓인 디스크의 용량(바이트). */
+export const DiskDto = v.object({ engine: v.string(), label: v.string(), total: v.number(), free: v.number() });
+export type DiskDto = v.InferOutput<typeof DiskDto>;
+/** HOST-003: 모델 프리셋 하나가 디스크에서 차지하는 크기. missing = 찾지 못한 파일 수. */
+export const ModelUsageDto = v.object({ id: v.string(), label: v.string(), bytes: v.number(), missing: v.number() });
+export type ModelUsageDto = v.InferOutput<typeof ModelUsageDto>;
+export const StorageDto = v.object({ disks: v.array(DiskDto), models: v.array(ModelUsageDto) });
+export type StorageDto = v.InferOutput<typeof StorageDto>;
+
 /**
  * 엔드포인트 표(SSoT). web 클라이언트와 host 라우트가 같은 키를 쓴다.
+ * GET  /api/storage → StorageDto (HOST-003)
  * GET  /api/health → HealthDto        GET  /api/models → ModelDto[]
  * POST /api/jobs  (CreateJobDto) → JobDto[]   GET /api/jobs → JobDto[] (최신 순)
  * POST /api/jobs/:id/cancel → JobDto      GET /api/jobs/:id/preview → image/jpeg (JOB-002)
@@ -134,4 +144,5 @@ export const API = {
   tasks: '/api/tasks',
   uploads: '/api/uploads',
   edits: '/api/edits',
+  storage: '/api/storage',
 } as const;

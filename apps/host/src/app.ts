@@ -2,6 +2,7 @@
 
 import { randomUUID } from 'node:crypto';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
+import { MODEL_PRESETS as PRESET_FILES } from '@bitten/comfy';
 import {
   CreateEditDto,
   CreateJobDto,
@@ -24,11 +25,14 @@ import {
   toJobDto,
   UPLOAD_PREFIX,
 } from './jobs.ts';
+import { readStorage } from './storage.ts';
 import type { Store } from './store.ts';
 
 export interface HostDeps {
   engines: ComfyPort[];
   store: Store;
+  /** HOST-003: 엔진 id → ComfyUI models 폴더. */
+  modelDirs?: Record<string, string>;
   now?: () => number;
   random?: () => number;
 }
@@ -108,6 +112,11 @@ const routes: Route[] = [
     const ids = [...new Set(lists.flat())];
     const models: ModelDto[] = ids.map((id) => MODEL_PRESETS[id] ?? { id, label: id, steps: 8 });
     return { json: models };
+  }),
+
+  route('GET', '/api/storage', async ({ deps }) => {
+    const labels = Object.fromEntries(deps.engines.map((e) => [e.id, e.label]));
+    return { json: await readStorage(deps.modelDirs, Object.values(PRESET_FILES), labels) };
   }),
 
   route('POST', '/api/jobs', async ({ deps, req }) => {
@@ -239,6 +248,7 @@ export function createApp(rawDeps: HostDeps): Server {
     engines: rawDeps.engines,
     store: rawDeps.store,
     now: rawDeps.now ?? Date.now,
+    modelDirs: rawDeps.modelDirs ?? {},
     random: rawDeps.random ?? Math.random,
   };
 

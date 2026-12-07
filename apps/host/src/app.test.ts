@@ -1,6 +1,6 @@
 import type { AddressInfo } from 'node:net';
 import { createFakeComfy } from '@bitten/comfy';
-import { HealthDto, ModelDto } from '@bitten/contracts';
+import { HealthDto, ModelDto, StorageDto } from '@bitten/contracts';
 import * as v from 'valibot';
 import { afterAll, describe, expect, it } from 'vitest';
 import { createApp } from './app.ts';
@@ -21,6 +21,12 @@ describe('host_001_routes', () => {
     expect(parsed.engines).toEqual([
       { id: 'amd', label: 'amd', state: 'up', device: 'fake', queue: 0, vram: { used: 6.2, total: 16 } },
     ]);
+  });
+
+  it('host_003_route: GET /api/storage는 폴더 설정이 없으면 빈 디스크와 프리셋별 없음 수를 준다', async () => {
+    const parsed = v.parse(StorageDto, await (await fetch(url('/api/storage'))).json());
+    expect(parsed.disks).toEqual([]);
+    expect(parsed.models.every((m) => m.bytes === 0 && m.missing === 3)).toBe(true);
   });
 
   it('host_001_models: GET /api/models는 엔진 모델 합집합을 준다', async () => {
