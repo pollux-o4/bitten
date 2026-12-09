@@ -1,0 +1,89 @@
+// goal-core/m2 · WF-002: 빠진 모델을 bitten 안에서 받는다. 공간 확인은 첫 바이트를 쓰기 전에.
+import { createWriteStream } from 'node:fs';
+import { access, rename, unlink } from 'node:fs/promises';
+import { join } from 'node:path';
+import { Readable } from 'node:stream';
+import { pipeline } from 'node:stream/promises';
+import type { ModelDownloadDto, ModelDownloadState } from '@bitten/contracts';
+import { isSafeRelativePath } from '@bitten/domain';
+import { HttpError } from './jobs.ts';
+import { ensureSpace, type SpaceProbe } from './space.ts';
+
+export interface ModelDownloadDeps {
+  probe: SpaceProbe;
+  fetchFn?: typeof fetch;
+  /** 엔진의 모델 폴더 종류 → 실제 폴더(ComfyUI folder_paths의 첫 경로). 모르면 undefined. */
+  folderOf: (engineId: string, directory: string) => Promise<string | undefined>;
+}
+
+export interface ModelDownloads {
+  start(engineId: string, dto: ModelDownloadDto): Promise<ModelDownloadState>;
+  list(): ModelDownloadState[];
+}
+
+const exists = (path: string) =>
+  access(path).then(
+    () => true,
+    () => false,
+  );
+
+export function createModelDownloads({ probe, fetchFn = fetch, folderOf }: ModelDownloadDeps): ModelDownloads {
+  const states = new Map<string, ModelDownloadState>();
+
+  return {
+    list: () => [...states.values()],
+
+    async start(engineId, dto) {
+      if (!isSafeRelativePath(dto.name) || !isSafeRelativePath(dto.directory) || dto.directory.includes('/')) {
+        throw new HttpError(400, 'invalid model name', 'request.invalid');
+      }
+      const key = `${engineId}:${dto.directory}/${dto.name}`;
+      const running = states.get(key);
+      if (running?.status === 'running') return running;
+
+      const dir = await folderOf(engineId, dto.directory);
+      if (!dir) throw new HttpError(404, `unknown model folder: ${dto.directory}`, 'request.invalid');
+      const target = join(dir, dto.name);
+      const base = { engine: engineId, name: dto.name, directory: dto.directory };
+      if (await exists(target)) {
+        const done: ModelDownloadState = { ...base, received: 0, total: 0, status: 'done' };
+        states.set(key, done);
+        return done;
+      }
+
+      const res = await fetchFn(dto.url);
+      if (!res.ok || !res.body) throw new HttpError(502, `download failed: ${res.status}`, 'internal');
+      const total = Number(res.headers.get('content-length') ?? 0);
+      try {
+        // 크기를 모르면 시작하지 않는다: 디스크를 채우다 멈추는 것보다 미리 거부가 낫다.
+        if (!total) throw new HttpError(502, 'download size unknown', 'internal');
+        await ensureSpace(probe, total);
+      } catch (err) {
+        await res.body.cancel().catch(() => {});
+        throw err;
+      }
+
+      const state: ModelDownloadState = { ...base, received: 0, total, status: 'running' };
+      states.set(key, state);
+      const part = `${target}.part`;
+      const body = Readable.fromWeb(res.body as import('node:stream/web').ReadableStream<Uint8Array>);
+      body.on('data', (chunk: Uint8Array) => {
+        state.received += chunk.length;
+      });
+      void pipeline(body, createWriteStream(part))
+        .then(() => {
+          // 끊긴 받기(받은 크기 ≠ 알린 크기)는 모델 폴더에 넣지 않는다: 반쪽 모델은 ComfyUI를 깨뜨린다.
+          if (state.received !== total) throw new Error('size mismatch');
+          return rename(part, target);
+        })
+        .then(() => {
+          state.status = 'done';
+        })
+        .catch(async () => {
+          state.status = 'failed';
+          await unlink(part).catch(() => {});
+        });
+      return state;
+    },
+  };
+}

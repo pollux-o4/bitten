@@ -14,6 +14,7 @@ import {
   type DiscoveredEngineDto,
   type EngineConfigDto,
   type HealthDto,
+  ModelDownloadDto,
   type ModelDto,
   OfficialSyncDto,
   PatchAssetDto,
@@ -51,6 +52,7 @@ import {
 } from './jobs.ts';
 import { authorizeMcp, createMcpHandler, isSupportedVersion } from './mcp.ts';
 import { type Catalog, catalogFor, kindsOf, pageOf, summarize } from './model-catalog.ts';
+import { createModelDownloads, type ModelDownloads } from './model-download.ts';
 import { createHttpTemplateSource, createOfficialService, type TemplateSource } from './official.ts';
 import { createNodeSpaceProbe, getSpace, LOW_SPACE_BYTES, type SpaceProbe } from './space.ts';
 import type { EngineRecord, Store } from './store.ts';
@@ -103,6 +105,8 @@ export interface HostDeps {
   lowSpaceBytes?: number;
   /** WF-002: 공식 템플릿 원격 소스. 테스트가 로컬 픽스처로 바꾼다. */
   templateSourceFor?: (engineId: string) => TemplateSource;
+  /** WF-002·goal-core/m2: 빠진 모델 받기. 테스트가 가짜 fetch·공간으로 바꿔 끼운다. */
+  modelDownloads?: ModelDownloads;
 }
 
 type Params = Record<string, string>;
@@ -311,6 +315,12 @@ const routes: Route[] = [
     });
     return { json: await official.list(params.id ?? '') };
   }),
+
+  route('POST', '/api/engines/:id/models/download', async ({ deps, params, req }) => {
+    const dto = parseDto(ModelDownloadDto, await readJson(req));
+    return { status: 202, json: await deps.modelDownloads.start(params.id ?? '', dto) };
+  }),
+  route('GET', '/api/model-downloads', async ({ deps }) => ({ json: deps.modelDownloads.list() })),
 
   route('POST', '/api/engines/:id/official/sync', async ({ deps, params, req }) => {
     const dto = parseDto(OfficialSyncDto, await readJson(req));
@@ -679,6 +689,7 @@ function streamJobs(store: Store, assets: AssetService, res: ServerResponse): vo
 }
 
 export function createApp(rawDeps: HostDeps): Server {
+  const spaceProbe = rawDeps.spaceProbe ?? createNodeSpaceProbe('.');
   const deps: Required<HostDeps> = {
     engines: rawDeps.engines,
     store: rawDeps.store,
@@ -700,8 +711,14 @@ export function createApp(rawDeps: HostDeps): Server {
     },
     vaultDir: rawDeps.vaultDir ?? '',
     vault: rawDeps.vault as VaultService,
-    spaceProbe: rawDeps.spaceProbe ?? createNodeSpaceProbe('.'),
+    spaceProbe,
     lowSpaceBytes: rawDeps.lowSpaceBytes ?? LOW_SPACE_BYTES,
+    modelDownloads:
+      rawDeps.modelDownloads ??
+      createModelDownloads({
+        probe: spaceProbe,
+        folderOf: async (id, dir) => (await rawDeps.engines.get(id)?.folderPaths())?.[dir]?.[0],
+      }),
   };
 
   const fixedEngines = [...rawDeps.engines.list()];

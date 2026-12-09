@@ -114,6 +114,19 @@ export function createOfficialService(deps: {
     const entries = await source.list();
     const manifest = loadManifest(deps.store, engineId);
     const out: OfficialWorkflowDto[] = [];
+    // 폴더 종류별로 한 번만 묻는다: 템플릿 수와 무관하게 엔진 조회는 O(폴더 종류 수).
+    const filesBy = new Map<string, Promise<ReadonlySet<string>>>();
+    const filesIn = (dir: string) => {
+      let f = filesBy.get(dir);
+      if (!f) {
+        f = engine.modelFiles(dir).then(
+          (xs) => new Set(xs),
+          () => new Set<string>(),
+        );
+        filesBy.set(dir, f);
+      }
+      return f;
+    };
     for (const entry of entries) {
       assertSafeTemplatePath(entry.path);
       const hashB = manifest[entry.path];
@@ -122,7 +135,11 @@ export function createOfficialService(deps: {
         path: entry.path,
         title: entry.title,
         state: judgeOfficialState(entry.hash, hashB, hashC),
-        models: entry.models,
+        models: await Promise.all(
+          entry.models.map(async (m) =>
+            m.directory ? { ...m, present: (await filesIn(m.directory)).has(m.name) } : m,
+          ),
+        ),
       });
     }
     return out;
