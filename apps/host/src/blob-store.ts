@@ -192,6 +192,8 @@ export function encryptedBlobStore(
   return {
     ...inner,
     put: (key, bytes) => inner.put(key, seal(bytes)),
+    // 암호문을 그대로 다른 저장소로 옮기면 평문 저장소가 깨진다: 이동은 relocate(get→put)로만.
+    move: () => Promise.reject(new Error('encrypted store does not support move; use relocate')),
     get: async (key) => {
       const bytes = await inner.get(key);
       return bytes ? open(bytes) : null;

@@ -218,7 +218,11 @@ export function createVaultService({
       if (!cfg?.recoverySalt || !cfg.recoveryWrappedKey) {
         throw new HttpError(404, 'vault not configured', 'vault.notConfigured');
       }
-      return unwrapKey(cfg.recoveryWrappedKey, cfg.recoverySalt, recovery) !== null;
+      checkRateLimit();
+      const ok = unwrapKey(cfg.recoveryWrappedKey, cfg.recoverySalt, recovery) !== null;
+      if (ok) resetAttempts();
+      else recordFailure();
+      return ok;
     },
 
     isUnlocked,

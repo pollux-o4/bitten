@@ -52,6 +52,11 @@ export interface AssetService {
 /** GAL-001·002·003: 자산 수명주기(목록·수정·휴지통·복구·비밀 폴더·영구 삭제·만료 정리) 정문. */
 export function createAssetService({ store, vault, now = Date.now, stores = {} }: AssetServiceDeps): AssetService {
   const listeners = new Set<() => void>();
+  const idsIn = (ids: readonly string[], from: readonly AssetLocation[]): string[] =>
+    store.assets
+      .listByIds(ids)
+      .filter((a) => from.includes(a.location))
+      .map((a) => a.id);
   const notify = () => {
     for (const fn of listeners) fn();
   };
@@ -110,17 +115,25 @@ export function createAssetService({ store, vault, now = Date.now, stores = {} }
     // ① 행에 pending_location 기록
     store.assets.setPendingLocation(targetIds, to);
 
-    // ② Composite 일괄: 모든 대상에 쓰기(원본 유지)
+    // ② Composite 일괄: 모든 대상에 쓰기(원본 유지). 쓰기 중 실패하면 기록과 쓴 것을 되돌린다.
     const written: Array<{ asset: AssetRecord; srcStore: BlobStore | undefined; dstStore: BlobStore | undefined }> = [];
-    for (const asset of targets) {
-      const srcStore = storeFor(asset.location);
-      const dstStore = options.targetStore ?? storeFor(to);
-      if (dstStore && dstStore !== srcStore) {
-        const bytes = options.sourceStore ? await options.sourceStore.get(asset.id) : await readFromStore(asset);
-        if (!bytes) throw new HttpError(404, 'asset not found', 'asset.notFound');
-        await dstStore.put(asset.id, bytes);
+    try {
+      for (const asset of targets) {
+        const srcStore = storeFor(asset.location);
+        const dstStore = options.targetStore ?? storeFor(to);
+        if (dstStore && dstStore !== srcStore) {
+          const bytes = options.sourceStore ? await options.sourceStore.get(asset.id) : await readFromStore(asset);
+          if (!bytes) throw new HttpError(404, 'asset not found', 'asset.notFound');
+          await dstStore.put(asset.id, bytes);
+        }
+        written.push({ asset, srcStore, dstStore });
       }
-      written.push({ asset, srcStore, dstStore });
+    } catch (err) {
+      for (const { asset, srcStore, dstStore } of written) {
+        if (dstStore && dstStore !== srcStore) await dstStore.remove(asset.id);
+      }
+      store.assets.setPendingLocation(targetIds, null);
+      throw err;
     }
 
     for (const { asset } of written) {
@@ -216,14 +229,17 @@ export function createAssetService({ store, vault, now = Date.now, stores = {} }
     },
 
     trash: (ids) => {
-      store.assets.setLocation(ids, 'trash', now());
-      if (ids.length > 0) notify();
+      // 비밀 폴더 항목은 vault/unvault로만 움직인다(잠긴 사진이 휴지통·갤러리에 새지 않게).
+      const movable = idsIn(ids, ['library']);
+      store.assets.setLocation(movable, 'trash', now());
+      if (movable.length > 0) notify();
     },
 
     restore: (ids) => {
+      const movable = idsIn(ids, ['trash']);
       const restored = store.transaction(() => {
-        store.assets.setLocation(ids, 'library');
-        return store.assets.listByIds(ids).map(toDto);
+        store.assets.setLocation(movable, 'library');
+        return store.assets.listByIds(movable).map(toDto);
       });
       if (restored.length > 0) notify();
       return restored;
