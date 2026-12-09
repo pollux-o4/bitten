@@ -36,4 +36,16 @@ export const ko = {
   'error.input.missing': '입력 이미지를 찾을 수 없어요. 다시 골라 주세요.',
   'error.request.invalid': '요청을 다시 확인해 주세요.',
   'error.internal.default': '잠시 문제가 생겼어요. 다시 시도해 주세요.',
+
+  'official.title': 'ComfyUI 공식 워크플로',
+  'official.updatesNotice': '업데이트 {count}개',
+  'official.empty': '불러올 공식 워크플로가 없어요.',
+  'official.sync.action': '선택한 항목 받기',
+  'official.syncing': '받는 중...',
+  'official.state.new': '새 템플릿',
+  'official.state.update': '업데이트 있음',
+  'official.state.deleted': '다시 받기',
+  'official.state.modified': '수정됨 (사본으로 받기)',
+  'official.state.current': '최신',
+  'official.model.licenseUnknown': '라이선스 미상',
 } as const;

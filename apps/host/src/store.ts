@@ -33,6 +33,7 @@ interface Collection<T extends { id: string; createdAt: number }> {
 export interface Store {
   customs: Collection<CustomDto>;
   engines: Collection<EngineRecord>;
+  officialManifests: Collection<{ id: string; createdAt: number; hashes: Record<string, string> }>;
   assets: AssetTable;
   saveImage(id: string, bytes: Uint8Array): Promise<void>;
   readImage(id: string): Promise<Uint8Array | null>;
@@ -84,6 +85,9 @@ function createSqliteStore(path: string, images: ImageIo): Store {
   return {
     customs: collection<CustomDto>('custom'),
     engines: collection<EngineRecord>('engine'),
+    officialManifests: collection<{ id: string; createdAt: number; hashes: Record<string, string> }>(
+      'official-manifest',
+    ),
     assets,
     saveImage: async (id, bytes) => {
       await images.save(id, bytes);

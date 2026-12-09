@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from 'vue';
 import { useBitten } from '../lib/store';
+import OfficialWorkflows from './OfficialWorkflows.vue';
 import WorkflowDetail from './WorkflowDetail.vue';
 import WorkflowList from './WorkflowList.vue';
 
@@ -40,5 +41,8 @@ onUnmounted(() => {
 </script>
 <template>
   <WorkflowDetail v-if="open" :workflow="open" @back="openId = ''" @opened="show" @removed="removed" @promoted="emit('promoted', $event)" />
-  <WorkflowList v-else :notice="notice" @open="show" />
+  <template v-else>
+    <OfficialWorkflows />
+    <WorkflowList :notice="notice" @open="show" />
+  </template>
 </template>

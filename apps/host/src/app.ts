@@ -15,6 +15,7 @@ import {
   type EngineConfigDto,
   type HealthDto,
   type ModelDto,
+  OfficialSyncDto,
   PatchAssetDto,
   PatchCustomDto,
   PatchEngineDto,
@@ -43,6 +44,7 @@ import {
 } from './jobs.ts';
 import { authorizeMcp, createMcpHandler, isSupportedVersion } from './mcp.ts';
 import { type Catalog, catalogFor, kindsOf, pageOf, summarize } from './model-catalog.ts';
+import { createHttpTemplateSource, createOfficialService, type TemplateSource } from './official.ts';
 import type { EngineRecord, Store } from './store.ts';
 import {
   arrangeWorkflow,
@@ -82,6 +84,8 @@ export interface HostDeps {
   lookup?: LookupFn;
   /** host 자신의 포트(자기 자신을 엔진으로 등록하지 않게). createApp이 채운다. */
   selfPort?: () => number | undefined;
+  /** WF-002: 공식 템플릿 원격 소스. 테스트가 로컬 픽스처로 바꾼다. */
+  templateSourceFor?: (engineId: string) => TemplateSource;
 }
 
 type Params = Record<string, string>;
@@ -273,6 +277,25 @@ const routes: Route[] = [
     deps.store.engines.remove(id);
     deps.engines.remove(id);
     return { status: 204 };
+  }),
+
+  route('GET', '/api/engines/:id/official', async ({ deps, params }) => {
+    const official = createOfficialService({
+      engines: deps.engines,
+      store: deps.store,
+      sourceFor: deps.templateSourceFor,
+    });
+    return { json: await official.list(params.id ?? '') };
+  }),
+
+  route('POST', '/api/engines/:id/official/sync', async ({ deps, params, req }) => {
+    const dto = parseDto(OfficialSyncDto, await readJson(req));
+    const official = createOfficialService({
+      engines: deps.engines,
+      store: deps.store,
+      sourceFor: deps.templateSourceFor,
+    });
+    return { json: await official.sync(params.id ?? '', dto.paths) };
   }),
 
   route('GET', '/api/health', async ({ deps }) => {
@@ -533,6 +556,8 @@ export function createApp(rawDeps: HostDeps): Server {
     fixedUrls: rawDeps.fixedUrls ?? [],
     mcpToken: rawDeps.mcpToken ?? '',
     lookup: rawDeps.lookup ?? defaultLookup,
+    templateSourceFor:
+      rawDeps.templateSourceFor ?? ((id) => createHttpTemplateSource(rawDeps.store.engines.get(id)?.url ?? '')),
     selfPort: () => {
       const addr = server.address();
       return typeof addr === 'object' && addr ? addr.port : undefined;

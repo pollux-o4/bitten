@@ -1,0 +1,261 @@
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { createFakeComfy } from '@bitten/comfy';
+import { afterEach, describe, expect, it } from 'vitest';
+import { createApp } from './app.ts';
+import { createEngineRegistry } from './engine-registry.ts';
+import {
+  createOfficialService,
+  hashWorkflowData,
+  OFFICIAL_DIR,
+  type TemplateEntry,
+  type TemplateSource,
+} from './official.ts';
+import { createFileStore } from './store.ts';
+import { listWorkflows } from './workflows.ts';
+
+const VALID_WORKFLOW_A = {
+  last_node_id: 1,
+  last_link_id: 0,
+  nodes: [{ id: 1, type: 'CheckpointLoaderSimple', pos: [0, 0], size: [200, 100], widgets_values: ['a.safetensors'] }],
+  links: [],
+  groups: [],
+  version: 0.4,
+};
+
+const VALID_WORKFLOW_B = {
+  last_node_id: 1,
+  last_link_id: 0,
+  nodes: [{ id: 1, type: 'CheckpointLoaderSimple', pos: [0, 0], size: [200, 100], widgets_values: ['b.safetensors'] }],
+  links: [],
+  groups: [],
+  version: 0.4,
+};
+
+const VALID_WORKFLOW_USER = {
+  last_node_id: 1,
+  last_link_id: 0,
+  nodes: [
+    { id: 1, type: 'CheckpointLoaderSimple', pos: [0, 0], size: [200, 100], widgets_values: ['user.safetensors'] },
+  ],
+  links: [],
+  groups: [],
+  version: 0.4,
+};
+
+function makeFixtureSource(
+  items: Record<string, { title: string; data: unknown; models?: TemplateEntry['models']; failFetch?: boolean }>,
+): TemplateSource {
+  return {
+    async list() {
+      return Object.entries(items).map(([path, item]) => ({
+        path,
+        title: item.title,
+        hash: hashWorkflowData(item.data),
+        models: item.models ?? [],
+      }));
+    },
+    async fetch(path: string) {
+      const item = items[path];
+      if (!item || item.failFetch) throw new Error(`fetch failed: ${path}`);
+      return new TextEncoder().encode(JSON.stringify(item.data));
+    },
+  };
+}
+
+const cleanups: (() => void)[] = [];
+afterEach(() => {
+  while (cleanups.length) cleanups.pop()?.();
+});
+
+function setupEnv() {
+  const dir = mkdtempSync(join(tmpdir(), 'bitten-official-'));
+  const store = createFileStore(dir);
+  cleanups.push(() => {
+    store.close();
+    rmSync(dir, { recursive: true, force: true });
+  });
+  const comfy = createFakeComfy('local');
+  const engines = createEngineRegistry([comfy]);
+  return { store, comfy, engines };
+}
+
+describe('wf_002_official', () => {
+  it('wf_002_official_states: judges all 5 states (new, deleted, update, modified, current)', async () => {
+    const { store, comfy, engines } = setupEnv();
+    const fixture: Record<string, { title: string; data: unknown; models?: TemplateEntry['models'] }> = {
+      'image/new.json': { title: 'New', data: VALID_WORKFLOW_A },
+      'image/deleted.json': { title: 'Deleted', data: VALID_WORKFLOW_A },
+      'image/update.json': { title: 'Update', data: VALID_WORKFLOW_A },
+      'image/modified.json': { title: 'Modified', data: VALID_WORKFLOW_A },
+      'image/current.json': { title: 'Current', data: VALID_WORKFLOW_A },
+    };
+    const svc = createOfficialService({
+      engines,
+      store,
+      sourceFor: () => makeFixtureSource(fixture),
+    });
+
+    // Initially all 5 are 'new'
+    const initial = await svc.list(comfy.id);
+    expect(initial.every((x) => x.state === 'new')).toBe(true);
+
+    // Sync 4 of them (leave 'new.json' unsynced)
+    await svc.sync(comfy.id, ['image/deleted.json', 'image/update.json', 'image/modified.json', 'image/current.json']);
+
+    // Mutate state:
+    // 1. deleted.json -> user deletes file
+    await comfy.removeWorkflow(`${OFFICIAL_DIR}/image/deleted.json`);
+    // 2. update.json -> remote changes to B
+    fixture['image/update.json'] = { title: 'Update', data: VALID_WORKFLOW_B };
+    // 3. modified.json -> user edits file
+    await comfy.writeWorkflow(`${OFFICIAL_DIR}/image/modified.json`, VALID_WORKFLOW_USER, true);
+    // 4. current.json -> untouched, matches remote
+
+    const after = await svc.list(comfy.id);
+    const byPath = Object.fromEntries(after.map((x) => [x.path, x.state]));
+    expect(byPath).toEqual({
+      'image/new.json': 'new',
+      'image/deleted.json': 'deleted',
+      'image/update.json': 'update',
+      'image/modified.json': 'modified',
+      'image/current.json': 'current',
+    });
+  });
+
+  it('wf_002_official_modified_preserved: saves official copy when user modified file', async () => {
+    const { store, comfy, engines } = setupEnv();
+    const fixture: Record<string, { title: string; data: unknown }> = {
+      'image/flux.json': { title: 'Flux', data: VALID_WORKFLOW_A },
+    };
+    const svc = createOfficialService({
+      engines,
+      store,
+      sourceFor: () => makeFixtureSource(fixture),
+    });
+
+    await svc.sync(comfy.id, ['image/flux.json']);
+    await comfy.writeWorkflow(`${OFFICIAL_DIR}/image/flux.json`, VALID_WORKFLOW_USER, true);
+    fixture['image/flux.json'] = { title: 'Flux', data: VALID_WORKFLOW_B };
+
+    await svc.sync(comfy.id, ['image/flux.json']);
+
+    // User's modified file is preserved
+    const userFile = await comfy.readWorkflow(`${OFFICIAL_DIR}/image/flux.json`);
+    expect(hashWorkflowData(userFile)).toBe(hashWorkflowData(VALID_WORKFLOW_USER));
+
+    // Official latest copy is written
+    const copyFile = await comfy.readWorkflow(`${OFFICIAL_DIR}/image/flux (공식 최신).json`);
+    expect(hashWorkflowData(copyFile)).toBe(hashWorkflowData(VALID_WORKFLOW_B));
+  });
+
+  it('wf_002_official_rollback: restores previous files via Memento on sync failure', async () => {
+    const { store, comfy, engines } = setupEnv();
+    const fixture: Record<string, { title: string; data: unknown }> = {
+      'image/first.json': { title: 'First', data: VALID_WORKFLOW_A },
+      'image/second.json': { title: 'Second', data: VALID_WORKFLOW_A },
+    };
+    const svc = createOfficialService({
+      engines,
+      store,
+      sourceFor: () => makeFixtureSource(fixture),
+    });
+
+    await svc.sync(comfy.id, ['image/first.json']);
+    fixture['image/first.json'] = { title: 'First', data: VALID_WORKFLOW_B };
+
+    // Make writeWorkflow fail on the second write
+    const origWrite = comfy.writeWorkflow.bind(comfy);
+    let calls = 0;
+    comfy.writeWorkflow = async (path, data, overwrite) => {
+      calls++;
+      if (calls === 2) throw new Error('disk full');
+      return origWrite(path, data, overwrite);
+    };
+
+    await expect(svc.sync(comfy.id, ['image/first.json', 'image/second.json'])).rejects.toThrow('disk full');
+
+    // First file should be rolled back to VALID_WORKFLOW_A
+    const firstAfter = await comfy.readWorkflow(`${OFFICIAL_DIR}/image/first.json`);
+    expect(hashWorkflowData(firstAfter)).toBe(hashWorkflowData(VALID_WORKFLOW_A));
+  });
+
+  it('wf_002_official_path_invalid: rejects .. and absolute paths with workflow.pathInvalid', async () => {
+    const { store, comfy, engines } = setupEnv();
+    const svc = createOfficialService({
+      engines,
+      store,
+      sourceFor: () => makeFixtureSource({}),
+    });
+
+    await expect(svc.sync(comfy.id, ['../evil.json'])).rejects.toMatchObject({
+      status: 400,
+      code: 'workflow.pathInvalid',
+    });
+    await expect(svc.sync(comfy.id, ['/etc/passwd'])).rejects.toMatchObject({
+      status: 400,
+      code: 'workflow.pathInvalid',
+    });
+  });
+
+  it('wf_002_official_folder_clean_and_id: 0 bitten files in comfyui_official and id is <engine>:comfyui_official/...', async () => {
+    const { store, comfy, engines } = setupEnv();
+    const svc = createOfficialService({
+      engines,
+      store,
+      sourceFor: () =>
+        makeFixtureSource({
+          'image/flux.json': { title: 'Flux', data: VALID_WORKFLOW_A },
+        }),
+    });
+
+    await svc.sync(comfy.id, ['image/flux.json']);
+
+    const rawList = await comfy.workflowFiles();
+    const officialFiles = rawList.filter((w) => w.path.startsWith(`${OFFICIAL_DIR}/`));
+    expect(officialFiles).toHaveLength(1);
+    expect(officialFiles[0]?.path).toBe('comfyui_official/image/flux.json');
+
+    const workflows = await listWorkflows({ engines });
+    const ids = workflows.map((w) => w.id);
+    expect(ids).toContain(`${comfy.id}:comfyui_official/image/flux.json`);
+  });
+
+  it('wf_002_official_routes: GET /api/engines/:id/official and POST /api/engines/:id/official/sync', async () => {
+    const { store, comfy, engines } = setupEnv();
+    const server = createApp({
+      engines,
+      store,
+      templateSourceFor: () =>
+        makeFixtureSource({
+          'image/flux.json': {
+            title: 'Flux',
+            data: VALID_WORKFLOW_A,
+            models: [{ name: 'flux.safetensors', size: 1024, license: 'Apache-2.0' }],
+          },
+        }),
+    });
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+    cleanups.push(() => server.close());
+    const addr = server.address();
+    const port = typeof addr === 'object' && addr ? addr.port : 0;
+    const base = `http://127.0.0.1:${port}`;
+
+    const listRes = await fetch(`${base}/api/engines/${comfy.id}/official`);
+    expect(listRes.status).toBe(200);
+    const listBody = (await listRes.json()) as { path: string; state: string; models: unknown[] }[];
+    expect(listBody).toHaveLength(1);
+    expect(listBody[0]?.state).toBe('new');
+    expect(listBody[0]?.models).toHaveLength(1);
+
+    const syncRes = await fetch(`${base}/api/engines/${comfy.id}/official/sync`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ paths: ['image/flux.json'] }),
+    });
+    expect(syncRes.status).toBe(200);
+    const syncBody = (await syncRes.json()) as { path: string; state: string }[];
+    expect(syncBody[0]?.state).toBe('current');
+  });
+});

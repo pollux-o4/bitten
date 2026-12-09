@@ -20,4 +20,5 @@
 - 지도↔값: 값이 있는 노드를 누르거나(끌기와 구분) Tab·Enter로 고른다. 넓은 화면(1024px 이상)은 지도(3/5)를 고정하고 옆 값 목록(2/5)이 그 노드로 간다. 좁은 화면은 지도 아래 노드 시트가 떠서 그 노드 값만 보이고, 이전·다음(값 목록 순서)으로 돌며 Esc·닫기로 닫는다. 값 칸을 가리키면 지도의 그 노드를 테두리로 강조한다. 지도 글자는 화면 크기 기준으로 읽히게 키우고, 위젯 줄은 읽을 만큼 확대했을 때만 그린다.
 - 세부 설정과 배선은 ComfyUI 편집기에서 바꾼다. 실행 값은 `RunDto.values`로 그때만 덮는다.
 - 실행: 파일이 있는 엔진에서 돌린다.
-- 검증: `wf_002_*`(파일 읽기·변환·옵션·배치·값 배치·복제·폴더 옮기기), host 라우트·CLI 테스트, e2e 끌어 놓기→목록. 변환 정답은 실제 ComfyUI 프론트엔드의 `graphToPrompt` 출력과 대조해 맞췄다(합성 픽스처로 회귀 고정).
+- 공식 템플릿(`comfyui_official/`): 엔진 `/templates/index.json`·`/templates/<path>`에서 받아 엔진 `workflows/comfyui_official/`에 저장한다(bitten 전용 파일 0개, 받은 시점 해시 B는 SQLite `official-manifest`에 보관). 상태 판정은 5가지(`new`, `deleted`, `update`, `modified`, `current`). 사용자 수정 파일은 덮어쓰지 않고 `<이름> (공식 최신).json` 사본으로 저장한다. 동기화는 Command 목록으로 실행하며 실패 시 Memento로 원상 복구한다. `..`·절대 경로는 `workflow.pathInvalid`(400)로 거부하고 `readWorkflowFile` 검증 통과분만 쓴다.
+- 검증: `wf_002_*`(파일 읽기·변환·옵션·배치·값 배치·복제·폴더 옮기기·공식 템플릿 `wf_002_official_*`), host 라우트·CLI 테스트, e2e 끌어 놓기→목록. 변환 정답은 실제 ComfyUI 프론트엔드의 `graphToPrompt` 출력과 대조해 맞췄다(합성 픽스처로 회귀 고정).
