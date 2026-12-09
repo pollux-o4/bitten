@@ -42,6 +42,7 @@ const WORKFLOW_DETAIL = {
         y: 0,
         w: 220,
         h: 90,
+        mode: 0,
         missing: true,
         inputs: [],
         outputs: [],
@@ -108,20 +109,17 @@ test('wf_002_official_workflows_sync_and_missing_model_license', async ({ page }
   await page.goto('/');
   await page.getByRole('button', { name: '워크플로' }).click();
 
-  await expect(page.getByRole('heading', { name: 'ComfyUI 공식 워크플로' })).toBeVisible();
-  await expect(page.getByText('업데이트 1개')).toBeVisible();
-  await expect(page.getByText('flux1-dev.safetensors')).toBeVisible();
-  await expect(page.getByText('FLUX.1-dev Non-Commercial')).toBeVisible();
+  // 664개를 늘어놓지 않는다: 알릴 것(받은 템플릿의 업데이트)만 한 줄로 뜨고 바로 받는다
+  await expect(page.getByText('받은 공식 템플릿에 업데이트 1개')).toBeVisible();
+  await page.getByRole('button', { name: '모두 받기' }).click();
+  await expect(page.getByText('받은 공식 템플릿에 업데이트 1개')).toHaveCount(0);
 
-  await page.getByRole('switch', { name: 'Flux Dev' }).click();
-  await page.getByRole('button', { name: '선택한 항목 받기' }).click();
-
-  await expect(page.getByText('최신')).toBeVisible();
-
-  await expect(page.getByRole('heading', { name: /comfyui_official\/image/ })).toBeVisible();
-  const officialButton = page.getByRole('button', { name: /Flux Dev/ }).first();
-  await expect(officialButton).toBeVisible();
-  await officialButton.click();
+  // 나머지는 찾을 때만: 입구 → 찾기 화면, 받은 템플릿은 줄을 누르면 내 워크플로처럼 열린다
+  await page.getByRole('button', { name: /공식 템플릿 찾기/ }).click();
+  await expect(page.getByRole('heading', { name: 'ComfyUI 공식 템플릿' })).toBeVisible();
+  await expect(page.getByText('FLUX.1-dev Non-Commercial')).toHaveCount(0); // 라이선스 같은 부가 정보는 줄에 없다
+  await page.getByRole('button', { name: /Flux Dev/ }).click();
+  await expect(page.getByRole('heading', { name: 'Flux Dev' })).toBeVisible();
 });
 
 test('core_m2_missing_model_download_in_app_with_space_check', async ({ page }) => {
@@ -175,6 +173,7 @@ test('core_m2_missing_model_download_in_app_with_space_check', async ({ page }) 
 
   await page.goto('/');
   await page.getByRole('button', { name: '워크플로' }).click();
+  await page.getByRole('button', { name: /공식 템플릿 찾기/ }).click();
   const get = page.getByRole('button', { name: '받기', exact: true });
   await expect(get).toBeVisible();
 
@@ -185,6 +184,7 @@ test('core_m2_missing_model_download_in_app_with_space_check', async ({ page }) 
   // 공간이 생기면 받기 → 진행 막대 → 있음
   await get.click();
   await expect(page.getByRole('progressbar', { name: '모델 받는 중' })).toBeVisible();
-  await expect(page.getByText('있음')).toBeVisible({ timeout: 5000 });
+  // 다 받으면 '받아야 할 모델' 줄에서 빠진다(남은 일이 없으면 그리지 않는다)
+  await expect(page.getByText('flux1-dev.safetensors')).toHaveCount(0, { timeout: 5000 });
   await expect(page.getByRole('button', { name: '받기', exact: true })).toHaveCount(0);
 });

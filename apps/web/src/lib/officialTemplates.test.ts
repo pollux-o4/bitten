@@ -1,6 +1,14 @@
-import type { ModelDownloadState } from '@bitten/contracts';
+import type { ModelDownloadState, OfficialWorkflowDto } from '@bitten/contracts';
 import { describe, expect, it } from 'vitest';
-import { indexDownloads, isActionable, modelKey, progressOf } from './officialTemplates';
+import {
+  findTemplates,
+  indexDownloads,
+  missingOf,
+  modelKey,
+  officialWorkflowId,
+  progressOf,
+  summarize,
+} from './officialTemplates';
 
 const d = (name: string, directory: string, received = 0, total = 0): ModelDownloadState => ({
   engine: 'e',
@@ -10,13 +18,46 @@ const d = (name: string, directory: string, received = 0, total = 0): ModelDownl
   total,
   status: 'running',
 });
+const tpl = (title: string, state: OfficialWorkflowDto['state'], present: boolean[] = []): OfficialWorkflowDto => ({
+  path: `${title.toLowerCase().replace(/\s+/g, '_')}.json`,
+  title,
+  state,
+  models: present.map((p, i) => ({ name: `m${i}`, size: 2 ** 30, present: p })),
+});
+const ITEMS = [
+  tpl('Flux Dev Text to Image', 'new', [false, true]),
+  tpl('SDXL Turbo', 'current', [true]),
+  tpl('Wan Image to Video', 'update', []),
+  tpl('Qwen Image Edit', 'new', [true]),
+];
 
-describe('wf_002_official_templates', () => {
-  it('wf_002_actionable_states: 새 템플릿·업데이트만 받을 일이 있다', () => {
-    expect(['new', 'update', 'deleted', 'modified', 'current'].filter((s) => isActionable(s as never))).toEqual([
-      'new',
-      'update',
+describe('wf_002_official_catalog', () => {
+  it('wf_002_summary_alerts_only_updates: 알릴 것은 받은 것의 업데이트뿐, 새 템플릿은 세지 않는다', () => {
+    const s = summarize(ITEMS);
+    expect(s.total).toBe(4);
+    expect(s.ready).toBe(3);
+    expect(s.updates.map((i) => i.title)).toEqual(['Wan Image to Video']);
+  });
+  it('wf_002_find_ready_scope: 기본 범위는 바로 실행되는 것, 업데이트·받은 것이 앞', () => {
+    expect(findTemplates(ITEMS, '', 'ready').map((i) => i.title)).toEqual([
+      'Wan Image to Video',
+      'SDXL Turbo',
+      'Qwen Image Edit',
     ]);
+  });
+  it('wf_002_find_words_and: 낱말은 순서 무관 AND, 대소문자 무시, 경로도 찾는다', () => {
+    expect(findTemplates(ITEMS, 'image flux', 'all').map((i) => i.title)).toEqual(['Flux Dev Text to Image']);
+    expect(findTemplates(ITEMS, 'FLUX', 'ready')).toEqual([]);
+    expect(findTemplates(ITEMS, 'turbo.json', 'all')).toHaveLength(1);
+  });
+  it('wf_002_missing_models: 빠진 모델과 아는 크기만 더한 합', () => {
+    const m = missingOf(ITEMS[0] as OfficialWorkflowDto);
+    expect(m.models.map((x) => x.name)).toEqual(['m0']);
+    expect(m.bytes).toBe(2 ** 30);
+    expect(missingOf({ ...tpl('x', 'new'), models: [{ name: 'u' }] }).bytes).toBeUndefined();
+  });
+  it('wf_002_received_id: 받은 템플릿은 내 워크플로와 같은 id로 연다', () => {
+    expect(officialWorkflowId('local', 'image/a.json')).toBe('local:comfyui_official/image/a.json');
   });
   it('wf_002_download_index: 같은 이름도 폴더가 다르면 따로 찾는다', () => {
     const map = indexDownloads([d('a.safetensors', 'loras', 1, 4), d('a.safetensors', 'checkpoints', 3, 4)]);

@@ -1,8 +1,10 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted, ref, watch } from 'vue';
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { useRouteItem } from '../lib/nav';
+import { CATALOG_ITEM, useOfficialTemplates } from '../lib/officialTemplates';
 import { useBitten } from '../lib/store';
-import OfficialWorkflows from './OfficialWorkflows.vue';
+import OfficialEntry from './OfficialEntry.vue';
+import OfficialTemplates from './OfficialTemplates.vue';
 import WorkflowDetail from './WorkflowDetail.vue';
 import WorkflowList from './WorkflowList.vue';
 
@@ -12,7 +14,10 @@ import WorkflowList from './WorkflowList.vue';
  * 새로 고침·폰의 뒤로 가기·다른 기기로 보낸 주소가 같은 자리로 온다.
  */
 const emit = defineEmits<{ promoted: [customId: string] }>();
-const { details, detail, loadLibrary } = useBitten();
+const { state, details, detail, loadLibrary } = useBitten();
+/** 공식 템플릿 흐름 하나를 입구·찾기 화면이 함께 본다(탭에 있는 동안 한 번 불러온다). */
+const engine = computed(() => state.health?.engines[0]?.id ?? '');
+const official = useOfficialTemplates(engine, loadLibrary);
 const route = useRouteItem('workflow');
 
 const notice = ref('');
@@ -20,7 +25,7 @@ const notice = ref('');
 watch(
   route.item,
   async (id) => {
-    if (!id || details.has(id)) return;
+    if (!id || id === CATALOG_ITEM || details.has(id)) return;
     if (!(await detail(id)) && route.item.value === id) route.close();
   },
   { immediate: true },
@@ -30,7 +35,8 @@ async function show(id: string) {
   notice.value = '';
   if (id === route.item.value || !(await detail(id))) return;
   window.scrollTo({ top: 0 });
-  if (route.item.value) route.replace(id);
+  // 상세에서 이름 바꾸기·복제면 같은 자리를 바꾸고, 목록·템플릿 찾기에서 열면 한 단계 쌓는다(뒤로 = 온 곳).
+  if (route.item.value && route.item.value !== CATALOG_ITEM) route.replace(id);
   else route.open(id);
 }
 function removed(name: string) {
@@ -53,11 +59,13 @@ onUnmounted(() => {
 <template>
   <!-- 화면 전환(App의 v-view)이 움직일 수 있게 뿌리는 요소 하나. -->
   <div>
-    <WorkflowDetail v-if="route.item.value && details.get(route.item.value)" :workflow="details.get(route.item.value)!"
+    <OfficialTemplates v-if="route.item.value === CATALOG_ITEM" :official="official" :engine="engine"
+      @back="route.close" @open="void show($event)" />
+    <WorkflowDetail v-else-if="route.item.value && details.get(route.item.value)" :workflow="details.get(route.item.value)!"
       @back="route.close" @opened="void show($event)" @removed="removed" @promoted="emit('promoted', $event)" />
     <template v-else-if="!route.item.value">
       <WorkflowList :notice="notice" @open="void show($event)" />
-      <OfficialWorkflows />
+      <OfficialEntry :official="official" @browse="route.open(CATALOG_ITEM)" />
     </template>
   </div>
 </template>
