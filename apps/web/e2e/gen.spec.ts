@@ -38,6 +38,6 @@ test('gen_001_e2e 프롬프트로 생성하면 갤러리와 뷰어에 결과가 
   await viewer.getByRole('button', { name: '휴지통으로' }).click();
   await expect(viewer).toBeHidden();
   await expect(page.locator(`img[alt="${prompt}"]`)).toHaveCount(0);
-  await page.getByRole('button', { name: '되돌리기' }).click();
+  await page.getByRole('button', { name: '되돌리기', exact: true }).click();
   await expect(page.locator(`img[alt="${prompt}"]`).first()).toBeVisible();
 });

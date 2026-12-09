@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 // core_m2 저장 공간: 설정에 공간 막대 표시, 휴지통 비우기 바로 가기 동작
-test('core_m2_space 설정에 공간 막대 표시 및 휴지통 비우기 바로 가기 동작', async ({ page, request }) => {
+test('core_m2_space 설정에 공간 막대 표시 및 휴지통 비우기 바로 가기 동작 @global', async ({ page, request }) => {
   const tag = `${test.info().project.name}-${Date.now()}`;
   await request.post('/api/jobs', { data: { prompt: `공간 ${tag}`, model: 'z-image-turbo', aspect: '1:1' } });
   await page.goto('/#gallery');

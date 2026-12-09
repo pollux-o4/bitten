@@ -18,13 +18,11 @@ test('gal_004_e2e 갤러리 상세에서 입력으로 쓰기를 누르면 편집
 
   // 1. 이미지 입력이 있는 커스텀 워크플로 준비
   await page.goto('/#workflow');
-  await page
-    .getByLabel('워크플로 파일 고르기')
-    .setInputFiles({
-      name: `${wfName}.json`,
-      mimeType: 'application/json',
-      buffer: Buffer.from(JSON.stringify(GRAPH)),
-    });
+  await page.getByLabel('워크플로 파일 고르기').setInputFiles({
+    name: `${wfName}.json`,
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify(GRAPH)),
+  });
   await expect(page.getByRole('heading', { name: wfName })).toBeVisible();
   await page.getByRole('button', { name: '커스텀으로' }).click();
   await page.getByRole('switch', { name: '이미지 · LoadImage' }).click();

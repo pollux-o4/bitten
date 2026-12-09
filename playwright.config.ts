@@ -17,8 +17,10 @@ export default defineConfig({
   reporter: process.env.CI ? 'github' : 'list',
   use: { baseURL: url, trace: 'on-first-retry' },
   projects: [
-    { name: 'desktop', use: { ...devices['Desktop Chrome'] } },
-    { name: 'mobile', use: { ...devices['Pixel 7'] }, grep: /@layout/ },
+    // @global: 공유 호스트 전체를 바꾸는 테스트(휴지통 비우기 등)는 다른 테스트가 끝난 뒤 따로 돈다.
+    { name: 'desktop', use: { ...devices['Desktop Chrome'] }, grepInvert: /@global/ },
+    { name: 'mobile', use: { ...devices['Pixel 7'] }, grep: /@layout/, grepInvert: /@global/ },
+    { name: 'global', use: { ...devices['Desktop Chrome'] }, grep: /@global/, dependencies: ['desktop', 'mobile'] },
   ],
   // 가짜 엔진(GPU 불필요) + 임시 데이터 폴더로 host를 띄운다(AGENTS.md 테스트 격리).
   webServer: [
