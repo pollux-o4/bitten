@@ -39,6 +39,7 @@ export interface AssetService {
   emptyTrash(): Promise<void>;
   purgeExpired(): Promise<void>;
   subscribe(fn: () => void): () => void;
+  childrenCount(ids: readonly string[]): number;
 }
 
 /** GAL-001·002: 자산 수명주기(목록·수정·휴지통·복구·영구 삭제·만료 정리) 정문. */
@@ -220,6 +221,17 @@ export function createAssetService({ store, now = Date.now, stores = {} }: Asset
     subscribe: (fn) => {
       listeners.add(fn);
       return () => listeners.delete(fn);
+    },
+
+    childrenCount: (ids) => {
+      const idSet = new Set(ids);
+      let count = 0;
+      for (const loc of ['library', 'trash'] as const) {
+        for (const a of store.assets.list(loc)) {
+          if (a.sourceId && idSet.has(a.sourceId) && !idSet.has(a.id)) count += 1;
+        }
+      }
+      return count;
     },
   };
 }

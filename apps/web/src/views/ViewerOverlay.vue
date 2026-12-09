@@ -4,6 +4,7 @@ import { computed, onMounted, onUnmounted, ref } from 'vue';
 import { api } from '../lib/api';
 import { ago } from '../lib/format';
 import { useBitten } from '../lib/store';
+import AssetInfoEdit from './AssetInfoEdit.vue';
 
 /** 사진 앱식 뷰어. 항상 다크(이미지 영역 검정, DESIGN.md §3). 넘겨도 다시 마운트하지 않는다(IX-04). */
 const props = defineProps<{ id: string }>();
@@ -100,6 +101,7 @@ async function remove() {
     <Transition name="v-rise">
       <BSheet v-show="chrome" :label="t('viewer.info.label')" class="sheet">
         <p class="prompt">{{ asset.prompt }}</p>
+        <AssetInfoEdit :asset="asset" />
         <p class="meta">{{ asset.model }} · {{ asset.width }}×{{ asset.height }} · seed {{ asset.seed }} · {{ ago(asset.createdAt) }}</p>
         <div class="actions">
           <BPressButton variant="on-glass" shape="round" :label="asset.favorite ? t('viewer.favorite.remove') : t('viewer.favorite.add')" :aria-pressed="asset.favorite" :class="{ fav: asset.favorite }" @click="favorite(asset)">
