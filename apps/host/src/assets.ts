@@ -35,7 +35,7 @@ export interface AssetService {
   file(id: string, req?: IncomingMessage): Promise<{ bytes: Uint8Array; etag: string | undefined }>;
   /** 있으면 돌려주고 없으면 404(asset.notFound). */
   require(id: string, req?: IncomingMessage): AssetDto;
-  patch(id: string, dto: PatchAssetDto): AssetDto;
+  patch(id: string, dto: PatchAssetDto, req?: IncomingMessage): AssetDto;
   trash(ids: readonly string[]): void;
   restore(ids: readonly string[]): AssetDto[];
   relocate(ids: readonly string[], to: AssetLocation, options?: RelocateOptions): Promise<AssetDto[]>;
@@ -221,7 +221,9 @@ export function createAssetService({ store, vault, now = Date.now, stores = {} }
       return toDto(asset);
     },
 
-    patch: (id, dto) => {
+    patch: (id, dto, req) => {
+      const current = store.assets.get(id);
+      if (current?.location === 'vault' && !vault?.isUnlocked(req)) throw new HttpError(404, 'vault locked', 'vault.locked');
       const updated = store.assets.patch(id, dto);
       if (!updated) throw new HttpError(404, 'asset not found', 'asset.notFound');
       notify();

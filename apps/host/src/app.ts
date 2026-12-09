@@ -448,7 +448,7 @@ const routes: Route[] = [
 
   route('PATCH', '/api/assets/:id', async ({ assets, params, req }) => {
     const dto = parseDto(PatchAssetDto, await readJson(req));
-    return { json: assets.patch(params.id ?? '', dto) };
+    return { json: assets.patch(params.id ?? '', dto, req) };
   }),
 
   route('DELETE', '/api/assets/:id', ({ assets, params, req }) => {

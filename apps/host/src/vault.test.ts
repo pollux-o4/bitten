@@ -232,6 +232,31 @@ describe('GAL-003 비밀 폴더', () => {
     expect(libList).toEqual([]);
     expect((await fetch(`${base}/api/assets?location=vault`)).status).toBe(404);
     expect((await fetch(`${base}/api/assets/img-4/file`)).status).toBe(404);
+    // core_ 파일 응답은 immutable 캐시가 아니다(위치가 바뀌면 다시 물어야 한다)
+    const unlockedFile = await fetch(`${base}/api/assets/img-4/file`, { headers: { cookie } });
+    expect(unlockedFile.headers.get('cache-control') ?? '').not.toContain('immutable');
+    // 수정·휴지통·복구도 잠긴 항목을 움직이거나 바꾸지 못한다
+    const patch = await fetch(`${base}/api/assets/img-4`, {
+      method: 'PATCH',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ name: 'x' }),
+    });
+    expect(patch.status).toBe(404);
+    for (const op of ['trash', 'restore']) {
+      await fetch(`${base}/api/assets/${op}`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ ids: ['img-4'] }),
+      });
+    }
+    expect(store.assets.get('img-4')?.location).toBe('vault');
+    expect(store.assets.get('img-4')?.name).toBeUndefined();
+    // MCP assets_list가 쓰는 경로(쿠키 없음)에도 없다
+    const mcpView = (await (await fetch(`${base}/api/assets`)).json()) as Array<{ id: string }>;
+    expect(mcpView.some((a) => a.id === 'img-4')).toBe(false);
+    // 생성 입력으로도 못 쓴다(평문 파일 없음)
+    const { loadInput } = await import('./jobs.ts');
+    await expect(loadInput(store, { asset: 'img-4' })).rejects.toThrow();
   });
 });
 
