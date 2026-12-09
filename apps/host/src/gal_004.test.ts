@@ -83,4 +83,43 @@ describe('gal_004_image_reuse', () => {
       }),
     );
   });
+
+  it('gal_004_result_as_input_count4_uploads_once_and_submits_runnable_edit', async () => {
+    const store = tempStore();
+    // 1x1 PNG 결과 사진 하나를 갤러리에 둔다
+    const png = Uint8Array.from([
+      137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13, 73, 72, 68, 82, 0, 0, 0, 8, 0, 0, 0, 8, 8, 6, 0, 0, 0,
+    ]);
+    await store.assets.put(
+      {
+        id: 'res-1',
+        jobId: 'j',
+        favorite: false,
+        location: 'library',
+        createdAt: 1,
+        width: 8,
+        height: 8,
+        prompt: 'p',
+        model: 'm',
+        seed: 1,
+      },
+      png,
+    );
+    const base = createFakeComfy('amd');
+    const upload = vi.fn(base.upload);
+    const submitEdit = vi.fn(base.submitEdit);
+    const engine = { ...base, upload, submitEdit };
+    const jobs = await submitEdits(
+      { store, engines: createEngineRegistry([engine]), now: () => Date.now(), random: () => 0 },
+      { task: 'instruct-edit', prompt: 'make it bright', source: { asset: 'res-1' }, count: 4 },
+    );
+    expect(jobs).toHaveLength(4);
+    expect(upload).toHaveBeenCalledTimes(1);
+    expect(submitEdit).toHaveBeenCalledTimes(4);
+    // 엔진에 넣는 입력은 올린 파일 이름을 가리키는 실행 가능한 편집 요청이다
+    const uploaded = await upload.mock.results[0]?.value;
+    for (const [req] of submitEdit.mock.calls) {
+      expect(req).toMatchObject({ prompt: 'make it bright', source: { name: uploaded } });
+    }
+  });
 });
