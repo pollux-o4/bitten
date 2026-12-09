@@ -1,8 +1,10 @@
 import BackupPanel from '../views/BackupPanel.vue';
 
 const meta = {
-  title: 'Views/BackupPanel',
+  title: 'App/백업',
   component: BackupPanel,
+  tags: ['review'],
+  parameters: { layout: 'padded', spec: 'BAK-001' },
 };
 
 export default meta;

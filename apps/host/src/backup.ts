@@ -16,7 +16,7 @@ const UTF8_ENC = new TextEncoder();
 const UTF8_DEC = new TextDecoder();
 
 /** Builder: 파일 하나씩 deflateRawSync + crc32로 zip을 조립한다. */
-export class ZipBuilder {
+class ZipBuilder {
   private entries: Array<{
     nameBytes: Uint8Array;
     data: Uint8Array;
@@ -172,7 +172,7 @@ export function readZip(bytes: Uint8Array): Map<string, Uint8Array> {
   return files;
 }
 
-export interface BackupManifestV1 {
+interface BackupManifestV1 {
   version: 1;
   createdAt: number;
   assets: AssetRecord[];
@@ -365,7 +365,7 @@ export async function restoreBackup(
 const PNG_SIG = new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]);
 
 /** PNG 바이트의 IEND 청크 앞에 tEXt 청크(workflow, prompt)를 삽입한다. */
-export function embedPngTextChunks(pngBytes: Uint8Array, chunks: Record<string, string>): Uint8Array {
+function embedPngTextChunks(pngBytes: Uint8Array, chunks: Record<string, string>): Uint8Array {
   if (pngBytes.length < 8 || PNG_SIG.some((b, i) => pngBytes[i] !== b)) {
     return pngBytes;
   }

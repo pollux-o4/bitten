@@ -62,7 +62,7 @@ async function onCreateBackup() {
     const d = new Date();
     const date = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
     a.href = url;
-    a.download = `bitten-백업-${date}.bitten`;
+    a.download = t('backup.file.name', { date });
     a.click();
     URL.revokeObjectURL(url);
   } catch {

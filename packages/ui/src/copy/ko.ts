@@ -115,6 +115,7 @@ export const ko = {
   'official.state.current': '최신',
   'official.model.licenseUnknown': '라이선스 미상',
 
+  'backup.file.name': 'bitten-백업-{date}.bitten',
   'backup.section.title': '백업·되살리기',
   'backup.create.button': '백업 만들기',
   'backup.create.includeVault': '비밀 폴더 포함',
