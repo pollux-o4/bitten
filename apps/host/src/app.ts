@@ -23,6 +23,10 @@ import {
   RunDto,
   SaveLayoutDto,
   type UploadDto,
+  VaultCheckRecoveryDto,
+  VaultResetPinDto,
+  VaultSetupDto,
+  VaultUnlockDto,
 } from '@bitten/contracts';
 import { type ComfyPort, toGB } from '@bitten/domain';
 import * as v from 'valibot';
@@ -44,6 +48,12 @@ import {
 import { authorizeMcp, createMcpHandler, isSupportedVersion } from './mcp.ts';
 import { type Catalog, catalogFor, kindsOf, pageOf, summarize } from './model-catalog.ts';
 import type { EngineRecord, Store } from './store.ts';
+import {
+  createFileVaultBlobStore,
+  createMemoryVaultBlobStore,
+  createVaultService,
+  type VaultService,
+} from './vault.ts';
 import {
   arrangeWorkflow,
   createCustom,
@@ -82,13 +92,17 @@ export interface HostDeps {
   lookup?: LookupFn;
   /** host 자신의 포트(자기 자신을 엔진으로 등록하지 않게). createApp이 채운다. */
   selfPort?: () => number | undefined;
+  /** GAL-003: 비밀 폴더 암호화 파일 저장 경로(없으면 메모리). */
+  vaultDir?: string;
+  /** GAL-003: 테스트용 VaultService 주입. */
+  vault?: VaultService;
 }
 
 type Params = Record<string, string>;
 type RouteResult =
-  | { status?: number; json: unknown }
+  | { status?: number; json: unknown; headers?: Record<string, string> }
   | { file: Uint8Array; type: string; cache: string; etag?: string }
-  | { status: 204 | 304 };
+  | { status: 204 | 304; headers?: Record<string, string> };
 
 interface Route {
   method: string;
@@ -96,6 +110,7 @@ interface Route {
   handler: (ctx: {
     deps: Required<HostDeps>;
     assets: AssetService;
+    vault: VaultService;
     fixedEngines: readonly ComfyPort[];
     fixedIds: ReadonlySet<string>;
     /** HOST-003: 저장소 스냅숏(짧게 기억, 동시 요청은 한 번 읽기). */
@@ -385,10 +400,10 @@ const routes: Route[] = [
     json: await cancelJob(deps.store, deps.engines, params.id ?? ''),
   })),
 
-  route('GET', '/api/assets', ({ assets, url }) => {
+  route('GET', '/api/assets', ({ assets, url, req }) => {
     const raw = url.searchParams.get('location');
     const location = raw === null ? 'library' : parseDto(AssetLocation, raw);
-    return { json: assets.list(location) };
+    return { json: assets.list(location, req) };
   }),
 
   route('PATCH', '/api/assets/:id', async ({ assets, params, req }) => {
@@ -396,16 +411,16 @@ const routes: Route[] = [
     return { json: assets.patch(params.id ?? '', dto) };
   }),
 
-  route('DELETE', '/api/assets/:id', ({ assets, params }) => {
+  route('DELETE', '/api/assets/:id', ({ assets, params, req }) => {
     const id = params.id ?? '';
-    assets.require(id);
+    assets.require(id, req);
     assets.trash([id]);
     return { status: 204 };
   }),
 
-  route('POST', '/api/assets/:id/restore', ({ assets, params }) => {
+  route('POST', '/api/assets/:id/restore', ({ assets, params, req }) => {
     const id = params.id ?? '';
-    assets.require(id);
+    assets.require(id, req);
     const [restored] = assets.restore([id]);
     return { json: restored };
   }),
@@ -432,8 +447,50 @@ const routes: Route[] = [
     return { status: 204 };
   }),
 
+  route('POST', '/api/assets/vault', async ({ assets, req }) => {
+    const dto = parseDto(AssetIdsDto, await readJson(req));
+    await assets.vault(dto.ids, req);
+    return { status: 204 };
+  }),
+
+  route('POST', '/api/assets/unvault', async ({ assets, req }) => {
+    const dto = parseDto(AssetIdsDto, await readJson(req));
+    await assets.unvault(dto.ids, req);
+    return { status: 204 };
+  }),
+
+  route('GET', '/api/vault', ({ vault, req }) => ({ json: vault.status(req) })),
+
+  route('POST', '/api/vault/setup', async ({ vault, req }) => {
+    const dto = parseDto(VaultSetupDto, await readJson(req));
+    vault.setup(dto.pin, dto.recovery);
+    return { status: 204 };
+  }),
+
+  route('POST', '/api/vault/unlock', async ({ vault, req }) => {
+    const dto = parseDto(VaultUnlockDto, await readJson(req));
+    const { cookie } = vault.unlock(dto.pin);
+    return { status: 204, headers: { 'set-cookie': cookie } };
+  }),
+
+  route('POST', '/api/vault/lock', ({ vault, req }) => {
+    const { cookie } = vault.lock(req);
+    return { status: 204, headers: { 'set-cookie': cookie } };
+  }),
+
+  route('POST', '/api/vault/reset-pin', async ({ vault, req }) => {
+    const dto = parseDto(VaultResetPinDto, await readJson(req));
+    vault.resetPin(dto.recovery, dto.pin);
+    return { status: 204 };
+  }),
+
+  route('POST', '/api/vault/check-recovery', async ({ vault, req }) => {
+    const dto = parseDto(VaultCheckRecoveryDto, await readJson(req));
+    return { json: { ok: vault.checkRecovery(dto.recovery) } };
+  }),
+
   route('GET', '/api/assets/:id/file', async ({ assets, params, req }) => {
-    const { bytes, etag } = await assets.file(params.id ?? '');
+    const { bytes, etag } = await assets.file(params.id ?? '', req);
     // 바뀌지 않았으면 본문 없이 304. no-cache라 매번 묻지만 같은 사진은 다시 받지 않는다.
     if (etag && req.headers['if-none-match'] === etag) return { status: 304 };
     return { file: bytes, type: 'image/png', cache: 'private, no-cache', ...(etag ? { etag } : {}) };
@@ -537,10 +594,19 @@ export function createApp(rawDeps: HostDeps): Server {
       const addr = server.address();
       return typeof addr === 'object' && addr ? addr.port : undefined;
     },
+    vaultDir: rawDeps.vaultDir ?? '',
+    vault: rawDeps.vault as VaultService,
   };
 
   const fixedEngines = [...rawDeps.engines.list()];
-  const assets = createAssetService({ store: deps.store, now: deps.now });
+  const vault =
+    rawDeps.vault ??
+    createVaultService({
+      store: deps.store,
+      blobs: rawDeps.vaultDir ? createFileVaultBlobStore(rawDeps.vaultDir) : createMemoryVaultBlobStore(),
+      now: deps.now,
+    });
+  const assets = createAssetService({ store: deps.store, vault, now: deps.now });
   const purgeExpired = () => assets.purgeExpired().catch((err) => console.error('trash purge failed', err));
   void purgeExpired();
   const purgeTimer = setInterval(() => void purgeExpired(), 86_400_000);
@@ -614,6 +680,7 @@ export function createApp(rawDeps: HostDeps): Server {
       const result = await match.route.handler({
         deps,
         assets,
+        vault,
         fixedEngines,
         fixedIds,
         catalog,
@@ -622,7 +689,9 @@ export function createApp(rawDeps: HostDeps): Server {
         req,
       });
       if ('json' in result) {
-        res.writeHead(result.status ?? 200, { 'content-type': 'application/json' }).end(JSON.stringify(result.json));
+        res
+          .writeHead(result.status ?? 200, { 'content-type': 'application/json', ...result.headers })
+          .end(JSON.stringify(result.json));
       } else if ('file' in result) {
         res
           .writeHead(200, {
@@ -632,7 +701,7 @@ export function createApp(rawDeps: HostDeps): Server {
           })
           .end(result.file);
       } else {
-        res.writeHead(result.status).end();
+        res.writeHead(result.status, result.headers).end();
       }
     } catch (err) {
       if (err instanceof HttpError) {

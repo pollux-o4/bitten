@@ -28,6 +28,11 @@ import {
   type SaveLayoutDto,
   StorageDto,
   UploadDto,
+  type VaultCheckRecoveryDto,
+  type VaultResetPinDto,
+  type VaultSetupDto,
+  VaultStatusDto,
+  type VaultUnlockDto,
   WorkflowDetailDto,
   WorkflowDto,
 } from '@bitten/contracts';
@@ -131,6 +136,15 @@ export const api = {
     call(v.array(AssetDto), `${API.assets}/restore`, json('POST', { ids } satisfies AssetIdsDto)),
   purge: (ids: string[]) => call(v.unknown(), `${API.assets}/purge`, json('POST', { ids } satisfies AssetIdsDto)),
   emptyTrash: () => call(v.unknown(), `${API.assets}/empty-trash`, { method: 'POST' }),
+  vault: (ids: string[]) => call(v.unknown(), `${API.assets}/vault`, json('POST', { ids } satisfies AssetIdsDto)),
+  unvault: (ids: string[]) => call(v.unknown(), `${API.assets}/unvault`, json('POST', { ids } satisfies AssetIdsDto)),
+  vaultStatus: () => call(VaultStatusDto, '/api/vault'),
+  vaultSetup: (dto: VaultSetupDto) => call(v.unknown(), '/api/vault/setup', json('POST', dto)),
+  vaultUnlock: (dto: VaultUnlockDto) => call(v.unknown(), '/api/vault/unlock', json('POST', dto)),
+  vaultLock: () => call(v.unknown(), '/api/vault/lock', { method: 'POST' }),
+  vaultResetPin: (dto: VaultResetPinDto) => call(v.unknown(), '/api/vault/reset-pin', json('POST', dto)),
+  vaultCheckRecovery: (dto: VaultCheckRecoveryDto) =>
+    call(v.object({ ok: v.boolean() }), '/api/vault/check-recovery', json('POST', dto)),
   eventsUrl: () => url(API.events),
   fileUrl: (id: string) => url(`${API.assets}/${id}/file`),
   /** 미리보기는 캐시하지 않으므로 단계마다 주소를 바꿔 새 프레임을 받는다. */
