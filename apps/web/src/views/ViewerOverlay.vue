@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { BIcon, BPressButton, BSheet, t, useSharedEnter } from '@bitten/ui';
+import { BIcon, BPressButton, BSheet, t, useModal, useSharedEnter } from '@bitten/ui';
 import { computed, onMounted, onUnmounted, ref } from 'vue';
 import { api } from '../lib/api';
 import { ago } from '../lib/format';
@@ -56,32 +56,12 @@ const imgStyle = computed(() => ({
 }));
 const backdrop = computed(() => ({ opacity: 1 - Math.min(drag.value.y / 400, 0.6) }));
 
-// 포커스를 대화상자 안에 가두고 닫히면 원래 자리로 돌려준다(IX-19).
-let before: Element | null = null;
-const onKey = (e: KeyboardEvent) => {
-  if (e.key === 'Escape') emit('close');
-  else if (e.key === 'ArrowRight') step(1);
-  else if (e.key === 'ArrowLeft') step(-1);
-  else if (e.key === 'Tab' && root.value) {
-    const f = [...root.value.querySelectorAll<HTMLElement>('button,a[href]')];
-    const first = f[0];
-    const last = f[f.length - 1];
-    if (document.activeElement === (e.shiftKey ? first : last)) {
-      e.preventDefault();
-      (e.shiftKey ? last : first)?.focus();
-    }
-  }
-};
-onMounted(() => {
-  before = document.activeElement;
-  closeBtn.value?.$el.focus();
-  addEventListener('keydown', onKey);
-  document.documentElement.style.overflow = 'hidden';
-});
-onUnmounted(() => {
-  removeEventListener('keydown', onKey);
-  document.documentElement.style.overflow = '';
-  (before as HTMLElement | null)?.focus?.();
+// 대화상자 공통 동작(Esc·포커스 가두기·되돌리기·스크롤 잠금)은 useModal 하나에 둔다(IX-19).
+useModal(root, {
+  close: () => emit('close'),
+  keys: { ArrowRight: () => step(1), ArrowLeft: () => step(-1) },
+  lockScroll: true,
+  initialFocus: () => closeBtn.value?.$el,
 });
 async function remove() {
   await trash([props.id]);

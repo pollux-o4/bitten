@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { WorkflowOptionDto } from '@bitten/contracts';
-import { BIcon, BPressButton, BSheet } from '@bitten/ui';
-import { nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
+import { BIcon, BPressButton, BSheet, useModal } from '@bitten/ui';
+import { nextTick, ref, watch } from 'vue';
 import { inputName } from '../lib/options';
 import NodeFields from './NodeFields.vue';
 
@@ -30,9 +30,8 @@ watch(
   },
   { immediate: true },
 );
-const esc = (e: KeyboardEvent) => e.key === 'Escape' && emit('close');
-onMounted(() => window.addEventListener('keydown', esc));
-onUnmounted(() => window.removeEventListener('keydown', esc));
+// 지도와 함께 쓰는 비모달 시트: Esc만 맨 위 규칙을 따른다(뷰어가 위에 있으면 뷰어가 먼저 닫힌다).
+useModal(body, { close: () => emit('close'), trap: false });
 </script>
 <template>
   <BSheet :label="`${title} 값`" class="node-sheet">
