@@ -131,15 +131,20 @@ export function readZip(bytes: Uint8Array): Map<string, Uint8Array> {
 
   const totalEntries = dv.getUint16(eocdPos + 10, true);
   const cdOffset = dv.getUint32(eocdPos + 16, true);
-  if (cdOffset >= eocdPos) invalidBackup();
+  if (cdOffset > eocdPos) invalidBackup();
 
   const files = new Map<string, Uint8Array>();
   let pos = cdOffset;
+  let totalRaw = 0;
   for (let i = 0; i < totalEntries; i++) {
     if (pos + 46 > eocdPos || dv.getUint32(pos, true) !== ZIP_CENTRAL_SIG) invalidBackup();
     const method = dv.getUint16(pos + 10, true);
     const expectedCrc = dv.getUint32(pos + 16, true);
     const compSize = dv.getUint32(pos + 20, true);
+    const rawSize = dv.getUint32(pos + 24, true);
+    // 압축 폭탄 방지: 선언 크기 합에 상한을 두고, 풀 때도 선언 크기까지만 푼다.
+    totalRaw += rawSize;
+    if (totalRaw > MAX_RESTORE_BYTES) invalidBackup();
     const nameLen = dv.getUint16(pos + 28, true);
     const extraLen = dv.getUint16(pos + 30, true);
     const commentLen = dv.getUint16(pos + 32, true);
@@ -160,12 +165,12 @@ export function readZip(bytes: Uint8Array): Map<string, Uint8Array> {
         method === 0
           ? new Uint8Array(compSlice)
           : method === 8
-            ? new Uint8Array(inflateRawSync(compSlice))
+            ? new Uint8Array(inflateRawSync(compSlice, { maxOutputLength: Math.max(rawSize, 1) }))
             : invalidBackup();
     } catch {
       invalidBackup();
     }
-    if (crc32(data) >>> 0 !== expectedCrc) invalidBackup();
+    if (data.length !== rawSize || crc32(data) >>> 0 !== expectedCrc) invalidBackup();
     files.set(name, data);
   }
   return files;
@@ -215,6 +220,15 @@ function parseManifest(files: Map<string, Uint8Array>): BackupManifestV1 {
   if (!strategy) invalidBackup();
   return strategy(obj);
 }
+
+/** 영구 삭제는 휴지통을 거친다(정문 규칙). */
+async function discard(assets: AssetService, ids: string[]): Promise<void> {
+  assets.trash(ids);
+  await assets.purge(ids);
+}
+
+/** 되살리기 한 번에 풀 수 있는 최대 바이트(메모리 상한). */
+const MAX_RESTORE_BYTES = 2 * 2 ** 30;
 
 export interface BackupDeps {
   store: Store;
@@ -303,62 +317,73 @@ export async function restoreBackup(
     await ensureSpace(deps.spaceProbe, requiredBytes);
   }
 
+  // replace는 지울 대상을 먼저 정하고, 모든 가져오기가 성공한 뒤에만 영구 삭제한다(중간 실패 시 기존 데이터 보존).
+  const replaced = mode === 'replace' ? [...deps.store.assets.list('library'), ...deps.store.assets.list('trash')] : [];
+  const replacedIds = new Set(replaced.map((a) => a.id));
   const existingBySha = new Set<string>();
   for (const loc of ['library', 'trash', 'vault'] as const) {
     for (const a of deps.store.assets.list(loc)) {
-      if (a.sha256) existingBySha.add(a.sha256);
+      if (a.sha256 && !replacedIds.has(a.id)) existingBySha.add(a.sha256);
     }
   }
 
-  // Command 목록: 중간 실패 시 이번에 들인 것을 역순으로 되돌린다.
+  // Command 목록: 중간 실패 시 이번에 바꾼 것을 역순으로 되돌린다.
   const undoCommands: Array<() => Promise<void> | void> = [];
   let added = 0;
   let skipped = 0;
   let customsCount = 0;
 
   try {
-    if (mode === 'replace') {
-      for (const loc of ['library', 'trash'] as const) {
-        for (const existing of deps.store.assets.list(loc)) {
-          deps.store.assets.delete(existing.id);
-        }
-      }
-      existingBySha.clear();
-    }
-
     for (const record of manifest.assets) {
-      if (record.sha256 && existingBySha.has(record.sha256)) {
+      if (
+        (record.sha256 && existingBySha.has(record.sha256)) ||
+        (deps.store.assets.get(record.id) && !replacedIds.has(record.id))
+      ) {
         skipped++;
         continue;
       }
       const imgBytes = files.get(`images/${record.id}.png`);
       if (!imgBytes) invalidBackup();
-
-      await deps.store.assets.put(record, imgBytes);
-      undoCommands.push(() => {
-        deps.store.assets.delete(record.id);
-      });
+      // replace 대상과 id가 겹치면 새 id로 들여 기존 행을 지우기 전까지 둘 다 유지한다.
+      const id = replacedIds.has(record.id) ? `${record.id}-r${(deps.now ?? Date.now)()}` : record.id;
+      const row = { ...record, id };
+      if (record.location === 'vault') {
+        // 비밀 폴더 항목은 암호문 그대로 암호문 저장소로(평문 저장소에 쓰지 않는다).
+        if (!deps.vault) invalidBackup();
+        await deps.vault.blobs.put(id, imgBytes);
+        await deps.store.assets.put(row);
+        undoCommands.push(async () => {
+          deps.store.assets.delete(id);
+          await deps.vault?.blobs.remove(id);
+        });
+      } else {
+        await deps.store.assets.put(row, imgBytes);
+        undoCommands.push(() => discard(deps.assets, [id]));
+      }
       if (record.sha256) existingBySha.add(record.sha256);
       added++;
     }
 
-    const existingCustoms = new Set(deps.store.customs.list().map((c) => c.id));
+    const existingCustoms = new Map(deps.store.customs.list().map((c) => [c.id, c] as const));
     for (const custom of manifest.customs) {
-      if (mode === 'merge' && existingCustoms.has(custom.id)) continue;
+      const prev = existingCustoms.get(custom.id);
+      if (mode === 'merge' && prev) continue;
       deps.store.customs.save(custom);
-      undoCommands.push(() => {
-        deps.store.customs.remove(custom.id);
-      });
+      undoCommands.push(() => (prev ? deps.store.customs.save(prev) : deps.store.customs.remove(custom.id)));
       customsCount++;
     }
-
-    return { added, skipped, customs: customsCount };
   } catch (err) {
     for (let i = undoCommands.length - 1; i >= 0; i--) {
       await undoCommands[i]?.();
     }
     throw err;
   }
+  if (replaced.length > 0)
+    await discard(
+      deps.assets,
+      replaced.map((a) => a.id),
+    );
+  return { added, skipped, customs: customsCount };
 }
 
 const PNG_SIG = new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]);
@@ -411,6 +436,7 @@ export async function exportAssets(
   req?: IncomingMessage,
 ): Promise<Uint8Array> {
   const builder = new ZipBuilder();
+  const used = new Map<string, number>();
   for (const id of ids) {
     const record = deps.store.assets.get(id);
     if (!record) continue;
@@ -422,7 +448,11 @@ export async function exportAssets(
     const hh = String(d.getHours()).padStart(2, '0');
     const min = String(d.getMinutes()).padStart(2, '0');
     const model = (record.model || 'unknown').replace(/[/\\:*?"<>|]/g, '_');
-    const entryName = `${yyyy}-${mm} 생성/${yyyy}-${mm}-${dd}_${hh}-${min}_${model}.png`;
+    const base = `${yyyy}-${mm} 생성/${yyyy}-${mm}-${dd}_${hh}-${min}_${model}`;
+    // 같은 분·같은 모델이면 (2), (3)… 을 붙여 zip 안에서 덮어쓰지 않게 한다.
+    const n = (used.get(base) ?? 0) + 1;
+    used.set(base, n);
+    const entryName = n === 1 ? `${base}.png` : `${base} (${n}).png`;
 
     const chunks: Record<string, string> = {};
     if (record.model || record.seed !== undefined) {

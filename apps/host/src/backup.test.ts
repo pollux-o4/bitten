@@ -158,4 +158,56 @@ describe('BAK-001 백업·되살리기·내보내기', () => {
     expect(wf?.workflow).toMatchObject({ model: 'flux.safetensors', seed: 7 });
     expect(wf?.prompt).toMatchObject({ prompt: 'sunset' });
   });
+
+  const seed = (store: Store, id: string, bytes: Uint8Array, createdAt = 1700000000000) =>
+    store.assets.put(
+      {
+        id,
+        jobId: 'j',
+        favorite: false,
+        sha256: sha256(bytes),
+        location: 'library',
+        createdAt,
+        width: 1,
+        height: 1,
+        prompt: id,
+        model: 'm',
+        seed: 1,
+      },
+      bytes,
+    );
+
+  it('bak_001_replace_failure_keeps_existing_photos', async () => {
+    const assets1 = createAssetService({ store: store1 });
+    const assets2 = createAssetService({ store: store2 });
+    await seed(store1, 'b1', MINIMAL_PNG);
+    const { bytes } = await createBackup({ store: store1, assets: assets1 }, { includeVault: false });
+    const other = new Uint8Array([...MINIMAL_PNG, 1]);
+    await seed(store2, 'keep', other);
+    // 가져오기 중 실패를 흉내: 사진 쓰기에서 예외
+    const failing = {
+      ...store2,
+      assets: {
+        ...store2.assets,
+        put: async () => {
+          throw new Error('disk');
+        },
+      },
+    } as Store;
+    await expect(restoreBackup({ store: failing, assets: assets2 }, bytes, 'replace')).rejects.toThrow('disk');
+    expect(store2.assets.get('keep')?.location).toBe('library');
+    expect(await store2.readImage('keep')).not.toBeNull();
+    // 성공하면 기존 것은 영구 삭제되고 백업 것만 남는다
+    await restoreBackup({ store: store2, assets: assets2 }, bytes, 'replace');
+    expect(store2.assets.list('library').map((a) => a.prompt)).toEqual(['b1']);
+    expect(await store2.readImage('keep')).toBeNull();
+  });
+
+  it('bak_001_export_same_minute_names_do_not_collide', async () => {
+    const assets1 = createAssetService({ store: store1 });
+    await seed(store1, 'x1', MINIMAL_PNG);
+    await seed(store1, 'x2', new Uint8Array([...MINIMAL_PNG, 2]));
+    const zip = await exportAssets({ store: store1, assets: assets1 }, ['x1', 'x2']);
+    expect(readZip(zip).size).toBe(2);
+  });
 });
