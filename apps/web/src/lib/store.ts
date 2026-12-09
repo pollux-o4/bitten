@@ -407,7 +407,9 @@ export function useBitten() {
       }),
     loadTrash: () =>
       run(async () => {
-        state.trash = await api.assets('trash');
+        const my = epoch;
+        const trash = await api.assets('trash');
+        if (my === epoch) state.trash = trash; // 그사이 호스트를 바꿨으면 버린다
       }),
     purge: (ids: string[]) =>
       run(async () => {

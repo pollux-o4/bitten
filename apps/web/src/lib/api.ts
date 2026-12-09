@@ -11,6 +11,7 @@ import {
   DiscoveredEngineDto,
   EngineConfigDto,
   ERROR_CODES,
+  type ErrorBody,
   type ErrorCode,
   HealthDto,
   JobDto,
@@ -40,9 +41,9 @@ const HEALTH_TIMEOUT_MS = 4000;
 
 /** 오류 본문 → 화면 문구. 코드가 있으면 문구 사전, 없으면 host 메시지, 그것도 없으면 기본값. */
 async function failure(res: Response, fallback: string): Promise<string> {
-  const body = (await res.json().catch(() => ({}))) as { error?: string; code?: string };
+  const body = (await res.json().catch(() => ({}))) as Partial<ErrorBody> & { error?: string; code?: string };
   if (body.code && (ERROR_CODES as readonly string[]).includes(body.code))
-    return tError({ code: body.code as ErrorCode });
+    return tError({ code: body.code as ErrorCode, ...(body.params ? { params: body.params } : {}) });
   return body.error ?? fallback;
 }
 

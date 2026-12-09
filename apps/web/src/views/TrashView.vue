@@ -19,16 +19,21 @@ const toggle = (id: string) => {
   picked.value = next;
 };
 const clear = () => (picked.value = new Set());
-async function back() {
-  await restore([...picked.value]);
-  clear();
+/** 진행 중에는 버튼을 막아 연타로 같은 요청이 두 번 가지 않게 한다. */
+const busy = ref(false);
+async function once(fn: () => Promise<unknown>) {
+  if (busy.value) return;
+  busy.value = true;
+  try {
+    await fn();
+    asking.value = undefined;
+    clear();
+  } finally {
+    busy.value = false;
+  }
 }
-async function confirm() {
-  if (asking.value === 'all') await emptyTrash();
-  else await purge([...picked.value]);
-  asking.value = undefined;
-  clear();
-}
+const back = () => once(() => restore([...picked.value]));
+const confirm = () => once(() => (asking.value === 'all' ? emptyTrash() : purge([...picked.value])));
 </script>
 <template>
   <div class="trash">
@@ -60,11 +65,11 @@ async function confirm() {
             <span>{{ t('gallery.delete.confirm') }}</span>
           </div>
           <BPressButton @click="asking = undefined">{{ t('common.action.cancel') }}</BPressButton>
-          <BPressButton variant="danger" @click="confirm">{{ t('gallery.delete.action') }}</BPressButton>
+          <BPressButton variant="danger" :loading="busy" @click="confirm">{{ t('gallery.delete.action') }}</BPressButton>
         </template>
         <template v-else-if="count">
           <span class="sel">{{ t('gallery.select.count', { count }) }}</span>
-          <BPressButton @click="back">{{ t('gallery.trash.restore') }}</BPressButton>
+          <BPressButton :loading="busy" @click="back">{{ t('gallery.trash.restore') }}</BPressButton>
           <BPressButton variant="danger" @click="asking = 'picked'">{{ t('gallery.delete.action') }}</BPressButton>
         </template>
         <BPressButton v-else variant="danger" @click="asking = 'all'">{{ t('gallery.trash.emptyAll') }}</BPressButton>
