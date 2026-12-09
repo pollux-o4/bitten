@@ -15,9 +15,7 @@ type ParamArgs<K extends CopyKey> = [CopyParams<K>] extends [never]
 /** 자리표시자 {name}을 값으로 바꾼다. 없는 값은 그대로 둔다(빠진 인자는 t의 타입이 막는다). */
 export function interpolate(template: string, params?: Record<string, string | number>): string {
   if (!params) return template;
-  return template.replace(/\{(\w+)\}/g, (_, name: string) =>
-    name in params ? String(params[name]) : `{${name}}`,
-  );
+  return template.replace(/\{(\w+)\}/g, (_, name: string) => (name in params ? String(params[name]) : `{${name}}`));
 }
 
 export function t<K extends CopyKey>(key: K, ...args: ParamArgs<K>): string {

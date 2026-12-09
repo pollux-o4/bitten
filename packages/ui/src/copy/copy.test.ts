@@ -9,7 +9,6 @@ describe('copy SSoT', () => {
     expect(t('gallery.select.count', { count: 3 })).toBe('3장 선택');
   });
 
-
   it('gal_001_enforces_three_part_key_format', () => {
     const keyPattern = /^[a-z][a-zA-Z0-9]*\.[a-z][a-zA-Z0-9]*\.[a-z][a-zA-Z0-9]*$/;
     for (const key of Object.keys(ko)) {
