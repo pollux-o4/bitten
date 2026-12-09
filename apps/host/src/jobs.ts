@@ -1,7 +1,7 @@
 // 작업 오케스트레이션: 제출, 폴링(tick), 취소, 에셋 생성.
 import { randomUUID } from 'node:crypto';
 import { MODEL_PRESETS as PRESETS, TASKS } from '@bitten/comfy';
-import type { AssetDto, CreateEditDto, CreateJobDto, ImageInput, JobDto, ModelDto, TaskDto } from '@bitten/contracts';
+import type { CreateEditDto, CreateJobDto, ErrorCode, ImageInput, JobDto, ModelDto, TaskDto } from '@bitten/contracts';
 import {
   type ComfyPort,
   editSize,
@@ -16,13 +16,17 @@ import {
 } from '@bitten/domain';
 import type { EngineSource } from './engine-registry.ts';
 import { imageInfo } from './image.ts';
-import type { AssetRecord, JobRecord, Store } from './store.ts';
+import { createInputUploader, type InputUploader } from './input-upload.ts';
+import type { JobRecord, Store } from './store.ts';
 
 export class HttpError extends Error {
   readonly status: number;
-  constructor(status: number, message: string) {
+  /** goal-copy/m1: 화면 문구를 고를 코드. 없으면 web이 상태 코드로 일반 문구를 쓴다. */
+  readonly code: ErrorCode | undefined;
+  constructor(status: number, message: string, code?: ErrorCode) {
     super(message);
     this.status = status;
+    this.code = code;
   }
 }
 
@@ -41,7 +45,6 @@ export const TASK_LIST: TaskDto[] = Object.values(TASKS).map(({ id, label, model
 const TERMINAL = new Set(['done', 'failed', 'canceled']);
 
 export const toJobDto = ({ promptId: _p, seed: _s, since: _t, ...dto }: JobRecord): JobDto => dto;
-export const toAssetDto = ({ hidden: _h, ...dto }: AssetRecord): AssetDto => dto;
 
 interface Candidate {
   engine: ComfyPort;
@@ -213,6 +216,15 @@ export async function submitEdits(deps: Deps, input: CreateEditDto): Promise<Job
   const reference = input.reference ? await loadInput(deps.store, input.reference) : undefined;
   const pool = await candidates(deps.engines.list(), byTask, task.id, input.engine);
   const { width, height } = editSize(source.width, source.height);
+  const uploaders = new Map<ComfyPort, InputUploader>();
+  const uploaderOf = (e: ComfyPort) => {
+    let u = uploaders.get(e);
+    if (!u) {
+      u = createInputUploader(e);
+      uploaders.set(e, u);
+    }
+    return u;
+  };
   return enqueue(deps, {
     pool,
     count: input.count ?? 1,
@@ -227,8 +239,9 @@ export async function submitEdits(deps: Deps, input: CreateEditDto): Promise<Job
       sourceId: source.id,
     },
     submit: async (e, seed) => {
+      const upload = uploaderOf(e);
       const put = async (img: Loaded) => ({
-        name: await e.upload(img.bytes, img.name),
+        name: await upload(img.bytes, img.name),
         width: img.width,
         height: img.height,
       });
@@ -350,7 +363,7 @@ async function apply(store: Store, engine: ComfyPort, job: JobRecord, state: Run
         seed: job.seed,
         createdAt: at,
         favorite: false,
-        hidden: false,
+        location: 'library',
         ...(job.task ? { task: job.task } : {}),
         ...(job.sourceId ? { sourceId: job.sourceId } : {}),
       });

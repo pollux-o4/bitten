@@ -37,7 +37,8 @@ describe('JOB-003 영속화', () => {
       seed: 1,
       createdAt: 3,
       favorite: false,
-      hidden: true,
+      location: 'trash',
+      trashedAt: 10,
     });
     await a.saveImage('a1', Uint8Array.from([1, 2, 3]));
     a.close();
@@ -49,7 +50,8 @@ describe('JOB-003 영속화', () => {
     ]);
     expect(b.getJob('j1')?.promptId).toBe('pid-j1');
     expect(b.listAssets()).toEqual([]);
-    expect(b.listAssets(true).map((x) => x.id)).toEqual(['a1']);
+    expect(b.listAssets('trash').map((x) => x.id)).toEqual(['a1']);
+    expect(b.getAsset('a1')?.sha256).toMatch(/^[a-f0-9]{64}$/);
     expect(await b.readImage('a1')).toEqual(Uint8Array.from([1, 2, 3]));
     b.close();
   });

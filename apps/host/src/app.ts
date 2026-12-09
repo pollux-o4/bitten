@@ -5,6 +5,8 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 import { freemem, totalmem } from 'node:os';
 import { createComfyHttp } from '@bitten/comfy';
 import {
+  AssetIdsDto,
+  AssetLocation,
   CreateCustomDto,
   CreateEditDto,
   CreateEngineDto,
@@ -24,6 +26,7 @@ import {
 } from '@bitten/contracts';
 import { type ComfyPort, toGB } from '@bitten/domain';
 import * as v from 'valibot';
+import { type AssetService, createAssetService } from './assets.ts';
 import { discoverEngines } from './discover.ts';
 import type { EngineRegistry } from './engine-registry.ts';
 import { checkEngineUrl, defaultLookup, type LookupFn } from './engine-url.ts';
@@ -35,7 +38,6 @@ import {
   submitEdits,
   submitJobs,
   TASK_LIST,
-  toAssetDto,
   toJobDto,
   UPLOAD_PREFIX,
 } from './jobs.ts';
@@ -85,17 +87,15 @@ export interface HostDeps {
 type Params = Record<string, string>;
 type RouteResult =
   | { status?: number; json: unknown }
-  | { file: Uint8Array; type: string; cache: string }
+  | { file: Uint8Array; type: string; cache: string; etag?: string }
   | { status: 204 };
-
-// 결과 파일은 id별로 불변이라 길게 캐시하고, 미리보기는 계속 바뀌므로 캐시하지 않는다.
-const IMMUTABLE = 'private, max-age=31536000, immutable';
 
 interface Route {
   method: string;
   segments: string[];
   handler: (ctx: {
     deps: Required<HostDeps>;
+    assets: AssetService;
     fixedEngines: readonly ComfyPort[];
     fixedIds: ReadonlySet<string>;
     /** HOST-003: 저장소 스냅숏(짧게 기억, 동시 요청은 한 번 읽기). */
@@ -385,36 +385,64 @@ const routes: Route[] = [
     json: await cancelJob(deps.store, deps.engines, params.id ?? ''),
   })),
 
-  route('GET', '/api/assets', ({ deps }) => ({ json: deps.store.listAssets(false).map(toAssetDto) })),
-
-  route('PATCH', '/api/assets/:id', async ({ deps, params, req }) => {
-    const asset = deps.store.getAsset(params.id ?? '');
-    if (!asset) throw new HttpError(404, 'asset not found');
-    const dto = parseDto(PatchAssetDto, await readJson(req));
-    const updated = { ...asset, ...(dto.favorite !== undefined ? { favorite: dto.favorite } : {}) };
-    deps.store.saveAsset(updated);
-    return { json: toAssetDto(updated) };
+  route('GET', '/api/assets', ({ assets, url }) => {
+    const raw = url.searchParams.get('location');
+    const location = raw === null ? 'library' : parseDto(AssetLocation, raw);
+    return { json: assets.list(location) };
   }),
 
-  route('DELETE', '/api/assets/:id', ({ deps, params }) => {
-    const asset = deps.store.getAsset(params.id ?? '');
-    if (!asset) throw new HttpError(404, 'asset not found');
-    deps.store.saveAsset({ ...asset, hidden: true });
+  route('PATCH', '/api/assets/:id', async ({ assets, params, req }) => {
+    const dto = parseDto(PatchAssetDto, await readJson(req));
+    return { json: assets.patch(params.id ?? '', dto) };
+  }),
+
+  route('DELETE', '/api/assets/:id', ({ assets, params }) => {
+    const id = params.id ?? '';
+    if (!assets.get(id)) throw new HttpError(404, 'asset not found');
+    assets.trash([id]);
     return { status: 204 };
   }),
 
-  route('POST', '/api/assets/:id/restore', ({ deps, params }) => {
-    const asset = deps.store.getAsset(params.id ?? '');
-    if (!asset) throw new HttpError(404, 'asset not found');
-    const updated = { ...asset, hidden: false };
-    deps.store.saveAsset(updated);
-    return { json: toAssetDto(updated) };
+  route('POST', '/api/assets/:id/restore', ({ assets, params }) => {
+    const id = params.id ?? '';
+    if (!assets.get(id)) throw new HttpError(404, 'asset not found');
+    const [restored] = assets.restore([id]);
+    return { json: restored };
   }),
 
-  route('GET', '/api/assets/:id/file', async ({ deps, params }) => {
-    const bytes = await deps.store.readImage(params.id ?? '');
+  route('POST', '/api/assets/trash', async ({ assets, req }) => {
+    const dto = parseDto(AssetIdsDto, await readJson(req));
+    assets.trash(dto.ids);
+    return { status: 204 };
+  }),
+
+  route('POST', '/api/assets/restore', async ({ assets, req }) => {
+    const dto = parseDto(AssetIdsDto, await readJson(req));
+    return { json: assets.restore(dto.ids) };
+  }),
+
+  route('POST', '/api/assets/purge', async ({ assets, req }) => {
+    const dto = parseDto(AssetIdsDto, await readJson(req));
+    await assets.purge(dto.ids);
+    return { status: 204 };
+  }),
+
+  route('POST', '/api/assets/empty-trash', async ({ assets }) => {
+    await assets.emptyTrash();
+    return { status: 204 };
+  }),
+
+  route('GET', '/api/assets/:id/file', async ({ assets, deps, params }) => {
+    const id = params.id ?? '';
+    const bytes = await deps.store.readImage(id);
     if (!bytes) throw new HttpError(404, 'image not found');
-    return { file: bytes, type: 'image/png', cache: IMMUTABLE };
+    const sha256 = assets.getSha256(id);
+    return {
+      file: bytes,
+      type: 'image/png',
+      cache: 'private, no-cache',
+      ...(sha256 ? { etag: `"${sha256}"` } : {}),
+    };
   }),
 
   route('GET', '/api/jobs/:id/preview', ({ deps, params }) => {
@@ -518,6 +546,10 @@ export function createApp(rawDeps: HostDeps): Server {
   };
 
   const fixedEngines = [...rawDeps.engines.list()];
+  const assets = createAssetService({ store: deps.store, now: deps.now });
+  void assets.purgeExpired();
+  const purgeTimer = setInterval(() => void assets.purgeExpired(), 86_400_000);
+  purgeTimer.unref();
   const catalog = catalogFor(deps.engines, deps.modelDirs, deps.now);
   const fixedIds = new Set(fixedEngines.map((e) => e.id));
   for (const saved of [...deps.store.engines.list()].reverse()) {
@@ -586,6 +618,7 @@ export function createApp(rawDeps: HostDeps): Server {
     try {
       const result = await match.route.handler({
         deps,
+        assets,
         fixedEngines,
         fixedIds,
         catalog,
@@ -596,19 +629,28 @@ export function createApp(rawDeps: HostDeps): Server {
       if ('json' in result) {
         res.writeHead(result.status ?? 200, { 'content-type': 'application/json' }).end(JSON.stringify(result.json));
       } else if ('file' in result) {
-        res.writeHead(200, { 'content-type': result.type, 'cache-control': result.cache }).end(result.file);
+        res
+          .writeHead(200, {
+            'content-type': result.type,
+            'cache-control': result.cache,
+            ...(result.etag ? { etag: result.etag } : {}),
+          })
+          .end(result.file);
       } else {
         res.writeHead(result.status).end();
       }
     } catch (err) {
       if (err instanceof HttpError) {
-        res.writeHead(err.status, { 'content-type': 'application/json' }).end(JSON.stringify({ error: err.message }));
+        res
+          .writeHead(err.status, { 'content-type': 'application/json' })
+          .end(JSON.stringify({ error: err.message, ...(err.code ? { code: err.code } : {}) }));
         return;
       }
       console.error(err);
       res.writeHead(500).end();
     }
   });
+  server.on('close', () => clearInterval(purgeTimer));
 
   /** MCP-001: 브라우저 요청(Origin 있음)은 거부한다 — 웹 페이지가 loopback MCP를 부르는 우회를 막는다. */
   async function serveMcp(req: IncomingMessage, res: ServerResponse): Promise<void> {

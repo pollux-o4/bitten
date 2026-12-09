@@ -122,7 +122,7 @@ describe('EDIT-001·002 편집 API', () => {
       seed: 1,
       createdAt: 1,
       favorite: false,
-      hidden: false,
+      location: 'library',
     });
     const res = await edit({ task: 'instruct-edit', prompt: 'make it night', source: { asset: 'as1' } });
     expect(res.status).toBe(200);
