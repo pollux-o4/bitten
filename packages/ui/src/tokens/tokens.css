@@ -43,9 +43,12 @@
   --dur-fast: 120ms;
   --dur-base: 280ms;
   --dur-slow: 420ms;
-  --dur-enter: 620ms;
-  --stagger: 34ms;
+  --dur-enter: 300ms;
+  --stagger: 24ms;
   --dur-loop: 2.6s;
+  --dur-fade: 200ms;
+  --ease-out: cubic-bezier(.23, 1, .32, 1);
+  --ease-in-out: cubic-bezier(.77, 0, .175, 1);
   --spring: cubic-bezier(.32, .72, 0, 1);
   --glass-blur: blur(28px) saturate(190%);
 }
@@ -154,6 +157,7 @@
     --dur-slow: 0ms;
     --dur-enter: 0ms;
     --stagger: 0ms;
+    --dur-fade: 150ms;
   }
 }
 

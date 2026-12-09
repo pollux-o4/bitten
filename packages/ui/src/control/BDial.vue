@@ -25,6 +25,6 @@ const step = (delta: number) => {
 .dial b,.dial span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:48px}
 .dial b{display:block;font-size:var(--fs-body);color:var(--ink)}
 .dial:active{transform:scale(.94)}
-.tick-enter-active,.tick-leave-active{transition:opacity var(--dur-fast),transform var(--dur-fast) var(--spring)}
+.tick-enter-active,.tick-leave-active{transition:opacity var(--dur-fast),transform var(--dur-fast) var(--ease-out)}
 .tick-enter-from{opacity:0;transform:translateY(6px)}.tick-leave-to{opacity:0;transform:translateY(-6px)}
 </style>

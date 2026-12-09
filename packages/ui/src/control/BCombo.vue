@@ -102,7 +102,7 @@ function key(e: KeyboardEvent) {
 .combo__text b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .combo__text small{font-size:var(--fs-caption);color:var(--ink-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .combo__count{flex:none;font-size:var(--fs-caption);color:var(--ink-muted);font-variant-numeric:tabular-nums}
-.combo__chev{flex:none;color:var(--ink-muted);transform:rotate(90deg);transition:transform var(--dur-fast) var(--spring)}
+.combo__chev{flex:none;color:var(--ink-muted);transform:rotate(90deg);transition:transform var(--dur-fast) var(--ease-out)}
 .combo__value.open .combo__chev{transform:rotate(-90deg)}
 .combo__warn{display:flex;align-items:center;gap:6px;margin:0;font-size:var(--fs-footnote);color:var(--warning)}
 .combo__panel{display:grid;gap:4px;padding:8px;border-radius:var(--r-control)}

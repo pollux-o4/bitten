@@ -17,7 +17,7 @@ defineEmits<{ select: [] }>();
 .b-tile{position:relative;overflow:hidden;display:block;text-align:left;font:inherit;color:inherit;border:1px solid var(--tile-edge);background:var(--tile);border-radius:var(--r-tile);padding:var(--pad-tile);box-shadow:var(--tile-shadow);min-width:0}
 .b-tile.flush{padding:0}
 .b-tile.small{border-radius:calc(var(--r-tile) * .7)}
-.b-tile.interactive{cursor:pointer;transition:transform var(--dur-fast) var(--spring)}
+.b-tile.interactive{cursor:pointer;transition:transform var(--dur-fast) var(--ease-out)}
 .b-tile.interactive:active{transform:scale(.98)}
 .b-tile__label{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:var(--fs-footnote);font-weight:500;color:var(--ink-muted);margin-bottom:4px}
 </style>

@@ -465,7 +465,7 @@ const primaryEngine = computed({
 .host-fold{margin-top:10px}
 .host-summary{display:flex;align-items:center;gap:6px;min-height:var(--touch);cursor:pointer;font-size:var(--fs-footnote);color:var(--ink-muted);list-style:none}
 .host-summary::-webkit-details-marker{display:none}
-.host-chevron{transition:transform var(--dur-fast) var(--spring)}
+.host-chevron{transition:transform var(--dur-fast) var(--ease-out)}
 .host-fold[open] .host-chevron{transform:rotate(90deg)}
 .note{margin:10px 0 0;color:var(--ink-muted);font-size:var(--fs-footnote);line-height:1.5}
 .note.danger{color:var(--danger)}

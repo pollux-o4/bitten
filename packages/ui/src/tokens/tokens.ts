@@ -52,10 +52,15 @@ export const scale = {
   'dur-fast': '120ms',
   'dur-base': '280ms',
   'dur-slow': '420ms',
-  /** 처음 나타남(격자 차례 등장) · 항목 간 간격 · 반복 연출 한 바퀴. */
-  'dur-enter': '620ms',
-  stagger: '34ms',
+  /** 처음 나타남(격자 차례 등장) · 항목 간 간격 · 반복 연출 한 바퀴. 자주 보는 화면이라 짧게(UI-006). */
+  'dur-enter': '300ms',
+  stagger: '24ms',
   'dur-loop': '2.6s',
+  /** 투명도 전환 길이. 동작 줄이기에서도 남는 유일한 길이(UI-006 규칙 6). */
+  'dur-fade': '200ms',
+  /** 곡선은 뜻으로 고른다(UI-006 규칙 2): 나타남·누름 / 화면 안 이동 / 시트·서랍·끌기 놓음. */
+  'ease-out': 'cubic-bezier(.23, 1, .32, 1)',
+  'ease-in-out': 'cubic-bezier(.77, 0, .175, 1)',
   spring: 'cubic-bezier(.32, .72, 0, 1)',
   'glass-blur': 'blur(28px) saturate(190%)',
 } as const;
@@ -185,12 +190,12 @@ export function toCss(): string {
       '@media (prefers-reduced-transparency: reduce)',
       rule(':root', '    --glass-fill: var(--glass-solid);\n    --glass-blur: none;', '  '),
     ),
-    // 동작 줄이기: 길이 토큰을 0으로 만들어 모든 전환이 즉시 끝나게 한다(IX-15).
+    // 동작 줄이기: 위치·크기 길이는 0(즉시), 투명도 길이(--dur-fade)만 남긴다(IX-15 · UI-006 규칙 6).
     rule(
       '@media (prefers-reduced-motion: reduce)',
       rule(
         ':root',
-        '    --dur-fast: 0ms;\n    --dur-base: 0ms;\n    --dur-slow: 0ms;\n    --dur-enter: 0ms;\n    --stagger: 0ms;',
+        '    --dur-fast: 0ms;\n    --dur-base: 0ms;\n    --dur-slow: 0ms;\n    --dur-enter: 0ms;\n    --stagger: 0ms;\n    --dur-fade: 150ms;',
         '  ',
       ),
     ),

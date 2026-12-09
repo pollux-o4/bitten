@@ -10,7 +10,7 @@
     box-shadow var(--dur-fast),
     background-color var(--dur-base),
     color var(--dur-base),
-    transform var(--dur-fast) var(--spring);
+    transform var(--dur-fast) var(--ease-out);
 }
 
 .neu:disabled {

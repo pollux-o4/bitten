@@ -26,7 +26,7 @@ const open = defineModel<boolean>('open', { default: false });
 .dc__head{margin:0;font:inherit}
 .dc__title{display:flex;align-items:center;gap:8px;width:100%;min-height:var(--touch);padding:0 4px;border:0;background:none;font:inherit;font-weight:600;color:var(--ink);text-align:left;cursor:pointer}
 .dc__title:focus-visible{outline:2px solid var(--tint);outline-offset:2px;border-radius:6px}
-.dc__chev{flex:none;color:var(--ink-muted);transition:transform var(--dur-fast) var(--spring)}
+.dc__chev{flex:none;color:var(--ink-muted);transition:transform var(--dur-fast) var(--ease-out)}
 .dc__title[aria-expanded='true'] .dc__chev{transform:rotate(90deg)}
 .dc__swatch{flex:none;width:12px;height:12px;border-radius:3px;background:var(--dc-color)}
 .dc__name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

@@ -65,7 +65,7 @@ watch(
 </template>
 <style scoped>
 .mt{position:relative;height:100%;background:var(--meter-track)}
-.mt img{opacity:0;transform:scale(1.02);transition:opacity var(--dur-slow) ease-out,transform var(--dur-slow) var(--spring)}
+.mt img{opacity:0;transform:scale(1.02);transition:opacity var(--dur-fade) var(--ease-out),transform var(--dur-slow) var(--ease-out)}
 .mt img.in{opacity:1;transform:none}
 .mt img.mt__live{opacity:1;filter:blur(calc((1 - var(--p)) * 10px + 2px)) saturate(calc(.7 + var(--p) * .3));transform:scale(1.06);transition:filter var(--dur-slow) linear}
 .mt img,.mt__ph{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
@@ -82,7 +82,7 @@ watch(
   background:conic-gradient(from var(--mt-a),transparent 0 55%,color-mix(in srgb,var(--tint) 85%,white) 75%,transparent 95%);
   -webkit-mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);
   filter:drop-shadow(0 0 8px color-mix(in srgb,var(--tint) 60%,transparent));animation:mt-spin var(--dur-loop) linear infinite}
-.mt__sheen{position:absolute;inset:0;pointer-events:none;background:linear-gradient(110deg,transparent 35%,color-mix(in srgb,white 28%,transparent) 50%,transparent 65%);background-size:250% 100%;mix-blend-mode:soft-light;animation:mt-sheen var(--dur-loop) var(--spring) infinite}
+.mt__sheen{position:absolute;inset:0;pointer-events:none;background:linear-gradient(110deg,transparent 35%,color-mix(in srgb,white 28%,transparent) 50%,transparent 65%);background-size:250% 100%;mix-blend-mode:soft-light;animation:mt-sheen var(--dur-loop) linear infinite}
 @keyframes mt-spin{to{--mt-a:360deg}}
 @keyframes mt-sheen{from{background-position:120% 0}to{background-position:-120% 0}}
 @media (prefers-reduced-motion:reduce){.mt__ph.loading,.mt__ring,.mt__sheen{animation:none}.mt__sheen{display:none}}

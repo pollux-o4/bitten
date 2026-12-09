@@ -47,7 +47,7 @@ const move = (delta: number) => {
 .seg{position:relative;display:flex;gap:2px;padding:3px;border-radius:var(--r-control);scroll-snap-type:x proximity;scroll-padding:3px}
 .seg::-webkit-scrollbar{display:none}
 .seg__opt{flex:1 0 auto;min-height:var(--touch);padding:0 12px;border:1px solid transparent;border-radius:calc(var(--r-control) - 3px);background:none;color:var(--ink-muted);font:500 var(--fs-footnote) var(--font-sans);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;scroll-snap-align:center;transition:color var(--dur-fast),box-shadow var(--dur-fast),background var(--dur-fast)}
-.seg__thumb{position:absolute;top:3px;bottom:3px;left:0;border-radius:calc(var(--r-control) - 3px);background:var(--neu-control);box-shadow:var(--neu-raised-sm);transition:transform var(--dur-base) var(--spring),width var(--dur-base) var(--spring);pointer-events:none}
+.seg__thumb{position:absolute;top:3px;bottom:3px;left:0;border-radius:calc(var(--r-control) - 3px);background:var(--neu-control);box-shadow:var(--neu-raised-sm);transition:transform var(--dur-base) var(--ease-in-out),width var(--dur-base) var(--ease-in-out);pointer-events:none}
 .seg__opt{position:relative}
 .seg__opt.on{color:var(--tint-ink);font-weight:700}
 .seg__opt:focus-visible{outline-offset:-2px}

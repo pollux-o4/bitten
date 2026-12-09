@@ -1,13 +1,14 @@
-/* 공용 전환(Vue <Transition name="…">). 길이·곡선은 토큰만 쓰고, 동작 줄이기에서는 토큰이 0이 된다(IX-15). */
+/* 공용 전환(Vue <Transition name="…">). 목록·규칙 정본은 UI-006, 길이·곡선은 토큰만 쓴다.
+   투명도는 --dur-fade(동작 줄이기에서도 남음), 위치·크기는 --dur-*(동작 줄이기에서 0). 사라짐은 나타남보다 빠르다. */
 
-/* 화면 전환: 살짝 떠오르며 나타남 */
+/* 화면 전환(탭 이동, 수십/일): 짧게 떠오르며 나타남 */
 .v-view-enter-active {
   transition:
-    opacity var(--dur-base) var(--spring),
-    transform var(--dur-base) var(--spring);
+    opacity var(--dur-fade) var(--ease-out),
+    transform var(--dur-base) var(--ease-out);
 }
 .v-view-leave-active {
-  transition: opacity var(--dur-fast) ease-out;
+  transition: opacity var(--dur-fast) var(--ease-out);
 }
 .v-view-enter-from {
   opacity: 0;
@@ -17,12 +18,16 @@
   opacity: 0;
 }
 
-/* 아래에서 올라오는 표면(토스트·시트) */
-.v-rise-enter-active,
+/* 아래에서 올라오는 표면(토스트·시트): 시트 곡선으로 들어오고 빨리 나간다 */
+.v-rise-enter-active {
+  transition:
+    opacity var(--dur-fade) var(--ease-out),
+    transform var(--dur-base) var(--spring);
+}
 .v-rise-leave-active {
   transition:
-    opacity var(--dur-base) var(--spring),
-    transform var(--dur-base) var(--spring);
+    opacity var(--dur-fast) var(--ease-out),
+    transform var(--dur-fast) var(--ease-out);
 }
 .v-rise-enter-from,
 .v-rise-leave-to {
@@ -31,13 +36,17 @@
 }
 
 /* 뷰어: 배경은 페이드, 이미지는 확대되며 들어옴 */
-.v-zoom-enter-active,
-.v-zoom-leave-active {
-  transition: opacity var(--dur-base) var(--spring);
+.v-zoom-enter-active {
+  transition: opacity var(--dur-fade) var(--ease-out);
 }
-.v-zoom-enter-active img,
-.v-zoom-leave-active img {
+.v-zoom-leave-active {
+  transition: opacity var(--dur-fast) var(--ease-out);
+}
+.v-zoom-enter-active img {
   transition: transform var(--dur-slow) var(--spring);
+}
+.v-zoom-leave-active img {
+  transition: transform var(--dur-fast) var(--ease-out);
 }
 .v-zoom-enter-from,
 .v-zoom-leave-to {
@@ -48,13 +57,15 @@
   transform: scale(0.92);
 }
 
-/* 격자 항목 추가·제거·재배치 */
+/* 격자 항목 추가·제거(나타남)·재배치(화면 안 이동) */
 .v-tile-enter-active,
-.v-tile-leave-active,
-.v-tile-move {
+.v-tile-leave-active {
   transition:
-    opacity var(--dur-base) var(--spring),
-    transform var(--dur-slow) var(--spring);
+    opacity var(--dur-fade) var(--ease-out),
+    transform var(--dur-base) var(--ease-out);
+}
+.v-tile-move {
+  transition: transform var(--dur-slow) var(--ease-in-out);
 }
 .v-tile-enter-from,
 .v-tile-leave-to {
@@ -79,7 +90,7 @@
   transition: none !important;
 }
 
-/* 동작 줄이기: 모든 애니메이션과 전환을 0으로 만들고 무한 반복도 정지한다. */
+/* 동작 줄이기: 반복 연출을 멈춘다. 전환 길이는 토큰이 정한다(위치·크기 0, 투명도 --dur-fade만 남음, UI-006 규칙 6). */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -88,7 +99,5 @@
     animation-duration: 0s !important;
     /* biome-ignore lint/complexity/noImportantStyles: 전역 reduced-motion 우선 적용 */
     animation-iteration-count: 1 !important;
-    /* biome-ignore lint/complexity/noImportantStyles: 전역 reduced-motion 우선 적용 */
-    transition-duration: 0s !important;
   }
 }

@@ -30,10 +30,10 @@ const open = defineModel<boolean>('open', { default: true });
 .lg__head{margin:0}
 .lg__title{display:flex;align-items:center;gap:8px;width:100%;min-height:var(--touch);padding:6px var(--pad-tile);border:0;background:none;font:inherit;font-size:var(--fs-footnote);font-weight:600;letter-spacing:.02em;color:var(--ink-muted);text-align:left}
 button.lg__title{cursor:pointer}
-button.lg__title:hover{color:var(--ink)}
+@media (hover:hover){button.lg__title:hover{color:var(--ink)}}
 button.lg__title:focus-visible{outline:2px solid var(--tint);outline-offset:-2px;border-radius:var(--r-tile)}
 .lg__name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.lg__chev{transition:transform var(--dur-fast) var(--spring)}
+.lg__chev{transition:transform var(--dur-fast) var(--ease-out)}
 .lg__title[aria-expanded='true'] .lg__chev{transform:rotate(90deg)}
 .lg__count{margin-left:auto;font-variant-numeric:tabular-nums;font-weight:500}
 .lg__rows{--glyph:36px;--glyph-gap:14px;list-style:none;margin:0;padding:0 0 6px;border-top:1px solid var(--tile-edge)}
