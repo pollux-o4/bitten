@@ -23,6 +23,16 @@ export const ko = {
   'gallery.delete.confirm': '기기 저장소에서도 지워지고 되돌릴 수 없어요',
   'gallery.select.count': '{count}장 선택',
 
+  'space.title': '저장 공간',
+  'space.library': '사진',
+  'space.trash': '휴지통',
+  'space.vault': '비밀 폴더',
+  'space.models': '모델',
+  'space.free': '남은 공간',
+  'space.emptyTrash': '휴지통 비우기',
+  'space.lowBanner': '저장 공간이 부족해요. 남은 공간 {free}',
+  'space.viewModels': '안 쓰는 모델 보기',
+
   'error.asset.notFound': '이미지를 찾을 수 없어요.',
   'error.asset.notInTrash': '휴지통에 없는 이미지예요.',
   'error.vault.locked': '비밀 폴더가 잠겨 있어요. PIN으로 열어 주세요.',

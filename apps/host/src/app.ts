@@ -43,6 +43,7 @@ import {
 } from './jobs.ts';
 import { authorizeMcp, createMcpHandler, isSupportedVersion } from './mcp.ts';
 import { type Catalog, catalogFor, kindsOf, pageOf, summarize } from './model-catalog.ts';
+import { createNodeSpaceProbe, getSpace, LOW_SPACE_BYTES, type SpaceProbe } from './space.ts';
 import type { EngineRecord, Store } from './store.ts';
 import {
   arrangeWorkflow,
@@ -82,6 +83,10 @@ export interface HostDeps {
   lookup?: LookupFn;
   /** host 자신의 포트(자기 자신을 엔진으로 등록하지 않게). createApp이 채운다. */
   selfPort?: () => number | undefined;
+  /** HOST-003: 디스크 공간 조회 포트. 테스트가 바꿔 끼운다. */
+  spaceProbe?: SpaceProbe;
+  /** HOST-003: 남은 공간 경고 기준(바이트). */
+  lowSpaceBytes?: number;
 }
 
 type Params = Record<string, string>;
@@ -301,6 +306,14 @@ const routes: Route[] = [
 
   // HOST-003: 같은 스냅숏에서 요약 → 종류별 합 → 파일 쪽으로 내려간다(top-down).
   route('GET', '/api/storage', async ({ catalog }) => ({ json: summarize(await catalog()) })),
+  route('GET', '/api/space', async ({ deps, catalog }) => ({
+    json: await getSpace({
+      probe: deps.spaceProbe,
+      store: deps.store,
+      catalog,
+      lowThresholdBytes: deps.lowSpaceBytes,
+    }),
+  })),
   route('GET', '/api/model-kinds', async ({ catalog }) => ({ json: kindsOf(await catalog()) })),
   route('GET', '/api/model-files', async ({ catalog, url }) => ({
     json: pageOf(await catalog(), parseModelFileQuery(url.searchParams)),
@@ -537,12 +550,15 @@ export function createApp(rawDeps: HostDeps): Server {
       const addr = server.address();
       return typeof addr === 'object' && addr ? addr.port : undefined;
     },
+    spaceProbe: rawDeps.spaceProbe ?? createNodeSpaceProbe('.'),
+    lowSpaceBytes: rawDeps.lowSpaceBytes ?? LOW_SPACE_BYTES,
   };
 
   const fixedEngines = [...rawDeps.engines.list()];
   const assets = createAssetService({ store: deps.store, now: deps.now });
   const purgeExpired = () => assets.purgeExpired().catch((err) => console.error('trash purge failed', err));
   void purgeExpired();
+  void deps.store.assets.backfillSizes().catch((err) => console.error('asset size backfill failed', err));
   const purgeTimer = setInterval(() => void purgeExpired(), 86_400_000);
   purgeTimer.unref();
   const catalog = catalogFor(deps.engines, deps.modelDirs, deps.now);

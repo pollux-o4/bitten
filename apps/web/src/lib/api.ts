@@ -26,6 +26,7 @@ import {
   PlacementDto,
   type RunDto,
   type SaveLayoutDto,
+  SpaceDto,
   StorageDto,
   UploadDto,
   WorkflowDetailDto,
@@ -91,6 +92,7 @@ export const api = {
   jobs: () => call(v.array(JobDto), API.jobs),
   create: (req: CreateJobDto) => call(v.array(JobDto), API.jobs, json('POST', req)),
   storage: () => call(StorageDto, API.storage),
+  space: () => call(SpaceDto, '/api/space'),
   modelKinds: () => call(v.array(ModelKindDto), API.modelKinds),
   /** HOST-003: 종류·검색어로 거른 모델 파일 한 쪽. 빈 값은 보내지 않는다. */
   modelFiles: (query: Partial<ModelFileQuery>) => {

@@ -8,6 +8,7 @@ import { diskMetric, engineMetric } from '../lib/metrics';
 import { type Outcome, useBitten } from '../lib/store';
 import { loadTheme, saveTheme, switchTheme, type Theme } from '../lib/theme';
 import ModelLibrary from './ModelLibrary.vue';
+import SpaceBar from './SpaceBar.vue';
 
 /** 설정(UI-002): 화면 테마 · host 프로필 · 엔진 · 저장 공간 · 모델 크기. */
 const {
@@ -357,6 +358,7 @@ const primaryEngine = computed({
         <BMetricTile v-for="t in tiles" :key="t.key" v-bind="t.metric" />
 
         <template v-if="state.engines.length">
+          <SpaceBar />
           <ModelLibrary :storage="state.storage" :failed="!!state.storageError" :engines="state.engines" />
         </template>
       </template>

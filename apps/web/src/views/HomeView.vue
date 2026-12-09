@@ -7,8 +7,8 @@ export type HomeIntent =
 </script>
 <script setup lang="ts">
 import type { JobDto } from '@bitten/contracts';
-import { BAura, BBentoGrid, BHud, BIcon, BMediaTile, BPressButton, BSegmented, BStatTile, BTile, type Stat } from '@bitten/ui';
-import { computed, ref } from 'vue';
+import { BAura, BBentoGrid, BHud, BIcon, BMediaTile, BPressButton, BSegmented, BStatTile, BTile, type Stat, t } from '@bitten/ui';
+import { computed, onMounted, ref } from 'vue';
 import { api } from '../lib/api';
 import { progressText, ratioOf, statusText } from '../lib/format';
 import { engineMetric, ramMetric } from '../lib/metrics';
@@ -51,11 +51,23 @@ const stats = computed<Stat[]>(() => {
 const hero = computed(() => !!(now.value || latest.value));
 const engineLabel = (id: string) => state.health?.engines.find((e) => e.id === id)?.label ?? id;
 const preview = (j: JobDto) => (j.preview ? { preview: api.previewUrl(j.id, j.step), progress: j.progress } : {});
+const lowSpace = ref(false);
+const lowFreeLabel = ref('');
+onMounted(async () => {
+  try {
+    const s = await api.space();
+    lowSpace.value = s.low;
+    lowFreeLabel.value = `${(s.free / (1024 * 1024 * 1024)).toFixed(1)} GB`;
+  } catch {
+    lowSpace.value = false;
+  }
+});
 </script>
 <template>
   <section class="view">
     <BAura :active="!!now" />
     <header class="head"><h1>홈</h1><BSegmented v-model="mode" label="만들기 방식" :options="modes" /></header>
+    <p v-if="lowSpace" data-testid="home-space-low" class="text-xs text-amber-300 px-1">{{ t('space.lowBanner', { free: lowFreeLabel }) }}</p>
     <BBentoGrid>
       <BTile v-if="unconnected" :span="4" class="connect">
         <p class="connect-title">ComfyUI를 연결해 주세요</p>
