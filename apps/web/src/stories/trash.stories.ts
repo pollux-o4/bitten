@@ -35,7 +35,7 @@ const SAMPLE_TRASH: AssetDto[] = [
 ];
 
 export default {
-  title: 'App/휴지통',
+  title: 'App/갤러리/휴지통',
   tags: ['review'],
   parameters: { layout: 'padded', spec: 'GAL-001' },
   render: () => ({ components: { TrashView }, template: '<TrashView />' }),
@@ -60,8 +60,9 @@ export const Selected = {
     },
   ],
   play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
-    const first = canvasElement.querySelector<HTMLElement>('.media-tile, button');
-    first?.click();
+    // 휴지통 목록을 다시 읽은 뒤의 칸을 누른다(먼저 누르면 사라질 id를 고른다).
+    await new Promise((r) => setTimeout(r, 300));
+    canvasElement.querySelector<HTMLElement>('.b-tile')?.click();
   },
 };
 
@@ -86,7 +87,7 @@ export const UndoToastStory = {
   name: '되돌리기 토스트',
   render: () => ({
     components: { UndoToast },
-    setup: () => ({ message: t('gallery.trash.movedCount', { count: 1 }) }),
+    setup: () => ({ message: t('asset.done.trash', { count: 1 }) }),
     template: '<UndoToast :message="message" />',
   }),
 };

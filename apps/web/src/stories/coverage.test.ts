@@ -1,0 +1,46 @@
+// UI-001 CDD 계약: 화면·겹침 화면·ui 부품은 Storybook에 상태가 있어야 존재할 수 있다.
+// 새 화면을 만들고 스토리를 빠뜨리면 이 검사가 실패한다(문서 대신 실패하는 검사).
+import { readdirSync, readFileSync } from 'node:fs';
+import { basename, join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { VIEWS } from '../lib/views';
+
+const WEB = join(import.meta.dirname, '..');
+const UI = join(WEB, '../../../packages/ui/src');
+const walk = (dir: string, ext: string): string[] =>
+  readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
+    e.name === 'node_modules'
+      ? []
+      : e.isDirectory()
+        ? walk(join(dir, e.name), ext)
+        : e.name.endsWith(ext)
+          ? [join(dir, e.name)]
+          : [],
+  );
+const read = (files: string[]) => files.map((f) => readFileSync(f, 'utf8')).join('\n');
+const webStories = read(walk(join(WEB, 'stories'), '.stories.ts'));
+const uiStories = read(walk(UI, '.stories.ts'));
+const name = (f: string) => basename(f, '.vue');
+
+describe('ui_001_cdd_coverage', () => {
+  it('ui_001_every_screen_has_story: VIEWS의 모든 화면이 scenario로 스토리에 있다', () => {
+    const missing = VIEWS.filter((v) => !new RegExp(`scenario\\([^)]*'${v}'\\)`).test(webStories));
+    expect(missing).toEqual([]);
+  });
+
+  it('ui_001_every_overlay_has_story: 겹침 화면(Overlay·Sheet·Panel·Toast)은 스토리에서 직접 띄운다', () => {
+    const overlays = walk(join(WEB, 'views'), '.vue')
+      .map(name)
+      .filter((n) => /(Overlay|Sheet|Panel|Toast)$/.test(n));
+    expect(overlays.filter((n) => !new RegExp(`from '\\.\\./views/${n}\\.vue'`).test(webStories))).toEqual([]);
+  });
+
+  it('ui_001_every_ui_part_has_story: packages/ui가 내보내는 부품은 Components 스토리에 있다', () => {
+    // 내부 부품(index.ts가 안 내보냄)은 그것을 쓰는 부품의 스토리로 덮인다.
+    const index = readFileSync(join(UI, 'index.ts'), 'utf8');
+    const parts = walk(UI, '.vue')
+      .map(name)
+      .filter((n) => index.includes(`as ${n} }`));
+    expect(parts.filter((n) => !new RegExp(`\\b${n}\\b`).test(uiStories))).toEqual([]);
+  });
+});

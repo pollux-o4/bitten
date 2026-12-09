@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite';
 import { ref } from 'vue';
-import { BGlassBar, BPressButton, BSheet, BToast } from '../index';
+import { BConfirm, BGlassBar, BPressButton, BSheet, BToast } from '../index';
 
 const meta: Meta = { title: 'Components/Surface/Glass' };
 export default meta;
@@ -31,5 +31,12 @@ export const Toast: StoryObj = {
   render: () => ({
     components: { BToast },
     template: `<div style="${bg}"><BToast message="1장을 숨겼어요" action="되돌리기" style="position:absolute;left:16px;right:16px;bottom:20px" /></div>`,
+  }),
+};
+// 되돌릴 수 없는 동작 확인: 무엇을 몇 장 지우는지 제목에, 위험 버튼 위·취소 아래(엄지 자리).
+export const Confirm: StoryObj = {
+  render: () => ({
+    components: { BConfirm },
+    template: `<div style="${bg}"><BConfirm title="2장을 영구 삭제할까요?" body="이 기기에서 지워지고 되돌릴 수 없어요." action="영구 삭제" cancel="취소" /></div>`,
   }),
 };

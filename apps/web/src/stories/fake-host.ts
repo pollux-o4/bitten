@@ -27,6 +27,9 @@ export const SCENARIOS = [
   'models-many',
   'models-empty',
   'models-failed',
+  'vault-new',
+  'vault-locked',
+  'vault-open',
 ] as const;
 type Scenario = (typeof SCENARIOS)[number];
 
@@ -208,7 +211,9 @@ export const ROUTES = {
   [API.assets]: (_s: Scenario, qs?: URLSearchParams) =>
     qs?.get('location') === 'trash'
       ? assets.slice(4).map((a) => ({ ...a, location: 'trash' as const, trashedAt: T0 }))
-      : assets,
+      : qs?.get('location') === 'vault'
+        ? assets.slice(0, 3).map((a) => ({ ...a, location: 'vault' as const }))
+        : assets,
   [API.storage]: (s: Scenario) => storage(s),
   [API.modelKinds]: (s: Scenario) => {
     const list = filesOf(s);
@@ -217,10 +222,19 @@ export const ROUTES = {
   [API.modelFiles]: (s: Scenario, qs: URLSearchParams = new URLSearchParams()) => modelFiles(s, qs),
 } satisfies Partial<Record<(typeof API)[keyof typeof API], (s: Scenario, qs?: URLSearchParams) => unknown>>;
 
+/** 비밀 폴더 상태: 시나리오 이름이 곧 상태(설정 전·잠김·열림). 다른 시나리오는 설정 전. */
+const VAULT_PATH = '/api/vault';
+const vault = (s: Scenario) => ({
+  configured: s === 'vault-locked' || s === 'vault-open',
+  unlocked: s === 'vault-open',
+});
+
 const FILE = new RegExp(`^(${API.assets}/[\\w-]+/file|${API.jobs}/[\\w-]+/preview)`);
 
 function respond(s: Scenario, path: string, qs: URLSearchParams): { type: string; body: string } | undefined {
   if (FILE.test(path)) return { type: 'image/svg+xml', body: art(path) };
+  if (path === `${API.assets}/children`) return { type: 'application/json', body: JSON.stringify({ count: 1 }) };
+  if (path === VAULT_PATH) return { type: 'application/json', body: JSON.stringify(vault(s)) };
   if (path === `${API.workflows}/${encodeURIComponent(workflow.id)}`)
     return { type: 'application/json', body: JSON.stringify(workflow) };
   const route = ROUTES[path as keyof typeof ROUTES] as ((s: Scenario, qs: URLSearchParams) => unknown) | undefined;
