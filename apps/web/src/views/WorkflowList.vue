@@ -70,7 +70,8 @@ function drop(e: DragEvent) {
 
     <BBentoGrid>
       <p v-if="query.trim() && !folders.length" class="b-meta span none" role="status">'{{ query.trim() }}' 검색 결과가 없어요.</p>
-      <BTile v-if="!state.workflows.length && !state.offline" :span="4" class="empty">
+      <p v-if="!state.libraryLoaded && !state.offline" class="b-meta span none" role="status">워크플로 목록을 불러오는 중이에요</p>
+      <BTile v-else-if="!state.workflows.length && !state.offline" :span="4" class="empty">
         <BIcon name="workflow" :size="28" />
         <b>워크플로가 아직 없어요</b>
         <p class="b-meta">ComfyUI에서 저장하면 여기에 자동으로 나타나요. JSON · PNG · WebP 파일을 올리거나 이 화면에 끌어 놓아도 돼요.</p>

@@ -39,6 +39,8 @@ const state = reactive({
   /** WF-002·CUS-001: 워크플로 목록과 홈 커스텀. */
   workflows: [] as WorkflowDto[],
   customs: [] as CustomDto[],
+  /** 워크플로 목록을 한 번이라도 받았는지. 받기 전엔 '없어요' 대신 불러오는 중을 보인다. */
+  libraryLoaded: false,
   /** HOST-003: 설정 탭이 보일 때만 받는다(디스크 조회는 느리고 천천히 바뀐다). */
   storage: null as StorageDto | null,
   storageError: false,
@@ -232,6 +234,7 @@ async function loadLibrary(my = epoch) {
   const [workflows, customs] = await Promise.all([api.workflows(), api.customs()]);
   if (my !== epoch) return;
   [state.workflows, state.customs] = [workflows, customs];
+  state.libraryLoaded = true;
 }
 
 /** 작업을 넣고 목록에 합친다(SSE가 먼저 왔을 수 있다). */
