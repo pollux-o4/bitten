@@ -1,6 +1,6 @@
 // GAL-005: ComfyUI 편집기에서 직접 만든 결과를 주기적으로 갤러리로 가져온다.
 import { createHash, randomUUID } from 'node:crypto';
-import { unlink } from 'node:fs/promises';
+import { readFile, unlink } from 'node:fs/promises';
 import { join } from 'node:path';
 import { type ComfyPort, type HistoryPage, isSafeRelativePath, readWorkflowFile } from '@bitten/domain';
 import { imageInfo } from './image.ts';
@@ -83,20 +83,31 @@ export function createComfyImporter(store: Store, engines: EngineSource, now: ()
 }
 
 /**
- * GAL-005: 비밀 폴더 이동 시 ComfyUI `output/` 원본을 제거한다(vault 과업에서 호출).
+ * GAL-005: 영구 삭제·비밀 폴더 이동 시 ComfyUI `output/` 원본을 제거한다.
+ * 엔진별 폴더를 차례로 보고, 같은 상대 경로라도 내용(sha256)이 같은 파일만 지운다(다른 엔진의 동명 파일 보호).
  */
 export async function removeEngineOutput(
-  asset: Pick<AssetRecord, 'origin' | 'sourceId'>,
-  outputDir?: string,
+  asset: Pick<AssetRecord, 'origin' | 'sourceId' | 'sha256'>,
+  outputDirs: readonly string[],
 ): Promise<boolean> {
-  if (asset.origin !== 'comfyui' || !outputDir || !asset.sourceId || !isSafeRelativePath(asset.sourceId)) return false;
-  // sourceId는 엔진이 준 값이라 위에서 상대 경로 규칙으로 output 밖을 막았다.
-  const target = join(outputDir, asset.sourceId);
-  try {
-    await unlink(target);
-    return true;
-  } catch (err) {
-    if ((err as NodeJS.ErrnoException).code === 'ENOENT') return false;
-    throw err;
+  if (asset.origin !== 'comfyui' || !asset.sourceId || !isSafeRelativePath(asset.sourceId)) return false;
+  let removed = false;
+  for (const dir of outputDirs) {
+    // sourceId는 엔진이 준 값이라 위에서 상대 경로 규칙으로 output 밖을 막았다.
+    const target = join(dir, asset.sourceId);
+    try {
+      if (
+        asset.sha256 &&
+        createHash('sha256')
+          .update(await readFile(target))
+          .digest('hex') !== asset.sha256
+      )
+        continue;
+      await unlink(target);
+      removed = true;
+    } catch (err) {
+      if ((err as NodeJS.ErrnoException).code !== 'ENOENT') throw err;
+    }
   }
+  return removed;
 }

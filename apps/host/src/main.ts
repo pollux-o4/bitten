@@ -51,6 +51,7 @@ createApp({
   engines,
   store,
   modelDirs: parseDirs(process.env.BITTEN_MODEL_DIRS),
+  outputDirs: Object.values(parseDirs(process.env.BITTEN_OUTPUT_DIRS)),
   fixedUrls: engineSpecs(process.env).map((e) => e.baseUrl),
   // .env로 고정한 엔진은 저장소에 주소가 없다: 공식 템플릿은 그 엔진 주소에서 읽는다.
   templateSourceFor: (id) =>

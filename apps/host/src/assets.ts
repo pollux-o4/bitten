@@ -20,6 +20,8 @@ export interface AssetServiceDeps {
   /** 위치별 BlobStore 전략(예: vault는 별도 볼륨/폴더). 지정하지 않은 위치는 store 기본 이미지 저장소를 쓴다. */
   stores?: Partial<Record<AssetLocation, BlobStore>>;
   spaceProbe?: SpaceProbe;
+  /** GAL-005: 영구 삭제·비밀 폴더 이동 시 ComfyUI `output/` 원본 제거. */
+  removeOriginal?: (asset: AssetRecord) => Promise<unknown>;
 }
 
 interface RelocateOptions {
@@ -58,6 +60,7 @@ export function createAssetService({
   now = Date.now,
   stores = {},
   spaceProbe,
+  removeOriginal = async () => {},
 }: AssetServiceDeps): AssetService {
   const listeners = new Set<() => void>();
   // 잠금 거부 정본: 잠긴 비밀 폴더는 '없음'(404)과 구별되지 않게 답한다.
@@ -105,6 +108,7 @@ export function createAssetService({
     }
 
     for (const asset of targets) {
+      await removeOriginal(asset);
       await removeFromStore(asset.location, asset.id);
       store.transaction(() => {
         store.assets.delete(asset.id);
@@ -274,7 +278,12 @@ export function createAssetService({
     // 비밀 폴더 이동도 안전 이동 하나로: 대상/원본 저장소만 암호화 Decorator로 바꿔 끼운다.
     vault: async (ids, req) => {
       if (!vault) throw locked();
-      await relocate(ids, 'vault', { targetStore: vault.plain(req) });
+      const moved = await relocate(ids, 'vault', { targetStore: vault.plain(req) });
+      // 비밀 폴더로 옮긴 사진은 ComfyUI 폴더에 평문으로 남지 않게 원본도 지운다(m3 누출 방지).
+      for (const dto of moved) {
+        const asset = store.assets.get(dto.id);
+        if (asset) await removeOriginal(asset);
+      }
     },
 
     unvault: async (ids, req) => {

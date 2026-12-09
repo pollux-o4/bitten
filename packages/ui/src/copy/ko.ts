@@ -47,7 +47,7 @@ export const ko = {
   'asset.done.unvault': '{count}장을 갤러리로 꺼냈어요',
   'asset.done.purge': '{count}장을 영구 삭제했어요',
   'asset.confirm.purgeTitle': '{count}장을 영구 삭제할까요?',
-  'asset.confirm.purgeBody': '기기 저장소에서도 지워지고 되돌릴 수 없어요.',
+  'asset.confirm.purgeBody': 'ComfyUI 폴더의 원본까지 지워지고 되돌릴 수 없어요.',
   'gallery.filter.trash': '휴지통',
   'gallery.empty.favorite': '즐겨찾기한 이미지가 없어요. 뷰어에서 하트를 눌러 보세요.',
   'gallery.empty.all': '아직 결과가 없어요.',

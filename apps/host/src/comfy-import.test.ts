@@ -1,11 +1,14 @@
+import { createHash } from 'node:crypto';
 import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createFakeComfy } from '@bitten/comfy';
 import type { HistoryItem } from '@bitten/domain';
 import { afterEach, describe, expect, it } from 'vitest';
+import { createAssetService } from './assets.ts';
 import { createComfyImporter, removeEngineOutput } from './comfy-import.ts';
 import { createFileStore, createMemoryStore } from './store.ts';
+import { createVaultService } from './vault.ts';
 
 const dirs: string[] = [];
 function tempDir(): string {
@@ -95,20 +98,72 @@ describe('gal_005 ComfyUI output import', () => {
     const filePath = join(outDir, 'ext1.png');
     writeFileSync(filePath, 'png');
 
-    const removedBitten = await removeEngineOutput({ origin: 'bitten', sourceId: 'ext1.png' }, outDir);
+    const removedBitten = await removeEngineOutput({ origin: 'bitten', sourceId: 'ext1.png' }, [outDir]);
     expect(removedBitten).toBe(false);
     expect(existsSync(filePath)).toBe(true);
 
-    const removedComfy = await removeEngineOutput({ origin: 'comfyui', sourceId: 'ext1.png' }, outDir);
+    const removedComfy = await removeEngineOutput({ origin: 'comfyui', sourceId: 'ext1.png' }, [outDir]);
     expect(removedComfy).toBe(true);
     expect(existsSync(filePath)).toBe(false);
+  });
+
+  it('gal_005_remove_engine_output_keeps_same_name_with_other_content', async () => {
+    const a = tempDir();
+    const b = tempDir();
+    writeFileSync(join(a, 'x.png'), 'mine');
+    writeFileSync(join(b, 'x.png'), 'other engine');
+    const sha256 = createHash('sha256').update('mine').digest('hex');
+    expect(await removeEngineOutput({ origin: 'comfyui', sourceId: 'x.png', sha256 }, [a, b])).toBe(true);
+    expect(existsSync(join(a, 'x.png'))).toBe(false);
+    expect(existsSync(join(b, 'x.png'))).toBe(true);
+  });
+});
+
+describe('GAL-005 영구 삭제·비밀 폴더 이동은 ComfyUI 원본까지 지운다', () => {
+  async function importOne(name: string) {
+    const outDir = tempDir();
+    const bytes = new TextEncoder().encode(`png-${name}`);
+    writeFileSync(join(outDir, name), bytes);
+    const store = createMemoryStore();
+    const engine = {
+      ...createFakeComfy('fake', {
+        history: [{ promptId: `ext-${name}`, images: [{ filename: name, subfolder: '', type: 'output' }] }],
+      }),
+      image: async () => bytes,
+    };
+    expect(await createComfyImporter(store, { list: () => [engine] }).tick()).toBe(1);
+    const [asset] = store.assets.list('library');
+    if (!asset) throw new Error('import failed');
+    return { store, outDir, asset, file: join(outDir, name) };
+  }
+
+  it('gal_005_purge_removes_engine_output', async () => {
+    const { store, outDir, asset, file } = await importOne('purge.png');
+    const svc = createAssetService({ store, removeOriginal: (a) => removeEngineOutput(a, [outDir]) });
+    svc.trash([asset.id]);
+    expect(existsSync(file)).toBe(true);
+    await svc.purge([asset.id]);
+    expect(existsSync(file)).toBe(false);
+  });
+
+  it('gal_005_vault_move_removes_engine_output', async () => {
+    const { store, outDir, asset, file } = await importOne('vault.png');
+    const vault = createVaultService({ store });
+    vault.setup('1234', '123456');
+    const req = { headers: { cookie: vault.unlock('1234').cookie.split(';')[0] } } as never;
+    const svc = createAssetService({ store, vault, removeOriginal: (a) => removeEngineOutput(a, [outDir]) });
+    await svc.vault([asset.id], req);
+    expect(existsSync(file)).toBe(false);
+    expect(store.assets.get(asset.id)?.location).toBe('vault');
   });
 });
 
 describe('GAL-005 출력 원본 삭제 경로 검사', () => {
   it('gal_005_remove_output_rejects_path_escape', async () => {
     const { removeEngineOutput } = await import('./comfy-import.ts');
-    expect(await removeEngineOutput({ origin: 'comfyui', sourceId: '../../etc/passwd' }, '/tmp/x/output')).toBe(false);
-    expect(await removeEngineOutput({ origin: 'comfyui', sourceId: '/etc/passwd' }, '/tmp/x/output')).toBe(false);
+    expect(await removeEngineOutput({ origin: 'comfyui', sourceId: '../../etc/passwd' }, ['/tmp/x/output'])).toBe(
+      false,
+    );
+    expect(await removeEngineOutput({ origin: 'comfyui', sourceId: '/etc/passwd' }, ['/tmp/x/output'])).toBe(false);
   });
 });

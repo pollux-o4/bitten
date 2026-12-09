@@ -36,6 +36,7 @@ import * as v from 'valibot';
 import { type AssetService, createAssetService } from './assets.ts';
 import { createBackup, exportAssets, previewBackup, restoreBackup } from './backup.ts';
 import { createFileBlobStore } from './blob-store.ts';
+import { removeEngineOutput } from './comfy-import.ts';
 import { discoverEngines } from './discover.ts';
 import type { EngineRegistry } from './engine-registry.ts';
 import { checkEngineUrl, defaultLookup, type LookupFn } from './engine-url.ts';
@@ -79,6 +80,8 @@ export interface HostDeps {
   store: Store;
   /** HOST-003: 엔진 id → ComfyUI models 폴더. */
   modelDirs?: Record<string, string>;
+  /** GAL-005: ComfyUI `output/` 폴더들(영구 삭제·비밀 이동 시 원본 제거). */
+  outputDirs?: readonly string[];
   /** HOST-001: 시스템 메모리(바이트). 테스트가 바꿔 끼운다. */
   memory?: () => { total: number; free: number };
   now?: () => number;
@@ -695,6 +698,7 @@ export function createApp(rawDeps: HostDeps): Server {
     store: rawDeps.store,
     now: rawDeps.now ?? Date.now,
     modelDirs: rawDeps.modelDirs ?? {},
+    outputDirs: rawDeps.outputDirs ?? [],
     memory: rawDeps.memory ?? (() => ({ total: totalmem(), free: freemem() })),
     random: rawDeps.random ?? Math.random,
     createEngine:
@@ -729,7 +733,13 @@ export function createApp(rawDeps: HostDeps): Server {
       ...(rawDeps.vaultDir ? { blobs: createFileBlobStore(rawDeps.vaultDir, { ext: '.bin' }) } : {}),
       now: deps.now,
     });
-  const assets = createAssetService({ store: deps.store, vault, now: deps.now, spaceProbe: deps.spaceProbe });
+  const assets = createAssetService({
+    store: deps.store,
+    vault,
+    now: deps.now,
+    spaceProbe: deps.spaceProbe,
+    removeOriginal: (asset) => removeEngineOutput(asset, deps.outputDirs),
+  });
   void assets.recoverPending().catch((err) => console.error('asset recover failed', err));
   const purgeExpired = () => assets.purgeExpired().catch((err) => console.error('trash purge failed', err));
   void purgeExpired();
