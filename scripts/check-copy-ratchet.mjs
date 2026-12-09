@@ -59,6 +59,46 @@ function countHangulLiterals(filePath) {
   return count;
 }
 
+function countHostPlainHttpErrors(filePath) {
+  const raw = readFileSync(filePath, 'utf8');
+  const cleaned = stripComments(raw);
+  let count = 0;
+  const marker = 'new HttpError(';
+  let idx = cleaned.indexOf(marker);
+
+  while (idx !== -1) {
+    let i = idx + marker.length;
+    let depth = 1;
+    let commas = 0;
+    let quote = null;
+
+    while (i < cleaned.length && depth > 0) {
+      const ch = cleaned[i];
+      if (quote) {
+        if (ch === '\\') {
+          i += 2;
+          continue;
+        }
+        if (ch === quote) quote = null;
+      } else if (ch === "'" || ch === '"' || ch === '`') {
+        quote = ch;
+      } else if (ch === '(' || ch === '[' || ch === '{') {
+        depth += 1;
+      } else if (ch === ')' || ch === ']' || ch === '}') {
+        depth -= 1;
+      } else if (ch === ',' && depth === 1) {
+        commas += 1;
+      }
+      i += 1;
+    }
+
+    if (commas < 2) count += 1;
+    idx = cleaned.indexOf(marker, i);
+  }
+
+  return count;
+}
+
 let total = 0;
 for (const dir of SCAN_DIRS) {
   const absDir = join(ROOT, dir);
@@ -67,9 +107,17 @@ for (const dir of SCAN_DIRS) {
   }
 }
 
+let hostPlainErrors = 0;
+for (const file of collectFiles(join(ROOT, 'apps/host/src'))) {
+  hostPlainErrors += countHostPlainHttpErrors(file);
+}
+
 if (process.argv.includes('--update')) {
-  writeFileSync(RATCHET_PATH, `${JSON.stringify({ maxHangulLiterals: total }, null, 2)}\n`);
-  process.stdout.write(`Updated copy ratchet: maxHangulLiterals=${total}\n`);
+  writeFileSync(
+    RATCHET_PATH,
+    `${JSON.stringify({ maxHangulLiterals: total, maxHostPlainHttpErrors: hostPlainErrors }, null, 2)}\n`,
+  );
+  process.stdout.write(`Updated copy ratchet: maxHangulLiterals=${total}, maxHostPlainHttpErrors=${hostPlainErrors}\n`);
   process.exit(0);
 }
 
@@ -78,5 +126,13 @@ if (total > config.maxHangulLiterals) {
   process.stderr.write(`Copy ratchet exceeded: found ${total} > max ${config.maxHangulLiterals}\n`);
   process.exit(1);
 }
+if (hostPlainErrors > config.maxHostPlainHttpErrors) {
+  process.stderr.write(
+    `Host plain HttpError ratchet exceeded: found ${hostPlainErrors} > max ${config.maxHostPlainHttpErrors}\n`,
+  );
+  process.exit(1);
+}
 
-process.stdout.write(`Copy ratchet OK: ${total} <= ${config.maxHangulLiterals}\n`);
+process.stdout.write(
+  `Copy ratchet OK: hangul=${total}<=${config.maxHangulLiterals}, hostPlainHttpErrors=${hostPlainErrors}<=${config.maxHostPlainHttpErrors}\n`,
+);

@@ -1,0 +1,26 @@
+# UI-005 · 화면 문구 SSoT
+
+- 상태: active · 목표: `goal-copy` (`m1-copy-ssot`)
+
+## 위치 (의존 방향 `web → contracts ← host`)
+
+- `packages/contracts`: 오류 코드 목록(`ErrorCode`)과 코드별 인자 스키마. 화면 문구 없음.
+- `packages/ui/src/copy/ko.ts`: 한국어 사전(`as const`) — 모든 UI 문구의 정본.
+- `packages/ui/src/copy/t.ts`: `t(key, params)` 조회 함수. 사전에서 키와 자리표시자(`{name}`) 인자 타입을 파생해 없는 키·빠진 인자를 컴파일 오류로 차단한다.
+
+## 키 규칙
+
+- 형식: `<화면>.<요소>.<상태>` (예: `gallery.delete.confirm`, `error.asset.notFound`).
+- 각 세그먼트는 영문 소문자로 시작하는 camelCase(`^[a-z][a-zA-Z0-9]*$`).
+
+## 오류 코드 흐름
+
+1. `apps/host`는 `new HttpError(status, logMessage, code, params)`로 오류 코드와 인자를 전달한다. 평문 메시지는 로그용으로만 사용한다.
+2. `apps/web/src/lib/errors.ts`는 `Record<ErrorCode, CopyKey>` 정적 매핑으로 모든 `ErrorCode`를 사전 키에 연결한다(누락 시 `tsc` 실패). 동적 키 조합은 금지한다.
+
+## 정적 검사·래칫
+
+- `scripts/check-copy-ratchet.mjs` (`scripts/copy-ratchet.json`):
+  - `maxHangulLiterals`: `apps/web/src`, `packages/ui/src`(단 `copy/`·테스트·스토리 제외)의 하드코딩 한글 문구 상한. 보이스카우트로 점진 축소하고 `--update`로 기록한다.
+  - `maxHostPlainHttpErrors`: `apps/host/src`의 `code` 없는 `new HttpError(...)` 호출 수 상한.
+- Vitest(`packages/ui/src/copy/copy.test.ts`): 사전의 모든 키가 `apps/web/src`·`packages/ui/src`에서 참조되는지 검사한다.
