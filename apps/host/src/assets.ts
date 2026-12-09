@@ -20,7 +20,7 @@ export interface AssetServiceDeps {
   stores?: Partial<Record<AssetLocation, BlobStore>>;
 }
 
-export interface RelocateOptions {
+interface RelocateOptions {
   /** 위치 기본 저장소 대신 읽을 저장소(예: 해제된 비밀 폴더의 평문 시점). */
   sourceStore?: BlobStore;
   targetStore?: BlobStore;

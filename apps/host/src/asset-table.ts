@@ -16,7 +16,7 @@ export interface ImageIo {
   remove(id: string): Promise<void>;
 }
 
-export interface PendingAssetMove {
+interface PendingAssetMove {
   record: AssetRecord;
   pendingLocation: AssetLocation;
 }

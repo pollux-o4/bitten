@@ -260,7 +260,11 @@ describe('GAL-003 비밀 폴더 이동의 크래시 안전', () => {
     expect(store.assets.get('v1')?.location).toBe('vault');
     expect(await store.readImage('v1')).toBeNull();
     const cipher = await vault.blobs.get('v1');
-    expect(Buffer.from(cipher ?? []).subarray(0, 8).equals(PNG_SIG)).toBe(false);
+    expect(
+      Buffer.from(cipher ?? [])
+        .subarray(0, 8)
+        .equals(PNG_SIG),
+    ).toBe(false);
     expect(Buffer.from((await assets.file('v1', req)).bytes).equals(FAKE_PNG)).toBe(true);
   });
 });

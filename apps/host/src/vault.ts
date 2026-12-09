@@ -13,7 +13,7 @@ const MAX_FREE_ATTEMPTS = 2;
 const BASE_BACKOFF_MS = 1000;
 
 /** AES-256-GCM 암호화: [12B IV][16B AuthTag][Ciphertext]. */
-export function encrypt(bytes: Uint8Array, key: Uint8Array): Uint8Array {
+function encrypt(bytes: Uint8Array, key: Uint8Array): Uint8Array {
   const iv = randomBytes(12);
   const cipher = createCipheriv('aes-256-gcm', key, iv);
   const encrypted = Buffer.concat([cipher.update(bytes), cipher.final()]);
@@ -22,7 +22,7 @@ export function encrypt(bytes: Uint8Array, key: Uint8Array): Uint8Array {
 }
 
 /** AES-256-GCM 복호화. 키가 틀리거나 변조되면 예외를 던진다. */
-export function decrypt(payload: Uint8Array, key: Uint8Array): Uint8Array {
+function decrypt(payload: Uint8Array, key: Uint8Array): Uint8Array {
   const buf = Buffer.from(payload);
   const iv = buf.subarray(0, 12);
   const tag = buf.subarray(12, 28);

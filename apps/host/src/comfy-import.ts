@@ -3,8 +3,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { unlink } from 'node:fs/promises';
 import { join } from 'node:path';
 import { type ComfyPort, type HistoryPage, readWorkflowFile } from '@bitten/domain';
-import type { AssetRecord } from './asset-table.ts';
-import type { Store } from './store.ts';
+import type { AssetRecord, Store } from './store.ts';
 
 export interface EngineSource {
   list(): readonly ComfyPort[];

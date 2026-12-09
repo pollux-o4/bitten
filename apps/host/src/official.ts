@@ -26,7 +26,7 @@ export function createHttpTemplateSource(baseUrl: string, fetchFn: typeof fetch 
   return {
     async list() {
       const res = await fetchFn(`${base}/templates/index.json`);
-      if (!res.ok) throw new HttpError(502, `template index fetch failed: ${res.status}`);
+      if (!res.ok) throw new HttpError(502, `template index fetch failed: ${res.status}`, 'internal');
       const raw = (await res.json()) as unknown;
       if (!Array.isArray(raw)) return [];
       return raw.map((item: Record<string, unknown>) => ({
@@ -39,13 +39,13 @@ export function createHttpTemplateSource(baseUrl: string, fetchFn: typeof fetch 
     async fetch(path: string) {
       assertSafeTemplatePath(path);
       const res = await fetchFn(`${base}/templates/${path}`);
-      if (!res.ok) throw new HttpError(502, `template fetch failed: ${path} (${res.status})`);
+      if (!res.ok) throw new HttpError(502, `template fetch failed: ${path} (${res.status})`, 'internal');
       return new Uint8Array(await res.arrayBuffer());
     },
   };
 }
 
-export function assertSafeTemplatePath(path: string): void {
+function assertSafeTemplatePath(path: string): void {
   if (!path || path.startsWith('/') || path.includes('\\') || path.includes('\0') || path.split('/').includes('..')) {
     throw new HttpError(400, `invalid template path: ${path}`, 'workflow.pathInvalid');
   }
@@ -55,7 +55,7 @@ export function hashWorkflowData(data: unknown): string {
   return createHash('sha256').update(JSON.stringify(data)).digest('hex');
 }
 
-export function judgeOfficialState(hashR: string, hashB: string | undefined, hashC: string | undefined): OfficialState {
+function judgeOfficialState(hashR: string, hashB: string | undefined, hashC: string | undefined): OfficialState {
   if (hashC === undefined && hashB === undefined) return 'new';
   if (hashC === undefined && hashB !== undefined) return 'deleted';
   if (hashC === hashR) return 'current';
@@ -104,7 +104,7 @@ export function createOfficialService(deps: {
 }): OfficialService {
   function requireEngine(engineId: string): ComfyPort {
     const engine = deps.engines.get(engineId);
-    if (!engine) throw new HttpError(404, `engine not found: ${engineId}`);
+    if (!engine) throw new HttpError(404, `engine not found: ${engineId}`, 'request.invalid');
     return engine;
   }
 
@@ -142,7 +142,7 @@ export function createOfficialService(deps: {
     const commands: SyncCommand[] = [];
     for (const path of paths) {
       const entry = byPath.get(path);
-      if (!entry) throw new HttpError(404, `template not found: ${path}`);
+      if (!entry) throw new HttpError(404, `template not found: ${path}`, 'request.invalid');
       const hashB = manifest[path];
       const hashC = await readCurrentHash(engine, path);
       const state = judgeOfficialState(entry.hash, hashB, hashC);
@@ -156,6 +156,7 @@ export function createOfficialService(deps: {
         throw new HttpError(
           400,
           `invalid workflow template ${path}: ${err instanceof Error ? err.message : String(err)}`,
+          'request.invalid',
         );
       }
 

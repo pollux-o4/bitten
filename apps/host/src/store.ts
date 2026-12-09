@@ -22,7 +22,7 @@ export interface EngineRecord {
   createdAt: number;
 }
 
-export interface ImportCursorRecord {
+interface ImportCursorRecord {
   id: string;
   createdAt: number;
   cursor: string;
@@ -36,7 +36,7 @@ interface Collection<T extends { id: string; createdAt: number }> {
   remove(id: string): void;
 }
 
-export interface VaultDoc {
+interface VaultDoc {
   id: string;
   createdAt: number;
   pinSalt?: string;
@@ -47,7 +47,7 @@ export interface VaultDoc {
   retryAt?: number;
 }
 
-export interface InputUploadRecord {
+interface InputUploadRecord {
   readonly id: string;
   readonly createdAt: number;
   readonly name: string;

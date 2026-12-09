@@ -297,7 +297,7 @@ const routes: Route[] = [
   route('GET', '/api/engines/:id/inputs', async ({ deps, params }) => {
     const id = params.id ?? '';
     const engine = deps.engines.get(id);
-    if (!engine) throw new HttpError(404, `engine not found: ${id}`);
+    if (!engine) throw new HttpError(404, `engine not found: ${id}`, 'request.invalid');
     return { status: 200, json: { inputs: await engine.listInputs() } };
   }),
 
