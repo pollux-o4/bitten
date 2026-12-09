@@ -432,6 +432,11 @@ const routes: Route[] = [
     return { status: 204 };
   }),
 
+  route('POST', '/api/assets/children', async ({ assets, req }) => {
+    const dto = parseDto(AssetIdsDto, await readJson(req));
+    return { json: { count: assets.childrenCount(dto.ids) } };
+  }),
+
   route('GET', '/api/assets/:id/file', async ({ assets, params, req }) => {
     const { bytes, etag } = await assets.file(params.id ?? '');
     // 바뀌지 않았으면 본문 없이 304. no-cache라 매번 묻지만 같은 사진은 다시 받지 않는다.

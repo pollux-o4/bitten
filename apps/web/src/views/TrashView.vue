@@ -10,6 +10,7 @@ const { state, loadTrash, restore, purge, emptyTrash } = useBitten();
 const picked = ref(new Set<string>());
 /** 확인을 기다리는 영구 삭제: 고른 것 또는 전체. */
 const asking = ref<'picked' | 'all'>();
+const childCount = ref(0);
 const count = computed(() => picked.value.size);
 
 onMounted(loadTrash);
@@ -34,6 +35,11 @@ async function once(fn: () => Promise<unknown>) {
 }
 const back = () => once(() => restore([...picked.value]));
 const confirm = () => once(() => (asking.value === 'all' ? emptyTrash() : purge([...picked.value])));
+async function ask(mode: 'picked' | 'all') {
+  const ids = mode === 'all' ? state.trash.map((a) => a.id) : [...picked.value];
+  childCount.value = ids.length ? (await api.childrenCount(ids)).count : 0;
+  asking.value = mode;
+}
 </script>
 <template>
   <div class="trash">
@@ -63,6 +69,7 @@ const confirm = () => once(() => (asking.value === 'all' ? emptyTrash() : purge(
           <div class="ask" role="alertdialog" :aria-label="t('gallery.delete.title')">
             <b>{{ t('gallery.delete.title') }}</b>
             <span>{{ t('gallery.delete.confirm') }}</span>
+            <span v-if="childCount">{{ t('gallery.delete.children', { count: childCount }) }}</span>
           </div>
           <BPressButton @click="asking = undefined">{{ t('common.action.cancel') }}</BPressButton>
           <BPressButton variant="danger" :loading="busy" @click="confirm">{{ t('gallery.delete.action') }}</BPressButton>
@@ -70,9 +77,9 @@ const confirm = () => once(() => (asking.value === 'all' ? emptyTrash() : purge(
         <template v-else-if="count">
           <span class="sel">{{ t('gallery.select.count', { count }) }}</span>
           <BPressButton :loading="busy" @click="back">{{ t('gallery.trash.restore') }}</BPressButton>
-          <BPressButton variant="danger" @click="asking = 'picked'">{{ t('gallery.delete.action') }}</BPressButton>
+          <BPressButton variant="danger" @click="ask('picked')">{{ t('gallery.delete.action') }}</BPressButton>
         </template>
-        <BPressButton v-else variant="danger" @click="asking = 'all'">{{ t('gallery.trash.emptyAll') }}</BPressButton>
+        <BPressButton v-else variant="danger" @click="ask('all')">{{ t('gallery.trash.emptyAll') }}</BPressButton>
       </div>
     </template>
   </div>

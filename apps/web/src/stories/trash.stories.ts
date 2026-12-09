@@ -1,0 +1,80 @@
+import type { AssetDto } from '@bitten/contracts';
+import { useBitten } from '../lib/store';
+import TrashView from '../views/TrashView.vue';
+import { scenario } from './scenario';
+
+const SAMPLE_TRASH: AssetDto[] = [
+  {
+    id: 'trash-1',
+    jobId: 'job-1',
+    prompt: 'a quiet forest cabin',
+    model: 'sdxl',
+    width: 512,
+    height: 512,
+    seed: 42,
+    favorite: false,
+    createdAt: Date.now() - 86_400_000,
+    location: 'trash',
+    trashedAt: Date.now() - 3_600_000,
+  },
+  {
+    id: 'trash-2',
+    jobId: 'job-2',
+    prompt: 'sunny coast',
+    model: 'sdxl',
+    width: 512,
+    height: 512,
+    seed: 99,
+    favorite: false,
+    createdAt: Date.now() - 172_800_000,
+    location: 'trash',
+    trashedAt: Date.now() - 7_200_000,
+  },
+];
+
+export default {
+  title: 'App/휴지통',
+  tags: ['review'],
+  parameters: { layout: 'padded', spec: 'GAL-001' },
+  render: () => ({ components: { TrashView }, template: '<TrashView />' }),
+};
+
+export const Empty = {
+  name: '빈 휴지통',
+  loaders: [
+    async () => {
+      await scenario('idle', 'gallery')();
+      useBitten().state.trash = [];
+    },
+  ],
+};
+
+export const Selected = {
+  name: '선택 상태',
+  loaders: [
+    async () => {
+      await scenario('idle', 'gallery')();
+      useBitten().state.trash = [...SAMPLE_TRASH];
+    },
+  ],
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const first = canvasElement.querySelector<HTMLElement>('.media-tile, button');
+    first?.click();
+  },
+};
+
+export const Confirm = {
+  name: '영구 삭제 확인 창',
+  loaders: [
+    async () => {
+      await scenario('idle', 'gallery')();
+      useBitten().state.trash = [...SAMPLE_TRASH];
+    },
+  ],
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const btn = [...canvasElement.querySelectorAll<HTMLButtonElement>('button')].find((b) =>
+      b.textContent?.includes('휴지통 비우기'),
+    );
+    btn?.click();
+  },
+};

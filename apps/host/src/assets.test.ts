@@ -228,4 +228,56 @@ describe('GAL-001·002 자산 수명주기', () => {
       app.close();
     }
   });
+
+  it('gal_003_lineage_and_patch: 부모 영구 삭제 시 자식 sourceId 없음, childrenCount, 이름·태그 부분 수정', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'bitten-assets-gal003-'));
+    const store = createFileStore(dir);
+    const png = new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]);
+    await store.assets.put(makeAsset('parent'), png);
+    await store.assets.put(makeAsset('child', { sourceId: 'parent' }), png);
+
+    const server = createApp({ store, engines: createEngineRegistry([]) });
+    await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
+    const port = (server.address() as AddressInfo).port;
+    const url = (path: string) => `http://127.0.0.1:${port}${path}`;
+    try {
+      // 이름·태그 부분 수정
+      const patchRes = await fetch(url('/api/assets/parent'), {
+        method: 'PATCH',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ name: '새 이름', tags: ['태그1', '태그2'] }),
+      });
+      expect(patchRes.status).toBe(200);
+      const patched = v.parse(AssetDto, await patchRes.json());
+      expect(patched.name).toBe('새 이름');
+      expect(patched.tags).toEqual(['태그1', '태그2']);
+
+      // childrenCount 조회
+      const childrenRes = await fetch(url('/api/assets/children'), {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ ids: ['parent'] }),
+      });
+      expect(childrenRes.status).toBe(200);
+      await expect(childrenRes.json()).resolves.toEqual({ count: 1 });
+
+      // 부모 휴지통 이동 후 영구 삭제 → 자식은 남고 sourceId만 없음
+      await fetch(url('/api/assets/trash'), {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ ids: ['parent'] }),
+      });
+      await fetch(url('/api/assets/purge'), {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ ids: ['parent'] }),
+      });
+      const list = v.parse(v.array(AssetDto), await (await fetch(url('/api/assets?location=library'))).json());
+      const child = list.find((a) => a.id === 'child');
+      expect(child).toBeDefined();
+      expect(child?.sourceId).toBeUndefined();
+    } finally {
+      server.close();
+    }
+  });
 });

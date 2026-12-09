@@ -1,0 +1,31 @@
+import { expect, test } from '@playwright/test';
+
+// gal_002 휴지통: 삭제 → 휴지통 탭 → 복구, 영구 삭제 확인 문구
+test('gal_002_trash 삭제 후 휴지통에서 복구 및 영구 삭제 확인 문구 표시', async ({ page, request }) => {
+  const tag = `${test.info().project.name}-${Date.now()}`;
+  await request.post('/api/jobs', { data: { prompt: `휴지통 ${tag}`, model: 'z-image-turbo', aspect: '1:1' } });
+  await page.goto('/#gallery');
+
+  const img = page.locator(`img[alt="휴지통 ${tag}"]`);
+  await expect(img).toBeVisible({ timeout: 15_000 });
+  await img.click();
+
+  const viewer = page.getByRole('dialog', { name: '이미지 보기' });
+  await viewer.getByRole('button', { name: '휴지통으로' }).click();
+  await expect(img).toBeHidden();
+
+  await page.getByRole('tab', { name: '휴지통' }).click();
+  const trashed = page.locator(`img[alt="휴지통 ${tag}"]`);
+  await expect(trashed).toBeVisible();
+  await trashed.click();
+
+  await page.getByRole('button', { name: '영구 삭제' }).click();
+  const alert = page.getByRole('alertdialog', { name: '영구적으로 삭제할까요?' });
+  await expect(alert).toBeVisible();
+  await expect(alert).toContainText('기기 저장소에서도 지워지고 되돌릴 수 없어요');
+  await page.getByRole('button', { name: '취소' }).click();
+
+  await page.getByRole('button', { name: '복구' }).click();
+  await page.getByRole('tab', { name: '전체' }).click();
+  await expect(page.locator(`img[alt="휴지통 ${tag}"]`)).toBeVisible();
+});
