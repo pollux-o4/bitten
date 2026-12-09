@@ -1,0 +1,14 @@
+/* 플랫폼 기본 규칙: 안전 영역 유틸과 최소 터치 크기(--touch). */
+.safe-top {
+  padding-top: env(safe-area-inset-top);
+}
+
+.safe-bottom {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+button,
+[role="button"] {
+  min-height: var(--touch);
+  min-width: var(--touch);
+}

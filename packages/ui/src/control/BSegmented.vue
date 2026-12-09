@@ -24,7 +24,8 @@ onBeforeUnmount(() => ro?.disconnect());
 watch(model, async () => {
   await nextTick();
   place();
-  selected()?.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' });
+  const reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  selected()?.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: reduced ? 'auto' : 'smooth' });
 });
 const move = (delta: number) => {
   const i = props.options.findIndex((o) => o.value === model.value);

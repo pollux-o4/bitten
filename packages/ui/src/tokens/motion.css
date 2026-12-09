@@ -78,3 +78,17 @@
   /* biome-ignore lint/complexity/noImportantStyles: 컴포넌트 scoped 전환보다 우선해야 전환 중 옛 색이 섞이지 않는다 */
   transition: none !important;
 }
+
+/* 동작 줄이기: 모든 애니메이션과 전환을 0으로 만들고 무한 반복도 정지한다. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    /* biome-ignore lint/complexity/noImportantStyles: 전역 reduced-motion 우선 적용 */
+    animation-duration: 0s !important;
+    /* biome-ignore lint/complexity/noImportantStyles: 전역 reduced-motion 우선 적용 */
+    animation-iteration-count: 1 !important;
+    /* biome-ignore lint/complexity/noImportantStyles: 전역 reduced-motion 우선 적용 */
+    transition-duration: 0s !important;
+  }
+}
