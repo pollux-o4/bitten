@@ -16,14 +16,22 @@ export interface ImageIo {
   remove(id: string): Promise<void>;
 }
 
+export interface PendingAssetMove {
+  record: AssetRecord;
+  pendingLocation: AssetLocation;
+}
+
 export interface AssetTable {
   list(location?: AssetLocation): AssetRecord[];
   listByIds(ids: readonly string[]): AssetRecord[];
   listExpiredTrash(cutoff: number): AssetRecord[];
+  listPending(): PendingAssetMove[];
   get(id: string): AssetRecord | undefined;
   put(record: AssetRecord, bytes?: Uint8Array): Promise<void>;
   patch(id: string, fields: AssetPatch): AssetRecord | undefined;
   setLocation(ids: readonly string[], location: AssetLocation, trashedAt?: number): void;
+  setPendingLocation(ids: readonly string[], pendingLocation: AssetLocation | null): void;
+  commitLocation(id: string, location: AssetLocation, trashedAt?: number): void;
   delete(id: string): boolean;
   clearSourceId(sourceId: string): void;
   removeImage(id: string): Promise<void>;
@@ -45,6 +53,7 @@ export function createAssetTable(db: DatabaseSync, images: ImageIo): AssetTable 
       trashed_at INTEGER,
       sha256 TEXT,
       source_id TEXT,
+      pending_location TEXT,
       data TEXT NOT NULL
     );
   `);
@@ -55,6 +64,7 @@ export function createAssetTable(db: DatabaseSync, images: ImageIo): AssetTable 
   if (!cols.has('trashed_at')) db.exec('ALTER TABLE assets ADD COLUMN trashed_at INTEGER');
   if (!cols.has('sha256')) db.exec('ALTER TABLE assets ADD COLUMN sha256 TEXT');
   if (!cols.has('source_id')) db.exec('ALTER TABLE assets ADD COLUMN source_id TEXT');
+  if (!cols.has('pending_location')) db.exec('ALTER TABLE assets ADD COLUMN pending_location TEXT');
 
   if (hadHidden) {
     const now = Date.now();
@@ -97,11 +107,24 @@ export function createAssetTable(db: DatabaseSync, images: ImageIo): AssetTable 
     expiredTrash: db.prepare(
       "SELECT data, sha256 FROM assets WHERE location = 'trash' AND trashed_at IS NOT NULL AND trashed_at <= ?",
     ),
+    listPending: db.prepare('SELECT data, sha256, pending_location FROM assets WHERE pending_location IS NOT NULL'),
     get: db.prepare('SELECT data, sha256 FROM assets WHERE id = ?'),
     put: db.prepare(
       'INSERT OR REPLACE INTO assets (id, created_at, location, trashed_at, sha256, source_id, data) VALUES (?, ?, ?, ?, ?, ?, ?)',
     ),
     patch: db.prepare('UPDATE assets SET location = ?, trashed_at = ?, source_id = ?, data = ? WHERE id = ?'),
+    setPending: db.prepare('UPDATE assets SET pending_location = ? WHERE id IN (SELECT value FROM json_each(?))'),
+    commitLocation: db.prepare(`
+      UPDATE assets
+      SET location = ?,
+          trashed_at = ?,
+          pending_location = NULL,
+          data = CASE
+            WHEN ? IS NULL THEN json_remove(json_set(data, '$.location', ?), '$.trashedAt')
+            ELSE json_set(data, '$.location', ?, '$.trashedAt', ?)
+          END
+      WHERE id = ?
+    `),
     setLocation: db.prepare(`
       UPDATE assets
       SET location = ?,
@@ -125,6 +148,13 @@ export function createAssetTable(db: DatabaseSync, images: ImageIo): AssetTable 
     list: (location = 'library') => q.list.all(location).map(parseAsset),
     listByIds: (ids) => (ids.length === 0 ? [] : q.listByIds.all(JSON.stringify(ids)).map(parseAsset)),
     listExpiredTrash: (cutoff) => q.expiredTrash.all(cutoff).map(parseAsset),
+    listPending: () =>
+      (q.listPending.all() as Array<{ data: string; sha256?: string | null; pending_location: AssetLocation }>).map(
+        (row) => ({
+          record: parseAsset(row),
+          pendingLocation: row.pending_location,
+        }),
+      ),
     get,
     put: async (record, bytes) => {
       let sha256 = record.sha256 ?? null;
@@ -169,6 +199,14 @@ export function createAssetTable(db: DatabaseSync, images: ImageIo): AssetTable 
       if (ids.length === 0) return;
       const ts = trashedAt ?? null;
       q.setLocation.run(location, ts, ts, location, location, ts, JSON.stringify(ids), location);
+    },
+    setPendingLocation: (ids, pendingLocation) => {
+      if (ids.length === 0) return;
+      q.setPending.run(pendingLocation, JSON.stringify(ids));
+    },
+    commitLocation: (id, location, trashedAt) => {
+      const ts = trashedAt ?? null;
+      q.commitLocation.run(location, ts, ts, location, location, ts, id);
     },
     delete: (id) => q.del.run(id).changes > 0,
     clearSourceId: (sourceId) => {
