@@ -188,6 +188,12 @@ interface Loaded {
 /** EDIT-002: 갤러리 결과나 올린 파일을 바이트·크기로 읽는다. engineInput은 엔진 쪽 파일 이름을 그대로 쓴다. */
 export async function loadInput(store: Store, input: ImageInput): Promise<Loaded> {
   if ('engineInput' in input) {
+    // 엔진 input/ 안의 파일 이름만 받는다(하위 폴더 허용, 경로 탈출·절대 경로 거부).
+    const n = input.engineInput;
+    if (!n || n.startsWith('/') || n.includes('\\') || n.split('/').some((p) => p === '..' || p === '')) {
+      throw new HttpError(400, 'invalid engine input name', 'input.missing');
+    }
+    // shortcut: 엔진 input 이미지의 실제 크기를 읽지 않고 1024로 둔다(편집 비율 계산에 영향), loadInput이 엔진 포트를 받게 될 때 /view로 읽기.
     return {
       id: input.engineInput,
       bytes: new Uint8Array(0),

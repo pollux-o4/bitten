@@ -104,3 +104,11 @@ describe('gal_005 ComfyUI output import', () => {
     expect(existsSync(filePath)).toBe(false);
   });
 });
+
+describe('GAL-005 출력 원본 삭제 경로 검사', () => {
+  it('gal_005_remove_output_rejects_path_escape', async () => {
+    const { removeEngineOutput } = await import('./comfy-import.ts');
+    expect(await removeEngineOutput({ origin: 'comfyui', sourceId: '../../etc/passwd' }, '/tmp/x/output')).toBe(false);
+    expect(await removeEngineOutput({ origin: 'comfyui', sourceId: '/etc/passwd' }, '/tmp/x/output')).toBe(false);
+  });
+});
