@@ -25,6 +25,7 @@ import {
 import { type ComfyPort, toGB } from '@bitten/domain';
 import * as v from 'valibot';
 import { discoverEngines } from './discover.ts';
+import type { EngineRegistry } from './engine-registry.ts';
 import { checkEngineUrl, defaultLookup, type LookupFn } from './engine-url.ts';
 import { imageInfo } from './image.ts';
 import {
@@ -58,7 +59,8 @@ import {
 } from './workflows.ts';
 
 export interface HostDeps {
-  engines: ComfyPort[];
+  /** 엔진 집합의 정본. 조정 루프와 같은 인스턴스를 넘긴다(main). 동적 엔진은 여기에 put/remove된다. */
+  engines: EngineRegistry;
   store: Store;
   /** HOST-003: 엔진 id → ComfyUI models 폴더. */
   modelDirs?: Record<string, string>;
@@ -245,7 +247,7 @@ const routes: Route[] = [
     const port = await admitEngine(deps, { id, label: dto.label, url });
     const record: EngineRecord = { id, label: dto.label, url, createdAt: deps.now() };
     deps.store.engines.save(record);
-    deps.engines.push(port);
+    deps.engines.put(port);
     const body: EngineConfigDto = { id, label: dto.label, url, managed: true };
     return { status: 201, json: body };
   }),
@@ -260,9 +262,7 @@ const routes: Route[] = [
     const nextPort =
       url === existing.url ? deps.createEngine({ id, label, url }) : await admitEngine(deps, { id, label, url });
     deps.store.engines.save({ ...existing, label, url });
-    const idx = deps.engines.findIndex((e) => e.id === id);
-    if (idx >= 0) deps.engines[idx] = nextPort;
-    else deps.engines.push(nextPort);
+    deps.engines.put(nextPort);
     const body: EngineConfigDto = { id, label, url, managed: true };
     return { json: body };
   }),
@@ -271,14 +271,13 @@ const routes: Route[] = [
     const id = params.id ?? '';
     requireManagedEngine(deps.store, fixedIds, id);
     deps.store.engines.remove(id);
-    const idx = deps.engines.findIndex((e) => e.id === id);
-    if (idx >= 0) deps.engines.splice(idx, 1);
+    deps.engines.remove(id);
     return { status: 204 };
   }),
 
   route('GET', '/api/health', async ({ deps }) => {
     const engines = await Promise.all(
-      deps.engines.map(async (e) => {
+      deps.engines.list().map(async (e) => {
         try {
           const h = await e.health();
           return { id: e.id, label: e.label, ...h };
@@ -294,7 +293,7 @@ const routes: Route[] = [
   }),
 
   route('GET', '/api/models', async ({ deps }) => {
-    const lists = await Promise.all(deps.engines.map((e) => e.models().catch(() => [] as readonly string[])));
+    const lists = await Promise.all(deps.engines.list().map((e) => e.models().catch(() => [] as readonly string[])));
     const ids = [...new Set(lists.flat())];
     const models: ModelDto[] = ids.map((id) => MODEL_PRESETS[id] ?? { id, label: id, steps: 8 });
     return { json: models };
@@ -313,7 +312,7 @@ const routes: Route[] = [
   }),
 
   route('GET', '/api/tasks', async ({ deps }) => {
-    const lists = await Promise.all(deps.engines.map((e) => e.tasks().catch(() => [] as readonly string[])));
+    const lists = await Promise.all(deps.engines.list().map((e) => e.tasks().catch(() => [] as readonly string[])));
     const ids = new Set(lists.flat());
     return { json: TASK_LIST.filter((t) => ids.has(t.id)) };
   }),
@@ -420,7 +419,7 @@ const routes: Route[] = [
 
   route('GET', '/api/jobs/:id/preview', ({ deps, params }) => {
     const job = deps.store.getJob(params.id ?? '');
-    const bytes = job && deps.engines.find((e) => e.id === job.engine)?.preview(job.promptId);
+    const bytes = job && deps.engines.get(job.engine)?.preview(job.promptId);
     if (!job?.preview || !bytes) throw new HttpError(404, 'no preview');
     return { file: bytes, type: 'image/jpeg', cache: 'no-store' };
   }),
@@ -518,12 +517,12 @@ export function createApp(rawDeps: HostDeps): Server {
     },
   };
 
-  const fixedEngines = [...rawDeps.engines];
+  const fixedEngines = [...rawDeps.engines.list()];
   const catalog = catalogFor(deps.engines, deps.modelDirs, deps.now);
   const fixedIds = new Set(fixedEngines.map((e) => e.id));
   for (const saved of [...deps.store.engines.list()].reverse()) {
-    if (!deps.engines.some((e) => e.id === saved.id)) {
-      deps.engines.push(deps.createEngine({ id: saved.id, label: saved.label, url: saved.url }));
+    if (!deps.engines.get(saved.id)) {
+      deps.engines.put(deps.createEngine({ id: saved.id, label: saved.label, url: saved.url }));
     }
   }
 

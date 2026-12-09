@@ -14,6 +14,7 @@ import {
   type RunState,
   sizeFor,
 } from '@bitten/domain';
+import type { EngineSource } from './engine-registry.ts';
 import { imageInfo } from './image.ts';
 import type { AssetRecord, JobRecord, Store } from './store.ts';
 
@@ -53,7 +54,7 @@ const byTask: Offers = (e) => e.tasks();
 
 /** HOST-002: 요청한 모델(또는 작업)을 가진 up 엔진 후보와 현재 부하. 순서는 BITTEN_ENGINES 순서(동률이면 앞이 주력). */
 export async function candidates(
-  engines: ComfyPort[],
+  engines: readonly ComfyPort[],
   offers: Offers,
   want: string,
   pinned?: string,
@@ -110,7 +111,7 @@ async function submitSomewhere(
   throw new HttpError(503, `all engines refused: ${last instanceof Error ? last.message : String(last)}`);
 }
 
-type Deps = { engines: ComfyPort[]; store: Store; now: () => number; random: () => number };
+type Deps = { engines: EngineSource; store: Store; now: () => number; random: () => number };
 /** 작업마다 달라지는 기록 필드. 공통 필드(id·엔진·상태·시각·시드)는 enqueue가 채운다. */
 type JobFields = Omit<
   JobRecord,
@@ -161,7 +162,7 @@ export async function enqueue(
 }
 
 export async function submitJobs(deps: Deps, input: CreateJobDto): Promise<JobDto[]> {
-  const pool = await candidates(deps.engines, byModel, input.model, input.engine);
+  const pool = await candidates(deps.engines.list(), byModel, input.model, input.engine);
   const { width, height } = sizeFor(input.aspect);
   return enqueue(deps, {
     pool,
@@ -210,7 +211,7 @@ export async function submitEdits(deps: Deps, input: CreateEditDto): Promise<Job
   if (task.needsReference && !input.reference) throw new HttpError(400, `${task.label}: 참고 이미지가 필요하다`);
   const source = await loadInput(deps.store, input.source);
   const reference = input.reference ? await loadInput(deps.store, input.reference) : undefined;
-  const pool = await candidates(deps.engines, byTask, task.id, input.engine);
+  const pool = await candidates(deps.engines.list(), byTask, task.id, input.engine);
   const { width, height } = editSize(source.width, source.height);
   return enqueue(deps, {
     pool,
@@ -245,12 +246,12 @@ export async function submitEdits(deps: Deps, input: CreateEditDto): Promise<Job
 }
 
 /** 엔진이 취소를 확인해야 canceled로 기록한다. 확인 못 하면 502로 알리고 작업은 그대로 둔다(GPU에 남은 채 취소로 보이지 않게). */
-export async function cancelJob(store: Store, engines: ComfyPort[], id: string): Promise<JobDto> {
+export async function cancelJob(store: Store, engines: EngineSource, id: string): Promise<JobDto> {
   const job = store.getJob(id);
   if (!job) throw new HttpError(404, 'job not found');
   if (TERMINAL.has(job.status)) return toJobDto(job);
 
-  const engine = engines.find((e) => e.id === job.engine);
+  const engine = engines.get(job.engine);
   try {
     await engine?.cancel(job.promptId);
   } catch (err) {
@@ -273,7 +274,7 @@ function idle({ step: _a, steps: _b, eta: _c, preview: _d, since: _e, ...rest }:
  * lastSeen(엔진이 마지막으로 작업을 보여 준 시각)은 메모리에만 둔다. 매 회차 저장하지 않기 위해서이며,
  * 처음 만난 작업은 그 시각부터 센다(재시작 직후 바로 버리지 않는다).
  */
-export function createReconciler(store: Store, engines: readonly ComfyPort[], now: () => number = Date.now) {
+export function createReconciler(store: Store, engines: EngineSource, now: () => number = Date.now) {
   const lastSeen = new Map<string, number>();
 
   /** engine이 없으면(구성에서 빠짐) 관측은 늘 실패이므로 seen에 닿지 않는다. */
@@ -306,7 +307,7 @@ export function createReconciler(store: Store, engines: readonly ComfyPort[], no
       await Promise.all(
         [...groupBy(active, (j) => j.engine)].map(async ([engineId, jobs]) => {
           // 구성에서 빠진 엔진도 닿지 않는 엔진과 같다: 재시작·설정 실수 한 번에 작업을 굳히지 않고 유예를 준다.
-          const engine = engines.find((e) => e.id === engineId);
+          const engine = engines.get(engineId);
           const seen = engine
             ? await engine.observe(jobs.map((j) => j.promptId)).catch((err: unknown) => new Error(messageOf(err)))
             : new Error(`engine ${engineId} not configured`);

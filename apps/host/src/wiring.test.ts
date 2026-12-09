@@ -4,12 +4,13 @@ import type { AddressInfo } from 'node:net';
 import { createFakeComfy } from '@bitten/comfy';
 import { afterAll, describe, expect, it } from 'vitest';
 import { createApp } from './app.ts';
+import { createEngineRegistry } from './engine-registry.ts';
 import { createMemoryStore } from './store.ts';
 
 let seenKnown: readonly string[] = [];
 const store = createMemoryStore();
 const app = createApp({
-  engines: [createFakeComfy('fake')],
+  engines: createEngineRegistry([createFakeComfy('fake')]),
   store,
   fixedUrls: ['http://127.0.0.1:9001'],
   discover: async (known) => {
@@ -119,10 +120,11 @@ describe('연결', () => {
 });
 
 describe('MCP 토큰', () => {
-  const secured = createApp({ engines: [], store: createMemoryStore(), mcpToken: 'secret-token' }).listen(
-    0,
-    '127.0.0.1',
-  );
+  const secured = createApp({
+    engines: createEngineRegistry([]),
+    store: createMemoryStore(),
+    mcpToken: 'secret-token',
+  }).listen(0, '127.0.0.1');
   afterAll(() => secured.close());
   const post = (headers: Record<string, string>) =>
     fetch(`http://127.0.0.1:${(secured.address() as AddressInfo).port}/mcp`, {
@@ -143,10 +145,11 @@ describe('HOST-004 엔진 등록 확인', () => {
     const body = req.url === '/queue' ? { queue_running: [], queue_pending: [] } : { devices: [{ name: 'GPU' }] };
     res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify(body));
   }).listen(0, '127.0.0.1');
-  const host = createApp({ engines: [], store: createMemoryStore(), lookup: async () => ['127.0.0.1'] }).listen(
-    0,
-    '127.0.0.1',
-  );
+  const host = createApp({
+    engines: createEngineRegistry([]),
+    store: createMemoryStore(),
+    lookup: async () => ['127.0.0.1'],
+  }).listen(0, '127.0.0.1');
   afterAll(() => {
     comfy.close();
     host.close();

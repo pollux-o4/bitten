@@ -28,11 +28,12 @@ import {
   type WorkflowOption,
 } from '@bitten/domain';
 import * as v from 'valibot';
+import type { EngineSource } from './engine-registry.ts';
 import { candidates, enqueue, HttpError, loadInput } from './jobs.ts';
 import type { Store } from './store.ts';
 
 interface Deps {
-  engines: ComfyPort[];
+  engines: EngineSource;
   store: Store;
   now: () => number;
   random: () => number;
@@ -42,12 +43,12 @@ const SEED_INPUTS = new Set(['seed', 'noise_seed']);
 const PROMPT_INPUTS = new Set(['text', 'prompt', 'positive']);
 
 /** `<engine>:<path>` 형식의 워크플로 id를 분해한다. */
-function parseWorkflowId(engines: readonly ComfyPort[], id: string): { engine: ComfyPort; path: string } {
+function parseWorkflowId(engines: EngineSource, id: string): { engine: ComfyPort; path: string } {
   const sep = id.indexOf(':');
   if (sep <= 0) throw new HttpError(404, `workflow not found: ${id}`);
   const engineId = id.slice(0, sep);
   const path = id.slice(sep + 1);
-  const engine = engines.find((e) => e.id === engineId);
+  const engine = engines.get(engineId);
   if (!engine || !path || path.startsWith('/') || path.includes('\\') || path.split('/').includes('..')) {
     throw new HttpError(404, `workflow not found: ${id}`);
   }
@@ -92,7 +93,7 @@ async function readRaw(engine: ComfyPort, path: string, id: string): Promise<unk
 
 /** 워크플로 id를 해석해 원본 데이터와 수정 시각을 읽는다. */
 async function openWorkflowFile(
-  engines: readonly ComfyPort[],
+  engines: EngineSource,
   id: string,
 ): Promise<{ engine: ComfyPort; path: string; raw: unknown; modified: number }> {
   const { engine, path } = parseWorkflowId(engines, id);
@@ -122,7 +123,7 @@ async function loadPrompt(
 
 export async function listWorkflows(deps: Pick<Deps, 'engines'>): Promise<WorkflowDto[]> {
   const perEngine = await Promise.all(
-    deps.engines.map(async (e) => {
+    deps.engines.list().map(async (e) => {
       try {
         const files = await e.workflowFiles();
         return files
@@ -200,11 +201,13 @@ export async function importWorkflow(
 
   let chosen: ComfyPort | undefined;
   if (input.engine) {
-    chosen = deps.engines.find((e) => e.id === input.engine);
+    chosen = deps.engines.get(input.engine);
     if (!chosen) throw new HttpError(404, `engine not found: ${input.engine}`);
   } else {
     const statuses = await Promise.all(
-      deps.engines.map(async (e) => ({ engine: e, up: (await e.health().catch(() => undefined))?.state === 'up' })),
+      deps.engines
+        .list()
+        .map(async (e) => ({ engine: e, up: (await e.health().catch(() => undefined))?.state === 'up' })),
     );
     chosen = statuses.find((s) => s.up)?.engine;
     if (!chosen) throw new HttpError(503, 'no engine available');

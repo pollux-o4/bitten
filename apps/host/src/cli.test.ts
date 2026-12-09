@@ -7,6 +7,7 @@ import type { ComfyPort } from '@bitten/domain';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createApp } from './app.ts';
 import { runCli } from './cli.ts';
+import { createEngineRegistry } from './engine-registry.ts';
 import { createMemoryStore } from './store.ts';
 
 vi.mock('@bitten/domain', async (importOriginal) => {
@@ -61,7 +62,7 @@ afterEach(() => {
 
 describe('CUS-001 CLI', () => {
   it('cus_001_cli 가져오기 → 커스텀 추가 → 토글 → 실행을 화면 없이 한다', async () => {
-    const server = createApp({ engines: [fakeEngine('a')], store: createMemoryStore() });
+    const server = createApp({ engines: createEngineRegistry([fakeEngine('a')]), store: createMemoryStore() });
     await new Promise<void>((ok) => server.listen(0, '127.0.0.1', ok));
     servers.push(server);
     const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;

@@ -2,16 +2,19 @@ import { fileURLToPath } from 'node:url';
 import { createComfyHttp, createFakeComfy } from '@bitten/comfy';
 import { createApp } from './app.ts';
 import { engineSpecs } from './config.ts';
+import { createEngineRegistry } from './engine-registry.ts';
 import { createReconciler } from './jobs.ts';
 import { parseDirs } from './storage.ts';
 import { createFileStore } from './store.ts';
 
 // tailnet 노출은 `tailscale serve`가 맡는다. 데몬 자체는 루프백에만 바인딩한다.
 const port = Number(process.env.BITTEN_PORT ?? 7860);
-const engines =
+// 조정 루프와 HTTP 라우트가 같은 등록부를 본다(동적 엔진 추가·삭제가 양쪽에 바로 보인다).
+const engines = createEngineRegistry(
   process.env.BITTEN_FAKE === '1'
     ? [createFakeComfy('fake')]
-    : engineSpecs(process.env).map(({ id, baseUrl }) => createComfyHttp({ id, label: id.toUpperCase(), baseUrl }));
+    : engineSpecs(process.env).map(({ id, baseUrl }) => createComfyHttp({ id, label: id.toUpperCase(), baseUrl })),
+);
 
 const store = createFileStore(process.env.BITTEN_DATA_DIR ?? fileURLToPath(new URL('../../../data', import.meta.url)));
 process.on('SIGINT', () => {

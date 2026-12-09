@@ -1,10 +1,16 @@
 import { createFakeComfy } from '@bitten/comfy';
 import type { ComfyPort } from '@bitten/domain';
 import { describe, expect, it } from 'vitest';
+import { createEngineRegistry } from './engine-registry.ts';
 import { HttpError, submitJobs } from './jobs.ts';
 import { createMemoryStore } from './store.ts';
 
-const deps = (engines: ComfyPort[]) => ({ engines, store: createMemoryStore(), now: () => 1, random: () => 0.5 });
+const deps = (engines: ComfyPort[]) => ({
+  engines: createEngineRegistry(engines),
+  store: createMemoryStore(),
+  now: () => 1,
+  random: () => 0.5,
+});
 const req = { prompt: 'p', model: 'z-image-turbo', aspect: '1:1' as const };
 const count = (jobs: { engine: string }[]) => {
   const m: Record<string, number> = {};

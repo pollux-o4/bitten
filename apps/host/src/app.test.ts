@@ -4,10 +4,11 @@ import { HealthDto, ModelDto, ModelFilePageDto, ModelKindDto, StorageDto } from 
 import * as v from 'valibot';
 import { afterAll, describe, expect, it } from 'vitest';
 import { createApp } from './app.ts';
+import { createEngineRegistry } from './engine-registry.ts';
 import { createMemoryStore } from './store.ts';
 
 const app = createApp({
-  engines: [createFakeComfy('amd')],
+  engines: createEngineRegistry([createFakeComfy('amd')]),
   store: createMemoryStore(),
   memory: () => ({ total: 32 * 2 ** 30, free: 8 * 2 ** 30 }),
 }).listen(0, '127.0.0.1');

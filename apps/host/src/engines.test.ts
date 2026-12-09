@@ -8,6 +8,7 @@ import type { ComfyPort } from '@bitten/domain';
 import * as v from 'valibot';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createApp } from './app.ts';
+import { createEngineRegistry } from './engine-registry.ts';
 import { createFileStore, createMemoryStore, type Store } from './store.ts';
 
 const fakePort = (cfg: { id: string; label: string; url: string }): ComfyPort => ({
@@ -25,7 +26,7 @@ afterEach(async () => {
 
 async function startHost(opts: { engines?: ComfyPort[]; store?: Store } = {}) {
   const store = opts.store ?? createMemoryStore();
-  const engines = opts.engines ?? [createFakeComfy('amd')];
+  const engines = createEngineRegistry(opts.engines ?? [createFakeComfy('amd')]);
   const createdUrls = new Map<string, string>();
   const server = createApp({
     engines,
@@ -121,7 +122,7 @@ describe('host_001_engines_crud', () => {
       managed: true,
     });
     expect(createdUrls.get(created.id)).toBe('http://100.64.1.5:8188');
-    expect(engines.map((e) => e.id)).toEqual(['amd', created.id]);
+    expect(engines.list().map((e) => e.id)).toEqual(['amd', created.id]);
 
     const listed = v.parse(v.array(EngineConfigDto), await (await call(API.engines)).json());
     expect(listed).toEqual([
@@ -148,14 +149,14 @@ describe('host_001_engines_crud', () => {
       url: 'http://100.64.1.9:8188',
       managed: true,
     });
-    expect(engines.map((e) => [e.id, e.label])).toEqual([
+    expect(engines.list().map((e) => [e.id, e.label])).toEqual([
       ['amd', 'amd'],
       [created.id, 'Updated 4090'],
     ]);
 
     const delRes = await call(`${API.engines}/${created.id}`, { method: 'DELETE' });
     expect(delRes.status).toBe(204);
-    expect(engines.map((e) => e.id)).toEqual(['amd']);
+    expect(engines.list().map((e) => e.id)).toEqual(['amd']);
 
     const afterDel = v.parse(v.array(EngineConfigDto), await (await call(API.engines)).json());
     expect(afterDel).toEqual([{ id: 'amd', label: 'amd', url: '', managed: false }]);
@@ -245,7 +246,7 @@ describe('host_001_engines_crud', () => {
     // 같은 id의 고정 엔진이 이미 있으면 중복 추가하지 않는다.
     const dupEngines = [createFakeComfy('amd'), createFakeComfy(c1.id)];
     const third = await startHost({ store: store2, engines: dupEngines });
-    expect(third.engines.map((e) => e.id)).toEqual(['amd', c1.id]);
+    expect(third.engines.list().map((e) => e.id)).toEqual(['amd', c1.id]);
     const listedThird = v.parse(v.array(EngineConfigDto), await (await third.call(API.engines)).json());
     expect(listedThird).toEqual([
       { id: 'amd', label: 'amd', url: '', managed: false },

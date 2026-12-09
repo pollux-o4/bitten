@@ -5,10 +5,15 @@ import type { ComfyPort } from '@bitten/domain';
 import * as v from 'valibot';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createApp } from './app.ts';
+import { createEngineRegistry } from './engine-registry.ts';
 import { createReconciler } from './jobs.ts';
 import { createMemoryStore } from './store.ts';
 
-const tick = (...args: Parameters<typeof createReconciler>) => createReconciler(...args).tick();
+const tick = (
+  store: Parameters<typeof createReconciler>[0],
+  engines: Parameters<typeof createEngineRegistry>[0],
+  now?: () => number,
+) => createReconciler(store, createEngineRegistry(engines), now).tick();
 
 vi.mock('@bitten/domain', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@bitten/domain')>();
@@ -23,7 +28,7 @@ vi.mock('@bitten/domain', async (importOriginal) => {
 async function startTestApp(engines: ComfyPort[]) {
   const store = createMemoryStore();
   let t = 1000;
-  const server = createApp({ engines, store, now: () => ++t, random: () => 0.5 });
+  const server = createApp({ engines: createEngineRegistry(engines), store, now: () => ++t, random: () => 0.5 });
   await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
   const url = (path: string) => `http://127.0.0.1:${(server.address() as AddressInfo).port}${path}`;
   return { server, store, url };

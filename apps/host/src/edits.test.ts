@@ -5,10 +5,15 @@ import type { ComfyPort, EditRequest } from '@bitten/domain';
 import * as v from 'valibot';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createApp } from './app.ts';
+import { createEngineRegistry } from './engine-registry.ts';
 import { createReconciler } from './jobs.ts';
 import { createMemoryStore } from './store.ts';
 
-const tick = (...args: Parameters<typeof createReconciler>) => createReconciler(...args).tick();
+const tick = (
+  store: Parameters<typeof createReconciler>[0],
+  engines: Parameters<typeof createEngineRegistry>[0],
+  now?: () => number,
+) => createReconciler(store, createEngineRegistry(engines), now).tick();
 
 function png(width: number, height: number): Uint8Array {
   const b = new Uint8Array(33);
@@ -25,7 +30,7 @@ afterEach(() => {
 
 async function start(engines: ComfyPort[]) {
   const store = createMemoryStore();
-  const server = createApp({ engines, store, now: () => 1, random: () => 0.5 });
+  const server = createApp({ engines: createEngineRegistry(engines), store, now: () => 1, random: () => 0.5 });
   await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
   servers.push(server);
   const url = (p: string) => `http://127.0.0.1:${(server.address() as AddressInfo).port}${p}`;

@@ -4,10 +4,15 @@ import { JobDto } from '@bitten/contracts';
 import * as v from 'valibot';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createApp } from './app.ts';
+import { createEngineRegistry } from './engine-registry.ts';
 import { createReconciler, submitJobs } from './jobs.ts';
 import { createMemoryStore } from './store.ts';
 
-const tick = (...args: Parameters<typeof createReconciler>) => createReconciler(...args).tick();
+const tick = (
+  store: Parameters<typeof createReconciler>[0],
+  engines: Parameters<typeof createEngineRegistry>[0],
+  now?: () => number,
+) => createReconciler(store, createEngineRegistry(engines), now).tick();
 
 const servers: Array<{ close: () => void; closeAllConnections: () => void }> = [];
 afterEach(() => {
@@ -22,12 +27,12 @@ async function setup() {
   const store = createMemoryStore();
   let t = 0;
   const now = () => (t += 1000);
-  const server = createApp({ engines: [engine], store, now });
+  const server = createApp({ engines: createEngineRegistry([engine]), store, now });
   await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
   servers.push(server);
   const url = (p: string) => `http://127.0.0.1:${(server.address() as AddressInfo).port}${p}`;
   const [job] = await submitJobs(
-    { engines: [engine], store, now, random: () => 0.5 },
+    { engines: createEngineRegistry([engine]), store, now, random: () => 0.5 },
     { prompt: 'p', model: 'z-image-turbo', aspect: '1:1' },
   );
   if (!job) throw new Error('no job');

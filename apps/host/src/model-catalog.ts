@@ -12,7 +12,7 @@ import {
   type StorageDto,
   tally,
 } from '@bitten/contracts';
-import type { ComfyPort } from '@bitten/domain';
+import type { EngineSource } from './engine-registry.ts';
 import { readStorage, resolveModelFolders, type StorageScan } from './storage.ts';
 
 /** 스캔을 다시 쓰는 시간. 설정 폴링(30초)보다 짧게, 화면 이동(종류 → 파일) 사이에는 다시 읽지 않게. */
@@ -75,17 +75,22 @@ export function createCatalogCache(
 
 /** host 의존성으로 캐시를 만든다. */
 export function catalogFor(
-  engines: readonly ComfyPort[],
+  source: EngineSource,
   modelDirs: Record<string, string>,
   now: () => number,
 ): () => Promise<Catalog> {
   return createCatalogCache(
     async () => {
+      const engines = source.list();
       const labels = Object.fromEntries(engines.map((e) => [e.id, e.label]));
       const folders = await resolveModelFolders(engines, modelDirs);
       return readStorage(engines, folders, labels);
     },
-    () => engines.map((e) => `${e.id}=${e.label}`).join(','),
+    () =>
+      source
+        .list()
+        .map((e) => `${e.id}=${e.label}`)
+        .join(','),
     now,
   );
 }

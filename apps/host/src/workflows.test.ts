@@ -5,6 +5,7 @@ import type { ComfyPort } from '@bitten/domain';
 import * as v from 'valibot';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createApp } from './app.ts';
+import { createEngineRegistry } from './engine-registry.ts';
 import { createMemoryStore } from './store.ts';
 
 vi.mock('@bitten/domain', async (importOriginal) => {
@@ -86,7 +87,7 @@ function spy(id = 'a', initial: Record<string, unknown> = {}) {
 async function start(engines: ComfyPort[]) {
   const store = createMemoryStore();
   let r = 0;
-  const server = createApp({ engines, store, now: () => 1, random: () => (r += 0.1) });
+  const server = createApp({ engines: createEngineRegistry(engines), store, now: () => 1, random: () => (r += 0.1) });
   await new Promise<void>((ok) => server.listen(0, '127.0.0.1', ok));
   servers.push(server);
   const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
