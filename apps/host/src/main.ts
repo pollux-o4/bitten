@@ -5,6 +5,7 @@ import { createComfyImporter } from './comfy-import.ts';
 import { engineSpecs } from './config.ts';
 import { createEngineRegistry } from './engine-registry.ts';
 import { createReconciler } from './jobs.ts';
+import { createHttpTemplateSource } from './official.ts';
 import { parseDirs } from './storage.ts';
 import { createFileStore } from './store.ts';
 
@@ -51,6 +52,11 @@ createApp({
   store,
   modelDirs: parseDirs(process.env.BITTEN_MODEL_DIRS),
   fixedUrls: engineSpecs(process.env).map((e) => e.baseUrl),
+  // .env로 고정한 엔진은 저장소에 주소가 없다: 공식 템플릿은 그 엔진 주소에서 읽는다.
+  templateSourceFor: (id) =>
+    createHttpTemplateSource(
+      engineSpecs(process.env).find((e) => e.id === id)?.baseUrl ?? store.engines.get(id)?.url ?? '',
+    ),
   // 가짜 모드(e2e)는 실제 포트를 찌르지 않는다.
   ...(process.env.BITTEN_FAKE === '1' ? { discover: async () => [] } : {}),
   ...(process.env.BITTEN_MCP_TOKEN ? { mcpToken: process.env.BITTEN_MCP_TOKEN } : {}),
