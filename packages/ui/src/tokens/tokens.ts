@@ -47,6 +47,8 @@ export const scale = {
   'r-sheet': '32px',
   'r-pill': '9999px',
   touch: '44px',
+  /** 화면 아래 고정 탭 바가 차지하는 높이: 토스트·고정 바는 이 위에 쌓는다(겹침 방지 정본). */
+  dock: 'calc(92px + env(safe-area-inset-bottom))',
   'dur-fast': '120ms',
   'dur-base': '280ms',
   'dur-slow': '420ms',

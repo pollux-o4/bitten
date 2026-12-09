@@ -39,6 +39,7 @@
   --r-sheet: 32px;
   --r-pill: 9999px;
   --touch: 44px;
+  --dock: calc(92px + env(safe-area-inset-bottom));
   --dur-fast: 120ms;
   --dur-base: 280ms;
   --dur-slow: 420ms;

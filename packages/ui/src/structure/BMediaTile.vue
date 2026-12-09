@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, getCurrentInstance, onBeforeUnmount, ref, watch } from 'vue';
+import BIcon from '../icons/BIcon.vue';
 import { shared } from '../motion/shared';
 import BTile from './BTile.vue';
 
@@ -19,6 +20,8 @@ const props = withDefaults(
     /** 공유 요소 전환 id. 주면 이 타일이 그 id의 출발 자리가 된다(useSharedEnter). */
     shareId?: string;
     interactive?: boolean;
+    /** 여러 장 고르기 모드의 칸 상태: 'on'이면 체크와 덮개(iOS 사진 앱). 없으면 고르기 모드가 아니다(boolean은 Vue가 false로 바꿔 모드와 구분이 안 된다). */
+    selection?: 'off' | 'on' | undefined;
   }>(),
   { span: 2, rows: 1 },
 );
@@ -26,6 +29,8 @@ defineEmits<{ select: [] }>();
 const instance = getCurrentInstance();
 const isInteractive = computed(() => Boolean(props.interactive || instance?.vnode.props?.onSelect));
 const loaded = ref(false);
+/** 파일을 못 읽음: 결과처럼 보이는 색 대신 실패 상태를 보인다. */
+const failed = ref(false);
 const box = ref<HTMLElement>();
 watch([() => props.shareId, box], ([id, el], [prevId, prevEl]) => {
   if (prevId && prevEl) shared.delete(prevId, prevEl);
@@ -38,17 +43,22 @@ watch(
   () => props.src,
   () => {
     loaded.value = false;
+    failed.value = false;
   },
 );
 </script>
 <template>
-  <BTile :span="span" :rows="rows" flush :interactive="isInteractive" @select="$emit('select')">
+  <BTile :span="span" :rows="rows" flush :interactive="isInteractive" :aria-pressed="selection && selection === 'on'" @select="$emit('select')">
     <div ref="box" class="mt" :class="{ busy: loading }" :style="ratio ? { aspectRatio: String(ratio) } : { minHeight: height ? `${height}px` : '120px' }">
-      <div v-if="!src || !loaded" class="mt__ph" :role="src ? undefined : 'img'" :aria-label="src ? undefined : alt" :class="{ loading: loading && !preview }" />
+      <!-- 자리표시: 생성 중일 때만 무드 빛, 아직 안 불러왔으면 중립 바탕, 실패면 아이콘. 결과로 오인되지 않게. -->
+      <div v-if="!src || !loaded" class="mt__ph" :role="src ? undefined : 'img'" :aria-label="src ? undefined : alt" :class="{ mood: loading, loading: loading && !preview }">
+        <BIcon v-if="failed" name="alert" :size="22" />
+      </div>
       <img v-if="preview && !loaded" class="mt__live" :src="preview" alt="" aria-hidden="true" :style="{ '--p': progress ?? 0 }" />
-      <img v-if="src" :src="src" :alt="alt" loading="lazy" decoding="async" :class="{ in: loaded }" @load="loaded = true" />
+      <img v-if="src" :src="src" :alt="alt" loading="lazy" decoding="async" :class="{ in: loaded }" @load="loaded = true" @error="failed = true" />
       <span v-if="loading" class="mt__sheen" aria-hidden="true" />
       <slot />
+      <span v-if="selection" class="mt__pick" :class="{ on: selection === 'on' }" aria-hidden="true"><BIcon v-if="selection === 'on'" name="check" :size="14" /></span>
     </div>
     <span v-if="loading" class="mt__ring" aria-hidden="true" />
   </BTile>
@@ -59,7 +69,11 @@ watch(
 .mt img.in{opacity:1;transform:none}
 .mt img.mt__live{opacity:1;filter:blur(calc((1 - var(--p)) * 10px + 2px)) saturate(calc(.7 + var(--p) * .3));transform:scale(1.06);transition:filter var(--dur-slow) linear}
 .mt img,.mt__ph{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.mt__ph{background:radial-gradient(circle at 30% 30%,var(--tint),transparent 70%),conic-gradient(from 40deg,var(--media-bg),var(--tint),var(--media-bg))}
+.mt__ph{display:grid;place-items:center;background:var(--meter-track);color:var(--ink-muted)}
+.mt__ph.mood{background:radial-gradient(circle at 30% 30%,var(--tint),transparent 70%),conic-gradient(from 40deg,var(--media-bg),var(--tint),var(--media-bg))}
+.mt__pick{position:absolute;z-index:1;right:8px;bottom:8px;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;box-sizing:border-box;border:2px solid var(--on-tint);background:color-mix(in srgb,var(--media-bg) 30%,transparent)}
+.mt__pick.on{background:var(--tint);color:var(--on-tint)}
+.mt:has(.mt__pick.on)::after{content:'';position:absolute;inset:0;background:color-mix(in srgb,var(--canvas) 35%,transparent);pointer-events:none}
 .mt__ph.loading{filter:blur(14px) saturate(.7);animation:pulse 1.6s ease-in-out infinite}
 @keyframes pulse{50%{opacity:.7}}
 /* 생성 중 = 번지는 빛(DESIGN.md §0 무드): 가장자리를 도는 강조색 빛 + 표면을 훑는 광택. */
