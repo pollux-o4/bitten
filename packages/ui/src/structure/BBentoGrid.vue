@@ -1,7 +1,8 @@
 <script setup lang="ts">
 /**
  * Structure: 벤토 격자. 자식 Tile의 span이 중요도를 표현한다. animate면 항목 추가·제거·이동을 전환한다.
- * photos면 사진 앱식 고른 격자(좁은 간격·작은 모서리, 모바일 3열·넓은 화면 6열). 크기가 모두 같으므로 columns는 무시한다.
+ * photos면 사진 앱식 고른 격자(좁은 간격·작은 모서리·그림자 없음, 모바일 3열·넓은 화면 6열). 크기가 모두 같으므로 columns는 무시한다.
+ * 그림자를 끄는 이유: 4px 간격에서 뒤 칸의 돋움 그림자(-10px 빛)가 앞 칸 오른쪽 가장자리에 하얀 띠로 덮인다.
  */
 withDefaults(defineProps<{ columns?: number; animate?: boolean; photos?: boolean }>(), { columns: 4 });
 </script>
@@ -11,7 +12,7 @@ withDefaults(defineProps<{ columns?: number; animate?: boolean; photos?: boolean
 </template>
 <style scoped>
 .b-grid{position:relative;display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:var(--gap-tile);grid-auto-flow:dense}
-.b-grid.photos{--gap-tile:var(--gap-photo);--r-tile:var(--r-photo);grid-template-columns:repeat(3,minmax(0,1fr))}
+.b-grid.photos{--gap-tile:var(--gap-photo);--r-tile:var(--r-photo);--tile-shadow:none;grid-template-columns:repeat(3,minmax(0,1fr))}
 @media (min-width:768px){.b-grid.photos{grid-template-columns:repeat(6,minmax(0,1fr))}}
 /* 처음 나타날 때 앞에서부터 차례로 떠오른다(12번째 이후는 함께). 이후 추가·이동은 TransitionGroup이 맡는다. */
 .b-grid>:deep(*){animation:b-in var(--dur-enter) var(--spring) backwards;animation-delay:calc(var(--k,12) * var(--stagger))}
