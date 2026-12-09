@@ -32,6 +32,7 @@ import {
 import { type ComfyPort, toGB } from '@bitten/domain';
 import * as v from 'valibot';
 import { type AssetService, createAssetService } from './assets.ts';
+import { createFileBlobStore } from './blob-store.ts';
 import { discoverEngines } from './discover.ts';
 import type { EngineRegistry } from './engine-registry.ts';
 import { checkEngineUrl, defaultLookup, type LookupFn } from './engine-url.ts';
@@ -51,12 +52,7 @@ import { type Catalog, catalogFor, kindsOf, pageOf, summarize } from './model-ca
 import { createHttpTemplateSource, createOfficialService, type TemplateSource } from './official.ts';
 import { createNodeSpaceProbe, getSpace, LOW_SPACE_BYTES, type SpaceProbe } from './space.ts';
 import type { EngineRecord, Store } from './store.ts';
-import {
-  createFileVaultBlobStore,
-  createMemoryVaultBlobStore,
-  createVaultService,
-  type VaultService,
-} from './vault.ts';
+import { createVaultService, type VaultService } from './vault.ts';
 import {
   arrangeWorkflow,
   createCustom,
@@ -664,7 +660,7 @@ export function createApp(rawDeps: HostDeps): Server {
     rawDeps.vault ??
     createVaultService({
       store: deps.store,
-      blobs: rawDeps.vaultDir ? createFileVaultBlobStore(rawDeps.vaultDir) : createMemoryVaultBlobStore(),
+      ...(rawDeps.vaultDir ? { blobs: createFileBlobStore(rawDeps.vaultDir, { ext: '.bin' }) } : {}),
       now: deps.now,
     });
   const assets = createAssetService({ store: deps.store, vault, now: deps.now });

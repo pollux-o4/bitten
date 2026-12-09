@@ -1,5 +1,5 @@
 import { mkdirSync, statfsSync, statSync } from 'node:fs';
-import { access, open, readFile, rename, stat, unlink, writeFile } from 'node:fs/promises';
+import { access, open, readFile, rename, stat, unlink } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 
 export interface BlobStat {
@@ -25,6 +25,8 @@ export interface FileBlobStoreOptions {
   checkFreeSpace?: (requiredBytes: number, targetDir: string) => Promise<void> | void;
   /** 테스트/관측용: 실제 복사가 일어날 때 호출된다(같은 볼륨 rename이면 호출되지 않음). */
   onCopy?: (fromKey: string, toKey: string) => void;
+  /** 파일 확장자(기본 .png). 암호문 저장소는 .bin. */
+  ext?: string;
 }
 
 export interface FileBlobStore extends BlobStore {
@@ -60,22 +62,25 @@ function isFileBlobStore(store: BlobStore): store is FileBlobStore {
 export function createFileBlobStore(dir: string, options: FileBlobStoreOptions = {}): FileBlobStore {
   mkdirSync(dir, { recursive: true });
   const checkFreeSpace = options.checkFreeSpace ?? defaultCheckFreeSpace;
-  const resolvePath = (key: string): string => join(dir, `${key}.png`);
+  const resolvePath = (key: string): string => join(dir, `${key}${options.ext ?? '.png'}`);
 
   const store: FileBlobStore = {
     dir,
     resolvePath,
 
     put: async (key, bytes) => {
+      // 임시 파일에 쓰고 fsync 후 rename: 중간 크래시가 반쪽 파일을 '완료'로 남기지 않는다(recoverPending 전제).
       const target = resolvePath(key);
       mkdirSync(dirname(target), { recursive: true });
-      const handle = await open(target, 'w');
+      const tmp = `${target}.tmp`;
+      const handle = await open(tmp, 'w');
       try {
         await handle.writeFile(bytes);
         await handle.sync();
       } finally {
         await handle.close();
       }
+      await rename(tmp, target);
     },
 
     get: async (key) => {
@@ -174,6 +179,22 @@ export function createMemoryBlobStore(): BlobStore {
     stat: async (key) => {
       const bytes = map.get(key);
       return bytes ? { size: bytes.byteLength } : null;
+    },
+  };
+}
+
+/** GAL-003 Decorator: 읽을 때 풀고 쓸 때 잠그는 BlobStore. 키는 해제된 세션에서만 얻는다. */
+export function encryptedBlobStore(
+  inner: BlobStore,
+  seal: (bytes: Uint8Array) => Uint8Array,
+  open: (bytes: Uint8Array) => Uint8Array,
+): BlobStore {
+  return {
+    ...inner,
+    put: (key, bytes) => inner.put(key, seal(bytes)),
+    get: async (key) => {
+      const bytes = await inner.get(key);
+      return bytes ? open(bytes) : null;
     },
   };
 }

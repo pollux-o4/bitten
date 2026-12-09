@@ -234,3 +234,33 @@ describe('GAL-003 비밀 폴더', () => {
     expect((await fetch(`${base}/api/assets/img-4/file`)).status).toBe(404);
   });
 });
+
+describe('GAL-003 비밀 폴더 이동의 크래시 안전', () => {
+  it('gal_003_vault_move_crash_recovers: 암호문 쓰기 후 확정 전 중단돼도 재시작 복구로 사진이 비밀 폴더에서 열린다', async () => {
+    const { createAssetService } = await import('./assets.ts');
+    const { createVaultService } = await import('./vault.ts');
+    const store = createMemoryStore();
+    await seedAsset(store, 'v1');
+    const vault = createVaultService({ store });
+    vault.setup('1234', '123456');
+    const req = { headers: { cookie: vault.unlock('1234').cookie.split(';')[0] } } as never;
+    const assets = createAssetService({ store, vault });
+
+    await expect(
+      assets.relocate(['v1'], 'vault', {
+        targetStore: vault.plain(req),
+        onBeforeCommit: () => {
+          throw new Error('crash');
+        },
+      }),
+    ).rejects.toThrow('crash');
+    expect(store.assets.get('v1')?.location).toBe('library');
+
+    await assets.recoverPending();
+    expect(store.assets.get('v1')?.location).toBe('vault');
+    expect(await store.readImage('v1')).toBeNull();
+    const cipher = await vault.blobs.get('v1');
+    expect(Buffer.from(cipher ?? []).subarray(0, 8).equals(PNG_SIG)).toBe(false);
+    expect(Buffer.from((await assets.file('v1', req)).bytes).equals(FAKE_PNG)).toBe(true);
+  });
+});

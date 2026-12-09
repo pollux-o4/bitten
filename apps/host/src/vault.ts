@@ -1,10 +1,8 @@
 // GAL-003 · ADR-0008: 비밀 폴더. scrypt로 PIN·복구 비밀번호에서 키를 유도해 같은 데이터 키(AES-256-GCM)를 감싼다.
 import { createCipheriv, createDecipheriv, randomBytes, scryptSync } from 'node:crypto';
-import { mkdirSync } from 'node:fs';
-import { readFile, unlink, writeFile } from 'node:fs/promises';
 import type { IncomingMessage } from 'node:http';
-import { join } from 'node:path';
 import type { VaultStatusDto } from '@bitten/contracts';
+import { type BlobStore, createMemoryBlobStore, encryptedBlobStore } from './blob-store.ts';
 import { HttpError } from './jobs.ts';
 import type { Store } from './store.ts';
 
@@ -13,40 +11,6 @@ const SESSION_TTL_MS = 15 * 60 * 1000;
 const SCRYPT_OPTS = { N: 16384, r: 8, p: 1 } as const;
 const MAX_FREE_ATTEMPTS = 2;
 const BASE_BACKOFF_MS = 1000;
-
-export interface VaultBlobStore {
-  save(id: string, bytes: Uint8Array): Promise<void>;
-  read(id: string): Promise<Uint8Array | null>;
-  remove(id: string): Promise<void>;
-}
-
-export function createFileVaultBlobStore(dir: string): VaultBlobStore {
-  mkdirSync(dir, { recursive: true });
-  return {
-    save: (id, bytes) => writeFile(join(dir, `${id}.bin`), bytes),
-    read: async (id) => {
-      try {
-        return new Uint8Array(await readFile(join(dir, `${id}.bin`)));
-      } catch {
-        return null;
-      }
-    },
-    remove: async (id) => {
-      await unlink(join(dir, `${id}.bin`)).catch((e: NodeJS.ErrnoException) => {
-        if (e.code !== 'ENOENT') throw e;
-      });
-    },
-  };
-}
-
-export function createMemoryVaultBlobStore(): VaultBlobStore {
-  const map = new Map<string, Uint8Array>();
-  return {
-    save: async (id, bytes) => void map.set(id, bytes),
-    read: async (id) => map.get(id) ?? null,
-    remove: async (id) => void map.delete(id),
-  };
-}
 
 /** AES-256-GCM 암호화: [12B IV][16B AuthTag][Ciphertext]. */
 export function encrypt(bytes: Uint8Array, key: Uint8Array): Uint8Array {
@@ -107,16 +71,19 @@ export interface VaultService {
   checkRecovery(recovery: string): boolean;
   isUnlocked(req?: IncomingMessage): boolean;
   getDataKey(req?: IncomingMessage): Uint8Array;
-  blobs: VaultBlobStore;
+  /** 암호문 원본 저장소(location 'vault'). */
+  blobs: BlobStore;
+  /** 해제된 세션의 평문 시점 저장소(Decorator). 잠겨 있으면 vault.locked. */
+  plain(req?: IncomingMessage): BlobStore;
 }
 
 export function createVaultService({
   store,
-  blobs = createMemoryVaultBlobStore(),
+  blobs = createMemoryBlobStore(),
   now = Date.now,
 }: {
   store: Store;
-  blobs?: VaultBlobStore;
+  blobs?: BlobStore;
   now?: () => number;
 }): VaultService {
   const sessions = new Map<string, { dataKey: Uint8Array; expiresAt: number }>();
@@ -167,7 +134,7 @@ export function createVaultService({
 
   const isUnlocked = (req?: IncomingMessage): boolean => getSession(req) !== undefined;
 
-  return {
+  const service: VaultService = {
     blobs,
 
     status: (req) => {
@@ -261,5 +228,15 @@ export function createVaultService({
       if (!session) throw new HttpError(404, 'vault locked', 'vault.locked');
       return session.dataKey;
     },
+
+    plain: (req) => {
+      const key = service.getDataKey(req);
+      return encryptedBlobStore(
+        blobs,
+        (b) => encrypt(b, key),
+        (b) => decrypt(b, key),
+      );
+    },
   };
+  return service;
 }

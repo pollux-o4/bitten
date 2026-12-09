@@ -29,6 +29,8 @@ export interface AssetTable {
   get(id: string): AssetRecord | undefined;
   put(record: AssetRecord, bytes?: Uint8Array): Promise<void>;
   hasSha256(sha256: string): boolean;
+  /** ids를 원본으로 쓰는 다른 자산 수(비밀 폴더 제외). source_id 색인 O(k log n). */
+  countChildren(ids: readonly string[]): number;
   patch(id: string, fields: AssetPatch): AssetRecord | undefined;
   setLocation(ids: readonly string[], location: AssetLocation, trashedAt?: number): void;
   setPendingLocation(ids: readonly string[], pendingLocation: AssetLocation | null): void;
@@ -115,6 +117,10 @@ export function createAssetTable(db: DatabaseSync, images: ImageIo): AssetTable 
     listPending: db.prepare('SELECT data, sha256, pending_location FROM assets WHERE pending_location IS NOT NULL'),
     get: db.prepare('SELECT data, sha256 FROM assets WHERE id = ?'),
     hasSha256: db.prepare('SELECT 1 FROM assets WHERE sha256 = ? LIMIT 1'),
+    countChildren: db.prepare(`
+      SELECT COUNT(*) AS n FROM assets
+      WHERE source_id IN (SELECT value FROM json_each(?1))
+        AND id NOT IN (SELECT value FROM json_each(?1)) AND location <> 'vault'`),
     put: db.prepare(
       'INSERT OR REPLACE INTO assets (id, created_at, location, trashed_at, sha256, source_id, size, data) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
     ),
@@ -234,6 +240,7 @@ export function createAssetTable(db: DatabaseSync, images: ImageIo): AssetTable 
     },
     removeImage: images.remove,
     hasSha256: (sha256) => Boolean(q.hasSha256.get(sha256)),
+    countChildren: (ids) => Number((q.countChildren.get(JSON.stringify(ids)) as { n: number }).n),
     sumSizeByLocation: () => {
       const totals: Record<AssetLocation, number> = { library: 0, trash: 0, vault: 0 };
       const rows = q.sumSizeByLocation.all() as Array<{ location: string; total: number }>;

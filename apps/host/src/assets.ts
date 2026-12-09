@@ -3,7 +3,7 @@ import { type AssetDto, type AssetLocation, type PatchAssetDto, TRASH_RETENTION_
 import type { BlobStore } from './blob-store.ts';
 import { HttpError } from './jobs.ts';
 import type { AssetRecord, Store } from './store.ts';
-import { decrypt, encrypt, type VaultService } from './vault.ts';
+import type { VaultService } from './vault.ts';
 
 const DAY_MS = 86_400_000;
 
@@ -21,6 +21,8 @@ export interface AssetServiceDeps {
 }
 
 export interface RelocateOptions {
+  /** 위치 기본 저장소 대신 읽을 저장소(예: 해제된 비밀 폴더의 평문 시점). */
+  sourceStore?: BlobStore;
   targetStore?: BlobStore;
   /** 테스트용 크래시 주입 훅: 대상 쓰기 완료 후, DB location 확정 직전에 호출된다. */
   onBeforeCommit?: (id: string) => void;
@@ -54,7 +56,9 @@ export function createAssetService({ store, vault, now = Date.now, stores = {} }
     for (const fn of listeners) fn();
   };
 
-  const storeFor = (location: AssetLocation): BlobStore | undefined => stores[location];
+  // 비밀 폴더 행의 원본은 암호문 저장소: 영구 삭제·복구가 같은 길로 지운다.
+  const storeFor = (location: AssetLocation): BlobStore | undefined =>
+    stores[location] ?? (location === 'vault' ? vault?.blobs : undefined);
 
   const readFromStore = async (asset: AssetRecord): Promise<Uint8Array | null> => {
     const blobStore = storeFor(asset.location);
@@ -112,7 +116,7 @@ export function createAssetService({ store, vault, now = Date.now, stores = {} }
       const srcStore = storeFor(asset.location);
       const dstStore = options.targetStore ?? storeFor(to);
       if (dstStore && dstStore !== srcStore) {
-        const bytes = await readFromStore(asset);
+        const bytes = options.sourceStore ? await options.sourceStore.get(asset.id) : await readFromStore(asset);
         if (!bytes) throw new HttpError(404, 'asset not found', 'asset.notFound');
         await dstStore.put(asset.id, bytes);
       }
@@ -186,10 +190,9 @@ export function createAssetService({ store, vault, now = Date.now, stores = {} }
       if (!asset) throw new HttpError(404, 'asset not found', 'asset.notFound');
       if (asset.location === 'vault') {
         if (!vault) throw new HttpError(404, 'vault locked', 'vault.locked');
-        const dataKey = vault.getDataKey(req);
-        const encrypted = await vault.blobs.read(id);
-        if (!encrypted) throw new HttpError(404, 'asset not found', 'asset.notFound');
-        return { bytes: decrypt(encrypted, dataKey), etag: asset.sha256 ? `"${asset.sha256}"` : undefined };
+        const bytes = await vault.plain(req).get(id);
+        if (!bytes) throw new HttpError(404, 'asset not found', 'asset.notFound');
+        return { bytes, etag: asset.sha256 ? `"${asset.sha256}"` : undefined };
       }
       const bytes = await readFromStore(asset);
       if (!bytes) throw new HttpError(404, 'asset not found', 'asset.notFound');
@@ -228,32 +231,15 @@ export function createAssetService({ store, vault, now = Date.now, stores = {} }
 
     relocate,
     recoverPending,
+    // 비밀 폴더 이동도 안전 이동 하나로: 대상/원본 저장소만 암호화 Decorator로 바꿔 끼운다.
     vault: async (ids, req) => {
       if (!vault) throw new HttpError(404, 'vault locked', 'vault.locked');
-      const dataKey = vault.getDataKey(req);
-      for (const id of ids) {
-        const asset = store.assets.get(id);
-        if (!asset || asset.location === 'vault') continue;
-        const bytes = await store.readImage(id);
-        if (!bytes) throw new HttpError(404, 'asset not found', 'asset.notFound');
-        await vault.blobs.save(id, encrypt(bytes, dataKey));
-        await store.assets.removeImage(id);
-        store.assets.setLocation([id], 'vault');
-      }
+      await relocate(ids, 'vault', { targetStore: vault.plain(req) });
     },
 
     unvault: async (ids, req) => {
       if (!vault) throw new HttpError(404, 'vault locked', 'vault.locked');
-      const dataKey = vault.getDataKey(req);
-      for (const id of ids) {
-        const asset = store.assets.get(id);
-        if (asset?.location !== 'vault') continue;
-        const encrypted = await vault.blobs.read(id);
-        if (!encrypted) throw new HttpError(404, 'asset not found', 'asset.notFound');
-        await store.saveImage(id, decrypt(encrypted, dataKey));
-        await vault.blobs.remove(id);
-        store.assets.setLocation([id], 'library');
-      }
+      await relocate(ids, 'library', { sourceStore: vault.plain(req) });
     },
 
     purge,
@@ -274,15 +260,6 @@ export function createAssetService({ store, vault, now = Date.now, stores = {} }
       return () => listeners.delete(fn);
     },
 
-    childrenCount: (ids) => {
-      const idSet = new Set(ids);
-      let count = 0;
-      for (const loc of ['library', 'trash'] as const) {
-        for (const a of store.assets.list(loc)) {
-          if (a.sourceId && idSet.has(a.sourceId) && !idSet.has(a.id)) count += 1;
-        }
-      }
-      return count;
-    },
+    childrenCount: (ids) => store.assets.countChildren(ids),
   };
 }
