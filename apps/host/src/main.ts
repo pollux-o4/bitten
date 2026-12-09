@@ -13,7 +13,16 @@ const port = Number(process.env.BITTEN_PORT ?? 7860);
 // 조정 루프와 HTTP 라우트가 같은 등록부를 본다(동적 엔진 추가·삭제가 양쪽에 바로 보인다).
 const engines = createEngineRegistry(
   process.env.BITTEN_FAKE === '1'
-    ? [createFakeComfy('fake')]
+    ? [
+        createFakeComfy('fake', {
+          history: [
+            {
+              promptId: 'ext-seed-1',
+              images: [{ filename: 'comfy-external.png', subfolder: '', type: 'output' }],
+            },
+          ],
+        }),
+      ]
     : engineSpecs(process.env).map(({ id, baseUrl }) => createComfyHttp({ id, label: id.toUpperCase(), baseUrl })),
 );
 

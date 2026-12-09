@@ -1,31 +1,67 @@
 import { expect, test } from '@playwright/test';
 
-test('gal_003_vault_setup_requires_acknowledgement_and_unlocks', async ({ page }) => {
+test('gal_003_vault_setup_requires_acknowledgement_and_unlocks', async ({ page, request }) => {
+  const tag = `${test.info().project.name}-vault-${Date.now()}`;
+  await request.post('/api/jobs', { data: { prompt: `비밀 ${tag}`, model: 'z-image-turbo', aspect: '1:1' } });
+
   await page.goto('/#gallery');
   await page.getByRole('button', { name: '비밀 폴더' }).click();
 
   const submit = page.getByRole('button', { name: '설정 완료' });
-  await expect(submit).toBeDisabled();
+  const pinHeading = page.getByRole('heading', { name: 'PIN 입력' });
+  const lockBtn = page.getByRole('button', { name: '잠그기' });
 
-  const pinGroup = page.getByRole('group', { name: 'PIN 4자리' });
-  for (const d of ['1', '2', '3', '4']) {
-    await pinGroup.getByRole('button', { name: d, exact: true }).click();
+  await expect(submit.or(pinHeading).or(lockBtn)).toBeVisible();
+
+  if (await submit.isVisible()) {
+    await expect(submit).toBeDisabled();
+
+    const pinGroup = page.getByRole('group', { name: 'PIN 4자리' });
+    for (const d of ['1', '2', '3', '4']) {
+      await pinGroup.getByRole('button', { name: d, exact: true }).click();
+    }
+
+    const recoveryGroup = page.getByRole('group', { name: '복구 비밀번호 6자리' });
+    for (const d of ['6', '5', '4', '3', '2', '1']) {
+      await recoveryGroup.getByRole('button', { name: d, exact: true }).click();
+    }
+    await expect(submit).toBeDisabled();
+
+    await page.getByRole('switch', { name: '네, 둘 다 잊으면 복구할 수 없음을 확인했어요' }).click();
+    await expect(submit).toBeEnabled();
+    await submit.click();
   }
 
-  const recoveryGroup = page.getByRole('group', { name: '복구 비밀번호 6자리' });
-  for (const d of ['6', '5', '4', '3', '2', '1']) {
-    await recoveryGroup.getByRole('button', { name: d, exact: true }).click();
+  if (!(await lockBtn.isVisible())) {
+    await expect(pinHeading).toBeVisible();
+    const unlockGroup = page.getByRole('group', { name: 'PIN 입력' });
+    for (const d of ['1', '2', '3', '4']) {
+      await unlockGroup.getByRole('button', { name: d, exact: true }).click();
+    }
   }
-  await expect(submit).toBeDisabled();
+  await expect(lockBtn).toBeVisible();
 
-  await page.getByRole('switch', { name: '네, 둘 다 잊으면 복구할 수 없음을 확인했어요' }).click();
-  await expect(submit).toBeEnabled();
-  await submit.click();
+  // 전체 흐름: 갤러리에서 사진 이동 → 잠금 → PIN 열기
+  await page.goto('/#gallery');
+  const img = page.locator(`img[alt="비밀 ${tag}"]`);
+  await expect(img).toBeVisible({ timeout: 15_000 });
 
+  const assetsRes = await request.get('/api/assets');
+  const assets = (await assetsRes.json()) as Array<{ id: string; prompt: string }>;
+  const target = assets.find((a) => a.prompt === `비밀 ${tag}`);
+  expect(target).toBeDefined();
+  if (!target) throw new Error('target asset not found');
+  await request.post('/api/assets/vault', { data: { ids: [target.id] } });
+
+  await page.getByRole('button', { name: '비밀 폴더' }).click();
+  await expect(page.locator(`img[alt="비밀 ${tag}"]`)).toBeVisible();
+
+  await page.getByRole('button', { name: '잠그기' }).click();
   await expect(page.getByRole('heading', { name: 'PIN 입력' })).toBeVisible();
-  const unlockGroup = page.getByRole('group', { name: 'PIN 입력' });
+
+  const relockGroup = page.getByRole('group', { name: 'PIN 입력' });
   for (const d of ['1', '2', '3', '4']) {
-    await unlockGroup.getByRole('button', { name: d, exact: true }).click();
+    await relockGroup.getByRole('button', { name: d, exact: true }).click();
   }
   await expect(page.getByRole('button', { name: '잠그기' })).toBeVisible();
 });

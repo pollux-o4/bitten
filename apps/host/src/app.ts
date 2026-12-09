@@ -712,7 +712,7 @@ export function createApp(rawDeps: HostDeps): Server {
       ...(rawDeps.vaultDir ? { blobs: createFileBlobStore(rawDeps.vaultDir, { ext: '.bin' }) } : {}),
       now: deps.now,
     });
-  const assets = createAssetService({ store: deps.store, vault, now: deps.now });
+  const assets = createAssetService({ store: deps.store, vault, now: deps.now, spaceProbe: deps.spaceProbe });
   void assets.recoverPending().catch((err) => console.error('asset recover failed', err));
   const purgeExpired = () => assets.purgeExpired().catch((err) => console.error('trash purge failed', err));
   void purgeExpired();

@@ -2,6 +2,7 @@ import type { IncomingMessage } from 'node:http';
 import { type AssetDto, type AssetLocation, type PatchAssetDto, TRASH_RETENTION_DAYS } from '@bitten/contracts';
 import type { BlobStore } from './blob-store.ts';
 import { HttpError } from './jobs.ts';
+import { ensureSpace, type SpaceProbe } from './space.ts';
 import type { AssetRecord, Store } from './store.ts';
 import type { VaultService } from './vault.ts';
 
@@ -18,6 +19,7 @@ export interface AssetServiceDeps {
   now?: () => number;
   /** 위치별 BlobStore 전략(예: vault는 별도 볼륨/폴더). 지정하지 않은 위치는 store 기본 이미지 저장소를 쓴다. */
   stores?: Partial<Record<AssetLocation, BlobStore>>;
+  spaceProbe?: SpaceProbe;
 }
 
 interface RelocateOptions {
@@ -50,7 +52,13 @@ export interface AssetService {
 }
 
 /** GAL-001·002·003: 자산 수명주기(목록·수정·휴지통·복구·비밀 폴더·영구 삭제·만료 정리) 정문. */
-export function createAssetService({ store, vault, now = Date.now, stores = {} }: AssetServiceDeps): AssetService {
+export function createAssetService({
+  store,
+  vault,
+  now = Date.now,
+  stores = {},
+  spaceProbe,
+}: AssetServiceDeps): AssetService {
   const listeners = new Set<() => void>();
   // 잠금 거부 정본: 잠긴 비밀 폴더는 '없음'(404)과 구별되지 않게 답한다.
   const locked = () => new HttpError(404, 'vault locked', 'vault.locked');
@@ -113,6 +121,19 @@ export function createAssetService({ store, vault, now = Date.now, stores = {} }
   ): Promise<AssetDto[]> => {
     const targets = store.assets.listByIds(ids).filter((a) => a.location !== to);
     if (targets.length === 0) return [];
+
+    if (spaceProbe) {
+      let requiredBytes = 0;
+      for (const asset of targets) {
+        const srcStore = storeFor(asset.location);
+        const dstStore = options.targetStore ?? storeFor(to);
+        if (dstStore && dstStore !== srcStore) {
+          const bytes = options.sourceStore ? await options.sourceStore.get(asset.id) : await readFromStore(asset);
+          requiredBytes += bytes?.length ?? 0;
+        }
+      }
+      await ensureSpace(spaceProbe, requiredBytes);
+    }
 
     const targetIds = targets.map((a) => a.id);
     const trashedAt = to === 'trash' ? now() : undefined;

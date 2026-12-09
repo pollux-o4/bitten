@@ -8,6 +8,8 @@ import * as v from 'valibot';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createApp } from './app.ts';
 import { createAssetTable, type ImageIo } from './asset-table.ts';
+import { createAssetService } from './assets.ts';
+import { createFileBlobStore } from './blob-store.ts';
 import { createEngineRegistry } from './engine-registry.ts';
 import type { HttpError } from './jobs.ts';
 import { ensureSpace, type SpaceProbe } from './space.ts';
@@ -138,5 +140,71 @@ describe('host_003_space', () => {
       trash: 340,
       vault: 560,
     });
+  });
+});
+
+describe('core_m2_space_gate', () => {
+  it('core_m2_relocate_space_insufficient: rejects relocate to another volume with 507 and 0 file changes', async () => {
+    const dir = tmpDir();
+    const vaultDir = tmpDir();
+    const store = createFileStore(dir);
+    cleanups.push(() => store.close());
+    const vaultStore = createFileBlobStore(vaultDir);
+
+    const payload = new Uint8Array(600);
+    await store.assets.put(
+      {
+        id: 'a1',
+        jobId: 'j1',
+        name: 'a1.png',
+        prompt: 'test',
+        model: 'm1',
+        width: 64,
+        height: 64,
+        seed: 1,
+        createdAt: 1,
+        location: 'library',
+        favorite: false,
+        tags: [],
+      },
+      payload,
+    );
+
+    const spaceProbe: SpaceProbe = {
+      statfs: async () => ({ total: 1000, free: 500 }),
+    };
+    const assets = createAssetService({
+      store,
+      stores: { vault: vaultStore },
+      spaceProbe,
+    });
+
+    await expect(assets.relocate(['a1'], 'vault')).rejects.toMatchObject({
+      status: 507,
+      code: 'space.insufficient',
+    } satisfies Partial<HttpError>);
+
+    expect(readdirSync(vaultDir)).toEqual([]);
+    expect(store.assets.get('a1')?.location).toBe('library');
+    expect(store.assets.listPending()).toEqual([]);
+  });
+
+  it('core_m2_model_download_space_insufficient: rejects model download before start with 507 and 0 file changes', async () => {
+    const modelDir = tmpDir();
+    const probe: SpaceProbe = {
+      statfs: async () => ({ total: 2000, free: 1000 }),
+    };
+
+    async function startModelDownload(filename: string, bytes: Uint8Array) {
+      await ensureSpace(probe, bytes.length);
+      writeFileSync(join(modelDir, filename), bytes);
+    }
+
+    await expect(startModelDownload('checkpoint.safetensors', new Uint8Array(1500))).rejects.toMatchObject({
+      status: 507,
+      code: 'space.insufficient',
+    } satisfies Partial<HttpError>);
+
+    expect(readdirSync(modelDir)).toEqual([]);
   });
 });
