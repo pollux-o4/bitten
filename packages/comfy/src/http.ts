@@ -368,5 +368,19 @@ export function createComfyHttp(opts: ComfyHttpOptions): ComfyPort {
       cachedInfo ??= getJson<ObjectInfo>('/object_info');
       return nodeWidgets(wf as UiWorkflow, await cachedInfo);
     },
+
+    async history(sinceCursor?: string) {
+      const raw = await getJson<Record<string, HistoryEntry>>('/history');
+      const entries = Object.entries(raw);
+      const start = sinceCursor ? entries.findIndex(([pid]) => pid === sinceCursor) + 1 : 0;
+      const slice = start > 0 ? entries.slice(start) : entries;
+      const items = slice.flatMap(([promptId, entry]) => {
+        if (entry.status?.status_str === 'error') return [];
+        const images = Object.values(entry.outputs ?? {}).flatMap((out) => out.images ?? []);
+        return images.length > 0 ? [{ promptId, images }] : [];
+      });
+      const last = entries.at(-1)?.[0];
+      return { items, cursor: last ?? sinceCursor };
+    },
   };
 }

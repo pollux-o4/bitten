@@ -28,6 +28,7 @@ export interface AssetTable {
   listPending(): PendingAssetMove[];
   get(id: string): AssetRecord | undefined;
   put(record: AssetRecord, bytes?: Uint8Array): Promise<void>;
+  hasSha256(sha256: string): boolean;
   patch(id: string, fields: AssetPatch): AssetRecord | undefined;
   setLocation(ids: readonly string[], location: AssetLocation, trashedAt?: number): void;
   setPendingLocation(ids: readonly string[], pendingLocation: AssetLocation | null): void;
@@ -109,6 +110,7 @@ export function createAssetTable(db: DatabaseSync, images: ImageIo): AssetTable 
     ),
     listPending: db.prepare('SELECT data, sha256, pending_location FROM assets WHERE pending_location IS NOT NULL'),
     get: db.prepare('SELECT data, sha256 FROM assets WHERE id = ?'),
+    hasSha256: db.prepare('SELECT 1 FROM assets WHERE sha256 = ? LIMIT 1'),
     put: db.prepare(
       'INSERT OR REPLACE INTO assets (id, created_at, location, trashed_at, sha256, source_id, data) VALUES (?, ?, ?, ?, ?, ?, ?)',
     ),
@@ -218,5 +220,6 @@ export function createAssetTable(db: DatabaseSync, images: ImageIo): AssetTable 
       }
     },
     removeImage: images.remove,
+    hasSha256: (sha256) => Boolean(q.hasSha256.get(sha256)),
   };
 }

@@ -22,6 +22,12 @@ export interface EngineRecord {
   createdAt: number;
 }
 
+export interface ImportCursorRecord {
+  id: string;
+  createdAt: number;
+  cursor: string;
+}
+
 /** id로 찾고 만든 순으로 나열하는 문서 묶음(커스텀). */
 interface Collection<T extends { id: string; createdAt: number }> {
   list(): T[];
@@ -52,6 +58,7 @@ export interface Store {
   engines: Collection<EngineRecord>;
   vault: Collection<VaultDoc>;
   inputUploads: Collection<InputUploadRecord>;
+  importCursors: Collection<ImportCursorRecord>;
   assets: AssetTable;
   saveImage(id: string, bytes: Uint8Array): Promise<void>;
   readImage(id: string): Promise<Uint8Array | null>;
@@ -105,6 +112,7 @@ function createSqliteStore(path: string, images: ImageIo): Store {
     engines: collection<EngineRecord>('engine'),
     vault: collection<VaultDoc>('vault'),
     inputUploads: collection<InputUploadRecord>('input-upload'),
+    importCursors: collection<ImportCursorRecord>('import-cursor'),
     assets,
     saveImage: async (id, bytes) => {
       await images.save(id, bytes);

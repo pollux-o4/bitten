@@ -1,6 +1,7 @@
 import { fileURLToPath } from 'node:url';
 import { createComfyHttp, createFakeComfy } from '@bitten/comfy';
 import { createApp } from './app.ts';
+import { createComfyImporter } from './comfy-import.ts';
 import { engineSpecs } from './config.ts';
 import { createEngineRegistry } from './engine-registry.ts';
 import { createReconciler } from './jobs.ts';
@@ -23,8 +24,15 @@ process.on('SIGINT', () => {
 });
 // 폴링은 겹치지 않게 직렬로 돈다(겹치면 같은 결과를 두 번 저장할 수 있다).
 const reconciler = createReconciler(store, engines);
+const importer = createComfyImporter(store, engines);
+let lastImport = 0;
 const loop = async (): Promise<void> => {
   await reconciler.tick().catch((err: unknown) => console.error(err));
+  const now = Date.now();
+  if (now - lastImport >= 30_000) {
+    lastImport = now;
+    await importer.tick().catch((err: unknown) => console.error(err));
+  }
   setTimeout(loop, 700);
 };
 void loop();

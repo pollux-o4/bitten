@@ -1,5 +1,5 @@
 // ComfyPort 구현: 실제 HTTP 어댑터와 GPU 없는 가짜.
-import type { ApiGraph, ComfyPort, RunState } from '@bitten/domain';
+import type { ApiGraph, ComfyPort, HistoryItem, RunState } from '@bitten/domain';
 import { choicesOf } from './choices.ts';
 import objectInfo from './fixtures/object-info.json' with { type: 'json' };
 import type { ObjectInfo } from './layout.ts';
@@ -21,6 +21,8 @@ export function createFakeComfy(
     modelFiles?: Readonly<Record<string, readonly string[]>>;
     /** 엔진 input/에 미리 있는 파일 이름(EDIT-002). */
     inputs?: readonly string[];
+    /** GAL-005: 가짜 /history 항목 목록. */
+    history?: readonly HistoryItem[];
   } = {},
 ): ComfyPort {
   const runs = new Map<string, number>();
@@ -130,6 +132,13 @@ export function createFakeComfy(
       typeof wf === 'object' && wf !== null && Array.isArray((wf as { nodes?: unknown }).nodes)
         ? nodeWidgets(wf as UiWorkflow, objectInfo as unknown as ObjectInfo)
         : {},
+    history: async (sinceCursor?: string) => {
+      const all = opts.history ?? [];
+      const start = sinceCursor ? all.findIndex((item) => item.promptId === sinceCursor) + 1 : 0;
+      const items = start > 0 ? all.slice(start) : all;
+      const cursor = all.at(-1)?.promptId ?? sinceCursor;
+      return { items, cursor };
+    },
   };
 }
 
