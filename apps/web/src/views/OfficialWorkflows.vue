@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { OfficialState, OfficialWorkflowDto } from '@bitten/contracts';
-import { t } from '@bitten/ui';
+import { BPressButton, BToggle, t } from '@bitten/ui';
 import { computed, onMounted, ref } from 'vue';
 import { api } from '../lib/api';
 import { useBitten } from '../lib/store';
@@ -80,28 +80,29 @@ onMounted(() => {
 <template>
   <section v-if="engineId" class="official-workflows">
     <header class="official-head">
-      <h3>{{ tr('official.title') }}</h3>
+      <h3>{{ tr('official.section.title') }}</h3>
       <span v-if="actionableCount > 0" class="official-badge">
-        {{ tr('official.updatesNotice', { count: actionableCount }) }}
+        {{ tr('official.notice.updates', { count: actionableCount }) }}
       </span>
-      <button
-        type="button"
+      <BPressButton
+        variant="primary"
         :disabled="busy || selected.size === 0"
+        :loading="busy"
         @click="syncSelected"
       >
-        {{ busy ? tr('official.syncing') : tr('official.sync.action') }}
-      </button>
+        {{ busy ? tr('official.status.syncing') : tr('official.sync.action') }}
+      </BPressButton>
     </header>
     <p v-if="error" class="official-error">{{ error }}</p>
-    <p v-else-if="items.length === 0" class="official-empty">{{ tr('official.empty') }}</p>
+    <p v-else-if="items.length === 0" class="official-empty">{{ tr('official.list.empty') }}</p>
     <ul v-else class="official-list">
       <li v-for="item in items" :key="item.path" class="official-item">
         <label>
-          <input
-            type="checkbox"
-            :checked="selected.has(item.path)"
+          <BToggle
+            :model-value="selected.has(item.path)"
+            :label="item.title"
             :disabled="busy || item.state === 'current'"
-            @change="toggle(item.path)"
+            @update:model-value="toggle(item.path)"
           />
           <span class="official-title">{{ item.title }}</span>
           <span class="official-state">{{ tr(STATE_KEY[item.state]) }}</span>

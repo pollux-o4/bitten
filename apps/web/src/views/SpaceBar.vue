@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { SpaceDto } from '@bitten/contracts';
-import { t } from '@bitten/ui';
+import { BPressButton, t } from '@bitten/ui';
 import { computed, onMounted, ref } from 'vue';
 import { api } from '../lib/api.ts';
 
@@ -33,33 +33,33 @@ const segments = computed(() => {
   return [
     {
       key: 'library',
-      label: t('space.library'),
+      label: t('space.category.library'),
       bytes: s.parts.library,
       pct: (s.parts.library / total) * 100,
       cls: 'bg-sky-500',
     },
     {
       key: 'trash',
-      label: t('space.trash'),
+      label: t('space.category.trash'),
       bytes: s.parts.trash,
       pct: (s.parts.trash / total) * 100,
       cls: 'bg-amber-500',
     },
     {
       key: 'vault',
-      label: t('space.vault'),
+      label: t('space.category.vault'),
       bytes: s.parts.vault,
       pct: (s.parts.vault / total) * 100,
       cls: 'bg-violet-500',
     },
     {
       key: 'models',
-      label: t('space.models'),
+      label: t('space.category.models'),
       bytes: s.parts.models,
       pct: (s.parts.models / total) * 100,
       cls: 'bg-emerald-500',
     },
-    { key: 'free', label: t('space.free'), bytes: s.free, pct: (s.free / total) * 100, cls: 'bg-neutral-700' },
+    { key: 'free', label: t('space.category.free'), bytes: s.free, pct: (s.free / total) * 100, cls: 'bg-neutral-700' },
   ];
 });
 
@@ -78,17 +78,17 @@ async function emptyTrash() {
 <template>
   <section v-if="space" data-testid="space-bar" class="rounded-lg border border-neutral-800 bg-neutral-900/60 p-4 space-y-3">
     <div class="flex items-center justify-between gap-2">
-      <h3 class="text-sm font-medium text-neutral-200">{{ t('space.title') }}</h3>
-      <button
+      <h3 class="text-sm font-medium text-neutral-200">{{ t('space.section.title') }}</h3>
+      <BPressButton
         v-if="space.parts.trash > 0"
-        type="button"
+        variant="secondary"
         data-testid="space-empty-trash"
         :disabled="busy"
-        class="text-xs px-2.5 py-1 rounded bg-amber-500/20 text-amber-300 hover:bg-amber-500/30 disabled:opacity-50"
+        :loading="busy"
         @click="emptyTrash"
       >
-        {{ t('space.emptyTrash') }} ({{ fmtBytes(space.parts.trash) }})
-      </button>
+        {{ t('space.action.emptyTrash') }} ({{ fmtBytes(space.parts.trash) }})
+      </BPressButton>
     </div>
 
     <div class="flex h-3 w-full overflow-hidden rounded-full bg-neutral-800">

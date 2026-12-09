@@ -54,5 +54,5 @@ const groups = computed(() => dayGroups(items.value));
 .empty p{text-wrap:balance}
 .day-head{margin:0 4px 10px;font-size:var(--fs-footnote);font-weight:600;color:var(--ink-muted)}
 .tile-wrap{position:relative}
-.origin-badge{position:absolute;left:6px;bottom:6px;padding:2px 6px;border-radius:999px;font-size:11px;line-height:1.2;background:rgba(0,0,0,.65);color:#fff;pointer-events:none}
+.origin-badge{position:absolute;left:6px;bottom:6px;padding:2px 6px;border-radius:999px;font-size:11px;line-height:1.2;background:var(--scrim);color:var(--ink);pointer-events:none}
 </style>

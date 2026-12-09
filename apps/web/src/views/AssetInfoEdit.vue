@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { AssetDto } from '@bitten/contracts';
-import { BPressButton, t } from '@bitten/ui';
+import { BPressButton, BWell, t } from '@bitten/ui';
 import { ref, watch } from 'vue';
 import { api } from '../lib/api';
 import { useBitten } from '../lib/store';
@@ -46,8 +46,8 @@ async function save() {
       <BPressButton variant="on-glass" @click="open = true">{{ t('viewer.info.edit') }}</BPressButton>
     </div>
     <form v-else class="form" @submit.prevent="save">
-      <input v-model="name" type="text" :aria-label="t('viewer.info.name')" :placeholder="t('viewer.info.name')" maxlength="200" />
-      <input v-model="tagsText" type="text" :aria-label="t('viewer.info.tags')" :placeholder="t('viewer.info.tags')" />
+      <BWell v-model="name" :rows="1" :label="t('viewer.info.name')" :placeholder="t('viewer.info.name')" class="field" />
+      <BWell v-model="tagsText" :rows="1" :label="t('viewer.info.tags')" :placeholder="t('viewer.info.tags')" class="field" />
       <BPressButton variant="primary" type="submit" :loading="saving">{{ t('viewer.info.save') }}</BPressButton>
       <BPressButton variant="on-glass" type="button" @click="open = false">{{ t('common.action.cancel') }}</BPressButton>
     </form>
@@ -58,5 +58,5 @@ async function save() {
 .summary,.form{display:flex;flex-wrap:wrap;align-items:center;gap:6px;width:100%}
 .name{font-weight:600;font-size:var(--fs-footnote)}
 .tag{font-size:var(--fs-footnote);color:var(--ink-muted)}
-.form input{flex:1 1 120px;min-width:0;padding:6px 10px;border-radius:8px;border:1px solid var(--border,rgba(255,255,255,.2));background:rgba(255,255,255,.08);color:var(--ink)}
+.form .field{flex:1 1 120px;min-width:0}
 </style>

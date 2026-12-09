@@ -67,7 +67,7 @@ onMounted(async () => {
   <section class="view">
     <BAura :active="!!now" />
     <header class="head"><h1>{{ t('home.title.default') }}</h1><BSegmented v-model="mode" :label="t('home.mode.label')" :options="modes" /></header>
-    <p v-if="lowSpace" data-testid="home-space-low" class="text-xs text-amber-300 px-1">{{ t('space.lowBanner', { free: lowFreeLabel }) }}</p>
+    <p v-if="lowSpace" data-testid="home-space-low" class="text-xs text-amber-300 px-1">{{ t('space.low.banner', { free: lowFreeLabel }) }}</p>
     <BBentoGrid>
       <BTile v-if="unconnected" :span="4" class="connect">
         <p class="connect-title">{{ t('home.connect.title') }}</p>
