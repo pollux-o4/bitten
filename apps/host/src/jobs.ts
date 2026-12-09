@@ -7,6 +7,7 @@ import {
   editSize,
   etaOf,
   judge,
+  LOST_ERROR,
   nearestAspect,
   nextStatus,
   type Observation,
@@ -275,13 +276,14 @@ function idle({ step: _a, steps: _b, eta: _c, preview: _d, since: _e, ...rest }:
 export function createReconciler(store: Store, engines: readonly ComfyPort[], now: () => number = Date.now) {
   const lastSeen = new Map<string, number>();
 
-  async function settle(engine: ComfyPort, job: JobRecord, obs: Observation, at: number): Promise<void> {
+  /** engine이 없으면(구성에서 빠짐) 관측은 늘 실패이므로 seen에 닿지 않는다. */
+  async function settle(engine: ComfyPort | undefined, job: JobRecord, obs: Observation, at: number): Promise<void> {
     const verdict = judge(obs, lastSeen.get(job.id) ?? at, at); // ?? at: tick이 먼저 채우므로 닿지 않는다(타입용)
     if (verdict.kind === 'wait') return;
-    if (verdict.kind === 'abandon') {
+    if (verdict.kind === 'abandon' || !engine) {
       // 엔진에 닿으면 치운다. 닿지 않으면 할 수 있는 게 없다(엔진이 돌아오면 그쪽 기록으로 끝난다).
-      await engine.cancel(job.promptId).catch(() => {});
-      store.saveJob({ ...idle(job), status: 'failed', error: verdict.error });
+      await engine?.cancel(job.promptId).catch(() => {});
+      store.saveJob({ ...idle(job), status: 'failed', error: verdict.kind === 'abandon' ? verdict.error : LOST_ERROR });
       return;
     }
     try {
@@ -303,15 +305,11 @@ export function createReconciler(store: Store, engines: readonly ComfyPort[], no
       for (const id of ids) if (!lastSeen.has(id)) lastSeen.set(id, at);
       await Promise.all(
         [...groupBy(active, (j) => j.engine)].map(async ([engineId, jobs]) => {
+          // 구성에서 빠진 엔진도 닿지 않는 엔진과 같다: 재시작·설정 실수 한 번에 작업을 굳히지 않고 유예를 준다.
           const engine = engines.find((e) => e.id === engineId);
-          if (!engine) {
-            for (const job of jobs)
-              store.saveJob({ ...idle(job), status: 'failed', error: `engine ${engineId} not found` });
-            return;
-          }
-          const seen = await engine
-            .observe(jobs.map((j) => j.promptId))
-            .catch((err: unknown) => new Error(messageOf(err)));
+          const seen = engine
+            ? await engine.observe(jobs.map((j) => j.promptId)).catch((err: unknown) => new Error(messageOf(err)))
+            : new Error(`engine ${engineId} not configured`);
           await Promise.all(
             jobs.map((job) => settle(engine, job, seen instanceof Error ? seen : seen.get(job.promptId), at)),
           );

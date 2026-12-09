@@ -34,6 +34,28 @@ describe('job_001 reconcile with the engine', () => {
     expect(canceled).toHaveLength(1); // 엔진에 남지 않게 치운다
   });
 
+  it('job_001_engine_missing_from_config_waits_like_unreachable', async () => {
+    const fake = createFakeComfy('amd');
+    const d = depsOf([fake]);
+    const [job] = await submitJobs(d, req);
+    const live: ComfyPort[] = []; // 재시작 직후 구성에서 엔진이 잠시 빠짐
+    let t = 0;
+    const reconciler = createReconciler(d.store, live, () => t);
+
+    await reconciler.tick();
+    expect(d.store.getJob(job?.id ?? '')?.status).toBe('queued'); // 바로 실패로 굳히지 않는다
+
+    live.push(fake); // 엔진이 돌아오면 이어서 맞춘다
+    t = SILENCE_LIMIT_MS - 1;
+    await reconciler.tick();
+    expect(d.store.getJob(job?.id ?? '')?.status).not.toBe('failed');
+
+    live.length = 0;
+    t = 2 * SILENCE_LIMIT_MS;
+    await reconciler.tick();
+    expect(d.store.getJob(job?.id ?? '')).toMatchObject({ status: 'failed', error: 'engine amd not configured' });
+  });
+
   it('job_001_job_unknown_to_engine_is_lost_not_running_forever', async () => {
     const fake = createFakeComfy('amd');
     const d = depsOf([fake]);
