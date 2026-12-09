@@ -1,8 +1,8 @@
 // GAL-005: ComfyUI 편집기에서 직접 만든 결과를 주기적으로 갤러리로 가져온다.
 import { createHash, randomUUID } from 'node:crypto';
 import { unlink } from 'node:fs/promises';
-import { relative, resolve } from 'node:path';
-import { type ComfyPort, type HistoryPage, readWorkflowFile } from '@bitten/domain';
+import { join } from 'node:path';
+import { type ComfyPort, type HistoryPage, isSafeRelativePath, readWorkflowFile } from '@bitten/domain';
 import { imageInfo } from './image.ts';
 import type { AssetRecord, Store } from './store.ts';
 
@@ -89,12 +89,9 @@ export async function removeEngineOutput(
   asset: Pick<AssetRecord, 'origin' | 'sourceId'>,
   outputDir?: string,
 ): Promise<boolean> {
-  if (asset.origin !== 'comfyui' || !outputDir || !asset.sourceId) return false;
-  // sourceId는 엔진이 준 값이다: output 폴더 밖(../, 절대 경로)은 지우지 않는다.
-  const root = resolve(outputDir);
-  const target = resolve(root, asset.sourceId);
-  const rel = relative(root, target);
-  if (!rel || rel.startsWith('..') || resolve(root, rel) !== target) return false;
+  if (asset.origin !== 'comfyui' || !outputDir || !asset.sourceId || !isSafeRelativePath(asset.sourceId)) return false;
+  // sourceId는 엔진이 준 값이라 위에서 상대 경로 규칙으로 output 밖을 막았다.
+  const target = join(outputDir, asset.sourceId);
   try {
     await unlink(target);
     return true;

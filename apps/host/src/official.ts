@@ -1,7 +1,7 @@
 // WF-002 · goal-onboarding/m5: 엔진 공식 템플릿을 workflows/comfyui_official/로 동기화.
 import { createHash } from 'node:crypto';
 import type { OfficialState, OfficialWorkflowDto } from '@bitten/contracts';
-import { type ComfyPort, readWorkflowFile } from '@bitten/domain';
+import { type ComfyPort, isSafeRelativePath, readWorkflowFile } from '@bitten/domain';
 import type { EngineSource } from './engine-registry.ts';
 import { HttpError } from './jobs.ts';
 import type { Store } from './store.ts';
@@ -46,7 +46,7 @@ export function createHttpTemplateSource(baseUrl: string, fetchFn: typeof fetch 
 }
 
 function assertSafeTemplatePath(path: string): void {
-  if (!path || path.startsWith('/') || path.includes('\\') || path.includes('\0') || path.split('/').includes('..')) {
+  if (!isSafeRelativePath(path)) {
     throw new HttpError(400, `invalid template path: ${path}`, 'workflow.pathInvalid');
   }
 }

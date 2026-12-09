@@ -6,6 +6,7 @@ import {
   type ComfyPort,
   editSize,
   etaOf,
+  isSafeRelativePath,
   judge,
   LOST_ERROR,
   nearestAspect,
@@ -195,7 +196,7 @@ export async function loadInput(
   if ('engineInput' in input) {
     // 엔진 input/ 안의 파일 이름만 받는다(하위 폴더 허용, 경로 탈출·절대 경로 거부).
     const n = input.engineInput;
-    if (!n || n.startsWith('/') || n.includes('\\') || n.split('/').some((p) => p === '..' || p === '')) {
+    if (!isSafeRelativePath(n)) {
       throw new HttpError(400, 'invalid engine input name', 'input.missing');
     }
     const slash = n.lastIndexOf('/');
