@@ -66,7 +66,7 @@ describe('core_ asset storage & relocate', () => {
     });
 
     await assets.relocate(['a1'], 'vault');
-    expect(assets.get('a1')?.location).toBe('vault');
+    expect(store.assets.get('a1')?.location).toBe('vault');
     expect(await libBlob.exists('a1')).toBe(false);
     expect(await vaultBlob.exists('a1')).toBe(true);
     const inVault = await vaultBlob.get('a1');
@@ -112,7 +112,7 @@ describe('core_ asset storage & relocate', () => {
 
     // 재시작 복구
     await assets.recoverPending();
-    expect(assets.get('a2')?.location).toBe('vault');
+    expect(store.assets.get('a2')?.location).toBe('vault');
     expect(store.assets.listPending()).toHaveLength(0);
     expect(await libBlob.exists('a2')).toBe(false);
     expect(await vaultBlob.exists('a2')).toBe(true);
