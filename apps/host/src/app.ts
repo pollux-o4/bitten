@@ -88,7 +88,7 @@ type Params = Record<string, string>;
 type RouteResult =
   | { status?: number; json: unknown }
   | { file: Uint8Array; type: string; cache: string; etag?: string }
-  | { status: 204 };
+  | { status: 204 | 304 };
 
 interface Route {
   method: string;
@@ -398,14 +398,14 @@ const routes: Route[] = [
 
   route('DELETE', '/api/assets/:id', ({ assets, params }) => {
     const id = params.id ?? '';
-    if (!assets.get(id)) throw new HttpError(404, 'asset not found');
+    assets.require(id);
     assets.trash([id]);
     return { status: 204 };
   }),
 
   route('POST', '/api/assets/:id/restore', ({ assets, params }) => {
     const id = params.id ?? '';
-    if (!assets.get(id)) throw new HttpError(404, 'asset not found');
+    assets.require(id);
     const [restored] = assets.restore([id]);
     return { json: restored };
   }),
@@ -432,17 +432,11 @@ const routes: Route[] = [
     return { status: 204 };
   }),
 
-  route('GET', '/api/assets/:id/file', async ({ assets, deps, params }) => {
-    const id = params.id ?? '';
-    const bytes = await deps.store.readImage(id);
-    if (!bytes) throw new HttpError(404, 'image not found');
-    const sha256 = assets.getSha256(id);
-    return {
-      file: bytes,
-      type: 'image/png',
-      cache: 'private, no-cache',
-      ...(sha256 ? { etag: `"${sha256}"` } : {}),
-    };
+  route('GET', '/api/assets/:id/file', async ({ assets, params, req }) => {
+    const { bytes, etag } = await assets.file(params.id ?? '');
+    // 바뀌지 않았으면 본문 없이 304. no-cache라 매번 묻지만 같은 사진은 다시 받지 않는다.
+    if (etag && req.headers['if-none-match'] === etag) return { status: 304 };
+    return { file: bytes, type: 'image/png', cache: 'private, no-cache', ...(etag ? { etag } : {}) };
   }),
 
   route('GET', '/api/jobs/:id/preview', ({ deps, params }) => {
@@ -547,8 +541,9 @@ export function createApp(rawDeps: HostDeps): Server {
 
   const fixedEngines = [...rawDeps.engines.list()];
   const assets = createAssetService({ store: deps.store, now: deps.now });
-  void assets.purgeExpired();
-  const purgeTimer = setInterval(() => void assets.purgeExpired(), 86_400_000);
+  const purgeExpired = () => assets.purgeExpired().catch((err) => console.error('trash purge failed', err));
+  void purgeExpired();
+  const purgeTimer = setInterval(() => void purgeExpired(), 86_400_000);
   purgeTimer.unref();
   const catalog = catalogFor(deps.engines, deps.modelDirs, deps.now);
   const fixedIds = new Set(fixedEngines.map((e) => e.id));

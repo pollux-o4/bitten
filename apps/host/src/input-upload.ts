@@ -10,7 +10,11 @@ export function createInputUploader(engine: Pick<ComfyPort, 'upload'>): InputUpl
     const hash = createHash('sha256').update(bytes).digest('hex');
     const cached = uploaded.get(hash);
     if (cached !== undefined) return cached;
-    const pending = engine.upload(bytes, name);
+    // 실패한 업로드는 캐시에서 빼서 다음 시도가 다시 올리게 한다.
+    const pending = engine.upload(bytes, name).catch((err: unknown) => {
+      uploaded.delete(hash);
+      throw err;
+    });
     uploaded.set(hash, pending);
     return pending;
   };

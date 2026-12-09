@@ -1,9 +1,4 @@
-import {
-  type AssetDto,
-  type AssetLocation,
-  type PatchAssetDto,
-  TRASH_RETENTION_DAYS,
-} from '@bitten/contracts';
+import { type AssetDto, type AssetLocation, type PatchAssetDto, TRASH_RETENTION_DAYS } from '@bitten/contracts';
 import { HttpError } from './jobs.ts';
 import type { AssetRecord, Store } from './store.ts';
 
@@ -22,7 +17,10 @@ export interface AssetServiceDeps {
 export interface AssetService {
   list(location?: AssetLocation): AssetDto[];
   get(id: string): AssetDto | undefined;
-  getSha256(id: string): string | undefined;
+  /** 파일 바이트와 ETag(sha256). 없으면 404. 파일 응답은 이 정문만 지난다. */
+  file(id: string): Promise<{ bytes: Uint8Array; etag: string | undefined }>;
+  /** 있으면 돌려주고 없으면 404(asset.notFound). */
+  require(id: string): AssetDto;
   patch(id: string, dto: PatchAssetDto): AssetDto;
   trash(ids: readonly string[]): void;
   restore(ids: readonly string[]): AssetDto[];
@@ -61,7 +59,18 @@ export function createAssetService({ store, now = Date.now }: AssetServiceDeps):
       return asset ? toDto(asset) : undefined;
     },
 
-    getSha256: (id) => store.getAsset(id)?.sha256,
+    file: async (id) => {
+      const asset = store.getAsset(id);
+      const bytes = asset ? await store.readImage(id) : null;
+      if (!asset || !bytes) throw new HttpError(404, 'asset not found', 'asset.notFound');
+      return { bytes, etag: asset.sha256 ? `"${asset.sha256}"` : undefined };
+    },
+
+    require: (id) => {
+      const asset = store.getAsset(id);
+      if (!asset) throw new HttpError(404, 'asset not found', 'asset.notFound');
+      return toDto(asset);
+    },
 
     patch: (id, dto) => {
       const updated = store.patchAsset(id, dto);

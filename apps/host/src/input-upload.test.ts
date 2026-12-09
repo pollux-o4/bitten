@@ -39,12 +39,21 @@ describe('gal_001_input_upload', () => {
       ensureInput(bytes, 'input.png'),
     ]);
 
-    expect(results).toEqual([
-      'uploaded_input.png',
-      'uploaded_input.png',
-      'uploaded_input.png',
-      'uploaded_input.png',
-    ]);
+    expect(results).toEqual(['uploaded_input.png', 'uploaded_input.png', 'uploaded_input.png', 'uploaded_input.png']);
     expect(upload).toHaveBeenCalledTimes(1);
+  });
+
+  it('gal_001_retries_after_failed_upload', async () => {
+    let calls = 0;
+    const upload = vi.fn(async () => {
+      calls += 1;
+      if (calls === 1) throw new Error('network');
+      return 'ok.png';
+    });
+    const ensureInput = createInputUploader({ upload });
+    const bytes = new Uint8Array([9]);
+    await expect(ensureInput(bytes, 'x.png')).rejects.toThrow('network');
+    await expect(ensureInput(bytes, 'x.png')).resolves.toBe('ok.png');
+    expect(upload).toHaveBeenCalledTimes(2);
   });
 });
