@@ -1,23 +1,36 @@
 <script setup lang="ts">
+import type { AssetDto } from '@bitten/contracts';
 import { BIcon, BPressButton, BSheet, t, useModal, useSharedEnter } from '@bitten/ui';
-import { computed, onMounted, onUnmounted, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { api } from '../lib/api';
+import { ACTIONS_AT, type AssetActionId, assetAction } from '../lib/asset-actions';
+import { useAssetFlow } from '../lib/asset-flow';
 import { ago } from '../lib/format';
 import { useBitten } from '../lib/store';
 import AssetInfoEdit from './AssetInfoEdit.vue';
 
 /** 사진 앱식 뷰어. 항상 다크(이미지 영역 검정, DESIGN.md §3). 넘겨도 다시 마운트하지 않는다(IX-04). */
-const props = defineProps<{ id: string }>();
+/** items: 넘겨 볼 목록(갤러리·비밀 폴더). 뷰어는 목록의 출처를 모른다. */
+const props = defineProps<{ id: string; items: readonly AssetDto[] }>();
 const emit = defineEmits<{
   close: [];
   select: [id: string];
   reuse: [prompt: string];
   edit: [id: string];
-  hidden: [id: string];
 }>();
-const { state, favorite, trash } = useBitten();
-const asset = computed(() => state.assets.find((a) => a.id === props.id));
-const index = computed(() => state.assets.findIndex((a) => a.id === props.id));
+const { state, favorite } = useBitten();
+const flow = useAssetFlow();
+/** 사진을 다루는 아이콘 줄: 표(ASSET_ACTIONS)에서 그린다. 위험 동작은 끝에(iOS 사진 앱 배치). */
+const TOOLS = computed(() =>
+  ACTIONS_AT[asset.value?.location === 'vault' ? 'vault' : 'assets'].map((id) => ({ id, ...assetAction(id) })),
+);
+const failed = ref(false);
+watch(
+  () => props.id,
+  () => (failed.value = false),
+);
+const index = computed(() => props.items.findIndex((a) => a.id === props.id));
+const asset = computed(() => props.items[index.value]);
 const root = ref<HTMLElement>();
 const closeBtn = ref<{ $el: HTMLElement }>();
 const chrome = ref(true);
@@ -25,7 +38,7 @@ const chrome = ref(true);
 const fly = useSharedEnter(props.id);
 
 const step = (d: number) => {
-  const next = state.assets[index.value + d];
+  const next = props.items[index.value + d];
   if (next) emit('select', next.id);
 };
 
@@ -63,35 +76,46 @@ useModal(root, {
   lockScroll: true,
   initialFocus: () => closeBtn.value?.$el,
 });
-async function remove() {
-  await trash([props.id]);
-  emit('hidden', props.id);
+/** 옮기고 나면 사진 앱처럼 다음 사진으로(없으면 이전, 그것도 없으면 닫기). 손을 다시 뻗지 않게. */
+async function act(id: AssetActionId) {
+  const next = props.items[index.value + 1] ?? props.items[index.value - 1];
+  if (!(await flow.perform(id, [props.id]))) return;
+  if (next) emit('select', next.id);
+  else emit('close');
 }
 </script>
 <template>
   <div v-if="asset" ref="root" class="viewer" data-theme="dark" role="dialog" aria-modal="true" :aria-label="t('viewer.dialog.label')">
     <div class="bg" :style="backdrop" />
     <header class="top" :class="{ off: !chrome }">
-      <span class="count">{{ index + 1 }} / {{ state.assets.length }}</span>
+      <span class="count">{{ index + 1 }} / {{ items.length }}</span>
       <BPressButton ref="closeBtn" variant="on-glass" shape="round" :label="t('viewer.close.label')" @click="emit('close')"><BIcon name="close" :size="20" /></BPressButton>
     </header>
     <div class="stage" @pointerdown="down" @pointermove="move" @pointerup="up" @pointercancel="up">
-      <img :key="asset.id" :src="api.fileUrl(asset.id)" :alt="asset.prompt" :style="imgStyle" draggable="false" @load="fly" />
+      <!-- 불러오기 실패를 깨진 그림·대체 문구로 두지 않고 상태로 알린다(시스템 상태 보이기). -->
+      <div v-if="failed" class="broken" role="img" :aria-label="t('viewer.image.failed')"><BIcon name="alert" :size="28" /><span>{{ t('viewer.image.failed') }}</span></div>
+      <img v-else :key="asset.id" :src="api.fileUrl(asset.id)" :alt="asset.prompt" :style="imgStyle" draggable="false" @load="fly" @error="failed = true" />
     </div>
     <Transition name="v-rise">
       <BSheet v-show="chrome" :label="t('viewer.info.label')" class="sheet">
-        <p class="prompt">{{ asset.prompt }}</p>
-        <AssetInfoEdit :asset="asset" />
+        <!-- 제목 줄: 프롬프트가 주인공, 고치기(연필)는 오른쪽 끝의 작은 보조 동작. -->
+        <div class="title-row">
+          <p class="prompt">{{ asset.prompt }}</p>
+          <AssetInfoEdit :asset="asset" />
+        </div>
         <p class="meta">{{ asset.model }} · {{ asset.width }}×{{ asset.height }} · seed {{ asset.seed }} · {{ ago(asset.createdAt) }}</p>
-        <div class="actions">
+        <!-- 이어 만들기(이 사진에서 다음 작업으로): 글자 버튼, 주 동작 하나만 채운다. -->
+        <div class="continue">
+          <BPressButton variant="primary" class="reuse" @click="emit('reuse', asset.prompt)"><BIcon name="redo" :size="18" />{{ t('viewer.reuse.action') }}</BPressButton>
+          <BPressButton variant="on-glass" class="use-as-input" @click="emit('edit', asset.id)"><BIcon name="photos" :size="18" />{{ t('gallery.input.use') }}</BPressButton>
+        </div>
+        <!-- 사진 다루기: 같은 무게의 아이콘 줄, 위험 동작은 끝. -->
+        <div class="tools" role="toolbar" :aria-label="t('viewer.tools.label')">
           <BPressButton variant="on-glass" shape="round" :label="asset.favorite ? t('viewer.favorite.remove') : t('viewer.favorite.add')" :aria-pressed="asset.favorite" :class="{ fav: asset.favorite }" @click="favorite(asset)">
             <BIcon name="heart" :filled="asset.favorite" />
           </BPressButton>
-          <BPressButton variant="primary" class="reuse" @click="emit('reuse', asset.prompt)"><BIcon name="redo" :size="18" />{{ t('viewer.reuse.action') }}</BPressButton>
-          <BPressButton v-if="state.customs.length" variant="on-glass" class="edit" @click="emit('edit', asset.id)"><BIcon name="sparkles" :size="18" />{{ t('viewer.edit.action') }}</BPressButton>
-          <BPressButton variant="on-glass" class="use-as-input" @click="emit('edit', asset.id)"><BIcon name="photos" :size="18" />{{ t('gallery.input.use') }}</BPressButton>
           <BPressButton variant="on-glass" shape="round" :label="t('viewer.download.label')" :href="api.fileUrl(asset.id)" :download="`bitten-${asset.id}.png`"><BIcon name="download" /></BPressButton>
-          <BPressButton variant="on-glass" shape="round" :label="t('viewer.trash.action')" @click="remove"><BIcon name="hide" /></BPressButton>
+          <BPressButton v-for="tool in TOOLS" :key="tool.id" variant="on-glass" shape="round" :label="t(tool.label)" :class="{ danger: tool.tone === 'danger' }" @click="act(tool.id)"><BIcon :name="tool.icon" /></BPressButton>
         </div>
       </BSheet>
     </Transition>
@@ -107,11 +131,12 @@ async function remove() {
 .stage img[data-flying]{transition:none}
 .stage img{max-width:100%;max-height:100%;object-fit:contain;user-select:none;transition:transform var(--dur-base) var(--spring)}
 .sheet{position:relative;margin:0 12px calc(12px + env(safe-area-inset-bottom));max-width:560px;width:calc(100% - 24px);align-self:center;box-sizing:border-box}
-.prompt{margin:0 0 4px;font-weight:600;line-height:1.35}
+.title-row{display:flex;flex-wrap:wrap;align-items:flex-start;gap:8px}
+.prompt{flex:1 1 0;min-width:0;margin:0 0 4px;font-weight:600;line-height:1.35}
 .meta{margin:0 0 14px;color:var(--ink-muted);font-size:var(--fs-footnote)}
-.actions{display:flex;gap:10px;align-items:center}
-.reuse{flex:1;white-space:nowrap}
-/* 좁은 화면: 주 동작은 한 줄을 다 쓰고, 아이콘 동작은 그 아래 줄에 고르게(IX: 글자 세로 줄바꿈 방지). */
-@media (max-width:479px){.actions{flex-wrap:wrap;justify-content:space-between}.reuse{flex:1 0 100%;order:-1}}
-.fav{color:var(--danger)}
+.continue{display:flex;gap:10px;margin-bottom:12px}
+.continue>*{flex:1;white-space:nowrap}
+.tools{display:flex;justify-content:space-between;padding-top:12px;border-top:1px solid color-mix(in srgb,var(--ink) 12%,transparent)}
+.fav,.danger{color:var(--danger)}
+.broken{display:grid;justify-items:center;gap:8px;color:var(--ink-muted);font-size:var(--fs-footnote)}
 </style>

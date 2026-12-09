@@ -36,6 +36,8 @@ test('gen_001_e2e 프롬프트로 생성하면 갤러리와 뷰어에 결과가 
   await expect(viewer.getByRole('button', { name: '즐겨찾기 해제' })).toBeVisible();
 
   await viewer.getByRole('button', { name: '휴지통으로' }).click();
+  // 지우면 뷰어는 다음 사진으로 넘어가거나(사진 앱) 마지막 한 장이면 닫힌다.
+  if (await viewer.isVisible()) await page.keyboard.press('Escape');
   await expect(viewer).toBeHidden();
   await expect(page.locator(`img[alt="${prompt}"]`)).toHaveCount(0);
   await page.getByRole('button', { name: '되돌리기', exact: true }).click();

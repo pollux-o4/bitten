@@ -12,6 +12,8 @@ test('gal_002_trash 삭제 후 휴지통에서 복구 및 영구 삭제 확인 �
 
   const viewer = page.getByRole('dialog', { name: '이미지 보기' });
   await viewer.getByRole('button', { name: '휴지통으로' }).click();
+  // 지우면 뷰어는 다음 사진으로 넘어가거나(사진 앱) 마지막 한 장이면 닫힌다.
+  if (await viewer.isVisible()) await page.keyboard.press('Escape');
   await expect(viewer).toBeHidden();
   await expect(img).toHaveCount(0);
 
@@ -21,10 +23,11 @@ test('gal_002_trash 삭제 후 휴지통에서 복구 및 영구 삭제 확인 �
   await trashed.click();
 
   await page.getByRole('button', { name: '영구 삭제' }).click();
-  const alert = page.getByRole('alertdialog', { name: '영구적으로 삭제할까요?' });
+  const alert = page.getByRole('alertdialog', { name: '1장을 영구 삭제할까요?' });
   await expect(alert).toBeVisible();
   await expect(alert).toContainText('기기 저장소에서도 지워지고 되돌릴 수 없어요');
-  await page.getByRole('button', { name: '취소' }).click();
+  await alert.getByRole('button', { name: '취소' }).click();
+  await expect(alert).toBeHidden();
 
   await page.getByRole('button', { name: '복구' }).click();
   await page.getByRole('group', { name: '보기' }).getByRole('button', { name: '전체', exact: true }).click();
@@ -42,6 +45,8 @@ test('gal_002_trash 삭제 후 되돌리기 토스트로 원복', async ({ page,
 
   const viewer = page.getByRole('dialog', { name: '이미지 보기' });
   await viewer.getByRole('button', { name: '휴지통으로' }).click();
+  // 지우면 뷰어는 다음 사진으로 넘어가거나(사진 앱) 마지막 한 장이면 닫힌다.
+  if (await viewer.isVisible()) await page.keyboard.press('Escape');
   await expect(viewer).toBeHidden();
   await expect(img).toHaveCount(0);
 

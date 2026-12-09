@@ -19,8 +19,9 @@ const groups = computed(() => dayGroups(items.value));
         <BChip :pressed="filter === 'all'" @toggle="filter = 'all'">{{ t('gallery.filter.all') }}</BChip>
         <BChip :pressed="filter === 'fav'" @toggle="filter = 'fav'">{{ t('gallery.filter.favorite') }}</BChip>
         <BChip :pressed="filter === 'trash'" @toggle="filter = 'trash'">{{ t('gallery.filter.trash') }}</BChip>
-        <BChip :pressed="false" @toggle="emit('go', 'vault')">{{ t('gallery.filter.vault') }}</BChip>
       </div>
+      <!-- 비밀 폴더는 거르개가 아니라 다른 장소: 칩 대신 자물쇠 + 화살표로 '들어간다'를 보인다(사진 앱 '가려진 항목'). -->
+      <BPressButton variant="secondary" class="vault-link" @click="emit('go', 'vault')"><BIcon name="lock" :size="16" />{{ t('gallery.filter.vault') }}<BIcon name="chevron" :size="14" /></BPressButton>
     </header>
     <TrashView v-if="filter === 'trash'" />
     <BBentoGrid v-else-if="!items.length">
@@ -46,6 +47,10 @@ const groups = computed(() => dayGroups(items.value));
 </template>
 <style scoped>
 .chips{display:flex;gap:8px}
+.head{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
+.head h1{flex:1}
+.head .chips{order:2;flex-basis:100%}
+.vault-link{margin-left:auto}
 .empty{display:grid;justify-items:center;text-align:center;gap:10px;padding:32px 20px;color:var(--ink-muted)}
 .empty p{margin:0}
 .count{margin-left:8px;font-size:var(--fs-footnote);font-weight:500;color:var(--ink-muted);font-variant-numeric:tabular-nums}

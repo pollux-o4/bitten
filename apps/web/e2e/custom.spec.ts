@@ -63,7 +63,7 @@ test('cus_001_e2e 워크플로를 커스텀으로 올려 필요한 옵션만 바
   await page.getByRole('button', { name: '갤러리' }).click();
   await page.locator(`img[alt="${prompt}"]`).first().click({ timeout: 15_000 });
   const viewer = page.getByRole('dialog', { name: '이미지 보기' });
-  await viewer.getByRole('button', { name: '편집', exact: true }).click();
+  await viewer.getByRole('button', { name: '입력으로 쓰기' }).click();
   await expect(viewer).toBeHidden();
   await expect(page.getByRole('radio', { name: '커스텀' })).toHaveAttribute('aria-checked', 'true');
   await expect(page.getByRole('img', { name: '이미지 · LoadImage' })).toBeVisible();

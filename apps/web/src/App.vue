@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { BGlassBar, BIcon, BPressButton, BTile, BToast, type IconName, t } from '@bitten/ui';
-import { onMounted, ref } from 'vue';
+import { onMounted, ref, watch } from 'vue';
+import { useAssetFlow } from './lib/asset-flow';
 import { useBitten } from './lib/store';
+import { VIEWS, type View } from './lib/views';
 import GalleryView from './views/GalleryView.vue';
 import HomeView, { type HomeIntent } from './views/HomeView.vue';
 import ModelsView from './views/ModelsView.vue';
@@ -11,9 +13,7 @@ import VaultView from './views/VaultView.vue';
 import ViewerOverlay from './views/ViewerOverlay.vue';
 import WorkflowView from './views/WorkflowView.vue';
 
-// 화면 목록 정본 하나: 타입과 해시 라우팅이 같은 배열에서 나온다.
-const views = ['home', 'gallery', 'workflow', 'settings', 'models', 'vault'] as const;
-type View = (typeof views)[number];
+const views = VIEWS;
 /** 탭이 없는 아래 단계 화면 → 탭 바에서 켜 둘 위 탭. */
 const PARENT: Partial<Record<View, View>> = { models: 'settings', vault: 'gallery' };
 // 유리 탭 바: 커스텀 SVG 선 아이콘만 표시하고, label은 aria-label·title로 접근성을 유지한다.
@@ -27,11 +27,12 @@ const nav: { id: View; label: string; icon: IconName }[] = [
 const fromHash = (): View => views.find((v) => `#${v}` === location.hash) ?? 'home';
 const cur = ref<View>(fromHash());
 const viewing = ref<string>();
+/** 뷰어가 넘겨 볼 목록: 연 곳(갤러리·비밀 폴더). store의 목록을 그대로 봐서 옮기면 바로 빠진다. */
+const viewList = ref<'assets' | 'vault'>('assets');
 /** 홈을 여는 이유(SSoT, 하나만): 프롬프트 다시 쓰기 · 결과를 이미지로 편집 · 막 승격한 커스텀 설정. */
 const intent = ref<HomeIntent>();
-const toast = ref<{ message: string; undo?: string }>();
 const retrying = ref(false);
-const { state, start, restore, reconnect } = useBitten();
+const { state, start, reconnect } = useBitten();
 async function retry() {
   retrying.value = true;
   await reconnect();
@@ -44,7 +45,13 @@ const go = (v: string) => {
   cur.value = next;
   history.replaceState(null, '', `#${next}`);
 };
-const open = (id: string) => (viewing.value = id);
+const open = (id: string, list?: 'assets' | 'vault') => {
+  if (list || !viewing.value) viewList.value = list ?? 'assets';
+  viewing.value = id;
+};
+const closeViewer = () => (viewing.value = undefined);
+/** 뷰어는 연 화면에 속한다: 다른 화면으로 가면 닫는다(뷰어가 새 화면을 가리지 않게). */
+watch(cur, closeViewer);
 const toHome = (next: HomeIntent) => {
   viewing.value = undefined;
   intent.value = next;
@@ -56,22 +63,8 @@ const editFrom = (asset: string) => toHome({ kind: 'image', asset });
 /** 워크플로 → 커스텀으로 승격하면 홈 커스텀에서 옵션을 고른다. */
 const promoted = (custom: string) => toHome({ kind: 'custom', custom });
 
-// 토스트: 5초 뒤 사라지되, 포인터·포커스가 머무는 동안은 멈춘다(IX-06).
-let toastTimer: ReturnType<typeof setTimeout> | undefined;
-const armToast = () => {
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => (toast.value = undefined), 5000);
-};
-const pauseToast = () => clearTimeout(toastTimer);
-const hidden = (id: string) => {
-  viewing.value = undefined;
-  toast.value = { message: t('gallery.trash.movedCount', { count: 1 }), undo: id };
-  armToast();
-};
-const undo = async () => {
-  if (toast.value?.undo) await restore([toast.value.undo]);
-  toast.value = undefined;
-};
+// 토스트·되돌리기·비밀 폴더 열기는 사진 동작 흐름 하나가 맡는다(포인터·포커스가 머무는 동안 멈춤, IX-06).
+const flow = useAssetFlow();
 onMounted(() => {
   start();
   addEventListener('hashchange', () => {
@@ -96,17 +89,17 @@ onMounted(() => {
     <Transition name="v-view" mode="out-in">
       <HomeView v-if="cur === 'home'" :key="JSON.stringify(intent ?? {})" :intent="intent" @open="open" />
       <GalleryView v-else-if="cur === 'gallery'" @open="open" @go="go" />
-      <VaultView v-else-if="cur === 'vault'" @back="go('gallery')" @open="(a) => open(a.id)" />
+      <VaultView v-else-if="cur === 'vault'" @back="go('gallery')" @open="(a) => open(a.id, 'vault')" @unlocked="flow.resume" />
       <WorkflowView v-else-if="cur === 'workflow'" @promoted="promoted" />
       <ModelsView v-else-if="cur === 'models'" />
       <SettingsView v-else />
     </Transition>
     <Transition name="v-rise">
-      <UndoToast v-if="toast" :message="toast.message" @undo="undo" @pause="pauseToast" @resume="armToast" />
+      <UndoToast v-if="flow.toast.value" :message="flow.toast.value.message" :undoable="!!flow.toast.value.undo" @undo="flow.undo" @pause="flow.pause" @resume="flow.arm" />
     </Transition>
     <BGlassBar class="tab" :items="nav" :current="PARENT[cur] ?? cur" icon-only @select="go" />
     <Transition name="v-zoom">
-      <ViewerOverlay v-if="viewing" :id="viewing" @close="viewing = undefined" @select="open" @reuse="reuse" @edit="editFrom" @hidden="hidden" />
+      <ViewerOverlay v-if="viewing" :id="viewing" :items="state[viewList]" @close="closeViewer" @select="open" @reuse="reuse" @edit="editFrom" />
     </Transition>
   </main>
 </template>

@@ -1,227 +1,156 @@
 <script setup lang="ts">
+// GAL-003 비밀 폴더. 세 상태(설정 전·잠김·열림)를 한 화면이 순서대로 보인다.
+// 첫 설정은 한 번에 하나만 정한다(PIN → 복구 비밀번호 → 다짐): 키패드가 한 화면에 하나뿐이다.
 import type { AssetDto, VaultStatusDto } from '@bitten/contracts';
-import { BBentoGrid, BIcon, BMediaTile, BPinPad, BPressButton, BToggle, t } from '@bitten/ui';
+import { BBentoGrid, BDisclosure, BIcon, BMediaTile, BPinPad, BPressButton, BToggle, t } from '@bitten/ui';
 import { computed, onMounted, ref } from 'vue';
 import { api } from '../lib/api';
+import { useBitten } from '../lib/store';
+import { useTask } from '../lib/task';
 
 const emit = defineEmits<{
   back: [];
   open: [asset: AssetDto];
+  /** 방금 열렸다(설정·잠금 해제·PIN 재설정): 기다리던 "비밀 폴더로" 동작을 이어 간다. */
+  unlocked: [];
 }>();
 
 const status = ref<VaultStatusDto>({ configured: false, unlocked: false });
-const items = ref<AssetDto[]>([]);
-const error = ref('');
-const busy = ref(false);
+const { busy, error, run } = useTask();
+const { state, loadVault } = useBitten();
+const items = computed(() => state.vault);
 
-// Setup state
+// 설정 단계(Wizard): 앞 단계가 끝나야 다음 단계 키패드가 나온다.
+const step = ref<'pin' | 'recovery' | 'confirm'>('pin');
 const setupPin = ref('');
 const setupRecovery = ref('');
 const acknowledged = ref(false);
-const canSetup = computed(
-  () => acknowledged.value && /^\d{4}$/.test(setupPin.value) && /^\d{6}$/.test(setupRecovery.value) && !busy.value,
-);
 
-// Unlock state
 const pinInput = ref('');
 const showReset = ref(false);
 const resetRecovery = ref('');
 const resetNewPin = ref('');
-
-// Check recovery state
+const checkOpen = ref(false);
 const checkRecoveryInput = ref('');
 const checkResult = ref<'ok' | 'fail' | ''>('');
+const resetReady = computed(() => /^\d{6}$/.test(resetRecovery.value) && /^\d{4}$/.test(resetNewPin.value));
 
 async function refresh() {
-  error.value = '';
   status.value = await api.vaultStatus();
-  if (status.value.unlocked) {
-    items.value = await api.assets('vault');
-  } else {
-    items.value = [];
-  }
+  if (status.value.unlocked) await loadVault();
+  else state.vault = [];
 }
-
-async function submitSetup() {
-  if (!canSetup.value) return;
-  busy.value = true;
-  error.value = '';
-  try {
-    await api.vaultSetup({ pin: setupPin.value, recovery: setupRecovery.value, acknowledged: true });
-    setupPin.value = '';
-    setupRecovery.value = '';
-    acknowledged.value = false;
+/** 여는 동작 공통: 실행 → 다시 읽기 → 열렸으면 알린다. */
+const opening = (fn: () => Promise<unknown>) =>
+  run(async () => {
+    await fn();
     await refresh();
-  } catch (e) {
-    error.value = e instanceof Error ? e.message : t('error.internal.default');
-  } finally {
-    busy.value = false;
-  }
-}
+    if (status.value.unlocked) emit('unlocked');
+  });
 
+const submitSetup = () =>
+  opening(() => api.vaultSetup({ pin: setupPin.value, recovery: setupRecovery.value, acknowledged: true }));
 async function submitUnlock() {
-  if (!/^\d{4}$/.test(pinInput.value) || busy.value) return;
-  busy.value = true;
-  error.value = '';
-  try {
-    await api.vaultUnlock({ pin: pinInput.value });
-    pinInput.value = '';
-    await refresh();
-  } catch (e) {
-    pinInput.value = '';
-    error.value = e instanceof Error ? e.message : t('error.vault.wrongPin');
-    status.value = await api.vaultStatus();
-  } finally {
-    busy.value = false;
-  }
+  const pin = pinInput.value;
+  pinInput.value = '';
+  await opening(() => api.vaultUnlock({ pin }));
 }
-
-async function submitLock() {
-  busy.value = true;
-  try {
+const submitLock = () =>
+  run(async () => {
     await api.vaultLock();
     await refresh();
-  } finally {
-    busy.value = false;
-  }
-}
-
-async function submitResetPin() {
-  if (!/^\d{6}$/.test(resetRecovery.value) || !/^\d{4}$/.test(resetNewPin.value)) return;
-  busy.value = true;
-  error.value = '';
-  try {
+  });
+const submitResetPin = () =>
+  opening(async () => {
     await api.vaultResetPin({ recovery: resetRecovery.value, pin: resetNewPin.value });
-    resetRecovery.value = '';
-    resetNewPin.value = '';
     showReset.value = false;
-    await refresh();
-  } catch (e) {
-    error.value = e instanceof Error ? e.message : t('error.vault.wrongRecovery');
-  } finally {
-    busy.value = false;
-  }
-}
-
+  });
 async function submitCheckRecovery() {
-  if (!/^\d{6}$/.test(checkRecoveryInput.value)) return;
   const res = await api.vaultCheckRecovery({ recovery: checkRecoveryInput.value });
   checkResult.value = res.ok ? 'ok' : 'fail';
 }
 
-async function unvaultOne(id: string) {
-  await api.unvault([id]);
-  items.value = items.value.filter((a) => a.id !== id);
-}
-
-onMounted(() => void refresh());
+onMounted(() => void run(refresh));
 </script>
 
 <template>
   <section class="vault-view">
     <header class="vault-head">
-      <BPressButton :label="t('common.action.back')" @click="emit('back')"><BIcon name="back" /></BPressButton>
+      <BPressButton shape="round" :label="t('common.action.back')" @click="emit('back')"><BIcon name="back" /></BPressButton>
       <h1>{{ t('vault.title.default') }}</h1>
-      <BPressButton v-if="status.unlocked" :label="t('vault.lock.action')" @click="submitLock">
-        {{ t('vault.lock.action') }}
-      </BPressButton>
+      <BPressButton v-if="status.unlocked" variant="secondary" @click="submitLock"><BIcon name="lock" :size="16" />{{ t('vault.lock.action') }}</BPressButton>
     </header>
 
     <p v-if="error" class="vault-error" role="alert">{{ error }}</p>
 
-    <!-- 1. Setup -->
+    <!-- 1. 설정: 단계마다 키패드 하나 -->
     <div v-if="!status.configured" class="vault-card">
-      <h2>{{ t('vault.setup.title') }}</h2>
-      <BPinPad v-model="setupPin" :label="t('vault.setup.pinLabel')" :length="4" :disabled="busy" />
-      <BPinPad v-model="setupRecovery" :label="t('vault.setup.recoveryLabel')" :length="6" :disabled="busy" />
-      <p class="vault-warning">{{ t('vault.setup.warning') }}</p>
-      <div class="vault-check">
-        <BToggle v-model="acknowledged" :label="t('vault.setup.acknowledge')" :disabled="busy" />
-        <!-- BToggle 라벨은 읽기용(aria)이라 보이는 문구는 따로 둔다. 화면 읽기에는 한 번만 -->
-        <span aria-hidden="true">{{ t('vault.setup.acknowledge') }}</span>
-      </div>
-      <BPressButton variant="primary" :disabled="!canSetup" :loading="busy" @click="submitSetup">
-        {{ t('vault.setup.submit') }}
-      </BPressButton>
+      <p class="vault-step" aria-live="polite">{{ t('vault.setup.step', { step: step === 'pin' ? 1 : step === 'recovery' ? 2 : 3 }) }}</p>
+      <template v-if="step === 'pin'">
+        <h2>{{ t('vault.setup.pinTitle') }}</h2>
+        <BPinPad v-model="setupPin" :label="t('vault.setup.pinLabel')" :length="4" @complete="step = 'recovery'" />
+      </template>
+      <template v-else-if="step === 'recovery'">
+        <h2>{{ t('vault.setup.recoveryTitle') }}</h2>
+        <p class="vault-hint">{{ t('vault.setup.recoveryHint') }}</p>
+        <BPinPad v-model="setupRecovery" :label="t('vault.setup.recoveryLabel')" :length="6" @complete="step = 'confirm'" />
+        <BPressButton variant="secondary" @click="(step = 'pin'), (setupPin = '')">{{ t('common.action.back') }}</BPressButton>
+      </template>
+      <template v-else>
+        <h2>{{ t('vault.setup.confirmTitle') }}</h2>
+        <p class="vault-warning">{{ t('vault.setup.warning') }}</p>
+        <label class="vault-check">
+          <BToggle v-model="acknowledged" :label="t('vault.setup.acknowledge')" :disabled="busy" />
+          <span aria-hidden="true">{{ t('vault.setup.acknowledge') }}</span>
+        </label>
+        <BPressButton variant="primary" :disabled="!acknowledged" :loading="busy" @click="submitSetup">{{ t('vault.setup.submit') }}</BPressButton>
+        <BPressButton variant="secondary" @click="(step = 'recovery'), (setupRecovery = '')">{{ t('common.action.back') }}</BPressButton>
+      </template>
     </div>
 
-    <!-- 2. Locked: Keypad or Recovery Reset -->
+    <!-- 2. 잠김: PIN 하나, 잊었으면 복구 비밀번호로 재설정 -->
     <div v-else-if="!status.unlocked" class="vault-card">
       <template v-if="!showReset">
         <h2>{{ t('vault.unlock.title') }}</h2>
-        <BPinPad
-          v-model="pinInput"
-          :label="t('vault.unlock.title')"
-          :length="4"
-          :disabled="busy"
-          @complete="submitUnlock"
-        />
-        <BPressButton @click="showReset = true">{{ t('vault.unlock.forgot') }}</BPressButton>
+        <BPinPad v-model="pinInput" :label="t('vault.unlock.title')" :length="4" :disabled="busy" @complete="submitUnlock" />
+        <BPressButton variant="secondary" @click="showReset = true">{{ t('vault.unlock.forgot') }}</BPressButton>
       </template>
-
-      <div v-else class="vault-reset">
+      <template v-else>
         <h2>{{ t('vault.recovery.resetTitle') }}</h2>
-        <BPinPad v-model="resetRecovery" :label="t('vault.setup.recoveryLabel')" :length="6" :disabled="busy" />
-        <BPinPad v-model="resetNewPin" :label="t('vault.recovery.newPinLabel')" :length="4" :disabled="busy" />
-        <div class="vault-actions">
-          <BPressButton
-            variant="primary"
-            :disabled="busy || !/^\d{6}$/.test(resetRecovery) || !/^\d{4}$/.test(resetNewPin)"
-            @click="submitResetPin"
-          >
-            {{ t('vault.recovery.resetSubmit') }}
-          </BPressButton>
-          <BPressButton @click="showReset = false">{{ t('common.action.cancel') }}</BPressButton>
-        </div>
-      </div>
+        <BPinPad v-if="!/^\d{6}$/.test(resetRecovery)" v-model="resetRecovery" :label="t('vault.setup.recoveryLabel')" :length="6" :disabled="busy" />
+        <BPinPad v-else v-model="resetNewPin" :label="t('vault.recovery.newPinLabel')" :length="4" :disabled="busy" />
+        <BPressButton variant="primary" :disabled="busy || !resetReady" @click="submitResetPin">{{ t('vault.recovery.resetSubmit') }}</BPressButton>
+        <BPressButton variant="secondary" @click="(showReset = false), (resetRecovery = ''), (resetNewPin = '')">{{ t('common.action.cancel') }}</BPressButton>
+      </template>
     </div>
 
-    <!-- 3. Unlocked: List & Recovery Check -->
+    <!-- 3. 열림: 사진이 주인공, 관리 기능은 접어 둔다 -->
     <div v-else class="vault-unlocked">
-      <p class="vault-warning-inline">{{ t('vault.setup.warning') }}</p>
-
-      <div class="vault-check-recovery">
-        <span>{{ t('vault.recovery.checkTitle') }}</span>
-        <BPinPad v-model="checkRecoveryInput" :label="t('vault.recovery.checkTitle')" :length="6" />
-        <BPressButton :disabled="!/^\d{6}$/.test(checkRecoveryInput)" @click="submitCheckRecovery">
-          {{ t('vault.recovery.checkSubmit') }}
-        </BPressButton>
-        <span v-if="checkResult === 'ok'" class="check-ok">{{ t('vault.recovery.checkOk') }}</span>
-        <span v-else-if="checkResult === 'fail'" class="check-fail">{{ t('vault.recovery.checkFail') }}</span>
-      </div>
-
       <p v-if="items.length === 0" class="vault-empty">{{ t('vault.empty.default') }}</p>
       <BBentoGrid v-else photos>
-        <BMediaTile
-          v-for="item in items"
-          :key="item.id"
-          :span="1"
-          :ratio="1"
-          :src="api.fileUrl(item.id)"
-          :alt="item.prompt"
-          @select="emit('open', item)"
-        >
-          <BPressButton class="vault-unvault" @click.stop="unvaultOne(item.id)">
-            {{ t('vault.unvault.action') }}
-          </BPressButton>
-        </BMediaTile>
+        <BMediaTile v-for="item in items" :key="item.id" :span="1" :ratio="1" :src="api.fileUrl(item.id)" :alt="item.prompt" @select="emit('open', item)" />
       </BBentoGrid>
+      <BDisclosure v-model:open="checkOpen" :title="t('vault.recovery.checkTitle')" class="vault-more">
+        <p class="vault-hint">{{ t('vault.setup.warning') }}</p>
+        <BPinPad v-model="checkRecoveryInput" :label="t('vault.recovery.checkTitle')" :length="6" @complete="submitCheckRecovery" />
+        <p v-if="checkResult" :class="checkResult === 'ok' ? 'check-ok' : 'check-fail'" role="status">{{ t(checkResult === 'ok' ? 'vault.recovery.checkOk' : 'vault.recovery.checkFail') }}</p>
+      </BDisclosure>
     </div>
   </section>
 </template>
 
 <style scoped>
-.vault-view { padding: 16px; max-width: 720px; margin: 0 auto; }
-.vault-head { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
-.vault-head h1 { margin: 0; font-size: var(--fs-title); flex: 1; }
-.vault-error { color: var(--danger); margin-bottom: 12px; }
-.vault-card { display: flex; flex-direction: column; gap: 16px; max-width: 360px; margin: 24px auto; }
-.vault-warning { font-size: var(--fs-body); color: var(--warning); margin: 0; }
-.vault-warning-inline { font-size: var(--fs-footnote); opacity: 0.75; margin: 0 0 12px; }
-.vault-check { display: flex; align-items: center; gap: 8px; font-size: var(--fs-body); }
-.vault-reset { display: flex; flex-direction: column; gap: 16px; }
-.vault-actions { display: flex; gap: 8px; }
-.vault-check-recovery { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin-bottom: 16px; font-size: var(--fs-footnote); }
-.check-ok { color: var(--success); }
-.check-fail { color: var(--danger); }
+.vault-view{max-width:720px;margin:0 auto}
+.vault-head{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+.vault-head h1{margin:0;font-size:var(--fs-title);flex:1}
+.vault-error{color:var(--danger);margin:0 0 12px}
+.vault-card{display:flex;flex-direction:column;align-items:stretch;gap:16px;max-width:360px;margin:8px auto 0;text-align:center}
+.vault-card h2{margin:0;font-size:var(--fs-title)}
+.vault-step,.vault-hint{margin:0;font-size:var(--fs-footnote);color:var(--ink-muted)}
+.vault-warning{font-size:var(--fs-body);color:var(--warning);margin:0}
+.vault-check{display:flex;align-items:center;gap:12px;text-align:left;font-size:var(--fs-body);cursor:pointer}
+.vault-unlocked{display:grid;gap:20px}
+.vault-empty{margin:24px 0;text-align:center;color:var(--ink-muted)}
+.check-ok{color:var(--success)}
+.check-fail{color:var(--danger)}
 </style>

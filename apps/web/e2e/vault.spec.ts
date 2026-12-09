@@ -7,26 +7,24 @@ test('gal_003_vault_setup_requires_acknowledgement_and_unlocks', async ({ page, 
   await page.goto('/#gallery');
   await page.getByRole('button', { name: '비밀 폴더' }).click();
 
-  const submit = page.getByRole('button', { name: '설정 완료' });
+  const setupHeading = page.getByRole('heading', { name: '비밀 폴더를 열 PIN을 정하세요' });
   const pinHeading = page.getByRole('heading', { name: 'PIN 입력' });
   const lockBtn = page.getByRole('button', { name: '잠그기' });
 
-  await expect(submit.or(pinHeading).or(lockBtn)).toBeVisible();
+  await expect(setupHeading.or(pinHeading).or(lockBtn)).toBeVisible();
 
-  if (await submit.isVisible()) {
-    await expect(submit).toBeDisabled();
-
+  // 설정은 단계마다 키패드 하나: PIN → 복구 비밀번호 → 다짐을 켜야 완료가 눌린다.
+  if (await setupHeading.isVisible()) {
     const pinGroup = page.getByRole('group', { name: 'PIN 4자리' });
-    for (const d of ['1', '2', '3', '4']) {
-      await pinGroup.getByRole('button', { name: d, exact: true }).click();
-    }
+    for (const d of ['1', '2', '3', '4']) await pinGroup.getByRole('button', { name: d, exact: true }).click();
 
     const recoveryGroup = page.getByRole('group', { name: '복구 비밀번호 6자리' });
-    for (const d of ['6', '5', '4', '3', '2', '1']) {
+    await expect(page.getByRole('group', { name: 'PIN 4자리' })).toHaveCount(0);
+    for (const d of ['6', '5', '4', '3', '2', '1'])
       await recoveryGroup.getByRole('button', { name: d, exact: true }).click();
-    }
-    await expect(submit).toBeDisabled();
 
+    const submit = page.getByRole('button', { name: '설정 완료' });
+    await expect(submit).toBeDisabled();
     await page.getByRole('switch', { name: '네, 둘 다 잊으면 복구할 수 없음을 확인했어요' }).click();
     await expect(submit).toBeEnabled();
     await submit.click();
@@ -35,9 +33,7 @@ test('gal_003_vault_setup_requires_acknowledgement_and_unlocks', async ({ page, 
   if (!(await lockBtn.isVisible())) {
     await expect(pinHeading).toBeVisible();
     const unlockGroup = page.getByRole('group', { name: 'PIN 입력' });
-    for (const d of ['1', '2', '3', '4']) {
-      await unlockGroup.getByRole('button', { name: d, exact: true }).click();
-    }
+    for (const d of ['1', '2', '3', '4']) await unlockGroup.getByRole('button', { name: d, exact: true }).click();
   }
   await expect(lockBtn).toBeVisible();
 

@@ -22,6 +22,7 @@ import {
 import * as v from 'valibot';
 import { computed, reactive } from 'vue';
 import { api } from './api';
+import { ASSET_ACTIONS, type AssetActionId } from './asset-actions';
 import { getPrimaryEngine, setPrimaryEngine as savePrimaryEngine, setActiveHostId } from './hosts';
 import { without } from './ids';
 import { mergeById } from './merge';
@@ -45,6 +46,8 @@ const state = reactive({
   assets: [] as AssetDto[],
   /** 휴지통(갤러리 휴지통 보기를 열 때만 불러온다). */
   trash: [] as AssetDto[],
+  /** 열린 비밀 폴더의 사진(잠기면 비운다). */
+  vault: [] as AssetDto[],
   error: '' as string,
   offline: false,
   offlineReason: '' as string,
@@ -248,6 +251,19 @@ async function run<T>(fn: () => Promise<T>): Promise<T | undefined> {
   }
 }
 
+// 동작 id → API 호출(Strategy). 새 동작은 표와 여기 한 줄만 더한다.
+const ACT_API: Record<AssetActionId, (ids: string[]) => Promise<unknown>> = {
+  trash: api.trash,
+  restore: api.restore,
+  vault: api.vault,
+  unvault: api.unvault,
+  purge: api.purge,
+};
+
+async function loadVault() {
+  state.vault = await api.assets('vault').catch(() => []);
+}
+
 export function useBitten() {
   return {
     state,
@@ -389,20 +405,24 @@ export function useBitten() {
         a.favorite = !a.favorite; // 낙관적 반영
         await api.patch(a.id, { favorite: a.favorite });
       }),
-    /** 휴지통으로 옮긴다. 낙관적으로 목록에서 빼고, 실패하면 다시 불러온다. */
-    trash: (ids: string[]) =>
+    /**
+     * 사진 동작 하나의 실행기(ASSET_ACTIONS 표 → API). 낙관적으로 원래 목록에서 먼저 빼고,
+     * 실패하면 다시 불러와 화면을 서버와 맞춘다. 성공 여부를 돌려준다(토스트·되돌리기는 화면 셸 몫).
+     */
+    act: (id: AssetActionId, ids: string[]) =>
       run(async () => {
-        state.assets = without(state.assets, ids);
-        await api.trash(ids).catch(async (e) => {
+        const { from } = ASSET_ACTIONS[id];
+        if (from === 'assets') state.assets = without(state.assets, ids);
+        if (from === 'trash') state.trash = without(state.trash, ids);
+        if (from === 'vault') state.vault = without(state.vault, ids);
+        try {
+          await ACT_API[id](ids);
+        } finally {
           await refresh();
-          throw e;
-        });
-      }),
-    restore: (ids: string[]) =>
-      run(async () => {
-        await api.restore(ids);
-        state.trash = without(state.trash, ids);
-        await refresh();
+          if (from === 'trash' || id === 'trash') state.trash = await api.assets('trash');
+          if (from === 'vault' || id === 'vault') await loadVault();
+        }
+        return true as const;
       }),
     loadTrash: () =>
       run(async () => {
@@ -410,16 +430,12 @@ export function useBitten() {
         const trash = await api.assets('trash');
         if (my === epoch) state.trash = trash; // 그사이 호스트를 바꿨으면 버린다
       }),
-    purge: (ids: string[]) =>
-      run(async () => {
-        await api.purge(ids);
-        state.trash = without(state.trash, ids);
-      }),
     emptyTrash: () =>
       run(async () => {
         await api.emptyTrash();
         state.trash = [];
       }),
+    loadVault,
     reconnect: refresh,
   };
 }
