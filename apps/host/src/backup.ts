@@ -2,11 +2,10 @@
 import type { IncomingMessage } from 'node:http';
 import { crc32, deflateRawSync, inflateRawSync } from 'node:zlib';
 import type { AssetLocation, BackupPreviewDto, BackupResultDto, CustomDto } from '@bitten/contracts';
-import type { AssetRecord } from './asset-table.ts';
 import type { AssetService } from './assets.ts';
 import { HttpError } from './jobs.ts';
 import { ensureSpace, type SpaceProbe } from './space.ts';
-import type { Store } from './store.ts';
+import type { AssetRecord, Store } from './store.ts';
 import type { VaultService } from './vault.ts';
 
 const ZIP_LOCAL_SIG = 0x04034b50;

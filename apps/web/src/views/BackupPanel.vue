@@ -116,7 +116,7 @@ async function onRestore() {
         :label="t('backup.restore.button')"
         :busy="busy"
         @pick="(files) => files[0] && onSelectFile(files[0])"
-      />
+      >{{ t('backup.restore.button') }}</BFileButton>
     </div>
 
     <BListRow v-if="vaultUnlocked" :title="t('backup.create.includeVault')" :meta="t('backup.create.vaultHint')">
