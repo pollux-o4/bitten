@@ -1,0 +1,184 @@
+import { createHash } from 'node:crypto';
+import type { DatabaseSync } from 'node:sqlite';
+import type { AssetDto, AssetLocation } from '@bitten/contracts';
+
+export interface AssetRecord extends AssetDto {
+  sha256?: string;
+}
+
+type AssetPatch = {
+  [K in 'favorite' | 'name' | 'tags' | 'location' | 'trashedAt' | 'sourceId']?: AssetRecord[K] | undefined;
+};
+
+export interface ImageIo {
+  save(id: string, bytes: Uint8Array): Promise<void>;
+  read(id: string): Promise<Uint8Array | null>;
+  remove(id: string): Promise<void>;
+}
+
+export interface AssetTable {
+  list(location?: AssetLocation): AssetRecord[];
+  listByIds(ids: readonly string[]): AssetRecord[];
+  listExpiredTrash(cutoff: number): AssetRecord[];
+  get(id: string): AssetRecord | undefined;
+  put(record: AssetRecord, bytes?: Uint8Array): Promise<void>;
+  patch(id: string, fields: AssetPatch): AssetRecord | undefined;
+  setLocation(ids: readonly string[], location: AssetLocation, trashedAt?: number): void;
+  delete(id: string): boolean;
+  clearSourceId(sourceId: string): void;
+  removeImage(id: string): Promise<void>;
+}
+
+function parseAsset(row: unknown): AssetRecord {
+  const r = row as { data: string; sha256?: string | null };
+  const asset = JSON.parse(r.data) as AssetRecord;
+  if (r.sha256) asset.sha256 = r.sha256;
+  return asset;
+}
+
+export function createAssetTable(db: DatabaseSync, images: ImageIo): AssetTable {
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS assets (
+      id TEXT PRIMARY KEY,
+      created_at INTEGER NOT NULL,
+      location TEXT NOT NULL DEFAULT 'library',
+      trashed_at INTEGER,
+      sha256 TEXT,
+      source_id TEXT,
+      data TEXT NOT NULL
+    );
+  `);
+
+  const cols = new Set((db.prepare('PRAGMA table_info(assets)').all() as Array<{ name: string }>).map((c) => c.name));
+  const hadHidden = cols.has('hidden');
+  if (!cols.has('location')) db.exec("ALTER TABLE assets ADD COLUMN location TEXT NOT NULL DEFAULT 'library'");
+  if (!cols.has('trashed_at')) db.exec('ALTER TABLE assets ADD COLUMN trashed_at INTEGER');
+  if (!cols.has('sha256')) db.exec('ALTER TABLE assets ADD COLUMN sha256 TEXT');
+  if (!cols.has('source_id')) db.exec('ALTER TABLE assets ADD COLUMN source_id TEXT');
+
+  if (hadHidden) {
+    const now = Date.now();
+    const rows = db.prepare('SELECT id, hidden, trashed_at, data FROM assets').all() as Array<{
+      id: string;
+      hidden: number;
+      trashed_at: number | null;
+      data: string;
+    }>;
+    const migrate = db.prepare('UPDATE assets SET location = ?, trashed_at = ?, source_id = ?, data = ? WHERE id = ?');
+    for (const row of rows) {
+      const parsed = JSON.parse(row.data) as Record<string, unknown>;
+      const isTrash = row.hidden === 1 || parsed.hidden === true || parsed.location === 'trash';
+      const location: AssetLocation = isTrash ? 'trash' : 'library';
+      const trashedAt = isTrash
+        ? typeof parsed.trashedAt === 'number'
+          ? parsed.trashedAt
+          : (row.trashed_at ?? now)
+        : undefined;
+      delete parsed.hidden;
+      parsed.location = location;
+      if (trashedAt !== undefined) parsed.trashedAt = trashedAt;
+      else delete parsed.trashedAt;
+      const sourceId = typeof parsed.sourceId === 'string' ? parsed.sourceId : null;
+      migrate.run(location, trashedAt ?? null, sourceId, JSON.stringify(parsed), row.id);
+    }
+    // 옛 hidden 열은 NOT NULL·기본값 없음이라 남겨 두면 새 행 INSERT가 실패한다.
+    db.exec('ALTER TABLE assets DROP COLUMN hidden');
+  }
+
+  db.exec(`
+    CREATE INDEX IF NOT EXISTS idx_assets_location_created ON assets (location, created_at DESC);
+    CREATE INDEX IF NOT EXISTS idx_assets_sha256 ON assets (sha256);
+    CREATE INDEX IF NOT EXISTS idx_assets_source_id ON assets (source_id);
+  `);
+
+  const q = {
+    list: db.prepare('SELECT data, sha256 FROM assets WHERE location = ? ORDER BY created_at DESC'),
+    listByIds: db.prepare('SELECT data, sha256 FROM assets WHERE id IN (SELECT value FROM json_each(?))'),
+    expiredTrash: db.prepare(
+      "SELECT data, sha256 FROM assets WHERE location = 'trash' AND trashed_at IS NOT NULL AND trashed_at <= ?",
+    ),
+    get: db.prepare('SELECT data, sha256 FROM assets WHERE id = ?'),
+    put: db.prepare(
+      'INSERT OR REPLACE INTO assets (id, created_at, location, trashed_at, sha256, source_id, data) VALUES (?, ?, ?, ?, ?, ?, ?)',
+    ),
+    patch: db.prepare('UPDATE assets SET location = ?, trashed_at = ?, source_id = ?, data = ? WHERE id = ?'),
+    setLocation: db.prepare(`
+      UPDATE assets
+      SET location = ?,
+          trashed_at = ?,
+          data = CASE
+            WHEN ? IS NULL THEN json_remove(json_set(data, '$.location', ?), '$.trashedAt')
+            ELSE json_set(data, '$.location', ?, '$.trashedAt', ?)
+          END
+      WHERE id IN (SELECT value FROM json_each(?)) AND location <> ?
+    `),
+    del: db.prepare('DELETE FROM assets WHERE id = ?'),
+    bySourceId: db.prepare('SELECT id, data FROM assets WHERE source_id = ?'),
+  };
+
+  const get = (id: string): AssetRecord | undefined => {
+    const row = q.get.get(id);
+    return row ? parseAsset(row) : undefined;
+  };
+
+  return {
+    list: (location = 'library') => q.list.all(location).map(parseAsset),
+    listByIds: (ids) => (ids.length === 0 ? [] : q.listByIds.all(JSON.stringify(ids)).map(parseAsset)),
+    listExpiredTrash: (cutoff) => q.expiredTrash.all(cutoff).map(parseAsset),
+    get,
+    put: async (record, bytes) => {
+      let sha256 = record.sha256 ?? null;
+      if (bytes) {
+        sha256 = createHash('sha256').update(bytes).digest('hex');
+        await images.save(record.id, bytes);
+      }
+      const clean = { ...record };
+      delete clean.sha256;
+      q.put.run(
+        record.id,
+        record.createdAt,
+        record.location,
+        record.trashedAt ?? null,
+        sha256,
+        record.sourceId ?? null,
+        JSON.stringify(clean),
+      );
+    },
+    patch: (id, fields) => {
+      const existing = get(id);
+      if (!existing) return undefined;
+      const updated: AssetRecord = { ...existing };
+      if (fields.favorite !== undefined) updated.favorite = fields.favorite;
+      if (fields.name !== undefined) updated.name = fields.name;
+      if (fields.tags !== undefined) updated.tags = fields.tags;
+      if (fields.location !== undefined) updated.location = fields.location;
+      if ('trashedAt' in fields) {
+        if (fields.trashedAt === undefined) delete updated.trashedAt;
+        else updated.trashedAt = fields.trashedAt;
+      }
+      if ('sourceId' in fields) {
+        if (fields.sourceId === undefined) delete updated.sourceId;
+        else updated.sourceId = fields.sourceId;
+      }
+      const clean = { ...updated };
+      delete clean.sha256;
+      q.patch.run(updated.location, updated.trashedAt ?? null, updated.sourceId ?? null, JSON.stringify(clean), id);
+      return updated;
+    },
+    setLocation: (ids, location, trashedAt) => {
+      if (ids.length === 0) return;
+      const ts = trashedAt ?? null;
+      q.setLocation.run(location, ts, ts, location, location, ts, JSON.stringify(ids), location);
+    },
+    delete: (id) => q.del.run(id).changes > 0,
+    clearSourceId: (sourceId) => {
+      const rows = q.bySourceId.all(sourceId) as Array<{ id: string; data: string }>;
+      for (const row of rows) {
+        const parsed = JSON.parse(row.data) as AssetRecord;
+        delete parsed.sourceId;
+        q.patch.run(parsed.location, parsed.trashedAt ?? null, null, JSON.stringify(parsed), row.id);
+      }
+    },
+    removeImage: images.remove,
+  };
+}

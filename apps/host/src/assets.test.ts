@@ -29,7 +29,7 @@ const makeAsset = (id: string, overrides: Partial<AssetRecord> = {}): AssetRecor
 });
 
 describe('GAL-001·002 자산 수명주기', () => {
-  it('gal_001_migrates_hidden_column_losslessly', () => {
+  it('gal_001_migrates_hidden_column_losslessly', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'bitten-migrate-'));
     const dbPath = join(dir, 'bitten.db');
     const legacyDb = new DatabaseSync(dbPath);
@@ -74,8 +74,8 @@ describe('GAL-001·002 자산 수명주기', () => {
     legacyDb.close();
 
     const store = createFileStore(dir);
-    const lib = store.listAssets('library');
-    const trash = store.listAssets('trash');
+    const lib = store.assets.list('library');
+    const trash = store.assets.list('trash');
     expect(lib.map((a) => a.id)).toEqual(['lib1']);
     expect(lib[0]?.location).toBe('library');
     expect((lib[0] as unknown as Record<string, unknown>).hidden).toBeUndefined();
@@ -84,13 +84,13 @@ describe('GAL-001·002 자산 수명주기', () => {
     expect(typeof trash[0]?.trashedAt).toBe('number');
     expect(trash[0]?.favorite).toBe(true);
     // 이관 뒤에도 새 결과를 저장할 수 있어야 한다(옛 hidden NOT NULL 열 제거).
-    store.saveAsset(makeAsset('new1'));
-    expect(store.listAssets('library').map((a) => a.id)).toContain('new1');
+    await store.assets.put(makeAsset('new1'));
+    expect(store.assets.list('library').map((a) => a.id)).toContain('new1');
     store.close();
     // 두 번째 시작에서 이관이 다시 돌지 않고 그대로 열린다.
     expect(
       createFileStore(dir)
-        .listAssets('trash')
+        .assets.list('trash')
         .map((a) => a.id),
     ).toEqual(['tr1']);
   });
@@ -98,15 +98,15 @@ describe('GAL-001·002 자산 수명주기', () => {
   it('gal_001_purge_tolerates_missing_file', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'bitten-purge-'));
     const store = createFileStore(dir);
-    store.saveAsset(makeAsset('gone', { location: 'trash', trashedAt: 1 }));
+    await store.assets.put(makeAsset('gone', { location: 'trash', trashedAt: 1 }));
     await createAssetService({ store }).purge(['gone']);
-    expect(store.getAsset('gone')).toBeUndefined();
+    expect(store.assets.get('gone')).toBeUndefined();
     store.close();
   });
 
-  it('gal_001_patch_updates_partially_without_overwriting', () => {
+  it('gal_001_patch_updates_partially_without_overwriting', async () => {
     const store = createMemoryStore();
-    store.saveAsset(makeAsset('a1', { favorite: true, name: 'old', tags: ['x'] }));
+    await store.assets.put(makeAsset('a1', { favorite: true, name: 'old', tags: ['x'] }));
     const svc = createAssetService({ store, now: () => 1000 });
 
     const patched = svc.patch('a1', { name: 'new' });
@@ -118,9 +118,8 @@ describe('GAL-001·002 자산 수명주기', () => {
 
   it('gal_002_trash_restore_purge_and_clear_child_sourceId', async () => {
     const store = createMemoryStore();
-    store.saveAsset(makeAsset('parent'));
-    store.saveAsset(makeAsset('child', { sourceId: 'parent' }));
-    await store.saveImage('parent', Uint8Array.from([1, 2, 3]));
+    await store.assets.put(makeAsset('parent'), Uint8Array.from([1, 2, 3]));
+    await store.assets.put(makeAsset('child', { sourceId: 'parent' }));
 
     let clock = 5000;
     const svc = createAssetService({ store, now: () => clock });
@@ -150,27 +149,28 @@ describe('GAL-001·002 자산 수명주기', () => {
 
   it('gal_002_keeps_row_when_removeImage_fails', async () => {
     const store = createMemoryStore();
-    store.saveAsset(makeAsset('a1', { location: 'trash', trashedAt: 100 }));
+    await store.assets.put(makeAsset('a1', { location: 'trash', trashedAt: 100 }));
     const failingStore = {
       ...store,
-      removeImage: async () => {
-        throw new Error('disk busy');
+      assets: {
+        ...store.assets,
+        removeImage: async () => {
+          throw new Error('disk busy');
+        },
       },
     };
     const svc = createAssetService({ store: failingStore, now: () => 200 });
 
     await expect(svc.purge(['a1'])).rejects.toThrow('disk busy');
-    expect(store.getAsset('a1')).toBeDefined();
+    expect(store.assets.get('a1')).toBeDefined();
     store.close();
   });
 
   it('gal_002_purgeExpired_removes_only_past_retention', async () => {
     const store = createMemoryStore();
     const base = 1_000_000_000;
-    store.saveAsset(makeAsset('expired', { location: 'trash', trashedAt: base }));
-    store.saveAsset(makeAsset('fresh', { location: 'trash', trashedAt: base + DAY_MS }));
-    await store.saveImage('expired', Uint8Array.from([1]));
-    await store.saveImage('fresh', Uint8Array.from([2]));
+    await store.assets.put(makeAsset('expired', { location: 'trash', trashedAt: base }), Uint8Array.from([1]));
+    await store.assets.put(makeAsset('fresh', { location: 'trash', trashedAt: base + DAY_MS }), Uint8Array.from([2]));
 
     const svc = createAssetService({
       store,
@@ -178,17 +178,16 @@ describe('GAL-001·002 자산 수명주기', () => {
     });
     await svc.purgeExpired();
 
-    expect(store.getAsset('expired')).toBeUndefined();
+    expect(store.assets.get('expired')).toBeUndefined();
     expect(await store.readImage('expired')).toBeNull();
-    expect(store.getAsset('fresh')).toBeDefined();
+    expect(store.assets.get('fresh')).toBeDefined();
     expect(await store.readImage('fresh')).toEqual(Uint8Array.from([2]));
     store.close();
   });
 
   it('gal_001_http_routes_and_cache_headers', async () => {
     const store = createMemoryStore();
-    store.saveAsset(makeAsset('a1'));
-    await store.saveImage('a1', Uint8Array.from([10, 20, 30]));
+    await store.assets.put(makeAsset('a1'), Uint8Array.from([10, 20, 30]));
     const app = createApp({
       engines: createEngineRegistry([createFakeComfy('amd')]),
       store,

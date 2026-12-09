@@ -104,26 +104,28 @@ describe('EDIT-001·002 편집 API', () => {
       reference: { width: 1200, height: 900 },
     });
     for (let i = 0; i < 3; i++) await tick(store, [spy.engine], () => 2);
-    const asset = v.parse(AssetDto, store.listAssets()[0]);
+    const asset = v.parse(AssetDto, store.assets.list()[0]);
     expect(asset).toMatchObject({ task: 'head-swap', sourceId: src?.id });
   });
 
   it('edit_002_gallery_asset_can_be_the_source', async () => {
     const spy = spyEngine('a');
     const { store, edit } = await start([spy.engine]);
-    await store.saveImage('as1', png(1024, 1024));
-    store.saveAsset({
-      id: 'as1',
-      jobId: 'j',
-      prompt: 'p',
-      model: 'm',
-      width: 1024,
-      height: 1024,
-      seed: 1,
-      createdAt: 1,
-      favorite: false,
-      location: 'library',
-    });
+    await store.assets.put(
+      {
+        id: 'as1',
+        jobId: 'j',
+        prompt: 'p',
+        model: 'm',
+        width: 1024,
+        height: 1024,
+        seed: 1,
+        createdAt: 1,
+        favorite: false,
+        location: 'library',
+      },
+      png(1024, 1024),
+    );
     const res = await edit({ task: 'instruct-edit', prompt: 'make it night', source: { asset: 'as1' } });
     expect(res.status).toBe(200);
     expect(spy.calls.edits[0]?.reference).toBeUndefined();

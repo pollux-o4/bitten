@@ -87,11 +87,11 @@ describe('job_001 reconcile with the engine', () => {
     const reconciler = createReconciler(d.store, d.engines, () => 0);
     for (let i = 0; i < 3; i++) await reconciler.tick(); // 3번째에 done이지만 받기 실패
     expect(d.store.getJob(job?.id ?? '')?.status).toBe('running');
-    expect(d.store.listAssets()).toEqual([]);
+    expect(d.store.assets.list()).toEqual([]);
     broken = false;
     await reconciler.tick();
     expect(d.store.getJob(job?.id ?? '')?.status).toBe('done');
-    expect(d.store.listAssets()).toHaveLength(1);
+    expect(d.store.assets.list()).toHaveLength(1);
   });
 
   it('job_001_cancel_not_confirmed_is_502_and_job_stays', async () => {

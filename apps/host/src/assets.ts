@@ -34,7 +34,7 @@ export function createAssetService({ store, now = Date.now }: AssetServiceDeps):
   const purge = async (ids: readonly string[]): Promise<void> => {
     const targets: string[] = [];
     for (const id of ids) {
-      const asset = store.getAsset(id);
+      const asset = store.assets.get(id);
       if (!asset) continue;
       if (asset.location !== 'trash') {
         throw new HttpError(409, 'asset is not in trash', 'asset.notInTrash');
@@ -43,77 +43,61 @@ export function createAssetService({ store, now = Date.now }: AssetServiceDeps):
     }
 
     for (const id of targets) {
-      await store.removeImage(id);
+      await store.assets.removeImage(id);
       store.transaction(() => {
-        store.deleteAsset(id);
-        store.clearSourceId(id);
+        store.assets.delete(id);
+        store.assets.clearSourceId(id);
       });
     }
   };
 
   return {
-    list: (location = 'library') => store.listAssets(location).map(toDto),
+    list: (location = 'library') => store.assets.list(location).map(toDto),
 
     get: (id) => {
-      const asset = store.getAsset(id);
+      const asset = store.assets.get(id);
       return asset ? toDto(asset) : undefined;
     },
 
     file: async (id) => {
-      const asset = store.getAsset(id);
+      const asset = store.assets.get(id);
       const bytes = asset ? await store.readImage(id) : null;
       if (!asset || !bytes) throw new HttpError(404, 'asset not found', 'asset.notFound');
       return { bytes, etag: asset.sha256 ? `"${asset.sha256}"` : undefined };
     },
 
     require: (id) => {
-      const asset = store.getAsset(id);
+      const asset = store.assets.get(id);
       if (!asset) throw new HttpError(404, 'asset not found', 'asset.notFound');
       return toDto(asset);
     },
 
     patch: (id, dto) => {
-      const updated = store.patchAsset(id, dto);
+      const updated = store.assets.patch(id, dto);
       if (!updated) throw new HttpError(404, 'asset not found', 'asset.notFound');
       return toDto(updated);
     },
 
     trash: (ids) => {
-      const at = now();
-      store.transaction(() => {
-        for (const id of ids) {
-          const asset = store.getAsset(id);
-          if (!asset || asset.location === 'trash') continue;
-          store.patchAsset(id, { location: 'trash', trashedAt: at });
-        }
-      });
+      store.assets.setLocation(ids, 'trash', now());
     },
 
     restore: (ids) =>
       store.transaction(() => {
-        const restored: AssetDto[] = [];
-        for (const id of ids) {
-          const asset = store.getAsset(id);
-          if (!asset) continue;
-          const updated =
-            asset.location === 'library'
-              ? asset
-              : (store.patchAsset(id, { location: 'library', trashedAt: undefined }) ?? asset);
-          restored.push(toDto(updated));
-        }
-        return restored;
+        store.assets.setLocation(ids, 'library');
+        return store.assets.listByIds(ids).map(toDto);
       }),
 
     purge,
 
     emptyTrash: async () => {
-      const ids = store.listAssets('trash').map((a) => a.id);
+      const ids = store.assets.list('trash').map((a) => a.id);
       if (ids.length > 0) await purge(ids);
     },
 
     purgeExpired: async () => {
       const cutoff = now() - TRASH_RETENTION_DAYS * DAY_MS;
-      const ids = store.listExpiredTrash(cutoff).map((a) => a.id);
+      const ids = store.assets.listExpiredTrash(cutoff).map((a) => a.id);
       if (ids.length > 0) await purge(ids);
     },
   };

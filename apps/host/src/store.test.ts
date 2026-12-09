@@ -27,20 +27,22 @@ describe('JOB-003 영속화', () => {
     a.saveJob(job('j1', 1));
     a.saveJob(job('j2', 2, 'done'));
     a.saveJob({ ...job('j1', 1), progress: 0.7 }); // 같은 id는 덮어쓴다
-    a.saveAsset({
-      id: 'a1',
-      jobId: 'j2',
-      prompt: 'p',
-      model: 'm',
-      width: 1,
-      height: 1,
-      seed: 1,
-      createdAt: 3,
-      favorite: false,
-      location: 'trash',
-      trashedAt: 10,
-    });
-    await a.saveImage('a1', Uint8Array.from([1, 2, 3]));
+    await a.assets.put(
+      {
+        id: 'a1',
+        jobId: 'j2',
+        prompt: 'p',
+        model: 'm',
+        width: 1,
+        height: 1,
+        seed: 1,
+        createdAt: 3,
+        favorite: false,
+        location: 'trash',
+        trashedAt: 10,
+      },
+      Uint8Array.from([1, 2, 3]),
+    );
     a.close();
 
     const b = createFileStore(dir);
@@ -49,9 +51,9 @@ describe('JOB-003 영속화', () => {
       ['j1', 0.7],
     ]);
     expect(b.getJob('j1')?.promptId).toBe('pid-j1');
-    expect(b.listAssets()).toEqual([]);
-    expect(b.listAssets('trash').map((x) => x.id)).toEqual(['a1']);
-    expect(b.getAsset('a1')?.sha256).toMatch(/^[a-f0-9]{64}$/);
+    expect(b.assets.list()).toEqual([]);
+    expect(b.assets.list('trash').map((x) => x.id)).toEqual(['a1']);
+    expect(b.assets.get('a1')?.sha256).toMatch(/^[a-f0-9]{64}$/);
     expect(await b.readImage('a1')).toEqual(Uint8Array.from([1, 2, 3]));
     b.close();
   });
@@ -74,7 +76,7 @@ describe('JOB-003 영속화', () => {
     ];
     writeFileSync(join(dir, 'assets.json'), JSON.stringify(legacy));
     const s = createFileStore(dir);
-    expect(s.listAssets()[0]?.favorite).toBe(true);
+    expect(s.assets.list()[0]?.favorite).toBe(true);
     expect(existsSync(join(dir, 'assets.json'))).toBe(false);
     expect(JSON.parse(readFileSync(join(dir, 'assets.json.migrated'), 'utf8'))).toHaveLength(1);
     s.close();

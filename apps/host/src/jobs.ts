@@ -187,7 +187,7 @@ interface Loaded {
 /** EDIT-002: 갤러리 결과나 올린 파일을 바이트·크기로 읽는다. */
 export async function loadInput(store: Store, input: ImageInput): Promise<Loaded> {
   const id = 'asset' in input ? input.asset : input.upload;
-  if ('asset' in input && !store.getAsset(id)) throw new HttpError(404, `asset not found: ${id}`);
+  if ('asset' in input && !store.assets.get(id)) throw new HttpError(404, `asset not found: ${id}`);
   if ('upload' in input && !id.startsWith(UPLOAD_PREFIX)) throw new HttpError(404, `upload not found: ${id}`);
   const bytes = await store.readImage(id);
   if (!bytes) throw new HttpError(404, `image not found: ${id}`);
@@ -352,21 +352,23 @@ async function apply(store: Store, engine: ComfyPort, job: JobRecord, state: Run
     const assetIds: string[] = [];
     for (const bytes of images) {
       const assetId = randomUUID();
-      await store.saveImage(assetId, bytes);
-      store.saveAsset({
-        id: assetId,
-        jobId: job.id,
-        prompt: job.prompt,
-        model: job.model,
-        width: job.width,
-        height: job.height,
-        seed: job.seed,
-        createdAt: at,
-        favorite: false,
-        location: 'library',
-        ...(job.task ? { task: job.task } : {}),
-        ...(job.sourceId ? { sourceId: job.sourceId } : {}),
-      });
+      await store.assets.put(
+        {
+          id: assetId,
+          jobId: job.id,
+          prompt: job.prompt,
+          model: job.model,
+          width: job.width,
+          height: job.height,
+          seed: job.seed,
+          createdAt: at,
+          favorite: false,
+          location: 'library',
+          ...(job.task ? { task: job.task } : {}),
+          ...(job.sourceId ? { sourceId: job.sourceId } : {}),
+        },
+        bytes,
+      );
       assetIds.push(assetId);
     }
     store.saveJob({ ...idle(job), status: 'done', progress: 1, assetIds });
