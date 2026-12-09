@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { EngineConfigDto } from '@bitten/contracts';
-import { BBentoGrid, BIcon, BMetricTile, BPressButton, BSegmented, BTile, BWell } from '@bitten/ui';
+import { BBentoGrid, BIcon, BMetricTile, BPressButton, BSegmented, BTile, BWell, t } from '@bitten/ui';
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { gpuName } from '../lib/format';
 import { getActiveHostId, type HostProfile, loadHosts, normalizeHostUrl, saveHosts } from '../lib/hosts';
@@ -48,9 +48,9 @@ watch(theme, (t) => {
   switchTheme(t);
 });
 const themes = [
-  { value: 'system' as const, label: '시스템' },
-  { value: 'light' as const, label: '라이트' },
-  { value: 'dark' as const, label: '다크' },
+  { value: 'system' as const, label: t('settings.theme.system') },
+  { value: 'light' as const, label: t('settings.theme.light') },
+  { value: 'dark' as const, label: t('settings.theme.dark') },
 ];
 
 const hosts = ref<HostProfile[]>(loadHosts());
@@ -83,11 +83,11 @@ async function submitHost() {
   const name = hostForm.value.name.trim();
   const url = normalizeHostUrl(hostForm.value.url);
   if (!name) {
-    hostError.value = '서버 이름을 입력해 주세요.';
+    hostError.value = t('settings.host.nameRequired');
     return;
   }
   if (!url) {
-    hostError.value = '주소를 확인해 주세요. 예: 100.64.0.2:7860';
+    hostError.value = t('settings.host.urlInvalid');
     return;
   }
   hostError.value = '';
@@ -152,11 +152,11 @@ async function submitEngine() {
   const label = engineForm.value.label.trim();
   const url = normalizeHostUrl(engineForm.value.url);
   if (!label) {
-    formError.value = '엔진 이름을 입력해 주세요.';
+    formError.value = t('settings.engine.nameRequired');
     return;
   }
   if (!url) {
-    formError.value = '주소를 확인해 주세요. 예: 100.64.0.2:8188';
+    formError.value = t('settings.engine.urlInvalid');
     return;
   }
   formError.value = '';
@@ -194,8 +194,9 @@ async function deleteEngine(id: string) {
   if (res && !res.ok) removeError.value = { id, text: res.error };
 }
 const submitLabel = computed(() => {
-  if (!isPending({ kind: 'form' })) return engineForm.value?.id ? '저장' : '연결';
-  return '연결 확인 중…';
+  if (!isPending({ kind: 'form' }))
+    return engineForm.value?.id ? t('settings.action.save') : t('settings.action.connect');
+  return t('settings.engine.checking');
 });
 
 const STORAGE_POLL_MS = 30_000; // 디스크는 천천히 바뀐다
@@ -226,7 +227,7 @@ const tiles = computed(() => [
 /** HOST-004: 엔진이 없을 때 안내하는 공식 설치 페이지. */
 const COMFY_INSTALL_URL = 'https://www.comfy.org/download';
 const engineChoices = computed(() => [
-  { value: 'auto', label: '자동' },
+  { value: 'auto', label: t('settings.engine.auto') },
   ...(state.health?.engines ?? []).map((e) => ({ value: e.id, label: e.label })),
 ]);
 const primaryEngine = computed({
@@ -236,17 +237,17 @@ const primaryEngine = computed({
 </script>
 <template>
   <section class="view">
-    <header class="head"><h1>설정</h1></header>
+    <header class="head"><h1>{{ t('settings.title.default') }}</h1></header>
     <BBentoGrid>
-      <BTile :span="4" label="화면 테마">
-        <BSegmented v-model="theme" label="화면 테마" :options="themes" class="seg" />
+      <BTile :span="4" :label="t('settings.theme.label')">
+        <BSegmented v-model="theme" :label="t('settings.theme.label')" :options="themes" class="seg" />
       </BTile>
 
       <template v-if="!state.offline">
         <BTile :span="4" label="ComfyUI">
           <div v-if="engineChoices.length > 2" class="primary-pick">
-            <span class="pick-label">기본 실행 엔진</span>
-            <BSegmented v-model="primaryEngine" label="기본 실행 엔진" :options="engineChoices" class="seg" />
+            <span class="pick-label">{{ t('settings.engine.primary') }}</span>
+            <BSegmented v-model="primaryEngine" :label="t('settings.engine.primary')" :options="engineChoices" class="seg" />
           </div>
           <ul v-if="state.engines.length" class="list">
             <li v-for="e in state.engines" :key="e.id" class="engine">
@@ -256,20 +257,20 @@ const primaryEngine = computed({
                   <span class="item-name">{{ e.label }}</span>
                   <span class="item-url">{{ e.url }}</span>
                 </div>
-                <span v-if="!e.managed" class="item-fixed">host에서 관리</span>
+                <span v-if="!e.managed" class="item-fixed">{{ t('settings.engine.managedByHost') }}</span>
                 <div v-else class="item-actions">
                   <BPressButton variant="secondary" type="button" :disabled="engineBusy" @click="startEditEngine(e)">
-                    편집
+                    {{ t('settings.action.edit') }}
                   </BPressButton>
                   <BPressButton
                     variant="secondary"
                     type="button"
                     :loading="isPending({ kind: 'remove', id: e.id })"
                     :disabled="engineBusy"
-                    :aria-label="`${e.label} 삭제`"
+                    :aria-label="t('settings.engine.deleteAria', { label: e.label })"
                     @click="deleteEngine(e.id)"
                   >
-                    삭제
+                    {{ t('settings.action.delete') }}
                   </BPressButton>
                 </div>
               </div>
@@ -279,8 +280,8 @@ const primaryEngine = computed({
             </li>
           </ul>
           <div v-else-if="!engineForm && state.discovered.length" class="first-connect">
-            <p class="first-title">이 PC에서 ComfyUI를 찾았어요</p>
-            <p class="note lead">연결을 누르면 응답을 확인한 뒤 바로 등록해요.</p>
+            <p class="first-title">{{ t('settings.engine.foundTitle') }}</p>
+            <p class="note lead">{{ t('settings.engine.foundNote') }}</p>
             <ul class="list">
               <li v-for="d in state.discovered" :key="d.url" class="found">
                 <div class="item-row">
@@ -294,10 +295,10 @@ const primaryEngine = computed({
                     type="button"
                     :loading="isPending({ kind: 'found', url: d.url })"
                     :disabled="engineBusy"
-                    :aria-label="`${d.device ? gpuName(d.device) : 'ComfyUI'} ${foundError?.url === d.url ? '다시 연결' : '연결'}`"
+                    :aria-label="`${d.device ? gpuName(d.device) : 'ComfyUI'} ${foundError?.url === d.url ? t('settings.action.reconnect') : t('settings.action.connect')}`"
                     @click="connectFound(d.url)"
                   >
-                    {{ foundError?.url === d.url ? '다시 연결' : '연결' }}
+                    {{ foundError?.url === d.url ? t('settings.action.reconnect') : t('settings.action.connect') }}
                   </BPressButton>
                 </div>
                 <p v-if="foundError?.url === d.url" class="b-err inline-err" role="alert">
@@ -307,21 +308,21 @@ const primaryEngine = computed({
             </ul>
           </div>
           <div v-else-if="!engineForm" class="first-connect">
-            <p class="first-title">ComfyUI를 연결해 주세요</p>
-            <p class="note lead">이미 실행 중인 ComfyUI 주소를 넣으면 바로 생성할 수 있어요.</p>
+            <p class="first-title">{{ t('settings.engine.emptyTitle') }}</p>
+            <p class="note lead">{{ t('settings.engine.emptyNote') }}</p>
           </div>
 
           <form v-if="engineForm" class="b-form subform" :aria-busy="isPending({ kind: 'form' })" @submit.prevent="submitEngine">
-            <p class="form-title">{{ engineForm.id ? 'ComfyUI 편집' : '주소로 연결' }}</p>
+            <p class="form-title">{{ engineForm.id ? t('settings.engine.editTitle') : t('settings.engine.connectByUrl') }}</p>
             <label class="field">
-              <span class="field-label" aria-hidden="true">이름</span>
-              <BWell v-model="engineForm.label" label="이름" :rows="1" placeholder="예: 작업실 PC" @keydown.enter="submitOnEnter" />
+              <span class="field-label" aria-hidden="true">{{ t('settings.engine.nameLabel') }}</span>
+              <BWell v-model="engineForm.label" :label="t('settings.engine.nameLabel')" :rows="1" :placeholder="t('settings.engine.namePlaceholder')" @keydown.enter="submitOnEnter" />
             </label>
             <label class="field">
-              <span class="field-label" aria-hidden="true">주소</span>
+              <span class="field-label" aria-hidden="true">{{ t('settings.engine.urlLabel') }}</span>
               <BWell
                 v-model="engineForm.url"
-                label="주소"
+                :label="t('settings.engine.urlLabel')"
                 :rows="1"
                 placeholder="http://127.0.0.1:8188"
                 inputmode="url"
@@ -332,9 +333,9 @@ const primaryEngine = computed({
               />
             </label>
             <p v-if="formError" class="b-err" role="alert"><BIcon name="alert" :size="16" />{{ formError }}</p>
-            <p v-else-if="isPending({ kind: 'form' })" class="note" role="status">ComfyUI가 응답하는지 확인하고 있어요.</p>
+            <p v-else-if="isPending({ kind: 'form' })" class="note" role="status">{{ t('settings.engine.checkingNote') }}</p>
             <div class="b-row">
-              <BPressButton variant="secondary" type="button" :disabled="engineBusy" @click="cancelEngine">취소</BPressButton>
+              <BPressButton variant="secondary" type="button" :disabled="engineBusy" @click="cancelEngine">{{ t('common.action.cancel') }}</BPressButton>
               <BPressButton
                 variant="primary"
                 type="submit"
@@ -347,11 +348,11 @@ const primaryEngine = computed({
           </form>
           <div v-else class="b-row add-row">
             <template v-if="state.engines.length">
-              <BPressButton variant="secondary" type="button" @click="startAddEngine">ComfyUI 추가</BPressButton>
+              <BPressButton variant="secondary" type="button" @click="startAddEngine">{{ t('settings.engine.add') }}</BPressButton>
             </template>
             <template v-else>
-              <BPressButton :variant="state.discovered.length ? 'secondary' : 'primary'" type="button" @click="startAddEngine">주소로 연결</BPressButton>
-              <BPressButton variant="secondary" :href="COMFY_INSTALL_URL" target="_blank" rel="noopener">ComfyUI가 처음이에요</BPressButton>
+              <BPressButton :variant="state.discovered.length ? 'secondary' : 'primary'" type="button" @click="startAddEngine">{{ t('settings.engine.connectByUrl') }}</BPressButton>
+              <BPressButton variant="secondary" :href="COMFY_INSTALL_URL" target="_blank" rel="noopener">{{ t('settings.engine.firstTime') }}</BPressButton>
             </template>
           </div>
         </BTile>
@@ -365,20 +366,20 @@ const primaryEngine = computed({
         </template>
       </template>
 
-      <BTile :span="4" :label="state.offline ? '연결 끊김' : '다른 기기 연결'">
+      <BTile :span="4" :label="state.offline ? t('settings.host.offlineLabel') : t('settings.host.otherDeviceLabel')">
         <template v-if="state.offline">
           <div class="host-row">
-            <span class="host-status danger">bitten host에 연결할 수 없어요</span>
-            <BPressButton variant="secondary" :loading="retrying" @click="retry">다시 연결</BPressButton>
+            <span class="host-status danger">{{ t('settings.host.offlineStatus') }}</span>
+            <BPressButton variant="secondary" :loading="retrying" @click="retry">{{ t('settings.action.reconnect') }}</BPressButton>
           </div>
           <p class="note">
-            {{ state.offlineReason || '서버가 응답하지 않아요.' }} 로컬에서 데몬을 실행한 뒤 다시 연결해 주세요.
+            {{ t('settings.host.offlineHint', { reason: state.offlineReason || t('settings.host.noResponse') }) }}
           </p>
         </template>
 
         <details class="host-fold" :open="state.offline || hosts.length > 1 || Boolean(hostForm)">
           <summary class="host-summary">
-            <span>{{ state.offline ? '다른 기기(Host) 선택' : `현재 연결: ${hosts.find((h) => h.id === activeHostId)?.name ?? '현재 서버'}` }}</span>
+            <span>{{ state.offline ? t('settings.host.selectOther') : t('settings.host.currentConnection', { name: hosts.find((h) => h.id === activeHostId)?.name ?? t('settings.host.currentServer') }) }}</span>
           </summary>
 
           <ul class="list">
@@ -393,25 +394,25 @@ const primaryEngine = computed({
               </BPressButton>
               <span class="item-url">{{ h.url || currentOrigin }}</span>
               <div v-if="h.id !== 'default'" class="item-actions">
-                <BPressButton variant="secondary" type="button" @click="startEditHost(h)">편집</BPressButton>
-                <BPressButton variant="secondary" type="button" @click="deleteHost(h.id)">삭제</BPressButton>
+                <BPressButton variant="secondary" type="button" @click="startEditHost(h)">{{ t('settings.action.edit') }}</BPressButton>
+                <BPressButton variant="secondary" type="button" @click="deleteHost(h.id)">{{ t('settings.action.delete') }}</BPressButton>
               </div>
             </li>
           </ul>
 
           <form v-if="hostForm" class="b-form subform" @submit.prevent="submitHost">
-            <BWell v-model="hostForm.name" label="기기 이름" :rows="1" placeholder="예: 집 데스크톱" />
-            <BWell v-model="hostForm.url" label="주소" :rows="1" placeholder="http://100.x.x.x:7860" />
+            <BWell v-model="hostForm.name" :label="t('settings.host.nameLabel')" :rows="1" :placeholder="t('settings.host.namePlaceholder')" />
+            <BWell v-model="hostForm.url" :label="t('settings.host.urlLabel')" :rows="1" placeholder="http://100.x.x.x:7860" />
             <p v-if="hostError" class="b-err" role="alert"><BIcon name="alert" :size="16" />{{ hostError }}</p>
             <div class="b-row">
-              <BPressButton variant="secondary" type="button" @click="cancelHost">취소</BPressButton>
+              <BPressButton variant="secondary" type="button" @click="cancelHost">{{ t('common.action.cancel') }}</BPressButton>
               <BPressButton variant="primary" type="submit" :disabled="!hostForm.name.trim() || !hostForm.url.trim()">
-                저장
+                {{ t('settings.action.save') }}
               </BPressButton>
             </div>
           </form>
           <div v-else class="b-row add-row">
-            <BPressButton variant="secondary" type="button" @click="startAddHost">기기 추가</BPressButton>
+            <BPressButton variant="secondary" type="button" @click="startAddHost">{{ t('settings.host.add') }}</BPressButton>
           </div>
         </details>
       </BTile>
