@@ -6,6 +6,15 @@ import { type CopyKey, interpolate, ko } from '@bitten/ui';
 export const errorCopy: Record<ErrorCode, CopyKey> = {
   'asset.notFound': 'error.asset.notFound',
   'asset.notInTrash': 'error.asset.notInTrash',
+  'vault.locked': 'error.vault.locked',
+  'vault.notConfigured': 'error.vault.notConfigured',
+  'vault.wrongPin': 'error.vault.wrongPin',
+  'vault.wrongRecovery': 'error.vault.wrongRecovery',
+  'vault.tooManyAttempts': 'error.vault.tooManyAttempts',
+  'space.insufficient': 'error.space.insufficient',
+  'backup.invalid': 'error.backup.invalid',
+  'workflow.pathInvalid': 'error.workflow.pathInvalid',
+  'input.missing': 'error.input.missing',
   'request.invalid': 'error.request.invalid',
   internal: 'error.internal.default',
 };

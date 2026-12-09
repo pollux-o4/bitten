@@ -25,6 +25,15 @@ export const ko = {
 
   'error.asset.notFound': '이미지를 찾을 수 없어요.',
   'error.asset.notInTrash': '휴지통에 없는 이미지예요.',
+  'error.vault.locked': '비밀 폴더가 잠겨 있어요. PIN으로 열어 주세요.',
+  'error.vault.notConfigured': '비밀 폴더를 먼저 설정해 주세요.',
+  'error.vault.wrongPin': 'PIN이 맞지 않아요.',
+  'error.vault.wrongRecovery': '복구 비밀번호가 맞지 않아요.',
+  'error.vault.tooManyAttempts': '여러 번 틀렸어요. 잠시 후 다시 시도해 주세요.',
+  'error.space.insufficient': '저장 공간이 부족해요. 휴지통을 비우거나 공간을 확보해 주세요.',
+  'error.backup.invalid': '백업 파일을 읽을 수 없어요. 다른 파일을 골라 주세요.',
+  'error.workflow.pathInvalid': '워크플로 경로가 올바르지 않아요.',
+  'error.input.missing': '입력 이미지를 찾을 수 없어요. 다시 골라 주세요.',
   'error.request.invalid': '요청을 다시 확인해 주세요.',
   'error.internal.default': '잠시 문제가 생겼어요. 다시 시도해 주세요.',
 } as const;

@@ -46,7 +46,12 @@ export type UploadDto = v.InferOutput<typeof UploadDto>;
 
 const Id = v.pipe(v.string(), v.regex(/^[\w-]{1,64}$/));
 /** EDIT-002: 편집 입력 = 갤러리 결과 또는 올린 파일. */
-export const ImageInput = v.union([v.strictObject({ asset: Id }), v.strictObject({ upload: Id })]);
+/** asset: 갤러리, upload: 기기에서 올림, engineInput: 엔진 input/에 이미 있는 파일 이름(goal-gallery/m4). */
+export const ImageInput = v.union([
+  v.strictObject({ asset: Id }),
+  v.strictObject({ upload: Id }),
+  v.strictObject({ engineInput: v.pipe(v.string(), v.minLength(1), v.maxLength(255)) }),
+]);
 export type ImageInput = v.InferOutput<typeof ImageInput>;
 
 /** EDIT-001: 편집 요청. 출력 크기는 원본 비율의 1MP(host가 계산). */
@@ -100,7 +105,8 @@ export const JobDto = v.object({
 });
 export type JobDto = v.InferOutput<typeof JobDto>;
 
-export const AssetLocation = v.picklist(['library', 'trash']);
+/** library=갤러리, trash=휴지통, vault=비밀 폴더(잠긴 세션엔 안 보임). */
+export const AssetLocation = v.picklist(['library', 'trash', 'vault']);
 export type AssetLocation = v.InferOutput<typeof AssetLocation>;
 
 /** GAL-001: 결과 이미지. 파일은 GET /api/assets/:id/file. */
@@ -123,6 +129,8 @@ export const AssetDto = v.object({
   trashedAt: v.optional(v.number()),
   name: v.optional(v.string()),
   tags: v.optional(v.array(v.string())),
+  /** goal-gallery/m5: ComfyUI 편집기에서 직접 만든 결과면 'comfyui'. */
+  origin: v.optional(v.picklist(['bitten', 'comfyui'])),
 });
 export type AssetDto = v.InferOutput<typeof AssetDto>;
 
@@ -341,6 +349,10 @@ export type PatchEngineDto = v.InferInput<typeof PatchEngineDto>;
  * POST /api/assets/:id/restore → AssetDto     GET /api/assets/:id/file → image/png (no-cache + ETag)
  * POST /api/assets/trash (AssetIdsDto) → 204   POST /api/assets/restore (AssetIdsDto) → AssetDto[]
  * POST /api/assets/purge (AssetIdsDto) → 204 (휴지통 항목만 파일까지 영구 삭제)   POST /api/assets/empty-trash → 204
+ * POST /api/assets/vault · /api/assets/unvault (AssetIdsDto) → 204 (잠금 해제 세션만, GAL-003)
+ * GET /api/engines/:id/inputs → string[] (엔진 input/ 파일, goal-gallery/m4)
+ * GET /api/space → SpaceDto   GET /api/vault → VaultStatusDto (vault.ts 참고)
+ * SSE `assets` 이벤트: 자산 위치·메타가 바뀌면 빈 본문으로 알림(다시 불러오기)
  * GET  /api/tasks → TaskDto[]   POST /api/uploads (이미지 바이트) → UploadDto
  * POST /api/edits (CreateEditDto) → JobDto[]
  * GET  /api/workflows → WorkflowDto[] (모든 엔진의 workflows/ 폴더, WF-002)
@@ -369,8 +381,15 @@ export const API = {
   customs: '/api/customs',
   engines: '/api/engines',
   discover: '/api/engines/discover',
+  vault: '/api/vault',
+  space: '/api/space',
+  backup: '/api/backup',
   mcp: '/mcp',
 } as const;
 
+export * from './backup.ts';
 export * from './errors.ts';
 export * from './model-files.ts';
+export * from './official.ts';
+export * from './space.ts';
+export * from './vault.ts';

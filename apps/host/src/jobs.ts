@@ -186,6 +186,8 @@ interface Loaded {
 
 /** EDIT-002: 갤러리 결과나 올린 파일을 바이트·크기로 읽는다. */
 export async function loadInput(store: Store, input: ImageInput): Promise<Loaded> {
+  // engineInput은 엔진 쪽 파일이라 바이트를 읽지 않는다(goal-gallery/m4가 실행 경로에서 처리).
+  if ('engineInput' in input) throw new HttpError(400, 'engine input is not loadable here', 'input.missing');
   const id = 'asset' in input ? input.asset : input.upload;
   if ('asset' in input && !store.assets.get(id)) throw new HttpError(404, `asset not found: ${id}`);
   if ('upload' in input && !id.startsWith(UPLOAD_PREFIX)) throw new HttpError(404, `upload not found: ${id}`);
