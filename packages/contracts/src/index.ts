@@ -372,5 +372,5 @@ export const API = {
   mcp: '/mcp',
 } as const;
 
-export * from './model-files.ts';
 export * from './errors.ts';
+export * from './model-files.ts';

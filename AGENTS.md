@@ -10,17 +10,17 @@
 
 ## 문서 지도
 
-| 관심사    | 위치                                     | 원본 범위               | 탐색 키                                     |
-| --------- | ---------------------------------------- | ----------------------- | ------------------------------------------- |
-| 제품      | `docs/product/PRD.md`                    | 정의·사용자·범위·성공   | `PRD`                                       |
-| 구조      | `docs/architecture/`                     | C1~C3                   | `C1` · `C2` · `C3`                          |
+| 관심사    | 위치                                     | 원본 범위               | 탐색 키                                            |
+| --------- | ---------------------------------------- | ----------------------- | -------------------------------------------------- |
+| 제품      | `docs/product/PRD.md`                    | 정의·사용자·범위·성공   | `PRD`                                              |
+| 구조      | `docs/architecture/`                     | C1~C3                   | `C1` · `C2` · `C3`                                 |
 | 계약      | `docs/specs/{behavior,data,quality}/`    | 동작·데이터·품질        | `GEN-` `EDIT-` `GAL-` `HOST-` `MCP-` `CFG-` `BAK-` |
-| 선택 이유 | `docs/decisions/<관심사>/`               | ADR                     | `--current.md`                              |
-| 운영      | `docs/operations/`                       | 재사용 절차             | `OPS-`                                      |
-| 문제 기록 | `docs/troubleshooting/`                  | 승인된 TRB              | `TRB-`                                      |
-| 계획      | `plan/goal-<관심사>/m<번호>-<관심사>.md` | 목표·마일스톤·완료 조건 | `goal-` · `m1-`                             |
-| 화면 규칙 | Storybook `Foundations/DESIGN.md`        | 디자인 규칙·토큰 시연   | `DESIGN.md §`                               |
-| 작업 기억 | `MEMORY.md`                              | 현재 초점·미결 질문     | `Now`                                       |
+| 선택 이유 | `docs/decisions/<관심사>/`               | ADR                     | `--current.md`                                     |
+| 운영      | `docs/operations/`                       | 재사용 절차             | `OPS-`                                             |
+| 문제 기록 | `docs/troubleshooting/`                  | 승인된 TRB              | `TRB-`                                             |
+| 계획      | `plan/goal-<관심사>/m<번호>-<관심사>.md` | 목표·마일스톤·완료 조건 | `goal-` · `m1-`                                    |
+| 화면 규칙 | Storybook `Foundations/DESIGN.md`        | 디자인 규칙·토큰 시연   | `DESIGN.md §`                                      |
+| 작업 기억 | `MEMORY.md`                              | 현재 초점·미결 질문     | `Now`                                              |
 
 - 원본: 구현 값은 코드, 계약은 명세, 선택 이유는 ADR. 상위 문서가 바뀌면 하위 문서의 정합성을 확인한다.
 - 계획 문서는 완료 조건을 실행 가능한 검사로 적고, 끝난 마일스톤은 상태만 `done`으로 바꾼다.
