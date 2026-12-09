@@ -72,7 +72,8 @@ async function call<S extends v.GenericSchema>(
   if (!res.ok) {
     throw new Error(await failure(res, `요청 실패 (${res.status})`));
   }
-  return v.parse(schema, await res.json());
+  // 204는 본문이 없다: 빈 본문을 JSON으로 읽지 않는다.
+  return v.parse(schema, res.status === 204 ? undefined : await res.json());
 }
 
 async function remove(path: string): Promise<void> {

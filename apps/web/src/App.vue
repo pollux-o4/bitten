@@ -10,8 +10,9 @@ import VaultView from './views/VaultView.vue';
 import ViewerOverlay from './views/ViewerOverlay.vue';
 import WorkflowView from './views/WorkflowView.vue';
 
-type View = 'home' | 'gallery' | 'workflow' | 'settings' | 'models' | 'vault';
-const views: View[] = ['home', 'gallery', 'workflow', 'settings', 'models'];
+// 화면 목록 정본 하나: 타입과 해시 라우팅이 같은 배열에서 나온다.
+const views = ['home', 'gallery', 'workflow', 'settings', 'models', 'vault'] as const;
+type View = (typeof views)[number];
 /** 탭이 없는 아래 단계 화면 → 탭 바에서 켜 둘 위 탭. */
 const PARENT: Partial<Record<View, View>> = { models: 'settings', vault: 'gallery' };
 // 유리 탭 바: 커스텀 SVG 선 아이콘만 표시하고, label은 aria-label·title로 접근성을 유지한다.
@@ -37,7 +38,7 @@ async function retry() {
 }
 
 const go = (v: string) => {
-  const next = (views as string[]).includes(v) ? (v as View) : 'home';
+  const next = (views as readonly string[]).includes(v) ? (v as View) : 'home';
   if (next !== cur.value) scrollTo({ top: 0, behavior: 'instant' }); // IX-17
   cur.value = next;
   history.replaceState(null, '', `#${next}`);
