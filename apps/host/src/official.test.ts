@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { createApp } from './app.ts';
 import { createEngineRegistry } from './engine-registry.ts';
 import {
+  createHttpTemplateSource,
   createOfficialService,
   hashWorkflowData,
   OFFICIAL_DIR,
@@ -257,5 +258,93 @@ describe('wf_002_official', () => {
     expect(syncRes.status).toBe(200);
     const syncBody = (await syncRes.json()) as { path: string; state: string }[];
     expect(syncBody[0]?.state).toBe('current');
+  });
+
+  // 실제 ComfyUI /templates/index.json 모양(줄임): 분류 → templates[], 모델은 이름 문자열, 내용 해시 없음.
+  const REAL_INDEX = [
+    {
+      moduleName: 'default',
+      title: 'Image',
+      templates: [
+        {
+          name: 'image_z_image_turbo',
+          title: 'Z-Image-Turbo: Text to Image',
+          date: '2025-11-27',
+          size: 20830591386,
+          models: ['Z-Image-Turbo'],
+        },
+      ],
+    },
+  ];
+  // 실제 워크플로처럼 받을 주소는 노드 properties.models에(서브그래프 안 포함) 있다.
+  const ZI_WORKFLOW = {
+    ...VALID_WORKFLOW_A,
+    nodes: [
+      {
+        ...VALID_WORKFLOW_A.nodes[0],
+        properties: {
+          models: [{ name: 'ae.safetensors', url: 'https://huggingface.co/x/ae.safetensors', directory: 'vae' }],
+        },
+      },
+    ],
+    definitions: {
+      subgraphs: [
+        {
+          nodes: [
+            {
+              id: 9,
+              type: 'UNETLoader',
+              properties: {
+                models: [
+                  {
+                    name: 'zi.safetensors',
+                    url: 'https://huggingface.co/x/zi.safetensors',
+                    directory: 'diffusion_models',
+                  },
+                ],
+              },
+            },
+          ],
+        },
+      ],
+    },
+  };
+  const realFetch = (async (url: string) =>
+    String(url).endsWith('/templates/index.json')
+      ? Response.json(REAL_INDEX)
+      : new Response(JSON.stringify(ZI_WORKFLOW))) as unknown as typeof fetch;
+
+  it('wf_002_official_reads_real_nested_index', async () => {
+    const entries = await createHttpTemplateSource('http://engine.test', realFetch).list();
+    expect(entries).toHaveLength(1);
+    expect(entries[0]).toMatchObject({
+      path: 'image_z_image_turbo.json',
+      title: 'Z-Image-Turbo: Text to Image',
+      models: [{ name: 'Z-Image-Turbo' }],
+    });
+    expect(entries[0]?.hash).not.toBe('');
+  });
+
+  it('wf_002_official_synced_template_lists_downloadable_models_and_stays_current', async () => {
+    const { store, comfy, engines } = setupEnv();
+    const svc = createOfficialService({
+      engines,
+      store,
+      sourceFor: () => createHttpTemplateSource('http://engine.test', realFetch),
+    });
+    await svc.sync(comfy.id, ['image_z_image_turbo.json']);
+    const [item] = await svc.list(comfy.id);
+    // 받은 뒤 다시 열어도 '업데이트 있음'에 머물지 않는다
+    expect(item?.state).toBe('current');
+    // 워크플로 안의 모델(서브그래프 포함)이 받을 주소·폴더와 함께 나온다
+    expect(item?.models).toEqual([
+      { name: 'ae.safetensors', url: 'https://huggingface.co/x/ae.safetensors', directory: 'vae', present: false },
+      {
+        name: 'zi.safetensors',
+        url: 'https://huggingface.co/x/zi.safetensors',
+        directory: 'diffusion_models',
+        present: false,
+      },
+    ]);
   });
 });
