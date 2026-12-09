@@ -117,7 +117,7 @@ onMounted(() => {
 .offline{display:flex;flex-wrap:wrap;gap:10px;align-items:center;color:var(--danger);margin:0 0 12px}
 .offline p{margin:0;flex:1;min-width:160px;font-size:var(--fs-footnote)}
 .offline-actions{display:flex;gap:8px}
-:deep(.view .head){display:flex;align-items:center;justify-content:space-between;gap:12px;margin:8px 4px 16px;min-height:var(--touch)}
+:deep(.view .head){display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin:8px 4px 16px;min-height:var(--touch)}
 :deep(.view h1){font-size:var(--fs-display);font-weight:800;letter-spacing:var(--track-display);line-height:1.05;margin:0}
 @media (min-width:768px){.shell{padding-left:32px;padding-right:32px}}
 </style>

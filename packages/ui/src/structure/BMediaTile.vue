@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onBeforeUnmount, ref, watch } from 'vue';
+import { computed, getCurrentInstance, onBeforeUnmount, ref, watch } from 'vue';
 import { shared } from '../motion/shared';
 import BTile from './BTile.vue';
 
@@ -18,10 +18,13 @@ const props = withDefaults(
     progress?: number;
     /** 공유 요소 전환 id. 주면 이 타일이 그 id의 출발 자리가 된다(useSharedEnter). */
     shareId?: string;
+    interactive?: boolean;
   }>(),
   { span: 2, rows: 1 },
 );
 defineEmits<{ select: [] }>();
+const instance = getCurrentInstance();
+const isInteractive = computed(() => Boolean(props.interactive || instance?.vnode.props?.onSelect));
 const loaded = ref(false);
 const box = ref<HTMLElement>();
 watch([() => props.shareId, box], ([id, el], [prevId, prevEl]) => {
@@ -39,7 +42,7 @@ watch(
 );
 </script>
 <template>
-  <BTile :span="span" :rows="rows" flush interactive @select="$emit('select')">
+  <BTile :span="span" :rows="rows" flush :interactive="isInteractive" @select="$emit('select')">
     <div ref="box" class="mt" :class="{ busy: loading }" :style="ratio ? { aspectRatio: String(ratio) } : { minHeight: height ? `${height}px` : '120px' }">
       <div v-if="!src || !loaded" class="mt__ph" :role="src ? undefined : 'img'" :aria-label="src ? undefined : alt" :class="{ loading: loading && !preview }" />
       <img v-if="preview && !loaded" class="mt__live" :src="preview" alt="" aria-hidden="true" :style="{ '--p': progress ?? 0 }" />
@@ -56,7 +59,7 @@ watch(
 .mt img.in{opacity:1;transform:none}
 .mt img.mt__live{opacity:1;filter:blur(calc((1 - var(--p)) * 10px + 2px)) saturate(calc(.7 + var(--p) * .3));transform:scale(1.06);transition:filter var(--dur-slow) linear}
 .mt img,.mt__ph{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.mt__ph{background:radial-gradient(circle at 30% 30%,#f4a261,transparent 70%),conic-gradient(from 40deg,#3a86ff,#f4a261,#3a86ff)}
+.mt__ph{background:radial-gradient(circle at 30% 30%,var(--tint),transparent 70%),conic-gradient(from 40deg,var(--media-bg),var(--tint),var(--media-bg))}
 .mt__ph.loading{filter:blur(14px) saturate(.7);animation:pulse 1.6s ease-in-out infinite}
 @keyframes pulse{50%{opacity:.7}}
 /* 생성 중 = 번지는 빛(DESIGN.md §0 무드): 가장자리를 도는 강조색 빛 + 표면을 훑는 광택. */

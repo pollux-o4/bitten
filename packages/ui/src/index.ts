@@ -32,5 +32,5 @@ export { default as BGlassBar } from './surface/BGlassBar.vue';
 export { default as BGlassTag } from './surface/BGlassTag.vue';
 export { default as BHud } from './surface/BHud.vue';
 export { default as BSheet } from './surface/BSheet.vue';
-export { useModal } from './surface/modal';
 export { default as BToast } from './surface/BToast.vue';
+export { useModal } from './surface/modal';

@@ -121,7 +121,7 @@ async function promote() {
             <BIcon name="alert" :size="16" />ComfyUI 확장 값 {{ workflow.notes.length }}개는 여기서 실행할 때 빠져요: {{ workflow.notes.join(' · ') }}
           </p>
           <WorkflowValues v-model="values" v-model:focus="focus" v-model:hover="hover" :sections="sections" :titles="titles" :follow="wide" />
-          <div class="b-row">
+          <div class="b-row" :class="{ 'actions-sticky safe-bottom': !wide }">
             <BPressButton variant="secondary" type="button" @click="promote">커스텀으로</BPressButton>
             <BPressButton variant="primary" type="submit" class="b-go" :loading="busy.is('run')">실행</BPressButton>
           </div>
@@ -143,5 +143,6 @@ async function promote() {
 .back{transform:rotate(180deg)}
 /* 넓은 화면: 지도는 값 목록을 내리는 동안 제자리에 머문다. */
 .pinned{position:sticky;top:12px;align-self:start}
+.actions-sticky{position:sticky;bottom:0;background:var(--canvas);padding-top:8px;z-index:2}
 .files{margin-top:var(--gap-tile)}
 </style>

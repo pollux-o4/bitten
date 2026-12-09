@@ -134,6 +134,7 @@ export const ko = {
   'backup.restore.error': '백업 파일을 읽지 못했어요. 파일이 손상되었는지 확인하고 다시 선택해 주세요.',
   'backup.restore.empty': '백업 파일을 선택하면 요약과 되살리기 옵션이 표시돼요.',
   'backup.restore.modelsNote': '모델 목록만 기록되며 되살릴 때 다시 받아요.',
+  'backup.restore.replaceWarn': '현재 보관함의 사진·설정이 백업으로 모두 바뀝니다. 되돌릴 수 없어요.',
 
   'settings.title.default': '설정',
   'settings.theme.label': '화면 테마',
@@ -178,4 +179,11 @@ export const ko = {
   'settings.host.nameRequired': '서버 이름을 입력해 주세요.',
   'settings.host.urlInvalid': '주소를 확인해 주세요. 예: 100.64.0.2:7860',
   'settings.host.add': '기기 추가',
+
+  // ux-a11y
+  'pin.pad.backspace': '지우기',
+  'pin.pad.enteredCount': '{count}/{length}자리 입력됨',
+  'settings.action.cancel': '취소',
+  'settings.action.retry': '다시 시도',
+  'settings.engine.findAgain': '다시 찾기',
 } as const;

@@ -6,7 +6,7 @@ defineProps<{ percent: number }>();
 const emit = defineEmits<{ zoomIn: []; zoomOut: []; actual: []; fit: [] }>();
 </script>
 <template>
-  <div class="zoom" role="toolbar" aria-label="확대">
+  <div class="zoom glass" role="toolbar" aria-label="확대">
     <BPressButton class="step" shape="round" label="축소 (−)" @click="emit('zoomOut')"><BIcon name="minus" :size="16" /></BPressButton>
     <BPressButton class="pct step" label="100%로 (Shift+0)" @click="emit('actual')">{{ percent }}%</BPressButton>
     <BPressButton class="step" shape="round" label="확대 (+)" @click="emit('zoomIn')"><BIcon name="plus" :size="16" /></BPressButton>
@@ -14,7 +14,7 @@ const emit = defineEmits<{ zoomIn: []; zoomOut: []; actual: []; fit: [] }>();
   </div>
 </template>
 <style scoped>
-.zoom{position:absolute;top:8px;right:8px;display:flex;align-items:center;gap:4px;padding:4px;border-radius:999px;background:color-mix(in srgb,var(--canvas) 82%,transparent)}
+.zoom{position:absolute;top:8px;right:8px;display:flex;align-items:center;gap:4px;padding:4px;border-radius:999px}
 .zoom :deep(.pct){min-width:56px;font-variant-numeric:tabular-nums}
-@media (max-width:600px){.zoom :deep(.step){display:none}}
+@media (max-width:600px){.zoom :deep(.pct){display:none}.zoom :deep(.step){min-width:44px;min-height:44px}}
 </style>

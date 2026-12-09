@@ -27,6 +27,7 @@ export const ICONS = {
   fit: 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5',
   check: 'M5 12.5l4.5 4.5L19 7.5',
   chevron: 'M9 5l7 7-7 7',
+  back: 'M15 18l-6-6 6-6',
 } as const;
 
 export type IconName = keyof typeof ICONS;

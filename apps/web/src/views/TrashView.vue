@@ -64,7 +64,7 @@ async function ask(mode: 'picked' | 'all') {
           @select="toggle(a.id)"
         />
       </BBentoGrid>
-      <div class="bar" role="toolbar" :aria-label="t('gallery.trash.toolbar')">
+      <div class="bar glass" role="toolbar" :aria-label="t('gallery.trash.toolbar')">
         <template v-if="asking">
           <div class="ask" role="alertdialog" :aria-label="t('gallery.delete.title')">
             <b>{{ t('gallery.delete.title') }}</b>
@@ -88,8 +88,8 @@ async function ask(mode: 'picked' | 'all') {
 .note{margin:0 4px 12px;font-size:var(--fs-footnote);color:var(--ink-muted)}
 .empty{display:grid;justify-items:center;text-align:center;gap:10px;padding:32px 20px;color:var(--ink-muted)}
 .empty p{margin:0}
-.picked{outline:3px solid var(--accent);outline-offset:-3px}
-.bar{position:sticky;bottom:12px;display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:8px;margin-top:16px;padding:10px;border-radius:var(--r-card,16px);background:var(--surface)}
+.picked{outline:3px solid var(--tint);outline-offset:-3px}
+.bar{position:sticky;bottom:12px;display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:8px;margin-top:16px;padding:10px;border-radius:var(--r-tile)}
 .sel{margin-right:auto;font-variant-numeric:tabular-nums}
 .ask{display:grid;gap:2px;margin-right:auto}
 .ask span{font-size:var(--fs-footnote);color:var(--ink-muted)}

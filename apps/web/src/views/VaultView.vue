@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { AssetDto, VaultStatusDto } from '@bitten/contracts';
-import { BPinPad, BPressButton, BToggle, t } from '@bitten/ui';
+import { BBentoGrid, BIcon, BMediaTile, BPinPad, BPressButton, BToggle, t } from '@bitten/ui';
 import { computed, onMounted, ref } from 'vue';
 import { api } from '../lib/api';
 
@@ -120,7 +120,7 @@ onMounted(() => void refresh());
 <template>
   <section class="vault-view">
     <header class="vault-head">
-      <BPressButton :label="t('common.action.back')" @click="emit('back')">←</BPressButton>
+      <BPressButton :label="t('common.action.back')" @click="emit('back')"><BIcon name="back" /></BPressButton>
       <h1>{{ t('vault.title.default') }}</h1>
       <BPressButton v-if="status.unlocked" :label="t('vault.lock.action')" @click="submitLock">
         {{ t('vault.lock.action') }}
@@ -137,7 +137,8 @@ onMounted(() => void refresh());
       <p class="vault-warning">{{ t('vault.setup.warning') }}</p>
       <div class="vault-check">
         <BToggle v-model="acknowledged" :label="t('vault.setup.acknowledge')" :disabled="busy" />
-        <span>{{ t('vault.setup.acknowledge') }}</span>
+        <!-- BToggle 라벨은 읽기용(aria)이라 보이는 문구는 따로 둔다. 화면 읽기에는 한 번만 -->
+        <span aria-hidden="true">{{ t('vault.setup.acknowledge') }}</span>
       </div>
       <BPressButton variant="primary" :disabled="!canSetup" :loading="busy" @click="submitSetup">
         {{ t('vault.setup.submit') }}
@@ -190,12 +191,21 @@ onMounted(() => void refresh());
       </div>
 
       <p v-if="items.length === 0" class="vault-empty">{{ t('vault.empty.default') }}</p>
-      <div v-else class="vault-grid">
-        <div v-for="item in items" :key="item.id" class="vault-item">
-          <img :src="`/api/assets/${item.id}/file`" :alt="item.id" @click="emit('open', item)" />
-          <BPressButton @click="unvaultOne(item.id)">{{ t('vault.unvault.action') }}</BPressButton>
-        </div>
-      </div>
+      <BBentoGrid v-else photos>
+        <BMediaTile
+          v-for="item in items"
+          :key="item.id"
+          :span="1"
+          :ratio="1"
+          :src="api.fileUrl(item.id)"
+          :alt="item.prompt"
+          @select="emit('open', item)"
+        >
+          <BPressButton class="vault-unvault" @click.stop="unvaultOne(item.id)">
+            {{ t('vault.unvault.action') }}
+          </BPressButton>
+        </BMediaTile>
+      </BBentoGrid>
     </div>
   </section>
 </template>
@@ -203,18 +213,15 @@ onMounted(() => void refresh());
 <style scoped>
 .vault-view { padding: 16px; max-width: 720px; margin: 0 auto; }
 .vault-head { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
-.vault-head h1 { margin: 0; font-size: 1.25rem; flex: 1; }
+.vault-head h1 { margin: 0; font-size: var(--fs-title); flex: 1; }
 .vault-error { color: var(--danger); margin-bottom: 12px; }
 .vault-card { display: flex; flex-direction: column; gap: 16px; max-width: 360px; margin: 24px auto; }
-.vault-warning { font-size: 0.9rem; color: var(--warning); margin: 0; }
-.vault-warning-inline { font-size: 0.8rem; opacity: 0.75; margin: 0 0 12px; }
-.vault-check { display: flex; align-items: center; gap: 8px; font-size: 0.9rem; }
+.vault-warning { font-size: var(--fs-body); color: var(--warning); margin: 0; }
+.vault-warning-inline { font-size: var(--fs-footnote); opacity: 0.75; margin: 0 0 12px; }
+.vault-check { display: flex; align-items: center; gap: 8px; font-size: var(--fs-body); }
 .vault-reset { display: flex; flex-direction: column; gap: 16px; }
 .vault-actions { display: flex; gap: 8px; }
-.vault-check-recovery { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin-bottom: 16px; font-size: 0.85rem; }
+.vault-check-recovery { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin-bottom: 16px; font-size: var(--fs-footnote); }
 .check-ok { color: var(--success); }
 .check-fail { color: var(--danger); }
-.vault-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; }
-.vault-item { display: flex; flex-direction: column; gap: 6px; }
-.vault-item img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 8px; cursor: pointer; }
 </style>

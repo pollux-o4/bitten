@@ -131,7 +131,7 @@ async function onRestore() {
     </BListRow>
 
     <div v-if="busy" class="backup-status">
-      <BMeter :progress="50" :label="t('backup.restore.progress')" />
+      <BMeter indeterminate :label="t('backup.restore.progress')" />
     </div>
 
     <p v-else-if="error" class="backup-error">{{ error }}</p>
@@ -143,7 +143,8 @@ async function onRestore() {
         <p class="backup-summary">{{ summaryText }}</p>
         <p v-if="preview?.models.length" class="backup-note">{{ t('backup.restore.modelsNote') }}</p>
         <BSegmented v-model="mode" :label="t('backup.restore.apply')" :options="modeOptions" />
-        <BPressButton :disabled="busy" @click="onRestore">
+        <p v-if="mode === 'replace'" class="backup-danger">{{ t('backup.restore.replaceWarn') }}</p>
+        <BPressButton :variant="mode === 'replace' ? 'danger' : 'primary'" :disabled="busy" @click="onRestore">
           {{ t('backup.restore.apply') }}
         </BPressButton>
       </div>
@@ -155,36 +156,37 @@ async function onRestore() {
 .backup-panel {
   display: flex;
   flex-direction: column;
-  gap: var(--space-3, 12px);
+  gap: var(--gap-tile);
 }
 .backup-title {
   margin: 0;
-  font-size: var(--text-lg, 1rem);
-  color: var(--fg-primary);
+  font-size: var(--fs-large);
+  color: var(--ink);
 }
 .backup-actions {
   display: flex;
-  gap: var(--space-2, 8px);
+  gap: var(--gap-photo);
   flex-wrap: wrap;
 }
 .backup-status,
 .backup-sheet {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2, 8px);
+  gap: var(--gap-photo);
 }
-.backup-error {
-  color: var(--fg-danger, var(--fg-primary));
+.backup-error,
+.backup-danger {
+  color: var(--danger);
   margin: 0;
 }
 .backup-result,
 .backup-summary {
-  color: var(--fg-primary);
+  color: var(--ink);
   margin: 0;
 }
 .backup-empty,
 .backup-note {
-  color: var(--fg-muted);
+  color: var(--ink-muted);
   margin: 0;
 }
 </style>

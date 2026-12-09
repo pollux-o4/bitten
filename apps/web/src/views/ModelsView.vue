@@ -60,7 +60,7 @@ onMounted(loadKinds);
 </script>
 <template>
   <section class="view">
-    <header class="head">
+    <header class="head safe-top">
       <BPressButton shape="round" :label="kind ? '종류로' : '설정으로'" @click="back"><BIcon name="chevron" class="back" :size="20" /></BPressButton>
       <h1 class="grow">{{ title }}</h1>
     </header>
@@ -92,7 +92,7 @@ onMounted(loadKinds);
 </template>
 <style scoped>
 .view{max-width:720px;margin-inline:auto}
-.head{display:flex;align-items:center;gap:10px}
+.head{display:flex;align-items:center;gap:10px;position:sticky;top:0;background:var(--canvas);z-index:2}
 .grow{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .back{transform:rotate(180deg)}
 .search{margin:12px 0 8px}
