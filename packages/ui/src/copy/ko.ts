@@ -1,6 +1,7 @@
 export const ko = {
   'common.action.cancel': '취소',
   'gallery.title.default': '갤러리',
+  'gallery.origin.comfyui': 'ComfyUI에서 만듦',
   'gallery.count.label': '{count}장',
   'gallery.filter.label': '보기',
   'gallery.filter.all': '전체',

@@ -72,6 +72,16 @@ export interface NodeWidgets {
   readonly missing?: true;
 }
 
+export interface HistoryItem {
+  readonly promptId: string;
+  readonly images: readonly ImageRef[];
+}
+
+export interface HistoryPage {
+  readonly items: readonly HistoryItem[];
+  readonly cursor?: string | undefined;
+}
+
 export interface ComfyPort {
   readonly id: string;
   readonly label: string;
@@ -120,4 +130,6 @@ export interface ComfyPort {
   describe(workflow: unknown): Promise<Readonly<Record<string, NodeWidgets>>>;
   /** 모델·LoRA·전용 노드가 모두 있는 작업 id. */
   tasks(): Promise<readonly string[]>;
+  /** GAL-005: 엔진 /history에서 완료된 출력 목록을 가져온다. sinceCursor 이후 항목만 돌려준다. */
+  history?(sinceCursor?: string): Promise<HistoryPage>;
 }
