@@ -123,3 +123,68 @@ test('wf_002_official_workflows_sync_and_missing_model_license', async ({ page }
   await expect(officialButton).toBeVisible();
   await officialButton.click();
 });
+
+test('core_m2_missing_model_download_in_app_with_space_check', async ({ page }) => {
+  const model = {
+    name: 'flux1-dev.safetensors',
+    size: 12_000_000_000,
+    license: 'FLUX.1-dev Non-Commercial',
+    url: 'https://example.test/flux1-dev.safetensors',
+    directory: 'checkpoints',
+  };
+  let phase: 'missing' | 'full' | 'running' | 'done' = 'full';
+  const state = (status: string, received: number) => ({
+    engine: ENGINE_ID,
+    name: model.name,
+    directory: model.directory,
+    received,
+    total: 100,
+    status,
+  });
+
+  await page.route('**/api/health', (route) =>
+    route.fulfill({
+      json: {
+        ok: true,
+        engines: [{ id: ENGINE_ID, label: 'Fake ComfyUI', state: 'up', queue: 0 }],
+        ram: { used: 4, total: 32 },
+      },
+    }),
+  );
+  await page.route(`**/api/engines/${ENGINE_ID}/official`, (route) =>
+    route.fulfill({
+      json: [{ ...INITIAL_OFFICIAL[0], state: 'current', models: [{ ...model, present: phase === 'done' }] }],
+    }),
+  );
+  await page.route(`**/api/engines/${ENGINE_ID}/models/download`, async (route) => {
+    expect(route.request().postDataJSON()).toEqual({ name: model.name, url: model.url, directory: model.directory });
+    if (phase === 'full') {
+      phase = 'missing';
+      return route.fulfill({ status: 507, json: { error: 'space', code: 'space.insufficient' } });
+    }
+    phase = 'running';
+    return route.fulfill({ status: 202, json: state('running', 40) });
+  });
+  let polls = 0;
+  await page.route('**/api/model-downloads', (route) => {
+    if (phase === 'running' && ++polls > 1) phase = 'done';
+    return route.fulfill({
+      json: phase === 'running' ? [state('running', 40)] : phase === 'done' ? [state('done', 100)] : [],
+    });
+  });
+
+  await page.goto('/');
+  await page.getByRole('button', { name: '워크플로' }).click();
+  const get = page.getByRole('button', { name: '받기', exact: true });
+  await expect(get).toBeVisible();
+
+  // 공간이 모자라면 시작하지 않고 그 자리에서 사람 말로 알려 준다
+  await get.click();
+  await expect(page.getByRole('alert').filter({ hasText: '저장 공간이 부족해요' })).toBeVisible();
+
+  // 공간이 생기면 받기 → 진행 막대 → 있음
+  await get.click();
+  await expect(page.getByRole('progressbar', { name: '모델 받는 중' })).toBeVisible();
+  await expect(page.getByText('있음')).toBeVisible({ timeout: 5000 });
+  await expect(page.getByRole('button', { name: '받기', exact: true })).toHaveCount(0);
+});

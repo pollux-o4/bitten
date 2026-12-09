@@ -114,6 +114,10 @@ export const ko = {
   'official.state.modified': '수정됨 (사본으로 받기)',
   'official.state.current': '최신',
   'official.model.licenseUnknown': '라이선스 미상',
+  'official.model.present': '있음',
+  'official.model.download': '받기',
+  'official.model.retry': '다시 받기',
+  'official.model.downloading': '모델 받는 중',
 
   'backup.file.name': 'bitten-백업-{date}.bitten',
   'backup.section.title': '백업·되살리기',

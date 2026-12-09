@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import type { OfficialState, OfficialWorkflowDto } from '@bitten/contracts';
-import { BPressButton, BToggle, t } from '@bitten/ui';
-import { computed, onMounted, ref } from 'vue';
+import type { ModelDownloadState, OfficialState, OfficialWorkflowDto } from '@bitten/contracts';
+import { BMeter, BPressButton, BToggle, t } from '@bitten/ui';
+import { computed, onMounted, onUnmounted, ref } from 'vue';
 import { api } from '../lib/api';
 import { bytes } from '../lib/format';
 import { useBitten } from '../lib/store';
@@ -69,9 +69,39 @@ async function syncSelected() {
   }
 }
 
+// 빠진 모델 받기: 받는 중인 것이 있으면 1초마다 진행을 다시 묻는다.
+type Model = OfficialWorkflowDto['models'][number];
+const downloads = ref<ModelDownloadState[]>([]);
+const modelError = ref('');
+let poll: ReturnType<typeof setInterval> | undefined;
+const downloadOf = (m: Model) => downloads.value.find((d) => d.name === m.name && d.directory === m.directory);
+const progressOf = (d: ModelDownloadState) => (d.total > 0 ? d.received / d.total : 0);
+
+async function refreshDownloads() {
+  downloads.value = await api.modelDownloads();
+  if (!downloads.value.some((d) => d.status === 'running')) {
+    clearInterval(poll);
+    poll = undefined;
+    await load();
+  }
+}
+
+async function download(m: Model) {
+  if (!engineId.value || !m.url || !m.directory) return;
+  modelError.value = '';
+  try {
+    await api.modelDownload(engineId.value, { name: m.name, url: m.url, directory: m.directory });
+    await refreshDownloads();
+    poll ??= setInterval(() => void refreshDownloads().catch(() => {}), 1000);
+  } catch (err) {
+    modelError.value = err instanceof Error ? err.message : String(err);
+  }
+}
+
 onMounted(() => {
   void load();
 });
+onUnmounted(() => clearInterval(poll));
 </script>
 
 <template>
@@ -109,9 +139,21 @@ onMounted(() => {
             <span>{{ m.name }}</span>
             <span v-if="m.size !== undefined"> · {{ formatSize(m.size) }}</span>
             <span> · {{ m.license ?? tr('official.model.licenseUnknown') }}</span>
+            <span v-if="m.present" class="official-model-state"> · {{ tr('official.model.present') }}</span>
+            <template v-else-if="downloadOf(m)?.status === 'running'">
+              <BMeter class="official-meter" :progress="progressOf(downloadOf(m)!)" :label="tr('official.model.downloading')" />
+            </template>
+            <BPressButton
+              v-else-if="m.url && m.directory"
+              variant="secondary"
+              @click="download(m)"
+            >
+              {{ downloadOf(m)?.status === 'failed' ? tr('official.model.retry') : tr('official.model.download') }}
+            </BPressButton>
           </li>
         </ul>
       </li>
     </ul>
+    <p v-if="modelError" class="official-error" role="alert">{{ modelError }}</p>
   </section>
 </template>

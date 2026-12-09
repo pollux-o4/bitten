@@ -17,6 +17,8 @@ import {
   type ErrorCode,
   HealthDto,
   JobDto,
+  type ModelDownloadDto,
+  ModelDownloadState,
   ModelDto,
   ModelFilePageDto,
   type ModelFileQuery,
@@ -161,6 +163,9 @@ export const api = {
       `/api/engines/${encodeURIComponent(engineId)}/official/sync`,
       json('POST', { paths }),
     ),
+  modelDownload: (engineId: string, dto: ModelDownloadDto) =>
+    call(v.unknown(), `/api/engines/${encodeURIComponent(engineId)}/models/download`, json('POST', dto)),
+  modelDownloads: () => call(v.array(ModelDownloadState), '/api/model-downloads'),
   eventsUrl: () => url(API.events),
   fileUrl: (id: string) => url(`${API.assets}/${id}/file`),
   /** 미리보기는 캐시하지 않으므로 단계마다 주소를 바꿔 새 프레임을 받는다. */
