@@ -14,7 +14,7 @@
 | --------- | ---------------------------------------- | ----------------------- | ------------------------------------------- |
 | 제품      | `docs/product/PRD.md`                    | 정의·사용자·범위·성공   | `PRD`                                       |
 | 구조      | `docs/architecture/`                     | C1~C3                   | `C1` · `C2` · `C3`                          |
-| 계약      | `docs/specs/{behavior,data,quality}/`    | 동작·데이터·품질        | `GEN-` `EDIT-` `GAL-` `HOST-` `MCP-` `CFG-` |
+| 계약      | `docs/specs/{behavior,data,quality}/`    | 동작·데이터·품질        | `GEN-` `EDIT-` `GAL-` `HOST-` `MCP-` `CFG-` `BAK-` |
 | 선택 이유 | `docs/decisions/<관심사>/`               | ADR                     | `--current.md`                              |
 | 운영      | `docs/operations/`                       | 재사용 절차             | `OPS-`                                      |
 | 문제 기록 | `docs/troubleshooting/`                  | 승인된 TRB              | `TRB-`                                      |
