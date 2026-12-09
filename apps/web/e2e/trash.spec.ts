@@ -12,9 +12,10 @@ test('gal_002_trash 삭제 후 휴지통에서 복구 및 영구 삭제 확인 �
 
   const viewer = page.getByRole('dialog', { name: '이미지 보기' });
   await viewer.getByRole('button', { name: '휴지통으로' }).click();
-  await expect(img).toBeHidden();
+  await expect(viewer).toBeHidden();
+  await expect(img).toHaveCount(0);
 
-  await page.getByRole('tab', { name: '휴지통' }).click();
+  await page.getByRole('group', { name: '보기' }).getByRole('button', { name: '휴지통', exact: true }).click();
   const trashed = page.locator(`img[alt="휴지통 ${tag}"]`);
   await expect(trashed).toBeVisible();
   await trashed.click();
@@ -26,6 +27,6 @@ test('gal_002_trash 삭제 후 휴지통에서 복구 및 영구 삭제 확인 �
   await page.getByRole('button', { name: '취소' }).click();
 
   await page.getByRole('button', { name: '복구' }).click();
-  await page.getByRole('tab', { name: '전체' }).click();
+  await page.getByRole('group', { name: '보기' }).getByRole('button', { name: '전체', exact: true }).click();
   await expect(page.locator(`img[alt="휴지통 ${tag}"]`)).toBeVisible();
 });
