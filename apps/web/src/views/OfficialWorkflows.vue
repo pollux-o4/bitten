@@ -3,6 +3,7 @@ import type { OfficialState, OfficialWorkflowDto } from '@bitten/contracts';
 import { BPressButton, BToggle, t } from '@bitten/ui';
 import { computed, onMounted, ref } from 'vue';
 import { api } from '../lib/api';
+import { bytes } from '../lib/format';
 import { useBitten } from '../lib/store';
 
 const { state, loadLibrary } = useBitten();
@@ -32,12 +33,8 @@ const STATE_KEY: Record<
   current: 'official.state.current',
 };
 
-function formatSize(bytes?: number): string {
-  if (bytes === undefined) return '';
-  const gb = bytes / (1024 * 1024 * 1024);
-  if (gb >= 1) return `${gb.toFixed(1)} GB`;
-  const mb = bytes / (1024 * 1024);
-  return `${Math.max(1, Math.round(mb))} MB`;
+function formatSize(n?: number): string {
+  return n === undefined ? '' : bytes(n);
 }
 
 function toggle(path: string) {

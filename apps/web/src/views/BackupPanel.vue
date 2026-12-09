@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { BackupPreviewDto, BackupResultDto } from '@bitten/contracts';
-import { BFileButton, BListRow, BMeter, BPressButton, BSegmented, BSheet, t } from '@bitten/ui';
+import { BFileButton, BListRow, BMeter, BPressButton, BSegmented, BSheet, BTile, t } from '@bitten/ui';
 import { computed, ref } from 'vue';
 import { api } from '../lib/api';
 
@@ -104,8 +104,7 @@ async function onRestore() {
 </script>
 
 <template>
-  <section class="backup-panel">
-    <h2 class="backup-title">{{ t('backup.section.title') }}</h2>
+  <BTile :span="4" :label="t('backup.section.title')" class="backup-panel">
 
     <div class="backup-actions">
       <BPressButton :disabled="busy" @click="onCreateBackup">
@@ -149,7 +148,7 @@ async function onRestore() {
         </BPressButton>
       </div>
     </BSheet>
-  </section>
+  </BTile>
 </template>
 
 <style scoped>
