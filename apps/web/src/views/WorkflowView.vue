@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref } from 'vue';
+import { onMounted, onUnmounted, ref, watch } from 'vue';
+import { useRouteItem } from '../lib/nav';
 import { useBitten } from '../lib/store';
 import OfficialWorkflows from './OfficialWorkflows.vue';
 import WorkflowDetail from './WorkflowDetail.vue';
@@ -7,28 +8,38 @@ import WorkflowList from './WorkflowList.vue';
 
 /**
  * WF-002: 워크플로 탭. 원본은 엔진의 workflows/ 폴더(ComfyUI 사이드바와 같은 자리).
- * 이 화면은 목록 ↔ 상세 전환과 동기화만 맡는다(각 화면은 WorkflowList · WorkflowDetail).
+ * 이 화면은 목록 ↔ 상세 전환과 동기화만 맡는다. 연 워크플로는 주소(#workflow/<id>)가 원본이라
+ * 새로 고침·폰의 뒤로 가기·다른 기기로 보낸 주소가 같은 자리로 온다.
  */
 const emit = defineEmits<{ promoted: [customId: string] }>();
 const { details, detail, loadLibrary } = useBitten();
+const route = useRouteItem('workflow');
 
-const openId = ref('');
 const notice = ref('');
-const open = computed(() => details.get(openId.value));
-
+/** 주소의 항목을 불러온다. 없는 워크플로(지워졌거나 다른 엔진)면 목록으로 돌아간다. */
+watch(
+  route.item,
+  async (id) => {
+    if (!id || details.has(id)) return;
+    if (!(await detail(id)) && route.item.value === id) route.close();
+  },
+  { immediate: true },
+);
+/** 먼저 불러온 뒤 주소를 바꾼다: 목록이 빈 화면으로 깜빡이지 않는다. */
 async function show(id: string) {
-  if (!(await detail(id))) return;
-  openId.value = id;
   notice.value = '';
+  if (id === route.item.value || !(await detail(id))) return;
   window.scrollTo({ top: 0 });
+  if (route.item.value) route.replace(id);
+  else route.open(id);
 }
 function removed(name: string) {
-  openId.value = '';
   notice.value = `'${name}'을 지웠어요.`;
+  route.close();
 }
 /** 목록일 때만, 창에 돌아오면 ComfyUI에서 저장한 것을 다시 읽는다. */
 function sync() {
-  if (!openId.value && document.visibilityState === 'visible') void loadLibrary();
+  if (!route.item.value && document.visibilityState === 'visible') void loadLibrary();
 }
 onMounted(() => {
   window.addEventListener('focus', sync);
@@ -40,9 +51,13 @@ onUnmounted(() => {
 });
 </script>
 <template>
-  <WorkflowDetail v-if="open" :workflow="open" @back="openId = ''" @opened="show" @removed="removed" @promoted="emit('promoted', $event)" />
-  <template v-else>
-    <OfficialWorkflows />
-    <WorkflowList :notice="notice" @open="show" />
-  </template>
+  <!-- 화면 전환(App의 v-view)이 움직일 수 있게 뿌리는 요소 하나. -->
+  <div>
+    <WorkflowDetail v-if="route.item.value && details.get(route.item.value)" :workflow="details.get(route.item.value)!"
+      @back="route.close" @opened="void show($event)" @removed="removed" @promoted="emit('promoted', $event)" />
+    <template v-else-if="!route.item.value">
+      <WorkflowList :notice="notice" @open="void show($event)" />
+      <OfficialWorkflows />
+    </template>
+  </div>
 </template>

@@ -3,7 +3,7 @@ import { BGlassBar, BIcon, BPressButton, BTile, BToast, type IconName, t } from 
 import { onMounted, ref, watch } from 'vue';
 import { useAssetFlow } from './lib/asset-flow';
 import { useBitten } from './lib/store';
-import { VIEWS, type View } from './lib/views';
+import { parseRoute, VIEWS, type View } from './lib/views';
 import GalleryView from './views/GalleryView.vue';
 import HomeView, { type HomeIntent } from './views/HomeView.vue';
 import ModelsView from './views/ModelsView.vue';
@@ -24,7 +24,7 @@ const nav: { id: View; label: string; icon: IconName }[] = [
   { id: 'settings', label: t('nav.settings.label'), icon: 'settings' },
 ];
 // ADR-0003: 편집 탭은 없다. 편집은 홈 커스텀(사용자가 워크플로에서 승격한 것)으로 한다.
-const fromHash = (): View => views.find((v) => `#${v}` === location.hash) ?? 'home';
+const fromHash = (): View => parseRoute(location.hash).view;
 const cur = ref<View>(fromHash());
 const viewing = ref<string>();
 /** 뷰어가 넘겨 볼 목록: 연 곳(갤러리·비밀 폴더). store의 목록을 그대로 봐서 옮기면 바로 빠진다. */
@@ -43,7 +43,10 @@ const go = (v: string) => {
   const next = (views as readonly string[]).includes(v) ? (v as View) : 'home';
   if (next !== cur.value) scrollTo({ top: 0, behavior: 'instant' }); // IX-17
   cur.value = next;
+  if (location.hash === `#${next}`) return;
   history.replaceState(null, '', `#${next}`);
+  // 탭을 다시 누르면 그 탭의 맨 위(목록)로: 화면 안 항목(#workflow/<id>)도 주소를 따라 닫힌다.
+  dispatchEvent(new HashChangeEvent('hashchange'));
 };
 const open = (id: string, list?: 'assets' | 'vault') => {
   if (list || !viewing.value) viewList.value = list ?? 'assets';
