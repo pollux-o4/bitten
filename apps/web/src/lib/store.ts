@@ -22,6 +22,7 @@ import {
 import * as v from 'valibot';
 import { computed, reactive } from 'vue';
 import { api } from './api';
+import { without } from './ids';
 import { getPrimaryEngine, setPrimaryEngine as savePrimaryEngine, setActiveHostId } from './hosts';
 import { mergeById } from './merge';
 
@@ -391,8 +392,7 @@ export function useBitten() {
     /** 휴지통으로 옮긴다. 낙관적으로 목록에서 빼고, 실패하면 다시 불러온다. */
     trash: (ids: string[]) =>
       run(async () => {
-        const gone = new Set(ids);
-        state.assets = state.assets.filter((a) => !gone.has(a.id));
+        state.assets = without(state.assets, ids);
         await api.trash(ids).catch(async (e) => {
           await refresh();
           throw e;
@@ -401,8 +401,7 @@ export function useBitten() {
     restore: (ids: string[]) =>
       run(async () => {
         await api.restore(ids);
-        const back = new Set(ids);
-        state.trash = state.trash.filter((a) => !back.has(a.id));
+        state.trash = without(state.trash, ids);
         await refresh();
       }),
     loadTrash: () =>
@@ -414,8 +413,7 @@ export function useBitten() {
     purge: (ids: string[]) =>
       run(async () => {
         await api.purge(ids);
-        const gone = new Set(ids);
-        state.trash = state.trash.filter((a) => !gone.has(a.id));
+        state.trash = without(state.trash, ids);
       }),
     emptyTrash: () =>
       run(async () => {
