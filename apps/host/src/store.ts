@@ -80,9 +80,7 @@ function createSqliteStore(path: string, images: ImageIo): Store {
     );
   `);
 
-  const cols = new Set(
-    (db.prepare('PRAGMA table_info(assets)').all() as Array<{ name: string }>).map((c) => c.name),
-  );
+  const cols = new Set((db.prepare('PRAGMA table_info(assets)').all() as Array<{ name: string }>).map((c) => c.name));
   const hadHidden = cols.has('hidden');
   if (!cols.has('location')) db.exec("ALTER TABLE assets ADD COLUMN location TEXT NOT NULL DEFAULT 'library'");
   if (!cols.has('trashed_at')) db.exec('ALTER TABLE assets ADD COLUMN trashed_at INTEGER');
@@ -97,14 +95,16 @@ function createSqliteStore(path: string, images: ImageIo): Store {
       trashed_at: number | null;
       data: string;
     }>;
-    const migrate = db.prepare(
-      'UPDATE assets SET location = ?, trashed_at = ?, source_id = ?, data = ? WHERE id = ?',
-    );
+    const migrate = db.prepare('UPDATE assets SET location = ?, trashed_at = ?, source_id = ?, data = ? WHERE id = ?');
     for (const row of rows) {
       const parsed = JSON.parse(row.data) as Record<string, unknown>;
       const isTrash = row.hidden === 1 || parsed.hidden === true || parsed.location === 'trash';
       const location: AssetLocation = isTrash ? 'trash' : 'library';
-      const trashedAt = isTrash ? (typeof parsed.trashedAt === 'number' ? parsed.trashedAt : (row.trashed_at ?? now)) : undefined;
+      const trashedAt = isTrash
+        ? typeof parsed.trashedAt === 'number'
+          ? parsed.trashedAt
+          : (row.trashed_at ?? now)
+        : undefined;
       delete parsed.hidden;
       parsed.location = location;
       if (trashedAt !== undefined) parsed.trashedAt = trashedAt;
@@ -112,6 +112,8 @@ function createSqliteStore(path: string, images: ImageIo): Store {
       const sourceId = typeof parsed.sourceId === 'string' ? parsed.sourceId : null;
       migrate.run(location, trashedAt ?? null, sourceId, JSON.stringify(parsed), row.id);
     }
+    // 옛 hidden 열은 NOT NULL·기본값 없음이라 남겨 두면 새 행 INSERT가 실패한다.
+    db.exec('ALTER TABLE assets DROP COLUMN hidden');
   }
 
   db.exec(`
@@ -125,7 +127,9 @@ function createSqliteStore(path: string, images: ImageIo): Store {
     job: db.prepare('SELECT data FROM jobs WHERE id = ?'),
     putJob: db.prepare('INSERT OR REPLACE INTO jobs (id, created_at, data) VALUES (?, ?, ?)'),
     assets: db.prepare('SELECT data, sha256 FROM assets WHERE location = ? ORDER BY created_at DESC'),
-    expiredTrash: db.prepare("SELECT data, sha256 FROM assets WHERE location = 'trash' AND trashed_at IS NOT NULL AND trashed_at <= ?"),
+    expiredTrash: db.prepare(
+      "SELECT data, sha256 FROM assets WHERE location = 'trash' AND trashed_at IS NOT NULL AND trashed_at <= ?",
+    ),
     asset: db.prepare('SELECT data, sha256 FROM assets WHERE id = ?'),
     putAsset: db.prepare(
       'INSERT OR REPLACE INTO assets (id, created_at, location, trashed_at, sha256, source_id, data) VALUES (?, ?, ?, ?, ?, ?, ?)',
@@ -288,8 +292,11 @@ export function createFileStore(dir: string): Store {
         return null;
       }
     },
+    // 이미 없는 파일은 지워진 것으로 본다. 그렇지 않으면 그 행은 휴지통에서 영영 못 지운다.
     remove: async (id) => {
-      await unlink(join(dir, `${id}.png`));
+      await unlink(join(dir, `${id}.png`)).catch((e: NodeJS.ErrnoException) => {
+        if (e.code !== 'ENOENT') throw e;
+      });
     },
   });
   // 이전 JSON 저장소를 한 번 가져온다(JOB-003).

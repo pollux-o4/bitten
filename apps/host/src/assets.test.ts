@@ -6,7 +6,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { createFakeComfy } from '@bitten/comfy';
 import { AssetDto, TRASH_RETENTION_DAYS } from '@bitten/contracts';
 import * as v from 'valibot';
-import { afterAll, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { createApp } from './app.ts';
 import { createAssetService } from './assets.ts';
 import { createEngineRegistry } from './engine-registry.ts';
@@ -37,44 +37,40 @@ describe('GAL-001·002 자산 수명주기', () => {
       CREATE TABLE jobs (id TEXT PRIMARY KEY, created_at INTEGER NOT NULL, data TEXT NOT NULL);
       CREATE TABLE assets (id TEXT PRIMARY KEY, created_at INTEGER NOT NULL, hidden INTEGER NOT NULL, data TEXT NOT NULL);
     `);
-    legacyDb
-      .prepare('INSERT INTO assets (id, created_at, hidden, data) VALUES (?, ?, ?, ?)')
-      .run(
-        'lib1',
-        10,
-        0,
-        JSON.stringify({
-          id: 'lib1',
-          jobId: 'j1',
-          prompt: 'p',
-          model: 'm',
-          width: 1,
-          height: 1,
-          seed: 1,
-          createdAt: 10,
-          favorite: false,
-          hidden: false,
-        }),
-      );
-    legacyDb
-      .prepare('INSERT INTO assets (id, created_at, hidden, data) VALUES (?, ?, ?, ?)')
-      .run(
-        'tr1',
-        20,
-        1,
-        JSON.stringify({
-          id: 'tr1',
-          jobId: 'j2',
-          prompt: 'p',
-          model: 'm',
-          width: 1,
-          height: 1,
-          seed: 2,
-          createdAt: 20,
-          favorite: true,
-          hidden: true,
-        }),
-      );
+    legacyDb.prepare('INSERT INTO assets (id, created_at, hidden, data) VALUES (?, ?, ?, ?)').run(
+      'lib1',
+      10,
+      0,
+      JSON.stringify({
+        id: 'lib1',
+        jobId: 'j1',
+        prompt: 'p',
+        model: 'm',
+        width: 1,
+        height: 1,
+        seed: 1,
+        createdAt: 10,
+        favorite: false,
+        hidden: false,
+      }),
+    );
+    legacyDb.prepare('INSERT INTO assets (id, created_at, hidden, data) VALUES (?, ?, ?, ?)').run(
+      'tr1',
+      20,
+      1,
+      JSON.stringify({
+        id: 'tr1',
+        jobId: 'j2',
+        prompt: 'p',
+        model: 'm',
+        width: 1,
+        height: 1,
+        seed: 2,
+        createdAt: 20,
+        favorite: true,
+        hidden: true,
+      }),
+    );
     legacyDb.close();
 
     const store = createFileStore(dir);
@@ -87,6 +83,24 @@ describe('GAL-001·002 자산 수명주기', () => {
     expect(trash[0]?.location).toBe('trash');
     expect(typeof trash[0]?.trashedAt).toBe('number');
     expect(trash[0]?.favorite).toBe(true);
+    // 이관 뒤에도 새 결과를 저장할 수 있어야 한다(옛 hidden NOT NULL 열 제거).
+    store.saveAsset(makeAsset('new1'));
+    expect(store.listAssets('library').map((a) => a.id)).toContain('new1');
+    store.close();
+    // 두 번째 시작에서 이관이 다시 돌지 않고 그대로 열린다.
+    expect(
+      createFileStore(dir)
+        .listAssets('trash')
+        .map((a) => a.id),
+    ).toEqual(['tr1']);
+  });
+
+  it('gal_001_purge_tolerates_missing_file', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'bitten-purge-'));
+    const store = createFileStore(dir);
+    store.saveAsset(makeAsset('gone', { location: 'trash', trashedAt: 1 }));
+    await createAssetService({ store }).purge(['gone']);
+    expect(store.getAsset('gone')).toBeUndefined();
     store.close();
   });
 
@@ -199,6 +213,13 @@ describe('GAL-001·002 자산 수명주기', () => {
       expect(fileRes.status).toBe(200);
       expect(fileRes.headers.get('cache-control')).toBe('private, no-cache');
       expect(fileRes.headers.get('etag')).toMatch(/^"[a-f0-9]{64}"$/);
+      // 같은 ETag로 다시 물으면 본문 없이 304
+      const etag = fileRes.headers.get('etag') ?? '';
+      expect((await fetch(url('/api/assets/a1/file'), { headers: { 'if-none-match': etag } })).status).toBe(304);
+      // 없는 자산은 화면 문구용 코드와 함께 404
+      const missing = await fetch(url('/api/assets/nope/file'));
+      expect(missing.status).toBe(404);
+      await expect(missing.json()).resolves.toMatchObject({ code: 'asset.notFound' });
 
       // empty-trash
       const emptyRes = await fetch(url('/api/assets/empty-trash'), { method: 'POST' });
