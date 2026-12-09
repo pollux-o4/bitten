@@ -4,6 +4,8 @@ import {
   AssetDto,
   type AssetIdsDto,
   type AssetLocation,
+  BackupPreviewDto,
+  BackupResultDto,
   type CreateCustomDto,
   type CreateEngineDto,
   type CreateJobDto,
@@ -165,4 +167,30 @@ export const api = {
   previewUrl: (id: string, step = 0) => url(`${API.jobs}/${id}/preview?s=${step}`),
   engineInputs: (engineId: string) =>
     call(v.object({ inputs: v.array(v.string()) }), `/api/engines/${encodeURIComponent(engineId)}/inputs`),
+  createBackup: async (includeVault: boolean): Promise<Blob> => {
+    const res = await fetch(url(`/api/backup?vault=${includeVault ? '1' : '0'}`), { method: 'POST' });
+    if (!res.ok) throw new Error(await res.text());
+    return res.blob();
+  },
+  previewBackup: async (file: Blob) => {
+    const buf = await file.arrayBuffer();
+    return call(BackupPreviewDto, '/api/backup/preview', {
+      method: 'POST',
+      headers: { 'content-type': 'application/octet-stream' },
+      body: buf,
+    });
+  },
+  restoreBackup: async (file: Blob, mode: 'merge' | 'replace') => {
+    const buf = await file.arrayBuffer();
+    return call(BackupResultDto, `/api/backup/restore?mode=${mode}`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/octet-stream' },
+      body: buf,
+    });
+  },
+  exportAssets: async (ids: string[]): Promise<Blob> => {
+    const res = await fetch(url('/api/assets/export'), json('POST', { ids }));
+    if (!res.ok) throw new Error(await res.text());
+    return res.blob();
+  },
 };

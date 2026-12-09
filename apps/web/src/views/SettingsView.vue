@@ -7,6 +7,7 @@ import { getActiveHostId, type HostProfile, loadHosts, normalizeHostUrl, saveHos
 import { diskMetric, engineMetric } from '../lib/metrics';
 import { type Outcome, useBitten } from '../lib/store';
 import { loadTheme, saveTheme, switchTheme, type Theme } from '../lib/theme';
+import BackupPanel from './BackupPanel.vue';
 import ModelLibrary from './ModelLibrary.vue';
 import SpaceBar from './SpaceBar.vue';
 
@@ -359,6 +360,7 @@ const primaryEngine = computed({
 
         <template v-if="state.engines.length">
           <SpaceBar />
+          <BackupPanel />
           <ModelLibrary :storage="state.storage" :failed="!!state.storageError" :engines="state.engines" />
         </template>
       </template>
