@@ -19,6 +19,7 @@ import {
   ModelFilePageDto,
   type ModelFileQuery,
   ModelKindDto,
+  OfficialWorkflowDto,
   type PatchAssetDto,
   type PatchCustomDto,
   type PatchEngineDto,
@@ -149,6 +150,14 @@ export const api = {
   vaultResetPin: (dto: VaultResetPinDto) => call(v.unknown(), '/api/vault/reset-pin', json('POST', dto)),
   vaultCheckRecovery: (dto: VaultCheckRecoveryDto) =>
     call(v.object({ ok: v.boolean() }), '/api/vault/check-recovery', json('POST', dto)),
+  officialList: (engineId: string) =>
+    call(v.array(OfficialWorkflowDto), `/api/engines/${encodeURIComponent(engineId)}/official`),
+  officialSync: (engineId: string, paths: string[]) =>
+    call(
+      v.array(OfficialWorkflowDto),
+      `/api/engines/${encodeURIComponent(engineId)}/official/sync`,
+      json('POST', { paths }),
+    ),
   eventsUrl: () => url(API.events),
   fileUrl: (id: string) => url(`${API.assets}/${id}/file`),
   /** 미리보기는 캐시하지 않으므로 단계마다 주소를 바꿔 새 프레임을 받는다. */

@@ -105,4 +105,16 @@ export const ko = {
   'inputSource.gallery': '갤러리',
   'inputSource.engine': '엔진 input',
   'inputSource.empty': '선택할 이미지가 없어요.',
+
+  'official.title': 'ComfyUI 공식 워크플로',
+  'official.updatesNotice': '업데이트 {count}개',
+  'official.empty': '불러올 공식 워크플로가 없어요.',
+  'official.sync.action': '선택한 항목 받기',
+  'official.syncing': '받는 중...',
+  'official.state.new': '새 템플릿',
+  'official.state.update': '업데이트 있음',
+  'official.state.deleted': '다시 받기',
+  'official.state.modified': '수정됨 (사본으로 받기)',
+  'official.state.current': '최신',
+  'official.model.licenseUnknown': '라이선스 미상',
 } as const;

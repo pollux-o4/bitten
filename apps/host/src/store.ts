@@ -59,6 +59,7 @@ export interface Store {
   vault: Collection<VaultDoc>;
   inputUploads: Collection<InputUploadRecord>;
   importCursors: Collection<ImportCursorRecord>;
+  officialManifests: Collection<{ id: string; createdAt: number; hashes: Record<string, string> }>;
   assets: AssetTable;
   saveImage(id: string, bytes: Uint8Array): Promise<void>;
   readImage(id: string): Promise<Uint8Array | null>;
@@ -113,6 +114,9 @@ function createSqliteStore(path: string, images: ImageIo): Store {
     vault: collection<VaultDoc>('vault'),
     inputUploads: collection<InputUploadRecord>('input-upload'),
     importCursors: collection<ImportCursorRecord>('import-cursor'),
+    officialManifests: collection<{ id: string; createdAt: number; hashes: Record<string, string> }>(
+      'official-manifest',
+    ),
     assets,
     saveImage: async (id, bytes) => {
       await images.save(id, bytes);

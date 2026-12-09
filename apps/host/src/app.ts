@@ -15,6 +15,7 @@ import {
   type EngineConfigDto,
   type HealthDto,
   type ModelDto,
+  OfficialSyncDto,
   PatchAssetDto,
   PatchCustomDto,
   PatchEngineDto,
@@ -47,6 +48,7 @@ import {
 } from './jobs.ts';
 import { authorizeMcp, createMcpHandler, isSupportedVersion } from './mcp.ts';
 import { type Catalog, catalogFor, kindsOf, pageOf, summarize } from './model-catalog.ts';
+import { createHttpTemplateSource, createOfficialService, type TemplateSource } from './official.ts';
 import { createNodeSpaceProbe, getSpace, LOW_SPACE_BYTES, type SpaceProbe } from './space.ts';
 import type { EngineRecord, Store } from './store.ts';
 import {
@@ -101,6 +103,8 @@ export interface HostDeps {
   spaceProbe?: SpaceProbe;
   /** HOST-003: 남은 공간 경고 기준(바이트). */
   lowSpaceBytes?: number;
+  /** WF-002: 공식 템플릿 원격 소스. 테스트가 로컬 픽스처로 바꾼다. */
+  templateSourceFor?: (engineId: string) => TemplateSource;
 }
 
 type Params = Record<string, string>;
@@ -299,6 +303,25 @@ const routes: Route[] = [
     const engine = deps.engines.get(id);
     if (!engine) throw new HttpError(404, `engine not found: ${id}`);
     return { status: 200, json: { inputs: await engine.listInputs() } };
+  }),
+
+  route('GET', '/api/engines/:id/official', async ({ deps, params }) => {
+    const official = createOfficialService({
+      engines: deps.engines,
+      store: deps.store,
+      sourceFor: deps.templateSourceFor,
+    });
+    return { json: await official.list(params.id ?? '') };
+  }),
+
+  route('POST', '/api/engines/:id/official/sync', async ({ deps, params, req }) => {
+    const dto = parseDto(OfficialSyncDto, await readJson(req));
+    const official = createOfficialService({
+      engines: deps.engines,
+      store: deps.store,
+      sourceFor: deps.templateSourceFor,
+    });
+    return { json: await official.sync(params.id ?? '', dto.paths) };
   }),
 
   route('GET', '/api/health', async ({ deps }) => {
@@ -624,6 +647,8 @@ export function createApp(rawDeps: HostDeps): Server {
     fixedUrls: rawDeps.fixedUrls ?? [],
     mcpToken: rawDeps.mcpToken ?? '',
     lookup: rawDeps.lookup ?? defaultLookup,
+    templateSourceFor:
+      rawDeps.templateSourceFor ?? ((id) => createHttpTemplateSource(rawDeps.store.engines.get(id)?.url ?? '')),
     selfPort: () => {
       const addr = server.address();
       return typeof addr === 'object' && addr ? addr.port : undefined;
