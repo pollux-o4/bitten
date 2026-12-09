@@ -48,6 +48,7 @@ const assets: AssetDto[] = PROMPTS.map((prompt, i) => ({
   height: 1024,
   seed: i,
   createdAt: T0 - i * 60_000,
+  location: 'library',
   favorite: i === 1,
 }));
 const models: ModelDto[] = [
@@ -204,7 +205,10 @@ export const ROUTES = {
   [API.workflows]: () => [workflowRow],
   [API.customs]: () => customs,
   [API.jobs]: (s: Scenario) => (s === 'generating' ? [running] : []),
-  [API.assets]: () => assets,
+  [API.assets]: (_s: Scenario, qs?: URLSearchParams) =>
+    qs?.get('location') === 'trash'
+      ? assets.slice(4).map((a) => ({ ...a, location: 'trash' as const, trashedAt: T0 }))
+      : assets,
   [API.storage]: (s: Scenario) => storage(s),
   [API.modelKinds]: (s: Scenario) => {
     const list = filesOf(s);

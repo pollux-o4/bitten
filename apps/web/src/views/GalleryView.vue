@@ -1,26 +1,32 @@
 <script setup lang="ts">
-import { BBentoGrid, BChip, BIcon, BMediaTile, BPressButton, BTile } from '@bitten/ui';
+import { BBentoGrid, BChip, BIcon, BMediaTile, BPressButton, BTile, t } from '@bitten/ui';
 import { computed, ref } from 'vue';
 import { api } from '../lib/api';
 import { dayGroups } from '../lib/format';
 import { useBitten } from '../lib/store';
+import TrashView from './TrashView.vue';
 
 const { state } = useBitten();
 const emit = defineEmits<{ open: [id: string]; go: [view: string] }>();
-const filter = ref<'all' | 'fav'>('all');
+const filter = ref<'all' | 'fav' | 'trash'>('all');
 const items = computed(() => (filter.value === 'fav' ? state.assets.filter((a) => a.favorite) : state.assets));
 const groups = computed(() => dayGroups(items.value));
 </script>
 <template>
   <section class="view">
-    <header class="head"><h1>갤러리<span v-if="items.length" class="count">{{ items.length }}장</span></h1>
-      <div class="chips" role="group" aria-label="보기"><BChip :pressed="filter === 'all'" @toggle="filter = 'all'">전체</BChip><BChip :pressed="filter === 'fav'" @toggle="filter = 'fav'">즐겨찾기</BChip></div>
+    <header class="head"><h1>{{ t('gallery.title.default') }}<span v-if="filter !== 'trash' && items.length" class="count">{{ t('gallery.count.label', { count: items.length }) }}</span></h1>
+      <div class="chips" role="group" :aria-label="t('gallery.filter.label')">
+        <BChip :pressed="filter === 'all'" @toggle="filter = 'all'">{{ t('gallery.filter.all') }}</BChip>
+        <BChip :pressed="filter === 'fav'" @toggle="filter = 'fav'">{{ t('gallery.filter.favorite') }}</BChip>
+        <BChip :pressed="filter === 'trash'" @toggle="filter = 'trash'">{{ t('gallery.filter.trash') }}</BChip>
+      </div>
     </header>
-    <BBentoGrid v-if="!items.length">
+    <TrashView v-if="filter === 'trash'" />
+    <BBentoGrid v-else-if="!items.length">
       <BTile :span="4" class="empty">
         <BIcon :name="filter === 'fav' ? 'heart' : 'photos'" :size="32" />
-        <p>{{ filter === 'fav' ? '즐겨찾기한 이미지가 없어요. 뷰어에서 하트를 눌러 보세요.' : '아직 결과가 없어요.' }}</p>
-        <BPressButton v-if="filter === 'all'" variant="primary" @click="emit('go', 'home')">이미지 만들기</BPressButton>
+        <p>{{ filter === 'fav' ? t('gallery.empty.favorite') : t('gallery.empty.all') }}</p>
+        <BPressButton v-if="filter === 'all'" variant="primary" @click="emit('go', 'home')">{{ t('gallery.empty.cta') }}</BPressButton>
       </BTile>
     </BBentoGrid>
     <!-- 사진 앱처럼 정사각 격자로 고르게 채운다(VD-13). 원본 비율은 뷰어에서 본다. -->

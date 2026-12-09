@@ -2,12 +2,16 @@
 import {
   API,
   AssetDto,
+  type AssetIdsDto,
+  type AssetLocation,
   type CreateCustomDto,
   type CreateEngineDto,
   type CreateJobDto,
   CustomDto,
   DiscoveredEngineDto,
   EngineConfigDto,
+  ERROR_CODES,
+  type ErrorCode,
   HealthDto,
   JobDto,
   ModelDto,
@@ -27,11 +31,20 @@ import {
   WorkflowDto,
 } from '@bitten/contracts';
 import * as v from 'valibot';
+import { tError } from './errors';
 import { activeBaseUrl } from './hosts';
 
 const url = (path: string) => `${activeBaseUrl()}${path}`;
 
 const HEALTH_TIMEOUT_MS = 4000;
+
+/** 오류 본문 → 화면 문구. 코드가 있으면 문구 사전, 없으면 host 메시지, 그것도 없으면 기본값. */
+async function failure(res: Response, fallback: string): Promise<string> {
+  const body = (await res.json().catch(() => ({}))) as { error?: string; code?: string };
+  if (body.code && (ERROR_CODES as readonly string[]).includes(body.code))
+    return tError({ code: body.code as ErrorCode });
+  return body.error ?? fallback;
+}
 
 async function call<S extends v.GenericSchema>(
   schema: S,
@@ -49,8 +62,7 @@ async function call<S extends v.GenericSchema>(
     headers: { 'content-type': 'application/json', ...init?.headers },
   });
   if (!res.ok) {
-    const body = await res.json().catch(() => ({}));
-    throw new Error((body as { error?: string }).error ?? `요청 실패 (${res.status})`);
+    throw new Error(await failure(res, `요청 실패 (${res.status})`));
   }
   return v.parse(schema, await res.json());
 }
@@ -58,8 +70,7 @@ async function call<S extends v.GenericSchema>(
 async function remove(path: string): Promise<void> {
   const res = await fetch(url(path), { method: 'DELETE' });
   if (!res.ok) {
-    const body = await res.json().catch(() => ({}));
-    throw new Error((body as { error?: string }).error ?? `삭제하지 못했어요 (${res.status})`);
+    throw new Error(await failure(res, `삭제하지 못했어요 (${res.status})`));
   }
 }
 
@@ -111,10 +122,14 @@ export const api = {
   runCustom: (id: string, req: RunDto) => call(v.array(JobDto), `${API.customs}/${id}/run`, json('POST', req)),
   remove,
   cancel: (id: string) => call(JobDto, `${API.jobs}/${id}/cancel`, { method: 'POST' }),
-  assets: () => call(v.array(AssetDto), API.assets),
+  assets: (location: AssetLocation = 'library') => call(v.array(AssetDto), `${API.assets}?location=${location}`),
   patch: (id: string, body: PatchAssetDto) => call(AssetDto, `${API.assets}/${id}`, json('PATCH', body)),
-  hide: (id: string) => remove(`${API.assets}/${id}`),
-  restore: (id: string) => call(AssetDto, `${API.assets}/${id}/restore`, { method: 'POST' }),
+  /** goal-gallery/m2: 휴지통으로(되돌리기 가능) · 복구 · 영구 삭제(휴지통 항목만) · 휴지통 비우기. */
+  trash: (ids: string[]) => call(v.unknown(), `${API.assets}/trash`, json('POST', { ids } satisfies AssetIdsDto)),
+  restore: (ids: string[]) =>
+    call(v.array(AssetDto), `${API.assets}/restore`, json('POST', { ids } satisfies AssetIdsDto)),
+  purge: (ids: string[]) => call(v.unknown(), `${API.assets}/purge`, json('POST', { ids } satisfies AssetIdsDto)),
+  emptyTrash: () => call(v.unknown(), `${API.assets}/empty-trash`, { method: 'POST' }),
   eventsUrl: () => url(API.events),
   fileUrl: (id: string) => url(`${API.assets}/${id}/file`),
   /** 미리보기는 캐시하지 않으므로 단계마다 주소를 바꿔 새 프레임을 받는다. */

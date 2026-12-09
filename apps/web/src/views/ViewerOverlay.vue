@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { BIcon, BPressButton, BSheet, useSharedEnter } from '@bitten/ui';
+import { BIcon, BPressButton, BSheet, t, useSharedEnter } from '@bitten/ui';
 import { computed, onMounted, onUnmounted, ref } from 'vue';
 import { api } from '../lib/api';
 import { ago } from '../lib/format';
@@ -14,7 +14,7 @@ const emit = defineEmits<{
   edit: [id: string];
   hidden: [id: string];
 }>();
-const { state, favorite, hide } = useBitten();
+const { state, favorite, trash } = useBitten();
 const asset = computed(() => state.assets.find((a) => a.id === props.id));
 const index = computed(() => state.assets.findIndex((a) => a.id === props.id));
 const root = ref<HTMLElement>();
@@ -83,7 +83,7 @@ onUnmounted(() => {
   (before as HTMLElement | null)?.focus?.();
 });
 async function remove() {
-  await hide(props.id);
+  await trash([props.id]);
   emit('hidden', props.id);
 }
 </script>
@@ -108,7 +108,7 @@ async function remove() {
           <BPressButton variant="primary" class="reuse" @click="emit('reuse', asset.prompt)"><BIcon name="redo" :size="18" />이 프롬프트로</BPressButton>
           <BPressButton v-if="state.customs.length" variant="on-glass" class="edit" @click="emit('edit', asset.id)"><BIcon name="sparkles" :size="18" />편집</BPressButton>
           <BPressButton variant="on-glass" shape="round" label="내려받기" :href="api.fileUrl(asset.id)" :download="`bitten-${asset.id}.png`"><BIcon name="download" /></BPressButton>
-          <BPressButton variant="on-glass" shape="round" label="숨기기" @click="remove"><BIcon name="hide" /></BPressButton>
+          <BPressButton variant="on-glass" shape="round" :label="t('viewer.trash.action')" @click="remove"><BIcon name="hide" /></BPressButton>
         </div>
       </BSheet>
     </Transition>

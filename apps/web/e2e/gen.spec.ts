@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-// gen_001 · gal_001 · gal_002: 프롬프트 → 생성(가짜 엔진) → 갤러리 → 뷰어 → 숨김·되돌리기
+// gen_001 · gal_001 · gal_002: 프롬프트 → 생성(가짜 엔진) → 갤러리 → 뷰어 → 휴지통·되돌리기
 test('gen_001_e2e 프롬프트로 생성하면 갤러리와 뷰어에 결과가 나온다', { tag: '@layout' }, async ({ page }) => {
   const prompt = `e2e 세라믹 머그 ${test.info().project.name} ${Date.now()}`;
   await page.goto('/#home');
@@ -35,7 +35,7 @@ test('gen_001_e2e 프롬프트로 생성하면 갤러리와 뷰어에 결과가 
   await viewer.getByRole('button', { name: '즐겨찾기' }).click();
   await expect(viewer.getByRole('button', { name: '즐겨찾기 해제' })).toBeVisible();
 
-  await viewer.getByRole('button', { name: '숨기기' }).click();
+  await viewer.getByRole('button', { name: '휴지통으로' }).click();
   await expect(viewer).toBeHidden();
   await expect(page.locator(`img[alt="${prompt}"]`)).toHaveCount(0);
   await page.getByRole('button', { name: '되돌리기' }).click();

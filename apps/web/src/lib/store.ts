@@ -42,6 +42,8 @@ const state = reactive({
   storageError: false,
   jobs: [] as JobDto[],
   assets: [] as AssetDto[],
+  /** 휴지통(갤러리 휴지통 보기를 열 때만 불러온다). */
+  trash: [] as AssetDto[],
   error: '' as string,
   offline: false,
   offlineReason: '' as string,
@@ -370,6 +372,7 @@ export function useBitten() {
       state.discovered = [];
       state.jobs = [];
       state.assets = [];
+      state.trash = [];
       state.storage = null;
       state.storageError = false;
       state.health = null;
@@ -385,12 +388,38 @@ export function useBitten() {
         a.favorite = !a.favorite; // 낙관적 반영
         await api.patch(a.id, { favorite: a.favorite });
       }),
-    hide: (id: string) =>
+    /** 휴지통으로 옮긴다. 낙관적으로 목록에서 빼고, 실패하면 다시 불러온다. */
+    trash: (ids: string[]) =>
       run(async () => {
-        await api.hide(id);
-        state.assets = state.assets.filter((a) => a.id !== id);
+        const gone = new Set(ids);
+        state.assets = state.assets.filter((a) => !gone.has(a.id));
+        await api.trash(ids).catch(async (e) => {
+          await refresh();
+          throw e;
+        });
       }),
-    restore: (id: string) => run(() => api.restore(id).then(refresh)),
+    restore: (ids: string[]) =>
+      run(async () => {
+        await api.restore(ids);
+        const back = new Set(ids);
+        state.trash = state.trash.filter((a) => !back.has(a.id));
+        await refresh();
+      }),
+    loadTrash: () =>
+      run(async () => {
+        state.trash = await api.assets('trash');
+      }),
+    purge: (ids: string[]) =>
+      run(async () => {
+        await api.purge(ids);
+        const gone = new Set(ids);
+        state.trash = state.trash.filter((a) => !gone.has(a.id));
+      }),
+    emptyTrash: () =>
+      run(async () => {
+        await api.emptyTrash();
+        state.trash = [];
+      }),
     reconnect: refresh,
   };
 }

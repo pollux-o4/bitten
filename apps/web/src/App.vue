@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { BGlassBar, BIcon, BPressButton, BTile, BToast, type IconName } from '@bitten/ui';
+import { BGlassBar, BIcon, BPressButton, BTile, BToast, type IconName, t } from '@bitten/ui';
 import { onMounted, ref } from 'vue';
 import { useBitten } from './lib/store';
 import GalleryView from './views/GalleryView.vue';
@@ -62,11 +62,11 @@ const armToast = () => {
 const pauseToast = () => clearTimeout(toastTimer);
 const hidden = (id: string) => {
   viewing.value = undefined;
-  toast.value = { message: '1장을 숨겼어요', undo: id };
+  toast.value = { message: t('gallery.trash.movedCount', { count: 1 }), undo: id };
   armToast();
 };
 const undo = async () => {
-  if (toast.value?.undo) await restore(toast.value.undo);
+  if (toast.value?.undo) await restore([toast.value.undo]);
   toast.value = undefined;
 };
 onMounted(() => {
