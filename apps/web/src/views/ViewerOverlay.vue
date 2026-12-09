@@ -88,26 +88,26 @@ async function remove() {
 }
 </script>
 <template>
-  <div v-if="asset" ref="root" class="viewer" data-theme="dark" role="dialog" aria-modal="true" aria-label="이미지 보기">
+  <div v-if="asset" ref="root" class="viewer" data-theme="dark" role="dialog" aria-modal="true" :aria-label="t('viewer.dialog.label')">
     <div class="bg" :style="backdrop" />
     <header class="top" :class="{ off: !chrome }">
       <span class="count">{{ index + 1 }} / {{ state.assets.length }}</span>
-      <BPressButton ref="closeBtn" variant="on-glass" shape="round" label="닫기" @click="emit('close')"><BIcon name="close" :size="20" /></BPressButton>
+      <BPressButton ref="closeBtn" variant="on-glass" shape="round" :label="t('viewer.close.label')" @click="emit('close')"><BIcon name="close" :size="20" /></BPressButton>
     </header>
     <div class="stage" @pointerdown="down" @pointermove="move" @pointerup="up" @pointercancel="up">
       <img :key="asset.id" :src="api.fileUrl(asset.id)" :alt="asset.prompt" :style="imgStyle" draggable="false" @load="fly" />
     </div>
     <Transition name="v-rise">
-      <BSheet v-show="chrome" label="이미지 정보" class="sheet">
+      <BSheet v-show="chrome" :label="t('viewer.info.label')" class="sheet">
         <p class="prompt">{{ asset.prompt }}</p>
         <p class="meta">{{ asset.model }} · {{ asset.width }}×{{ asset.height }} · seed {{ asset.seed }} · {{ ago(asset.createdAt) }}</p>
         <div class="actions">
-          <BPressButton variant="on-glass" shape="round" :label="asset.favorite ? '즐겨찾기 해제' : '즐겨찾기'" :aria-pressed="asset.favorite" :class="{ fav: asset.favorite }" @click="favorite(asset)">
+          <BPressButton variant="on-glass" shape="round" :label="asset.favorite ? t('viewer.favorite.remove') : t('viewer.favorite.add')" :aria-pressed="asset.favorite" :class="{ fav: asset.favorite }" @click="favorite(asset)">
             <BIcon name="heart" :filled="asset.favorite" />
           </BPressButton>
-          <BPressButton variant="primary" class="reuse" @click="emit('reuse', asset.prompt)"><BIcon name="redo" :size="18" />이 프롬프트로</BPressButton>
-          <BPressButton v-if="state.customs.length" variant="on-glass" class="edit" @click="emit('edit', asset.id)"><BIcon name="sparkles" :size="18" />편집</BPressButton>
-          <BPressButton variant="on-glass" shape="round" label="내려받기" :href="api.fileUrl(asset.id)" :download="`bitten-${asset.id}.png`"><BIcon name="download" /></BPressButton>
+          <BPressButton variant="primary" class="reuse" @click="emit('reuse', asset.prompt)"><BIcon name="redo" :size="18" />{{ t('viewer.reuse.action') }}</BPressButton>
+          <BPressButton v-if="state.customs.length" variant="on-glass" class="edit" @click="emit('edit', asset.id)"><BIcon name="sparkles" :size="18" />{{ t('viewer.edit.action') }}</BPressButton>
+          <BPressButton variant="on-glass" shape="round" :label="t('viewer.download.label')" :href="api.fileUrl(asset.id)" :download="`bitten-${asset.id}.png`"><BIcon name="download" /></BPressButton>
           <BPressButton variant="on-glass" shape="round" :label="t('viewer.trash.action')" @click="remove"><BIcon name="hide" /></BPressButton>
         </div>
       </BSheet>

@@ -1,5 +1,22 @@
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { join, relative, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { ko, t } from './index';
+
+function collectSourceFiles(dir: string, root: string): string[] {
+  const results: string[] = [];
+  for (const entry of readdirSync(dir)) {
+    const full = join(dir, entry);
+    if (statSync(full).isDirectory()) {
+      results.push(...collectSourceFiles(full, root));
+    } else if (/\.(vue|ts)$/.test(entry)) {
+      const rel = relative(root, full).replace(/\\/g, '/');
+      if (rel.includes('/copy/') || /\.(test|spec|stories)\.(ts|vue)$/.test(rel)) continue;
+      results.push(full);
+    }
+  }
+  return results;
+}
 
 describe('copy SSoT', () => {
   it('gal_001_interpolates_placeholders_and_plain_keys', () => {
@@ -14,5 +31,16 @@ describe('copy SSoT', () => {
     for (const key of Object.keys(ko)) {
       expect(key).toMatch(keyPattern);
     }
+  });
+
+  it('ui_005_all_copy_keys_are_referenced_in_source', () => {
+    const root = resolve(__dirname, '../../../..');
+    const files = [
+      ...collectSourceFiles(join(root, 'apps/web/src'), root),
+      ...collectSourceFiles(join(root, 'packages/ui/src'), root),
+    ];
+    const combined = files.map((f) => readFileSync(f, 'utf8')).join('\n');
+    const unreferenced = Object.keys(ko).filter((key) => !combined.includes(key));
+    expect(unreferenced).toEqual([]);
   });
 });

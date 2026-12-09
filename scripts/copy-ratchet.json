@@ -1,3 +1,4 @@
 {
-  "maxHangulLiterals": 313
+  "maxHangulLiterals": 287,
+  "maxHostPlainHttpErrors": 41
 }

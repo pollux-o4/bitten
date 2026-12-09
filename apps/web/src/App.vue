@@ -15,10 +15,10 @@ const views: View[] = ['home', 'gallery', 'workflow', 'settings', 'models'];
 const PARENT: Partial<Record<View, View>> = { models: 'settings' };
 // 유리 탭 바: 커스텀 SVG 선 아이콘만 표시하고, label은 aria-label·title로 접근성을 유지한다.
 const nav: { id: View; label: string; icon: IconName }[] = [
-  { id: 'home', label: '홈', icon: 'home' },
-  { id: 'gallery', label: '갤러리', icon: 'photos' },
-  { id: 'workflow', label: '워크플로', icon: 'workflow' },
-  { id: 'settings', label: '설정', icon: 'settings' },
+  { id: 'home', label: t('nav.home.label'), icon: 'home' },
+  { id: 'gallery', label: t('nav.gallery.label'), icon: 'photos' },
+  { id: 'workflow', label: t('nav.workflow.label'), icon: 'workflow' },
+  { id: 'settings', label: t('nav.settings.label'), icon: 'settings' },
 ];
 // ADR-0003: 편집 탭은 없다. 편집은 홈 커스텀(사용자가 워크플로에서 승격한 것)으로 한다.
 const fromHash = (): View => views.find((v) => `#${v}` === location.hash) ?? 'home';
@@ -83,10 +83,10 @@ onMounted(() => {
     <Transition name="v-rise">
       <BTile v-if="state.offline && cur !== 'settings' && cur !== 'models'" class="offline" role="alert">
         <BIcon name="alert" />
-        <p>bitten host에 연결할 수 없어요.</p>
+        <p>{{ t('app.offline.message') }}</p>
         <div class="offline-actions">
-          <BPressButton variant="secondary" :loading="retrying" @click="retry">다시 연결</BPressButton>
-          <BPressButton variant="secondary" @click="go('settings')">설정</BPressButton>
+          <BPressButton variant="secondary" :loading="retrying" @click="retry">{{ t('app.offline.retry') }}</BPressButton>
+          <BPressButton variant="secondary" @click="go('settings')">{{ t('app.offline.settings') }}</BPressButton>
         </div>
       </BTile>
     </Transition>
@@ -98,7 +98,7 @@ onMounted(() => {
       <SettingsView v-else />
     </Transition>
     <Transition name="v-rise">
-      <BToast v-if="toast" class="toast" :message="toast.message" action="되돌리기" @action="undo"
+      <BToast v-if="toast" class="toast" :message="toast.message" :action="t('app.toast.undo')" @action="undo"
         @pointerenter="pauseToast" @pointerleave="armToast" @focusin="pauseToast" @focusout="armToast" />
     </Transition>
     <BGlassBar class="tab" :items="nav" :current="PARENT[cur] ?? cur" icon-only @select="go" />

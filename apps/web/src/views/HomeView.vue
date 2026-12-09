@@ -7,7 +7,7 @@ export type HomeIntent =
 </script>
 <script setup lang="ts">
 import type { JobDto } from '@bitten/contracts';
-import { BAura, BBentoGrid, BHud, BIcon, BMediaTile, BPressButton, BSegmented, BStatTile, BTile, type Stat } from '@bitten/ui';
+import { BAura, BBentoGrid, BHud, BIcon, BMediaTile, BPressButton, BSegmented, BStatTile, BTile, type Stat, t } from '@bitten/ui';
 import { computed, ref } from 'vue';
 import { api } from '../lib/api';
 import { progressText, ratioOf, statusText } from '../lib/format';
@@ -23,8 +23,8 @@ const seedPrompt = computed(() => (props.intent?.kind === 'prompt' ? props.inten
 const sourceAsset = computed(() => (props.intent?.kind === 'image' ? props.intent.asset : undefined));
 const focusCustom = computed(() => (props.intent?.kind === 'custom' ? props.intent.custom : undefined));
 const modes = [
-  { value: 'gen' as const, label: '생성' },
-  { value: 'custom' as const, label: '커스텀' },
+  { value: 'gen' as const, label: t('home.mode.gen') },
+  { value: 'custom' as const, label: t('home.mode.custom') },
 ];
 const emit = defineEmits<{ open: [id: string] }>();
 const { state, active } = useBitten();
@@ -42,10 +42,10 @@ const stats = computed<Stat[]>(() => {
   const ram = state.health?.ram;
   return [
     // 대기 중인 작업이 있을 때만 강조색: 지금 일하고 있다는 신호.
-    { label: '대기열', value: waiting.value, tone: waiting.value > 0 ? 'active' : 'default' },
+    { label: t('home.stat.queue'), value: waiting.value, tone: waiting.value > 0 ? 'active' : 'default' },
     ...engines.value.filter((e) => e.vram).map(engineMetric),
     ...(ram ? [ramMetric(ram)] : []),
-    ...(!engines.value.length && state.loaded && !unconnected.value ? [{ label: '엔진', value: '꺼짐', tone: 'danger' as const }] : []),
+    ...(!engines.value.length && state.loaded && !unconnected.value ? [{ label: t('home.stat.engine'), value: t('home.stat.off'), tone: 'danger' as const }] : []),
   ];
 });
 const hero = computed(() => !!(now.value || latest.value));
@@ -55,12 +55,12 @@ const preview = (j: JobDto) => (j.preview ? { preview: api.previewUrl(j.id, j.st
 <template>
   <section class="view">
     <BAura :active="!!now" />
-    <header class="head"><h1>홈</h1><BSegmented v-model="mode" label="만들기 방식" :options="modes" /></header>
+    <header class="head"><h1>{{ t('home.title.default') }}</h1><BSegmented v-model="mode" :label="t('home.mode.label')" :options="modes" /></header>
     <BBentoGrid>
       <BTile v-if="unconnected" :span="4" class="connect">
-        <p class="connect-title">ComfyUI를 연결해 주세요</p>
-        <p class="connect-note">연결하면 여기서 바로 이미지를 만들 수 있어요.</p>
-        <BPressButton href="#settings">ComfyUI 연결</BPressButton>
+        <p class="connect-title">{{ t('home.connect.title') }}</p>
+        <p class="connect-note">{{ t('home.connect.note') }}</p>
+        <BPressButton href="#settings">{{ t('home.connect.cta') }}</BPressButton>
       </BTile>
       <GenerateTile v-else-if="mode === 'gen'" :seed-prompt="seedPrompt" />
       <CustomTile v-else :source-asset="sourceAsset" :focus="focusCustom" />
@@ -73,7 +73,7 @@ const preview = (j: JobDto) => (j.preview ? { preview: api.previewUrl(j.id, j.st
         <BIcon name="alert" />
         <p><b>{{ statusText[j.status] }}</b> {{ j.error ?? '' }}</p>
       </BTile>
-      <h2 v-if="recent.length" class="section">최근</h2>
+      <h2 v-if="recent.length" class="section">{{ t('home.recent.title') }}</h2>
       <BMediaTile v-for="a in recent" :key="a.id" :span="1" :ratio="1" :src="api.fileUrl(a.id)" :alt="a.prompt" :share-id="a.id" @select="emit('open', a.id)" />
     </BBentoGrid>
   </section>
