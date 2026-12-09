@@ -90,4 +90,9 @@ export const ko = {
   'error.input.missing': '입력 이미지를 찾을 수 없어요. 다시 골라 주세요.',
   'error.request.invalid': '요청을 다시 확인해 주세요.',
   'error.internal.default': '잠시 문제가 생겼어요. 다시 시도해 주세요.',
+  'gallery.input.use': '입력으로 쓰기',
+  'inputSource.device': '기기 사진',
+  'inputSource.gallery': '갤러리',
+  'inputSource.engine': '엔진 input',
+  'inputSource.empty': '선택할 이미지가 없어요.',
 } as const;

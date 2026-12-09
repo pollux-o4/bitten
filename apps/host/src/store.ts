@@ -41,10 +41,17 @@ export interface VaultDoc {
   retryAt?: number;
 }
 
+export interface InputUploadRecord {
+  readonly id: string;
+  readonly createdAt: number;
+  readonly name: string;
+}
+
 export interface Store {
   customs: Collection<CustomDto>;
   engines: Collection<EngineRecord>;
   vault: Collection<VaultDoc>;
+  inputUploads: Collection<InputUploadRecord>;
   assets: AssetTable;
   saveImage(id: string, bytes: Uint8Array): Promise<void>;
   readImage(id: string): Promise<Uint8Array | null>;
@@ -97,6 +104,7 @@ function createSqliteStore(path: string, images: ImageIo): Store {
     customs: collection<CustomDto>('custom'),
     engines: collection<EngineRecord>('engine'),
     vault: collection<VaultDoc>('vault'),
+    inputUploads: collection<InputUploadRecord>('input-upload'),
     assets,
     saveImage: async (id, bytes) => {
       await images.save(id, bytes);

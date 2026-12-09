@@ -289,6 +289,12 @@ const routes: Route[] = [
     deps.engines.remove(id);
     return { status: 204 };
   }),
+  route('GET', '/api/engines/:id/inputs', async ({ deps, params }) => {
+    const id = params.id ?? '';
+    const engine = deps.engines.get(id);
+    if (!engine) throw new HttpError(404, `engine not found: ${id}`);
+    return { status: 200, json: { inputs: await engine.listInputs() } };
+  }),
 
   route('GET', '/api/health', async ({ deps }) => {
     const engines = await Promise.all(

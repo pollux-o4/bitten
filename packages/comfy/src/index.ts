@@ -19,10 +19,13 @@ export function createFakeComfy(
     folderPaths?: Readonly<Record<string, readonly string[]>>;
     /** 종류 → 파일 이름(HOST-003). */
     modelFiles?: Readonly<Record<string, readonly string[]>>;
+    /** 엔진 input/에 미리 있는 파일 이름(EDIT-002). */
+    inputs?: readonly string[];
   } = {},
 ): ComfyPort {
   const runs = new Map<string, number>();
   const files = new Map<string, unknown>(Object.entries(opts.workflows ?? {}));
+  const inputFiles = new Set<string>(opts.inputs ?? []);
   /** 파일 수정 시각(쓸 때마다 증가하는 논리 시계): 배치 저장의 충돌 확인(WF-003)이 실제 엔진처럼 동작하게. */
   const mtimes = new Map<string, number>();
   let clock = 0;
@@ -61,7 +64,13 @@ export function createFakeComfy(
     models: async () => opts.models ?? ['z-image-turbo'],
     folderPaths: async () => opts.folderPaths ?? {},
     modelFiles: async (kind) => opts.modelFiles?.[kind] ?? [],
-    upload: async (_bytes, name) => `bitten/${name}`,
+    upload: async (_bytes, name) => {
+      const stored = `bitten/${name}`;
+      inputFiles.add(stored);
+      return stored;
+    },
+    inputExists: async (name) => inputFiles.has(name),
+    listInputs: async () => [...inputFiles],
     submitGraph: async () => {
       const pid = `${id}-p${++n}`;
       runs.set(pid, 0);

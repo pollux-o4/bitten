@@ -216,6 +216,19 @@ export function createComfyHttp(opts: ComfyHttpOptions): ComfyPort {
       return data.subfolder ? `${data.subfolder}/${data.name}` : data.name;
     },
 
+    async inputExists(name: string): Promise<boolean> {
+      const slash = name.lastIndexOf('/');
+      const q = new URLSearchParams({
+        type: 'input',
+        filename: slash >= 0 ? name.slice(slash + 1) : name,
+        ...(slash >= 0 ? { subfolder: name.slice(0, slash) } : {}),
+      });
+      const res = await doFetch(`${base}/view?${q}`);
+      return res.ok;
+    },
+
+    listInputs: async () => [...(await loaderFiles('LoadImage', 'image'))],
+
     async tasks(): Promise<readonly string[]> {
       const list = Object.values(TASKS);
       const [models, loras, nodes] = await Promise.all([

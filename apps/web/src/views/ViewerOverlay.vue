@@ -109,6 +109,7 @@ async function remove() {
           </BPressButton>
           <BPressButton variant="primary" class="reuse" @click="emit('reuse', asset.prompt)"><BIcon name="redo" :size="18" />{{ t('viewer.reuse.action') }}</BPressButton>
           <BPressButton v-if="state.customs.length" variant="on-glass" class="edit" @click="emit('edit', asset.id)"><BIcon name="sparkles" :size="18" />{{ t('viewer.edit.action') }}</BPressButton>
+          <BPressButton variant="on-glass" class="use-as-input" @click="emit('edit', asset.id)"><BIcon name="photos" :size="18" />{{ t('gallery.input.use') }}</BPressButton>
           <BPressButton variant="on-glass" shape="round" :label="t('viewer.download.label')" :href="api.fileUrl(asset.id)" :download="`bitten-${asset.id}.png`"><BIcon name="download" /></BPressButton>
           <BPressButton variant="on-glass" shape="round" :label="t('viewer.trash.action')" @click="remove"><BIcon name="hide" /></BPressButton>
         </div>

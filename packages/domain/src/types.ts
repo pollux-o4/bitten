@@ -96,6 +96,10 @@ export interface ComfyPort {
   modelFiles(kind: string): Promise<readonly string[]>;
   /** 입력 이미지를 엔진에 올리고 LoadImage에 넣을 이름을 돌려준다(EDIT-002). */
   upload(bytes: Uint8Array, name: string): Promise<string>;
+  /** 엔진 input/에 해당 이름의 파일이 있는지 확인한다(EDIT-002). */
+  inputExists(name: string): Promise<boolean>;
+  /** 엔진 input/의 파일 이름 목록(EDIT-002). */
+  listInputs(): Promise<readonly string[]>;
   /** 편집 작업 그래프를 큐에 넣는다(EDIT-001). */
   submitEdit(req: EditRequest): Promise<string>;
   /** 사용자 워크플로(API 그래프)를 그대로 큐에 넣는다(WF-002). 엔진이 거절하면 던진다. */

@@ -182,12 +182,21 @@ interface Loaded {
   name: string;
   width: number;
   height: number;
+  engineInput?: string;
 }
 
-/** EDIT-002: 갤러리 결과나 올린 파일을 바이트·크기로 읽는다. */
+/** EDIT-002: 갤러리 결과나 올린 파일을 바이트·크기로 읽는다. engineInput은 엔진 쪽 파일 이름을 그대로 쓴다. */
 export async function loadInput(store: Store, input: ImageInput): Promise<Loaded> {
-  // engineInput은 엔진 쪽 파일이라 바이트를 읽지 않는다(goal-gallery/m4가 실행 경로에서 처리).
-  if ('engineInput' in input) throw new HttpError(400, 'engine input is not loadable here', 'input.missing');
+  if ('engineInput' in input) {
+    return {
+      id: input.engineInput,
+      bytes: new Uint8Array(0),
+      name: input.engineInput,
+      width: 1024,
+      height: 1024,
+      engineInput: input.engineInput,
+    };
+  }
   const id = 'asset' in input ? input.asset : input.upload;
   if ('asset' in input && !store.assets.get(id)) throw new HttpError(404, `asset not found: ${id}`);
   if ('upload' in input && !id.startsWith(UPLOAD_PREFIX)) throw new HttpError(404, `upload not found: ${id}`);
@@ -222,7 +231,7 @@ export async function submitEdits(deps: Deps, input: CreateEditDto): Promise<Job
   const uploaderOf = (e: ComfyPort) => {
     let u = uploaders.get(e);
     if (!u) {
-      u = createInputUploader(e);
+      u = createInputUploader(e, deps.store);
       uploaders.set(e, u);
     }
     return u;
@@ -243,7 +252,7 @@ export async function submitEdits(deps: Deps, input: CreateEditDto): Promise<Job
     submit: async (e, seed) => {
       const upload = uploaderOf(e);
       const put = async (img: Loaded) => ({
-        name: await upload(img.bytes, img.name),
+        name: img.engineInput ?? (await upload(img.bytes, img.name)),
         width: img.width,
         height: img.height,
       });
