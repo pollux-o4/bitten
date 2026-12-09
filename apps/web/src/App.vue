@@ -6,13 +6,14 @@ import GalleryView from './views/GalleryView.vue';
 import HomeView, { type HomeIntent } from './views/HomeView.vue';
 import ModelsView from './views/ModelsView.vue';
 import SettingsView from './views/SettingsView.vue';
+import VaultView from './views/VaultView.vue';
 import ViewerOverlay from './views/ViewerOverlay.vue';
 import WorkflowView from './views/WorkflowView.vue';
 
-type View = 'home' | 'gallery' | 'workflow' | 'settings' | 'models';
+type View = 'home' | 'gallery' | 'workflow' | 'settings' | 'models' | 'vault';
 const views: View[] = ['home', 'gallery', 'workflow', 'settings', 'models'];
 /** 탭이 없는 아래 단계 화면 → 탭 바에서 켜 둘 위 탭. */
-const PARENT: Partial<Record<View, View>> = { models: 'settings' };
+const PARENT: Partial<Record<View, View>> = { models: 'settings', vault: 'gallery' };
 // 유리 탭 바: 커스텀 SVG 선 아이콘만 표시하고, label은 aria-label·title로 접근성을 유지한다.
 const nav: { id: View; label: string; icon: IconName }[] = [
   { id: 'home', label: t('nav.home.label'), icon: 'home' },
@@ -93,6 +94,7 @@ onMounted(() => {
     <Transition name="v-view" mode="out-in">
       <HomeView v-if="cur === 'home'" :key="JSON.stringify(intent ?? {})" :intent="intent" @open="open" />
       <GalleryView v-else-if="cur === 'gallery'" @open="open" @go="go" />
+      <VaultView v-else-if="cur === 'vault'" @back="go('gallery')" @open="(a) => open(a.id)" />
       <WorkflowView v-else-if="cur === 'workflow'" @promoted="promoted" />
       <ModelsView v-else-if="cur === 'models'" />
       <SettingsView v-else />

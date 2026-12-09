@@ -19,6 +19,7 @@ const groups = computed(() => dayGroups(items.value));
         <BChip :pressed="filter === 'all'" @toggle="filter = 'all'">{{ t('gallery.filter.all') }}</BChip>
         <BChip :pressed="filter === 'fav'" @toggle="filter = 'fav'">{{ t('gallery.filter.favorite') }}</BChip>
         <BChip :pressed="filter === 'trash'" @toggle="filter = 'trash'">{{ t('gallery.filter.trash') }}</BChip>
+        <BChip :pressed="false" @toggle="emit('go', 'vault')">{{ t('gallery.filter.vault') }}</BChip>
       </div>
     </header>
     <TrashView v-if="filter === 'trash'" />

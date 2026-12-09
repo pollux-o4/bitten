@@ -1,7 +1,9 @@
+import type { IncomingMessage } from 'node:http';
 import { type AssetDto, type AssetLocation, type PatchAssetDto, TRASH_RETENTION_DAYS } from '@bitten/contracts';
 import type { BlobStore } from './blob-store.ts';
 import { HttpError } from './jobs.ts';
 import type { AssetRecord, Store } from './store.ts';
+import { decrypt, encrypt, type VaultService } from './vault.ts';
 
 const DAY_MS = 86_400_000;
 
@@ -12,6 +14,7 @@ function toDto(a: AssetRecord): AssetDto {
 
 export interface AssetServiceDeps {
   store: Store;
+  vault?: VaultService;
   now?: () => number;
   /** 위치별 BlobStore 전략(예: vault는 별도 볼륨/폴더). 지정하지 않은 위치는 store 기본 이미지 저장소를 쓴다. */
   stores?: Partial<Record<AssetLocation, BlobStore>>;
@@ -24,17 +27,19 @@ export interface RelocateOptions {
 }
 
 export interface AssetService {
-  list(location?: AssetLocation): AssetDto[];
-  get(id: string): AssetDto | undefined;
+  list(location?: AssetLocation, req?: IncomingMessage): AssetDto[];
+  get(id: string, req?: IncomingMessage): AssetDto | undefined;
   /** 파일 바이트와 ETag(sha256). 없으면 404. 파일 응답은 이 정문만 지난다. */
-  file(id: string): Promise<{ bytes: Uint8Array; etag: string | undefined }>;
+  file(id: string, req?: IncomingMessage): Promise<{ bytes: Uint8Array; etag: string | undefined }>;
   /** 있으면 돌려주고 없으면 404(asset.notFound). */
-  require(id: string): AssetDto;
+  require(id: string, req?: IncomingMessage): AssetDto;
   patch(id: string, dto: PatchAssetDto): AssetDto;
   trash(ids: readonly string[]): void;
   restore(ids: readonly string[]): AssetDto[];
   relocate(ids: readonly string[], to: AssetLocation, options?: RelocateOptions): Promise<AssetDto[]>;
   recoverPending(): Promise<void>;
+  vault(ids: readonly string[], req?: IncomingMessage): Promise<void>;
+  unvault(ids: readonly string[], req?: IncomingMessage): Promise<void>;
   purge(ids: readonly string[]): Promise<void>;
   emptyTrash(): Promise<void>;
   purgeExpired(): Promise<void>;
@@ -42,8 +47,8 @@ export interface AssetService {
   childrenCount(ids: readonly string[]): number;
 }
 
-/** GAL-001·002: 자산 수명주기(목록·수정·휴지통·복구·영구 삭제·만료 정리) 정문. */
-export function createAssetService({ store, now = Date.now, stores = {} }: AssetServiceDeps): AssetService {
+/** GAL-001·002·003: 자산 수명주기(목록·수정·휴지통·복구·비밀 폴더·영구 삭제·만료 정리) 정문. */
+export function createAssetService({ store, vault, now = Date.now, stores = {} }: AssetServiceDeps): AssetService {
   const listeners = new Set<() => void>();
   const notify = () => {
     for (const fn of listeners) fn();
@@ -162,23 +167,41 @@ export function createAssetService({ store, now = Date.now, stores = {} }: Asset
   };
 
   return {
-    list: (location = 'library') => store.assets.list(location).map(toDto),
-
-    get: (id) => {
-      const asset = store.assets.get(id);
-      return asset ? toDto(asset) : undefined;
+    list: (location = 'library', req) => {
+      if (location === 'vault' && !vault?.isUnlocked(req)) {
+        throw new HttpError(404, 'vault locked', 'vault.locked');
+      }
+      return store.assets.list(location).map(toDto);
     },
 
-    file: async (id) => {
+    get: (id, req) => {
       const asset = store.assets.get(id);
-      const bytes = asset ? await readFromStore(asset) : null;
-      if (!asset || !bytes) throw new HttpError(404, 'asset not found', 'asset.notFound');
+      if (!asset) return undefined;
+      if (asset.location === 'vault' && !vault?.isUnlocked(req)) return undefined;
+      return toDto(asset);
+    },
+
+    file: async (id, req) => {
+      const asset = store.assets.get(id);
+      if (!asset) throw new HttpError(404, 'asset not found', 'asset.notFound');
+      if (asset.location === 'vault') {
+        if (!vault) throw new HttpError(404, 'vault locked', 'vault.locked');
+        const dataKey = vault.getDataKey(req);
+        const encrypted = await vault.blobs.read(id);
+        if (!encrypted) throw new HttpError(404, 'asset not found', 'asset.notFound');
+        return { bytes: decrypt(encrypted, dataKey), etag: asset.sha256 ? `"${asset.sha256}"` : undefined };
+      }
+      const bytes = await readFromStore(asset);
+      if (!bytes) throw new HttpError(404, 'asset not found', 'asset.notFound');
       return { bytes, etag: asset.sha256 ? `"${asset.sha256}"` : undefined };
     },
 
-    require: (id) => {
+    require: (id, req) => {
       const asset = store.assets.get(id);
       if (!asset) throw new HttpError(404, 'asset not found', 'asset.notFound');
+      if (asset.location === 'vault' && !vault?.isUnlocked(req)) {
+        throw new HttpError(404, 'vault locked', 'vault.locked');
+      }
       return toDto(asset);
     },
 
@@ -205,6 +228,34 @@ export function createAssetService({ store, now = Date.now, stores = {} }: Asset
 
     relocate,
     recoverPending,
+    vault: async (ids, req) => {
+      if (!vault) throw new HttpError(404, 'vault locked', 'vault.locked');
+      const dataKey = vault.getDataKey(req);
+      for (const id of ids) {
+        const asset = store.assets.get(id);
+        if (!asset || asset.location === 'vault') continue;
+        const bytes = await store.readImage(id);
+        if (!bytes) throw new HttpError(404, 'asset not found', 'asset.notFound');
+        await vault.blobs.save(id, encrypt(bytes, dataKey));
+        await store.assets.removeImage(id);
+        store.assets.setLocation([id], 'vault');
+      }
+    },
+
+    unvault: async (ids, req) => {
+      if (!vault) throw new HttpError(404, 'vault locked', 'vault.locked');
+      const dataKey = vault.getDataKey(req);
+      for (const id of ids) {
+        const asset = store.assets.get(id);
+        if (asset?.location !== 'vault') continue;
+        const encrypted = await vault.blobs.read(id);
+        if (!encrypted) throw new HttpError(404, 'asset not found', 'asset.notFound');
+        await store.saveImage(id, decrypt(encrypted, dataKey));
+        await vault.blobs.remove(id);
+        store.assets.setLocation([id], 'library');
+      }
+    },
+
     purge,
 
     emptyTrash: async () => {
