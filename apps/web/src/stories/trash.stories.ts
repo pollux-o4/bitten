@@ -1,6 +1,8 @@
 import type { AssetDto } from '@bitten/contracts';
+import { t } from '@bitten/ui';
 import { useBitten } from '../lib/store';
 import TrashView from '../views/TrashView.vue';
+import UndoToast from '../views/UndoToast.vue';
 import { scenario } from './scenario';
 
 const SAMPLE_TRASH: AssetDto[] = [
@@ -77,4 +79,14 @@ export const Confirm = {
     );
     btn?.click();
   },
+};
+
+// 되돌리기 토스트: 앱 셸이 쓰는 실제 컴포넌트를 그대로 띄운다.
+export const UndoToastStory = {
+  name: '되돌리기 토스트',
+  render: () => ({
+    components: { UndoToast },
+    setup: () => ({ message: t('gallery.trash.movedCount', { count: 1 }) }),
+    template: '<UndoToast :message="message" />',
+  }),
 };

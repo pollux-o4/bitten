@@ -6,6 +6,7 @@ import GalleryView from './views/GalleryView.vue';
 import HomeView, { type HomeIntent } from './views/HomeView.vue';
 import ModelsView from './views/ModelsView.vue';
 import SettingsView from './views/SettingsView.vue';
+import UndoToast from './views/UndoToast.vue';
 import VaultView from './views/VaultView.vue';
 import ViewerOverlay from './views/ViewerOverlay.vue';
 import WorkflowView from './views/WorkflowView.vue';
@@ -101,8 +102,7 @@ onMounted(() => {
       <SettingsView v-else />
     </Transition>
     <Transition name="v-rise">
-      <BToast v-if="toast" class="toast" :message="toast.message" :action="t('app.toast.undo')" @action="undo"
-        @pointerenter="pauseToast" @pointerleave="armToast" @focusin="pauseToast" @focusout="armToast" />
+      <UndoToast v-if="toast" :message="toast.message" @undo="undo" @pause="pauseToast" @resume="armToast" />
     </Transition>
     <BGlassBar class="tab" :items="nav" :current="PARENT[cur] ?? cur" icon-only @select="go" />
     <Transition name="v-zoom">
@@ -113,7 +113,6 @@ onMounted(() => {
 <style scoped>
 .shell{min-height:100dvh;padding:calc(20px + env(safe-area-inset-top)) var(--pad-screen) calc(120px + env(safe-area-inset-bottom));max-width:1120px;margin:0 auto;box-sizing:border-box}
 .tab{position:fixed;left:16px;right:16px;bottom:calc(14px + env(safe-area-inset-bottom));max-width:480px;margin:0 auto;z-index:5}
-.toast{position:fixed;left:16px;right:16px;bottom:calc(92px + env(safe-area-inset-bottom));z-index:6}
 /* 홈의 실패 타일과 같은 문법: 타일 + 경고 아이콘 + 위험색(DESIGN.md §5). */
 .offline{display:flex;flex-wrap:wrap;gap:10px;align-items:center;color:var(--danger);margin:0 0 12px}
 .offline p{margin:0;flex:1;min-width:160px;font-size:var(--fs-footnote)}
