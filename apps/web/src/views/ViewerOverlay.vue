@@ -7,6 +7,7 @@ import { ACTIONS_AT, type AssetActionId, assetAction } from '../lib/asset-action
 import { useAssetFlow } from '../lib/asset-flow';
 import { ago } from '../lib/format';
 import { useBitten } from '../lib/store';
+import { swipeIntent } from '../lib/swipe';
 import AssetInfoEdit from './AssetInfoEdit.vue';
 
 /** 사진 앱식 뷰어. 항상 다크(이미지 영역 검정, DESIGN.md §3). 넘겨도 다시 마운트하지 않는다(IX-04). */
@@ -46,6 +47,8 @@ const step = (d: number) => {
 const drag = ref({ x: 0, y: 0, on: false });
 let start = { x: 0, y: 0, t: 0 };
 const down = (e: PointerEvent) => {
+  if (drag.value.on) return; // 두 번째 손가락은 무시(끄는 중 튐 방지)
+  (e.currentTarget as HTMLElement | null)?.setPointerCapture?.(e.pointerId); // 밖으로 나가도 계속 끈다
   start = { x: e.clientX, y: e.clientY, t: Date.now() };
   drag.value = { x: 0, y: 0, on: true };
 };
@@ -58,10 +61,11 @@ const move = (e: PointerEvent) => {
 const up = () => {
   const { x, y } = drag.value;
   drag.value = { x: 0, y: 0, on: false };
-  if (y > 110) return emit('close');
-  if (x < -70) return step(1);
-  if (x > 70) return step(-1);
-  if (Math.abs(x) < 6 && y < 6 && Date.now() - start.t < 250) chrome.value = !chrome.value; // 탭 = 정보 숨기기/보이기
+  const intent = swipeIntent(x, y, Date.now() - start.t);
+  if (intent === 'close') return emit('close');
+  if (intent === 'next') return step(1);
+  if (intent === 'prev') return step(-1);
+  if (intent === 'tap') chrome.value = !chrome.value; // 탭 = 정보 숨기기/보이기
 };
 const imgStyle = computed(() => ({
   transform: `translate(${drag.value.x}px, ${drag.value.y}px) scale(${1 - drag.value.y / 1600})`,
