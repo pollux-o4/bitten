@@ -1,6 +1,6 @@
 # m2 · 저장 공간 관리
 
-- 목표: `goal-core` · 상태: done · 선행: `m1`, `goal-gallery/m2` · 계약: `HOST-003` 갱신
+- 목표: `goal-core` · 상태: doing · 선행: `m1`, `goal-gallery/m2` · 계약: `HOST-003` 갱신
 
 ## 범위
 
@@ -15,5 +15,5 @@
 
 ## 완료 조건
 
-- Vitest(가짜 SpaceProbe): 기준 아래면 경고, 공간 부족 시 백업·되살리기·다른 저장소로의 이동이 시작 전에 거부되고 파일 변화 0 (모델 받기는 bitten host에 기능이 없어 해당 없음: 받기는 ComfyUI가 한다. 기능이 생기면 같은 `ensureSpace`를 건다)
+- Vitest(가짜 SpaceProbe): 기준 아래면 경고, 공간 부족 시 백업·되살리기·다른 저장소로의 이동이 시작 전에 거부되고 파일 변화 0 (미결: 모델 받기는 bitten host에 기능이 없다. 받기 기능을 만들지, 범위에서 뺄지 사용자 결정 필요)
 - Playwright: 설정 공간 막대 표시, 휴지통 비우기 바로 가기 동작
