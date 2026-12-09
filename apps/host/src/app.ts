@@ -497,8 +497,8 @@ function matchRoute(method: string, path: string): { route: Route; params: Param
   return null;
 }
 
-/** JOB-002: 작업 목록을 SSE로 보낸다. 연결 즉시 한 번, 이후 바뀔 때마다(한 틱에 여러 번 바뀌면 한 번으로 묶는다). */
-function streamJobs(store: Store, res: ServerResponse): void {
+/** JOB-002: 작업 목록 및 자산 변경을 SSE로 보낸다. 연결 즉시 jobs를 한 번, 이후 바뀔 때마다(한 틱에 여러 번 바뀌면 한 번으로 묶는다). */
+function streamJobs(store: Store, assets: AssetService, res: ServerResponse): void {
   res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-store', connection: 'keep-alive' });
   const send = () => res.write(`event: jobs\ndata: ${JSON.stringify(store.listJobs().map(toJobDto))}\n\n`);
   let pending = false;
@@ -510,10 +510,20 @@ function streamJobs(store: Store, res: ServerResponse): void {
       send();
     });
   });
+  let assetsPending = false;
+  const offAssets = assets.subscribe(() => {
+    if (assetsPending) return;
+    assetsPending = true;
+    setImmediate(() => {
+      assetsPending = false;
+      res.write('event: assets\ndata: \n\n');
+    });
+  });
   // 프록시가 유휴 연결을 끊지 않도록 주석 줄로 깨운다.
   const ping = setInterval(() => res.write(': ping\n\n'), 25_000);
   res.on('close', () => {
     off();
+    offAssets();
     clearInterval(ping);
   });
   send();
@@ -541,6 +551,7 @@ export function createApp(rawDeps: HostDeps): Server {
 
   const fixedEngines = [...rawDeps.engines.list()];
   const assets = createAssetService({ store: deps.store, now: deps.now });
+  void assets.recoverPending().catch((err) => console.error('asset recover failed', err));
   const purgeExpired = () => assets.purgeExpired().catch((err) => console.error('trash purge failed', err));
   void purgeExpired();
   const purgeTimer = setInterval(() => void purgeExpired(), 86_400_000);
@@ -604,7 +615,7 @@ export function createApp(rawDeps: HostDeps): Server {
     }
     const url = new URL(req.url ?? '/', 'http://localhost');
     const path = url.pathname;
-    if (req.method === 'GET' && path === '/api/events') return streamJobs(deps.store, res);
+    if (req.method === 'GET' && path === '/api/events') return streamJobs(deps.store, assets, res);
     const match = matchRoute(req.method ?? 'GET', path);
     if (!match) {
       res.writeHead(404).end();

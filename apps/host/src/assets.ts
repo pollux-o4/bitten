@@ -1,4 +1,5 @@
 import { type AssetDto, type AssetLocation, type PatchAssetDto, TRASH_RETENTION_DAYS } from '@bitten/contracts';
+import type { BlobStore } from './blob-store.ts';
 import { HttpError } from './jobs.ts';
 import type { AssetRecord, Store } from './store.ts';
 
@@ -12,6 +13,14 @@ function toDto(a: AssetRecord): AssetDto {
 export interface AssetServiceDeps {
   store: Store;
   now?: () => number;
+  /** 위치별 BlobStore 전략(예: vault는 별도 볼륨/폴더). 지정하지 않은 위치는 store 기본 이미지 저장소를 쓴다. */
+  stores?: Partial<Record<AssetLocation, BlobStore>>;
+}
+
+export interface RelocateOptions {
+  targetStore?: BlobStore;
+  /** 테스트용 크래시 주입 훅: 대상 쓰기 완료 후, DB location 확정 직전에 호출된다. */
+  onBeforeCommit?: (id: string) => void;
 }
 
 export interface AssetService {
@@ -24,31 +33,131 @@ export interface AssetService {
   patch(id: string, dto: PatchAssetDto): AssetDto;
   trash(ids: readonly string[]): void;
   restore(ids: readonly string[]): AssetDto[];
+  relocate(ids: readonly string[], to: AssetLocation, options?: RelocateOptions): Promise<AssetDto[]>;
+  recoverPending(): Promise<void>;
   purge(ids: readonly string[]): Promise<void>;
   emptyTrash(): Promise<void>;
   purgeExpired(): Promise<void>;
+  subscribe(fn: () => void): () => void;
 }
 
 /** GAL-001·002: 자산 수명주기(목록·수정·휴지통·복구·영구 삭제·만료 정리) 정문. */
-export function createAssetService({ store, now = Date.now }: AssetServiceDeps): AssetService {
+export function createAssetService({ store, now = Date.now, stores = {} }: AssetServiceDeps): AssetService {
+  const listeners = new Set<() => void>();
+  const notify = () => {
+    for (const fn of listeners) fn();
+  };
+
+  const storeFor = (location: AssetLocation): BlobStore | undefined => stores[location];
+
+  const readFromStore = async (asset: AssetRecord): Promise<Uint8Array | null> => {
+    const blobStore = storeFor(asset.location);
+    if (blobStore) return blobStore.get(asset.id);
+    return store.readImage(asset.id);
+  };
+
+  const removeFromStore = async (location: AssetLocation, id: string): Promise<void> => {
+    const blobStore = storeFor(location);
+    if (blobStore) {
+      await blobStore.remove(id);
+    } else {
+      await store.assets.removeImage(id);
+    }
+  };
+
   const purge = async (ids: readonly string[]): Promise<void> => {
-    const targets: string[] = [];
+    const targets: AssetRecord[] = [];
     for (const id of ids) {
       const asset = store.assets.get(id);
       if (!asset) continue;
       if (asset.location !== 'trash') {
         throw new HttpError(409, 'asset is not in trash', 'asset.notInTrash');
       }
-      targets.push(id);
+      targets.push(asset);
     }
 
-    for (const id of targets) {
-      await store.assets.removeImage(id);
+    for (const asset of targets) {
+      await removeFromStore(asset.location, asset.id);
       store.transaction(() => {
-        store.assets.delete(id);
-        store.assets.clearSourceId(id);
+        store.assets.delete(asset.id);
+        store.assets.clearSourceId(asset.id);
       });
     }
+    if (targets.length > 0) notify();
+  };
+
+  const relocate = async (
+    ids: readonly string[],
+    to: AssetLocation,
+    options: RelocateOptions = {},
+  ): Promise<AssetDto[]> => {
+    const targets = store.assets.listByIds(ids).filter((a) => a.location !== to);
+    if (targets.length === 0) return [];
+
+    const targetIds = targets.map((a) => a.id);
+    const trashedAt = to === 'trash' ? now() : undefined;
+
+    // ① 행에 pending_location 기록
+    store.assets.setPendingLocation(targetIds, to);
+
+    // ② Composite 일괄: 모든 대상에 쓰기(원본 유지)
+    const written: Array<{ asset: AssetRecord; srcStore: BlobStore | undefined; dstStore: BlobStore | undefined }> = [];
+    for (const asset of targets) {
+      const srcStore = storeFor(asset.location);
+      const dstStore = options.targetStore ?? storeFor(to);
+      if (dstStore && dstStore !== srcStore) {
+        const bytes = await readFromStore(asset);
+        if (!bytes) throw new HttpError(404, 'asset not found', 'asset.notFound');
+        await dstStore.put(asset.id, bytes);
+      }
+      written.push({ asset, srcStore, dstStore });
+    }
+
+    for (const { asset } of written) {
+      options.onBeforeCommit?.(asset.id);
+    }
+
+    // ③ DB location 확정 및 pending_location 해제
+    store.transaction(() => {
+      for (const { asset } of written) {
+        store.assets.commitLocation(asset.id, to, trashedAt);
+      }
+    });
+
+    // ④ 원본 일괄 삭제
+    for (const { asset, srcStore, dstStore } of written) {
+      if (dstStore && dstStore !== srcStore) {
+        await removeFromStore(asset.location, asset.id);
+      }
+    }
+
+    notify();
+    return store.assets.listByIds(targetIds).map(toDto);
+  };
+
+  const recoverPending = async (): Promise<void> => {
+    const pending = store.assets.listPending();
+    if (pending.length === 0) return;
+
+    let changed = false;
+    for (const { record, pendingLocation } of pending) {
+      const srcStore = storeFor(record.location);
+      const dstStore = storeFor(pendingLocation);
+      const targetHasBlob = dstStore ? await dstStore.exists(record.id) : false;
+
+      if (targetHasBlob || dstStore === srcStore) {
+        const trashedAt = pendingLocation === 'trash' ? (record.trashedAt ?? now()) : undefined;
+        store.assets.commitLocation(record.id, pendingLocation, trashedAt);
+        if (dstStore && dstStore !== srcStore) {
+          await removeFromStore(record.location, record.id);
+        }
+        changed = true;
+      } else {
+        store.assets.setPendingLocation([record.id], null);
+        changed = true;
+      }
+    }
+    if (changed) notify();
   };
 
   return {
@@ -61,7 +170,7 @@ export function createAssetService({ store, now = Date.now }: AssetServiceDeps):
 
     file: async (id) => {
       const asset = store.assets.get(id);
-      const bytes = asset ? await store.readImage(id) : null;
+      const bytes = asset ? await readFromStore(asset) : null;
       if (!asset || !bytes) throw new HttpError(404, 'asset not found', 'asset.notFound');
       return { bytes, etag: asset.sha256 ? `"${asset.sha256}"` : undefined };
     },
@@ -75,19 +184,26 @@ export function createAssetService({ store, now = Date.now }: AssetServiceDeps):
     patch: (id, dto) => {
       const updated = store.assets.patch(id, dto);
       if (!updated) throw new HttpError(404, 'asset not found', 'asset.notFound');
+      notify();
       return toDto(updated);
     },
 
     trash: (ids) => {
       store.assets.setLocation(ids, 'trash', now());
+      if (ids.length > 0) notify();
     },
 
-    restore: (ids) =>
-      store.transaction(() => {
+    restore: (ids) => {
+      const restored = store.transaction(() => {
         store.assets.setLocation(ids, 'library');
         return store.assets.listByIds(ids).map(toDto);
-      }),
+      });
+      if (restored.length > 0) notify();
+      return restored;
+    },
 
+    relocate,
+    recoverPending,
     purge,
 
     emptyTrash: async () => {
@@ -99,6 +215,11 @@ export function createAssetService({ store, now = Date.now }: AssetServiceDeps):
       const cutoff = now() - TRASH_RETENTION_DAYS * DAY_MS;
       const ids = store.assets.listExpiredTrash(cutoff).map((a) => a.id);
       if (ids.length > 0) await purge(ids);
+    },
+
+    subscribe: (fn) => {
+      listeners.add(fn);
+      return () => listeners.delete(fn);
     },
   };
 }

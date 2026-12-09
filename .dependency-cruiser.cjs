@@ -71,6 +71,16 @@ module.exports = {
       to: { path: '^packages/ui/src/control/neu\\.css$' },
     },
     { name: 'vendor-untouched', severity: 'error', from: { path: '^vendor/' }, to: { path: '^(apps|packages)/' } },
+    {
+      name: 'host-asset-table-encapsulated',
+      comment: 'apps/host/src에서 asset-table.ts를 import할 수 있는 파일은 store.ts·assets.ts·테스트뿐',
+      severity: 'error',
+      from: {
+        path: '^apps/host/src/',
+        pathNot: '^apps/host/src/(store|assets)\\.ts$|\\.test\\.ts$',
+      },
+      to: { path: '^apps/host/src/asset-table\\.ts$' },
+    },
   ],
   options: {
     doNotFollow: { path: 'node_modules' },
