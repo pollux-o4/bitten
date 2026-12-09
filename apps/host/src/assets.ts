@@ -52,6 +52,11 @@ export interface AssetService {
 /** GAL-001·002·003: 자산 수명주기(목록·수정·휴지통·복구·비밀 폴더·영구 삭제·만료 정리) 정문. */
 export function createAssetService({ store, vault, now = Date.now, stores = {} }: AssetServiceDeps): AssetService {
   const listeners = new Set<() => void>();
+  // 잠금 거부 정본: 잠긴 비밀 폴더는 '없음'(404)과 구별되지 않게 답한다.
+  const locked = () => new HttpError(404, 'vault locked', 'vault.locked');
+  const assertOpen = (location: AssetLocation | undefined, req?: IncomingMessage) => {
+    if (location === 'vault' && !vault?.isUnlocked(req)) throw locked();
+  };
   const idsIn = (ids: readonly string[], from: readonly AssetLocation[]): string[] =>
     store.assets
       .listByIds(ids)
@@ -185,9 +190,7 @@ export function createAssetService({ store, vault, now = Date.now, stores = {} }
 
   return {
     list: (location = 'library', req) => {
-      if (location === 'vault' && !vault?.isUnlocked(req)) {
-        throw new HttpError(404, 'vault locked', 'vault.locked');
-      }
+      assertOpen(location, req);
       return store.assets.list(location).map(toDto);
     },
 
@@ -202,7 +205,7 @@ export function createAssetService({ store, vault, now = Date.now, stores = {} }
       const asset = store.assets.get(id);
       if (!asset) throw new HttpError(404, 'asset not found', 'asset.notFound');
       if (asset.location === 'vault') {
-        if (!vault) throw new HttpError(404, 'vault locked', 'vault.locked');
+        if (!vault) throw locked();
         const bytes = await vault.plain(req).get(id);
         if (!bytes) throw new HttpError(404, 'asset not found', 'asset.notFound');
         return { bytes, etag: asset.sha256 ? `"${asset.sha256}"` : undefined };
@@ -215,15 +218,13 @@ export function createAssetService({ store, vault, now = Date.now, stores = {} }
     require: (id, req) => {
       const asset = store.assets.get(id);
       if (!asset) throw new HttpError(404, 'asset not found', 'asset.notFound');
-      if (asset.location === 'vault' && !vault?.isUnlocked(req)) {
-        throw new HttpError(404, 'vault locked', 'vault.locked');
-      }
+      assertOpen(asset.location, req);
       return toDto(asset);
     },
 
     patch: (id, dto, req) => {
       const current = store.assets.get(id);
-      if (current?.location === 'vault' && !vault?.isUnlocked(req)) throw new HttpError(404, 'vault locked', 'vault.locked');
+      assertOpen(current?.location, req);
       const updated = store.assets.patch(id, dto);
       if (!updated) throw new HttpError(404, 'asset not found', 'asset.notFound');
       notify();
@@ -251,12 +252,12 @@ export function createAssetService({ store, vault, now = Date.now, stores = {} }
     recoverPending,
     // 비밀 폴더 이동도 안전 이동 하나로: 대상/원본 저장소만 암호화 Decorator로 바꿔 끼운다.
     vault: async (ids, req) => {
-      if (!vault) throw new HttpError(404, 'vault locked', 'vault.locked');
+      if (!vault) throw locked();
       await relocate(ids, 'vault', { targetStore: vault.plain(req) });
     },
 
     unvault: async (ids, req) => {
-      if (!vault) throw new HttpError(404, 'vault locked', 'vault.locked');
+      if (!vault) throw locked();
       await relocate(ids, 'library', { sourceStore: vault.plain(req) });
     },
 
