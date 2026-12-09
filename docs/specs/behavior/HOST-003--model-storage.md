@@ -11,5 +11,6 @@
   - `GET /api/storage` → `StorageDto`: `disks`(폴더가 놓인 디스크 전체·남은 바이트, 같은 장치는 한 칸·라벨 이음), `roots`(모델이 실제로 놓인 폴더 — 링크를 푼 종류 폴더의 부모, 안쪽은 바깥으로 합침 — 별 수·바이트, 큰 순), `files`·`bytes`·`unknown`(크기 모르는 수), `unreadable`(목록을 못 받은 엔진 id), `truncated`. 파일 목록은 담지 않는다(설정 폴링용).
   - `GET /api/model-kinds` → `ModelKindDto[]`: 종류별 `files`·`bytes`·`unknown`, 큰 순.
   - `GET /api/model-files?kind&q&dir&sort&offset&limit` → `ModelFilePageDto {items, dirs, total, offset, limit}`: `sort=size`(기본, 크기 큰 순·모르는 크기는 뒤) 또는 `name`(파일 이름, 숫자는 자연 순), 같으면 종류·이름. `q`는 이름·종류 부분 일치(대소문자 무시, 200자까지). `dir`은 이름의 첫 경로 조각(최상위는 `.`). `dirs`는 `dir`만 빼고 같은 조건으로 센 하위 폴더별 수·바이트(많은 순). 모르는 `sort`·잘못된 수는 기본값, `limit` 기본 50·1~200.
-- 화면: 설정은 요약 타일(수·크기·위치)과 `모델 라이브러리` 진입만. 라이브러리(`#models`)는 검색과 종류 목록, 종류를 고르면 그 파일을 쪽 단위로(`더 보기`). 파일 화면은 하위 폴더가 둘 이상이면 폴더 칩(전체·폴더별 수), 정렬(크기·이름)을 둔다. 폴더를 고르면 줄의 폴더 표시는 뺀다. 뒤로 가기로 한 단계씩 돌아간다.
-- 검증: `host_003_*`(임시 폴더, 가짜 엔진이 보고한 폴더). 화면에 `BITTEN_MODEL_DIRS` 같은 내부 이름을 쓰지 않는다.
+  - `GET /api/space` → `SpaceDto`: `total`·`free`(데이터 볼륨 `statfs`), `parts { library, trash, vault, models }`(자산은 SQLite `assets.size`의 `location`별 `SUM`으로 O(1) 합산, `models`는 모델 카탈로그 캐시 합계), `low`(남은 공간이 5 GiB 아래면 `true`). 큰 작업 전에는 `ensureSpace(bytes)`로 확인하고 부족하면 `507 space.insufficient`로 거부한다.
+- 화면: 설정은 요약 타일(수·크기·위치), 저장 공간 막대(사진·휴지통·비밀 폴더·모델·남은 공간 + 휴지통 비우기 바로가기), `모델 라이브러리` 진입을 둔다. 홈은 `low`일 때 안내 한 줄을 띄운다. 라이브러리는(`#models`) 검색과 종류 목록, 종류를 고르면 그 파일을 쪽 단위로(`더 보기`). 파일 화면은 하위 폴더가 둘 이상이면 폴더 칩(전체·폴더별 수), 정렬(크기·이름)을 둔다. 폴더를 고르면 줄의 폴더 표시는 뺀다. 뒤로 가기로 한 단계씩 돌아간다.
+- 검증: `host_003_*`(임시 폴더, 가짜 엔진이 보고한 폴더, 가짜 `SpaceProbe`). 화면에 `BITTEN_MODEL_DIRS` 같은 내부 이름을 쓰지 않는다.

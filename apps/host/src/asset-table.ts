@@ -36,6 +36,8 @@ export interface AssetTable {
   delete(id: string): boolean;
   clearSourceId(sourceId: string): void;
   removeImage(id: string): Promise<void>;
+  sumSizeByLocation(): Record<AssetLocation, number>;
+  backfillSizes(): Promise<void>;
 }
 
 function parseAsset(row: unknown): AssetRecord {
@@ -55,6 +57,7 @@ export function createAssetTable(db: DatabaseSync, images: ImageIo): AssetTable 
       sha256 TEXT,
       source_id TEXT,
       pending_location TEXT,
+      size INTEGER NOT NULL DEFAULT 0,
       data TEXT NOT NULL
     );
   `);
@@ -66,6 +69,7 @@ export function createAssetTable(db: DatabaseSync, images: ImageIo): AssetTable 
   if (!cols.has('sha256')) db.exec('ALTER TABLE assets ADD COLUMN sha256 TEXT');
   if (!cols.has('source_id')) db.exec('ALTER TABLE assets ADD COLUMN source_id TEXT');
   if (!cols.has('pending_location')) db.exec('ALTER TABLE assets ADD COLUMN pending_location TEXT');
+  if (!cols.has('size')) db.exec('ALTER TABLE assets ADD COLUMN size INTEGER NOT NULL DEFAULT 0');
 
   if (hadHidden) {
     const now = Date.now();
@@ -112,7 +116,7 @@ export function createAssetTable(db: DatabaseSync, images: ImageIo): AssetTable 
     get: db.prepare('SELECT data, sha256 FROM assets WHERE id = ?'),
     hasSha256: db.prepare('SELECT 1 FROM assets WHERE sha256 = ? LIMIT 1'),
     put: db.prepare(
-      'INSERT OR REPLACE INTO assets (id, created_at, location, trashed_at, sha256, source_id, data) VALUES (?, ?, ?, ?, ?, ?, ?)',
+      'INSERT OR REPLACE INTO assets (id, created_at, location, trashed_at, sha256, source_id, size, data) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
     ),
     patch: db.prepare('UPDATE assets SET location = ?, trashed_at = ?, source_id = ?, data = ? WHERE id = ?'),
     setPending: db.prepare('UPDATE assets SET pending_location = ? WHERE id IN (SELECT value FROM json_each(?))'),
@@ -139,6 +143,9 @@ export function createAssetTable(db: DatabaseSync, images: ImageIo): AssetTable 
     `),
     del: db.prepare('DELETE FROM assets WHERE id = ?'),
     bySourceId: db.prepare('SELECT id, data FROM assets WHERE source_id = ?'),
+    sumSizeByLocation: db.prepare('SELECT location, COALESCE(SUM(size), 0) AS total FROM assets GROUP BY location'),
+    zeroSizeIds: db.prepare('SELECT id FROM assets WHERE size = 0'),
+    updateSize: db.prepare('UPDATE assets SET size = ? WHERE id = ?'),
   };
 
   const get = (id: string): AssetRecord | undefined => {
@@ -160,9 +167,14 @@ export function createAssetTable(db: DatabaseSync, images: ImageIo): AssetTable 
     get,
     put: async (record, bytes) => {
       let sha256 = record.sha256 ?? null;
+      let size = 0;
       if (bytes) {
         sha256 = createHash('sha256').update(bytes).digest('hex');
+        size = bytes.length;
         await images.save(record.id, bytes);
+      } else {
+        const prev = db.prepare('SELECT size FROM assets WHERE id = ?').get(record.id) as { size: number } | undefined;
+        size = prev?.size ?? 0;
       }
       const clean = { ...record };
       delete clean.sha256;
@@ -173,6 +185,7 @@ export function createAssetTable(db: DatabaseSync, images: ImageIo): AssetTable 
         record.trashedAt ?? null,
         sha256,
         record.sourceId ?? null,
+        size,
         JSON.stringify(clean),
       );
     },
@@ -221,5 +234,24 @@ export function createAssetTable(db: DatabaseSync, images: ImageIo): AssetTable 
     },
     removeImage: images.remove,
     hasSha256: (sha256) => Boolean(q.hasSha256.get(sha256)),
+    sumSizeByLocation: () => {
+      const totals: Record<AssetLocation, number> = { library: 0, trash: 0, vault: 0 };
+      const rows = q.sumSizeByLocation.all() as Array<{ location: string; total: number }>;
+      for (const row of rows) {
+        if (row.location === 'library' || row.location === 'trash' || row.location === 'vault') {
+          totals[row.location] = row.total;
+        }
+      }
+      return totals;
+    },
+    backfillSizes: async () => {
+      const rows = q.zeroSizeIds.all() as Array<{ id: string }>;
+      for (const row of rows) {
+        const bytes = await images.read(row.id);
+        if (bytes && bytes.length > 0) {
+          q.updateSize.run(bytes.length, row.id);
+        }
+      }
+    },
   };
 }
