@@ -21,6 +21,7 @@ import {
   PatchEngineDto,
   PatchWorkflowDto,
   parseModelFileQuery,
+  RestoreMode,
   RunDto,
   SaveLayoutDto,
   type UploadDto,
@@ -32,6 +33,7 @@ import {
 import { type ComfyPort, toGB } from '@bitten/domain';
 import * as v from 'valibot';
 import { type AssetService, createAssetService } from './assets.ts';
+import { createBackup, exportAssets, previewBackup, restoreBackup } from './backup.ts';
 import { createFileBlobStore } from './blob-store.ts';
 import { discoverEngines } from './discover.ts';
 import type { EngineRegistry } from './engine-registry.ts';
@@ -106,7 +108,7 @@ export interface HostDeps {
 type Params = Record<string, string>;
 type RouteResult =
   | { status?: number; json: unknown; headers?: Record<string, string> }
-  | { file: Uint8Array; type: string; cache: string; etag?: string }
+  | { file: Uint8Array; type: string; cache: string; etag?: string; disposition?: string }
   | { status: 204 | 304; headers?: Record<string, string> };
 
 interface Route {
@@ -539,6 +541,53 @@ const routes: Route[] = [
     return { file: bytes, type: 'image/png', cache: 'private, no-cache', ...(etag ? { etag } : {}) };
   }),
 
+  route('POST', '/api/backup', async ({ deps, assets, vault, url, req }) => {
+    const includeVault = url.searchParams.get('vault') === '1';
+    const { bytes, filename } = await createBackup(
+      { store: deps.store, assets, vault, spaceProbe: deps.spaceProbe, now: deps.now },
+      { includeVault, req },
+    );
+    return {
+      file: bytes,
+      type: 'application/octet-stream',
+      cache: 'no-store',
+      disposition: `attachment; filename*=UTF-8''${encodeURIComponent(filename)}`,
+    };
+  }),
+
+  route('POST', '/api/backup/preview', async ({ req }) => {
+    const chunks: Buffer[] = [];
+    for await (const chunk of req) chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+    return { json: previewBackup(new Uint8Array(Buffer.concat(chunks))) };
+  }),
+
+  route('POST', '/api/backup/restore', async ({ deps, assets, vault, url, req }) => {
+    const mode = v.parse(RestoreMode, url.searchParams.get('mode') ?? 'merge');
+    const chunks: Buffer[] = [];
+    for await (const chunk of req) chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+    const result = await restoreBackup(
+      { store: deps.store, assets, vault, spaceProbe: deps.spaceProbe, now: deps.now },
+      new Uint8Array(Buffer.concat(chunks)),
+      mode,
+    );
+    return { json: result };
+  }),
+
+  route('POST', '/api/assets/export', async ({ deps, assets, vault, req }) => {
+    const body = v.parse(AssetIdsDto, await readJson(req));
+    const zipBytes = await exportAssets(
+      { store: deps.store, assets, vault, spaceProbe: deps.spaceProbe },
+      body.ids,
+      req,
+    );
+    return {
+      file: zipBytes,
+      type: 'application/zip',
+      cache: 'no-store',
+      disposition: `attachment; filename*=UTF-8''${encodeURIComponent('bitten-export.zip')}`,
+    };
+  }),
+
   route('GET', '/api/jobs/:id/preview', ({ deps, params }) => {
     const job = deps.store.getJob(params.id ?? '');
     const bytes = job && deps.engines.get(job.engine)?.preview(job.promptId);
@@ -757,6 +806,7 @@ export function createApp(rawDeps: HostDeps): Server {
             'content-type': result.type,
             'cache-control': result.cache,
             ...(result.etag ? { etag: result.etag } : {}),
+            ...(result.disposition ? { 'content-disposition': result.disposition } : {}),
           })
           .end(result.file);
       } else {
