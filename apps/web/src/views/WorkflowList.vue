@@ -81,7 +81,9 @@ function drop(e: DragEvent) {
       </BListGroup>
     </BBentoGrid>
 
-    <div v-if="over" class="drop-hint" aria-hidden="true"><BIcon name="upload" :size="28" />놓으면 가져와요</div>
+    <Transition name="v-rise">
+      <div v-if="over" class="drop-hint" aria-hidden="true"><BIcon name="upload" :size="28" />놓으면 가져와요</div>
+    </Transition>
   </section>
 </template>
 <style scoped>

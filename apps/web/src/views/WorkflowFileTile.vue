@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { WorkflowDetailDto } from '@bitten/contracts';
-import { BIcon, BPressButton, BTile, BWell } from '@bitten/ui';
+import { BConfirm, BIcon, BPressButton, BTile, BWell } from '@bitten/ui';
 import { computed, ref, watch } from 'vue';
 import { useBusy } from '../lib/busy';
 import { useBitten } from '../lib/store';
@@ -55,22 +55,18 @@ async function remove() {
       <div class="b-row">
         <BPressButton variant="secondary" type="submit" :disabled="!changed" :loading="busy.is('save')">변경 저장</BPressButton>
         <BPressButton variant="secondary" type="button" :loading="busy.is('copy')" @click="duplicate"><BIcon name="copy" :size="18" />복제</BPressButton>
-        <BPressButton v-if="!confirming" variant="danger" type="button" @click="confirming = true"><BIcon name="trash" :size="18" />삭제</BPressButton>
-      </div>
-      <div v-if="confirming" class="confirm" role="alertdialog" aria-labelledby="wf-del">
-        <p id="wf-del">'{{ workflow.name }}'을 엔진의 workflows 폴더에서 지워요. ComfyUI에서도 사라지고 되돌릴 수 없어요.</p>
-        <div class="b-row">
-          <BPressButton variant="secondary" type="button" @click="confirming = false">취소</BPressButton>
-          <BPressButton variant="danger" type="button" :loading="busy.is('delete')" @click="remove">지우기</BPressButton>
-        </div>
+        <BPressButton variant="danger" type="button" @click="confirming = true"><BIcon name="trash" :size="18" />삭제</BPressButton>
       </div>
     </form>
   </BTile>
+  <!-- 되돌릴 수 없는 동작은 앱 어디서나 같은 확인 시트(휴지통 비우기와 같은 BConfirm). -->
+  <Transition name="v-rise">
+    <BConfirm v-if="confirming" :title="`'${workflow.name}'을 지울까요?`" body="엔진의 workflows 폴더에서 지워요. ComfyUI에서도 사라지고 되돌릴 수 없어요."
+      action="지우기" cancel="취소" :busy="busy.is('delete')" @confirm="remove" @cancel="confirming = false" />
+  </Transition>
 </template>
 <style scoped>
 .fields{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
 .field{display:grid;gap:4px}
 .field .b-meta{margin:0}
-.confirm{display:grid;gap:8px;padding:12px;border-radius:var(--r-control);border:1px solid color-mix(in srgb,var(--danger) 45%,transparent)}
-.confirm p{margin:0;color:var(--ink)}
 </style>
