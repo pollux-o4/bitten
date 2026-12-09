@@ -57,7 +57,8 @@ describe('gal_004_image_reuse', () => {
     const submitEdit = vi.fn(base.submitEdit);
     const engine = { ...base, upload, submitEdit };
 
-    const loaded = await loadInput(store, { engineInput: 'existing.png' });
+    const loaded = await loadInput(store, { engineInput: 'existing.png' }, [engine]);
+    expect(loaded.width).toBeGreaterThan(0);
     expect(loaded.engineInput).toBe('existing.png');
 
     await submitEdits(

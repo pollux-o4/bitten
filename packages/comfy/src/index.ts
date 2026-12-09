@@ -32,7 +32,10 @@ export function createFakeComfy(
   const mtimes = new Map<string, number>();
   let clock = 0;
   let n = 0;
-  const png = Uint8Array.from([137, 80, 78, 71, 13, 10, 26, 10]);
+  // 가짜 결과도 크기를 읽을 수 있는 PNG 머리(서명 + IHDR 64×64): 실제 엔진과 같은 계약.
+  const png = Uint8Array.from([
+    137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13, 73, 72, 68, 82, 0, 0, 0, 64, 0, 0, 0, 64, 8, 6, 0, 0, 0,
+  ]);
   return {
     id,
     label: id,

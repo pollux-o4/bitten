@@ -377,7 +377,7 @@ async function run(
     if (kinds.get(key) === 'image' && typeof value === 'object') {
       const input = v.safeParse(ImageInput, value);
       if (!input.success) throw new HttpError(400, `${key}: 이미지 입력은 {asset} 또는 {upload}`);
-      images.set(key, await loadInput(deps.store, input.output));
+      images.set(key, await loadInput(deps.store, input.output, deps.engines.list()));
     } else plain[key] = value;
   }
   const base = apply(prompt, plain);

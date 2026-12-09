@@ -186,22 +186,27 @@ interface Loaded {
 }
 
 /** EDIT-002: 갤러리 결과나 올린 파일을 바이트·크기로 읽는다. engineInput은 엔진 쪽 파일 이름을 그대로 쓴다. */
-export async function loadInput(store: Store, input: ImageInput): Promise<Loaded> {
+/** engines: 엔진 input/ 파일(engineInput)을 읽을 후보. 처음 읽히는 엔진의 바이트로 실제 크기를 잰다. */
+export async function loadInput(
+  store: Store,
+  input: ImageInput,
+  engines: readonly Pick<ComfyPort, 'image'>[] = [],
+): Promise<Loaded> {
   if ('engineInput' in input) {
     // 엔진 input/ 안의 파일 이름만 받는다(하위 폴더 허용, 경로 탈출·절대 경로 거부).
     const n = input.engineInput;
     if (!n || n.startsWith('/') || n.includes('\\') || n.split('/').some((p) => p === '..' || p === '')) {
       throw new HttpError(400, 'invalid engine input name', 'input.missing');
     }
-    // shortcut: 엔진 input 이미지의 실제 크기를 읽지 않고 1024로 둔다(편집 비율 계산에 영향), loadInput이 엔진 포트를 받게 될 때 /view로 읽기.
-    return {
-      id: input.engineInput,
-      bytes: new Uint8Array(0),
-      name: input.engineInput,
-      width: 1024,
-      height: 1024,
-      engineInput: input.engineInput,
-    };
+    const slash = n.lastIndexOf('/');
+    const ref = { filename: n.slice(slash + 1), subfolder: slash < 0 ? '' : n.slice(0, slash), type: 'input' };
+    for (const engine of engines) {
+      const bytes = await engine.image(ref).catch(() => undefined);
+      const info = bytes && imageInfo(bytes);
+      if (info)
+        return { id: n, bytes: new Uint8Array(0), name: n, width: info.width, height: info.height, engineInput: n };
+    }
+    throw new HttpError(404, `engine input not found: ${n}`, 'input.missing');
   }
   const id = 'asset' in input ? input.asset : input.upload;
   if ('asset' in input && !store.assets.get(id)) throw new HttpError(404, `asset not found: ${id}`);
@@ -229,8 +234,9 @@ export async function submitEdits(deps: Deps, input: CreateEditDto): Promise<Job
   const prompt = input.prompt ?? '';
   if (task.needsPrompt && !prompt) throw new HttpError(400, `${task.label}: 지시가 필요하다`);
   if (task.needsReference && !input.reference) throw new HttpError(400, `${task.label}: 참고 이미지가 필요하다`);
-  const source = await loadInput(deps.store, input.source);
-  const reference = input.reference ? await loadInput(deps.store, input.reference) : undefined;
+  const engines = deps.engines.list().filter((e) => !input.engine || e.id === input.engine);
+  const source = await loadInput(deps.store, input.source, engines);
+  const reference = input.reference ? await loadInput(deps.store, input.reference, engines) : undefined;
   const pool = await candidates(deps.engines.list(), byTask, task.id, input.engine);
   const { width, height } = editSize(source.width, source.height);
   const uploaders = new Map<ComfyPort, InputUploader>();
