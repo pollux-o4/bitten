@@ -76,6 +76,14 @@ function workflowModels(raw: unknown): ModelRef[] {
 /** 실제 ComfyUI 엔진의 /templates/index.json · /templates/<path> 를 읽는 TemplateSource. */
 export function createHttpTemplateSource(baseUrl: string, fetchFn: typeof fetch = fetch): TemplateSource {
   const base = baseUrl.replace(/\/+$/, '');
+  // 주소 없는 엔진(가짜 엔진·지워진 엔진): 상대 경로로 찌르지 않고 템플릿 없음으로 답한다.
+  if (!base)
+    return {
+      list: async () => [],
+      fetch: async (path) => {
+        throw new HttpError(404, `no template source: ${path}`, 'request.invalid');
+      },
+    };
   return {
     async list() {
       const res = await fetchFn(`${base}/templates/index.json`);
