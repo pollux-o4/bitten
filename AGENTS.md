@@ -39,7 +39,7 @@
 - GPU 실행 규칙: `GPU-001`(승인·최소 단위·사이 정리·실패 시 중단). (Biome · tsc · knip · depcruise · Vitest · Playwright)
 - 명세 ID ↔ 테스트 이름: `GEN-001` → `gen_001` 접두
 - 테스트 격리: 가짜 ComfyPort(GPU 불필요) · 임시 SQLite · 격리 브라우저 · 운영 데이터 사용 금지
-- UI 검증: Storybook(컴포넌트 상태) · Playwright 데스크톱·모바일 뷰포트 둘 다
+- UI 검증: Storybook(컴포넌트 상태) · Playwright 데스크톱 전체 + 모바일은 화면 폭·터치에 따라 달라지는 `@layout` 태그만
 
 ## 승인·보안
 

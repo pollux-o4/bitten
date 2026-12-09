@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 // gal_001 뷰어: 포커스 이동·가두기, ←/→ 넘기기, 끌어서 넘기기, Esc 닫기(IX-03,04,19)
-test('gal_001_viewer 키보드·끌기로 넘기고 Esc로 닫는다', async ({ page, request }) => {
+test('gal_001_viewer 키보드·끌기로 넘기고 Esc로 닫는다', { tag: '@layout' }, async ({ page, request }) => {
   const tag = `${test.info().project.name}-${Date.now()}`;
   for (const n of [1, 2])
     await request.post('/api/jobs', { data: { prompt: `뷰어 ${tag} ${n}`, model: 'z-image-turbo', aspect: '1:1' } });

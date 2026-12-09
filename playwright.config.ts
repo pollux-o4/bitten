@@ -4,11 +4,11 @@ import { defineConfig, devices } from '@playwright/test';
 const port = Number(process.env.BITTEN_E2E_PORT ?? 5311);
 const url = `http://127.0.0.1:${port}`;
 const hostPort = port + 1;
-/** HOST-004: 연결 성공 e2e가 실제 host로 등록할 가짜 ComfyUI. 프로젝트(뷰포트)마다 한 포트(first-connection.spec이 같은 규칙으로 고른다). */
-const fakeComfyPorts = { desktop: port + 2, mobile: port + 3 } as const;
+/** HOST-004: 연결 성공 e2e가 실제 host로 등록할 가짜 ComfyUI(first-connection.spec이 같은 규칙으로 고른다). */
+const fakeComfyPort = port + 2;
 const data = `${process.env.TMPDIR ?? '/tmp'}/bitten-e2e-${Date.now()}`;
 
-// AGENTS.md: 데스크톱·모바일 뷰포트 둘 다, 격리 브라우저.
+// AGENTS.md: 데스크톱·모바일 뷰포트 둘 다, 격리 브라우저. 모바일은 화면 폭·터치에 따라 결과가 달라지는 @layout 테스트만 다시 돈다.
 export default defineConfig({
   testDir: 'apps/web/e2e',
   fullyParallel: true,
@@ -18,13 +18,13 @@ export default defineConfig({
   use: { baseURL: url, trace: 'on-first-retry' },
   projects: [
     { name: 'desktop', use: { ...devices['Desktop Chrome'] } },
-    { name: 'mobile', use: { ...devices['Pixel 7'] } },
+    { name: 'mobile', use: { ...devices['Pixel 7'] }, grep: /@layout/ },
   ],
   // 가짜 엔진(GPU 불필요) + 임시 데이터 폴더로 host를 띄운다(AGENTS.md 테스트 격리).
   webServer: [
     {
-      command: `node apps/web/e2e/support/fake-comfy.ts ${fakeComfyPorts.desktop},${fakeComfyPorts.mobile}`,
-      url: `http://127.0.0.1:${fakeComfyPorts.desktop}/system_stats`,
+      command: `node apps/web/e2e/support/fake-comfy.ts ${fakeComfyPort}`,
+      url: `http://127.0.0.1:${fakeComfyPort}/system_stats`,
       reuseExistingServer: false,
     },
     {

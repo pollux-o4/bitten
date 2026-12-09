@@ -63,13 +63,12 @@ test('host_004_home_without_engines_points_to_settings', async ({ page }) => {
   await expect(page.getByRole('heading', { name: '설정' })).toBeVisible();
 });
 
-/** playwright.config의 가짜 ComfyUI 포트 규칙: 웹 포트 +2(desktop)·+3(mobile). */
-const fakeComfyUrl = (baseURL: string, project: string) =>
-  `http://127.0.0.1:${Number(new URL(baseURL).port) + (project === 'mobile' ? 3 : 2)}`;
+/** playwright.config의 가짜 ComfyUI 포트 규칙: 웹 포트 +2. */
+const fakeComfyUrl = (baseURL: string) => `http://127.0.0.1:${Number(new URL(baseURL).port) + 2}`;
 
-test('host_004_found_server_connects_real_host', async ({ page, baseURL }, info) => {
+test('host_004_found_server_connects_real_host', async ({ page, baseURL }) => {
   // 등록은 가로채지 않는다: 실제 host가 가짜 ComfyUI에 연결을 확인하고 저장한다.
-  const live = fakeComfyUrl(baseURL ?? '', info.project.name);
+  const live = fakeComfyUrl(baseURL ?? '');
   await page.route('**/api/health', (r) => r.fulfill({ json: health([]) }));
   await page.route('**/api/engines/discover', (r) =>
     r.fulfill({ json: [{ url: live, device: 'cuda:0 Example GPU : native' }] }),
@@ -145,7 +144,7 @@ test('host_004_remove_failure_shown', async ({ page }) => {
   await expect(row).toBeVisible();
 });
 
-test('host_003_summary_drills_into_library', async ({ page }) => {
+test('host_003_summary_drills_into_library', { tag: '@layout' }, async ({ page }) => {
   // 설정은 요약만, 목록은 모델 라이브러리에서. 종류 → 파일, 뒤로는 한 단계 위.
   const GB = 2 ** 30;
   const grain = { kind: 'loras', name: 'style/grain.safetensors', bytes: 0.2 * GB, engines: ['desk'] };

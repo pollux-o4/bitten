@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 // gen_001 · gal_001 · gal_002: 프롬프트 → 생성(가짜 엔진) → 갤러리 → 뷰어 → 숨김·되돌리기
-test('gen_001_e2e 프롬프트로 생성하면 갤러리와 뷰어에 결과가 나온다', async ({ page }) => {
+test('gen_001_e2e 프롬프트로 생성하면 갤러리와 뷰어에 결과가 나온다', { tag: '@layout' }, async ({ page }) => {
   const prompt = `e2e 세라믹 머그 ${test.info().project.name} ${Date.now()}`;
   await page.goto('/#home');
   await expect(page.getByRole('heading', { name: '홈' })).toBeVisible();

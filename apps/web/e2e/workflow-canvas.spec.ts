@@ -53,7 +53,9 @@ test('wf_003_e2e 자동 정리를 되돌리고 다시 해서 저장하면 ComfyU
   expect(await nodeX(page, '1')).toBe(x(after.layout, '1'));
 });
 
-test('wf_003_e2e 노드를 끌면 옮겨지고, 저장 안 하고 나가려면 묻고, 취소하면 제자리', async ({ page }) => {
+test('wf_003_e2e 노드를 끌면 옮겨지고, 저장 안 하고 나가려면 묻고, 취소하면 제자리', { tag: '@layout' }, async ({
+  page,
+}) => {
   await open(page);
   await page.getByRole('button', { name: '배치 편집' }).click();
   const before = await nodeX(page, '2');
@@ -96,11 +98,10 @@ test('wf_003_e2e 그 사이 파일이 바뀌면 저장을 멈추고 다시 열�
   await expect(page.getByRole('button', { name: 'ComfyUI 파일에 저장' })).toBeDisabled();
 });
 
-test('wf_003_e2e 확대 도구와 단축키', async ({ page, isMobile }) => {
+test('wf_003_e2e 확대 도구와 단축키', async ({ page }) => {
   await open(page);
   const fit = page.getByRole('button', { name: '화면에 맞추기 (Shift+1)' });
   await expect(fit).toBeVisible();
-  test.skip(isMobile, '좁은 화면은 맞춤만 두고 두 손가락으로 확대한다');
   const pct = page.getByRole('button', { name: '100%로 (Shift+0)' });
   const start = await pct.textContent();
   await page.getByRole('button', { name: '확대 (+)' }).click();

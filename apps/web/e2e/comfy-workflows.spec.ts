@@ -9,7 +9,6 @@ const dir = join(import.meta.dirname, '../../../packages/comfy/workflows/ui');
 const files = readdirSync(dir).filter((f) => f.endsWith('.json'));
 
 test.skip(!engine, 'BITTEN_COMFY_URL이 없으면 건너뛴다');
-test.skip(({ isMobile }) => isMobile, '엔진 화면은 데스크톱만');
 
 for (const file of files)
   test(`wf_001_${file.replace('.json', '')}_renders_in_comfyui_without_overlap`, async ({ page }) => {
