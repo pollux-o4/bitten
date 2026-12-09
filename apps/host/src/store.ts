@@ -30,9 +30,16 @@ interface Collection<T extends { id: string; createdAt: number }> {
   remove(id: string): void;
 }
 
+export interface InputUploadRecord {
+  readonly id: string;
+  readonly createdAt: number;
+  readonly name: string;
+}
+
 export interface Store {
   customs: Collection<CustomDto>;
   engines: Collection<EngineRecord>;
+  inputUploads: Collection<InputUploadRecord>;
   assets: AssetTable;
   saveImage(id: string, bytes: Uint8Array): Promise<void>;
   readImage(id: string): Promise<Uint8Array | null>;
@@ -84,6 +91,7 @@ function createSqliteStore(path: string, images: ImageIo): Store {
   return {
     customs: collection<CustomDto>('custom'),
     engines: collection<EngineRecord>('engine'),
+    inputUploads: collection<InputUploadRecord>('input-upload'),
     assets,
     saveImage: async (id, bytes) => {
       await images.save(id, bytes);

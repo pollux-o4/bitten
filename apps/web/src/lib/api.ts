@@ -135,4 +135,6 @@ export const api = {
   fileUrl: (id: string) => url(`${API.assets}/${id}/file`),
   /** 미리보기는 캐시하지 않으므로 단계마다 주소를 바꿔 새 프레임을 받는다. */
   previewUrl: (id: string, step = 0) => url(`${API.jobs}/${id}/preview?s=${step}`),
+  engineInputs: (engineId: string) =>
+    call(v.object({ inputs: v.array(v.string()) }), `/api/engines/${encodeURIComponent(engineId)}/inputs`),
 };

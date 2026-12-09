@@ -384,7 +384,7 @@ async function run(
   const seeds = options.filter((o) => SEED_INPUTS.has(o.input) && !(o.key in values)).map((o) => o.key);
   const first = images.values().next().value;
   const size = sizeOf(base, first);
-  const ensureInput = createInputUploader(engine);
+  const ensureInput = createInputUploader(engine, deps.store);
   return enqueue(deps, {
     pool: await candidates([engine], async () => ['*'], '*', engine.id),
     count: dto.count ?? 1,
@@ -399,7 +399,9 @@ async function run(
     },
     submit: async (e, seed) => {
       const per: Record<string, unknown> = Object.fromEntries(seeds.map((k) => [k, seed]));
-      for (const [key, img] of images) per[key] = await ensureInput(img.bytes, img.name);
+      for (const [key, img] of images) {
+        per[key] = img.engineInput ?? (await ensureInput(img.bytes, img.name));
+      }
       return e.submitGraph(apply(base, per));
     },
   });
