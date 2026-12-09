@@ -32,7 +32,7 @@ function stripComments(source) {
   return source
     .replace(/<!--[\s\S]*?-->/g, '')
     .replace(/\/\*[\s\S]*?\*\//g, '')
-    .replace(/(^|[^:])\/\/.*$/gm, '$1');
+    .replace(/^\s*\/\/.*$/gm, ''); // 줄 전체 주석만: 문자열 안 '//'를 자르지 않는다
 }
 
 function countHangulLiterals(filePath) {
@@ -46,7 +46,7 @@ function countHangulLiterals(filePath) {
   }
 
   if (filePath.endsWith('.vue')) {
-    const tplMatch = cleaned.match(/<template>([\s\S]*)<\/template>/);
+    const tplMatch = cleaned.match(/<template(?:\s[^>]*)?>([\s\S]*)<\/template>/);
     if (tplMatch) {
       const textRe = />([^<]+)</g;
       for (const match of tplMatch[1].matchAll(textRe)) {
@@ -69,14 +69,14 @@ for (const dir of SCAN_DIRS) {
 
 if (process.argv.includes('--update')) {
   writeFileSync(RATCHET_PATH, `${JSON.stringify({ maxHangulLiterals: total }, null, 2)}\n`);
-  console.log(`Updated copy ratchet: maxHangulLiterals=${total}`);
+  process.stdout.write(`Updated copy ratchet: maxHangulLiterals=${total}\n`);
   process.exit(0);
 }
 
 const config = JSON.parse(readFileSync(RATCHET_PATH, 'utf8'));
 if (total > config.maxHangulLiterals) {
-  console.error(`Copy ratchet exceeded: found ${total} > max ${config.maxHangulLiterals}`);
+  process.stderr.write(`Copy ratchet exceeded: found ${total} > max ${config.maxHangulLiterals}\n`);
   process.exit(1);
 }
 
-console.log(`Copy ratchet OK: ${total} <= ${config.maxHangulLiterals}`);
+process.stdout.write(`Copy ratchet OK: ${total} <= ${config.maxHangulLiterals}\n`);
