@@ -22,8 +22,8 @@ import {
 import * as v from 'valibot';
 import { computed, reactive } from 'vue';
 import { api } from './api';
-import { without } from './ids';
 import { getPrimaryEngine, setPrimaryEngine as savePrimaryEngine, setActiveHostId } from './hosts';
+import { without } from './ids';
 import { mergeById } from './merge';
 
 const ACTIVE = new Set(['queued', 'running']);
