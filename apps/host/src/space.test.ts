@@ -189,18 +189,18 @@ describe('core_m2_space_gate', () => {
     expect(store.assets.listPending()).toEqual([]);
   });
 
-  it('core_m2_model_download_space_insufficient: rejects model download before start with 507 and 0 file changes', async () => {
+  it('core_m2_ensure_space_rejects_before_write: 공간이 모자라면 쓰기 전에 507로 거부하고 파일 변화 0', async () => {
     const modelDir = tmpDir();
     const probe: SpaceProbe = {
       statfs: async () => ({ total: 2000, free: 1000 }),
     };
 
-    async function startModelDownload(filename: string, bytes: Uint8Array) {
+    async function startLargeWrite(filename: string, bytes: Uint8Array) {
       await ensureSpace(probe, bytes.length);
       writeFileSync(join(modelDir, filename), bytes);
     }
 
-    await expect(startModelDownload('checkpoint.safetensors', new Uint8Array(1500))).rejects.toMatchObject({
+    await expect(startLargeWrite('checkpoint.safetensors', new Uint8Array(1500))).rejects.toMatchObject({
       status: 507,
       code: 'space.insufficient',
     } satisfies Partial<HttpError>);

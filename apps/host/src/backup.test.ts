@@ -210,4 +210,19 @@ describe('BAK-001 백업·되살리기·내보내기', () => {
     const zip = await exportAssets({ store: store1, assets: assets1 }, ['x1', 'x2']);
     expect(readZip(zip).size).toBe(2);
   });
+
+  it('core_m2_backup_and_restore_rejected_before_start_when_space_low', async () => {
+    const assets1 = createAssetService({ store: store1 });
+    await seed(store1, 'sp1', MINIMAL_PNG);
+    const { bytes } = await createBackup({ store: store1, assets: assets1 }, { includeVault: false });
+    const full = { statfs: async () => ({ total: 1000, free: 10 }) };
+    await expect(
+      createBackup({ store: store1, assets: assets1, spaceProbe: full }, { includeVault: false }),
+    ).rejects.toMatchObject({ code: 'space.insufficient' });
+    const assets2 = createAssetService({ store: store2 });
+    await expect(
+      restoreBackup({ store: store2, assets: assets2, spaceProbe: full }, bytes, 'merge'),
+    ).rejects.toMatchObject({ code: 'space.insufficient' });
+    expect(store2.assets.list('library')).toHaveLength(0);
+  });
 });
