@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { ImageInput } from '@bitten/contracts';
-import { BImagePick, BPressButton, t } from '@bitten/ui';
+import { BImagePick, BListRow, BPressButton, t } from '@bitten/ui';
 import { computed, ref } from 'vue';
 import { api } from '../lib/api.ts';
 
@@ -13,9 +13,11 @@ interface SourceTab {
 
 const props = defineProps<{
   label: string;
-  src?: string;
+  src?: string | undefined;
+  /** 미리보기 없는 값(엔진 input 파일 이름 등)을 보여 줄 글. */
+  hint?: string | undefined;
   busy?: boolean;
-  engineId?: string;
+  engineId?: string | undefined;
   assets?: readonly { readonly id: string; readonly prompt: string }[];
 }>();
 
@@ -26,9 +28,9 @@ const emit = defineEmits<{
 }>();
 
 const tabs: readonly SourceTab[] = [
-  { id: 'device', label: t('inputSource.device') },
-  { id: 'gallery', label: t('inputSource.gallery') },
-  { id: 'engine', label: t('inputSource.engine') },
+  { id: 'device', label: t('inputSource.tab.device') },
+  { id: 'gallery', label: t('inputSource.tab.gallery') },
+  { id: 'engine', label: t('inputSource.tab.engine') },
 ];
 
 const active = ref<SourceKind>('device');
@@ -65,34 +67,33 @@ async function selectTab(id: SourceKind) {
       :label="label"
       :src="src"
       :busy="busy"
+      :hint="hint"
       @pick="(f) => emit('pickFile', f)"
       @clear="emit('clear')"
     />
 
     <div v-else-if="active === 'gallery'" class="source-list">
-      <p v-if="!galleryAssets.length" class="source-empty">{{ t('inputSource.empty') }}</p>
-      <button
+      <p v-if="!galleryAssets.length" class="source-empty">{{ t('inputSource.list.empty') }}</p>
+      <BPressButton
         v-for="item in galleryAssets"
         :key="item.id"
-        type="button"
+        variant="secondary"
         class="source-item"
-        @click="emit('pickInput', { asset: item.id })"
+        @click="emit('pickInput', { asset: item.id }); active = 'device'"
       >
         <img :src="api.fileUrl(item.id)" :alt="item.prompt" />
-      </button>
+      </BPressButton>
     </div>
 
     <div v-else class="source-list">
-      <p v-if="!engineInputs.length" class="source-empty">{{ t('inputSource.empty') }}</p>
-      <button
+      <p v-if="!engineInputs.length" class="source-empty">{{ t('inputSource.list.empty') }}</p>
+      <BListRow
         v-for="name in engineInputs"
         :key="name"
-        type="button"
+        :title="name"
         class="source-item-text"
-        @click="emit('pickInput', { engineInput: name })"
-      >
-        {{ name }}
-      </button>
+        @click="emit('pickInput', { engineInput: name }); active = 'device'"
+      />
     </div>
   </div>
 </template>
