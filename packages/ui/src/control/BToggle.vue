@@ -6,12 +6,13 @@ defineProps<{ label: string; disabled?: boolean }>();
 const on = defineModel<boolean>({ required: true });
 </script>
 <template>
-  <button type="button" class="tog neu-well" role="switch" :aria-checked="on" :aria-label="label" :disabled="disabled" @click="on = !on" />
+  <button type="button" class="tog" role="switch" :aria-checked="on" :aria-label="label" :disabled="disabled" @click="on = !on"><span class="track neu-well" /></button>
 </template>
 <style scoped>
-.tog{width:52px;height:30px;border-radius:15px;position:relative;cursor:pointer;flex:none}
-.tog::after{content:"";position:absolute;top:2px;left:2px;width:24px;height:24px;border-radius:50%;background:var(--on-tint);box-shadow:var(--neu-raised-sm);transition:transform var(--dur-base) var(--spring)}
-.tog[aria-checked=true]{background:var(--success)}
-.tog[aria-checked=true]::after{transform:translateX(22px)}
+.tog{min-width:var(--touch);min-height:var(--touch);display:inline-grid;place-items:center;padding:0;border:0;background:none;cursor:pointer;flex:none}
+.track{display:block;width:52px;height:30px;border-radius:15px;position:relative}
+.track::after{content:"";position:absolute;top:2px;left:2px;width:24px;height:24px;border-radius:50%;background:var(--on-tint);box-shadow:var(--neu-raised-sm);transition:transform var(--dur-base) var(--spring)}
+.tog[aria-checked=true] .track{background:var(--success)}
+.tog[aria-checked=true] .track::after{transform:translateX(22px)}
 .tog:disabled{opacity:.4}
 </style>

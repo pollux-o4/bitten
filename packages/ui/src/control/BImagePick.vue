@@ -30,7 +30,7 @@ function drop(e: DragEvent) {
     </label>
     <template v-if="src">
       <span class="tag">{{ label }}</span>
-      <button type="button" class="clear" :aria-label="`${label} 비우기`" @click="emit('clear')"><BIcon name="close" :size="16" /></button>
+      <button type="button" class="clear" :aria-label="`${label} 비우기`" @click="emit('clear')"><span class="dot"><BIcon name="close" :size="16" /></span></button>
     </template>
   </div>
 </template>
@@ -46,5 +46,6 @@ function drop(e: DragEvent) {
 .empty b{color:var(--ink);font-weight:600}
 .empty small{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
 .tag{position:absolute;left:8px;bottom:8px;padding:2px 8px;border-radius:var(--r-pill);background:var(--glass-fill);backdrop-filter:var(--glass-blur);-webkit-backdrop-filter:var(--glass-blur);font-size:var(--fs-caption);pointer-events:none}
-.clear{position:absolute;top:6px;right:6px;width:32px;height:32px;display:grid;place-items:center;border-radius:50%;border:1px solid var(--glass-edge);background:var(--glass-fill);backdrop-filter:var(--glass-blur);-webkit-backdrop-filter:var(--glass-blur);color:var(--ink);cursor:pointer}
+.clear{position:absolute;top:0;right:0;width:var(--touch);height:var(--touch);display:grid;place-items:center;padding:0;border:0;background:none;cursor:pointer}
+.dot{width:32px;height:32px;display:grid;place-items:center;border-radius:50%;border:1px solid var(--glass-edge);background:var(--glass-fill);backdrop-filter:var(--glass-blur);-webkit-backdrop-filter:var(--glass-blur);color:var(--ink);cursor:pointer}
 </style>
