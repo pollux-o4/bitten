@@ -102,8 +102,13 @@ async function submitHost() {
     await reconnectWith(() => selectHost(editingId));
   }
 }
+const confirmDelete = ref<{ kind: 'engine' | 'host'; id: string } | null>(null);
+const isConfirming = (kind: 'engine' | 'host', id: string) =>
+  confirmDelete.value?.kind === kind && confirmDelete.value?.id === id;
+
 async function deleteHost(id: string) {
   if (id === 'default') return;
+  confirmDelete.value = null;
   const wasActive = activeHostId.value === id;
   if (hostForm.value?.id === id) cancelHost();
   saveHosts(hosts.value.filter((h) => h.id !== id));
@@ -188,6 +193,7 @@ async function connectFound(url: string) {
   if (res && !res.ok) foundError.value = { url, text: res.error };
 }
 async function deleteEngine(id: string) {
+  confirmDelete.value = null;
   if (engineForm.value?.id === id) cancelEngine();
   removeError.value = null;
   const res = await act({ kind: 'remove', id }, () => removeEngine(id));
@@ -259,19 +265,35 @@ const primaryEngine = computed({
                 </div>
                 <span v-if="!e.managed" class="item-fixed">{{ t('settings.engine.managedByHost') }}</span>
                 <div v-else class="item-actions">
-                  <BPressButton variant="secondary" type="button" :disabled="engineBusy" @click="startEditEngine(e)">
-                    {{ t('settings.action.edit') }}
-                  </BPressButton>
-                  <BPressButton
-                    variant="secondary"
-                    type="button"
-                    :loading="isPending({ kind: 'remove', id: e.id })"
-                    :disabled="engineBusy"
-                    :aria-label="t('settings.engine.deleteAria', { label: e.label })"
-                    @click="deleteEngine(e.id)"
-                  >
-                    {{ t('settings.action.delete') }}
-                  </BPressButton>
+                  <template v-if="isConfirming('engine', e.id)">
+                    <BPressButton variant="secondary" type="button" :disabled="engineBusy" @click="confirmDelete = null">
+                      {{ t('settings.action.cancel') }}
+                    </BPressButton>
+                    <BPressButton
+                      variant="danger"
+                      type="button"
+                      :loading="isPending({ kind: 'remove', id: e.id })"
+                      :disabled="engineBusy"
+                      @click="deleteEngine(e.id)"
+                    >
+                      {{ t('settings.action.delete') }}
+                    </BPressButton>
+                  </template>
+                  <template v-else>
+                    <BPressButton variant="secondary" type="button" :disabled="engineBusy" @click="startEditEngine(e)">
+                      {{ t('settings.action.edit') }}
+                    </BPressButton>
+                    <BPressButton
+                      variant="secondary"
+                      type="button"
+                      :loading="isPending({ kind: 'remove', id: e.id })"
+                      :disabled="engineBusy"
+                      :aria-label="t('settings.engine.deleteAria', { label: e.label })"
+                      @click="confirmDelete = { kind: 'engine', id: e.id }"
+                    >
+                      {{ t('settings.action.delete') }}
+                    </BPressButton>
+                  </template>
                 </div>
               </div>
               <p v-if="removeError?.id === e.id" class="b-err inline-err" role="alert">
@@ -310,6 +332,11 @@ const primaryEngine = computed({
           <div v-else-if="!engineForm" class="first-connect">
             <p class="first-title">{{ t('settings.engine.emptyTitle') }}</p>
             <p class="note lead">{{ t('settings.engine.emptyNote') }}</p>
+            <div class="b-row add-row">
+              <BPressButton variant="secondary" type="button" :disabled="engineBusy" @click="loadAll">
+                {{ t('settings.engine.findAgain') }}
+              </BPressButton>
+            </div>
           </div>
 
           <form v-if="engineForm" class="b-form subform" :aria-busy="isPending({ kind: 'form' })" @submit.prevent="submitEngine">
@@ -362,7 +389,7 @@ const primaryEngine = computed({
         <template v-if="state.engines.length">
           <SpaceBar />
           <BackupPanel />
-          <ModelLibrary :storage="state.storage" :failed="!!state.storageError" :engines="state.engines" />
+          <ModelLibrary :storage="state.storage" :failed="!!state.storageError" :engines="state.engines" @retry="loadAll" />
         </template>
       </template>
 
@@ -379,6 +406,7 @@ const primaryEngine = computed({
 
         <details class="host-fold" :open="state.offline || hosts.length > 1 || Boolean(hostForm)">
           <summary class="host-summary">
+            <BIcon name="chevron" :size="16" class="host-chevron" />
             <span>{{ state.offline ? t('settings.host.selectOther') : t('settings.host.currentConnection', { name: hosts.find((h) => h.id === activeHostId)?.name ?? t('settings.host.currentServer') }) }}</span>
           </summary>
 
@@ -394,8 +422,14 @@ const primaryEngine = computed({
               </BPressButton>
               <span class="item-url">{{ h.url || currentOrigin }}</span>
               <div v-if="h.id !== 'default'" class="item-actions">
-                <BPressButton variant="secondary" type="button" @click="startEditHost(h)">{{ t('settings.action.edit') }}</BPressButton>
-                <BPressButton variant="secondary" type="button" @click="deleteHost(h.id)">{{ t('settings.action.delete') }}</BPressButton>
+                <template v-if="isConfirming('host', h.id)">
+                  <BPressButton variant="secondary" type="button" @click="confirmDelete = null">{{ t('settings.action.cancel') }}</BPressButton>
+                  <BPressButton variant="danger" type="button" @click="deleteHost(h.id)">{{ t('settings.action.delete') }}</BPressButton>
+                </template>
+                <template v-else>
+                  <BPressButton variant="secondary" type="button" @click="startEditHost(h)">{{ t('settings.action.edit') }}</BPressButton>
+                  <BPressButton variant="secondary" type="button" @click="confirmDelete = { kind: 'host', id: h.id }">{{ t('settings.action.delete') }}</BPressButton>
+                </template>
               </div>
             </li>
           </ul>
@@ -429,8 +463,10 @@ const primaryEngine = computed({
 .host-status{font-size:var(--fs-body);font-weight:600}
 .host-status.danger{color:var(--danger)}
 .host-fold{margin-top:10px}
-.host-summary{cursor:pointer;font-size:var(--fs-footnote);color:var(--ink-muted);list-style:none}
+.host-summary{display:flex;align-items:center;gap:6px;min-height:var(--touch);cursor:pointer;font-size:var(--fs-footnote);color:var(--ink-muted);list-style:none}
 .host-summary::-webkit-details-marker{display:none}
+.host-chevron{transition:transform var(--dur-fast) var(--spring)}
+.host-fold[open] .host-chevron{transform:rotate(90deg)}
 .note{margin:10px 0 0;color:var(--ink-muted);font-size:var(--fs-footnote);line-height:1.5}
 .note.danger{color:var(--danger)}
 .note code{font-size:var(--fs-caption)}

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { EngineConfigDto, StorageDto } from '@bitten/contracts';
-import { BIcon, BMeter, BPressButton, BTile } from '@bitten/ui';
+import { BIcon, BMeter, BPressButton, BTile, t } from '@bitten/ui';
 import { computed } from 'vue';
 import { bytes } from '../lib/format';
 import { shortPath } from '../lib/modelLibrary';
@@ -12,6 +12,7 @@ const props = defineProps<{
   failed: boolean;
   engines: readonly EngineConfigDto[];
 }>();
+defineEmits<{ retry: [] }>();
 
 const engineLabels = computed(() => Object.fromEntries(props.engines.map((e) => [e.id, e.label])));
 const count = computed(() => props.storage?.files ?? 0);
@@ -27,7 +28,10 @@ const roots = computed(() => {
 </script>
 <template>
   <BTile :span="4" label="모델" class="lib">
-    <p v-if="failed" class="note danger" role="alert">모델 목록을 불러오지 못했어요.</p>
+    <div v-if="failed" class="sum-line">
+      <p class="note danger" role="alert">모델 목록을 불러오지 못했어요.</p>
+      <BPressButton variant="secondary" type="button" @click="$emit('retry')">{{ t('settings.action.retry') }}</BPressButton>
+    </div>
     <p v-else-if="!storage" class="note" role="status">모델을 세고 있어요…</p>
     <template v-else>
       <div v-if="count" class="sum-line">

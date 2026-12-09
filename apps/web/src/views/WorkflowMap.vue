@@ -107,6 +107,7 @@ function key(e: KeyboardEvent) {
 const focusCanvas = () => svg.value?.focus({ preventScroll: true });
 
 const byId = computed(() => new Map(props.layout.nodes.map((n) => [n.id, n])));
+const canPick = (id: string) => props.editable.has(id) || Boolean(props.editing);
 /** ComfyUI처럼 출력(오른쪽)에서 입력(왼쪽)으로 휘는 곡선. 슬롯 위치는 근사(제목 막대 아래 첫 줄). */
 const wires = computed(() =>
   props.layout.links.flatMap((l, i) => {
@@ -163,8 +164,8 @@ const summary = computed(
       </g>
       <path v-for="w in wires" :key="w.key" :d="w.d" :stroke="w.color" fill="none" stroke-width="3" stroke-opacity=".9" />
       <g v-for="n in layout.nodes" :key="n.id" :data-node="n.id" :opacity="n.mode === 2 ? 0.4 : 1"
-        :class="{ pick: editable.has(n.id) }" :tabindex="editable.has(n.id) ? 0 : undefined"
-        :role="editable.has(n.id) ? 'button' : undefined" :aria-label="editable.has(n.id) ? `${n.title} 값 보기` : undefined"
+        :class="{ pick: canPick(n.id) }" :tabindex="canPick(n.id) ? 0 : undefined"
+        :role="canPick(n.id) ? 'button' : undefined" :aria-label="canPick(n.id) ? (editing ? n.title : `${n.title} 값 보기`) : undefined"
         @keydown.enter.prevent="emit('select', n.id)" @keydown.space.prevent="emit('select', n.id)">
         <title>{{ n.title }}{{ n.title === n.type ? '' : ` (${n.type})` }} #{{ n.id }}</title>
         <rect :x="n.x" :y="n.y - TITLE_H" :width="n.w" :height="n.h + TITLE_H" rx="8" :fill="n.bgcolor ?? NODE.body" />

@@ -140,6 +140,8 @@ test('host_004_remove_failure_shown', async ({ page }) => {
   await openSettings(page, [{ id: 'ghost', label: '없는 엔진' }]);
   await page.getByRole('button', { name: '없는 엔진 삭제' }).click();
   const row = page.locator('.engine', { hasText: '없는 엔진' });
+  // 되돌릴 수 없는 삭제는 그 줄에서 한 번 더 확인한다
+  await row.getByRole('button', { name: '삭제', exact: true }).click();
   await expect(row.getByRole('alert')).toBeVisible();
   await expect(row).toBeVisible();
 });
