@@ -1,6 +1,6 @@
 // goal-core/m2 · WF-002: 빠진 모델을 bitten 안에서 받는다. 공간 확인은 첫 바이트를 쓰기 전에.
 import { createWriteStream } from 'node:fs';
-import { access, rename, unlink } from 'node:fs/promises';
+import { access, open, rename, unlink } from 'node:fs/promises';
 import { join } from 'node:path';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
@@ -19,6 +19,31 @@ export interface ModelDownloadDeps {
 export interface ModelDownloads {
   start(engineId: string, dto: ModelDownloadDto): Promise<ModelDownloadState>;
   list(): ModelDownloadState[];
+}
+
+/** 형식 검사 표(Strategy): 확장자 → 받은 파일 머리가 그 형식인지. 표에 없는 형식은 크기 검사만. */
+const FORMAT_CHECKS: Record<string, (head: Buffer, size: number) => boolean> = {
+  // safetensors: 8바이트 LE 머리 길이 + '{'로 시작하는 JSON 머리
+  '.safetensors': (head, size) => {
+    if (head.length < 9) return false;
+    const n = Number(head.readBigUInt64LE(0));
+    return n > 1 && 8 + n <= size && head[8] === 0x7b;
+  },
+  '.gguf': (head) => head.subarray(0, 4).toString('latin1') === 'GGUF',
+};
+
+async function looksLikeModel(path: string, name: string, size: number): Promise<boolean> {
+  const ext = name.slice(name.lastIndexOf('.')).toLowerCase();
+  const check = FORMAT_CHECKS[ext];
+  if (!check) return true;
+  const fh = await open(path);
+  try {
+    const head = Buffer.alloc(16);
+    const { bytesRead } = await fh.read(head, 0, 16, 0);
+    return check(head.subarray(0, bytesRead), size);
+  } finally {
+    await fh.close();
+  }
 }
 
 const exists = (path: string) =>
@@ -71,9 +96,11 @@ export function createModelDownloads({ probe, fetchFn = fetch, folderOf }: Model
         state.received += chunk.length;
       });
       void pipeline(body, createWriteStream(part))
-        .then(() => {
+        .then(async () => {
           // 끊긴 받기(받은 크기 ≠ 알린 크기)는 모델 폴더에 넣지 않는다: 반쪽 모델은 ComfyUI를 깨뜨린다.
           if (state.received !== total) throw new Error('size mismatch');
+          // 크기는 맞아도 모델이 아닌 응답(로그인·오류 페이지)은 넣지 않는다.
+          if (!(await looksLikeModel(part, dto.name, total))) throw new Error('not a model file');
           return rename(part, target);
         })
         .then(() => {

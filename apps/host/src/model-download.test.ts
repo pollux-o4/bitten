@@ -5,7 +5,14 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createModelDownloads } from './model-download.ts';
 
-const BYTES = new Uint8Array(4096).fill(7);
+// 최소 safetensors: 8바이트 머리 길이(LE) + JSON 머리 + 텐서 바이트.
+const BYTES = (() => {
+  const header = new TextEncoder().encode(JSON.stringify({ w: { dtype: 'F32', shape: [1], data_offsets: [0, 4] } }));
+  const out = new Uint8Array(8 + header.length + 4);
+  new DataView(out.buffer).setBigUint64(0, BigInt(header.length), true);
+  out.set(header, 8);
+  return out;
+})();
 const fakeFetch = (bytes = BYTES, length: string | null = String(bytes.length)) =>
   vi.fn(
     async () => new Response(bytes, { headers: length ? { 'content-length': length } : {} }),
@@ -24,7 +31,7 @@ describe('모델 받기', () => {
   const dto = { name: 'flux.safetensors', url: 'https://example.test/flux.safetensors', directory: 'checkpoints' };
 
   it('core_m2_model_download_rejected_before_start_when_space_low', async () => {
-    const d = createModelDownloads({ probe: space(100), fetchFn: fakeFetch(), folderOf: async () => dir });
+    const d = createModelDownloads({ probe: space(BYTES.length - 1), fetchFn: fakeFetch(), folderOf: async () => dir });
     await expect(d.start('amd', dto)).rejects.toMatchObject({ status: 507, code: 'space.insufficient' });
     expect(await readdir(dir)).toEqual([]);
     expect(d.list()).toEqual([]);
@@ -63,6 +70,16 @@ describe('모델 받기', () => {
       fetchFn: fakeFetch(BYTES, String(BYTES.length * 2)),
       folderOf: async () => dir,
     });
+    const s = await d.start('amd', dto);
+    await until(() => s.status !== 'running');
+    expect(s.status).toBe('failed');
+    expect(await readdir(dir)).toEqual([]);
+  });
+
+  it('wf_002_model_download_rejects_non_safetensors_body', async () => {
+    // 크기는 맞지만 내용이 모델이 아닌 응답(로그인·오류 HTML 등)은 모델 폴더에 넣지 않는다
+    const html = new TextEncoder().encode('<!doctype html><title>Sign in</title>'.padEnd(4096, ' '));
+    const d = createModelDownloads({ probe: space(1e9), fetchFn: fakeFetch(html), folderOf: async () => dir });
     const s = await d.start('amd', dto);
     await until(() => s.status !== 'running');
     expect(s.status).toBe('failed');
