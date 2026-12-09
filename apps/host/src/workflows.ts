@@ -29,6 +29,7 @@ import {
 } from '@bitten/domain';
 import * as v from 'valibot';
 import type { EngineSource } from './engine-registry.ts';
+import { createInputUploader } from './input-upload.ts';
 import { candidates, enqueue, HttpError, loadInput } from './jobs.ts';
 import type { Store } from './store.ts';
 
@@ -383,6 +384,7 @@ async function run(
   const seeds = options.filter((o) => SEED_INPUTS.has(o.input) && !(o.key in values)).map((o) => o.key);
   const first = images.values().next().value;
   const size = sizeOf(base, first);
+  const ensureInput = createInputUploader(engine);
   return enqueue(deps, {
     pool: await candidates([engine], async () => ['*'], '*', engine.id),
     count: dto.count ?? 1,
@@ -397,7 +399,7 @@ async function run(
     },
     submit: async (e, seed) => {
       const per: Record<string, unknown> = Object.fromEntries(seeds.map((k) => [k, seed]));
-      for (const [key, img] of images) per[key] = await e.upload(img.bytes, img.name);
+      for (const [key, img] of images) per[key] = await ensureInput(img.bytes, img.name);
       return e.submitGraph(apply(base, per));
     },
   });
