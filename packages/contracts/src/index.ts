@@ -100,6 +100,9 @@ export const JobDto = v.object({
 });
 export type JobDto = v.InferOutput<typeof JobDto>;
 
+export const AssetLocation = v.picklist(['library', 'trash']);
+export type AssetLocation = v.InferOutput<typeof AssetLocation>;
+
 /** GAL-001: 결과 이미지. 파일은 GET /api/assets/:id/file. */
 export const AssetDto = v.object({
   id: v.string(),
@@ -114,10 +117,25 @@ export const AssetDto = v.object({
   /** EDIT-001: 편집 결과면 작업 id와 원본 에셋·업로드 id. */
   task: v.optional(v.string()),
   sourceId: v.optional(v.string()),
+  /** goal-core/m1: 자산 위치 한 값(SSoT). library=갤러리, trash=휴지통(보관 기간 후 영구 삭제). */
+  location: AssetLocation,
+  /** 휴지통으로 옮긴 시각(location='trash'일 때만). */
+  trashedAt: v.optional(v.number()),
+  name: v.optional(v.string()),
+  tags: v.optional(v.array(v.string())),
 });
 export type AssetDto = v.InferOutput<typeof AssetDto>;
 
-export const PatchAssetDto = v.object({ favorite: v.optional(v.boolean()) });
+export const PatchAssetDto = v.object({
+  favorite: v.optional(v.boolean()),
+  name: v.optional(v.pipe(v.string(), v.maxLength(200))),
+  tags: v.optional(v.array(v.pipe(v.string(), v.maxLength(50)))),
+});
+/** 여러 장 한 번에(휴지통으로·복구·영구 삭제). */
+export const AssetIdsDto = v.object({ ids: v.pipe(v.array(v.string()), v.minLength(1), v.maxLength(1000)) });
+export type AssetIdsDto = v.InferInput<typeof AssetIdsDto>;
+/** 휴지통 보관 기간(일). 지나면 파일까지 영구 삭제. */
+export const TRASH_RETENTION_DAYS = 30;
 export type PatchAssetDto = v.InferInput<typeof PatchAssetDto>;
 
 /** HOST-003: 엔진 모델 폴더가 놓인 디스크의 용량(바이트). */
@@ -318,9 +336,11 @@ export type PatchEngineDto = v.InferInput<typeof PatchEngineDto>;
  * POST /api/jobs  (CreateJobDto) → JobDto[]   GET /api/jobs → JobDto[] (최신 순)
  * POST /api/jobs/:id/cancel → JobDto      GET /api/jobs/:id/preview → image/jpeg (JOB-002)
  * GET  /api/events → SSE `jobs` 이벤트(JobDto[], 바뀔 때마다)
- * GET  /api/assets → AssetDto[] (최신 순, 숨김 제외)
- * PATCH /api/assets/:id (PatchAssetDto) → AssetDto   DELETE /api/assets/:id → 204 (숨김, GAL-002)
- * POST /api/assets/:id/restore → AssetDto     GET /api/assets/:id/file → image/png
+ * GET  /api/assets?location=library|trash → AssetDto[] (최신 순, 기본 library)
+ * PATCH /api/assets/:id (PatchAssetDto) → AssetDto   DELETE /api/assets/:id → 204 (휴지통으로)
+ * POST /api/assets/:id/restore → AssetDto     GET /api/assets/:id/file → image/png (no-cache + ETag)
+ * POST /api/assets/trash (AssetIdsDto) → 204   POST /api/assets/restore (AssetIdsDto) → AssetDto[]
+ * POST /api/assets/purge (AssetIdsDto) → 204 (휴지통 항목만 파일까지 영구 삭제)   POST /api/assets/empty-trash → 204
  * GET  /api/tasks → TaskDto[]   POST /api/uploads (이미지 바이트) → UploadDto
  * POST /api/edits (CreateEditDto) → JobDto[]
  * GET  /api/workflows → WorkflowDto[] (모든 엔진의 workflows/ 폴더, WF-002)
@@ -353,3 +373,4 @@ export const API = {
 } as const;
 
 export * from './model-files.ts';
+export * from './errors.ts';

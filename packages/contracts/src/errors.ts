@@ -1,0 +1,15 @@
+// goal-copy/m1: host → web 오류 계약. 문구는 담지 않는다(문구 정본은 @bitten/ui copy).
+export const ERROR_CODES = [
+  'asset.notFound',
+  'asset.notInTrash',
+  'request.invalid',
+  'internal',
+] as const;
+export type ErrorCode = (typeof ERROR_CODES)[number];
+
+/** 오류 응답 본문. message는 로그용 영어, 화면은 code로 문구를 찾는다. */
+export interface ErrorBody {
+  code: ErrorCode;
+  params?: Record<string, string | number>;
+  message: string;
+}
