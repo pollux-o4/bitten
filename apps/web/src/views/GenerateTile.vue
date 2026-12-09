@@ -3,6 +3,7 @@ import { ASPECTS, type Aspect } from '@bitten/contracts';
 import { BDial, BIcon, BPressButton, BTile, BWell } from '@bitten/ui';
 import { computed, ref, watchEffect } from 'vue';
 import { useBitten } from '../lib/store';
+import { useTask } from '../lib/task';
 
 /** 홈의 생성 타일(정본: Storybook App/생성). 프롬프트 우물 + 다이얼(비율·장·모델) + 생성 버튼. */
 const props = defineProps<{ seedPrompt?: string | undefined }>();
@@ -11,7 +12,7 @@ const prompt = ref(props.seedPrompt ?? '');
 const aspect = ref<Aspect>('1:1');
 const count = ref(1);
 const model = ref('');
-const busy = ref(false);
+const { busy, run } = useTask();
 watchEffect(() => {
   if (!model.value && state.models[0]) model.value = short(state.models[0].label);
 });
@@ -24,10 +25,10 @@ const modelId = computed(() => state.models.find((m) => short(m.label) === model
 const ready = computed(() => prompt.value.trim().length > 0 && !!modelId.value);
 
 async function submit() {
-  if (!ready.value || busy.value) return;
-  busy.value = true;
-  await create({ prompt: prompt.value.trim(), model: modelId.value, aspect: aspect.value, count: count.value });
-  busy.value = false;
+  if (!ready.value) return;
+  await run(() =>
+    create({ prompt: prompt.value.trim(), model: modelId.value, aspect: aspect.value, count: count.value }),
+  );
 }
 </script>
 <template>

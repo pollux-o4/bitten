@@ -4,6 +4,7 @@ import { BDial, BPressButton } from '@bitten/ui';
 import { computed, ref, watchEffect } from 'vue';
 import { initialValues } from '../lib/options';
 import { useBitten } from '../lib/store';
+import { useTask } from '../lib/task';
 import FoldList from './FoldList.vue';
 import OptionField from './OptionField.vue';
 
@@ -13,7 +14,7 @@ const emit = defineEmits<{ setup: [] }>();
 const { details, detail, runCustom } = useBitten();
 const values = ref<Record<string, unknown>>({});
 const count = ref(1);
-const busy = ref(false);
+const { busy, run } = useTask();
 
 const wf = computed(() => details.get(props.custom.workflow));
 const exposed = computed(() => props.custom.exposed.flatMap((k) => wf.value?.options.find((o) => o.key === k) ?? []));
@@ -26,10 +27,7 @@ watchEffect(() => {
 });
 
 async function submit() {
-  if (busy.value) return;
-  busy.value = true;
-  await runCustom(props.custom.id, { values: values.value, count: count.value });
-  busy.value = false;
+  await run(() => runCustom(props.custom.id, { values: values.value, count: count.value }));
 }
 </script>
 <template>

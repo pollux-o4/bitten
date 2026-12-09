@@ -4,10 +4,11 @@ import { BMeter, BPressButton, BTile, t } from '@bitten/ui';
 import { computed, onMounted, ref } from 'vue';
 import { api } from '../lib/api.ts';
 import { bytes } from '../lib/format.ts';
+import { useTask } from '../lib/task';
 
 /** HOST-003: 저장 공간 — 디스크 사용률 막대 하나와 위치별 크기 목록, 휴지통 비우기 바로가기. */
 const space = ref<SpaceDto | null>(null);
-const busy = ref(false);
+const { busy, run } = useTask();
 
 async function load() {
   space.value = await api.space().catch(() => null);
@@ -28,14 +29,10 @@ const rows = computed(() => {
 });
 
 async function emptyTrash() {
-  if (busy.value) return;
-  busy.value = true;
-  try {
+  await run(async () => {
     await api.emptyTrash();
     await load();
-  } finally {
-    busy.value = false;
-  }
+  });
 }
 </script>
 <template>

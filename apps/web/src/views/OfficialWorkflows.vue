@@ -5,14 +5,14 @@ import { computed, onMounted, onUnmounted, ref } from 'vue';
 import { api } from '../lib/api';
 import { bytes } from '../lib/format';
 import { useBitten } from '../lib/store';
+import { useTask } from '../lib/task';
 
 const { state, loadLibrary } = useBitten();
 
 const tr = t;
 const items = ref<OfficialWorkflowDto[]>([]);
 const selected = ref<Set<string>>(new Set());
-const busy = ref(false);
-const error = ref('');
+const { busy, error, run } = useTask();
 
 const engineId = computed(() => state.health?.engines[0]?.id ?? '');
 
@@ -55,18 +55,13 @@ async function load() {
 }
 
 async function syncSelected() {
-  if (!engineId.value || selected.value.size === 0) return;
-  busy.value = true;
-  error.value = '';
-  try {
-    items.value = await api.officialSync(engineId.value, [...selected.value]);
+  const id = engineId.value;
+  if (!id || selected.value.size === 0) return;
+  await run(async () => {
+    items.value = await api.officialSync(id, [...selected.value]);
     selected.value = new Set();
     await loadLibrary();
-  } catch (err) {
-    error.value = err instanceof Error ? err.message : String(err);
-  } finally {
-    busy.value = false;
-  }
+  });
 }
 
 // 빠진 모델 받기: 받는 중인 것이 있으면 1초마다 진행을 다시 묻는다.

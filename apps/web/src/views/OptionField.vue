@@ -5,6 +5,7 @@ import { computed, ref } from 'vue';
 import { api } from '../lib/api';
 import { optionLabel, parseOption } from '../lib/options';
 import { useBitten } from '../lib/store';
+import { useTask } from '../lib/task';
 import ImageSourcePicker from './ImageSourcePicker.vue';
 
 /** WF-002·CUS-001: 옵션 하나의 입력 칸. 종류별 Control 부품(엔진이 선택지를 주면 고르기), 값은 그래프 값(이미지는 ImageInput). */
@@ -15,7 +16,7 @@ const { upload, state } = useBitten();
 // EDIT-002: 엔진 input 탭은 고른 엔진(자동이면 첫 엔진)의 파일을 보여 준다.
 const engineId = computed(() => (state.primaryEngine !== 'auto' ? state.primaryEngine : state.health?.engines[0]?.id));
 const label = computed(() => props.label ?? optionLabel(props.option));
-const busy = ref(false);
+const { busy, run } = useTask();
 
 const text = computed({
   get: () => (value.value === undefined ? '' : String(value.value)),
@@ -37,9 +38,7 @@ const hint = computed(() => {
   return typeof v === 'object' && v && 'engineInput' in v ? String(v.engineInput) : undefined;
 });
 async function pick(file: File) {
-  busy.value = true;
-  const up = await upload(file);
-  busy.value = false;
+  const up = await run(() => upload(file));
   if (up) value.value = { upload: up.id } satisfies ImageInput;
 }
 </script>
