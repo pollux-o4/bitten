@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { BBentoGrid, BChip, BIcon, BMediaTile, BPressButton, BTile, t } from '@bitten/ui';
+import { BBentoGrid, BChip, BGlassTag, BIcon, BMediaTile, BPressButton, BTile, t } from '@bitten/ui';
 import { computed, ref } from 'vue';
 import { api } from '../lib/api';
 import { dayGroups } from '../lib/format';
@@ -36,10 +36,9 @@ const groups = computed(() => dayGroups(items.value));
     <section v-for="g in groups" :key="g.label" class="day" :aria-label="g.label">
       <h2 class="day-head">{{ g.label }}</h2>
       <BBentoGrid animate photos>
-        <div v-for="a in g.items" :key="a.id" class="tile-wrap">
-          <BMediaTile :span="1" :ratio="1" :src="api.fileUrl(a.id)" :alt="a.prompt" :share-id="a.id" @select="emit('open', a.id)" />
-          <span v-if="a.origin === 'comfyui'" class="origin-badge">{{ t('gallery.origin.comfyui') }}</span>
-        </div>
+        <BMediaTile v-for="a in g.items" :key="a.id" :span="1" :ratio="1" :src="api.fileUrl(a.id)" :alt="a.prompt" :share-id="a.id" @select="emit('open', a.id)">
+          <BGlassTag v-if="a.origin === 'comfyui'">{{ t('gallery.origin.comfyui') }}</BGlassTag>
+        </BMediaTile>
       </BBentoGrid>
     </section>
     </template>
@@ -53,6 +52,4 @@ const groups = computed(() => dayGroups(items.value));
 .day+.day{margin-top:28px}
 .empty p{text-wrap:balance}
 .day-head{margin:0 4px 10px;font-size:var(--fs-footnote);font-weight:600;color:var(--ink-muted)}
-.tile-wrap{position:relative}
-.origin-badge{position:absolute;left:6px;bottom:6px;padding:2px 6px;border-radius:999px;font-size:11px;line-height:1.2;background:var(--scrim);color:var(--ink);pointer-events:none}
 </style>
