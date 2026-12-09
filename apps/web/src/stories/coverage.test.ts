@@ -4,6 +4,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { VIEWS } from '../lib/views';
+import { SCENARIOS } from './fake-host';
 
 const WEB = join(import.meta.dirname, '..');
 const UI = join(WEB, '../../../packages/ui/src');
@@ -26,6 +27,19 @@ describe('ui_001_cdd_coverage', () => {
   it('ui_001_every_screen_has_story: VIEWS의 모든 화면이 scenario로 스토리에 있다', () => {
     const missing = VIEWS.filter((v) => !new RegExp(`scenario\\([^)]*'${v}'\\)`).test(webStories));
     expect(missing).toEqual([]);
+  });
+
+  it('ui_001_every_route_item_has_story: 화면 안 항목 주소(useRouteItem)가 있는 화면은 항목을 연 스토리도 있다', () => {
+    // 목록 스토리만 있고 상세가 빠지는 일을 막는다: 항목 주소를 쓰는 순간 그 상태도 계약이 된다.
+    const routed = [...read(walk(join(WEB, 'views'), '.vue')).matchAll(/useRouteItem\('(\w+)'\)/g)].map((m) => m[1]);
+    expect(routed.length).toBeGreaterThan(0);
+    const missing = routed.filter((v) => !new RegExp(`scenario\\([^)]*'${v}',\\s*\\w+\\)`).test(webStories));
+    expect(missing).toEqual([]);
+  });
+
+  it('ui_001_every_scenario_has_story: 가짜 host 시나리오는 모두 어떤 스토리가 쓴다(죽은 상태 없음)', () => {
+    const unused = SCENARIOS.filter((s) => !webStories.includes(`'${s}'`));
+    expect(unused).toEqual([]);
   });
 
   it('ui_001_every_overlay_has_story: 겹침 화면(Overlay·Sheet·Panel·Toast)은 스토리에서 직접 띄운다', () => {

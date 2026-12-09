@@ -12,6 +12,7 @@ import {
   type ModelFileDto,
   type ModelFilePageDto,
   modelKinds,
+  type OfficialWorkflowDto,
   pageModelFiles,
   parseModelFileQuery,
   type StorageDto,
@@ -30,6 +31,8 @@ export const SCENARIOS = [
   'vault-new',
   'vault-locked',
   'vault-open',
+  'workflows-empty',
+  'workflow-blocked',
 ] as const;
 type Scenario = (typeof SCENARIOS)[number];
 
@@ -85,8 +88,100 @@ const workflow: WorkflowDetailDto = {
     { key: '8.cfg', node: '8', input: 'cfg', type: 'KSampler', kind: 'number', value: 1 },
   ],
   graph: {},
+  // ComfyUI 편집기 배치 그대로(지도 검수용): 묶음 둘, 값 있는 노드 셋, 값 없는 노드 하나.
+  layout: {
+    nodes: [
+      {
+        id: '1',
+        type: 'LoadImage',
+        title: 'Load Image',
+        x: 40,
+        y: 80,
+        w: 240,
+        h: 150,
+        mode: 0,
+        widgets: [{ name: 'image', value: 'source.png' }],
+      },
+      {
+        id: '5',
+        type: 'CLIPTextEncode',
+        title: 'Prompt',
+        x: 340,
+        y: 80,
+        w: 280,
+        h: 110,
+        mode: 0,
+        color: '#232',
+        bgcolor: '#353',
+        widgets: [{ name: 'text', value: '머리만 바꿔 줘' }],
+      },
+      {
+        id: '8',
+        type: 'KSampler',
+        title: 'KSampler',
+        x: 680,
+        y: 80,
+        w: 260,
+        h: 140,
+        mode: 0,
+        widgets: [
+          { name: 'steps', value: 8 },
+          { name: 'cfg', value: 1 },
+        ],
+      },
+      {
+        id: '10',
+        type: 'SaveImage',
+        title: 'Save Image',
+        x: 1000,
+        y: 80,
+        w: 220,
+        h: 120,
+        mode: 0,
+        widgets: [{ name: 'filename_prefix', value: 'bitten' }],
+      },
+    ],
+    links: [
+      { from: '1', to: '5', type: 'IMAGE' },
+      { from: '5', to: '8', type: 'CONDITIONING' },
+      { from: '8', to: '10', type: 'IMAGE' },
+    ],
+    groups: [
+      { title: '입력', x: 20, y: 20, w: 620, h: 230, color: '#88aa88' },
+      { title: '샘플링', x: 660, y: 20, w: 580, h: 230, color: '#a1309b' },
+    ],
+  },
 };
-const { groups: _g, options: _o, graph: _r, ...workflowRow } = workflow;
+const { groups: _g, options: _o, graph: _r, layout: _l, ...workflowRow } = workflow;
+/** 이 엔진에 없는 노드가 있는 워크플로: 실행 대신 고칠 곳을 알린다. */
+const blocked = (s: Scenario): WorkflowDetailDto =>
+  s === 'workflow-blocked' ? { ...workflow, blocked: 'ReActorFaceSwap 노드가 없어요' } : workflow;
+/** 공식 템플릿: 상태마다 하나(받을 것·수정됨·최신) + 모델 있음/받기/라이선스 미상. */
+const OFFICIAL: OfficialWorkflowDto[] = [
+  {
+    path: 'image/flux_dev.json',
+    title: 'Flux Dev 텍스트→이미지',
+    state: 'update',
+    models: [
+      { name: 'flux1-dev.safetensors', size: 23.8 * 2 ** 30, license: 'FLUX.1-dev Non-Commercial', present: true },
+      {
+        name: 't5xxl_fp8_e4m3fn.safetensors',
+        size: 4.9 * 2 ** 30,
+        license: 'Apache-2.0',
+        url: 'https://example.test/t5.safetensors',
+        directory: 'text_encoders',
+      },
+    ],
+  },
+  {
+    path: 'image/sdxl_turbo.json',
+    title: 'SDXL Turbo',
+    state: 'new',
+    models: [{ name: 'sd_xl_turbo_1.0.safetensors', size: 6.9 * 2 ** 30 }],
+  },
+  { path: 'video/wan_i2v.json', title: 'Wan 이미지→영상', state: 'modified', models: [] },
+  { path: 'image/upscale.json', title: '4배 업스케일', state: 'current', models: [] },
+];
 const customs: CustomDto[] = [
   {
     id: 'c1',
@@ -205,7 +300,7 @@ export const ROUTES = {
   [API.health]: (s: Scenario) => health(s === 'generating'),
   [API.models]: () => models,
   [API.engines]: () => engines,
-  [API.workflows]: () => [workflowRow],
+  [API.workflows]: (s: Scenario) => (s === 'workflows-empty' ? [] : [workflowRow]),
   [API.customs]: () => customs,
   [API.jobs]: (s: Scenario) => (s === 'generating' ? [running] : []),
   [API.assets]: (_s: Scenario, qs?: URLSearchParams) =>
@@ -229,6 +324,10 @@ const vault = (s: Scenario) => ({
   unlocked: s === 'vault-open',
 });
 
+/** api.ts가 원본인 경로(엔진 id는 위 health의 'local'). */
+const OFFICIAL_PATH = '/api/engines/local/official';
+const DOWNLOADS_PATH = '/api/model-downloads';
+
 const FILE = new RegExp(`^(${API.assets}/[\\w-]+/file|${API.jobs}/[\\w-]+/preview)`);
 
 function respond(s: Scenario, path: string, qs: URLSearchParams): { type: string; body: string } | undefined {
@@ -236,7 +335,9 @@ function respond(s: Scenario, path: string, qs: URLSearchParams): { type: string
   if (path === `${API.assets}/children`) return { type: 'application/json', body: JSON.stringify({ count: 1 }) };
   if (path === VAULT_PATH) return { type: 'application/json', body: JSON.stringify(vault(s)) };
   if (path === `${API.workflows}/${encodeURIComponent(workflow.id)}`)
-    return { type: 'application/json', body: JSON.stringify(workflow) };
+    return { type: 'application/json', body: JSON.stringify(blocked(s)) };
+  if (path === OFFICIAL_PATH) return { type: 'application/json', body: JSON.stringify(OFFICIAL) };
+  if (path === DOWNLOADS_PATH) return { type: 'application/json', body: '[]' };
   const route = ROUTES[path as keyof typeof ROUTES] as ((s: Scenario, qs: URLSearchParams) => unknown) | undefined;
   const body = route?.(s, qs);
   return body === undefined ? undefined : { type: 'application/json', body: JSON.stringify(body) };
