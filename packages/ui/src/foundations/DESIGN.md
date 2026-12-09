@@ -60,7 +60,8 @@ token-format: W3C DTCG 2025.10 개념(타입·별칭·테마) · 파일 형식 =
 
 ## 모션·아이콘
 
-- 전환 이름 원본 = `tokens/motion.css` · 길이 `--dur-*` · 곡선 `--spring`
+- 무엇이 어떻게 움직이는가 = `UI-006` 목록 · 전환 이름 원본 = `tokens/motion.css` · 길이 `--dur-*`(투명도 `--dur-fade`)
+- 곡선은 뜻으로: 나타남·누름 `--ease-out` · 화면 안 이동 `--ease-in-out` · 시트·서랍·끌기 놓음 `--spring` · 색 `ease` · 반복 `linear` — `pnpm motion`이 강제
 - 아이콘 원본 = `icons/paths.ts` · `BIcon` · 장식(`aria-hidden`), 이름은 버튼에
 
 ## 4. 컴포넌트
