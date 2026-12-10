@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { BGlassBar, BIcon, BPressButton, BTile, BToast, type IconName, t } from '@bitten/ui';
+import { BGlassBar, BIcon, BPressButton, BTile, BTooltip, type IconName, t } from '@bitten/ui';
 import { onMounted, ref, watch } from 'vue';
 import { useAssetFlow } from './lib/asset-flow';
 import { useBitten } from './lib/store';
+import { useToast } from './lib/toast';
 import { parseRoute, VIEWS, type View } from './lib/views';
 import GalleryView from './views/GalleryView.vue';
 import HomeView, { type HomeIntent } from './views/HomeView.vue';
@@ -16,7 +17,7 @@ import WorkflowView from './views/WorkflowView.vue';
 const views = VIEWS;
 /** 탭이 없는 아래 단계 화면 → 탭 바에서 켜 둘 위 탭. */
 const PARENT: Partial<Record<View, View>> = { models: 'settings', vault: 'gallery' };
-// 유리 탭 바: 커스텀 SVG 선 아이콘만 표시하고, label은 aria-label·title로 접근성을 유지한다.
+// 유리 탭 바: 커스텀 SVG 선 아이콘만 표시하고, label은 aria-label·도움말 풍선으로 접근성을 유지한다.
 const nav: { id: View; label: string; icon: IconName }[] = [
   { id: 'home', label: t('nav.home.label'), icon: 'home' },
   { id: 'gallery', label: t('nav.gallery.label'), icon: 'photos' },
@@ -68,6 +69,7 @@ const promoted = (custom: string) => toHome({ kind: 'custom', custom });
 
 // 토스트·되돌리기·비밀 폴더 열기는 사진 동작 흐름 하나가 맡는다(포인터·포커스가 머무는 동안 멈춤, IX-06).
 const flow = useAssetFlow();
+const toaster = useToast();
 onMounted(() => {
   start();
   addEventListener('hashchange', () => {
@@ -98,12 +100,13 @@ onMounted(() => {
       <SettingsView v-else />
     </Transition>
     <Transition name="v-rise">
-      <UndoToast v-if="flow.toast.value" :message="flow.toast.value.message" :undoable="!!flow.toast.value.undo" @undo="flow.undo" @pause="flow.pause" @resume="flow.arm" />
+      <UndoToast v-if="toaster.toast.value" :message="toaster.toast.value.message" :undoable="!!toaster.toast.value.undo" @undo="toaster.undo" @pause="toaster.pause" @resume="toaster.arm" />
     </Transition>
     <BGlassBar class="tab" :items="nav" :current="PARENT[cur] ?? cur" icon-only @select="go" />
     <Transition name="v-zoom">
       <ViewerOverlay v-if="viewing" :id="viewing" :items="state[viewList]" @close="closeViewer" @select="open" @reuse="reuse" @edit="editFrom" />
     </Transition>
+    <BTooltip />
   </main>
 </template>
 <style scoped>

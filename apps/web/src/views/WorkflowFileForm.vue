@@ -1,17 +1,18 @@
 <script setup lang="ts">
-import type { WorkflowDetailDto, WorkflowDto } from '@bitten/contracts';
+import type { WorkflowDto } from '@bitten/contracts';
 import { BCombo, BConfirm, BError, BIcon, BPressButton, BWell, t } from '@bitten/ui';
 import { computed, ref, watch } from 'vue';
 import { useAction } from '../lib/action';
-import { type Outcome, useBitten } from '../lib/store';
+import { useBitten } from '../lib/store';
+import { notify, undoWith } from '../lib/toast';
 import { dirOf, foldersOf } from '../lib/workflowLibrary';
 
 /**
- * WF-002 파일 관리 폼(상세는 타일, 목록은 시트에 담는다): 이름·폴더 바꾸기, 복제, 삭제(확인 후). 결과 워크플로는 opened, 지우면 removed로 알린다.
+ * WF-002 파일 관리 폼(상세는 타일, 목록은 시트에 담는다): 이름·폴더 바꾸기, 복제, 삭제(확인 후). 결과는 토스트로 알리고(이름·폴더는 되돌리기 포함), 결과 워크플로는 opened, 지우면 removed로 알린다.
  * 폴더는 타이핑 대신 있는 폴더에서 고른다(인식 > 회상, 오타로 폴더가 갈라지지 않게). 없으면 "새 폴더"로 이름을 적는다.
  */
 const props = defineProps<{ workflow: Pick<WorkflowDto, 'id' | 'name' | 'path'> }>();
-const emit = defineEmits<{ opened: [id: string, name: string]; removed: [name: string] }>();
+const emit = defineEmits<{ opened: [id: string]; removed: [] }>();
 const bitten = useBitten();
 const action = useAction<'save' | 'copy' | 'delete'>();
 
@@ -53,29 +54,45 @@ const changed = computed(
     (name.value.trim() !== props.workflow.name || folder.value.trim() !== dirOf(props.workflow.path)),
 );
 
-/** 결과 워크플로를 알린다(저장·복제 공통). */
-async function then(key: 'save' | 'copy', task: () => Promise<Outcome<WorkflowDetailDto>>) {
-  const done = await action.run(key, task);
-  if (done) emit('opened', done.value.id, done.value.name);
+async function save() {
+  if (!changed.value) return;
+  const { id, name: was, path } = props.workflow;
+  const done = await action.run('save', () =>
+    bitten.patchWorkflow(id, { name: name.value.trim(), folder: folder.value.trim() }),
+  );
+  if (!done) return;
+  notify({
+    message: t('workflow.file.saved', { name: done.value.name }),
+    undo: undoWith(async () => {
+      const back = await bitten.patchWorkflow(done.value.id, { name: was, folder: dirOf(path) });
+      if (back.ok) emit('opened', back.value.id);
+      return back;
+    }),
+  });
+  emit('opened', done.value.id);
 }
-const save = () =>
-  changed.value &&
-  then('save', () => bitten.patchWorkflow(props.workflow.id, { name: name.value.trim(), folder: folder.value.trim() }));
-const duplicate = () => then('copy', () => bitten.duplicateWorkflow(props.workflow.id));
+async function duplicate() {
+  const done = await action.run('copy', () => bitten.duplicateWorkflow(props.workflow.id));
+  if (!done) return;
+  notify({ message: t('workflow.file.copied', { name: done.value.name }) });
+  emit('opened', done.value.id);
+}
 async function remove() {
   const { id, name: was } = props.workflow;
   const done = await action.run('delete', () => bitten.removeWorkflow(id));
   confirming.value = false;
-  if (done) emit('removed', was);
+  if (!done) return;
+  notify({ message: t('workflow.file.removed', { name: was }) });
+  emit('removed');
 }
 </script>
 <template>
     <form class="b-form" @submit.prevent="save">
       <div class="fields">
-        <label class="field"><span class="b-meta">{{ t('workflow.file.name') }}</span><BWell v-model="name" :label="t('workflow.file.name')" :rows="1" /></label>
+        <label class="field"><span class="b-meta">{{ t('workflow.file.name') }}</span><BWell v-model="name" :label="t('workflow.file.name')" :rows="1" @enter="save" /></label>
         <div class="field">
           <span class="b-meta">{{ t('workflow.file.folder') }}</span>
-          <BWell v-if="creating" v-model="folder" :label="t('workflow.file.newFolder')" :rows="1" :placeholder="t('workflow.file.newFolderHint')" />
+          <BWell v-if="creating" v-model="folder" :label="t('workflow.file.newFolder')" :rows="1" :placeholder="t('workflow.file.newFolderHint')" @enter="save" />
           <BCombo v-else v-model="picked" :label="t('workflow.file.folder')" :options="picks" />
           <BPressButton variant="plain" type="button" class="new" @click="toggleCreate">{{ t(creating ? 'workflow.file.pickFolder' : 'workflow.file.addFolder') }}</BPressButton>
         </div>
@@ -88,7 +105,7 @@ async function remove() {
       <BError :text="action.error.value" />
     </form>
   <!-- 되돌릴 수 없는 동작은 앱 어디서나 같은 확인 시트(휴지통 비우기와 같은 BConfirm). -->
-  <Transition name="v-rise">
+  <Transition name="v-sheet">
     <BConfirm v-if="confirming" :title="t('workflow.file.confirm', { name: workflow.name })" :body="t('workflow.file.confirmBody')"
       :action="t('workflow.file.confirmAction')" :cancel="t('common.action.cancel')" :busy="action.is('delete')" @confirm="remove" @cancel="confirming = false" />
   </Transition>
