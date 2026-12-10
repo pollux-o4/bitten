@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import BPressButton from '../control/BPressButton.vue';
+import { afterPaint } from '../motion/flip';
 import { useModal } from './modal';
 import { type Box, peekLayout } from './stack-peek';
 
@@ -36,7 +37,7 @@ const onResize = () => close();
 useModal(root, { close, initialFocus: () => root.value?.querySelector<HTMLElement>('.peek__card') ?? undefined });
 onMounted(() => {
   addEventListener('resize', onResize);
-  requestAnimationFrame(() => (shown.value = true));
+  afterPaint(() => (shown.value = true));
 });
 onBeforeUnmount(() => {
   removeEventListener('resize', onResize);
@@ -68,7 +69,7 @@ defineExpose({ close });
         }"
         @click="pick(i)"
       >
-        <img :src="it.src" alt="" draggable="false" />
+        <span class="peek__face"><img :src="it.src" alt="" draggable="false" /></span>
       </button>
       <div class="peek__act" :style="{ top: `${layout.actionY}px`, left: `${layout.actionX}px`, width: `${layout.actionW}px` }">
         <p v-if="caption" class="peek__cap" :title="caption">{{ caption }}</p>
@@ -81,16 +82,21 @@ defineExpose({ close });
 .peek{position:fixed;inset:0;z-index:20}
 .peek__scrim{position:absolute;inset:0;background:color-mix(in srgb,var(--canvas) 90%,transparent);opacity:0;transition:opacity var(--dur-fade) var(--ease-out)}
 .on .peek__scrim{opacity:1}
-.peek__card{position:absolute;z-index:var(--z);aspect-ratio:1;padding:0;border:0;border-radius:calc(var(--r-tile) * .7);overflow:hidden;background:var(--meter-track);cursor:pointer;
-  box-shadow:0 0 0 .5px color-mix(in srgb,var(--ink) 18%,transparent),0 1px 2px color-mix(in srgb,var(--media-bg) 30%,transparent),0 8px 16px -6px color-mix(in srgb,var(--media-bg) 45%,transparent),0 28px 56px -18px color-mix(in srgb,var(--media-bg) 70%,transparent);
+/* 카드(button) = 자리·펼침 움직임과 누르는 자리. 마우스 올림·누름의 들썩임은 안쪽 면(face)만 움직인다:
+   누를 자리가 커서 밑에서 빠져나가 올림이 풀렸다 걸렸다 떨리는 일이 없다. */
+.peek__card{position:absolute;z-index:var(--z);aspect-ratio:1;padding:0;border:0;background:none;cursor:pointer;
   transform:translate(var(--fx),var(--fy)) scale(var(--k)) rotate(0deg);opacity:0;will-change:transform,opacity;
-  transition:transform var(--dur-fade) var(--ease-out),opacity var(--dur-fast) var(--ease-out)}
+  transition:transform var(--dur-fade) var(--ease-out),opacity var(--dur-fast) var(--ease-out),z-index 0s linear var(--dur-base)}
 .on .peek__card{transform:rotate(var(--rot)) scale(var(--s));opacity:1;
-  transition:transform calc(var(--dur-base) * 1.6) var(--spring),opacity var(--dur-fade) var(--ease-out);transition-delay:var(--d)}
-.peek__card img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
-.on .peek__card:active{transform:rotate(var(--rot)) scale(calc(var(--s) * .96));transition-delay:0s;transition-duration:var(--dur-fast)}
-@media (hover:hover) and (pointer:fine){.on .peek__card:hover{transform:rotate(0deg) translateY(-6px) scale(calc(var(--s) * 1.04));transition-delay:0s;transition-duration:var(--dur-base);z-index:9}}
-.peek__card:focus-visible{outline:2px solid var(--tint);outline-offset:3px}
+  transition:transform calc(var(--dur-base) * 1.6) var(--spring) var(--d),opacity var(--dur-fade) var(--ease-out) var(--d),z-index 0s linear var(--dur-base)}
+.peek__face{display:block;width:100%;height:100%;border-radius:calc(var(--r-tile) * .7);overflow:hidden;background:var(--meter-track);
+  box-shadow:0 0 0 .5px color-mix(in srgb,var(--ink) 18%,transparent),0 1px 2px color-mix(in srgb,var(--media-bg) 30%,transparent),0 8px 16px -6px color-mix(in srgb,var(--media-bg) 45%,transparent),0 28px 56px -18px color-mix(in srgb,var(--media-bg) 70%,transparent);
+  transition:transform var(--dur-base) var(--ease-out)}
+.peek__face img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
+.on .peek__card:active .peek__face{transform:scale(.96);transition-duration:var(--dur-fast)}
+/* 올린 카드는 곧바로 맨 앞으로, 내려놓을 때는 제자리로 돌아간 뒤에 뒤로(z-index 지연): 도중에 이웃 밑으로 툭 꺼지지 않는다. */
+@media (hover:hover) and (pointer:fine){.on .peek__card:hover{z-index:9;transition-delay:var(--d),var(--d),0s}.on .peek__card:hover .peek__face{transform:rotate(calc(var(--rot) * -1)) translateY(-6px) scale(1.04)}}
+.peek__card:focus-visible{outline:none}.peek__card:focus-visible .peek__face{outline:2px solid var(--tint);outline-offset:3px}
 .peek__act{position:absolute;display:grid;justify-items:center;gap:10px;opacity:0;transform:translate(-50%,-6px);transition:opacity var(--dur-fast) var(--ease-out),transform var(--dur-fast) var(--ease-out)}
 .on .peek__act{opacity:1;transform:translateX(-50%);transition:opacity var(--dur-fade) var(--ease-out),transform var(--dur-base) var(--ease-out);transition-delay:280ms}
 .peek__all{font-size:var(--fs-footnote)}
