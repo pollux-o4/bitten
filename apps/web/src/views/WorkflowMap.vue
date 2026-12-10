@@ -16,7 +16,7 @@ import MapZoomBar from './MapZoomBar.vue';
  * WF-002 그래프 지도: ComfyUI 편집기에 보이는 배치·색 그대로 그린다(ADR-0001: 노드 모양은 ComfyUI 원본을 따른다).
  * 노드 본문은 ComfyUI 파일의 위젯 줄(rows)이고, 바꿀 수 있는 값은 강조 테두리와 이번 실행 값으로 보인다.
  * 엔진에 없는 노드는 빨간 테두리, 서브그래프는 겹친 테두리로 구분한다.
- * 끌어서 옮기기 · Ctrl/⌘+휠·두 손가락으로 확대 · 맞춤. 강조색 점 = 이 화면에서 바꿀 수 있는 값이 있는 노드.
+ * 끌어서 옮기기 · Ctrl/⌘+휠·두 손가락으로 확대 · 맞춤. 화면을 채우면(fill) 캔버스처럼 휠 = 위아래, Shift+휠 = 좌우, 한 손가락 끌기·튕기기. 강조색 점 = 이 화면에서 바꿀 수 있는 값이 있는 노드.
  * 그런 노드를 누르면(또는 Tab·Enter) select로 알리고, focus·hover 노드는 테두리로 강조한다(값 칸과 짝).
  * 글자는 화면 px 기준 크기를 지킨다: 축소하면 제목을 키워 읽히게 하고, 위젯 줄은 읽을 수 있을 만큼 확대했을 때만 그린다.
  * WF-003 배치 편집(editing): 노드·묶음 머리를 끌어 옮기고(스마트 가이드로 붙음, Alt = 안 붙임, Shift = 한 축), 휠·한 손가락으로 화면을 옮긴다.
@@ -51,7 +51,8 @@ const props = defineProps<{
   /** 바뀔 때마다 화면에 맞춘다(자동 정리 뒤). */
   fitTick?: number;
 }>();
-const emit = defineEmits<{ select: [id: string]; enter: [id: string]; movestart: []; move: [m: Move] }>();
+/** blank: 노드가 아닌 빈 곳을 눌렀다(떠 있는 값 패널을 접는 신호). */
+const emit = defineEmits<{ select: [id: string]; enter: [id: string]; blank: []; movestart: []; move: [m: Move] }>();
 const ROW = 24;
 const clip = (s: string, n: number) => (s.length > n ? `${s.slice(0, Math.max(1, n - 1))}…` : s);
 const show = (v: unknown) => clip(typeof v === 'string' ? splitPath(v).name : JSON.stringify(v), 28);
@@ -85,6 +86,7 @@ function press(id: string, pill = false) {
 function tap(target: Element) {
   const id = target.closest<SVGElement>('[data-node]')?.dataset.node;
   if (id) press(id, Boolean(target.closest('.enter')));
+  else if (!props.editing) emit('blank');
 }
 /** 확대 도구 막대 높이만큼 위를 비워 맞춘다(도구가 노드를 가리지 않게). */
 const TOOLBAR_PX = 56;
@@ -99,7 +101,7 @@ const drag = useLayoutGrab(
 const pz = usePanZoom(svg, bounds, {
   tap,
   grab: (t, p) => (props.editing ? drag.grab(t, p) : undefined),
-  free: toRef(() => Boolean(props.editing)),
+  free: toRef(() => Boolean(props.editing || props.fill)),
   insetTop: () => Math.max(TOOLBAR_PX, props.insetTop ?? 0),
   insetRight: () => props.insetRight ?? 0,
 });
@@ -296,7 +298,7 @@ svg.canvas.editing{min-height:min(60vh,520px)}
 /* 채움: 부모(캔버스 칸)의 남은 높이를 그대로 쓴다. */
 .map.fill{grid-template-rows:minmax(0,1fr) auto;min-height:0}
 .map.fill .stage{min-height:0}
-svg.canvas.fill{height:100%;min-height:200px;max-height:none}
+svg.canvas.fill{height:100%;min-height:200px;max-height:none;touch-action:none;overscroll-behavior:contain}
 .widget{font:12px/1 var(--font-sans)}
 .node-title{font-weight:600;font-family:var(--font-sans)}
 .pick{cursor:pointer}

@@ -1,7 +1,9 @@
 import { computed, onMounted, onUnmounted, type Ref, reactive, watch } from 'vue';
-import { type Box, fitInset, resizeKeep, zoomAt } from './viewport';
+import { type Pt, useMotion, Velocity } from './canvasMotion';
+import { type Box, fitInset, isWheelNotch, resizeKeep, wheelPan, zoomAt } from './viewport';
 
-export type Pt = { x: number; y: number };
+export type { Pt };
+
 const TAP = 6;
 const STEP = 1.25;
 
@@ -16,8 +18,8 @@ export interface PanZoomOptions {
   /** 누른 요소를 끌 수 있으면 Grab, 아니면 undefined(그러면 화면을 끈다). */
   grab?(target: Element, at: Pt): Grab | undefined;
   /**
-   * 캔버스 모드(편집 중): 휠만으로 화면을 옮기고(Figma·트랙패드), 터치 한 손가락으로도 끈다.
-   * 아니면 휠·한 손가락 터치는 페이지 스크롤에 맡긴다(지도가 스크롤을 가로채지 않게).
+   * 캔버스 모드(화면을 채운 지도·편집 중): 휠 = 위아래, Shift+휠 = 좌우, 트랙패드 두 손가락 = 그대로 이동(Figma·Miro),
+   * 터치 한 손가락으로도 끌고 튕기면 미끄러진다. 아니면 휠·한 손가락 터치는 페이지 스크롤에 맡긴다(지도가 스크롤을 가로채지 않게).
    */
   free?: Ref<boolean>;
   /** 맞출 때 위쪽에 비울 화면 px(지도 위에 뜬 도구 막대). */
@@ -44,7 +46,14 @@ export function usePanZoom(svg: Ref<SVGSVGElement | undefined>, bounds: Ref<Box>
    * 아니면 배율과 보던 가운데를 지킨다(주소 막대·회전·패널 열고 닫기에 화면이 튀지 않게).
    */
   let fitted = true;
+  /** 휠 눈금 풀기·터치 튕김(canvasMotion). 맞추기·가운데로·새 손짓은 움직임을 끊는다. */
+  const motion = useMotion((dx, dy, dz, c) => {
+    pan(dx, dy);
+    if (dz) zoom(Math.exp(dz), c);
+  });
+  const stop = motion.stop;
   const fit = () => {
+    stop();
     Object.assign(view, fitInset(bounds.value, size.w, size.h, opts.insetTop?.() ?? 0, opts.insetRight?.() ?? 0));
     fitted = true;
   };
@@ -62,6 +71,7 @@ export function usePanZoom(svg: Ref<SVGSVGElement | undefined>, bounds: Ref<Box>
   const actual = () => zoom(size.w / view.w, middle());
   /** 그래프 점을 보이는 영역 가운데로(미니맵 누르기·노드 따라가기). */
   const centerAt = (p: Pt) => {
+    stop();
     const m = middle();
     view.x += p.x - m.x;
     view.y += p.y - m.y;
@@ -124,15 +134,26 @@ export function usePanZoom(svg: Ref<SVGSVGElement | undefined>, bounds: Ref<Box>
   };
 
   function wheel(e: WheelEvent) {
+    const notch = isWheelNotch(e);
     if (e.ctrlKey || e.metaKey) {
+      // 트랙패드 벌리기도 Ctrl+휠로 온다: 작은 조각은 바로, 마우스 눈금은 풀어서.
       e.preventDefault();
-      zoom(Math.exp(e.deltaY * 0.0015), at(e));
-    } else if (opts.free?.value) {
-      e.preventDefault();
-      pan(-e.deltaX, -e.deltaY);
+      const z = wheelPan(e, size.h).dy * 0.0015;
+      if (notch) motion.glide(0, 0, z, at(e));
+      else zoom(Math.exp(z), at(e));
+      return;
     }
+    if (!opts.free?.value) return;
+    e.preventDefault();
+    const { dx, dy } = wheelPan(e, size.h);
+    if (notch) motion.glide(-dx, -dy);
+    else pan(-dx, -dy);
   }
+  /** 한 손가락 끌기 속도(튕김용). */
+  const vel = new Velocity();
   function down(e: PointerEvent) {
+    stop();
+    vel.reset(e.timeStamp);
     press = { target: e.target as Element, x: e.clientX, y: e.clientY };
     svg.value?.setPointerCapture(e.pointerId);
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -148,7 +169,11 @@ export function usePanZoom(svg: Ref<SVGSVGElement | undefined>, bounds: Ref<Box>
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (pointers.size === 1) {
       if (grabbed) grabbed.move(at(e), e);
-      else if (e.pointerType !== 'touch' || opts.free?.value) pan(e.clientX - prev.x, e.clientY - prev.y);
+      else if (e.pointerType !== 'touch' || opts.free?.value) {
+        const [dx, dy] = [e.clientX - prev.x, e.clientY - prev.y];
+        pan(dx, dy);
+        vel.track(dx, dy, e.timeStamp);
+      }
       return;
     }
     const d = spread();
@@ -167,6 +192,10 @@ export function usePanZoom(svg: Ref<SVGSVGElement | undefined>, bounds: Ref<Box>
       Math.hypot(e.clientX - press.x, e.clientY - press.y) < TAP
     )
       opts.tap(press.target);
+    // 터치로 화면을 끌다 튕기면 미끄러진다(마우스 끌기는 손을 떼면 바로 선다: 캔버스 도구 관례).
+    const v = vel.release(e.timeStamp);
+    if (v && e.type === 'pointerup' && e.pointerType === 'touch' && pointers.size === 1 && !grabbed && opts.free?.value)
+      motion.fling(v);
     press = undefined;
     pointers.delete(e.pointerId);
     if (!pointers.size) release();

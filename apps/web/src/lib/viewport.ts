@@ -65,3 +65,29 @@ export function resizeKeep(v: Box, wPx: number, wPx2: number, hPx2: number, free
   const h = hPx2 * u;
   return { x: cx - (w * free2) / 2, y: cy - h / 2, w, h };
 }
+
+/** 줄·쪽 단위 휠(deltaMode 1·2)을 px로. */
+const LINE_PX = 16;
+/**
+ * 휠 한 번을 화면 이동 px로(업계 캔버스 규칙: 휠 = 위아래, Shift+휠 = 좌우).
+ * Shift를 누르면 브라우저에 따라 deltaY로 오거나(Linux·Windows) 이미 deltaX로 온다(macOS): 둘 다 가로로 모은다.
+ */
+export function wheelPan(
+  e: { deltaX: number; deltaY: number; deltaMode: number; shiftKey: boolean },
+  pagePx: number,
+): { dx: number; dy: number } {
+  const k = e.deltaMode === 1 ? LINE_PX : e.deltaMode === 2 ? pagePx : 1;
+  const dx = e.deltaX * k;
+  const dy = e.deltaY * k;
+  return e.shiftKey && !dx ? { dx: dy, dy: 0 } : { dx, dy };
+}
+
+/**
+ * 마우스 휠 눈금인가(부드럽게 풀어 줄 이동). 트랙패드는 작은 px 조각이 잦게 와 그대로 따른다.
+ * 근거: 줄·쪽 단위이거나, 한 축만 정수로 크게(≥ 50px) 온다.
+ */
+export function isWheelNotch(e: { deltaX: number; deltaY: number; deltaMode: number }): boolean {
+  if (e.deltaMode !== 0) return true;
+  const d = e.deltaX || e.deltaY;
+  return (!e.deltaX || !e.deltaY) && Number.isInteger(d) && Math.abs(d) >= 50;
+}

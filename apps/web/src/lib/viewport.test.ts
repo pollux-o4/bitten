@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { boundsOf, fitBox, fitInset, resizeKeep, zoomAt } from './viewport';
+import { boundsOf, fitBox, fitInset, isWheelNotch, resizeKeep, wheelPan, zoomAt } from './viewport';
 
 describe('viewport', () => {
   it('wf_002_모든_상자를_담는_상자와_여백_비면_기본', () => {
@@ -40,5 +40,24 @@ describe('viewport', () => {
     const v = resizeKeep({ x: 0, y: 0, w: 200, h: 100 }, 200, 100, 80);
     expect(v).toEqual({ x: 50, y: 10, w: 100, h: 80 });
     expect(v.w / 100).toBe(200 / 200);
+  });
+  it('wf_002_휠은_위아래_shift_휠은_좌우_줄단위는_px로', () => {
+    const w = (deltaX: number, deltaY: number, shiftKey = false, deltaMode = 0) => ({
+      deltaX,
+      deltaY,
+      shiftKey,
+      deltaMode,
+    });
+    expect(wheelPan(w(0, 100), 800)).toEqual({ dx: 0, dy: 100 });
+    expect(wheelPan(w(0, 100, true), 800)).toEqual({ dx: 100, dy: 0 });
+    expect(wheelPan(w(100, 0, true), 800)).toEqual({ dx: 100, dy: 0 });
+    expect(wheelPan(w(0, 3, false, 1), 800)).toEqual({ dx: 0, dy: 48 });
+    expect(wheelPan(w(0, 1, false, 2), 800)).toEqual({ dx: 0, dy: 800 });
+  });
+  it('wf_002_마우스_휠_눈금과_트랙패드_구분', () => {
+    expect(isWheelNotch({ deltaX: 0, deltaY: 100, deltaMode: 0 })).toBe(true);
+    expect(isWheelNotch({ deltaX: 0, deltaY: 3, deltaMode: 1 })).toBe(true);
+    expect(isWheelNotch({ deltaX: 0, deltaY: 4.5, deltaMode: 0 })).toBe(false);
+    expect(isWheelNotch({ deltaX: 12, deltaY: 30, deltaMode: 0 })).toBe(false);
   });
 });
