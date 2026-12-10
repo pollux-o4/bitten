@@ -44,6 +44,7 @@ import { createBackup, exportAssets, previewBackup, restoreBackup } from './back
 import { createFileBlobStore } from './blob-store.ts';
 import { removeEngineOutput } from './comfy-import.ts';
 import { discoverEngines } from './discover.ts';
+import { sameAddress, sameInstance } from './engine-identity.ts';
 import type { EngineRegistry } from './engine-registry.ts';
 import { checkEngineUrl, defaultLookup, type LookupFn } from './engine-url.ts';
 import { imageInfo } from './image.ts';
@@ -187,16 +188,6 @@ function parseDto<TSchema extends v.GenericSchema>(schema: TSchema, data: unknow
 function normalizeUrl(url: string): string {
   return url.replace(/\/+$/, '');
 }
-/** 같은 서버 판정 키: 스킴·호스트(소문자)·포트, 끝 슬래시 무시. */
-function urlKey(url: string): string {
-  try {
-    const u = new URL(url);
-    return `${u.protocol}//${u.host}${u.pathname.replace(/\/+$/, '')}`;
-  } catch {
-    return normalizeUrl(url);
-  }
-}
-
 /** HOST-004: 주소 정책을 통과하고 실제로 ComfyUI가 응답해야 등록한다. 실패하면 저장하지 않는다. */
 async function admitEngine(
   deps: Required<HostDeps>,
@@ -204,34 +195,15 @@ async function admitEngine(
 ): Promise<ComfyPort> {
   const reason = await checkEngineUrl(cfg.url, { lookup: deps.lookup, selfPort: deps.selfPort() });
   if (reason) throw new HttpError(400, reason);
-  const same = (u: string) => urlKey(u) === urlKey(cfg.url);
-  const taken = deps.fixedUrls.some(same) || [...deps.store.engines.list()].some((e) => e.id !== cfg.id && same(e.url));
-  if (taken) throw new HttpError(409, '이미 연결된 ComfyUI예요.');
+  const urls = [...deps.fixedUrls, ...[...deps.store.engines.list()].filter((e) => e.id !== cfg.id).map((e) => e.url)];
+  if (sameAddress(cfg.url, urls)) throw new HttpError(409, '이미 연결된 ComfyUI예요.');
   const port = deps.createEngine(cfg);
   const health = await port.health().catch(() => undefined);
   if (health?.state !== 'up') throw new HttpError(422, 'ComfyUI에 연결할 수 없어요. 주소와 실행 여부를 확인해 주세요.');
-  if (health.instance && (await findInstance(deps.engines.list(), health.instance, cfg.id))) {
+  if (health.instance && (await sameInstance(health.instance, deps.engines.list(), cfg.id))) {
     throw new HttpError(409, '이미 연결된 ComfyUI예요(다른 주소로 등록돼 있어요).');
   }
   return port;
-}
-
-/** 주소가 달라도 같은 프로세스인 엔진을 찾는다. 다른 엔진들은 병렬로 묻는다: O(n) 호출, 지연은 가장 느린 하나. */
-async function findInstance(
-  engines: readonly ComfyPort[],
-  instance: string,
-  exceptId: string,
-): Promise<ComfyPort | undefined> {
-  const others = engines.filter((e) => e.id !== exceptId);
-  const seen = await Promise.all(
-    others.map((e) =>
-      e.health().then(
-        (h) => h.instance,
-        () => undefined,
-      ),
-    ),
-  );
-  return others[seen.indexOf(instance)];
 }
 
 function requireManagedEngine(store: Store, fixedIds: ReadonlySet<string>, id: string): EngineRecord {

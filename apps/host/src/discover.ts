@@ -1,21 +1,8 @@
 import type { DiscoveredEngineDto } from '@bitten/contracts';
+import { sameAddress } from './engine-identity.ts';
 
 const DEFAULT_PORTS: readonly number[] = [8188, 8000];
 const DEFAULT_TIMEOUT_MS = 1000;
-
-// 끝 슬래시와 대문자 스킴·로컬 호스트 표기 차이를 없애 주소를 비교 가능한 형태로 정규화한다.
-function normalizeLocalUrl(raw: string): string {
-  const trimmed = raw.trim();
-  try {
-    const u = new URL(trimmed);
-    if (u.hostname === 'localhost' || u.hostname === '[::1]' || u.hostname === '0.0.0.0') {
-      u.hostname = '127.0.0.1';
-    }
-    return u.toString().replace(/\/+$/, '');
-  } catch {
-    return trimmed.replace(/\/+$/, '');
-  }
-}
 
 // unknown 값이 일반 객체인지 확인한다.
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -46,12 +33,11 @@ export async function discoverEngines(opts: {
 }): Promise<DiscoveredEngineDto[]> {
   const ports = opts.ports ?? DEFAULT_PORTS;
   const timeoutMs = opts.timeoutMs ?? DEFAULT_TIMEOUT_MS;
-  const knownSet = new Set(opts.known.map(normalizeLocalUrl));
 
   const results = await Promise.all(
     ports.map(async (port): Promise<DiscoveredEngineDto | null> => {
       const baseUrl = `http://127.0.0.1:${port}`;
-      if (knownSet.has(baseUrl)) {
+      if (sameAddress(baseUrl, opts.known)) {
         return null;
       }
       try {
