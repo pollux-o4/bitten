@@ -33,6 +33,13 @@ const busy = useBusy<'run'>();
 const filing = ref<HTMLElement>();
 
 const values = ref<Record<string, unknown>>({});
+/** 값 패널을 머리만 남기고 접었나(캔버스 빈 곳 누르기·접기 단추). 노드를 고르면 펴진다. */
+const folded = ref(false);
+/** 캔버스 빈 곳: 고른 노드를 풀고 값 패널을 접어 지도를 넓게 본다(지도 앱 관례). */
+function blank() {
+  focus.value = '';
+  folded.value = true;
+}
 const focus = ref('');
 const hover = ref('');
 // 같은 워크플로를 다시 받아도(배치 저장 뒤) 옵션이 같으면 이번 실행 값은 지킨다.
@@ -146,7 +153,7 @@ async function promote() {
       <div class="graph" :class="{ canvas: shown }" @keydown="editor.key">
         <Transition :name="dir" mode="out-in">
           <WorkflowMap v-if="shown" :key="here" class="map-fill" :layout="shown" :rows="rows" :editable="editable" :enterable="subs" :labels="titles" :descs="descs" fill :follow="wide ? 0 : 0.3" :inset-right="panelInset" :inset-top="whereH + 16" :focus="focus" :hover="hover"
-            :editing="editing && !here" :fit-tick="editor.fitTick.value" @select="select" @enter="nav.enter" @movestart="draft.begin" @move="draft.move" />
+            :editing="editing && !here" :fit-tick="editor.fitTick.value" @select="select" @blank="blank" @enter="nav.enter" @movestart="draft.begin" @move="draft.move" />
         </Transition>
         <!-- 왼쪽 위: 지금 어디·무슨 모드. 서브그래프 안이면 경로, 아니면 배치 편집 막대. -->
         <div ref="where" class="chrome where" :style="wide ? { right: `${panelInset + ZOOM_BAR_PX}px` } : undefined">
@@ -170,7 +177,7 @@ async function promote() {
         <WorkflowGraph v-if="!draft.layout.value" :groups="workflow.groups" />
       </div>
       <Transition name="v-fade">
-        <WorkflowInspector v-if="!editing" v-model="values" v-model:focus="focus" v-model:hover="hover" :sections="sections" :titles="titles" :descs="descs" :notes="notes"
+        <WorkflowInspector v-if="!editing" v-model="values" v-model:focus="focus" v-model:hover="hover" v-model:folded="folded" :sections="sections" :titles="titles" :descs="descs" :notes="notes"
           :node="node" :total="order.length" :blocked="workflow.blocked" :skipped="workflow.notes" :running="busy.is('run')" :error="bitten.state.error" :floating="wide" :style="wide ? { width: `${PANEL_PX}px`, margin: `${PANEL_GAP_PX}px` } : undefined"
           @run="run" @promote="promote" @step="step" @close="focus = ''" />
       </Transition>

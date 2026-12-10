@@ -335,6 +335,8 @@ export const ko = {
   'workflow.leave.stay': '계속 편집',
   'workflow.list.loading': '워크플로를 불러오는 중이에요',
   'workflow.sheet.close': '닫기',
+  'workflow.panel.fold': '값 패널 접기',
+  'workflow.panel.unfold': '값 패널 펼치기',
   'workflow.file.name': '이름',
   'workflow.file.folder': '폴더',
   'workflow.file.top': '최상위',

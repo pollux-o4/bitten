@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import type { WorkflowOptionDto } from '@bitten/contracts';
 import { BDetentSheet, BDisclosure, BError, BIcon, BInfo, BPressButton, type Detent, t } from '@bitten/ui';
-import { nextTick, ref, watch } from 'vue';
+import { computed, nextTick, ref, watch } from 'vue';
+import { useHeight } from '../lib/media';
 import { inputName } from '../lib/options';
 import type { WorkflowNote } from '../lib/workflowNotes';
 import type { Section } from '../lib/workflowSections';
@@ -13,6 +14,7 @@ import WorkflowValues from './WorkflowValues.vue';
  * WF-002 실행 값 인스펙터: 캔버스 위에 떠서 이번 실행 값을 정하고 실행한다. 지도와 값을 두 번 보이지 않는다.
  * 노드를 고르지 않으면 개요(주요 값 → 묶음별 값 → 안내), 고르면 그 노드의 값만 보인다(이전·다음으로 차례로 돈다).
  * 넓은 화면은 캔버스 옆 떠 있는 패널, 좁은 화면은 세 멈춤(살짝·반·전체) 바텀시트. 실행 줄은 머리에 있어 어느 높이에서도 닿는다.
+ * 접기(folded): 머리(실행 줄)만 남긴다. 접기 단추·캔버스 빈 곳 누르기로 접고, 단추·노드 고르기·손잡이로 편다.
  */
 const props = defineProps<{
   sections: readonly Section[];
@@ -37,15 +39,27 @@ const emit = defineEmits<{ run: []; promote: []; step: [delta: 1 | -1]; close: [
 const values = defineModel<Record<string, unknown>>({ required: true });
 const focus = defineModel<string>('focus', { required: true });
 const hover = defineModel<string>('hover', { required: true });
+const folded = defineModel<boolean>('folded', { default: false });
 
 const body = ref<HTMLElement>();
+const head = ref<HTMLElement>();
+const headH = useHeight(head);
 const detent = ref<Detent>(0);
+/** 시트에서 접으면 살짝 멈춤이 머리 높이로 줄고, 손잡이로 올리면 다시 펴진다. */
+watch(folded, (f) => {
+  if (f && !props.floating) detent.value = 0;
+});
+watch(detent, (d) => {
+  if (d > 0) folded.value = false;
+});
+const foldStyle = computed(() => ({ '--head-h': `${headH.value}px` }));
 const label = (o: WorkflowOptionDto) => inputName(o.input);
 
 /** 노드를 고르면 그 값이 보이도록 살짝에서 반으로 올리고, 맨 위에서 시작한다. */
 watch(
   () => props.node?.id,
   async (id) => {
+    if (id) folded.value = false;
     if (id && detent.value === 0) detent.value = 1;
     await nextTick();
     body.value?.scrollTo({ top: 0 });
@@ -53,8 +67,8 @@ watch(
 );
 </script>
 <template>
-  <BDetentSheet v-model:detent="detent" :label="t('workflow.tile.values')" :floating="floating" :class="{ docked: !floating }">
-    <form class="head" @submit.prevent="emit('run')">
+  <BDetentSheet v-model:detent="detent" :label="t('workflow.tile.values')" :floating="floating" :class="{ docked: !floating, fold: folded }" :style="foldStyle">
+    <form ref="head" class="head" @submit.prevent="emit('run')">
       <Transition name="v-fold" mode="out-in">
         <div v-if="node" :key="node.id" class="title">
           <BPressButton shape="round" :label="t('workflow.sheet.close')" @click="emit('close')"><BIcon name="chevron" class="flip" :size="18" /></BPressButton>
@@ -65,12 +79,14 @@ watch(
         </div>
         <h2 v-else class="title overview">{{ t('workflow.tile.values') }}</h2>
       </Transition>
+      <BPressButton v-if="floating" shape="round" class="fold-btn" :label="t(folded ? 'workflow.panel.unfold' : 'workflow.panel.fold')" :aria-expanded="!folded"
+        @click="folded = !folded"><BIcon name="chevron" :class="folded ? 'down' : 'up'" :size="18" /></BPressButton>
       <div class="go">
         <BPressButton variant="secondary" type="button" @click="emit('promote')">커스텀으로</BPressButton>
         <BPressButton variant="primary" type="submit" class="b-go" :loading="running" :disabled="!!blocked">실행</BPressButton>
       </div>
     </form>
-    <div ref="body" class="body b-scroll-y" tabindex="-1">
+    <div ref="body" class="body b-scroll-y" tabindex="-1" :inert="folded && floating ? true : undefined">
       <p v-if="blocked" class="b-err" role="alert">
         <BIcon name="alert" :size="16" />이 엔진에서는 실행할 수 없어요: {{ blocked }}. ComfyUI에서 노드를 설치하거나 고친 뒤 다시 열어 주세요.
       </p>
@@ -91,7 +107,7 @@ watch(
 <style scoped>
 /* 시트에서는 손잡이가 제목 역할을 한다: 개요 제목은 읽기 프로그램에만(살짝 높이에서 값 한 줄을 더 보인다). */
 .docked .overview.title{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-.head{flex:none;display:grid;gap:12px;padding:6px var(--pad-tile) 12px;border-bottom:1px solid color-mix(in srgb,var(--ink) 8%,transparent)}
+.head{flex:none;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;padding:6px var(--pad-tile) 12px;border-bottom:1px solid color-mix(in srgb,var(--ink) 8%,transparent)}
 :not(.docked)>.head{padding-top:var(--pad-tile)}
 .title{display:flex;align-items:center;gap:6px;min-height:44px;margin:0;min-width:0}
 .overview.title{font-size:var(--fs-title);font-weight:700;letter-spacing:-.01em}
@@ -101,7 +117,17 @@ watch(
 .flip{transform:rotate(180deg)}
 .up{transform:rotate(-90deg)}
 .down{transform:rotate(90deg)}
-.go{display:flex;gap:10px}
+.head>.title{grid-column:1}
+.fold-btn{grid-column:2;grid-row:1;align-self:center}
+.go{grid-column:1/-1;display:flex;gap:10px}
+/* 접기: 떠 있는 카드는 머리 높이로 줄고(높이만 움직여 지도는 그대로), 시트는 살짝 멈춤이 손잡이+머리 높이가 된다. */
+/* 펼친 높이는 칸을 채우는 auto라 키워드 보간을 켠다(지원 안 하는 브라우저는 바로 바뀜). */
+.dsheet.float{interpolate-size:allow-keywords;transition:height var(--dur-slow) var(--ease-out)}
+.dsheet.float.fold{height:var(--head-h)}
+.docked.fold.d0{height:calc(var(--touch) - 18px + var(--head-h))}
+.body{transition:opacity var(--dur-base) var(--ease-out)}
+.fold.float .body{opacity:0}
+@media (prefers-reduced-motion: reduce){.dsheet.float,.body{transition:none}}
 .go :deep(.b-go){flex:1}
 .body{flex:1;min-height:0;display:grid;align-content:start;gap:12px;padding:12px var(--pad-tile) calc(var(--pad-tile) + env(safe-area-inset-bottom));outline:0;overscroll-behavior:contain}
 .overview{display:grid;gap:8px}
