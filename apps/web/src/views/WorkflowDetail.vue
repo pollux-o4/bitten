@@ -4,7 +4,7 @@ import { BConfirm, BIcon, BPressButton, t } from '@bitten/ui';
 import { computed, nextTick, ref, toRef, watch } from 'vue';
 import { useBusy } from '../lib/busy';
 import { useLayoutEditor } from '../lib/layoutEditor';
-import { useMedia } from '../lib/media';
+import { useHeight, useMedia } from '../lib/media';
 import { editableIds, nodeIndex } from '../lib/nodeIndex';
 import { changedValues, initialValues } from '../lib/options';
 import { useBitten } from '../lib/store';
@@ -68,6 +68,9 @@ const PANEL_GAP_PX = 12;
 /** 넓은 화면 확대 막대(−·%·+·맞춤)가 차지하는 폭: 왼쪽 위 막대가 그 앞에서 멈춘다. */
 const ZOOM_BAR_PX = 240;
 /** 지도가 피할 오른쪽 띠: 넓은 화면에서 인스펙터가 떠 있을 때만(배치 편집 중엔 내린다). */
+/** 왼쪽 위에 뜬 경로·배치 편집 자리의 높이: 편집 막대가 줄바꿈되면 지도가 그만큼 아래에서 맞춘다. */
+const where = ref<HTMLElement>();
+const whereH = useHeight(where);
 const panelInset = computed(() => (wide.value && !editing.value ? PANEL_PX + PANEL_GAP_PX * 2 : 0));
 /** 노드 id → 이름·설명·고치는 값(서브그래프 안쪽·상자의 바깥 값 포함). 지도·값 목록·시트가 함께 읽는다. */
 const index = computed(() => nodeIndex(props.workflow));
@@ -142,12 +145,12 @@ async function promote() {
     <div class="stage">
       <div class="graph" :class="{ canvas: shown }" @keydown="editor.key">
         <Transition :name="dir" mode="out-in">
-          <WorkflowMap v-if="shown" :key="here" class="map-fill" :layout="shown" :rows="rows" :editable="editable" :enterable="subs" :labels="titles" :descs="descs" fill :follow="wide ? 0 : 0.3" :inset-right="panelInset" :focus="focus" :hover="hover"
+          <WorkflowMap v-if="shown" :key="here" class="map-fill" :layout="shown" :rows="rows" :editable="editable" :enterable="subs" :labels="titles" :descs="descs" fill :follow="wide ? 0 : 0.3" :inset-right="panelInset" :inset-top="whereH + 16" :focus="focus" :hover="hover"
             :editing="editing && !here" :fit-tick="editor.fitTick.value" @select="select" @enter="nav.enter" @movestart="draft.begin" @move="draft.move" />
         </Transition>
         <!-- 왼쪽 위: 지금 어디·무슨 모드. 서브그래프 안이면 경로, 아니면 배치 편집 막대. -->
-        <div class="chrome where" :style="wide ? { right: `${panelInset + ZOOM_BAR_PX}px` } : undefined">
-          <nav v-if="here" class="crumbs glass" :aria-label="t('workflow.sub.where')">
+        <div ref="where" class="chrome where" :style="wide ? { right: `${panelInset + ZOOM_BAR_PX}px` } : undefined">
+          <nav v-if="here" class="crumbs glass thick" :aria-label="t('workflow.sub.where')">
             <BPressButton shape="round" class="exit" :label="t('workflow.sub.exit')" @click="goTo(inside.length - 1)"><BIcon name="chevron" class="back" :size="18" /></BPressButton>
             <ol>
               <li><BPressButton variant="plain" class="crumb" @click="goTo(0)">{{ t('workflow.sub.root') }}</BPressButton></li>
@@ -160,7 +163,7 @@ async function promote() {
           <MapEditBar v-else-if="draft.layout.value" :editor="editor" :error="bitten.state.error" />
         </div>
         <!-- 왼쪽 아래: 범례(평소) · 조작 도움말(배치 편집 중). -->
-        <p v-if="shown && (editing || editable.size)" class="chrome legend glass">
+        <p v-if="shown && (editing || editable.size)" class="chrome legend glass thick">
           <template v-if="editing">{{ t('workflow.edit.hint') }}</template>
           <template v-else><i class="swatch" aria-hidden="true" />{{ t('workflow.map.hint') }}</template>
         </p>

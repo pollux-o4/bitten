@@ -46,6 +46,8 @@ const props = defineProps<{
   follow?: number | undefined;
   /** 지도 오른쪽을 덮는 떠 있는 패널 너비(px). 맞추기·따라가기·도구가 그 띠를 피한다. */
   insetRight?: number | undefined;
+  /** 지도 위쪽을 덮는 떠 있는 도구 높이(px). 없으면 확대 막대 한 줄만큼. */
+  insetTop?: number | undefined;
   /** 바뀔 때마다 화면에 맞춘다(자동 정리 뒤). */
   fitTick?: number;
 }>();
@@ -98,12 +100,13 @@ const pz = usePanZoom(svg, bounds, {
   tap,
   grab: (t, p) => (props.editing ? drag.grab(t, p) : undefined),
   free: toRef(() => Boolean(props.editing)),
-  insetTop: TOOLBAR_PX,
+  insetTop: () => Math.max(TOOLBAR_PX, props.insetTop ?? 0),
   insetRight: () => props.insetRight ?? 0,
 });
 const { view, unit, on } = pz;
 watch(() => props.fitTick, pz.fit);
-watch(() => props.insetRight, pz.fit);
+// 덮는 도구가 커지고 작아질 때(편집 막대 줄바꿈·패널 열고 닫기): 맞춘 그대로일 때만 다시 맞춘다.
+watch(() => [props.insetTop, props.insetRight], pz.refit);
 /** 확대 막대·미니맵은 떠 있는 패널 왼쪽으로 비켜 선다. */
 const tools = computed(() => (props.insetRight ? { right: `${props.insetRight + 8}px` } : undefined));
 

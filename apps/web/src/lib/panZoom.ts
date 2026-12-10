@@ -1,5 +1,5 @@
 import { computed, onMounted, onUnmounted, type Ref, reactive, watch } from 'vue';
-import { type Box, fitInset, zoomAt } from './viewport';
+import { type Box, fitInset, resizeKeep, zoomAt } from './viewport';
 
 export type Pt = { x: number; y: number };
 const TAP = 6;
@@ -21,7 +21,7 @@ export interface PanZoomOptions {
    */
   free?: Ref<boolean>;
   /** 맞출 때 위쪽에 비울 화면 px(지도 위에 뜬 도구 막대). */
-  insetTop?: number;
+  insetTop?: () => number;
   /** 맞추기·보여 주기에서 오른쪽에 비울 화면 px(지도 위에 뜬 인스펙터). */
   insetRight?: () => number;
 }
@@ -39,10 +39,19 @@ export function usePanZoom(svg: Ref<SVGSVGElement | undefined>, bounds: Ref<Box>
   /** 확대율(%): 그래프 1단위 = 화면 1px이 100%. */
   const percent = computed(() => Math.round(100 / unit.value));
   const minW = () => Math.min(200, size.w * 0.25 || 200);
-  const fit = () =>
-    Object.assign(view, fitInset(bounds.value, size.w, size.h, opts.insetTop ?? 0, opts.insetRight?.() ?? 0));
-  const zoom = (factor: number, c: Pt) =>
+  /**
+   * 맞춘 그대로인가(사람이 아직 옮기거나 확대하지 않음). 칸 크기가 바뀌면 맞춘 상태일 때만 다시 맞추고,
+   * 아니면 배율과 보던 가운데를 지킨다(주소 막대·회전·패널 열고 닫기에 화면이 튀지 않게).
+   */
+  let fitted = true;
+  const fit = () => {
+    Object.assign(view, fitInset(bounds.value, size.w, size.h, opts.insetTop?.() ?? 0, opts.insetRight?.() ?? 0));
+    fitted = true;
+  };
+  const zoom = (factor: number, c: Pt) => {
     Object.assign(view, zoomAt(view, factor, c.x, c.y, minW(), Math.max(bounds.value.w, view.w) * 3));
+    fitted = false;
+  };
   /** 가려지지 않은 영역의 비율(오른쪽에 뜬 패널 띠를 뺀 너비 / 전체). */
   const free = () => 1 - Math.min(opts.insetRight?.() ?? 0, size.w / 2) / (size.w || 1);
   /** 보이는 영역의 가운데(확대 단추의 고정점). */
@@ -56,7 +65,18 @@ export function usePanZoom(svg: Ref<SVGSVGElement | undefined>, bounds: Ref<Box>
     const m = middle();
     view.x += p.x - m.x;
     view.y += p.y - m.y;
+    fitted = false;
   };
+  /** 가리는 도구 크기가 바뀌었을 때: 사람이 아직 손대지 않았으면 다시 맞추고, 아니면 보던 자리를 그대로 둔다. */
+  const refit = () => fitted && fit();
+  /** 새 칸 크기(px)에 보기 상자를 맞춘다: 맞춘 상태면 다시 맞추고, 아니면 배율·가운데를 지킨다. */
+  function resize(w: number, h: number) {
+    if (w === size.w && h === size.h) return;
+    const [w0, f0, first] = [size.w, free(), !size.w];
+    Object.assign(size, { w, h });
+    if (fitted || first) return fit();
+    Object.assign(view, resizeKeep(view, w0, w, h, f0, free()));
+  }
   /** 상자가 다 보이게(선택 노드로 확대). 지금보다 크게 확대하지는 않는다. */
   const show = (b: Box) => {
     const f = free();
@@ -68,8 +88,7 @@ export function usePanZoom(svg: Ref<SVGSVGElement | undefined>, bounds: Ref<Box>
   onMounted(() => {
     ro = new ResizeObserver(([e]) => {
       if (!e) return;
-      Object.assign(size, { w: e.contentRect.width, h: e.contentRect.height });
-      fit();
+      resize(e.contentRect.width, e.contentRect.height);
     });
     if (svg.value) ro.observe(svg.value);
   });
@@ -88,6 +107,7 @@ export function usePanZoom(svg: Ref<SVGSVGElement | undefined>, bounds: Ref<Box>
   const pan = (dx: number, dy: number) => {
     view.x -= dx * unit.value;
     view.y -= dy * unit.value;
+    fitted = false;
   };
 
   const pointers = new Map<number, Pt>();
@@ -158,6 +178,7 @@ export function usePanZoom(svg: Ref<SVGSVGElement | undefined>, bounds: Ref<Box>
     unit,
     percent,
     fit,
+    refit,
     zoomIn,
     zoomOut,
     actual,

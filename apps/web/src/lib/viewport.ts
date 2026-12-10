@@ -52,3 +52,16 @@ export function zoomAt(v: Box, factor: number, cx: number, cy: number, min: numb
   const k = w / v.w;
   return { x: cx - (cx - v.x) * k, y: cy - (cy - v.y) * k, w, h: v.h * k };
 }
+
+/**
+ * 칸 크기가 바뀔 때 배율(그래프 단위/px)과 보이는 영역 가운데를 지킨 새 보기 상자.
+ * freeW·freeW2는 가려지지 않은 너비 비율(0~1) — 오른쪽에 뜬 패널 띠를 뺀 영역의 가운데를 지킨다.
+ */
+export function resizeKeep(v: Box, wPx: number, wPx2: number, hPx2: number, free = 1, free2 = free): Box {
+  const u = v.w / (wPx || 1);
+  const cx = v.x + (v.w * free) / 2;
+  const cy = v.y + v.h / 2;
+  const w = wPx2 * u;
+  const h = hPx2 * u;
+  return { x: cx - (w * free2) / 2, y: cy - h / 2, w, h };
+}
