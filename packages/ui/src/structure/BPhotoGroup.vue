@@ -20,8 +20,8 @@ const cols = inject(PHOTO_COLS, ref(3));
 <style scoped>
 .pgrp{--n:1;--cols:3;--gap:var(--gap-photo);--cell:calc((100cqw - (var(--cols) - 1) * var(--gap)) / var(--cols));--k:min(var(--n), var(--cols));width:calc(var(--k) * var(--cell) + (var(--k) - 1) * var(--gap));min-width:0;animation:pgrp-in var(--dur-enter) var(--ease-out) backwards}
 .pgrp:nth-child(2){animation-delay:var(--stagger)}.pgrp:nth-child(3){animation-delay:calc(var(--stagger) * 2)}
-/* 이름 줄은 낮게(28px). #actions 조작은 터치 높이를 지키되 위아래로 넘치게(음수 여백) 두어 줄 높이를 바꾸지 않는다 — 칩이 나타나도 칸이 밀리지 않는다. */
-.pgrp__head{position:sticky;top:env(safe-area-inset-top);z-index:2;display:flex;align-items:center;gap:10px;height:28px;margin:0 0 8px;padding:0;font-size:var(--fs-footnote);font-weight:600;color:var(--ink-muted);background:linear-gradient(var(--canvas) 70%,transparent)}
+/* 이름 줄은 낮게(28px). #actions 조작이 있으면 그 높이(터치 44px)만큼 늘어나 위아래 사진과 겹치지 않는다. */
+.pgrp__head{position:sticky;top:env(safe-area-inset-top);z-index:2;display:flex;align-items:center;gap:10px;min-height:28px;margin:0 0 8px;padding:0;font-size:var(--fs-footnote);font-weight:600;color:var(--ink-muted);background:linear-gradient(var(--canvas) 70%,transparent)}
 .pgrp__label{flex-shrink:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* 줄 사이 10px = 더미 뒤 장이 비치는 틈. 칸 사이는 사진 간격. */
 .pgrp__cells{display:grid;grid-template-columns:repeat(var(--k),var(--cell));gap:10px var(--gap);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}

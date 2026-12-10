@@ -320,7 +320,7 @@ onBeforeUnmount(() => {
 .empty p{margin:0;text-wrap:balance}
 /* 고르는 동안 작업 바가 마지막 줄을 가리지 않게 아래 여백. */
 .selecting .flow-wrap{padding-bottom:96px}
-.collapse{max-width:min(360px,100%);min-width:0;overflow:hidden;flex-shrink:1;margin-block:calc((28px - var(--touch)) / 2)}
+.collapse{max-width:min(360px,100%);min-width:0;overflow:hidden;flex-shrink:1}
 .cp{overflow:hidden;text-overflow:ellipsis;color:var(--ink);font-weight:500}.cx{flex-shrink:0}.cx::before{content:'·';margin-right:4px;opacity:.6}
 .fav{left:auto;bottom:auto;right:6px;top:6px;display:grid;place-items:center;padding:4px;color:var(--tint)}
 /* 칸이 작으면(밀도 높음) 글 꼬리표는 숨긴다 — 하트만 남긴다. */
