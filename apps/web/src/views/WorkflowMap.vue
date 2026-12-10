@@ -164,6 +164,19 @@ const titleSize = computed(() => Math.max(15, 12 * unit.value));
 /** 묶음 제목은 묶음 머리 띠(약 34) 안에서만 키운다. */
 const groupSize = computed(() => Math.min(30, Math.max(22, 13 * unit.value)));
 const rowsVisible = computed(() => 12 / unit.value >= 8);
+/**
+ * 단계별 확대(semantic zoom). 멀리서는 묶음 이름을 지도 지명처럼 묶음 위 바깥에 둬 노드 제목과 겹치지 않는다.
+ * 멀리(12px 글자가 화면 4px 미만 ≈ 33% 미만)서는 '정할 자리 지도'로 그린다:
+ * 묶음 이름과 값이 있는 노드만 또렷하게, 나머지 노드·선은 흐린 윤곽. 가까이 가면 ComfyUI 그대로(ADR-0001).
+ */
+const far = computed(() => 12 / unit.value < 4);
+const quiet = (n: { id: string; missing?: boolean | undefined }) =>
+  far.value &&
+  !props.editable.has(n.id) &&
+  !canEnter(n.id) &&
+  !n.missing &&
+  n.id !== props.focus &&
+  n.id !== props.hover;
 const labelOf = (n: { id: string; title: string }) => props.labels?.get(n.id) ?? n.title;
 /** 글자 폭 어림(em): 한글·한자 1, 그 밖 0.6. 제목 줄 폭에 맞춰 자른다. */
 const em = (c: string) => (/[\u1100-\u11ff\u3040-\u9fff\uac00-\ud7a3]/.test(c) ? 1 : 0.6);
@@ -217,11 +230,11 @@ const summary = computed(
       <rect :x="view.x" :y="view.y" :width="view.w" :height="view.h" fill="url(#wf-dots)" />
       <g v-for="(g, i) in layout.groups" :key="`g${i}`">
         <rect :x="g.x" :y="g.y" :width="g.w" :height="g.h" rx="6" :fill="g.color ?? NODE.group" fill-opacity=".22" :stroke="g.color ?? NODE.group" stroke-opacity=".5" />
-        <text :x="g.x + 10" :y="g.y + groupSize * 1.15" :font-size="groupSize" class="group-title" :fill="NODE.text">{{ g.title }}</text>
+        <text :x="g.x + 10" :y="far ? g.y - 8 * unit : g.y + groupSize * 1.15" :font-size="far ? 15 * unit : groupSize" class="group-title" :class="{ halo: far }" :stroke="NODE.canvas" :stroke-width="far ? 4 * unit : 0" :fill="NODE.text">{{ g.title }}</text>
         <rect v-if="editing" :data-group="i" class="handle" :x="g.x" :y="g.y" :width="g.w" :height="Math.min(g.h, groupSize * 1.6)" fill="transparent" />
       </g>
-      <path v-for="w in wires" :key="w.key" :d="w.d" :stroke="w.color" fill="none" stroke-width="3" stroke-opacity=".9" />
-      <g v-for="n in layout.nodes" :key="n.id" :data-node="n.id" :opacity="n.mode === 2 ? 0.4 : 1"
+      <path v-for="w in wires" :key="w.key" :d="w.d" :stroke="w.color" fill="none" stroke-width="3" :stroke-opacity="far ? 0.3 : 0.9" class="wire" />
+      <g v-for="n in layout.nodes" :key="n.id" :data-node="n.id" class="node" :style="{ opacity: (n.mode === 2 ? 0.4 : 1) * (quiet(n) ? 0.28 : 1) }"
         :class="{ pick: canPick(n.id) }" :tabindex="canPick(n.id) ? 0 : undefined"
         :role="canPick(n.id) ? 'button' : undefined" :aria-label="canPick(n.id) ? (editing ? labelOf(n) : canEnter(n.id) && !editable.has(n.id) ? t('workflow.node.enter', { name: labelOf(n) }) : t('workflow.node.values', { name: labelOf(n) })) : undefined"
         @keydown.enter.self.prevent="press(n.id)" @keydown.space.self.prevent="press(n.id)">
@@ -248,7 +261,7 @@ const summary = computed(
           <rect :x="n.x" :y="n.y - TITLE_H" :width="n.w" :height="n.h + TITLE_H" rx="8" fill="none" :stroke="NODE.missing" stroke-width="4" />
           <text :x="n.x + n.w / 2" :y="n.y + n.h / 2" text-anchor="middle" class="missing" :font-size="titleSize" :fill="NODE.missing">엔진에 없음</text>
         </g>
-        <text :x="n.x + 28" :y="n.y - TITLE_H / 2 + titleSize * 0.35" class="node-title" :font-size="titleSize" :fill="NODE.text">{{ titleOf(n) }}</text>
+        <text v-if="!quiet(n)" :x="n.x + 28" :y="n.y - TITLE_H / 2 + titleSize * 0.35" class="node-title" :class="{ halo: far }" :font-size="titleSize" :fill="NODE.text" :stroke="NODE.canvas" :stroke-width="far ? 4 * unit : 0">{{ titleOf(n) }}</text>
         <rect v-if="n.id === focus || n.id === hover" class="ring" :class="{ soft: n.id !== focus }" :x="n.x - ring" :y="n.y - TITLE_H - ring"
           :width="n.w + ring * 2" :height="n.h + TITLE_H + ring * 2" rx="10" fill="none" :stroke-width="ring" />
       </g>
@@ -284,6 +297,10 @@ svg.canvas.fill{height:100%;min-height:200px;max-height:none}
 .widget{font:12px/1 var(--font-sans)}
 .node-title{font-weight:600;font-family:var(--font-sans)}
 .pick{cursor:pointer}
+/* 단계가 바뀔 때 흐려짐·선명해짐을 잇는다(확대는 자주 하므로 짧게). */
+.node,.wire{transition:opacity var(--dur-fast) var(--ease-out),stroke-opacity var(--dur-fast) var(--ease-out)}
+.halo{paint-order:stroke;stroke-linejoin:round}
+@media (prefers-reduced-motion: reduce){.node,.wire{transition:none}}
 .pick:focus{outline:none}
 .pick:focus-visible>rect:first-of-type{stroke:var(--tint);stroke-width:3px;vector-effect:non-scaling-stroke}
 .ring{stroke:var(--tint);pointer-events:none}
