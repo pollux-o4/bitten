@@ -254,3 +254,33 @@ describe('host_001_engines_crud', () => {
     ]);
   });
 });
+
+describe('host_004_same_instance', () => {
+  const sameProcess = (port: ComfyPort): ComfyPort => ({
+    ...port,
+    health: async () => ({ state: 'up', queue: 0, instance: 'pc-a:8188' }),
+  });
+
+  it('host_004_rejects_same_comfy_under_another_address', async () => {
+    const store = createMemoryStore();
+    const server = createApp({
+      engines: createEngineRegistry([sameProcess(createFakeComfy('amd'))]),
+      store,
+      createEngine: (cfg) => sameProcess(fakePort(cfg)),
+    });
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+    cleanup.push(() => new Promise<void>((resolve) => server.close(() => resolve())));
+    const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+
+    const res = await fetch(`${base}/api/engines`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ label: 'amd', url: 'http://100.64.1.5:18188' }),
+    });
+
+    expect(res.status).toBe(409);
+    expect([...store.engines.list()]).toHaveLength(0);
+    const health = (await (await fetch(`${base}/api/health`)).json()) as HealthDto;
+    expect(health.engines[0]).not.toHaveProperty('instance');
+  });
+});

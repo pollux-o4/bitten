@@ -33,11 +33,29 @@ type LoaderInputSpec =
 type LoaderInfo = Record<string, { input?: { required?: Record<string, LoaderInputSpec> } }>;
 
 interface SystemStatsResponse {
+  readonly system?: {
+    readonly os?: string;
+    readonly ram_total?: number;
+    readonly comfyui_version?: string;
+    readonly argv?: readonly string[];
+  };
   readonly devices?: ReadonlyArray<{
     readonly name?: string;
+    readonly index?: number;
     readonly vram_total?: number;
     readonly vram_free?: number;
   }>;
+}
+
+/**
+ * HOST-004: 인스턴스 지문. 프로세스가 살아 있는 동안 변하지 않는 값만 쓴다(여유 메모리·대기열 제외).
+ * 실행 인자(포트 포함)가 들어가므로 같은 PC의 다른 ComfyUI끼리는 갈린다.
+ */
+export function instanceOf(stats: SystemStatsResponse): string | undefined {
+  const s = stats.system;
+  if (!s?.argv) return undefined;
+  const devices = (stats.devices ?? []).map((d) => [d.name, d.index, d.vram_total]);
+  return JSON.stringify([s.os, s.ram_total, s.comfyui_version, s.argv, devices]);
 }
 
 interface QueueResponse {
@@ -184,7 +202,14 @@ export function createComfyHttp(opts: ComfyHttpOptions): ComfyPort {
           dev?.vram_total && dev.vram_free !== undefined
             ? { used: toGB(dev.vram_total - dev.vram_free), total: toGB(dev.vram_total) }
             : undefined;
-        return { state: 'up', ...(device ? { device } : {}), queue: count, ...(vram ? { vram } : {}) };
+        const instance = instanceOf(stats);
+        return {
+          state: 'up',
+          ...(device ? { device } : {}),
+          queue: count,
+          ...(vram ? { vram } : {}),
+          ...(instance ? { instance } : {}),
+        };
       } catch {
         return { state: 'down', queue: 0 };
       }

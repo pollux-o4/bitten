@@ -208,9 +208,30 @@ async function admitEngine(
   const taken = deps.fixedUrls.some(same) || [...deps.store.engines.list()].some((e) => e.id !== cfg.id && same(e.url));
   if (taken) throw new HttpError(409, '이미 연결된 ComfyUI예요.');
   const port = deps.createEngine(cfg);
-  const health = await port.health().catch(() => ({ state: 'down' as const }));
-  if (health.state !== 'up') throw new HttpError(422, 'ComfyUI에 연결할 수 없어요. 주소와 실행 여부를 확인해 주세요.');
+  const health = await port.health().catch(() => undefined);
+  if (health?.state !== 'up') throw new HttpError(422, 'ComfyUI에 연결할 수 없어요. 주소와 실행 여부를 확인해 주세요.');
+  if (health.instance && (await findInstance(deps.engines.list(), health.instance, cfg.id))) {
+    throw new HttpError(409, '이미 연결된 ComfyUI예요(다른 주소로 등록돼 있어요).');
+  }
   return port;
+}
+
+/** 주소가 달라도 같은 프로세스인 엔진을 찾는다. 다른 엔진들은 병렬로 묻는다: O(n) 호출, 지연은 가장 느린 하나. */
+async function findInstance(
+  engines: readonly ComfyPort[],
+  instance: string,
+  exceptId: string,
+): Promise<ComfyPort | undefined> {
+  const others = engines.filter((e) => e.id !== exceptId);
+  const seen = await Promise.all(
+    others.map((e) =>
+      e.health().then(
+        (h) => h.instance,
+        () => undefined,
+      ),
+    ),
+  );
+  return others[seen.indexOf(instance)];
 }
 
 function requireManagedEngine(store: Store, fixedIds: ReadonlySet<string>, id: string): EngineRecord {
@@ -373,7 +394,7 @@ const routes: Route[] = [
     const engines = await Promise.all(
       deps.engines.list().map(async (e) => {
         try {
-          const h = await e.health();
+          const { instance: _instance, ...h } = await e.health(); // 지문은 host 내부 판정용
           return { id: e.id, label: e.label, ...h };
         } catch {
           return { id: e.id, label: e.label, state: 'down' as const, queue: 0 };

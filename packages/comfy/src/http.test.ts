@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { instanceOf } from './http.ts';
 import { createComfyHttp } from './index.ts';
 import { runOf } from './run-of.test-support.ts';
 import { TASKS } from './tasks.ts';
@@ -575,5 +576,22 @@ describe('job_001 reconcile observations', () => {
     );
     await engine.cancel('p-1');
     expect(bodies).toEqual([JSON.stringify({ prompt_id: 'p-1' })]);
+  });
+});
+
+describe('host_004 인스턴스 지문', () => {
+  const stats = (argv: string[], free: number) => ({
+    system: { os: 'posix', ram_total: 64, comfyui_version: '0.3', argv },
+    devices: [{ name: 'gpu', index: 0, vram_total: 24, vram_free: free }],
+  });
+
+  it('host_004_instance_ignores_volatile_fields_and_splits_by_argv', () => {
+    expect(instanceOf(stats(['main.py', '--port', '8188'], 1))).toBe(
+      instanceOf(stats(['main.py', '--port', '8188'], 9)),
+    );
+    expect(instanceOf(stats(['main.py', '--port', '8188'], 1))).not.toBe(
+      instanceOf(stats(['main.py', '--port', '8189'], 1)),
+    );
+    expect(instanceOf({})).toBeUndefined();
   });
 });

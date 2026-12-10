@@ -11,6 +11,11 @@ export interface EngineHealth {
   readonly queue: number;
   /** GPU 메모리(GB). 엔진이 알려 줄 때만. */
   readonly vram?: { readonly used: number; readonly total: number };
+  /**
+   * HOST-004: 같은 ComfyUI 프로세스면 어느 주소로 닿아도 같은 값(실행 인자·장치·메모리 총량에서 만든 지문).
+   * 주소 문자열이 달라도(localhost ↔ tailnet) 중복 등록을 가려낸다. 엔진이 알려 주지 않으면 없다.
+   */
+  readonly instance?: string;
 }
 
 /** 엔진 출력 이미지 참조(ComfyUI /view 인자). */
