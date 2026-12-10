@@ -146,6 +146,8 @@ ul{list-style:none;margin:0;padding:0;display:grid;border-radius:var(--r-control
 .stop-ring .track{stroke:color-mix(in srgb,var(--ink) 14%,transparent)}
 .stop-ring .arc{stroke:var(--tint);transition:stroke-dashoffset var(--dur-base) var(--ease-out)}
 .stop-ring .stop-sq{fill:var(--tint)}
+/* 아주 좁은 폭: 버튼이 이름을 밀어 쪼개지 않게 다음 줄로 내린다. */
+@media (max-width:380px){.row:has(.acts){flex-wrap:wrap;row-gap:0}.row:has(.acts) .text{flex-basis:calc(100% - 40px)}.acts{margin-left:auto}}
 @media (prefers-reduced-motion: reduce){
   .stop-ring .arc{transition:none}
 }

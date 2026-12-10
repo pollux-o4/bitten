@@ -26,4 +26,6 @@ defineProps<{ editor: ReturnType<typeof useLayoutEditor>; error: string }>();
 .edit-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:8px}
 .spacer{flex:1}
 .flip{transform:scaleX(-1)}
+/* 좁은 폭: 저장이 혼자 다음 줄에 떨어지지 않게 한 줄을 다 쓴다. */
+@media (max-width:767px){.edit-bar>.primary{flex:1 0 100%}}
 </style>

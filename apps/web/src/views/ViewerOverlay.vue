@@ -167,6 +167,7 @@ const act = (id: AssetActionId) =>
 .meta{margin:0 0 14px;color:var(--ink-muted);font-size:var(--fs-footnote)}
 .continue{display:flex;gap:10px;margin-bottom:12px}
 .continue>*{flex:1;white-space:nowrap}
+@media (max-width:380px){.continue{gap:8px}.continue>.pb{padding-inline:8px}}
 .tools{display:flex;justify-content:space-between;padding-top:12px;border-top:1px solid color-mix(in srgb,var(--ink) 12%,transparent)}
 .fav,.danger{color:var(--danger)}
 .broken{display:grid;justify-items:center;gap:8px;color:var(--ink-muted);font-size:var(--fs-footnote)}

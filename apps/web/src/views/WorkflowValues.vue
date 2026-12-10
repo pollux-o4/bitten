@@ -62,8 +62,8 @@ const leave = () => (hover.value = '');
   </div>
 </template>
 <style scoped>
-.values{display:grid;gap:4px}
-.node{display:grid;gap:10px;padding:8px 10px;border-radius:var(--r-control);transition:background var(--dur-fast)}
+.values{display:grid;grid-template-columns:minmax(0,1fr);gap:4px}
+.node{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;padding:8px 10px;border-radius:var(--r-control);transition:background var(--dur-fast)}
 .node.on{background:color-mix(in srgb,var(--tint) 12%,transparent)}
 .node__title{display:flex;align-items:center;gap:4px;min-height:24px;margin:0}
 .node__title small{font-size:var(--fs-caption);color:var(--ink-muted)}

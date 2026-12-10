@@ -45,5 +45,5 @@ async function submit() {
   </BTile>
 </template>
 <style scoped>
-.gen{display:grid;gap:16px}
+.gen{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
 </style>

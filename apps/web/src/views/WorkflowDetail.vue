@@ -188,7 +188,7 @@ async function promote() {
   </section>
 </template>
 <style scoped>
-.wf{display:grid;gap:var(--gap-tile)}
+.wf{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--gap-tile)}
 .head{display:flex;align-items:center;gap:12px;padding:4px 0 8px}
 .title{flex:1;min-width:0;display:grid;gap:2px}
 .title h1{margin:0;font-size:var(--fs-headline);line-height:1.12;letter-spacing:-.02em;overflow-wrap:break-word;text-wrap:balance}

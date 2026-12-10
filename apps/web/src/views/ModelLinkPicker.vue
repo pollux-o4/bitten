@@ -158,7 +158,7 @@ async function pick(file: string | null) {
 </template>
 <style scoped>
 /* 같은 시트 안의 다음 단계(iOS 내비게이션 푸시): 옆에서 밀려 들어오고, 키가 갑자기 줄지 않게 최소 높이. 동작 줄이기에서는 --dur-base가 0. */
-.picker{display:grid;gap:18px;align-content:start;animation:push var(--dur-base) var(--ease-out)}
+.picker{display:grid;grid-template-columns:minmax(0,1fr);gap:18px;align-content:start;animation:push var(--dur-base) var(--ease-out)}
 @keyframes push{from{opacity:0;transform:translateX(24px)}}
 .nav{position:relative;display:flex;align-items:center;justify-content:center;min-height:var(--touch);margin:-8px -8px -6px}
 .back{position:absolute;left:0;color:var(--tint-ink)}
@@ -185,7 +185,7 @@ async function pick(file: string | null) {
 .away .f-name{color:var(--ink-muted)}
 .f-name{font-size:var(--fs-body);overflow-wrap:anywhere}
 .f-meta{font-size:var(--fs-footnote);color:var(--ink-muted)}
-.pane{display:grid;gap:18px}
+.pane{display:grid;grid-template-columns:minmax(0,1fr);gap:18px}
 .folders{--glyph:30px;--glyph-gap:12px}
 .hint{margin:0 4px;font-size:var(--fs-caption);line-height:1.5;color:var(--ink-muted);text-align:center}
 .rescan{min-height:28px;padding:0 4px;font-size:var(--fs-caption);font-weight:600;color:var(--tint-ink)}

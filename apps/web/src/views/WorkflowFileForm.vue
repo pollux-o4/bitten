@@ -111,8 +111,8 @@ async function remove() {
   </Transition>
 </template>
 <style scoped>
-.fields{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));align-items:start}
-.field{display:grid;gap:4px}
+.fields{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));align-items:start}
+.field{display:grid;grid-template-columns:minmax(0,1fr);gap:6px}
 .field .b-meta{margin:0}
-.new{justify-self:start}
+.new{justify-self:start;margin-left:-18px}
 </style>

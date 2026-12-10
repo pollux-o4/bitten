@@ -395,7 +395,7 @@ const primaryEngine = computed({
           </div>
         </BTile>
 
-        <BMetricTile v-for="t in tiles" :key="t.key" v-bind="t.metric" />
+        <BMetricTile v-for="(t, i) in tiles" :key="t.key" v-bind="t.metric" :span="tiles.length % 2 && i === tiles.length - 1 ? 4 : 2" />
 
         <template v-if="state.engines.length">
           <SpaceBar />
@@ -467,9 +467,9 @@ const primaryEngine = computed({
 .primary-pick{margin-top:8px}
 .pick-label{display:block;font-size:var(--fs-footnote);color:var(--ink-muted)}
 .host-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:8px}
-.host-status{font-size:var(--fs-body);font-weight:600}
+.host-status{min-width:0;font-size:var(--fs-body);font-weight:600}
 .host-status.danger{color:var(--danger)}
-.host-fold{margin-top:10px}
+.host-fold{margin:10px -4px 0}
 .note.danger{color:var(--danger)}
 .note code{font-size:var(--fs-caption)}
 .list{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px}
@@ -490,6 +490,7 @@ const primaryEngine = computed({
 .engine,.found{display:grid;gap:6px;container-type:inline-size}
 /* 좁은 칸에서 동작 버튼이 줄을 넘기면 오른쪽에 떠 있지 않고 이름 글줄(점 다음)에 맞춰 내려온다. */
 @container (max-width:340px){.engine .item-actions,.found .item-row>:last-child{margin-left:18px;flex-basis:100%}}
+@container (max-width:290px){.engine .item-fixed{margin-left:18px;flex-basis:100%}}
 .inline-err{margin:0 0 4px 18px}
 .dot{width:8px;height:8px;flex:none;border-radius:50%;background:color-mix(in srgb,var(--ink) 25%,transparent)}
 .dot.up{background:var(--success);box-shadow:0 0 0 3px color-mix(in srgb,var(--success) 18%,transparent)}

@@ -73,9 +73,9 @@ const roots = computed(() => {
 .model-sum b{font-size:var(--fs-title);color:var(--ink);margin-right:4px}
 .block{margin-top:16px;padding-top:12px;border-top:1px solid color-mix(in srgb,var(--ink) 10%,transparent)}
 .block-title{margin:0 0 8px;font-size:var(--fs-footnote);font-weight:600;color:var(--ink-muted)}
-.roots{list-style:none;margin:0;padding:0;display:grid;gap:12px}
-.root{display:grid;gap:6px}
-.root-line{display:flex;align-items:baseline;gap:12px}
+.roots{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+.root{display:grid;grid-template-columns:minmax(0,1fr);gap:6px}
+.root-line{display:flex;flex-wrap:wrap;align-items:baseline;gap:12px}
 .root-path{flex:1;min-width:0;font-size:var(--fs-body);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .size{font-variant-numeric:tabular-nums;color:var(--ink-muted);white-space:nowrap;font-size:var(--fs-footnote)}
 </style>
