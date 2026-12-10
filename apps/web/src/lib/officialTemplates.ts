@@ -25,9 +25,63 @@ export const isReceived = (s: OfficialState) => RECEIVED.has(s);
 /** 아직 엔진에 없는 모델과 그 합계 크기(크기 모르는 모델은 개수에만 든다). */
 export function missingOf(item: OfficialWorkflowDto) {
   const models = item.models.filter((m) => !m.present);
-  const known = models.filter((m) => m.size !== undefined);
-  return { models, bytes: known.length ? known.reduce((n, m) => n + (m.size ?? 0), 0) : undefined };
+  return { models, bytes: knownBytes(models) };
 }
+/** 아는 크기만 더한 합. 하나도 모르면 undefined(0바이트와 구분). 카드·시트가 같은 규칙을 쓴다. */
+export function knownBytes(models: readonly OfficialModel[]): number | undefined {
+  let sum: number | undefined;
+  for (const m of models) if (m.size !== undefined) sum = (sum ?? 0) + m.size;
+  return sum;
+}
+/**
+ * 모델 한 줄의 상태(화면이 그대로 그린다). host가 원본 이름·연결을 이미 판정해 present·linked로 보낸다.
+ * ready = 원본 그대로 있음 · linked = 내 파일로 연결됨 · broken = 연결한 파일이 사라짐 · missing = 없음.
+ */
+export type ModelStatus = 'ready' | 'linked' | 'broken' | 'missing';
+export function statusOf(m: OfficialModel): ModelStatus {
+  if (m.linked !== undefined) return m.present ? 'linked' : 'broken';
+  return m.present ? 'ready' : 'missing';
+}
+
+/** 받기를 바로 누를 수 있는(주소·폴더가 있는) 빠진 모델. 묶어 받기 버튼의 대상. */
+const downloadable = (models: readonly OfficialModel[]) => models.filter((m) => m.url && m.directory);
+
+/** 템플릿 버튼이 하는 일. 모델이 빠져 있으면 '없이 열기·템플릿만 받기'로 보조 길임을 이름에 드러낸다. */
+export type TemplateAct = 'get' | 'update' | 'open' | 'openAnyway' | 'getOnly';
+/**
+ * 시트 아래 버튼 계획: 받을 수 있는 빠진 모델이 있으면 그것을 묶어 받는 것이 주 버튼, 템플릿 버튼은 보조.
+ * 모델을 직접 준비하는 사람도 막지 않는다(템플릿 버튼은 늘 누를 수 있다).
+ */
+export function sheetPlan(item: OfficialWorkflowDto): { models: OfficialModel[]; template: TemplateAct } {
+  const base: TemplateAct = item.state === 'update' ? 'update' : item.state === 'current' ? 'open' : 'get';
+  const models = downloadable(item.models.filter((m) => !m.present));
+  if (!models.length) return { models, template: base };
+  return { models, template: base === 'open' ? 'openAnyway' : base === 'get' ? 'getOnly' : base };
+}
+
+/**
+ * 연결의 쓰임: 원본 이름마다 그 이름을 요구하는 템플릿 수(연결 한 번이 얼마나 퍼지는지)와
+ * 폴더마다 이미 연결해 둔 내 파일(다음 연결 때 맨 위에 '최근 연결'로). 한 번 훑는다: O(템플릿 · 모델).
+ */
+export interface LinkUsage {
+  readonly uses: ReadonlyMap<string, number>;
+  readonly recent: ReadonlyMap<string, readonly string[]>;
+}
+export function linkUsage(items: readonly OfficialWorkflowDto[]): LinkUsage {
+  const uses = new Map<string, number>();
+  const recent = new Map<string, Set<string>>();
+  for (const i of items) {
+    for (const m of new Set(i.models.map((x) => x.name))) uses.set(m, (uses.get(m) ?? 0) + 1);
+    for (const m of i.models) {
+      if (m.linked === undefined || !m.present || !m.directory) continue;
+      const set = recent.get(m.directory) ?? new Set<string>();
+      set.add(m.linked);
+      recent.set(m.directory, set);
+    }
+  }
+  return { uses, recent: new Map([...recent].map(([k, v]) => [k, [...v]] as const)) };
+}
+
 /** 필요한 모델이 엔진에 다 있으면 받자마자 돌릴 수 있다. */
 export const isReady = (item: OfficialWorkflowDto) => item.models.every((m) => m.present);
 
@@ -129,6 +183,20 @@ export function useOfficialTemplates(engineId: Ref<string>, onSynced: () => Prom
     });
   }
   const downloadOf = (m: OfficialModel) => downloads.value.get(modelKey(m));
+  /** 여러 모델을 한 번에 받는다(이미 받는 중인 것은 건너뛴다). */
+  async function downloadAll(list: readonly OfficialModel[]) {
+    for (const m of list) if (downloadOf(m)?.status !== 'running') await download(m);
+  }
+  /** 원본 이름을 내 파일에 잇거나(file) 뗀다(null). 엔진 전체에 적용되므로 목록을 다시 읽어 모든 카드에 반영한다. */
+  async function link(name: string, file: string | null) {
+    const id = engineId.value;
+    if (!id) return;
+    await models.run(async () => {
+      await api.modelLink(id, { name, file });
+      await load();
+    });
+  }
+  const usage = computed(() => linkUsage(items.value));
 
   watch(engineId, () => void load(), { immediate: true });
   onUnmounted(stop);
@@ -142,6 +210,12 @@ export function useOfficialTemplates(engineId: Ref<string>, onSynced: () => Prom
     get,
     isGetting,
     download,
+    downloadAll,
     downloadOf,
+    link,
+    usage,
+    /** 직접 넣은 모델을 다시 찾는다(엔진 모델 폴더를 다시 읽는다). */
+    reload: load,
+    refreshing: list.busy,
   };
 }

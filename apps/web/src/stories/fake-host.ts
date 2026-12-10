@@ -180,6 +180,14 @@ const OFFICIAL: OfficialWorkflowDto[] = [
         url: 'https://example.test/t5.safetensors',
         directory: 'text_encoders',
       },
+      // 직접 받아 이름을 바꿔 둔 모델을 연결한 상태(WF-002 내 파일 연결)
+      {
+        name: 'ae.safetensors',
+        size: 335 * 2 ** 20,
+        directory: 'vae',
+        present: true,
+        linked: 'flux-vae-내꺼.safetensors',
+      },
     ],
   },
   {
@@ -382,6 +390,7 @@ const vault = (s: Scenario) => ({
 /** api.ts가 원본인 경로(엔진 id는 위 health의 'local'). */
 const OFFICIAL_PATH = '/api/engines/local/official';
 const DOWNLOADS_PATH = '/api/model-downloads';
+const LINKS_PATH = '/api/engines/local/model-links';
 
 const FILE = new RegExp(
   `^(${API.assets}/[\\w-]+/file|${API.jobs}/[\\w-]+/preview|/api/engines/local/official/thumb/[\\w.-]+)`,
@@ -395,6 +404,8 @@ function respond(s: Scenario, path: string, qs: URLSearchParams): { type: string
     return { type: 'application/json', body: JSON.stringify(blocked(s)) };
   if (path === OFFICIAL_PATH) return { type: 'application/json', body: JSON.stringify(OFFICIAL) };
   if (path === DOWNLOADS_PATH) return { type: 'application/json', body: '[]' };
+  // 연결 저장은 화면 흐름만 검수한다(가짜 host는 상태를 바꾸지 않는다).
+  if (path === LINKS_PATH) return { type: 'application/json', body: '{}' };
   const route = ROUTES[path as keyof typeof ROUTES] as ((s: Scenario, qs: URLSearchParams) => unknown) | undefined;
   const body = route?.(s, qs);
   return body === undefined ? undefined : { type: 'application/json', body: JSON.stringify(body) };

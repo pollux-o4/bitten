@@ -24,6 +24,7 @@ import {
   ModelFilePageDto,
   type ModelFileQuery,
   ModelKindDto,
+  type ModelLinkDto,
   OfficialWorkflowDto,
   type PatchAssetDto,
   type PatchCustomDto,
@@ -167,6 +168,9 @@ export const api = {
   modelDownload: (engineId: string, dto: ModelDownloadDto) =>
     call(v.unknown(), `/api/engines/${encodeURIComponent(engineId)}/models/download`, json('POST', dto)),
   modelDownloads: () => call(v.array(ModelDownloadState), '/api/model-downloads'),
+  /** WF-002: 원본 모델 이름을 내 파일에 잇는다(file=null이면 해제). 엔진의 모든 템플릿·실행에 적용. */
+  modelLink: (engineId: string, dto: ModelLinkDto) =>
+    call(v.unknown(), `/api/engines/${encodeURIComponent(engineId)}/model-links`, json('PUT', dto)),
   eventsUrl: () => url(API.events),
   /** 공식 템플릿 썸네일(host가 엔진에서 대신 받아 준다). */
   officialThumbUrl: (engineId: string, file: string) =>

@@ -1,20 +1,25 @@
 <script setup lang="ts">
 import type { OfficialWorkflowDto } from '@bitten/contracts';
-import { BIcon, BMediaTile, BMeter, BPressButton, BSegmented, t, useModal } from '@bitten/ui';
-import { computed, ref } from 'vue';
+import { BIcon, BMediaTile, BPressButton, BSegmented, t, useModal } from '@bitten/ui';
+import { computed, ref, watch } from 'vue';
 import { bytes } from '../lib/format';
 import {
-  isReceived,
+  knownBytes,
   localized,
-  missingOf,
-  progressOf,
+  modelKey,
+  sheetPlan,
+  type TemplateAct,
   type TemplateLang,
   type useOfficialTemplates,
 } from '../lib/officialTemplates';
+import ModelLinkPicker from './ModelLinkPicker.vue';
+import TemplateModels from './TemplateModels.vue';
 
 /**
- * WF-002 템플릿 한 개의 자세히(App Store 상세처럼 아래에서 올라오는 시트, 넓은 화면에서는 가운데).
- * 위에서 아래로: 그림 → 이름·분류 → 설명 → 빠진 모델(파일마다 받기) → 할 일 하나(받기·업데이트·열기, 엄지 자리).
+ * WF-002 템플릿 한 개의 자세히(좁은 화면은 아래에서 올라오는 시트, 넓은 화면은 가운데 카드).
+ * 위에서 아래로: 그림 → 이름·분류 → 설명 → 필요한 모델(받기 · 내 파일 연결) → 버튼(엄지 자리).
+ * 모델이 빠졌으면 '모델 받기'가 주 버튼, 템플릿 버튼은 보조로 남아 직접 준비하는 사람도 막지 않는다.
+ * 내 파일 연결은 같은 시트 안의 다음 단계로 밀려 들어온다(시트를 겹쳐 열지 않는다).
  */
 const props = defineProps<{
   item: OfficialWorkflowDto;
@@ -24,7 +29,23 @@ const props = defineProps<{
 const emit = defineEmits<{ close: []; open: [] }>();
 const o = props.official;
 const root = ref<HTMLElement>();
-useModal(root, { close: () => emit('close') });
+/** 연결 중인 모델의 열쇠(폴더/이름). 모델 자체는 목록에서 찾는다: 연결 직후 새 상태가 그대로 보인다(복사본 없음). */
+const linkingKey = ref<string>();
+const linkTarget = computed(() => {
+  const m = props.item.models.find((x) => modelKey(x) === linkingKey.value);
+  return m?.directory ? { ...m, directory: m.directory } : undefined;
+});
+const endLink = () => {
+  linkingKey.value = undefined;
+};
+/** Esc·바깥: 연결 화면이면 상세로, 상세면 닫기. */
+useModal(root, {
+  close: () => {
+    if (linkTarget.value) endLink();
+    else emit('close');
+  },
+});
+watch(() => props.item.path, endLink);
 
 /** 설명 언어: 한 번 고르면 다른 템플릿을 열어도 유지한다(이 기기에 기억). */
 const LANG_KEY = 'bitten.templateLang';
@@ -39,24 +60,21 @@ const langs = [
   { value: 'en' as const, label: 'ENG' },
 ];
 const text = computed(() => localized(props.item, hasKo.value ? lang.value : 'en'));
-const missing = computed(() => missingOf(props.item));
-const opens = computed(() => props.item.state === 'current');
-const action = computed(() =>
-  props.item.state === 'update'
-    ? t('official.item.update')
-    : opens.value
-      ? t('official.sheet.open')
-      : t('official.item.get'),
-);
+const plan = computed(() => sheetPlan(props.item));
+const planBytes = computed(() => knownBytes(plan.value.models));
+const ACT: Record<TemplateAct, string> = {
+  get: t('official.item.get'),
+  update: t('official.item.update'),
+  open: t('official.sheet.open'),
+  openAnyway: t('official.sheet.openAnyway'),
+  getOnly: t('official.sheet.getOnly'),
+};
+/** 받은 상태는 버튼 이름(열기·업데이트)이 이미 말한다: 모델의 '받기'와 헷갈리는 '받음'은 싣지 않는다. */
 const meta = computed(() =>
-  [
-    text.value.group,
-    props.item.api ? t('official.card.apiFact') : undefined,
-    isReceived(props.item.state) ? t('official.card.received') : undefined,
-  ]
-    .filter(Boolean)
-    .join(' · '),
+  [text.value.group, props.item.api ? t('official.card.apiFact') : undefined].filter(Boolean).join(' · '),
 );
+const opens = computed(() => plan.value.template === 'open' || plan.value.template === 'openAnyway');
+const anyMissing = computed(() => props.item.models.some((m) => !m.present));
 function act() {
   if (opens.value) emit('open');
   else void o.get([props.item.path]);
@@ -66,35 +84,35 @@ function act() {
   <div class="scrim" @click.self="emit('close')">
     <section ref="root" class="sheet" role="dialog" aria-modal="true" :aria-label="text.title">
       <div class="grab" aria-hidden="true" />
-      <BPressButton shape="round" class="close" :label="t('official.sheet.close')" @click="emit('close')"><BIcon name="close" :size="18" /></BPressButton>
+      <BPressButton v-if="!linkTarget" shape="round" class="close" :label="t('official.sheet.close')" @click="emit('close')"><BIcon name="close" :size="18" /></BPressButton>
       <div class="body b-scroll-y">
-        <BMediaTile class="art" :span="1" :ratio="4 / 3" :src="thumb" :alt="text.title" />
-        <div class="title-row">
-          <h2 class="name">{{ text.title }}</h2>
-          <BSegmented v-if="hasKo" class="lang" :model-value="lang" :label="t('official.sheet.lang')" :options="langs" @update:model-value="setLang" />
-        </div>
-        <p v-if="meta" class="meta">{{ meta }}</p>
-        <p v-if="text.description" class="desc" :lang="hasKo ? lang : 'en'">{{ text.description }}</p>
+        <ModelLinkPicker v-if="linkTarget" :key="linkTarget.name" :model="linkTarget" :official="o" @back="endLink" />
+        <template v-else>
+          <BMediaTile class="art" :span="1" :ratio="4 / 3" :src="thumb" :alt="text.title" />
+          <div class="title-row">
+            <h2 class="name">{{ text.title }}</h2>
+            <BSegmented v-if="hasKo" class="lang" :model-value="lang" :label="t('official.sheet.lang')" :options="langs" @update:model-value="setLang" />
+          </div>
+          <p v-if="meta" class="meta">{{ meta }}</p>
+          <p v-if="text.description" class="desc" :lang="hasKo ? lang : 'en'">{{ text.description }}</p>
 
-        <p v-if="o.modelError.value" class="b-err" role="alert"><BIcon name="alert" :size="16" />{{ o.modelError.value }}</p>
-        <section v-if="missing.models.length" class="models">
-          <h3 class="label">{{ t('official.sheet.models') }}<span v-if="missing.bytes !== undefined" class="sum">{{ bytes(missing.bytes) }}</span></h3>
-          <ul>
-            <li v-for="m in missing.models" :key="`${m.directory}/${m.name}`" class="model">
-              <span class="m-text">
-                <span class="m-name" :title="m.name">{{ m.name }}</span>
-                <span v-if="m.size !== undefined" class="m-size">{{ bytes(m.size) }}</span>
-              </span>
-              <BMeter v-if="o.downloadOf(m)?.status === 'running'" class="m-meter" :progress="progressOf(o.downloadOf(m)!)" :label="t('official.model.downloading')" />
-              <BPressButton v-else-if="m.url && m.directory" variant="secondary" @click="o.download(m)">
-                {{ o.downloadOf(m)?.status === 'failed' ? t('official.model.retry') : t('official.model.download') }}
-              </BPressButton>
-            </li>
-          </ul>
-        </section>
+          <p v-if="o.modelError.value" class="b-err" role="alert"><BIcon name="alert" :size="16" />{{ o.modelError.value }}</p>
+          <TemplateModels v-if="item.models.length" :models="item.models" :official="o" @link="(m) => (linkingKey = modelKey(m))" />
+          <p v-if="anyMissing" class="hint">
+            {{ t('official.sheet.hint') }}
+            <BPressButton variant="plain" class="rescan" :loading="o.refreshing.value" @click="o.reload()">{{ t('official.sheet.rescan') }}</BPressButton>
+          </p>
+        </template>
       </div>
-      <p v-if="o.error.value" class="b-err" role="alert"><BIcon name="alert" :size="16" />{{ o.error.value }}</p>
-      <BPressButton :variant="opens ? 'secondary' : 'primary'" class="act" :loading="o.isGetting([item.path])" @click="act">{{ action }}</BPressButton>
+      <template v-if="!linkTarget">
+        <p v-if="o.error.value" class="b-err" role="alert"><BIcon name="alert" :size="16" />{{ o.error.value }}</p>
+        <div class="acts">
+          <BPressButton v-if="plan.models.length" variant="primary" class="act" @click="o.downloadAll(plan.models)">
+            {{ t('official.model.downloadAll', { count: plan.models.length }) }}<span v-if="planBytes !== undefined" class="act-size">{{ bytes(planBytes) }}</span>
+          </BPressButton>
+          <BPressButton :variant="plan.models.length || opens ? 'secondary' : 'primary'" class="act" :loading="o.isGetting([item.path])" @click="act">{{ ACT[plan.template] }}</BPressButton>
+        </div>
+      </template>
     </section>
   </div>
 </template>
@@ -113,23 +131,19 @@ function act() {
 .name{margin:0;font-size:var(--fs-title);line-height:1.3}
 .meta{margin:0;font-size:var(--fs-footnote);color:var(--ink-muted)}
 .desc{margin:4px 0 0;font-size:var(--fs-body);line-height:1.5;color:var(--ink)}
-.models{margin-top:8px}
-.label{display:flex;justify-content:space-between;margin:0 0 6px;font-size:var(--fs-footnote);font-weight:600;color:var(--ink-muted)}
-.sum{font-variant-numeric:tabular-nums;font-weight:500}
-.models ul{list-style:none;margin:0;padding:0;display:grid}
-.model{display:flex;align-items:center;gap:10px;min-height:var(--touch);padding:6px 0}
-.model+.model{border-top:1px solid color-mix(in srgb,var(--ink) 8%,transparent)}
-.m-text{flex:1;min-width:0;display:grid}
-.m-name{font-size:var(--fs-footnote);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.m-size{font-size:var(--fs-caption);color:var(--ink-muted);font-variant-numeric:tabular-nums}
-.m-meter{width:110px}
+.hint{margin:0;font-size:var(--fs-caption);line-height:1.5;color:var(--ink-muted)}
+.rescan{min-height:32px;padding:0 6px;font-size:var(--fs-caption);color:var(--tint-ink)}
 .b-err{display:flex;align-items:center;gap:6px;margin:0}
+/* 버튼 둘은 엄지 자리에 세로로(좁은 화면), 넓은 화면은 한 줄에 보조→주 순서. */
+.acts{display:grid;gap:8px}
 .act{width:100%}
-/* 넓은 화면: 가운데 카드(모서리 모두 둥글게, 아래가 아닌 살짝 아래에서 떠오른다). */
+.act-size{margin-left:6px;font-weight:500;opacity:.8;font-variant-numeric:tabular-nums}
 @media (min-width:720px){
   .scrim{align-items:center;padding:24px}
   .sheet{border-radius:var(--r-sheet);padding-bottom:16px}
   .grab{display:none}
+  .acts{grid-auto-flow:column;grid-auto-columns:1fr}
+  .acts .act:first-child:not(:only-child){order:2}
   @starting-style{.sheet{transform:translateY(24px) scale(.97)}}
 }
 </style>
