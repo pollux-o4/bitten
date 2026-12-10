@@ -109,6 +109,10 @@ export type JobDto = v.InferOutput<typeof JobDto>;
 export const AssetLocation = v.picklist(['library', 'trash', 'vault']);
 export type AssetLocation = v.InferOutput<typeof AssetLocation>;
 
+/** GAL-001: 파일 크기. thumb = 짧은 변 400px WebP(격자), original = 원본 PNG(뷰어·다운로드). */
+export const AssetFileSize = v.picklist(['original', 'thumb']);
+export type AssetFileSize = v.InferOutput<typeof AssetFileSize>;
+
 /** GAL-001: 결과 이미지. 파일은 GET /api/assets/:id/file. */
 export const AssetDto = v.object({
   id: v.string(),
@@ -346,7 +350,7 @@ export type PatchEngineDto = v.InferInput<typeof PatchEngineDto>;
  * GET  /api/events → SSE `jobs` 이벤트(JobDto[], 바뀔 때마다)
  * GET  /api/assets?location=library|trash → AssetDto[] (최신 순, 기본 library)
  * PATCH /api/assets/:id (PatchAssetDto) → AssetDto   DELETE /api/assets/:id → 204 (휴지통으로)
- * POST /api/assets/:id/restore → AssetDto     GET /api/assets/:id/file → image/png (no-cache + ETag)
+ * POST /api/assets/:id/restore → AssetDto     GET /api/assets/:id/file?size=original|thumb → image/png|image/webp (no-cache + ETag)
  * POST /api/assets/trash (AssetIdsDto) → 204   POST /api/assets/restore (AssetIdsDto) → AssetDto[]
  * POST /api/assets/purge (AssetIdsDto) → 204 (휴지통 항목만 파일까지 영구 삭제)   POST /api/assets/empty-trash → 204
  * POST /api/assets/vault · /api/assets/unvault (AssetIdsDto) → 204 (잠금 해제 세션만, GAL-003)

@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import type { IncomingMessage } from 'node:http';
 import { type AssetDto, type AssetLocation, type PatchAssetDto, TRASH_RETENTION_DAYS } from '@bitten/contracts';
 import type { BlobStore } from './blob-store.ts';
@@ -35,8 +36,13 @@ interface RelocateOptions {
 export interface AssetService {
   list(location?: AssetLocation, req?: IncomingMessage): AssetDto[];
   get(id: string, req?: IncomingMessage): AssetDto | undefined;
-  /** 파일 바이트와 ETag(sha256). 없으면 404. 파일 응답은 이 정문만 지난다. */
-  file(id: string, req?: IncomingMessage): Promise<{ bytes: Uint8Array; etag: string | undefined }>;
+  /**
+   * 파일 정문: 권한(비밀 폴더 잠금)·존재를 판정하고 ETag(sha256)를 즉시, 바이트는 필요할 때 읽는다.
+   * 304 응답은 디스크를 읽지 않는다. 파일 응답은 이 정문만 지난다.
+   */
+  open(id: string, req?: IncomingMessage): Promise<{ etag: string; read(): Promise<Uint8Array> }>;
+  /** open + read. 없으면 404. */
+  file(id: string, req?: IncomingMessage): Promise<{ bytes: Uint8Array; etag: string }>;
   /** 있으면 돌려주고 없으면 404(asset.notFound). */
   require(id: string, req?: IncomingMessage): AssetDto;
   patch(id: string, dto: PatchAssetDto, req?: IncomingMessage): AssetDto;
@@ -65,6 +71,9 @@ export function createAssetService({
   const listeners = new Set<() => void>();
   // 잠금 거부 정본: 잠긴 비밀 폴더는 '없음'(404)과 구별되지 않게 답한다.
   const locked = () => new HttpError(404, 'vault locked', 'vault.locked');
+  const notFound = (): HttpError => new HttpError(404, 'asset not found', 'asset.notFound');
+  /** 자산 id → 계산한 sha256(기록이 없는 옛 자산만). */
+  const hashed = new Map<string, string>();
   const assertOpen = (location: AssetLocation | undefined, req?: IncomingMessage) => {
     if (location === 'vault' && !vault?.isUnlocked(req)) throw locked();
   };
@@ -153,7 +162,7 @@ export function createAssetService({
         const dstStore = options.targetStore ?? storeFor(to);
         if (dstStore && dstStore !== srcStore) {
           const bytes = options.sourceStore ? await options.sourceStore.get(asset.id) : await readFromStore(asset);
-          if (!bytes) throw new HttpError(404, 'asset not found', 'asset.notFound');
+          if (!bytes) throw notFound();
           await dstStore.put(asset.id, bytes);
         }
         written.push({ asset, srcStore, dstStore });
@@ -213,7 +222,7 @@ export function createAssetService({
     if (changed) notify();
   };
 
-  return {
+  const service: AssetService = {
     list: (location = 'library', req) => {
       assertOpen(location, req);
       return store.assets.list(location).map(toDto);
@@ -226,23 +235,37 @@ export function createAssetService({
       return toDto(asset);
     },
 
-    file: async (id, req) => {
+    open: async (id, req) => {
       const asset = store.assets.get(id);
-      if (!asset) throw new HttpError(404, 'asset not found', 'asset.notFound');
-      if (asset.location === 'vault') {
-        if (!vault) throw locked();
-        const bytes = await vault.plain(req).get(id);
-        if (!bytes) throw new HttpError(404, 'asset not found', 'asset.notFound');
-        return { bytes, etag: asset.sha256 ? `"${asset.sha256}"` : undefined };
+      if (!asset) throw notFound();
+      if (asset.location === 'vault' && !vault) throw locked();
+      // 잠금 판정은 읽기 전에(plain이 잠겨 있으면 던진다): 304도 권한을 지난다.
+      const source = asset.location === 'vault' ? vault?.plain(req) : undefined;
+      let bytes: Uint8Array | undefined;
+      const read = async () => {
+        bytes ??= (await (source ? source.get(id) : readFromStore(asset))) ?? undefined;
+        if (!bytes) throw notFound();
+        return bytes;
+      };
+      // 자산 바이트는 바뀌지 않는다: 기록이 없는 옛 자산은 한 번만 해시해 기억한다(요청마다 O(파일 크기) 방지).
+      let sha = asset.sha256 || hashed.get(id);
+      if (!sha) {
+        sha = createHash('sha256')
+          .update(await read())
+          .digest('hex');
+        hashed.set(id, sha);
       }
-      const bytes = await readFromStore(asset);
-      if (!bytes) throw new HttpError(404, 'asset not found', 'asset.notFound');
-      return { bytes, etag: asset.sha256 ? `"${asset.sha256}"` : undefined };
+      return { etag: `"${sha}"`, read };
+    },
+
+    file: async (id, req) => {
+      const { etag, read } = await service.open(id, req);
+      return { bytes: await read(), etag };
     },
 
     require: (id, req) => {
       const asset = store.assets.get(id);
-      if (!asset) throw new HttpError(404, 'asset not found', 'asset.notFound');
+      if (!asset) throw notFound();
       assertOpen(asset.location, req);
       return toDto(asset);
     },
@@ -251,7 +274,7 @@ export function createAssetService({
       const current = store.assets.get(id);
       assertOpen(current?.location, req);
       const updated = store.assets.patch(id, dto);
-      if (!updated) throw new HttpError(404, 'asset not found', 'asset.notFound');
+      if (!updated) throw notFound();
       notify();
       return toDto(updated);
     },
@@ -311,4 +334,5 @@ export function createAssetService({
 
     childrenCount: (ids) => store.assets.countChildren(ids),
   };
+  return service;
 }

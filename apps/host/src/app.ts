@@ -5,6 +5,7 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 import { freemem, totalmem } from 'node:os';
 import { createComfyHttp } from '@bitten/comfy';
 import {
+  AssetFileSize,
   AssetIdsDto,
   AssetLocation,
   CreateCustomDto,
@@ -55,6 +56,7 @@ import { authorizeMcp, createMcpHandler, isSupportedVersion } from './mcp.ts';
 import { type Catalog, catalogFor, kindsOf, pageOf, summarize } from './model-catalog.ts';
 import { createModelDownloads, type ModelDownloads } from './model-download.ts';
 import { createHttpTemplateSource, createOfficialService, type TemplateSource } from './official.ts';
+import { createRenditions, type Rendition } from './renditions.ts';
 import { createNodeSpaceProbe, getSpace, LOW_SPACE_BYTES, type SpaceProbe } from './space.ts';
 import type { EngineRecord, Store } from './store.ts';
 import { createVaultService, type VaultService } from './vault.ts';
@@ -124,6 +126,8 @@ interface Route {
   handler: (ctx: {
     deps: Required<HostDeps>;
     assets: AssetService;
+    /** GAL-001: 파일 크기별 응답 규칙. */
+    renditions: Record<AssetFileSize, Rendition>;
     vault: VaultService;
     fixedEngines: readonly ComfyPort[];
     fixedIds: ReadonlySet<string>;
@@ -547,11 +551,15 @@ const routes: Route[] = [
     return { json: { ok: vault.checkRecovery(dto.recovery) } };
   }),
 
-  route('GET', '/api/assets/:id/file', async ({ assets, params, req }) => {
-    const { bytes, etag } = await assets.file(params.id ?? '', req);
-    // 바뀌지 않았으면 본문 없이 304. no-cache라 매번 묻지만 같은 사진은 다시 받지 않는다.
-    if (etag && req.headers['if-none-match'] === etag) return { status: 304 };
-    return { file: bytes, type: 'image/png', cache: 'private, no-cache', ...(etag ? { etag } : {}) };
+  route('GET', '/api/assets/:id/file', async ({ assets, renditions, params, url, req }) => {
+    const rendition = renditions[parseDto(AssetFileSize, url.searchParams.get('size') ?? 'original')];
+    // 권한(비밀 폴더 잠금)은 크기와 무관하게 같은 정문(assets.file)에서만 판정한다.
+    const { etag: base, read } = await assets.open(params.id ?? '', req);
+    const etag = rendition.etag(base);
+    // 바뀌지 않았으면 본문 없이(디스크도 읽지 않고) 304. no-cache라 매번 묻지만 같은 사진은 다시 받지 않는다.
+    if (req.headers['if-none-match'] === etag) return { status: 304 };
+    const { bytes: file, type } = await rendition.render(read, etag);
+    return { file, type, cache: 'private, no-cache', etag };
   }),
 
   route('POST', '/api/backup', async ({ deps, assets, vault, url, req }) => {
@@ -740,6 +748,7 @@ export function createApp(rawDeps: HostDeps): Server {
     spaceProbe: deps.spaceProbe,
     removeOriginal: (asset) => removeEngineOutput(asset, deps.outputDirs),
   });
+  const renditions = createRenditions();
   void assets.recoverPending().catch((err) => console.error('asset recover failed', err));
   const purgeExpired = () => assets.purgeExpired().catch((err) => console.error('trash purge failed', err));
   void purgeExpired();
@@ -815,6 +824,7 @@ export function createApp(rawDeps: HostDeps): Server {
       const result = await match.route.handler({
         deps,
         assets,
+        renditions,
         vault,
         fixedEngines,
         fixedIds,
