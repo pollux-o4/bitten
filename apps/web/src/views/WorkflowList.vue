@@ -4,6 +4,7 @@ import {
   BEmpty,
   BError,
   BFileButton,
+  BFolderShelf,
   BIcon,
   BListGroup,
   BListRow,
@@ -14,36 +15,39 @@ import {
 } from '@bitten/ui';
 import { computed, ref } from 'vue';
 import { useBusy } from '../lib/busy';
-import { usePersistedSet } from '../lib/persisted';
+import { usePersisted } from '../lib/persisted';
 import { useBitten } from '../lib/store';
 import { workflowKind } from '../lib/workflowKind';
 import { engineTags, groupByFolder, type ManageTarget, SEARCH_FROM, since } from '../lib/workflowLibrary';
 import WorkflowManager from './WorkflowManager.vue';
 
-/** WF-002 목록: 올리기(고르기·끌어 놓기) · 찾기 · 폴더 접기 · 파일과 폴더 관리(⋯). 고르면 open으로 알린다. */
+/** WF-002 목록: 올리기(고르기·끌어 놓기) · 찾기 · 폴더 선반 · 파일과 폴더 관리(⋯). 고르면 open으로 알린다. */
 const emit = defineEmits<{ open: [id: string] }>();
 const bitten = useBitten();
 const { state, engineLabels } = bitten;
 const ACCEPT = '.json,.png,.webp';
-const FOLD_FROM = 12;
 
 const busy = useBusy<'import' | 'refresh'>();
 const query = ref('');
 const problem = ref('');
 const over = ref(false);
 
+const searching = computed(() => !!query.value.trim());
 const folders = computed(() => groupByFolder(state.workflows, query.value));
-/**
- * 접기 기억. 짧은 목록은 다 펼쳐 두고 접은 것만, 긴 목록은 최상위만 펼쳐 두고 펼친 것만 기억한다(첫 화면 비용).
- * 찾는 동안은 모두 펼친다.
- */
-const opened = usePersistedSet('bitten.workflow.folders', ['']);
-const closed = usePersistedSet('bitten.workflow.folded', []);
-const short = computed(() => state.workflows.length <= FOLD_FROM);
-const isOpen = (dir: string) => !!query.value.trim() || (short.value ? !closed.has(dir) : opened.has(dir));
-function fold(dir: string) {
-  if (!query.value.trim()) (short.value ? closed : opened).toggle(dir);
-}
+/** 찾는 동안은 모든 폴더를 목록으로, 아니면 최상위 파일은 목록 · 이름 있는 폴더는 선반(하나만 펼침). */
+const top = computed(() => (searching.value ? folders.value : folders.value.filter(([dir]) => !dir)));
+const named = computed(() => (searching.value ? [] : folders.value.filter(([dir]) => dir)));
+const byDir = computed(() => new Map(named.value));
+const itemsOf = (dir: string) => byDir.value.get(dir) ?? [];
+const shelf = computed(() => named.value.map(([dir, items]) => ({ dir, count: items.length })));
+/** 펼친 폴더 기억. 사라진 폴더면 닫힌 것으로 본다. */
+const picked = usePersisted('bitten.workflow.open', '');
+const open = computed({
+  get: () => (byDir.value.has(picked.value) ? picked.value : ''),
+  set: (dir: string) => {
+    picked.value = dir;
+  },
+});
 
 const tag = computed(() => engineTags(state.workflows, engineLabels.value));
 const meta = (w: { name: string; engine: string; modified: number }) =>
@@ -92,12 +96,25 @@ function drop(e: DragEvent) {
       <BError :text="problem || (state.offline ? '' : state.error)" />
     </div>
 
-    <BBentoGrid animate :still="!!query.trim()">
-      <p v-if="query.trim() && !folders.length" class="b-meta span none" role="status">'{{ query.trim() }}' 검색 결과가 없어요.</p>
+    <BBentoGrid animate :still="searching">
+      <p v-if="searching && !folders.length" class="b-meta span none" role="status">'{{ query.trim() }}' 검색 결과가 없어요.</p>
       <BSkeleton v-if="!state.libraryLoaded && !state.offline" class="span" :label="t('workflow.list.loading')" :rows="6" />
       <BEmpty v-else-if="!state.workflows.length && !state.offline" class="span" icon="workflow" title="워크플로가 아직 없어요">ComfyUI에서 저장하면 여기에 자동으로 나타나요. JSON · PNG · WebP 파일을 올리거나 이 화면에 끌어 놓아도 돼요.</BEmpty>
-      <BListGroup v-for="[dir, items] in folders" :key="`/${dir}`" animate class="span" :title="dir || '최상위'" icon="folder"
-        :count="items.length" collapsible :open="isOpen(dir)" @update:open="fold(dir)">
+      <BFolderShelf v-if="shelf.length" v-model="open" :folders="shelf">
+        <template #default="{ dir }">
+          <BListGroup animate :title="dir" icon="folder" :count="itemsOf(dir).length">
+            <template #actions>
+              <BPressButton variant="plain" shape="round" :label="t('workflow.file.manage', { name: dir })" @click="manage($event, { kind: 'folder', dir })"><BIcon name="more" :size="18" /></BPressButton>
+            </template>
+            <BListRow v-for="w in itemsOf(dir)" :key="w.id" :title="w.name" :meta="meta(w)" :icon="workflowKind(w.name).icon" @select="emit('open', w.id)">
+              <template #actions>
+                <BPressButton variant="plain" shape="round" :label="t('workflow.file.manage', { name: w.name })" @click="manage($event, { kind: 'file', workflow: w })"><BIcon name="more" :size="18" /></BPressButton>
+              </template>
+            </BListRow>
+          </BListGroup>
+        </template>
+      </BFolderShelf>
+      <BListGroup v-for="[dir, items] in top" :key="`/${dir}`" animate class="span" :title="dir || '최상위'" icon="folder" :count="items.length">
         <template v-if="dir" #actions>
           <BPressButton variant="plain" shape="round" :label="t('workflow.file.manage', { name: dir })" @click="manage($event, { kind: 'folder', dir })"><BIcon name="more" :size="18" /></BPressButton>
         </template>
