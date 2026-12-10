@@ -42,7 +42,6 @@ async function retry() {
 
 const go = (v: string) => {
   const next = (views as readonly string[]).includes(v) ? (v as View) : 'home';
-  if (next !== cur.value) scrollTo({ top: 0, behavior: 'instant' }); // IX-17
   cur.value = next;
   if (location.hash === `#${next}`) return;
   history.replaceState(null, '', `#${next}`);
@@ -67,15 +66,16 @@ const editFrom = (asset: string) => toHome({ kind: 'image', asset });
 /** 워크플로 → 커스텀으로 승격하면 홈 커스텀에서 옵션을 고른다. */
 const promoted = (custom: string) => toHome({ kind: 'custom', custom });
 
+/** 새 화면은 맨 위에서 시작한다(IX-17). 옛 화면이 사라진 뒤에 올려, 떠나는 화면이 튀어 보이지 않게. */
+const toTop = () => scrollTo({ top: 0, behavior: 'instant' });
+
 // 토스트·되돌리기·비밀 폴더 열기는 사진 동작 흐름 하나가 맡는다(포인터·포커스가 머무는 동안 멈춤, IX-06).
 const flow = useAssetFlow();
 const toaster = useToast();
 onMounted(() => {
   start();
   addEventListener('hashchange', () => {
-    const next = fromHash();
-    if (next !== cur.value) scrollTo({ top: 0, behavior: 'instant' }); // IX-17
-    cur.value = next;
+    cur.value = fromHash();
   });
 });
 </script>
@@ -91,7 +91,7 @@ onMounted(() => {
         </div>
       </BTile>
     </Transition>
-    <Transition name="v-view" mode="out-in">
+    <Transition name="v-view" mode="out-in" @before-enter="toTop">
       <HomeView v-if="cur === 'home'" :key="JSON.stringify(intent ?? {})" :intent="intent" @open="open" />
       <GalleryView v-else-if="cur === 'gallery'" @open="open" @go="go" />
       <VaultView v-else-if="cur === 'vault'" @back="go('gallery')" @open="(a) => open(a.id, 'vault')" @unlocked="flow.resume" />
