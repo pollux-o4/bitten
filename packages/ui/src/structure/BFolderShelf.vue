@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { nextTick, onMounted, ref, useId, watch } from 'vue';
+import { nextTick, ref, useId, watch } from 'vue';
 import BIcon from '../icons/BIcon.vue';
 import { useHeight } from './size';
 
@@ -16,9 +16,9 @@ const id = useId();
 const body = ref<HTMLElement>();
 const panel = ref<HTMLElement>();
 const h = useHeight(body);
-/** 첫 높이는 움직이지 않고 놓는다(들어올 때 화면이 자라나 보이지 않게). */
+/** 첫 높이(처음 잰 값)는 움직이지 않고 놓는다: 기억한 폴더가 들어올 때 펼쳐지며 아래 칸을 밀지 않게. */
 const ready = ref(false);
-onMounted(() => requestAnimationFrame(() => (ready.value = true)));
+watch(h, () => requestAnimationFrame(() => (ready.value = true)), { once: true });
 
 function pick(dir: string) {
   open.value = open.value === dir ? '' : dir;
