@@ -213,7 +213,7 @@ export type WorkflowGroupDto = v.InferOutput<typeof WorkflowGroupDto>;
 
 const Box = { x: v.number(), y: v.number(), w: v.number(), h: v.number() };
 /** WF-002: ComfyUI 편집기에 보이는 그대로의 노드 배치(UI JSON일 때만). 미리보기 지도용. mode 0 켜짐 · 2 꺼짐 · 4 건너뜀. */
-export const WorkflowLayoutDto = v.object({
+const LayoutParts = {
   nodes: v.array(
     v.object({
       id: v.string(),
@@ -224,7 +224,7 @@ export const WorkflowLayoutDto = v.object({
       color: v.optional(v.string()),
       bgcolor: v.optional(v.string()),
       /** 노드 본문 위젯 줄(ComfyUI와 같은 값, 이름은 엔진 /object_info). name ''은 이름 모르는 확장 위젯 값. */
-      widgets: v.optional(v.array(v.object({ name: v.string(), value: v.unknown() }))),
+      widgets: v.optional(v.array(v.object({ name: v.string(), value: v.unknown(), from: v.optional(v.string()) }))),
       /** 엔진에 없는 노드. */
       missing: v.optional(v.literal(true)),
       /** 서브그래프 컨테이너(title은 정의 이름). */
@@ -233,6 +233,15 @@ export const WorkflowLayoutDto = v.object({
   ),
   links: v.array(v.object({ from: v.string(), to: v.string(), type: v.string() })),
   groups: v.array(v.object({ title: v.string(), ...Box, color: v.optional(v.string()) })),
+};
+export const SubLayoutDto = v.object({ name: v.string(), ...LayoutParts });
+/**
+ * 서브그래프 안쪽: 컨테이너 인스턴스 경로('57') → 내부 배치. 내부 노드 id는 실행 옵션과 같은 경로('57:27').
+ * 바깥 인터페이스(포트)는 경계 노드 type '@subgraph-input'·'@subgraph-output'으로 온다.
+ */
+export const WorkflowLayoutDto = v.object({
+  ...LayoutParts,
+  subgraphs: v.optional(v.record(v.string(), SubLayoutDto)),
 });
 export type WorkflowLayoutDto = v.InferOutput<typeof WorkflowLayoutDto>;
 
@@ -241,6 +250,8 @@ export const WorkflowDetailDto = v.object({
   blocked: v.optional(v.string()),
   ...WorkflowDto.entries,
   layout: v.optional(WorkflowLayoutDto),
+  /** 이 워크플로에 나오는 공식 노드 type → 한국어 이름·한 줄 설명(용어집). 모르는 노드(커스텀)는 없다. */
+  terms: v.optional(v.record(v.string(), v.object({ name: v.string(), desc: v.string() }))),
   groups: v.array(WorkflowGroupDto),
   options: v.array(WorkflowOptionDto),
   graph: v.record(v.string(), v.unknown()),

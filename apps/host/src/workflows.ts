@@ -1,7 +1,7 @@
 // WF-002 · CUS-001: 엔진 userdata `workflows/` 기반 워크플로 조회·가져오기·실행과 커스텀.
 import { randomUUID } from 'node:crypto';
 import { basename, dirname, extname } from 'node:path';
-import { groupsOf } from '@bitten/comfy';
+import { groupsOf, type NodeTerm, nodeTerm } from '@bitten/comfy';
 import {
   type CreateCustomDto,
   type CustomDto,
@@ -26,6 +26,7 @@ import {
   optionsOf,
   readWorkflowFile,
   relinkGraph,
+  type WorkflowLayout,
   type WorkflowOption,
 } from '@bitten/domain';
 import * as v from 'valibot';
@@ -171,6 +172,7 @@ export async function getWorkflowDetail(
     engine.describe(raw).catch(() => ({})),
   ]);
   const layout = layoutOf(raw, widgets);
+  const terms = termsOf(layout);
   const base = {
     id,
     name: basename(path, extname(path)),
@@ -178,6 +180,7 @@ export async function getWorkflowDetail(
     path,
     modified,
     ...(layout ? { layout } : {}),
+    ...(terms ? { terms } : {}),
   };
   // 실행 변환이 막혀도(엔진에 없는 노드 등) 지도는 보여 주고 까닭을 알린다.
   if (!converted.ok)
@@ -461,4 +464,15 @@ export async function saveWorkflowLayout(
   await engine.writeWorkflow(`${path}.bak`, raw, true);
   await engine.writeWorkflow(path, applyPlacement(raw, dto.placement), true);
   return getWorkflowDetail(deps, id);
+}
+
+/** 지도(서브그래프 안쪽 포함)에 나오는 노드 type의 용어집 항목. 하나도 없으면 undefined. */
+function termsOf(layout: WorkflowLayout | undefined): Record<string, NodeTerm> | undefined {
+  if (!layout) return undefined;
+  const out: Record<string, NodeTerm> = {};
+  for (const n of [layout.nodes, ...Object.values(layout.subgraphs ?? {}).map((x) => x.nodes)].flat()) {
+    const t = nodeTerm(n.type);
+    if (t) out[n.type] = t;
+  }
+  return Object.keys(out).length ? out : undefined;
 }

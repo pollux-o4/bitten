@@ -47,3 +47,43 @@ describe('layoutOf', () => {
     expect(l?.nodes[1]?.widgets).toBeUndefined();
   });
 });
+
+describe('wf_002 서브그래프 안쪽', () => {
+  const raw = {
+    nodes: [{ id: 57, type: 'def-1', pos: [0, 0], size: [200, 100] }],
+    links: [],
+    definitions: {
+      subgraphs: [
+        {
+          id: 'def-1',
+          name: 'Text to Image',
+          inputNode: { id: -10, bounding: [-300, 0, 120, 60] },
+          outputNode: { id: -20, bounding: [600, 0, 120, 60] },
+          inputs: [{ name: 'text', label: 'prompt', type: 'STRING' }],
+          outputs: [{ name: 'IMAGE', type: 'IMAGE' }],
+          nodes: [{ id: 27, type: 'CLIPTextEncode', pos: [0, 0], size: [300, 200] }],
+          links: [
+            { id: 1, origin_id: -10, origin_slot: 0, target_id: 27, target_slot: 0, type: 'STRING' },
+            { id: 2, origin_id: 27, origin_slot: 0, target_id: -20, target_slot: 0, type: 'IMAGE' },
+          ],
+          groups: [],
+        },
+      ],
+    },
+  };
+
+  it('wf_002_subgraph_inner: 인스턴스 경로로 안쪽 노드·경계 노드·연결을 만든다', () => {
+    const l = layoutOf(raw, {
+      '57': { widgets: [{ name: 'text', value: 'hi' }] },
+      '57:27': { widgets: [{ name: 'text', value: 'hi' }] },
+    });
+    expect(l?.nodes[0]?.subgraph).toBe(true);
+    expect(l?.nodes[0]?.widgets).toEqual([{ name: 'text', value: 'hi' }]);
+    const sub = l?.subgraphs?.['57'];
+    expect(sub?.name).toBe('Text to Image');
+    expect(sub?.nodes.map((n) => n.id)).toEqual(['57:in', '57:out', '57:27']);
+    expect(sub?.nodes[0]?.widgets).toEqual([{ name: 'prompt', value: 'STRING' }]);
+    expect(sub?.nodes[2]?.widgets).toEqual([{ name: 'text', value: 'hi' }]);
+    expect(sub?.links.map((x) => `${x.from}>${x.to}`)).toEqual(['57:in>57:27', '57:27>57:out']);
+  });
+});

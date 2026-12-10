@@ -40,5 +40,8 @@ export {
   type LayoutLink,
   type LayoutNode,
   layoutOf,
+  SUB_INPUT,
+  SUB_OUTPUT,
+  type SubLayout,
   type WorkflowLayout,
 } from './workflow-layout.ts';

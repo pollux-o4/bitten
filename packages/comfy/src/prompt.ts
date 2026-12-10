@@ -19,6 +19,7 @@ interface UiNode {
   readonly inputs?: readonly UiInput[];
   readonly outputs?: readonly { readonly type?: string; readonly links?: readonly number[] | null }[];
   readonly widgets_values?: readonly unknown[] | Readonly<Record<string, unknown>>;
+  readonly properties?: Readonly<Record<string, unknown>>;
 }
 type LinkTuple = readonly [number, number | string, number, number | string, number, string?];
 interface LinkObj {
@@ -299,29 +300,56 @@ export function toPrompt(wf: UiWorkflow, info: ObjectInfo): Converted {
 }
 
 /**
- * 최상위 노드별 위젯 줄. ComfyUI 편집기가 노드 본문에 그리는 값과 같은 원본(widgets_values + /object_info)이다. O(위젯 수).
- * 서브그래프 컨테이너는 위젯이 달린 입력 이름으로, 엔진에 없는 노드는 이름 없이 저장 값만 보인다.
+ * 노드별 위젯 줄. ComfyUI 편집기가 노드 본문에 그리는 값과 같은 원본(widgets_values + /object_info)이다. O(위젯 수).
+ * 키는 실행 옵션과 같은 인스턴스 경로(최상위 '9', 서브그래프 안 '57:27'). 서브그래프 안쪽도 모두 담는다.
+ * 서브그래프 컨테이너(바깥 인터페이스)는 프론트엔드처럼 properties.proxyWidgets로 꺼낸 내부 위젯을,
+ * 없으면 위젯이 달린 입력을 보인다. 엔진에 없는 노드는 이름 없이 저장 값만 보인다.
  */
 export function nodeWidgets(wf: UiWorkflow, info: ObjectInfo): Record<string, NodeWidgets> {
-  const defs = new Set((wf.definitions?.subgraphs ?? []).map((d) => d.id));
+  const defs = new Map((wf.definitions?.subgraphs ?? []).map((d) => [d.id, d]));
   const out: Record<string, NodeWidgets> = {};
-  for (const node of wf.nodes) {
-    const wv = node.widgets_values;
-    if (defs.has(node.type)) {
-      const names = (node.inputs ?? []).filter((i) => i.widget).map((i) => i.widget?.name ?? i.name);
-      const values = Array.isArray(wv) ? wv : [];
-      out[String(node.id)] = {
-        widgets: names.map((name, i) => ({ name, value: values[i] })).filter((r) => meaningful(r.value)),
-      };
-      continue;
+  const named = (node: UiNode) => namedWidgets(node, info).named;
+  const walk = (nodes: readonly UiNode[], path: readonly string[], depth: number) => {
+    for (const node of nodes) {
+      const key = [...path, String(node.id)].join(':');
+      const def = defs.get(node.type);
+      if (def) {
+        out[key] = { widgets: promoted(node, def, named, key) };
+        if (depth < 8) walk(def.nodes, [...path, String(node.id)], depth + 1);
+        continue;
+      }
+      const { named: byName, rest } = namedWidgets(node, info);
+      const widgets = [
+        ...[...byName].filter(([, value]) => meaningful(value)).map(([name, value]) => ({ name, value })),
+        ...rest.filter(meaningful).map((value) => ({ name: '', value })),
+      ];
+      const missing = !info[node.type] && !VIRTUAL.has(node.type);
+      if (widgets.length || missing) out[key] = missing ? { widgets, missing: true } : { widgets };
     }
-    const { named, rest } = namedWidgets(node, info);
-    const widgets = [
-      ...[...named].filter(([, value]) => meaningful(value)).map(([name, value]) => ({ name, value })),
-      ...rest.filter(meaningful).map((value) => ({ name: '', value })),
-    ];
-    const missing = !info[node.type] && !VIRTUAL.has(node.type);
-    if (widgets.length || missing) out[String(node.id)] = missing ? { widgets, missing: true } : { widgets };
-  }
+  };
+  walk(wf.nodes, [], 0);
   return out;
+}
+
+/** 컨테이너 본문 위젯: proxyWidgets [[내부 노드 id, 위젯 이름], …] → 내부 노드의 값. 없으면 위젯 달린 입력(예전 형식). */
+function promoted(
+  node: UiNode,
+  def: SubgraphDef,
+  named: (n: UiNode) => Map<string, unknown>,
+  path: string,
+): { name: string; value: unknown; from?: string }[] {
+  const proxy = node.properties?.proxyWidgets;
+  if (Array.isArray(proxy) && proxy.length) {
+    const inner = new Map(def.nodes.map((n) => [String(n.id), n]));
+    return proxy.flatMap((p) => {
+      if (!Array.isArray(p)) return [];
+      const n = inner.get(String(p[0]));
+      const name = String(p[1] ?? '');
+      const value = n ? named(n).get(name) : undefined;
+      return name && meaningful(value) ? [{ name, value, from: `${path}:${String(p[0])}` }] : [];
+    });
+  }
+  const names = (node.inputs ?? []).filter((i) => i.widget).map((i) => i.widget?.name ?? i.name);
+  const values = Array.isArray(node.widgets_values) ? node.widgets_values : [];
+  return names.map((name, i) => ({ name, value: values[i] })).filter((r) => meaningful(r.value));
 }

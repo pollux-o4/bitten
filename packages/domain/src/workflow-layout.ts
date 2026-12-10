@@ -15,7 +15,7 @@ export interface LayoutNode {
   /** 0 켜짐 · 2 꺼짐(mute) · 4 건너뜀(bypass) — ComfyUI 값 그대로. */
   mode: number;
   /** 노드 본문 위젯 줄(엔진이 이름을 붙인 값). 없으면 빈 노드. */
-  widgets?: { name: string; value: unknown }[] | undefined;
+  widgets?: { name: string; value: unknown; from?: string | undefined }[] | undefined;
   /** 엔진에 없는 노드. */
   missing?: true | undefined;
   /** 서브그래프 컨테이너(제목은 정의의 이름). */
@@ -38,7 +38,24 @@ export interface WorkflowLayout {
   nodes: LayoutNode[];
   links: LayoutLink[];
   groups: LayoutGroup[];
+  /**
+   * 서브그래프 안쪽 화면: 컨테이너 인스턴스 경로('57', 중첩이면 '57:12') → 내부 배치.
+   * 내부 노드 id는 실행 옵션과 같은 경로('57:27'). 바깥 인터페이스는 경계 노드 둘(type SUB_INPUT·SUB_OUTPUT,
+   * 위젯 줄 = 포트 이름·타입)로 그린다(ComfyUI 프론트엔드의 입력·출력 노드와 같은 자리).
+   */
+  subgraphs?: Record<string, SubLayout>;
 }
+export interface SubLayout {
+  name: string;
+  nodes: LayoutNode[];
+  links: LayoutLink[];
+  groups: LayoutGroup[];
+}
+/** 서브그래프 경계 노드 type. ComfyUI 노드 이름과 겹치지 않는다. */
+export const SUB_INPUT = '@subgraph-input';
+export const SUB_OUTPUT = '@subgraph-output';
+const IO_IN = -10;
+const IO_OUT = -20;
 
 /** 읽을 수 있는 묶음 상자(bounding 숫자 4개). 지도와 배치 저장이 같은 순번을 쓰도록 한 판정. */
 export const validBounding = (g: unknown): boolean => {
@@ -46,39 +63,37 @@ export const validBounding = (g: unknown): boolean => {
   return Array.isArray(b) && b.length >= 4 && b.slice(0, 4).every((x) => num(x) !== undefined);
 };
 
-/** 파일 안 서브그래프 정의: id → 이름. */
-function subgraphNames(root: Record<string, unknown>): Map<string, string> {
+type Def = { name: string; raw: Record<string, unknown> };
+/** 파일 안 서브그래프 정의: id → 이름·원본. */
+function subgraphDefs(root: Record<string, unknown>): Map<string, Def> {
   const defs = rec(root.definitions)?.subgraphs;
-  const out = new Map<string, string>();
+  const out = new Map<string, Def>();
   for (const d of Array.isArray(defs) ? defs : []) {
-    const id = str(rec(d)?.id);
-    if (id) out.set(id, str(rec(d)?.name) ?? '서브그래프');
+    const r = rec(d);
+    const id = str(r?.id);
+    if (r && id) out.set(id, { name: str(r.name) ?? '서브그래프', raw: r });
   }
   return out;
 }
 
-/**
- * UI JSON이 아니면(API 형식 등) undefined. 알 수 없는 항목은 건너뛴다.
- * widgets(엔진이 이름을 붙인 노드별 위젯 줄)가 있으면 노드에 합친다. O(노드 + 연결 + 묶음).
- */
-export function layoutOf(raw: unknown, widgets?: Readonly<Record<string, NodeWidgets>>): WorkflowLayout | undefined {
-  const root = rec(raw);
-  if (!root || !Array.isArray(root.nodes)) return undefined;
-  const subgraphs = subgraphNames(root);
+type Widgets = Readonly<Record<string, NodeWidgets>> | undefined;
+const key = (prefix: string, id: unknown) => (prefix ? `${prefix}:${String(id)}` : String(id));
+
+function nodesOf(items: unknown, prefix: string, defs: Map<string, Def>, widgets: Widgets): LayoutNode[] {
   const nodes: LayoutNode[] = [];
-  for (const item of root.nodes) {
+  for (const item of Array.isArray(items) ? items : []) {
     const n = rec(item);
     const pos = pair(n?.pos);
     if (!n || !pos || n.id === undefined) continue;
     const size = pair(n.size) ?? [200, 80];
     const type = str(n.type) ?? 'Node';
-    const id = String(n.id);
-    const sub = subgraphs.get(type);
+    const id = key(prefix, n.id);
+    const sub = defs.get(type);
     const facts = widgets?.[id];
     nodes.push({
       id,
       type,
-      title: str(n.title) ?? sub ?? type,
+      title: str(n.title) ?? sub?.name ?? type,
       ...(facts?.widgets.length ? { widgets: [...facts.widgets] } : {}),
       ...(facts?.missing ? { missing: true } : {}),
       ...(sub ? { subgraph: true } : {}),
@@ -91,23 +106,116 @@ export function layoutOf(raw: unknown, widgets?: Readonly<Record<string, NodeWid
       bgcolor: str(n.bgcolor),
     });
   }
-  const known = new Set(nodes.map((n) => n.id));
+  return nodes;
+}
+
+/** 배열 [id, from, fromSlot, to, toSlot, type] 또는 객체 {origin_id, target_id, type}. alias는 경계 노드 id(-10·-20)를 바꾼다. */
+function linksOf(
+  items: unknown,
+  prefix: string,
+  known: Set<string>,
+  alias: Map<string, string> = new Map(),
+): LayoutLink[] {
   const links: LayoutLink[] = [];
-  for (const item of Array.isArray(root.links) ? root.links : []) {
-    // 배열 [id, from, fromSlot, to, toSlot, type] 또는 객체 {origin_id, target_id, type}.
+  for (const item of Array.isArray(items) ? items : []) {
     const l = Array.isArray(item)
       ? { from: item[1], to: item[3], type: item[5] }
       : { from: rec(item)?.origin_id, to: rec(item)?.target_id, type: rec(item)?.type };
-    const from = l.from === undefined ? '' : String(l.from);
-    const to = l.to === undefined ? '' : String(l.to);
+    if (l.from === undefined || l.to === undefined) continue;
+    const from = alias.get(String(l.from)) ?? key(prefix, l.from);
+    const to = alias.get(String(l.to)) ?? key(prefix, l.to);
     if (known.has(from) && known.has(to)) links.push({ from, to, type: typeof l.type === 'string' ? l.type : '*' });
   }
+  return links;
+}
+
+function groupsOf(items: unknown): LayoutGroup[] {
   const groups: LayoutGroup[] = [];
-  for (const item of Array.isArray(root.groups) ? root.groups : []) {
+  for (const item of Array.isArray(items) ? items : []) {
     const g = rec(item);
     if (!g || !validBounding(g)) continue;
     const [x, y, w, h] = g.bounding as [number, number, number, number];
     groups.push({ title: str(g.title) ?? '', x, y, w, h, color: str(g.color) });
   }
-  return nodes.length ? { nodes, links, groups } : undefined;
+  return groups;
+}
+
+/** 경계 노드: ComfyUI 프론트엔드가 그리는 입력·출력 노드 자리(bounding)에, 포트를 위젯 줄로. */
+function boundary(
+  raw: Record<string, unknown>,
+  side: 'inputNode' | 'outputNode',
+  prefix: string,
+): LayoutNode | undefined {
+  const b = rec(raw[side])?.bounding;
+  if (!Array.isArray(b) || b.length < 4) return undefined;
+  const [x, y, w, h] = b.map((v) => num(v) ?? 0) as [number, number, number, number];
+  const ports = side === 'inputNode' ? raw.inputs : raw.outputs;
+  const widgets = (Array.isArray(ports) ? ports : []).flatMap((p) => {
+    const r = rec(p);
+    const name = str(r?.label) ?? str(r?.name);
+    return name ? [{ name, value: str(r?.type) ?? '' }] : [];
+  });
+  const input = side === 'inputNode';
+  return {
+    id: `${prefix}:${input ? 'in' : 'out'}`,
+    type: input ? SUB_INPUT : SUB_OUTPUT,
+    title: input ? '입력' : '출력',
+    x,
+    y,
+    w: Math.max(w, 160),
+    h: Math.max(h, widgets.length * 24 + 12),
+    mode: 0,
+    ...(widgets.length ? { widgets } : {}),
+  };
+}
+
+/** 컨테이너 인스턴스마다 안쪽 배치(중첩은 경로를 이어 붙임, 깊이 8까지). */
+function collectSubs(
+  nodes: readonly LayoutNode[],
+  defs: Map<string, Def>,
+  widgets: Widgets,
+  out: Record<string, SubLayout>,
+  depth: number,
+): void {
+  if (depth > 8) return;
+  for (const n of nodes) {
+    const def = n.subgraph ? defs.get(n.type) : undefined;
+    if (!def) continue;
+    const inner = nodesOf(def.raw.nodes, n.id, defs, widgets);
+    const edges = [boundary(def.raw, 'inputNode', n.id), boundary(def.raw, 'outputNode', n.id)].filter(
+      (x): x is LayoutNode => Boolean(x),
+    );
+    const all = [...edges, ...inner];
+    const alias = new Map([
+      [String(IO_IN), `${n.id}:in`],
+      [String(IO_OUT), `${n.id}:out`],
+    ]);
+    out[n.id] = {
+      name: def.name,
+      nodes: all,
+      links: linksOf(def.raw.links, n.id, new Set(all.map((x) => x.id)), alias),
+      groups: groupsOf(def.raw.groups),
+    };
+    collectSubs(inner, defs, widgets, out, depth + 1);
+  }
+}
+
+/**
+ * UI JSON이 아니면(API 형식 등) undefined. 알 수 없는 항목은 건너뛴다.
+ * widgets(엔진이 이름을 붙인 노드별 위젯 줄, 키는 인스턴스 경로)가 있으면 노드에 합친다. O(노드 + 연결 + 묶음).
+ */
+export function layoutOf(raw: unknown, widgets?: Readonly<Record<string, NodeWidgets>>): WorkflowLayout | undefined {
+  const root = rec(raw);
+  if (!root || !Array.isArray(root.nodes)) return undefined;
+  const defs = subgraphDefs(root);
+  const nodes = nodesOf(root.nodes, '', defs, widgets);
+  if (!nodes.length) return undefined;
+  const subgraphs: Record<string, SubLayout> = {};
+  collectSubs(nodes, defs, widgets, subgraphs, 0);
+  return {
+    nodes,
+    links: linksOf(root.links, '', new Set(nodes.map((n) => n.id))),
+    groups: groupsOf(root.groups),
+    ...(Object.keys(subgraphs).length ? { subgraphs } : {}),
+  };
 }
