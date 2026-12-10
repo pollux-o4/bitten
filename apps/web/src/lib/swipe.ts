@@ -3,8 +3,8 @@ export type SwipeIntent = 'next' | 'prev' | 'close' | 'tap' | 'stay';
 
 const DIST = { side: 70, down: 110 };
 /** px/ms. 이보다 빠르면 거리와 무관하게 넘긴다(짧은 튕김도 통하게). */
-const FLICK = 0.11;
-const MIN_FLICK_PX = 16;
+const FLICK = 0.3;
+const MIN_FLICK_PX = 24;
 
 export function swipeIntent(x: number, y: number, ms: number): SwipeIntent {
   const t = Math.max(ms, 1);
