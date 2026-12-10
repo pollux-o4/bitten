@@ -1,4 +1,5 @@
 import { animate } from 'motion-v';
+import { invert } from './flip';
 
 /**
  * 공유 요소 전환(Registry + FLIP). 원본 쪽(썸네일)은 id로 자기 요소를 등록하고, 대상 쪽(뷰어)은 id로 출발 자리를 묻는다.
@@ -21,15 +22,12 @@ const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /** el을 from 자리에서 지금 자리로 스프링으로 옮긴다. 움직이는 동안 data-flying이 붙어 CSS 전환과 겹치지 않게 한다. */
 async function flipFrom(el: HTMLElement, from: DOMRect | undefined) {
-  const to = el.getBoundingClientRect();
-  if (!from || !to.width || reduced()) return;
-  const dx = from.left + from.width / 2 - (to.left + to.width / 2);
-  const dy = from.top + from.height / 2 - (to.top + to.height / 2);
-  const s = Math.max(from.width / to.width, from.height / to.height);
+  const v = from && !reduced() ? invert(from, el.getBoundingClientRect(), 'cover') : null;
+  if (!v) return;
   el.dataset.flying = '';
   await animate(
     el,
-    { x: [dx, 0], y: [dy, 0], scale: [s, 1], borderRadius: ['14px', '0px'] },
+    { x: [v.x, 0], y: [v.y, 0], scale: [v.s, 1], borderRadius: ['14px', '0px'] },
     { type: 'spring', bounce: 0.16, visualDuration: 0.42 },
   );
   delete el.dataset.flying;
