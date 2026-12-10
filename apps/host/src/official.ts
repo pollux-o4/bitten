@@ -3,8 +3,10 @@ import { createHash } from 'node:crypto';
 import type { OfficialState, OfficialWorkflowDto } from '@bitten/contracts';
 import {
   type ComfyPort,
+  indexModelFiles,
   isSafeRelativePath,
   isUsable,
+  type ModelFiles,
   type ModelLinks,
   readinessOf,
   readWorkflowFile,
@@ -255,10 +257,11 @@ export interface OfficialService {
   sync(engineId: string, paths: string[]): Promise<OfficialWorkflowDto[]>;
 }
 
-/** 원본 이름이 있으면 그대로, 없으면 연결한 내 파일로 준비 여부를 낸다(domain readinessOf). */
-function judgeModel(m: ModelRef, files: ReadonlySet<string>, links: ModelLinks): ModelRef {
+/** 준비 여부(domain readinessOf): 하위 폴더에서 찾은 파일은 found, 사용자가 고른 연결은 linked로 싣는다. */
+function judgeModel(m: ModelRef, files: ModelFiles, links: ModelLinks): ModelRef {
   const r = readinessOf(m.name, files, links);
-  return { ...m, present: isUsable(r), ...('file' in r ? { linked: r.file } : {}) };
+  const extra = r.state === 'found' ? { found: r.file } : 'file' in r ? { linked: r.file } : {};
+  return { ...m, present: isUsable(r), ...extra };
 }
 
 export function createOfficialService(deps: {
@@ -280,13 +283,13 @@ export function createOfficialService(deps: {
     const links = linksOf(deps.store, engineId);
     const out: OfficialWorkflowDto[] = [];
     // 폴더 종류별로 한 번만 묻는다: 템플릿 수와 무관하게 엔진 조회는 O(폴더 종류 수).
-    const filesBy = new Map<string, Promise<ReadonlySet<string>>>();
+    const filesBy = new Map<string, Promise<ModelFiles>>();
     const filesIn = (dir: string) => {
       let f = filesBy.get(dir);
       if (!f) {
         f = engine.modelFiles(dir).then(
-          (xs) => new Set(xs),
-          () => new Set<string>(),
+          (xs) => indexModelFiles(xs),
+          () => indexModelFiles([]),
         );
         filesBy.set(dir, f);
       }

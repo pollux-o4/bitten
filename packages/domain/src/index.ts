@@ -11,7 +11,9 @@ export {
   type Verdict,
 } from './job.ts';
 export {
+  indexModelFiles,
   isUsable,
+  type ModelFiles,
   type ModelLinks,
   type ModelReadiness,
   readinessOf,

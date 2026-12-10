@@ -121,7 +121,7 @@ async function loadPrompt(
   try {
     const res = await engine.toPrompt(raw);
     return {
-      prompt: relinkGraph(res.prompt, linksOf(store, engine.id)),
+      prompt: relinkGraph(res.prompt, linksOf(store, engine.id), res.choices),
       notes: res.notes,
       raw,
       choices: res.choices ?? {},
@@ -191,7 +191,7 @@ export async function getWorkflowDetail(
       graph: {},
     };
   const { notes, choices = {} } = converted;
-  const prompt = deps.store ? relinkGraph(converted.prompt, linksOf(deps.store, engine.id)) : converted.prompt;
+  const prompt = relinkGraph(converted.prompt, deps.store ? linksOf(deps.store, engine.id) : {}, choices);
   return {
     ...base,
     nodes: Object.keys(prompt).length,

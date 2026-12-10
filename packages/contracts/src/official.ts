@@ -48,6 +48,8 @@ export const OfficialWorkflowDto = v.object({
       present: v.optional(v.boolean()),
       /** 원본 대신 쓰도록 연결한 내 파일(같은 종류 폴더 기준). present=false면 연결한 파일이 사라진 것. */
       linked: v.optional(v.string()),
+      /** 원본 이름 그대로 하위 폴더에 있는 파일(예: moss/<이름>). 실행 때 이 경로로 바꾼다. */
+      found: v.optional(v.string()),
     }),
   ),
 });

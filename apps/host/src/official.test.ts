@@ -434,6 +434,32 @@ describe('wf_002_official', () => {
     ]);
   });
 
+  it('wf_002_model_in_subfolder_counts_as_ready', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'bitten-official-'));
+    const store = createFileStore(dir);
+    cleanups.push(() => {
+      store.close();
+      rmSync(dir, { recursive: true, force: true });
+    });
+    const comfy = createFakeComfy('local', { modelFiles: { vae: ['flux2/ae.safetensors'] } });
+    const server = createApp({
+      engines: createEngineRegistry([comfy]),
+      store,
+      templateSourceFor: () =>
+        makeFixtureSource({
+          'a.json': { title: 'A', data: VALID_WORKFLOW_A, models: [{ name: 'ae.safetensors', directory: 'vae' }] },
+        }),
+    });
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+    cleanups.push(() => server.close());
+    const addr = server.address();
+    const base = `http://127.0.0.1:${typeof addr === 'object' && addr ? addr.port : 0}`;
+    const list = (await (await fetch(`${base}/api/engines/${comfy.id}/official`)).json()) as { models: unknown[] }[];
+    expect(list[0]?.models).toEqual([
+      { name: 'ae.safetensors', directory: 'vae', present: true, found: 'flux2/ae.safetensors' },
+    ]);
+  });
+
   it('wf_002_model_link_route_marks_renamed_file_ready', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'bitten-official-'));
     const store = createFileStore(dir);

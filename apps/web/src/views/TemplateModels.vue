@@ -30,7 +30,7 @@ const BADGE = {
   missing: 'official.model.missing',
 } as const satisfies Record<ModelStatus, string>;
 const NOTE: Record<ModelStatus, (m: OfficialModel) => string | undefined> = {
-  ready: () => undefined,
+  ready: (m) => m.found,
   linked: (m) => m.linked,
   broken: () => t('official.model.goneHint'),
   missing: (m) => (m.size !== undefined ? bytes(m.size) : undefined),
@@ -47,7 +47,7 @@ const NOTE: Record<ModelStatus, (m: OfficialModel) => string | undefined> = {
         <span class="mark" aria-hidden="true"><BIcon v-if="status === 'ready' || status === 'linked'" name="check" :size="11" /><BIcon v-else-if="status === 'broken'" name="alert" :size="12" /></span>
         <span class="text">
           <span class="name" :title="m.name">{{ m.name }}</span>
-          <span class="note" :title="m.linked"><b>{{ t(BADGE[status]) }}</b><template v-if="NOTE[status](m)"> · {{ NOTE[status](m) }}</template></span>
+          <span class="note" :title="m.linked ?? m.found"><b>{{ t(BADGE[status]) }}</b><template v-if="NOTE[status](m)"> · {{ NOTE[status](m) }}</template></span>
         </span>
         <BMeter v-if="dl?.status === 'running'" class="meter" :progress="progressOf(dl)" :label="t('official.model.downloading')" />
         <span v-else-if="status !== 'ready'" class="acts">
