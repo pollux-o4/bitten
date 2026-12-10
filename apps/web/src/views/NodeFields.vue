@@ -21,8 +21,7 @@ const values = defineModel<Record<string, unknown>>({ required: true });
 /* 짧은 값은 나란히: 칸 최소 너비 240px(모델 파일 이름이 읽히는 폭), 좁은 화면에선 한 줄. */
 .fields{display:grid;gap:12px 14px;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr))}
 /* 이미지 칸: 출처 고르기 한 줄이 들어갈 너비부터 나란히 선다. */
-.thumbs{display:flex;flex-wrap:wrap;gap:12px}
-.thumbs>.cell{flex:1 1 min(100%,240px);max-width:340px}
+.thumbs{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(100%,136px),1fr))}
 .cell{min-width:0;border-radius:var(--r-control);transition:background var(--dur-fast)}
 .cell.on{background:color-mix(in srgb,var(--tint) 12%,transparent)}
 .cell.wide{grid-column:1/-1}

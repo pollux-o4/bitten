@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { WorkflowDetailDto } from '@bitten/contracts';
-import { BBentoGrid, BConfirm, BError, BIcon, BPressButton, BTile, t } from '@bitten/ui';
+import { BBentoGrid, BConfirm, BError, BIcon, BModalSheet, BPressButton, BTile, t } from '@bitten/ui';
 import { computed, nextTick, ref, toRef, watch } from 'vue';
 import { useBusy } from '../lib/busy';
 import { useLayoutEditor } from '../lib/layoutEditor';
@@ -31,6 +31,8 @@ const props = defineProps<{ workflow: WorkflowDetailDto }>();
 const emit = defineEmits<{ back: []; opened: [id: string]; removed: []; promoted: [customId: string] }>();
 const bitten = useBitten();
 const busy = useBusy<'run'>();
+/** 파일(이름·폴더·복제·삭제)은 실행마다 쓰지 않아 머리의 ⋯ 시트로 접는다(목록의 ⋯와 같은 시트). */
+const filing = ref<HTMLElement>();
 
 const values = ref<Record<string, unknown>>({});
 const focus = ref('');
@@ -132,13 +134,13 @@ async function promote() {
         <h1>{{ breakable(workflow.name) }}</h1>
         <p class="meta" :data-tip="`workflows/${workflow.path}`">{{ workflowKind(workflow.name).label }} · {{ workflow.engine.toUpperCase() }} · {{ folderOf(workflow.path) }}</p>
       </div>
+      <BPressButton shape="round" :label="t('workflow.file.manage', { name: workflow.name })" @click="filing = $event.currentTarget"><BIcon name="more" :size="20" /></BPressButton>
     </header>
-    <!-- 파일(이름·폴더)은 이 워크플로 자체의 속성: 숨기지 않고 제목 바로 아래(근접성). -->
-    <BBentoGrid class="files">
-      <BTile :span="4" :label="t('workflow.file.title')">
-        <WorkflowFileForm :workflow="workflow" @opened="emit('opened', $event)" @removed="emit('removed')" />
-      </BTile>
-    </BBentoGrid>
+    <Transition name="v-sheet">
+      <BModalSheet v-if="filing" fit :anchor="filing" :title="workflow.name" :close-label="t('workflow.sheet.close')" @close="filing = undefined">
+        <WorkflowFileForm :workflow="workflow" @opened="filing = undefined; emit('opened', $event)" @removed="filing = undefined; emit('removed')" />
+      </BModalSheet>
+    </Transition>
 
     <BBentoGrid :columns="wide ? 5 : 4" class="grid">
       <BTile :span="wide ? 2 : 4" :label="t('workflow.tile.values')" class="values">
@@ -150,7 +152,7 @@ async function promote() {
             <BIcon name="alert" :size="16" />ComfyUI 확장 값 {{ workflow.notes.length }}개는 여기서 실행할 때 빠져요: {{ workflow.notes.join(' · ') }}
           </p>
           <WorkflowValues v-model="values" v-model:focus="focus" v-model:hover="hover" :sections="sections" :titles="titles" :descs="descs" :follow="wide" />
-          <div class="b-row actions" :class="{ docked: !wide }">
+          <div class="b-row actions docked">
             <BPressButton variant="secondary" type="button" @click="promote">커스텀으로</BPressButton>
             <BPressButton variant="primary" type="submit" class="b-go" :loading="busy.is('run')">실행</BPressButton>
           </div>
@@ -189,7 +191,7 @@ async function promote() {
 </template>
 <style scoped>
 .wf{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--gap-tile)}
-.head{display:flex;align-items:center;gap:12px;padding:4px 0 8px}
+.head{display:flex;align-items:center;gap:12px;padding:0}
 .title{flex:1;min-width:0;display:grid;gap:2px}
 .title h1{margin:0;font-size:var(--fs-headline);line-height:1.12;letter-spacing:-.02em;overflow-wrap:break-word;text-wrap:balance}
 .meta{margin:0;font-size:var(--fs-footnote);color:var(--ink-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -203,8 +205,11 @@ async function promote() {
 .values{overflow:clip}
 .actions{justify-content:flex-end}
 .actions.docked{position:sticky;bottom:var(--dock);z-index:2;margin:0 calc(var(--pad-tile) * -1);padding:12px var(--pad-tile);
-  background:linear-gradient(to bottom,transparent,var(--canvas) 30%)}
+  background:linear-gradient(to bottom,transparent,var(--canvas) 40%)}
 .actions.docked :deep(.b-go){flex:1}
+/* 실행 줄과 탭 바 사이 틈으로 아래 칸이 비치지 않게 같은 면으로 채운다(타일의 clip이 가장자리를 자른다). */
+.actions.docked::after{content:'';position:absolute;inset:100% 0 auto;height:var(--dock);background:var(--canvas);pointer-events:none}
+@media (min-width: 1024px){.actions.docked{bottom:calc(var(--dock) - 8px)}}
 .crumbs{display:flex;align-items:center;gap:10px;margin-bottom:8px;min-width:0}
 .exit{flex:none}
 .crumbs ol{display:flex;align-items:center;gap:6px;margin:0;padding:0;list-style:none;min-width:0;overflow:hidden}

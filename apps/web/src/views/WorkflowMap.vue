@@ -252,7 +252,7 @@ const summary = computed(
 /* 노드 편집기 영역은 ComfyUI 원본 색을 쓰며 테마와 무관하다(DESIGN.md 머리말). */
 .map{margin:0;display:grid;gap:8px}
 .stage{position:relative}
-svg.canvas{display:block;width:100%;min-height:240px;max-height:min(60vh,560px);border-radius:var(--r-control);touch-action:pan-y;cursor:grab;user-select:none}
+svg.canvas{display:block;width:100%;min-height:180px;max-height:min(50vh,440px);border-radius:var(--r-control);touch-action:pan-y;cursor:grab;user-select:none}
 svg.canvas:active{cursor:grabbing}
 svg.canvas:focus{outline:none}
 svg.canvas:focus-visible{outline:2px solid var(--tint);outline-offset:-2px}
@@ -261,7 +261,7 @@ svg.canvas.editing [data-node]{cursor:move}
 .handle{cursor:move}
 .guide{stroke:var(--tint);stroke-width:1.5px;vector-effect:non-scaling-stroke;stroke-dasharray:4 3;pointer-events:none}
 svg.canvas.editing{min-height:min(60vh,520px)}
-svg.canvas.fill{min-height:min(360px,calc(100dvh - 260px));max-height:calc(100dvh - 260px)}
+svg.canvas.fill{min-height:min(260px,calc(100dvh - 260px));max-height:calc(100dvh - 260px)}
 .widget{font:12px/1 var(--font-sans)}
 .node-title{font-weight:600;font-family:var(--font-sans)}
 .pick{cursor:pointer}
