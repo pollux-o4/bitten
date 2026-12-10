@@ -18,6 +18,31 @@
   opacity: 0;
 }
 
+/* 같은 표면 안의 다음 단계(폴더 들어가기·나오기, 가끔): 가는 방향에서 짧게 밀려 들어오고, 떠나는 쪽은 빨리 흐려진다.
+   방향은 fwd(들어감, 오른쪽에서) · back(나옴, 왼쪽에서). 나감은 들어옴보다 빠르다. */
+.v-push-fwd-enter-active,
+.v-push-back-enter-active {
+  transition:
+    opacity var(--dur-fade) var(--ease-out),
+    transform var(--dur-base) var(--ease-out);
+}
+.v-push-fwd-leave-active,
+.v-push-back-leave-active {
+  transition: opacity var(--dur-fast) var(--ease-out);
+}
+.v-push-fwd-enter-from {
+  opacity: 0;
+  transform: translateX(16px);
+}
+.v-push-back-enter-from {
+  opacity: 0;
+  transform: translateX(-16px);
+}
+.v-push-fwd-leave-to,
+.v-push-back-leave-to {
+  opacity: 0;
+}
+
 /* 아래에서 올라오는 표면(토스트·시트): 시트 곡선으로 들어오고 빨리 나간다 */
 .v-rise-enter-active,
 .b-modal-sheet {

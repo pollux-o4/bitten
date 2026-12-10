@@ -190,8 +190,8 @@ test('core_m2_missing_model_download_in_app_with_space_check', async ({ page }) 
   // 공간이 생기면 받기 → 진행 막대 → 있음
   await get.click();
   await expect(page.getByRole('progressbar', { name: '모델 받는 중' })).toBeVisible();
-  // 다 받으면 '받아야 할 모델' 줄에서 빠진다(남은 일이 없으면 그리지 않는다)
-  await expect(page.getByText('flux1-dev.safetensors')).toHaveCount(0, { timeout: 5000 });
+  // 다 받으면 그 줄은 '있음'으로 바뀌고 받기 버튼이 사라진다(필요한 모델 목록은 준비 상태까지 함께 보인다)
+  await expect(page.getByText('1/1 준비됨')).toBeVisible({ timeout: 5000 });
   await expect(page.getByRole('button', { name: '받기', exact: true })).toHaveCount(0);
 });
 

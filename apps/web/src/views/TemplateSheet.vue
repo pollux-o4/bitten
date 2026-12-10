@@ -82,7 +82,7 @@ function act() {
 </script>
 <template>
   <div class="scrim" @click.self="emit('close')">
-    <section ref="root" class="sheet" role="dialog" aria-modal="true" :aria-label="text.title">
+    <section ref="root" class="sheet" :class="{ linking: linkTarget }" role="dialog" aria-modal="true" :aria-label="text.title">
       <div class="grab" aria-hidden="true" />
       <BPressButton v-if="!linkTarget" variant="media" shape="round" class="close" :label="t('official.sheet.close')" @click="emit('close')"><BIcon name="close" :size="15" /></BPressButton>
       <div class="body b-scroll-y" :class="{ linking: linkTarget }">
@@ -125,6 +125,9 @@ function act() {
 .close{position:absolute;top:6px;right:6px;z-index:3}
 .body{display:flex;flex-direction:column;min-height:0;padding:0 20px 8px}
 .body.linking{padding-top:20px}
+/* 연결 단계는 키를 고정한다(큰 단계 시트): 폴더를 오가며 목록 길이가 바뀌어도 시트 가장자리가 움직이지 않게. */
+.sheet.linking{height:min(90dvh,880px)}
+.sheet.linking .body{flex:1}
 /* 그림: 시트 위 모서리를 그대로 이어받아 꽉 채움. 아래쪽은 아주 옅은 안쪽 선으로만 끊는다. */
 .art{margin:0 -20px}
 .title-row{display:flex;align-items:center;gap:12px;margin-top:18px}

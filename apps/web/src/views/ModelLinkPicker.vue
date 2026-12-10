@@ -48,13 +48,24 @@ watch(
   },
   { immediate: true },
 );
+/**
+ * 화면에 그리는 폴더는 목록이 도착한 뒤에 바꾼다: 누르자마자 바꾸면 새 목록이 오기 전 빈 상태가 잠깐 비치고 키가 출렁인다.
+ * 바뀌는 순간 방향(들어감·나옴)에 맞춰 밀려 들어온다(v-push).
+ */
+const view = ref<string | undefined>(folder.value);
+const push = ref<'fwd' | 'back'>('fwd');
+watch(loading, (busy) => {
+  if (busy || view.value === folder.value) return;
+  push.value = folder.value === undefined ? 'back' : 'fwd';
+  view.value = folder.value;
+});
 /** 맨 위에서만 하위 폴더 줄을 보인다(한 단계씩 내려간다). */
 const folders = computed<readonly ModelDirDto[]>(() =>
-  browsing.value && folder.value === undefined ? dirs.value.filter((d) => d.dir !== MODEL_DIR_ROOT) : [],
+  browsing.value && view.value === undefined ? dirs.value.filter((d) => d.dir !== MODEL_DIR_ROOT) : [],
 );
 /** 폴더로 보는 중 맨 위인데 맨 위 파일이 없으면 서버가 전체를 돌려줄 수 있다: 맨 위 파일만 남긴다. */
 const shown = computed(() =>
-  browsing.value && folder.value === undefined
+  browsing.value && view.value === undefined
     ? files.value.filter((f) => splitModelName(f.name).dir === MODEL_DIR_ROOT)
     : files.value,
 );
@@ -88,12 +99,12 @@ async function pick(file: string | null) {
 <template>
   <section class="picker" :aria-label="t('official.link.title')">
     <header class="nav">
-      <BPressButton shape="round" variant="plain" class="back" :label="folder ? model.directory : t('official.link.back')" @click="goBack"><BIcon name="back" :size="20" /></BPressButton>
-      <h2 class="title">{{ folder ?? t('official.link.title') }}</h2>
+      <BPressButton shape="round" variant="plain" class="back" :label="view ? model.directory : t('official.link.back')" @click="goBack"><BIcon name="back" :size="20" /></BPressButton>
+      <h2 class="title">{{ view ?? t('official.link.title') }}</h2>
     </header>
     <div class="lead">
       <p class="for">{{ model.name }}</p>
-      <p class="sub">{{ folder ? `${model.directory} / ${folder}` : model.directory }}<template v-if="uses > 1"> · {{ t('official.link.uses', { count: uses }) }}</template></p>
+      <p class="sub">{{ view ? `${model.directory} / ${view}` : model.directory }}<template v-if="uses > 1"> · {{ t('official.link.uses', { count: uses }) }}</template></p>
     </div>
 
     <div v-if="model.linked" class="group">
@@ -104,7 +115,7 @@ async function pick(file: string | null) {
       </div>
     </div>
 
-    <section v-if="recent.length && !folder" :aria-label="t('official.link.recent')">
+    <section v-if="recent.length && !view" :aria-label="t('official.link.recent')">
       <h3 class="head">{{ t('official.link.recent') }}</h3>
       <ul class="group rows">
         <BListRow v-for="f in recent" :key="f" :title="f" @select="pick(f)" />
@@ -120,21 +131,25 @@ async function pick(file: string | null) {
     </div>
 
     <p v-if="o.modelError.value" class="b-err" role="alert"><BIcon name="alert" :size="16" />{{ o.modelError.value }}</p>
-    <p v-if="failed" class="empty" role="alert">{{ t('official.link.failed') }}</p>
-    <p v-else-if="!loading && !shown.length && !folders.length" class="empty">{{ t('official.link.none') }}</p>
-    <ul v-if="folders.length" class="group rows folders" :aria-label="t('official.link.folders')">
-      <BListRow v-for="d in folders" :key="d.dir" icon="folder" :title="d.dir" :meta="folderMeta(d)" @select="folder = d.dir" />
-    </ul>
-    <ul v-if="shown.length" class="group rows" :aria-busy="loading">
-      <template v-for="f in shown" :key="`${f.kind}/${f.name}`">
-        <BListRow v-if="usable(f)" v-bind="rowOf(f)" @select="pick(f.name)" />
-        <li v-else class="away">
-          <span class="f-name">{{ f.name }}</span>
-          <span class="f-meta">{{ t('official.link.elsewhere', { folder: f.kind, need: model.directory }) }}</span>
-        </li>
-      </template>
-    </ul>
-    <BPressButton v-if="shown.length === files.length && files.length < total" variant="plain" class="more" :loading="loading" @click="more">{{ t('official.link.more') }}</BPressButton>
+    <Transition :name="push === 'fwd' ? 'v-push-fwd' : 'v-push-back'" mode="out-in">
+      <div :key="view ?? MODEL_DIR_ROOT" class="pane">
+      <p v-if="failed" class="empty" role="alert">{{ t('official.link.failed') }}</p>
+      <p v-else-if="!loading && !shown.length && !folders.length" class="empty">{{ t('official.link.none') }}</p>
+      <ul v-if="folders.length" class="group rows folders" :aria-label="t('official.link.folders')">
+        <BListRow v-for="d in folders" :key="d.dir" icon="folder" :title="d.dir" :meta="folderMeta(d)" @select="folder = d.dir" />
+      </ul>
+      <ul v-if="shown.length" class="group rows" :aria-busy="loading">
+        <template v-for="f in shown" :key="`${f.kind}/${f.name}`">
+          <BListRow v-if="usable(f)" v-bind="rowOf(f)" @select="pick(f.name)" />
+          <li v-else class="away">
+            <span class="f-name">{{ f.name }}</span>
+            <span class="f-meta">{{ t('official.link.elsewhere', { folder: f.kind, need: model.directory }) }}</span>
+          </li>
+        </template>
+      </ul>
+      <BPressButton v-if="shown.length === files.length && files.length < total" variant="plain" class="more" :loading="loading" @click="more">{{ t('official.link.more') }}</BPressButton>
+      </div>
+    </Transition>
     <p class="hint">
       {{ t('official.link.missing') }}
       <BPressButton variant="plain" class="rescan" :loading="o.refreshing.value" @click="rescan">{{ t('official.sheet.rescan') }}</BPressButton>
@@ -143,7 +158,7 @@ async function pick(file: string | null) {
 </template>
 <style scoped>
 /* 같은 시트 안의 다음 단계(iOS 내비게이션 푸시): 옆에서 밀려 들어오고, 키가 갑자기 줄지 않게 최소 높이. 동작 줄이기에서는 --dur-base가 0. */
-.picker{display:grid;gap:18px;align-content:start;min-height:min(64dvh,560px);animation:push var(--dur-base) var(--ease-out)}
+.picker{display:grid;gap:18px;align-content:start;animation:push var(--dur-base) var(--ease-out)}
 @keyframes push{from{opacity:0;transform:translateX(24px)}}
 .nav{position:relative;display:flex;align-items:center;justify-content:center;min-height:var(--touch);margin:-8px -8px -6px}
 .back{position:absolute;left:0;color:var(--tint-ink)}
@@ -170,6 +185,7 @@ async function pick(file: string | null) {
 .away .f-name{color:var(--ink-muted)}
 .f-name{font-size:var(--fs-body);overflow-wrap:anywhere}
 .f-meta{font-size:var(--fs-footnote);color:var(--ink-muted)}
+.pane{display:grid;gap:18px}
 .folders{--glyph:30px;--glyph-gap:12px}
 .hint{margin:0 4px;font-size:var(--fs-caption);line-height:1.5;color:var(--ink-muted);text-align:center}
 .rescan{min-height:28px;padding:0 4px;font-size:var(--fs-caption);font-weight:600;color:var(--tint-ink)}

@@ -25,6 +25,7 @@
 | 뷰어 열기                | 칸 탭     | 수십/일  | 공간 일관성     | 공유 요소(썸네일 → 전체)                                        | `--spring` · `--dur-slow`                                        | 예                | `useSharedEnter`·`v-zoom`    |
 | 뷰어 다음·이전(키)       | ←·→       | 수십/일  | —               | 움직이지 않음                                                   | 없음                                                             | —                 | `ViewerOverlay`              |
 | 뷰어 끌기(넘김·닫기)     | 끌기      | 수십/일  | 손가락 따라감   | 끄는 동안 1:1, 놓으면 복귀                                      | `--spring` · `--dur-base` · 빠르게 튕기면 거리와 무관하게 넘김   | 예                | `ViewerOverlay`              |
+| 폴더 들어가기·나오기     | 탭        | 가끔     | 공간 일관성     | `v-push-fwd`·`v-push-back` 가는 방향에서 16px · 시트 키 고정     | `--ease-out` · `--dur-base` · 나감 `--dur-fast`                  | 예                | `ModelLinkPicker`            | `ui_006_link_picker_push`                             |
 | 시트·토스트·확인 시트    | 탭        | 가끔     | 겹침 화면       | `v-rise` 16px 위로                                              | 들어옴 `--spring` `--dur-base` · 나감 `--dur-fast`               | 예                | `BSheet`·`BToast`·`BConfirm` |
 | 필터 시트(끌어서 닫기)   | 탭·끌기   | 가끔     | 겹침 화면       | `v-sheet` 제 키만큼 위로 · 넓은 화면은 버튼 쪽에서 `scale(.96)` | `--spring` `--dur-base` · 나감 `--dur-fade` · 끄는 동안 1:1      | 예                | `BModalSheet`                |
 | 세그먼트·탭 바 표시줄    | 탭·←→     | 수십/일  | 상태 표시       | 표시줄 이동                                                     | `--ease-in-out` · `--dur-base`                                   | 예                | `BSegmented`·`BGlassBar`     |
@@ -37,7 +38,7 @@
 
 ## 공용 전환 이름
 
-`v-view` · `v-rise` · `v-sheet` · `v-zoom` · `v-tile` — 정의는 `tokens/motion.css` 하나.
+`v-view` · `v-rise` · `v-sheet` · `v-zoom` · `v-tile` · `v-push-fwd` · `v-push-back` — 정의는 `tokens/motion.css` 하나.
 
 ## 검증
 
