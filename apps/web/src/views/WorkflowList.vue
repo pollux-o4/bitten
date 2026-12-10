@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { WorkflowDto } from '@bitten/contracts';
 import {
   BBentoGrid,
   BEmpty,
@@ -6,8 +7,6 @@ import {
   BFileButton,
   BFolderShelf,
   BIcon,
-  BListGroup,
-  BListRow,
   BPressButton,
   BSearch,
   BSkeleton,
@@ -19,6 +18,7 @@ import { usePersisted } from '../lib/persisted';
 import { useBitten } from '../lib/store';
 import { workflowKind } from '../lib/workflowKind';
 import { engineTags, groupByFolder, type ManageTarget, SEARCH_FROM, since } from '../lib/workflowLibrary';
+import WorkflowFolder from './WorkflowFolder.vue';
 import WorkflowManager from './WorkflowManager.vue';
 
 /** WF-002 목록: 올리기(고르기·끌어 놓기) · 찾기 · 폴더 선반 · 파일과 폴더 관리(⋯). 고르면 open으로 알린다. */
@@ -34,12 +34,19 @@ const over = ref(false);
 
 const searching = computed(() => !!query.value.trim());
 const folders = computed(() => groupByFolder(state.workflows, query.value));
-/** 찾는 동안은 모든 폴더를 목록으로, 아니면 최상위 파일은 목록 · 이름 있는 폴더는 선반(하나만 펼침). */
-const top = computed(() => (searching.value ? folders.value : folders.value.filter(([dir]) => !dir)));
-const named = computed(() => (searching.value ? [] : folders.value.filter(([dir]) => dir)));
-const byDir = computed(() => new Map(named.value));
-const itemsOf = (dir: string) => byDir.value.get(dir) ?? [];
-const shelf = computed(() => named.value.map(([dir, items]) => ({ dir, count: items.length })));
+/** 찾는 동안은 모든 폴더를 목록으로, 아니면 최상위 파일은 목록 · 이름 있는 폴더는 선반(하나만 펼침). 한 번 훑어 나눈다. */
+const split = computed(() => {
+  const top: typeof folders.value = [];
+  const byDir = new Map<string, WorkflowDto[]>();
+  for (const [dir, items] of folders.value) {
+    if (searching.value || !dir) top.push([dir, items]);
+    else byDir.set(dir, items);
+  }
+  return { top, byDir };
+});
+const top = computed(() => split.value.top);
+const byDir = computed(() => split.value.byDir);
+const shelf = computed(() => [...byDir.value].map(([dir, items]) => ({ dir, count: items.length })));
 /** 펼친 폴더 기억. 사라진 폴더면 닫힌 것으로 본다. */
 const picked = usePersisted('bitten.workflow.open', '');
 const open = computed({
@@ -50,7 +57,7 @@ const open = computed({
 });
 
 const tag = computed(() => engineTags(state.workflows, engineLabels.value));
-const meta = (w: { name: string; engine: string; modified: number }) =>
+const meta = (w: WorkflowDto) =>
   [workflowKind(w.name).label, since(w.modified), tag.value(w.engine)].filter(Boolean).join(' · ');
 
 /** 열린 관리 시트와 그것을 연 버튼(시트가 그 옆에서 열린다). */
@@ -102,28 +109,10 @@ function drop(e: DragEvent) {
       <BEmpty v-else-if="!state.workflows.length && !state.offline" class="span" icon="workflow" title="워크플로가 아직 없어요">ComfyUI에서 저장하면 여기에 자동으로 나타나요. JSON · PNG · WebP 파일을 올리거나 이 화면에 끌어 놓아도 돼요.</BEmpty>
       <BFolderShelf v-if="shelf.length" v-model="open" :folders="shelf">
         <template #default="{ dir }">
-          <BListGroup animate :title="dir" icon="folder" :count="itemsOf(dir).length">
-            <template #actions>
-              <BPressButton variant="plain" shape="round" :label="t('workflow.file.manage', { name: dir })" @click="manage($event, { kind: 'folder', dir })"><BIcon name="more" :size="18" /></BPressButton>
-            </template>
-            <BListRow v-for="w in itemsOf(dir)" :key="w.id" :title="w.name" :meta="meta(w)" :icon="workflowKind(w.name).icon" @select="emit('open', w.id)">
-              <template #actions>
-                <BPressButton variant="plain" shape="round" :label="t('workflow.file.manage', { name: w.name })" @click="manage($event, { kind: 'file', workflow: w })"><BIcon name="more" :size="18" /></BPressButton>
-              </template>
-            </BListRow>
-          </BListGroup>
+          <WorkflowFolder :dir="dir" :items="byDir.get(dir) ?? []" :meta="meta" @open="emit('open', $event)" @manage="manage" />
         </template>
       </BFolderShelf>
-      <BListGroup v-for="[dir, items] in top" :key="`/${dir}`" animate class="span" :title="dir || '최상위'" icon="folder" :count="items.length">
-        <template v-if="dir" #actions>
-          <BPressButton variant="plain" shape="round" :label="t('workflow.file.manage', { name: dir })" @click="manage($event, { kind: 'folder', dir })"><BIcon name="more" :size="18" /></BPressButton>
-        </template>
-        <BListRow v-for="w in items" :key="w.id" :title="w.name" :meta="meta(w)" :icon="workflowKind(w.name).icon" @select="emit('open', w.id)">
-          <template #actions>
-            <BPressButton variant="plain" shape="round" :label="t('workflow.file.manage', { name: w.name })" @click="manage($event, { kind: 'file', workflow: w })"><BIcon name="more" :size="18" /></BPressButton>
-          </template>
-        </BListRow>
-      </BListGroup>
+      <WorkflowFolder v-for="[dir, items] in top" :key="`/${dir}`" class="span" :dir="dir" :items="items" :meta="meta" @open="emit('open', $event)" @manage="manage" />
     </BBentoGrid>
 
     <WorkflowManager v-model:target="managing" :anchor="anchor" />
