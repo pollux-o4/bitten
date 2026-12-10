@@ -43,3 +43,33 @@ test('gal_001_filter_tabs_do_not_shift_header', { tag: '@layout' }, async ({ pag
     expect(await head(), name).toEqual(first);
   }
 });
+
+// GAL-001 성능 계약(프레임 수치 대신 결정적인 구조로 잰다): 칸 수는 장 수가 아닌 화면에 비례하고,
+// 밀도를 바꿔도 보던 칸이 제자리에 남는다(흔들림 0).
+test('gal_001_window 많은 목록도 화면 근처 칸만 그리고 밀도 변경에 보던 칸이 고정된다', async ({ page }) => {
+  await seedGallery(page, 'many');
+  await page.goto('/#gallery');
+  await page.waitForLoadState('networkidle');
+  const cells = page.locator('[data-cell]');
+  await expect(cells.first()).toBeVisible();
+  expect(await cells.count()).toBeLessThan(200); // 400장 중 일부만
+
+  await page.mouse.wheel(0, 2400);
+  await page.waitForTimeout(300);
+  const probe = () =>
+    page.evaluate(() => {
+      const el = [...document.querySelectorAll<HTMLElement>('[data-cell]')].find(
+        (c) => c.getBoundingClientRect().top >= 80,
+      );
+      return el ? { id: el.dataset.cell, top: el.getBoundingClientRect().top } : null;
+    });
+  const before = await probe();
+  expect(before).not.toBeNull();
+  await page.keyboard.press('-');
+  await page.waitForTimeout(800); // 이음 전환이 끝난 뒤
+  const after = await page.evaluate(
+    (id) => document.querySelector<HTMLElement>(`[data-cell="${CSS.escape(id ?? '')}"]`)?.getBoundingClientRect().top,
+    before?.id,
+  );
+  expect(Math.abs((after ?? 1e9) - (before?.top ?? 0))).toBeLessThan(2 * 140); // 한 줄 안에 남는다
+});

@@ -16,7 +16,7 @@ test('gal_001_progressive 격자는 썸네일, 뷰어는 썸네일→원본 크�
   });
 
   await page.goto('/#gallery');
-  const tile = page.locator(`.photos img[alt="${prompt}"]`);
+  const tile = page.locator(`.pflow img[alt="${prompt}"]`);
   await expect(tile).toBeVisible({ timeout: 15_000 });
   await expect(tile).toHaveAttribute('src', /\/file\?size=thumb$/);
   expect(originals).toEqual([]); // 격자는 원본을 한 장도 받지 않는다
