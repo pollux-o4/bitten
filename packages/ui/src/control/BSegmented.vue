@@ -9,6 +9,8 @@ const props = defineProps<{
   label: string;
   options: readonly { value: T; label: string; icon?: IconName }[];
   look?: 'well' | 'ink';
+  /** 칸을 같은 폭으로 나눈다(좁은 자리에 나란히 둘 때: 글 길이로 칸이 들쭉날쭉하지 않게). */
+  even?: boolean;
 }>();
 const model = defineModel<T>({ required: true });
 const root = ref<HTMLElement>();
@@ -43,7 +45,7 @@ const move = (delta: number) => {
 };
 </script>
 <template>
-  <div ref="root" class="seg b-scroll-x" :class="look === 'ink' ? 'ink' : 'neu-well'" role="radiogroup" :aria-label="label" @keydown.right.prevent="move(1)" @keydown.left.prevent="move(-1)">
+  <div ref="root" class="seg b-scroll-x" :class="[look === 'ink' ? 'ink' : 'neu-well', { even }]" role="radiogroup" :aria-label="label" @keydown.right.prevent="move(1)" @keydown.left.prevent="move(-1)">
     <span v-if="thumb" class="seg__thumb" aria-hidden="true" :style="{ transform: `translateX(${thumb.x}px)`, width: `${thumb.w}px` }">
       <svg v-if="look === 'ink'" viewBox="0 0 100 8" preserveAspectRatio="none"><path d="M2 5.2C18 2.6 42 1.8 62 2.6c14 .6 26 .5 36-.8-9 2.8-22 3.6-37 3.3C40 4.8 20 5.6 4 7 2.4 7.1 1 5.6 2 5.2z" /></svg>
     </span>
@@ -62,6 +64,7 @@ const move = (delta: number) => {
 .seg__opt{position:relative}
 .seg__opt.on{color:var(--tint-ink);font-weight:700}
 .seg__opt:focus-visible{outline-offset:-2px}
+.even .seg__opt{flex:1 1 0;min-width:0;padding:0 2px;white-space:nowrap}
 .ink{padding:0;gap:0;border-radius:0}
 /* 칸은 같은 폭: 그림 위, 이름 아래. 고르기 전에 그림으로 먼저 알아본다. */
 .ink .seg__opt{flex:1 1 0;flex-direction:column;padding:6px 4px 14px;border:0}
