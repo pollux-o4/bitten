@@ -8,6 +8,9 @@ import { toPrompt as buildPrompt, nodeWidgets, type UiWorkflow } from './prompt.
 export { type ComfyHttpOptions, createComfyHttp } from './http.ts';
 
 /** GPU 없이 쓰는 가짜 엔진. submit 후 observe()할 때마다 진행하고 3번째에 done. 테스트·E2E 전용. */
+const FAKE_PNG =
+  'iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAAZUlEQVR42u3QQREAAAQAMIm9BdOPHM4eK7Co7PksBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAgPsWp9+SaAph28kAAAAASUVORK5CYII=';
+
 export function createFakeComfy(
   id = 'fake',
   opts: {
@@ -32,10 +35,8 @@ export function createFakeComfy(
   const mtimes = new Map<string, number>();
   let clock = 0;
   let n = 0;
-  // 가짜 결과도 크기를 읽을 수 있는 PNG 머리(서명 + IHDR 64×64): 실제 엔진과 같은 계약.
-  const png = Uint8Array.from([
-    137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13, 73, 72, 68, 82, 0, 0, 0, 64, 0, 0, 0, 64, 8, 6, 0, 0, 0,
-  ]);
+  // 가짜 결과도 브라우저·libvips가 실제로 풀 수 있는 완전한 PNG(64×64 단색 RGBA): 실제 엔진과 같은 계약.
+  const png = Uint8Array.from(atob(FAKE_PNG), (c) => c.charCodeAt(0));
   return {
     id,
     label: id,
