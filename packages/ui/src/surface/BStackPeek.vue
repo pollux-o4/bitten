@@ -67,7 +67,7 @@ defineExpose({ close });
         <img :src="it.src" alt="" draggable="false" />
       </button>
       <div class="peek__act" :style="{ top: `${layout.actionY}px`, left: `${layout.actionX}px`, width: `${Math.max(layout.width, 220)}px` }">
-        <p v-if="caption" class="peek__cap">{{ caption }}</p>
+        <p v-if="caption" class="peek__cap" :title="caption">{{ caption }}</p>
         <BPressButton variant="secondary" class="peek__all" @click="emit('all')">{{ allLabel }}</BPressButton>
       </div>
     </div>
@@ -89,6 +89,6 @@ defineExpose({ close });
 .peek__act{position:absolute;display:grid;justify-items:center;gap:10px;opacity:0;transform:translate(-50%,-6px);transition:opacity var(--dur-fast) var(--ease-out),transform var(--dur-fast) var(--ease-out)}
 .on .peek__act{opacity:1;transform:translateX(-50%);transition:opacity var(--dur-fade) var(--ease-out),transform var(--dur-base) var(--spring);transition-delay:calc(var(--stagger) * 6)}
 .peek__all{font-size:var(--fs-footnote)}
-.peek__cap{margin:0;max-width:100%;font-size:var(--fs-footnote);line-height:1.4;color:var(--ink-muted);text-align:center;text-wrap:balance;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.peek__cap{margin:0;overflow-wrap:anywhere;max-width:100%;font-size:var(--fs-footnote);line-height:1.4;color:var(--ink-muted);text-align:center;text-wrap:balance;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 @media (prefers-reduced-motion:reduce){.peek__card{transform:rotate(var(--rot))}}
 </style>
