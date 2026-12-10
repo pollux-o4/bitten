@@ -2,8 +2,8 @@ import type { WorkflowOptionDto } from '@bitten/contracts';
 import { ref } from 'vue';
 import { api } from '../lib/api';
 import { useBitten } from '../lib/store';
-import NodeSheet from '../views/NodeSheet.vue';
 import ViewerOverlay from '../views/ViewerOverlay.vue';
+import WorkflowInspector from '../views/WorkflowInspector.vue';
 import { scenario } from './scenario';
 
 // 검수용: 겹침 화면을 직접 띄운다(App 경로로는 클릭이 필요해 상태가 흔들린다).
@@ -33,11 +33,12 @@ export const Viewer = {
 
 const OPTIONS: WorkflowOptionDto[] = [];
 export const Sheet = {
-  name: '노드 시트',
+  name: '실행 값 인스펙터 · 고른 노드',
   parameters: { spec: 'WF-002' },
   render: () => ({
-    components: { NodeSheet },
-    setup: () => ({ values: ref({}), options: OPTIONS }),
-    template: '<NodeSheet id="3" title="KSampler" :options="options" :index="0" :total="3" v-model="values" />',
+    components: { WorkflowInspector },
+    setup: () => ({ values: ref({}), focus: ref('3'), hover: ref(''), options: OPTIONS, empty: new Map() }),
+    template:
+      '<WorkflowInspector v-model="values" v-model:focus="focus" v-model:hover="hover" :sections="[]" :titles="empty" :descs="empty" :notes="[]" :node="{ id: \'3\', title: \'KSampler\', options, index: 0 }" :total="3" :skipped="[]" :running="false" floating style="height:480px;width:360px" />',
   }),
 };

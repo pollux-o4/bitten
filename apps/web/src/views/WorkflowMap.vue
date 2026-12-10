@@ -28,7 +28,7 @@ const props = defineProps<{
   rows: ReadonlyMap<string, readonly MapRow[]>;
   /** 바꿀 수 있는 값이 있는 노드: 제목 점을 강조색으로, 누르면 select. */
   editable: ReadonlySet<string>;
-  /** 화면 높이까지 커진다(넓은 화면에서 고정된 지도). 아니면 60vh까지. */
+  /** 부모 높이를 채운다(상세 화면의 캔버스). 아니면 그래프 비율·50vh까지. */
   fill?: boolean;
   /** 고른 노드(값 칸에서 보고 있는 노드). */
   focus?: string;
@@ -42,6 +42,8 @@ const props = defineProps<{
   descs?: ReadonlyMap<string, string>;
   /** 들어갈 수 있는 서브그래프 컨테이너(키 = 노드 id). 누르면 select로 알린다. */
   enterable?: Readonly<Record<string, unknown>>;
+  /** 고른 노드로 화면을 옮긴다. 값은 캔버스 아래쪽이 다른 면(바텀시트)에 가리는 비율(0~1): 그만큼 위쪽 가운데에 둔다. */
+  follow?: number | undefined;
   /** 바뀔 때마다 화면에 맞춘다(자동 정리 뒤). */
   fitTick?: number;
 }>();
@@ -103,6 +105,14 @@ function showFocus() {
   const n = props.focus ? byId.value.get(props.focus) : undefined;
   if (n) pz.show(nodeBox(n));
 }
+watch(
+  () => props.focus,
+  (id) => {
+    if (!id || props.follow === undefined) return;
+    showFocus();
+    view.y += (view.h * props.follow) / 2;
+  },
+);
 /** 확대 단축키(Command 표). 수정 키와 함께면 브라우저·편집 단축키에 맡긴다. */
 const KEYS: Record<string, () => void> = {
   '+': pz.zoomIn,
@@ -178,13 +188,13 @@ const summary = computed(
 );
 </script>
 <template>
-  <figure class="map" @keydown="key">
+  <figure class="map" :class="{ fill }" @keydown="key">
     <div class="stage">
     <svg
       ref="svg"
       class="canvas"
       :class="{ fill, editing }"
-      :style="{ background: NODE.canvas, aspectRatio: `${bounds.w} / ${bounds.h}` }"
+      :style="{ background: NODE.canvas, aspectRatio: fill ? undefined : `${bounds.w} / ${bounds.h}` }"
       role="group"
       tabindex="0"
       :aria-label="`ComfyUI 그래프 지도 — ${summary}`"
@@ -261,7 +271,10 @@ svg.canvas.editing [data-node]{cursor:move}
 .handle{cursor:move}
 .guide{stroke:var(--tint);stroke-width:1.5px;vector-effect:non-scaling-stroke;stroke-dasharray:4 3;pointer-events:none}
 svg.canvas.editing{min-height:min(60vh,520px)}
-svg.canvas.fill{min-height:min(260px,calc(100dvh - 260px));max-height:calc(100dvh - 260px)}
+/* 채움: 부모(캔버스 칸)의 남은 높이를 그대로 쓴다. */
+.map.fill{grid-template-rows:minmax(0,1fr) auto;min-height:0}
+.map.fill .stage{min-height:0}
+svg.canvas.fill{height:100%;min-height:200px;max-height:none}
 .widget{font:12px/1 var(--font-sans)}
 .node-title{font-weight:600;font-family:var(--font-sans)}
 .pick{cursor:pointer}

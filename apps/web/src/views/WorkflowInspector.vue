@@ -1,0 +1,110 @@
+<script setup lang="ts">
+import type { WorkflowOptionDto } from '@bitten/contracts';
+import { BDetentSheet, BDisclosure, BError, BIcon, BInfo, BPressButton, type Detent, t } from '@bitten/ui';
+import { nextTick, ref, watch } from 'vue';
+import { inputName } from '../lib/options';
+import type { WorkflowNote } from '../lib/workflowNotes';
+import type { Section } from '../lib/workflowSections';
+import NodeFields from './NodeFields.vue';
+import WorkflowGuide from './WorkflowGuide.vue';
+import WorkflowValues from './WorkflowValues.vue';
+
+/**
+ * WF-002 실행 값 인스펙터: 캔버스 위에 떠서 이번 실행 값을 정하고 실행한다. 지도와 값을 두 번 보이지 않는다.
+ * 노드를 고르지 않으면 개요(주요 값 → 묶음별 값 → 안내), 고르면 그 노드의 값만 보인다(이전·다음으로 차례로 돈다).
+ * 넓은 화면은 캔버스 옆 떠 있는 패널, 좁은 화면은 세 멈춤(살짝·반·전체) 바텀시트. 실행 줄은 머리에 있어 어느 높이에서도 닿는다.
+ */
+const props = defineProps<{
+  sections: readonly Section[];
+  titles: ReadonlyMap<string, string>;
+  descs: ReadonlyMap<string, string>;
+  notes: readonly WorkflowNote[];
+  /** 고른 노드(없으면 개요). */
+  node?:
+    | { id: string; title: string; desc?: string | undefined; options: readonly WorkflowOptionDto[]; index: number }
+    | undefined;
+  total: number;
+  /** 실행할 수 없는 이유(엔진에 없는 노드). */
+  blocked?: string | undefined;
+  /** 실행할 때 빠지는 ComfyUI 확장 값. */
+  skipped: readonly string[];
+  running: boolean;
+  error?: string | undefined;
+  /** 넓은 화면: 떠 있는 패널(멈춤 없음). */
+  floating: boolean;
+}>();
+const emit = defineEmits<{ run: []; promote: []; step: [delta: 1 | -1]; close: [] }>();
+const values = defineModel<Record<string, unknown>>({ required: true });
+const focus = defineModel<string>('focus', { required: true });
+const hover = defineModel<string>('hover', { required: true });
+
+const body = ref<HTMLElement>();
+const detent = ref<Detent>(0);
+const label = (o: WorkflowOptionDto) => inputName(o.input);
+
+/** 노드를 고르면 그 값이 보이도록 살짝에서 반으로 올리고, 맨 위에서 시작한다. */
+watch(
+  () => props.node?.id,
+  async (id) => {
+    if (id && detent.value === 0) detent.value = 1;
+    await nextTick();
+    body.value?.scrollTo({ top: 0 });
+  },
+);
+</script>
+<template>
+  <BDetentSheet v-model:detent="detent" :label="t('workflow.tile.values')" :floating="floating" :class="{ docked: !floating }">
+    <form class="head" @submit.prevent="emit('run')">
+      <Transition name="v-fold" mode="out-in">
+        <div v-if="node" :key="node.id" class="title">
+          <BPressButton shape="round" :label="t('workflow.sheet.close')" @click="emit('close')"><BIcon name="chevron" class="flip" :size="18" /></BPressButton>
+          <p class="name"><b>{{ node.title }}</b><BInfo v-if="node.desc" :text="node.desc" :label="t('workflow.node.about', { name: node.title })" /></p>
+          <small v-if="node.index >= 0" class="count">{{ node.index + 1 }}/{{ total }}</small>
+          <BPressButton shape="round" label="이전 노드" :disabled="total < 2" @click="emit('step', -1)"><BIcon name="chevron" class="up" :size="18" /></BPressButton>
+          <BPressButton shape="round" label="다음 노드" :disabled="total < 2" @click="emit('step', 1)"><BIcon name="chevron" class="down" :size="18" /></BPressButton>
+        </div>
+        <h2 v-else class="title overview">{{ t('workflow.tile.values') }}</h2>
+      </Transition>
+      <div class="go">
+        <BPressButton variant="secondary" type="button" @click="emit('promote')">커스텀으로</BPressButton>
+        <BPressButton variant="primary" type="submit" class="b-go" :loading="running" :disabled="!!blocked">실행</BPressButton>
+      </div>
+    </form>
+    <div ref="body" class="body b-scroll-y" tabindex="-1">
+      <p v-if="blocked" class="b-err" role="alert">
+        <BIcon name="alert" :size="16" />이 엔진에서는 실행할 수 없어요: {{ blocked }}. ComfyUI에서 노드를 설치하거나 고친 뒤 다시 열어 주세요.
+      </p>
+      <BError :text="error" />
+      <Transition name="v-fold" mode="out-in">
+        <NodeFields v-if="node" :key="node.id" v-model="values" :options="node.options" :label-of="label" />
+        <div v-else class="overview">
+          <p v-if="skipped.length" class="b-meta skipped" role="note">
+            <BIcon name="alert" :size="14" />ComfyUI 확장 값 {{ skipped.length }}개는 여기서 실행할 때 빠져요: {{ skipped.join(' · ') }}
+          </p>
+          <WorkflowValues v-model="values" v-model:focus="focus" v-model:hover="hover" :sections="sections" :titles="titles" :descs="descs" />
+          <BDisclosure v-if="notes.length" :title="t('workflow.tile.notes')" :count="notes.length"><WorkflowGuide :notes="notes" /></BDisclosure>
+        </div>
+      </Transition>
+    </div>
+  </BDetentSheet>
+</template>
+<style scoped>
+/* 시트에서는 손잡이가 제목 역할을 한다: 개요 제목은 읽기 프로그램에만(살짝 높이에서 값 한 줄을 더 보인다). */
+.docked .overview.title{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.head{flex:none;display:grid;gap:12px;padding:6px var(--pad-tile) 12px;border-bottom:1px solid color-mix(in srgb,var(--ink) 8%,transparent)}
+:not(.docked)>.head{padding-top:var(--pad-tile)}
+.title{display:flex;align-items:center;gap:6px;min-height:44px;margin:0;min-width:0}
+.overview.title{font-size:var(--fs-title);font-weight:700;letter-spacing:-.01em}
+.name{flex:1;min-width:0;margin:0;display:flex;align-items:center;gap:4px}
+.name b{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:var(--fs-body)}
+.count{font-size:var(--fs-caption);color:var(--ink-muted);font-variant-numeric:tabular-nums;padding:0 4px}
+.flip{transform:rotate(180deg)}
+.up{transform:rotate(-90deg)}
+.down{transform:rotate(90deg)}
+.go{display:flex;gap:10px}
+.go :deep(.b-go){flex:1}
+.body{flex:1;min-height:0;display:grid;align-content:start;gap:12px;padding:12px var(--pad-tile) calc(var(--pad-tile) + env(safe-area-inset-bottom));outline:0;overscroll-behavior:contain}
+.overview{display:grid;gap:8px}
+.skipped{display:flex;gap:6px;align-items:flex-start;margin:0}
+.skipped :deep(svg){flex:none;margin-top:2px}
+</style>

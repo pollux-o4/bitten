@@ -313,7 +313,6 @@ export const ko = {
   'settings.engine.findAgain': '다시 찾기',
   'workflow.tile.values': '이번 실행 값',
   'workflow.tile.notes': '안내',
-  'workflow.tile.graph': '그래프',
   'workflow.sub.where': '서브그래프 위치',
   'workflow.sub.exit': '나가기',
   'workflow.sub.root': '워크플로',

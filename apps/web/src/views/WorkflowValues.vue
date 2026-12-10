@@ -1,22 +1,20 @@
 <script setup lang="ts">
 import type { WorkflowOptionDto } from '@bitten/contracts';
 import { BDisclosure, BInfo, t } from '@bitten/ui';
-import { nextTick, reactive, watch } from 'vue';
+import { reactive } from 'vue';
 import { inputName } from '../lib/options';
 import type { Section } from '../lib/workflowSections';
 import NodeFields from './NodeFields.vue';
 
 /**
  * WF-002 이번 실행 값: 그래프 지도와 같은 단위(주요 값 → ComfyUI 묶음 → 노드)로 나눈다.
- * follow면 focus(지도에서 고른 노드)가 바뀔 때 그 노드 칸을 펼쳐 데려간다(넓은 화면. 좁은 화면은 노드 시트가 맡는다).
  * 칸에 들어가거나 올리면 hover로 지도에 알린다(이벤트 위임: data-values-node 하나로).
  */
 const props = defineProps<{
-  sections: Section[];
+  sections: readonly Section[];
   titles: ReadonlyMap<string, string>;
   /** 노드 id → 한 줄 설명(용어집). */
   descs?: ReadonlyMap<string, string>;
-  follow: boolean;
 }>();
 const values = defineModel<Record<string, unknown>>({ required: true });
 const focus = defineModel<string>('focus', { default: '' });
@@ -24,27 +22,7 @@ const hover = defineModel<string>('hover', { default: '' });
 
 /** 주요 값만 펼쳐 두고 나머지 묶음은 접는다(한 층 4±1, ADR-0003). */
 const open = reactive(new Set<string>(['key']));
-/** 지도에서 노드를 골라 대신 펼친 묶음(하나). 다른 노드로 가면 접어 목록이 쌓이지 않게 한다. 사람이 직접 누른 묶음은 건드리지 않는다. */
-let followed = '';
-const toggle = (k: string) => {
-  if (k === followed) followed = '';
-  if (open.has(k)) open.delete(k);
-  else open.add(k);
-};
-
-watch(focus, async (id) => {
-  if (!id || !props.follow) return;
-  const s = props.sections.find((x) => x.nodes.some((n) => n.id === id || n.options.some((o) => o.node === id)));
-  if (s && s.key !== followed) {
-    if (followed) open.delete(followed);
-    followed = open.has(s.key) ? '' : s.key;
-    open.add(s.key);
-  }
-  await nextTick();
-  const el = document.querySelector<HTMLElement>(`.values [data-values-node="${CSS.escape(id)}"]`);
-  el?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-  el?.querySelector<HTMLElement>('input,textarea,button')?.focus({ preventScroll: true });
-});
+const toggle = (k: string) => (open.has(k) ? open.delete(k) : open.add(k));
 /** 주요 값 이름: '입력 · 노드 제목'(둘이 같으면 하나만, 이미지는 노드 제목만). */
 function keyLabel(o: WorkflowOptionDto) {
   const name = inputName(o.input);
