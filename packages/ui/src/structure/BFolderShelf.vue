@@ -20,6 +20,20 @@ const h = useHeight(body);
 const ready = ref(false);
 watch(h, () => requestAnimationFrame(() => (ready.value = true)), { once: true });
 
+/**
+ * 자르기는 높이가 움직이는 동안만: 멈춰 있을 땐 안쪽 카드 그림자가 칸 밖으로 자연스럽게 번진다(잘린 직선 경계 없음).
+ * 목표 높이가 지금과 같거나 길이가 0(동작 줄이기)이면 끝 이벤트가 오지 않으므로 켜지 않는다.
+ */
+const moving = ref(false);
+watch(
+  () => (open.value ? h.value : 0),
+  (to) => {
+    const el = panel.value;
+    if (!ready.value || !el || Math.abs(el.offsetHeight - to) < 1) return;
+    moving.value = Number.parseFloat(getComputedStyle(el).transitionDuration) > 0;
+  },
+);
+
 function pick(dir: string) {
   open.value = open.value === dir ? '' : dir;
 }
@@ -42,7 +56,7 @@ watch(open, async (dir) => {
         </button>
       </li>
     </ul>
-    <div :id="id" ref="panel" class="panel" :class="{ ready }" :style="{ height: `${open ? h : 0}px` }" :inert="!open || undefined">
+    <div :id="id" ref="panel" @transitionend.self="moving = false" @transitioncancel.self="moving = false" class="panel" :class="{ ready, moving }" :style="{ height: `${open ? h : 0}px` }" :inert="!open || undefined">
       <div ref="body" class="panel__body">
         <Transition name="swap">
           <div v-if="open" :key="open" class="panel__page"><slot :dir="open" /></div>
@@ -64,12 +78,12 @@ watch(open, async (dir) => {
 .tile:focus-visible{outline:2px solid var(--tint);outline-offset:2px}
 .tile[aria-expanded='true']{border-color:var(--tint)}
 .tile[aria-expanded='true'] .tile__icon{color:var(--tint)}
-/* 높이만 움직인다(아래쪽만 자라고 줄어 위 화면은 그대로). 넘친 내용은 잘라 흔들림이 없게.
-   자르는 테두리를 그림자 폭(--shade)만큼 바깥으로 넓히고 안쪽 여백으로 되돌려, 카드 그림자가 잘리지 않는다. */
-.panel{--shade:24px;margin-inline:calc(-1 * var(--shade));overflow:hidden;overflow-anchor:none;scroll-margin-top:30vh}
+/* 높이만 움직인다(아래쪽만 자라고 줄어 위 화면은 그대로). 움직이는 동안만 잘라 넘친 내용이 비치지 않게. */
+.panel{overflow-anchor:none;scroll-margin-top:30vh}
+.panel.moving{overflow:hidden}
 .panel.ready{transition:height var(--dur-base) var(--ease-out)}
-.panel__body{position:relative;padding:12px var(--shade) var(--shade)}
+.panel__body{position:relative;padding-top:var(--gap-tile)}
 .swap-enter-active{transition:opacity var(--dur-fade) var(--ease-out)}
-.swap-leave-active{position:absolute;inset:12px var(--shade) auto;transition:opacity var(--dur-fast) var(--ease-out);pointer-events:none}
+.swap-leave-active{position:absolute;inset:var(--gap-tile) 0 auto;transition:opacity var(--dur-fast) var(--ease-out);pointer-events:none}
 .swap-enter-from,.swap-leave-to{opacity:0}
 </style>
