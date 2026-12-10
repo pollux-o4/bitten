@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import {
   BBentoGrid,
+  BEmpty,
   BError,
   BFileButton,
   BIcon,
@@ -9,7 +10,6 @@ import {
   BPressButton,
   BSearch,
   BSkeleton,
-  BTile,
   t,
 } from '@bitten/ui';
 import { computed, ref } from 'vue';
@@ -95,11 +95,7 @@ function drop(e: DragEvent) {
     <BBentoGrid animate :still="!!query.trim()">
       <p v-if="query.trim() && !folders.length" class="b-meta span none" role="status">'{{ query.trim() }}' 검색 결과가 없어요.</p>
       <BSkeleton v-if="!state.libraryLoaded && !state.offline" class="span" :label="t('workflow.list.loading')" :rows="6" />
-      <BTile v-else-if="!state.workflows.length && !state.offline" :span="4" class="empty">
-        <BIcon name="workflow" :size="28" />
-        <b>워크플로가 아직 없어요</b>
-        <p class="b-meta">ComfyUI에서 저장하면 여기에 자동으로 나타나요. JSON · PNG · WebP 파일을 올리거나 이 화면에 끌어 놓아도 돼요.</p>
-      </BTile>
+      <BEmpty v-else-if="!state.workflows.length && !state.offline" class="span" icon="workflow" title="워크플로가 아직 없어요">ComfyUI에서 저장하면 여기에 자동으로 나타나요. JSON · PNG · WebP 파일을 올리거나 이 화면에 끌어 놓아도 돼요.</BEmpty>
       <BListGroup v-for="[dir, items] in folders" :key="`/${dir}`" animate class="span" :title="dir || '최상위'" icon="folder"
         :count="items.length" collapsible :open="isOpen(dir)" @update:open="fold(dir)">
         <template v-if="dir" #actions>
@@ -128,9 +124,6 @@ function drop(e: DragEvent) {
 .tools p{margin:0;display:flex;align-items:center;gap:6px}
 .span{grid-column:1/-1}
 .none{padding:8px 2px}
-.empty{display:grid;justify-items:center;gap:6px;text-align:center;padding:32px var(--pad-tile);color:var(--ink-muted)}
-.empty b{color:var(--ink)}
-.empty p{max-width:44ch;margin:0;text-wrap:balance}
 .over{outline:2px dashed var(--tint);outline-offset:-8px;border-radius:var(--r-control)}
 .drop-hint{position:fixed;inset:auto 0 50% 0;margin:auto;width:max-content;display:flex;align-items:center;gap:10px;padding:14px 20px;border-radius:var(--r-pill);background:var(--tint);color:var(--on-tint);font-weight:600;pointer-events:none}
 </style>

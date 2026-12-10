@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { ModelFileSort, ModelKindDto } from '@bitten/contracts';
-import { BIcon, BListGroup, BListRow, BPressButton, BSearch } from '@bitten/ui';
+import { BEmpty, BIcon, BListGroup, BListRow, BPressButton, BSearch } from '@bitten/ui';
 import { computed, onMounted, ref } from 'vue';
 import { api } from '../lib/api';
 import { bytes } from '../lib/format';
@@ -80,11 +80,10 @@ onMounted(loadKinds);
 
     <template v-else>
       <ModelFileFilters v-if="files.length || filtered" v-model:sort="sort" v-model:dir="dir" :total="total" :shown="files.length" :dirs="dirs" />
-      <div v-if="!loading && !failed && !files.length" class="empty" role="status">
-        <BIcon name="search" :size="22" class="empty-ico" />
-        <p>{{ q ? `'${q}'에 맞는 파일이 없어요.` : '이 종류에는 파일이 없어요.' }}</p>
-        <BPressButton v-if="filtered" variant="secondary" type="button" @click="clearFilters">검색·필터 지우기</BPressButton>
-      </div>
+      <BEmpty v-if="!loading && !failed && !files.length" icon="search">
+        {{ q ? `'${q}'에 맞는 파일이 없어요.` : '이 종류에는 파일이 없어요.' }}
+        <template v-if="filtered" #action><BPressButton variant="secondary" type="button" @click="clearFilters">검색·필터 지우기</BPressButton></template>
+      </BEmpty>
       <ModelFileList v-if="files.length" :rows="rows" :total="total" :loading="loading" :dir="dir" @more="fileList.more" />
     </template>
   </section>
@@ -97,7 +96,4 @@ onMounted(loadKinds);
 .back{transform:rotate(180deg)}
 .search{margin:12px 0 8px}
 .msg{margin:8px 2px;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
-.empty{display:flex;flex-direction:column;align-items:center;gap:10px;padding:40px 16px;text-align:center;color:var(--ink-muted)}
-.empty p{margin:0}
-.empty-ico{opacity:.6}
 </style>

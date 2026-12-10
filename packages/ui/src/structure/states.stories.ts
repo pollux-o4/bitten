@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite';
 import { ref } from 'vue';
-import { BBentoGrid, BError, BMediaTile, BMeter, BProgressiveImage, BSkeleton } from '../index';
+import { BBentoGrid, BEmpty, BError, BMediaTile, BMeter, BProgressiveImage, BSkeleton } from '../index';
 
 const meta: Meta = { title: 'Components/Structure/States' };
 export default meta;
@@ -13,8 +13,14 @@ export const Meter: StoryObj = {
   }),
 };
 // 오류 한 줄: 누른 버튼 바로 옆에 둔다.
-export const ErrorLine: StoryObj = {
-  render: () => ({ components: { BError }, template: '<BError text="같은 이름의 파일이 이미 있어요." />' }),
+export const EmptyAndError: StoryObj = {
+  render: () => ({
+    components: { BEmpty, BError },
+    template: `<div style="display:grid;gap:24px"><BError text="같은 이름의 파일이 이미 있어요." />
+      <BEmpty icon="search">'아주긴검색어아주긴검색어아주긴검색어아주긴검색어아주긴검색어'에 맞는 파일이 없어요.</BEmpty>
+      <BEmpty icon="workflow" title="워크플로가 아직 없어요">ComfyUI에서 저장하면 여기에 자동으로 나타나요.</BEmpty>
+      <BEmpty icon="photos" size="page">아직 결과가 없어요.<template #action><button type="button">이미지 만들기</button></template></BEmpty></div>`,
+  }),
 };
 // 불러오는 동안의 자리: 곧 나타날 행 모양.
 export const Skeleton: StoryObj = {

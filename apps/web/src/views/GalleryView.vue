@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import {
+  BEmpty,
   BGlassTag,
   BIcon,
   BMediaTile,
@@ -248,11 +249,10 @@ onBeforeUnmount(() => {
       </div>
     </header>
     <TrashView v-if="filter === 'trash'" />
-    <div v-else-if="!items.length" class="empty">
-      <span class="empty__mark"><BIcon :name="filter === 'fav' ? 'heart' : 'photos'" :size="28" /></span>
-      <p>{{ filter === 'fav' ? t('gallery.empty.favorite') : t('gallery.empty.all') }}</p>
-      <BPressButton v-if="filter === 'all'" variant="primary" @click="emit('go', 'home')">{{ t('gallery.empty.cta') }}</BPressButton>
-    </div>
+    <BEmpty v-else-if="!items.length" size="page" :icon="filter === 'fav' ? 'heart' : 'photos'">
+      {{ filter === 'fav' ? t('gallery.empty.favorite') : t('gallery.empty.all') }}
+      <template v-if="filter === 'all'" #action><BPressButton variant="primary" @click="emit('go', 'home')">{{ t('gallery.empty.cta') }}</BPressButton></template>
+    </BEmpty>
     <!-- 연속 흐름: 사진이 적은 날짜는 줄을 끊지 않고 옆에 이어 놓는다. 칸은 화면 전체 열 격자에 맞춘다(VD-13 정사각, 원본 비율은 뷰어). -->
     <div v-else ref="flowEl" class="flow-wrap" v-on="gestures.handlers" @wheel="gestures.onWheel">
       <BPhotoFlow :cols="cols">
@@ -307,9 +307,6 @@ onBeforeUnmount(() => {
 }
 @container (max-width:300px){.zoom{display:none}}
 .off{visibility:hidden}
-.empty{display:grid;place-content:center;justify-items:center;text-align:center;gap:14px;min-height:min(56dvh,480px);padding:24px 20px;color:var(--ink-muted)}
-.empty__mark{display:grid;place-items:center;width:64px;height:64px;border-radius:50%;background:color-mix(in srgb,var(--ink) 6%,transparent);color:var(--ink-muted)}
-.empty p{margin:0 0 4px;font-size:var(--fs-body);text-wrap:balance}
 /* 고르는 동안 작업 바가 마지막 줄을 가리지 않게 아래 여백. */
 .selecting .flow-wrap{padding-bottom:96px}
 .fav{left:auto;bottom:auto;right:6px;top:6px;display:grid;place-items:center;padding:4px;color:var(--tint)}

@@ -2,7 +2,7 @@
 // GAL-002 휴지통: 눌러 고르고 → 복구(되돌릴 수 있어 바로) 또는 영구 삭제(되돌릴 수 없어 확인 시트).
 // 동작·문구·확인 여부는 ASSET_ACTIONS 표가 정한다. 이 화면은 고르기와 확인 시트만 맡는다.
 import { TRASH_RETENTION_DAYS } from '@bitten/contracts';
-import { BBentoGrid, BConfirm, BIcon, BMediaTile, BPressButton, BTile, interpolate, ko, t } from '@bitten/ui';
+import { BBentoGrid, BConfirm, BEmpty, BMediaTile, BPressButton, interpolate, ko, t } from '@bitten/ui';
 import { computed, onMounted, ref } from 'vue';
 import { api } from '../lib/api';
 import { assetAction, PURGE_CONFIRM } from '../lib/asset-actions';
@@ -73,12 +73,7 @@ const body = computed(() =>
 <template>
   <div class="trash">
     <p class="note">{{ t('gallery.trash.retention', { days: TRASH_RETENTION_DAYS }) }}</p>
-    <BBentoGrid v-if="!state.trash.length">
-      <BTile :span="4" class="empty">
-        <BIcon name="trash" :size="32" />
-        <p>{{ t('gallery.trash.empty') }}</p>
-      </BTile>
-    </BBentoGrid>
+    <BEmpty v-if="!state.trash.length" size="page" icon="trash">{{ t('gallery.trash.empty') }}</BEmpty>
     <template v-else>
       <BBentoGrid photos>
         <BMediaTile
@@ -112,8 +107,6 @@ const body = computed(() =>
 </template>
 <style scoped>
 .note{margin:0 4px 12px;font-size:var(--fs-footnote);color:var(--ink-muted)}
-.empty{display:grid;justify-items:center;text-align:center;gap:10px;padding:32px 20px;color:var(--ink-muted)}
-.empty p{margin:0}
 .bar{position:sticky;bottom:var(--dock);z-index:4;display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:8px;margin-top:16px;padding:10px;border-radius:var(--r-tile)}
 .sel{margin-right:auto;font-variant-numeric:tabular-nums}
 .muted{color:var(--ink-muted);font-size:var(--fs-footnote)}
