@@ -15,9 +15,7 @@ withDefaults(defineProps<{ columns?: number; animate?: boolean; still?: boolean;
 .b-grid.photos{--gap-tile:var(--gap-photo);--r-tile:var(--r-photo);--tile-shadow:none;grid-template-columns:repeat(3,minmax(0,1fr))}
 @media (min-width:768px){.b-grid.photos{grid-template-columns:repeat(6,minmax(0,1fr))}}
 /* 처음 나타날 때 앞 6칸만 차례로 떠오른다(자주 보는 화면이라 짧게·흐림 없이, UI-006). 이후 추가·이동은 TransitionGroup이 맡는다. */
-.b-grid>:deep(*){animation:b-in var(--dur-enter) var(--ease-out) backwards;animation-delay:calc(var(--k,6) * var(--stagger))}
-.b-grid>:deep(:nth-child(1)){--k:0}.b-grid>:deep(:nth-child(2)){--k:1}.b-grid>:deep(:nth-child(3)){--k:2}
-.b-grid>:deep(:nth-child(4)){--k:3}.b-grid>:deep(:nth-child(5)){--k:4}.b-grid>:deep(:nth-child(6)){--k:5}
-@keyframes b-in{from{opacity:0;transform:translateY(8px)}}
+.b-grid>:deep(:nth-child(1)){--enter-k:0}.b-grid>:deep(:nth-child(2)){--enter-k:1}.b-grid>:deep(:nth-child(3)){--enter-k:2}
+.b-grid>:deep(:nth-child(4)){--enter-k:3}.b-grid>:deep(:nth-child(5)){--enter-k:4}.b-grid>:deep(:nth-child(6)){--enter-k:5}
 @media (prefers-reduced-motion:reduce){.b-grid>:deep(*){animation:none}}
 </style>

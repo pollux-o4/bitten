@@ -142,6 +142,20 @@
   visibility: hidden;
 }
 
+/* 들어옴: 화면의 칸이 차례로 짧게 떠오른다. 순번은 --enter-k(정하지 않으면 차례의 끝).
+   늦게 도착한 칸도 같은 곡선으로 들어와 툭 튀지 않는다. 격자(BBentoGrid)와 격자 밖 칸이 같이 쓴다. */
+.b-enter,
+.b-grid > * {
+  animation: b-in var(--dur-enter) var(--ease-out) backwards;
+  animation-delay: calc(var(--enter-k) * var(--stagger));
+}
+@keyframes b-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
 /* 잉크: 선 아이콘(BIcon)을 그 자리에서 한 번 긋는다. 고른 순간에만. */
 .b-ink path {
   stroke-dasharray: 1;

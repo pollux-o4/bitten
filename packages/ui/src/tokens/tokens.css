@@ -48,6 +48,7 @@
   --dur-slow: 420ms;
   --dur-enter: 300ms;
   --stagger: 24ms;
+  --enter-k: 6;
   --dur-loop: 2.6s;
   --dur-fade: 200ms;
   --ease-out: cubic-bezier(.23, 1, .32, 1);
