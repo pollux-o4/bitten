@@ -44,6 +44,8 @@ const props = defineProps<{
   enterable?: Readonly<Record<string, unknown>>;
   /** 고른 노드로 화면을 옮긴다. 값은 캔버스 아래쪽이 다른 면(바텀시트)에 가리는 비율(0~1): 그만큼 위쪽 가운데에 둔다. */
   follow?: number | undefined;
+  /** 지도 오른쪽을 덮는 떠 있는 패널 너비(px). 맞추기·따라가기·도구가 그 띠를 피한다. */
+  insetRight?: number | undefined;
   /** 바뀔 때마다 화면에 맞춘다(자동 정리 뒤). */
   fitTick?: number;
 }>();
@@ -97,9 +99,13 @@ const pz = usePanZoom(svg, bounds, {
   grab: (t, p) => (props.editing ? drag.grab(t, p) : undefined),
   free: toRef(() => Boolean(props.editing)),
   insetTop: TOOLBAR_PX,
+  insetRight: () => props.insetRight ?? 0,
 });
 const { view, unit, on } = pz;
 watch(() => props.fitTick, pz.fit);
+watch(() => props.insetRight, pz.fit);
+/** 확대 막대·미니맵은 떠 있는 패널 왼쪽으로 비켜 선다. */
+const tools = computed(() => (props.insetRight ? { right: `${props.insetRight + 8}px` } : undefined));
 
 function showFocus() {
   const n = props.focus ? byId.value.get(props.focus) : undefined;
@@ -248,10 +254,10 @@ const summary = computed(
       </g>
       <line v-for="(l, i) in drag.guides.value" :key="`l${i}`" class="guide" v-bind="l" />
     </svg>
-    <MapZoomBar :percent="pz.percent.value" @zoom-in="pz.zoomIn" @zoom-out="pz.zoomOut" @actual="pz.actual" @fit="pz.fit" />
-    <MapMinimap :layout="layout" :bounds="bounds" :view="view" :focus="focus" @center="pz.centerAt" />
+    <MapZoomBar :style="tools" :percent="pz.percent.value" @zoom-in="pz.zoomIn" @zoom-out="pz.zoomOut" @actual="pz.actual" @fit="pz.fit" />
+    <MapMinimap :style="tools" :layout="layout" :bounds="bounds" :view="view" :focus="focus" @center="pz.centerAt" />
     </div>
-    <figcaption class="bar">
+    <figcaption v-if="!fill" class="bar">
       <span v-if="editing" class="b-meta">노드·묶음 머리를 끌어 옮겨요 · 다른 노드 선에 붙어요(Alt 누르면 안 붙음, Shift 한 축) · 휠·한 손가락으로 화면 이동</span>
       <span v-else-if="editable.size" class="b-meta hint"><i class="swatch" aria-hidden="true" />{{ t('workflow.map.hint') }}</span>
       <span v-else class="b-meta">{{ summary }}</span>

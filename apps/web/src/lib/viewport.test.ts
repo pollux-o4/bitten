@@ -30,4 +30,9 @@ describe('viewport', () => {
     const short = fitInset({ x: 0, y: 0, w: 100, h: 80 }, 100, 30, 20);
     expect(short.h / short.w).toBeCloseTo(0.3);
   });
+  it('wf_003_오른쪽_떠_있는_패널만큼_비우고_왼쪽_영역에_맞춘다', () => {
+    // 화면 200×100, 오른쪽 100px 비움 → 내용 100×100은 왼쪽 100×100 칸에 단위 1로 맞고, 보기 상자는 오른쪽으로 100 늘어난다.
+    const v = fitInset({ x: 0, y: 0, w: 100, h: 100 }, 200, 100, 0, 100);
+    expect(v).toEqual({ x: 0, y: 0, w: 200, h: 100 });
+  });
 });

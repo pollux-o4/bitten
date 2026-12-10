@@ -62,6 +62,13 @@ function back() {
   else emit('back');
 }
 const wide = useMedia('(min-width: 1024px)');
+/** 넓은 화면에서 캔버스 위에 뜨는 인스펙터 너비와 캔버스 가장자리와의 틈(px). 지도는 이 띠를 피해 맞춘다. */
+const PANEL_PX = 360;
+const PANEL_GAP_PX = 12;
+/** 넓은 화면 확대 막대(−·%·+·맞춤)가 차지하는 폭: 왼쪽 위 막대가 그 앞에서 멈춘다. */
+const ZOOM_BAR_PX = 240;
+/** 지도가 피할 오른쪽 띠: 넓은 화면에서 인스펙터가 떠 있을 때만(배치 편집 중엔 내린다). */
+const panelInset = computed(() => (wide.value && !editing.value ? PANEL_PX + PANEL_GAP_PX * 2 : 0));
 /** 노드 id → 이름·설명·고치는 값(서브그래프 안쪽·상자의 바깥 값 포함). 지도·값 목록·시트가 함께 읽는다. */
 const index = computed(() => nodeIndex(props.workflow));
 const editable = computed(() => editableIds(index.value));
@@ -133,28 +140,37 @@ async function promote() {
     </Transition>
 
     <div class="stage">
-      <div class="graph" @keydown="editor.key">
-        <MapEditBar v-if="draft.layout.value && !here" :editor="editor" :error="bitten.state.error" />
-        <nav v-if="here" class="crumbs" :aria-label="t('workflow.sub.where')">
-          <BPressButton shape="round" class="exit" :label="t('workflow.sub.exit')" @click="goTo(inside.length - 1)"><BIcon name="chevron" class="back" :size="18" /></BPressButton>
-          <ol>
-            <li><BPressButton variant="plain" class="crumb" @click="goTo(0)">{{ t('workflow.sub.root') }}</BPressButton></li>
-            <li v-for="(c, i) in crumbs" :key="c.path" :aria-current="i === crumbs.length - 1 ? 'location' : undefined">
-              <BPressButton v-if="i < crumbs.length - 1" variant="plain" class="crumb" @click="goTo(i + 1)">{{ c.name }}</BPressButton>
-              <span v-else class="crumb now">{{ c.name }}</span>
-            </li>
-          </ol>
-        </nav>
+      <div class="graph" :class="{ canvas: shown }" @keydown="editor.key">
         <Transition :name="dir" mode="out-in">
-          <WorkflowMap v-if="shown" :key="here" class="map-fill" :layout="shown" :rows="rows" :editable="editable" :enterable="subs" :labels="titles" :descs="descs" fill :follow="wide ? 0 : 0.3" :focus="focus" :hover="hover"
+          <WorkflowMap v-if="shown" :key="here" class="map-fill" :layout="shown" :rows="rows" :editable="editable" :enterable="subs" :labels="titles" :descs="descs" fill :follow="wide ? 0 : 0.3" :inset-right="panelInset" :focus="focus" :hover="hover"
             :editing="editing && !here" :fit-tick="editor.fitTick.value" @select="select" @enter="nav.enter" @movestart="draft.begin" @move="draft.move" />
         </Transition>
+        <!-- 왼쪽 위: 지금 어디·무슨 모드. 서브그래프 안이면 경로, 아니면 배치 편집 막대. -->
+        <div class="chrome where" :style="wide ? { right: `${panelInset + ZOOM_BAR_PX}px` } : undefined">
+          <nav v-if="here" class="crumbs glass" :aria-label="t('workflow.sub.where')">
+            <BPressButton shape="round" class="exit" :label="t('workflow.sub.exit')" @click="goTo(inside.length - 1)"><BIcon name="chevron" class="back" :size="18" /></BPressButton>
+            <ol>
+              <li><BPressButton variant="plain" class="crumb" @click="goTo(0)">{{ t('workflow.sub.root') }}</BPressButton></li>
+              <li v-for="(c, i) in crumbs" :key="c.path" :aria-current="i === crumbs.length - 1 ? 'location' : undefined">
+                <BPressButton v-if="i < crumbs.length - 1" variant="plain" class="crumb" @click="goTo(i + 1)">{{ c.name }}</BPressButton>
+                <span v-else class="crumb now">{{ c.name }}</span>
+              </li>
+            </ol>
+          </nav>
+          <MapEditBar v-else-if="draft.layout.value" :editor="editor" :error="bitten.state.error" />
+        </div>
+        <!-- 왼쪽 아래: 범례(평소) · 조작 도움말(배치 편집 중). -->
+        <p v-if="shown && (editing || editable.size)" class="chrome legend glass">
+          <template v-if="editing">{{ t('workflow.edit.hint') }}</template>
+          <template v-else><i class="swatch" aria-hidden="true" />{{ t('workflow.map.hint') }}</template>
+        </p>
         <WorkflowGraph v-if="!draft.layout.value" :groups="workflow.groups" />
-        <p v-if="editing" class="b-meta">{{ t('workflow.edit.hint') }}</p>
       </div>
-      <WorkflowInspector v-model="values" v-model:focus="focus" v-model:hover="hover" :sections="sections" :titles="titles" :descs="descs" :notes="notes"
-        :node="node" :total="order.length" :blocked="workflow.blocked" :skipped="workflow.notes" :running="busy.is('run')" :error="bitten.state.error" :floating="wide"
-        @run="run" @promote="promote" @step="step" @close="focus = ''" />
+      <Transition name="v-fade">
+        <WorkflowInspector v-if="!editing" v-model="values" v-model:focus="focus" v-model:hover="hover" :sections="sections" :titles="titles" :descs="descs" :notes="notes"
+          :node="node" :total="order.length" :blocked="workflow.blocked" :skipped="workflow.notes" :running="busy.is('run')" :error="bitten.state.error" :floating="wide" :style="wide ? { width: `${PANEL_PX}px`, margin: `${PANEL_GAP_PX}px` } : undefined"
+          @run="run" @promote="promote" @step="step" @close="focus = ''" />
+      </Transition>
     </div>
     <Transition name="v-sheet">
       <BConfirm v-if="leaving" :title="t('workflow.leave.title')" :body="t('workflow.leave.body')" :action="t('workflow.leave.action')" :cancel="t('workflow.leave.stay')"
@@ -174,16 +190,26 @@ async function promote() {
 .wf{height:calc(100dvh - var(--shell-top) - var(--dock) - 6px - 30dvh - var(--gap-tile));grid-template-rows:auto minmax(0,1fr)}
 .stage{display:grid;grid-template-columns:minmax(0,1fr);min-height:0}
 .graph{display:flex;flex-direction:column;gap:8px;min-height:0}
-.map-fill{flex:1;min-height:0}
-.crumbs{display:flex;align-items:center;gap:10px;min-width:0}
+/* 캔버스가 칸 전체, 나머지는 그 위에 뜬다(자리는 역할로 고정: WF-002 상세 화면 구조). */
+.graph.canvas{position:relative;display:block}
+.map-fill{height:100%}
+.chrome{position:absolute;z-index:1;margin:0}
+.where{top:8px;left:8px;right:72px;display:grid;justify-items:start;gap:8px;pointer-events:none}
+.where>*{pointer-events:auto}
+.legend{left:8px;bottom:8px;display:inline-flex;align-items:center;gap:8px;max-width:min(70%,520px);padding:8px 14px;border-radius:var(--r-pill);font-size:var(--fs-footnote);color:var(--ink-muted)}
+.swatch{flex:none;width:10px;height:10px;border-radius:50%;background:var(--tint)}
+.crumbs{display:flex;align-items:center;gap:10px;min-width:0;max-width:100%;padding:4px 14px 4px 4px;border-radius:var(--r-pill)}
 .exit{flex:none}
 .crumbs ol{display:flex;align-items:center;gap:6px;margin:0;padding:0;list-style:none;min-width:0;overflow:hidden}
 .crumbs li{display:flex;align-items:center;gap:6px;min-width:0}
 .crumbs li+li::before{content:'›';color:var(--ink-muted)}
 .crumb{font-size:var(--fs-footnote);color:var(--ink-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .crumb.now{color:var(--ink);font-weight:600}
-/* 넓은 화면: 캔버스 옆에 인스펙터가 떠 있는 칸(가리지 않는다). */
+/* 넓은 화면: 인스펙터는 캔버스 오른쪽 위에 떠 있다(지도는 inset-right로 그 띠를 피해 맞춘다). */
 @media (min-width: 1024px){
   .wf{height:calc(100dvh - var(--shell-top) - var(--shell-bottom))}
-  .stage{grid-template-columns:minmax(0,1fr) minmax(340px,380px);gap:var(--gap-tile)}
-}</style>
+  .stage>*{grid-area:1/1}
+  .stage>.graph{min-width:0}
+  .stage>:not(.graph){justify-self:end;align-self:stretch;z-index:2;min-height:0;height:auto}
+}
+</style>

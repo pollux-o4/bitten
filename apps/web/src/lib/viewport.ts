@@ -35,14 +35,15 @@ export function fitBox(b: Box, aspect: number): Box {
 }
 
 /**
- * 화면(wPx × hPx) 위쪽 topPx를 비우고 b를 맞춘 보기 상자. 비운 띠도 보기 상자에 들어가 화면 비율은 그대로다.
- * 지도 위에 뜬 도구 막대가 노드를 가리지 않게 한다.
+ * 화면(wPx × hPx) 위쪽 topPx·오른쪽 rightPx를 비우고 b를 남은 영역에 맞춘 보기 상자. 비운 띠도 보기 상자에 들어가 화면 비율은 그대로다.
+ * 지도 위에 뜬 도구 막대(위)와 떠 있는 인스펙터(오른쪽)가 노드를 가리지 않게 한다.
  */
-export function fitInset(b: Box, wPx: number, hPx: number, topPx: number): Box {
+export function fitInset(b: Box, wPx: number, hPx: number, topPx: number, rightPx = 0): Box {
   const top = Math.min(topPx, hPx / 3);
-  const f = fitBox(b, (hPx - top) / wPx);
-  const pad = (top * f.w) / (wPx || 1);
-  return { x: f.x, y: f.y - pad, w: f.w, h: f.h + pad };
+  const right = Math.min(rightPx, wPx / 2);
+  const f = fitBox(b, (hPx - top) / (wPx - right || 1));
+  const k = f.w / (wPx - right || 1);
+  return { x: f.x, y: f.y - top * k, w: wPx * k, h: hPx * k };
 }
 
 /** (cx, cy)를 고정점으로 factor배 확대·축소. 너비는 [min, max]로 묶는다. */

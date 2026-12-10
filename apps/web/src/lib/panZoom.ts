@@ -22,6 +22,8 @@ export interface PanZoomOptions {
   free?: Ref<boolean>;
   /** 맞출 때 위쪽에 비울 화면 px(지도 위에 뜬 도구 막대). */
   insetTop?: number;
+  /** 맞추기·보여 주기에서 오른쪽에 비울 화면 px(지도 위에 뜬 인스펙터). */
+  insetRight?: () => number;
 }
 
 /**
@@ -37,19 +39,29 @@ export function usePanZoom(svg: Ref<SVGSVGElement | undefined>, bounds: Ref<Box>
   /** 확대율(%): 그래프 1단위 = 화면 1px이 100%. */
   const percent = computed(() => Math.round(100 / unit.value));
   const minW = () => Math.min(200, size.w * 0.25 || 200);
-  const fit = () => Object.assign(view, fitInset(bounds.value, size.w, size.h, opts.insetTop ?? 0));
+  const fit = () =>
+    Object.assign(view, fitInset(bounds.value, size.w, size.h, opts.insetTop ?? 0, opts.insetRight?.() ?? 0));
   const zoom = (factor: number, c: Pt) =>
     Object.assign(view, zoomAt(view, factor, c.x, c.y, minW(), Math.max(bounds.value.w, view.w) * 3));
-  const middle = (): Pt => ({ x: view.x + view.w / 2, y: view.y + view.h / 2 });
+  /** 가려지지 않은 영역의 비율(오른쪽에 뜬 패널 띠를 뺀 너비 / 전체). */
+  const free = () => 1 - Math.min(opts.insetRight?.() ?? 0, size.w / 2) / (size.w || 1);
+  /** 보이는 영역의 가운데(확대 단추의 고정점). */
+  const middle = (): Pt => ({ x: view.x + (view.w * free()) / 2, y: view.y + view.h / 2 });
   /** 단추·단축키: 가운데 기준 한 단계 확대·축소 · 100% · 그래프 점을 가운데로. */
   const zoomIn = () => zoom(1 / STEP, middle());
   const zoomOut = () => zoom(STEP, middle());
   const actual = () => zoom(size.w / view.w, middle());
-  const centerAt = (p: Pt) => Object.assign(view, { x: p.x - view.w / 2, y: p.y - view.h / 2 });
+  /** 그래프 점을 보이는 영역 가운데로(미니맵 누르기·노드 따라가기). */
+  const centerAt = (p: Pt) => {
+    const m = middle();
+    view.x += p.x - m.x;
+    view.y += p.y - m.y;
+  };
   /** 상자가 다 보이게(선택 노드로 확대). 지금보다 크게 확대하지는 않는다. */
   const show = (b: Box) => {
+    const f = free();
+    if (b.w > view.w * f * 0.8 || b.h > view.h * 0.8) zoom(Math.max(b.w / (view.w * f), b.h / view.h) / 0.8, middle());
     centerAt({ x: b.x + b.w / 2, y: b.y + b.h / 2 });
-    if (b.w > view.w * 0.8 || b.h > view.h * 0.8) zoom(Math.max(b.w / view.w, b.h / view.h) / 0.8, middle());
   };
 
   let ro: ResizeObserver | undefined;

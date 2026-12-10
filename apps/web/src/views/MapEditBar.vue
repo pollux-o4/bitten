@@ -23,7 +23,7 @@ defineProps<{ editor: ReturnType<typeof useLayoutEditor>; error: string }>();
   </p>
 </template>
 <style scoped>
-.edit-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:8px}
+.edit-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .spacer{flex:1}
 .flip{transform:scaleX(-1)}
 /* 좁은 폭: 저장이 혼자 다음 줄에 떨어지지 않게 한 줄을 다 쓴다. */
