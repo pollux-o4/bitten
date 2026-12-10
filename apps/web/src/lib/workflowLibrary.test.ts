@@ -1,6 +1,6 @@
 import type { WorkflowDto } from '@bitten/contracts';
 import { describe, expect, it } from 'vitest';
-import { foldersOf, groupByFolder, mapRows, since } from './workflowLibrary';
+import { engineTags, foldersOf, groupByFolder, mapRows, since } from './workflowLibrary';
 
 const wf = (path: string) =>
   ({ id: `amd:${path}`, path, name: path, engine: 'amd', modified: 0 }) as unknown as WorkflowDto;
@@ -81,5 +81,19 @@ describe('wf_002 서브그래프 상자의 바깥 값', () => {
       value: 42,
       editable: true,
     });
+  });
+});
+
+describe('wf_002 엔진 꼬리표', () => {
+  const wf = (engine: string) => ({ engine }) as WorkflowDto;
+
+  it('wf_002_tags_use_engine_label_and_fall_back_to_id', () => {
+    const tag = engineTags([wf('amd'), wf('eng-1')], { 'eng-1': '원격 4090' });
+    expect(tag('eng-1')).toBe('원격 4090');
+    expect(tag('amd')).toBe('amd');
+  });
+
+  it('wf_002_no_tag_with_single_engine', () => {
+    expect(engineTags([wf('amd')], { amd: 'AMD' })('amd')).toBe('');
   });
 });

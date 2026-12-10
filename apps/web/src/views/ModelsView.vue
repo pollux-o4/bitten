@@ -12,8 +12,7 @@ import ModelFileFilters from './ModelFileFilters.vue';
 import ModelFileList from './ModelFileList.vue';
 
 /** HOST-003 모델 라이브러리: 종류 → 파일 목록(쪽 단위). 검색·필터는 host가 하고 화면은 받은 쪽만 그린다. 뒤로는 한 단계 위. */
-const { state } = useBitten();
-const engineLabels = computed(() => Object.fromEntries(state.engines.map((e) => [e.id, e.label])));
+const { state, engineLabels } = useBitten();
 
 const kinds = ref<ModelKindDto[] | null>(null);
 const kindsFailed = ref(false);

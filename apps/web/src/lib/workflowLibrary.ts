@@ -19,9 +19,12 @@ export function matcher(query: string): (w: WorkflowDto) => boolean {
   return (w) => w.path.toLowerCase().includes(q);
 }
 
-/** 엔진이 둘 이상일 때만 엔진 이름이 구분 단서가 된다. */
-export const engineTags = (list: readonly WorkflowDto[]): ((engine: string) => string) =>
-  new Set(list.map((w) => w.engine)).size > 1 ? (engine) => engine.toUpperCase() : () => '';
+/** 엔진이 둘 이상일 때만 엔진 이름이 구분 단서가 된다. 이름을 모르면 id를 그대로 보인다. */
+export const engineTags = (
+  list: readonly WorkflowDto[],
+  labels: Readonly<Record<string, string>>,
+): ((engine: string) => string) =>
+  new Set(list.map((w) => w.engine)).size > 1 ? (engine) => labels[engine] ?? engine : () => '';
 
 /** 폴더별 묶음(최상위는 ''), 폴더 이름순. O(n + k log k). */
 export function groupByFolder(list: readonly WorkflowDto[], query = ''): [string, WorkflowDto[]][] {

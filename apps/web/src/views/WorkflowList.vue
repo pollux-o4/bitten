@@ -23,7 +23,7 @@ import WorkflowManager from './WorkflowManager.vue';
 /** WF-002 목록: 올리기(고르기·끌어 놓기) · 찾기 · 폴더 접기 · 파일과 폴더 관리(⋯). 고르면 open으로 알린다. */
 const emit = defineEmits<{ open: [id: string] }>();
 const bitten = useBitten();
-const { state } = bitten;
+const { state, engineLabels } = bitten;
 const ACCEPT = '.json,.png,.webp';
 const FOLD_FROM = 12;
 
@@ -45,7 +45,7 @@ function fold(dir: string) {
   if (!query.value.trim()) (short.value ? closed : opened).toggle(dir);
 }
 
-const tag = computed(() => engineTags(state.workflows));
+const tag = computed(() => engineTags(state.workflows, engineLabels.value));
 const meta = (w: { name: string; engine: string; modified: number }) =>
   [workflowKind(w.name).label, since(w.modified), tag.value(w.engine)].filter(Boolean).join(' · ');
 

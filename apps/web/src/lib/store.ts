@@ -59,6 +59,10 @@ const state = reactive({
 });
 
 const active = computed(() => state.jobs.filter((j) => ACTIVE.has(j.status)));
+/** 엔진 id → 표시 이름의 정본. 상태 폴링(health)과 설정 목록(engines)을 합친다. */
+const engineLabels = computed<Readonly<Record<string, string>>>(() =>
+  Object.fromEntries([...(state.health?.engines ?? []), ...state.engines].map((e) => [e.id, e.label])),
+);
 const POLL_ACTIVE_MS = 700;
 const POLL_IDLE_MS = 4000;
 const POLL_OFFLINE_MAX_MS = 30_000;
@@ -294,6 +298,7 @@ export function useBitten() {
   return {
     state,
     active,
+    engineLabels,
     start: async () => {
       await refresh();
       loop();

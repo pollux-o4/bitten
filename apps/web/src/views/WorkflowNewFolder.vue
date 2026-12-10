@@ -15,7 +15,7 @@ const name = ref('');
 const query = ref('');
 const picked = reactive(new Set<string>());
 const shown = computed(() => bitten.state.workflows.filter(matcher(query.value)));
-const tag = computed(() => engineTags(bitten.state.workflows));
+const tag = computed(() => engineTags(bitten.state.workflows, bitten.engineLabels.value));
 const where = (w: { path: string; engine: string }) =>
   [dirOf(w.path) || t('workflow.file.top'), tag.value(w.engine)].filter(Boolean).join(' · ');
 function toggle(id: string) {
