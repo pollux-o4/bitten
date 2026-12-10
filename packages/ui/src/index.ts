@@ -37,6 +37,7 @@ export { default as BStatTile } from './structure/BStatTile.vue';
 export { default as BTile } from './structure/BTile.vue';
 export type { Stat, StatTone } from './structure/stat';
 export { default as BConfirm } from './surface/BConfirm.vue';
+export { type Detent, default as BDetentSheet } from './surface/BDetentSheet.vue';
 export { default as BGlassBar } from './surface/BGlassBar.vue';
 export { default as BGlassTag } from './surface/BGlassTag.vue';
 export { default as BHud } from './surface/BHud.vue';
