@@ -45,7 +45,12 @@ export function groupOfNodes(layout: WorkflowLayoutDto): Map<string, number> {
  * 묶음은 그래프 읽는 순서(왼→오, 위→아래), 묶음 안 노드도 같은 순서. 주요 값은 맨 앞 '주요 값' 칸으로 뺀다.
  * 배치가 없으면(API 형식) 노드 번호순 한 칸. O(n log n + n·g).
  */
-export function sectionsOf(options: readonly WorkflowOptionDto[], layout?: WorkflowLayoutDto): Section[] {
+/** titles: 노드 id → 보일 이름(서브그래프 안쪽 포함). 없으면 배치 제목 → 노드 type. */
+export function sectionsOf(
+  options: readonly WorkflowOptionDto[],
+  layout?: WorkflowLayoutDto,
+  titles?: ReadonlyMap<string, string>,
+): Section[] {
   const byNode = new Map<string, WorkflowOptionDto[]>();
   const key: WorkflowOptionDto[] = [];
   for (const o of options) {
@@ -60,7 +65,7 @@ export function sectionsOf(options: readonly WorkflowOptionDto[], layout?: Workf
   const meta = new Map(layout?.nodes.map((n) => [n.id, n]));
   const nodeOf = (id: string, opts: WorkflowOptionDto[]): NodeValues => ({
     id,
-    title: meta.get(id)?.title ?? opts[0]?.type ?? id,
+    title: titles?.get(id) ?? meta.get(id)?.title ?? opts[0]?.type ?? id,
     options: opts,
   });
   const reading = (a: Box, b: Box) => a.x - b.x || a.y - b.y;

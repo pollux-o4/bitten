@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { WorkflowOptionDto } from '@bitten/contracts';
-import { BIcon, BPressButton, BSheet, useModal } from '@bitten/ui';
+import { BIcon, BInfo, BPressButton, BSheet, t, useModal } from '@bitten/ui';
 import { nextTick, ref, watch } from 'vue';
 import { inputName } from '../lib/options';
 import NodeFields from './NodeFields.vue';
@@ -12,6 +12,8 @@ import NodeFields from './NodeFields.vue';
 const props = defineProps<{
   id: string;
   title: string;
+  /** 한 줄 설명(용어집). */
+  desc?: string | undefined;
   options: readonly WorkflowOptionDto[];
   index: number;
   total: number;
@@ -37,7 +39,10 @@ useModal(body, { close: () => emit('close'), trap: false });
   <BSheet :label="`${title} 값`" class="node-sheet">
     <header class="bar">
       <BPressButton shape="round" label="이전 노드" :disabled="total < 2" @click="emit('step', -1)"><BIcon name="chevron" class="flip" :size="18" /></BPressButton>
-      <p class="name"><b>{{ title }}</b><small>#{{ id }} · {{ index + 1 }}/{{ total }}</small></p>
+      <div class="name">
+        <p class="name__row"><b>{{ title }}</b><BInfo v-if="desc" :text="desc" :label="t('workflow.node.about', { name: title })" /></p>
+        <small v-if="index >= 0">{{ index + 1 }}/{{ total }}</small>
+      </div>
       <BPressButton shape="round" label="다음 노드" :disabled="total < 2" @click="emit('step', 1)"><BIcon name="chevron" :size="18" /></BPressButton>
       <BPressButton shape="round" label="닫기" @click="emit('close')"><BIcon name="close" :size="18" /></BPressButton>
     </header>
@@ -50,9 +55,10 @@ useModal(body, { close: () => emit('close'), trap: false });
 /* 탭 막대 위에 뜬다. 지도가 보이도록 화면의 절반 남짓만 쓴다. */
 .node-sheet{position:fixed;left:8px;right:8px;bottom:calc(env(safe-area-inset-bottom) + 88px);z-index:30;display:grid;grid-template-rows:auto minmax(0,1fr);max-height:min(52vh,460px)}
 .bar{display:flex;align-items:center;gap:6px}
-.name{flex:1;min-width:0;margin:0;display:grid;text-align:center}
-.name b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.name small{font-size:var(--fs-caption);color:var(--ink-muted)}
+.name{flex:1;min-width:0;margin:0;display:grid;justify-items:center;text-align:center}
+.name b{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.name small{font-size:var(--fs-caption);color:var(--ink-muted);font-variant-numeric:tabular-nums}
+.name__row{display:flex;align-items:center;justify-content:center;gap:4px;min-width:0;margin:0}
 .flip{transform:rotate(180deg)}
 .body{display:grid;gap:12px;padding:10px 2px 4px;outline:0}
 </style>

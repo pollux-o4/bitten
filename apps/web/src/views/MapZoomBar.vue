@@ -16,5 +16,5 @@ const emit = defineEmits<{ zoomIn: []; zoomOut: []; actual: []; fit: [] }>();
 <style scoped>
 .zoom{position:absolute;top:8px;right:8px;display:flex;align-items:center;gap:4px;padding:4px;border-radius:999px}
 .zoom :deep(.pct){min-width:56px;font-variant-numeric:tabular-nums}
-@media (max-width:600px){.zoom :deep(.pct){display:none}.zoom :deep(.step){min-width:44px;min-height:44px}}
+@media (max-width:600px){.zoom :deep(.step){display:none}}
 </style>

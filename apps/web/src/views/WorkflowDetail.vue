@@ -1,24 +1,28 @@
 <script setup lang="ts">
 import type { WorkflowDetailDto } from '@bitten/contracts';
-import { BBentoGrid, BIcon, BPressButton, BTile } from '@bitten/ui';
+import { BBentoGrid, BIcon, BPressButton, BTile, t } from '@bitten/ui';
 import { computed, nextTick, ref, toRef, watch } from 'vue';
 import { useBusy } from '../lib/busy';
 import { useLayoutEditor } from '../lib/layoutEditor';
 import { useMedia } from '../lib/media';
+import { editableIds, nodeIndex } from '../lib/nodeIndex';
 import { changedValues, initialValues } from '../lib/options';
 import { useBitten } from '../lib/store';
+import { useSubgraphNav } from '../lib/subgraphNav';
 import { workflowKind } from '../lib/workflowKind';
-import { editableNodes, mapRows } from '../lib/workflowLibrary';
+import { mapRows } from '../lib/workflowLibrary';
+import { workflowNotes } from '../lib/workflowNotes';
 import { nodeOrder, sectionsOf } from '../lib/workflowSections';
 import MapEditBar from './MapEditBar.vue';
 import NodeSheet from './NodeSheet.vue';
 import WorkflowFileTile from './WorkflowFileTile.vue';
 import WorkflowGraph from './WorkflowGraph.vue';
+import WorkflowGuide from './WorkflowGuide.vue';
 import WorkflowMap from './WorkflowMap.vue';
 import WorkflowValues from './WorkflowValues.vue';
 
 /**
- * WF-002 상세: 그래프 지도 · 이번 실행 값 · 파일. 배선과 저장 값은 ComfyUI 편집기에서, 여기서는 이번 실행 값만 바꾼다.
+ * WF-002 상세: 이번 실행 값 · 안내(노트) · 그래프 지도 · 파일. 좁은 화면은 할 일(값·실행)을 먼저, 그래프는 뒤에 둔다(점진적 공개). 배선과 저장 값은 ComfyUI 편집기에서, 여기서는 이번 실행 값만 바꾼다.
  * 지도에서 노드를 고르면(focus) 넓은 화면은 옆의 값 목록이 그 노드로 가고(지도는 고정), 좁은 화면은 노드 시트가 뜬다.
  * WF-003 배치 편집: 끌어 옮기기·자동 정리를 초안에 모았다가 저장하면 ComfyUI 파일의 위치만 바꾼다(원본은 .bak).
  * 편집 단축키: ⌘/Ctrl+Z 되돌리기 · ⇧⌘Z/Ctrl+Y 다시 · 화살표 1px(Shift 10px) 고른 노드 옮기기 · Esc 끝내기.
@@ -53,30 +57,47 @@ const editor = useLayoutEditor(
 const { draft, editing } = editor;
 const back = () => editor.confirmLeave() && emit('back');
 const wide = useMedia('(min-width: 1024px)');
-const editable = computed(() => editableNodes(props.workflow.options));
-const rows = computed(() =>
-  props.workflow.layout ? mapRows(props.workflow.layout, props.workflow.options, values.value) : new Map(),
-);
+/** 노드 id → 이름·설명·고치는 값(서브그래프 안쪽·상자의 바깥 값 포함). 지도·값 목록·시트가 함께 읽는다. */
+const index = computed(() => nodeIndex(props.workflow));
+const editable = computed(() => editableIds(index.value));
+const titles = computed(() => new Map([...index.value].map(([id, e]) => [id, e.label])));
+const descs = computed(() => new Map([...index.value].flatMap(([id, e]) => (e.desc ? [[id, e.desc] as const] : []))));
 /** 값 칸 배치(옵션·배치가 바뀔 때만 다시 계산). 지도의 노드 고르기 ↔ 값 칸 강조는 focus·hover 둘로 잇는다. */
-const sections = computed(() => sectionsOf(props.workflow.options, props.workflow.layout));
-const titles = computed(() => new Map(props.workflow.layout?.nodes.map((n) => [n.id, n.title])));
+const sections = computed(() => sectionsOf(props.workflow.options, props.workflow.layout, titles.value));
+/** 작성자 노트(사용법·모델 링크). 지도에서는 잘리므로 값 옆에서 글로 읽는다. */
+const notes = computed(() => workflowNotes(props.workflow.layout));
+
+/** 서브그래프 탐색(배치 편집은 최상위에서만). */
+const subs = computed(() => props.workflow.layout?.subgraphs ?? {});
+const nav = useSubgraphNav(subs, editing);
+const { inside, here, dir, crumbs, goTo } = nav;
+const shown = computed(() => {
+  const s = here.value ? subs.value[here.value] : undefined;
+  return s ? { nodes: s.nodes, links: s.links, groups: s.groups } : draft.layout.value;
+});
+const rows = computed(() => (shown.value ? mapRows(shown.value, props.workflow.options, values.value) : new Map()));
+watch(focus, (id) => id && nav.reveal(id));
+/** 배치 편집은 지도를 손으로 끄는 일: 좁은 화면에선 지도 머리를 화면 위로 올려 실행 줄에 가리지 않게 한다. */
+watch(editing, async (on) => {
+  if (!on) return;
+  goTo(0);
+  if (wide.value) return;
+  await nextTick();
+  document.querySelector('.graph')?.scrollIntoView({ block: 'start' });
+});
 /** 같은 노드를 다시 눌러도 다시 데려가도록 한 번 비운다. */
 async function select(id: string) {
   focus.value = '';
   await nextTick();
   focus.value = id;
 }
-/** 노드 시트: 고른 노드의 옵션과 값 목록 순서 안의 위치. */
+/** 노드 시트: 고른 노드의 값과 값 목록 순서 안의 위치. */
 const order = computed(() => nodeOrder(sections.value));
 const sheet = computed(() => {
   const id = focus.value;
-  if (wide.value || editing.value || !id || !editable.value.has(id)) return undefined;
-  return {
-    id,
-    title: titles.value.get(id) ?? props.workflow.options.find((o) => o.node === id)?.type ?? id,
-    options: props.workflow.options.filter((o) => o.node === id),
-    index: order.value.indexOf(id),
-  };
+  const e = id ? index.value.get(id) : undefined;
+  if (wide.value || editing.value || !e?.options.length) return undefined;
+  return { id, title: e.label, desc: e.desc, options: e.options, index: order.value.indexOf(id) };
 });
 function step(delta: 1 | -1) {
   const n = order.value.length;
@@ -84,6 +105,11 @@ function step(delta: 1 | -1) {
   focus.value = order.value[(at + delta + n) % n] ?? '';
 }
 
+/** 파일 이름은 _·- 뒤에서만 줄을 바꾼다(글자 중간에서 끊기지 않게). */
+const breakable = (s: string) => s.replace(/([_\-.])/g, '$1\u200b');
+
+/** 머리 보조 줄: 파일이 든 폴더 이름만(전체 경로는 title로). */
+const folderOf = (path: string) => path.split('/').slice(-2, -1)[0] ?? 'workflows';
 const run = () =>
   busy.during('run', () =>
     bitten.runWorkflow(props.workflow.id, { values: changedValues(values.value, props.workflow.options) }),
@@ -94,25 +120,17 @@ async function promote() {
 }
 </script>
 <template>
-  <section>
-    <header class="head">
+  <section class="wf">
+    <header class="head rise" style="--i:0">
       <BPressButton shape="round" label="목록으로" @click="back"><BIcon name="chevron" class="back" :size="20" /></BPressButton>
       <div class="title">
-        <h1>{{ workflow.name }}</h1>
-        <p class="b-meta">{{ workflowKind(workflow.name).label }} · {{ workflow.engine.toUpperCase() }} · workflows/{{ workflow.path }}</p>
+        <h1>{{ breakable(workflow.name) }}</h1>
+        <p class="meta" :title="`workflows/${workflow.path}`">{{ workflowKind(workflow.name).label }} · {{ workflow.engine.toUpperCase() }} · {{ folderOf(workflow.path) }}</p>
       </div>
     </header>
 
-    <BBentoGrid :columns="wide ? 5 : 4">
-      <BTile :span="wide ? 3 : 4" label="그래프" :class="{ pinned: wide }" @keydown="editor.key">
-        <MapEditBar v-if="draft.layout.value" :editor="editor" :error="bitten.state.error" />
-        <WorkflowMap v-if="draft.layout.value" :layout="draft.layout.value" :rows="rows" :editable="editable" :fill="wide" :focus="focus" :hover="hover"
-          :editing="editing" :fit-tick="editor.fitTick.value" @select="select" @movestart="draft.begin" @move="draft.move" />
-        <WorkflowGraph v-else :groups="workflow.groups" />
-        <p v-if="editing" class="b-meta">위치와 묶음 상자만 바뀌어요(배선·값은 그대로). 저장 전 원본은 같은 폴더에 .bak으로 남아요. ComfyUI에 이 워크플로가 열려 있으면 저장 뒤 다시 불러오세요.</p>
-        <p v-else class="b-meta">ComfyUI 편집기와 같은 배치예요. 배선은 ComfyUI에서 고치면 여기에 바로 반영돼요.</p>
-      </BTile>
-      <BTile :span="wide ? 2 : 4" label="이번 실행 값">
+    <BBentoGrid :columns="wide ? 5 : 4" class="grid">
+      <BTile :span="wide ? 2 : 4" :label="t('workflow.tile.values')" class="values rise" style="--i:1">
         <p v-if="workflow.blocked" class="b-err" role="alert">
           <BIcon name="alert" :size="16" />이 엔진에서는 실행할 수 없어요: {{ workflow.blocked }}. ComfyUI에서 노드를 설치하거나 고친 뒤 다시 열어 주세요.
         </p>
@@ -120,29 +138,70 @@ async function promote() {
           <p v-if="workflow.notes.length" class="b-meta" role="note">
             <BIcon name="alert" :size="16" />ComfyUI 확장 값 {{ workflow.notes.length }}개는 여기서 실행할 때 빠져요: {{ workflow.notes.join(' · ') }}
           </p>
-          <WorkflowValues v-model="values" v-model:focus="focus" v-model:hover="hover" :sections="sections" :titles="titles" :follow="wide" />
-          <div class="b-row" :class="{ 'actions-sticky safe-bottom': !wide }">
+          <WorkflowValues v-model="values" v-model:focus="focus" v-model:hover="hover" :sections="sections" :titles="titles" :descs="descs" :follow="wide" />
+          <div class="b-row actions" :class="{ docked: !wide }">
             <BPressButton variant="secondary" type="button" @click="promote">커스텀으로</BPressButton>
             <BPressButton variant="primary" type="submit" class="b-go" :loading="busy.is('run')">실행</BPressButton>
           </div>
           <p v-if="bitten.state.error" class="b-err" role="alert"><BIcon name="alert" :size="16" />{{ bitten.state.error }}</p>
         </form>
       </BTile>
+      <BTile v-if="notes.length" :span="wide ? 2 : 4" :label="t('workflow.tile.notes')" class="notes rise" style="--i:2">
+        <WorkflowGuide :notes="notes" />
+      </BTile>
+      <BTile :span="wide ? 3 : 4" :rows="wide && notes.length ? 2 : 1" :label="t('workflow.tile.graph')" class="graph rise" :class="{ pinned: wide }" style="--i:3" @keydown="editor.key">
+        <MapEditBar v-if="draft.layout.value && !here" :editor="editor" :error="bitten.state.error" />
+        <nav v-if="here" class="crumbs" :aria-label="t('workflow.sub.where')">
+          <BPressButton shape="round" class="exit" :label="t('workflow.sub.exit')" @click="goTo(inside.length - 1)"><BIcon name="chevron" class="back" :size="18" /></BPressButton>
+          <ol>
+            <li><BPressButton variant="plain" class="crumb" @click="goTo(0)">{{ t('workflow.sub.root') }}</BPressButton></li>
+            <li v-for="(c, i) in crumbs" :key="c.path" :aria-current="i === crumbs.length - 1 ? 'location' : undefined">
+              <BPressButton v-if="i < crumbs.length - 1" variant="plain" class="crumb" @click="goTo(i + 1)">{{ c.name }}</BPressButton>
+              <span v-else class="crumb now">{{ c.name }}</span>
+            </li>
+          </ol>
+        </nav>
+        <Transition :name="dir" mode="out-in">
+          <WorkflowMap v-if="shown" :key="here" :layout="shown" :rows="rows" :editable="editable" :enterable="subs" :labels="titles" :descs="descs" :fill="wide" :focus="focus" :hover="hover"
+            :editing="editing && !here" :fit-tick="editor.fitTick.value" @select="select" @enter="nav.enter" @movestart="draft.begin" @move="draft.move" />
+        </Transition>
+        <WorkflowGraph v-if="!draft.layout.value" :groups="workflow.groups" />
+        <p v-if="editing" class="b-meta">{{ t('workflow.edit.hint') }}</p>
+      </BTile>
     </BBentoGrid>
-    <BBentoGrid class="files">
+    <BBentoGrid class="files rise" style="--i:4">
       <WorkflowFileTile :workflow="workflow" @opened="emit('opened', $event)" @removed="emit('removed', $event)" />
     </BBentoGrid>
     <NodeSheet v-if="sheet" v-model="values" v-bind="sheet" :total="order.length" @step="step" @close="focus = ''" />
   </section>
 </template>
 <style scoped>
-.head{display:flex;align-items:center;gap:10px}
-.title{flex:1;min-width:0}
-.title h1{margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.title .b-meta{margin:2px 0 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wf{display:grid;gap:var(--gap-tile)}
+.head{display:flex;align-items:center;gap:12px;padding:4px 0 8px}
+.title{flex:1;min-width:0;display:grid;gap:2px}
+.title h1{margin:0;font-size:var(--fs-headline);line-height:1.12;letter-spacing:-.02em;overflow-wrap:break-word;text-wrap:balance}
+.meta{margin:0;font-size:var(--fs-footnote);color:var(--ink-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (min-width: 768px){.title h1{font-size:var(--fs-large)}}
 .back{transform:rotate(180deg)}
-/* 넓은 화면: 지도는 값 목록을 내리는 동안 제자리에 머문다. */
-.pinned{position:sticky;top:12px;align-self:start}
-.actions-sticky{position:sticky;bottom:0;background:var(--canvas);padding-top:8px;z-index:2}
-.files{margin-top:var(--gap-tile)}
+/* 넓은 화면: 그래프는 왼쪽 두 줄을 차지하고, 값 목록을 내리는 동안 제자리에 머문다. 좁은 화면: 그래프는 맨 뒤. */
+.grid{grid-auto-flow:row dense}
+.pinned{position:sticky;top:12px;align-self:start;order:-1}
+/* 실행 줄은 탭 바 위(--dock)에 붙어 늘 손이 닿는다(피츠). */
+/* 타일의 overflow:hidden은 스크롤 상자를 만들어 sticky가 타일에 붙는다. clip은 자르기만 해서 실행 줄이 화면 아래에 붙는다. */
+.values{overflow:clip}
+.actions{justify-content:flex-end}
+.actions.docked{position:sticky;bottom:var(--dock);z-index:2;margin:0 calc(var(--pad-tile) * -1);padding:12px var(--pad-tile);
+  background:linear-gradient(to bottom,transparent,var(--canvas) 30%)}
+.actions.docked :deep(.b-go){flex:1}
+/* 열 때 한 번: 머리→값→안내→그래프 순으로 짧게 떠오른다(가끔 보는 화면, 순서가 읽는 순서를 알려줌). */
+.crumbs{display:flex;align-items:center;gap:10px;margin-bottom:8px;min-width:0}
+.exit{flex:none}
+.crumbs ol{display:flex;align-items:center;gap:6px;margin:0;padding:0;list-style:none;min-width:0;overflow:hidden}
+.crumbs li{display:flex;align-items:center;gap:6px;min-width:0}
+.crumbs li+li::before{content:'›';color:var(--ink-muted)}
+.crumb{font-size:var(--fs-footnote);color:var(--ink-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.crumb.now{color:var(--ink);font-weight:600}
+.rise{animation:wf-rise var(--dur-enter) var(--ease-out) both;animation-delay:calc(var(--i, 0) * 45ms)}
+@keyframes wf-rise{from{opacity:0;transform:translateY(10px)}}
+@media (prefers-reduced-motion: reduce){.rise{animation:none}}
 </style>

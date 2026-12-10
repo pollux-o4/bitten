@@ -54,7 +54,7 @@ export function mapRows(
     out.set(
       n.id,
       n.widgets.map((w) => {
-        const key = `${n.id}.${w.name}`;
+        const key = `${w.from ?? n.id}.${w.name}`;
         const editable = !!w.name && keys.has(key);
         return { name: w.name, value: editable && key in values ? values[key] : w.value, editable };
       }),
@@ -62,6 +62,3 @@ export function mapRows(
   }
   return out;
 }
-
-/** 바꿀 수 있는 값이 있는 노드. O(옵션). */
-export const editableNodes = (options: readonly { node: string }[]) => new Set(options.map((o) => o.node));

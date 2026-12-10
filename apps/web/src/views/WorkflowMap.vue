@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { WorkflowLayoutDto } from '@bitten/contracts';
-import { splitPath } from '@bitten/ui';
+import { splitPath, t } from '@bitten/ui';
 import { computed, ref, toRef, watch } from 'vue';
 import { linkColor, NODE, TITLE_H } from '../lib/comfyLook';
 import type { Move } from '../lib/layoutDraft';
@@ -8,6 +8,7 @@ import { nodeBox, useLayoutGrab } from '../lib/layoutGrab';
 import { usePanZoom } from '../lib/panZoom';
 import { boundsOf } from '../lib/viewport';
 import type { MapRow } from '../lib/workflowLibrary';
+import { isNoteType, noteBlocks, plainLines } from '../lib/workflowNotes';
 import MapMinimap from './MapMinimap.vue';
 import MapZoomBar from './MapZoomBar.vue';
 
@@ -35,16 +36,24 @@ const props = defineProps<{
   hover?: string;
   /** 배치 편집 중. */
   editing?: boolean;
+  /** 노드 id → 보일 이름(작성자 제목 → 용어집 한국어 이름 → 원래 이름). */
+  labels?: ReadonlyMap<string, string>;
+  /** 노드 id → 한 줄 설명(가리키면 보임). */
+  descs?: ReadonlyMap<string, string>;
+  /** 들어갈 수 있는 서브그래프 컨테이너(키 = 노드 id). 누르면 select로 알린다. */
+  enterable?: Readonly<Record<string, unknown>>;
   /** 바뀔 때마다 화면에 맞춘다(자동 정리 뒤). */
   fitTick?: number;
 }>();
-const emit = defineEmits<{ select: [id: string]; movestart: []; move: [m: Move] }>();
+const emit = defineEmits<{ select: [id: string]; enter: [id: string]; movestart: []; move: [m: Move] }>();
 const ROW = 24;
 const clip = (s: string, n: number) => (s.length > n ? `${s.slice(0, Math.max(1, n - 1))}…` : s);
 const show = (v: unknown) => clip(typeof v === 'string' ? splitPath(v).name : JSON.stringify(v), 28);
 /** 본문 높이에 들어가는 줄만. */
-const rowsOf = (n: { id: string; h: number }) =>
-  rowsVisible.value ? (props.rows.get(n.id) ?? []).slice(0, Math.max(0, Math.floor((n.h - 8) / ROW))) : [];
+const rowsOf = (n: { id: string; h: number; type: string }) =>
+  rowsVisible.value && !isNoteType(n.type)
+    ? (props.rows.get(n.id) ?? []).slice(0, Math.max(0, Math.floor((n.h - 8) / ROW)))
+    : [];
 
 const PAD = 60;
 /** 노드(제목 막대 포함)와 묶음을 모두 담는 상자. */
@@ -58,10 +67,18 @@ const bounds = computed(() =>
   ),
 );
 const svg = ref<SVGSVGElement>();
-/** 값이 있는 노드를 누르면 고르기(편집 중엔 아무 노드나: 화살표로 옮길 대상). */
+/**
+ * 노드를 누르면 그 값 고르기(편집 중엔 아무 노드나: 화살표로 옮길 대상).
+ * 서브그래프는 '안으로' 알약만 들어간다: 상자 본문은 바깥 인터페이스(끌어올린 값)라서 값 시트가 열린다.
+ * 바깥에 값이 하나도 없는 서브그래프는 본문을 눌러도 들어간다(달리 할 일이 없음).
+ */
+function press(id: string, pill = false) {
+  if (canEnter(id) && (pill || !props.editable.has(id))) emit('enter', id);
+  else if (canPick(id)) emit('select', id);
+}
 function tap(target: Element) {
   const id = target.closest<SVGElement>('[data-node]')?.dataset.node;
-  if (id && (props.editable.has(id) || props.editing)) emit('select', id);
+  if (id) press(id, Boolean(target.closest('.enter')));
 }
 /** 확대 도구 막대 높이만큼 위를 비워 맞춘다(도구가 노드를 가리지 않게). */
 const TOOLBAR_PX = 56;
@@ -107,7 +124,10 @@ function key(e: KeyboardEvent) {
 const focusCanvas = () => svg.value?.focus({ preventScroll: true });
 
 const byId = computed(() => new Map(props.layout.nodes.map((n) => [n.id, n])));
-const canPick = (id: string) => props.editable.has(id) || Boolean(props.editing);
+const canEnter = (id: string) => !props.editing && Boolean(props.enterable && id in props.enterable);
+const canPick = (id: string) => props.editable.has(id) || Boolean(props.editing) || canEnter(id);
+/** 경계 노드(서브그래프 바깥 인터페이스 자리). */
+const isEdge = (type: string) => type.startsWith('@subgraph-');
 /** ComfyUI처럼 출력(오른쪽)에서 입력(왼쪽)으로 휘는 곡선. 슬롯 위치는 근사(제목 막대 아래 첫 줄). */
 const wires = computed(() =>
   props.layout.links.flatMap((l, i) => {
@@ -128,7 +148,29 @@ const titleSize = computed(() => Math.max(15, 12 * unit.value));
 /** 묶음 제목은 묶음 머리 띠(약 34) 안에서만 키운다. */
 const groupSize = computed(() => Math.min(30, Math.max(22, 13 * unit.value)));
 const rowsVisible = computed(() => 12 / unit.value >= 8);
-const titleOf = (n: { title: string; w: number }) => clip(n.title, Math.floor((n.w - 34) / (titleSize.value * 0.62)));
+const labelOf = (n: { id: string; title: string }) => props.labels?.get(n.id) ?? n.title;
+/** 글자 폭 어림(em): 한글·한자 1, 그 밖 0.6. 제목 줄 폭에 맞춰 자른다. */
+const em = (c: string) => (/[\u1100-\u11ff\u3040-\u9fff\uac00-\ud7a3]/.test(c) ? 1 : 0.6);
+function titleOf(n: { id: string; title: string; w: number }) {
+  const s = labelOf(n);
+  const room = (n.w - 34) / titleSize.value;
+  let used = 0;
+  for (let i = 0; i < s.length; i++) {
+    used += em(s[i] as string);
+    if (used > room) return `${s.slice(0, Math.max(1, i - 1))}…`;
+  }
+  return s;
+}
+/** 노트 본문: ComfyUI처럼 노드 안에 글 전체를 그린다(마크다운 기호는 걷어냄). 확대와 함께 커지는 그래프 단위 글자. */
+const noteText = computed(() => {
+  const out = new Map<string, string[]>();
+  for (const n of props.layout.nodes) {
+    const v = isNoteType(n.type) ? n.widgets?.find((w) => typeof w.value === 'string')?.value : undefined;
+    if (typeof v === 'string') out.set(n.id, plainLines(noteBlocks(v)));
+  }
+  return out;
+});
+const enterW = computed(() => titleSize.value * 5.2);
 const ring = computed(() => 3 * unit.value);
 const summary = computed(
   () =>
@@ -165,11 +207,11 @@ const summary = computed(
       <path v-for="w in wires" :key="w.key" :d="w.d" :stroke="w.color" fill="none" stroke-width="3" stroke-opacity=".9" />
       <g v-for="n in layout.nodes" :key="n.id" :data-node="n.id" :opacity="n.mode === 2 ? 0.4 : 1"
         :class="{ pick: canPick(n.id) }" :tabindex="canPick(n.id) ? 0 : undefined"
-        :role="canPick(n.id) ? 'button' : undefined" :aria-label="canPick(n.id) ? (editing ? n.title : `${n.title} 값 보기`) : undefined"
-        @keydown.enter.prevent="emit('select', n.id)" @keydown.space.prevent="emit('select', n.id)">
-        <title>{{ n.title }}{{ n.title === n.type ? '' : ` (${n.type})` }} #{{ n.id }}</title>
+        :role="canPick(n.id) ? 'button' : undefined" :aria-label="canPick(n.id) ? (editing ? labelOf(n) : canEnter(n.id) && !editable.has(n.id) ? t('workflow.node.enter', { name: labelOf(n) }) : t('workflow.node.values', { name: labelOf(n) })) : undefined"
+        @keydown.enter.self.prevent="press(n.id)" @keydown.space.self.prevent="press(n.id)">
+        <title>{{ labelOf(n) }}{{ labelOf(n) === n.type ? '' : ` (${n.type})` }}{{ descs?.get(n.id) ? ` — ${descs.get(n.id)}` : '' }}</title>
         <rect :x="n.x" :y="n.y - TITLE_H" :width="n.w" :height="n.h + TITLE_H" rx="8" :fill="n.bgcolor ?? NODE.body" />
-        <path :d="`M${n.x} ${n.y}V${n.y - TITLE_H + 8}q0 -8 8 -8H${n.x + n.w - 8}q8 0 8 8V${n.y}Z`" :fill="n.color ?? NODE.title" />
+        <path :d="`M${n.x} ${n.y}V${n.y - TITLE_H + 8}q0 -8 8 -8H${n.x + n.w - 8}q8 0 8 8V${n.y}Z`" :fill="n.color ?? NODE.title" :class="{ edge: isEdge(n.type) }" :style="{ '--edge-base': NODE.title }" />
         <rect v-if="n.mode === 4" :x="n.x" :y="n.y - TITLE_H" :width="n.w" :height="n.h + TITLE_H" rx="8" :fill="NODE.bypass" fill-opacity=".3" />
         <circle :cx="n.x + 14" :cy="n.y - TITLE_H / 2" r="6" :fill="editable.has(n.id) ? undefined : NODE.dot" :class="{ editable: editable.has(n.id) }" />
         <rect v-if="n.subgraph" :x="n.x + 4" :y="n.y - TITLE_H + 4" :width="n.w" :height="n.h + TITLE_H" rx="8" fill="none" :stroke="NODE.dim" stroke-opacity=".6" />
@@ -177,6 +219,14 @@ const summary = computed(
           <rect :x="n.x + 8" :y="n.y + 6 + i * ROW" :width="n.w - 16" :height="ROW - 4" rx="10" :fill="NODE.widget" :class="{ 'row-on': w.editable }" />
           <text v-if="w.name" :x="n.x + 18" :y="n.y + 20 + i * ROW" class="widget" :fill="NODE.dim">{{ w.name }}</text>
           <text :x="w.name ? n.x + n.w - 18 : n.x + 18" :y="n.y + 20 + i * ROW" class="widget" :text-anchor="w.name ? 'end' : 'start'" :fill="NODE.text">{{ show(w.value) }}</text>
+        </g>
+        <foreignObject v-if="noteText.has(n.id)" :x="n.x + 10" :y="n.y + 8" :width="n.w - 20" :height="n.h - 16">
+          <div class="note-body" :style="{ color: NODE.text }"><p v-for="(l, i) in noteText.get(n.id)" :key="i">{{ l }}</p></div>
+        </foreignObject>
+        <g v-if="canEnter(n.id)" class="enter" role="button" tabindex="0" :aria-label="t('workflow.node.enter', { name: labelOf(n) })"
+          @keydown.enter.stop.prevent="press(n.id, true)" @keydown.space.stop.prevent="press(n.id, true)">
+          <rect :x="n.x + n.w - 8 - enterW" :y="n.y + n.h - 8 - titleSize * 1.9" :width="enterW" :height="titleSize * 1.9" :rx="titleSize * 0.95" />
+          <text :x="n.x + n.w - 8 - enterW / 2" :y="n.y + n.h - 8 - titleSize * 0.6" text-anchor="middle" :font-size="titleSize">{{ t('workflow.sub.enter') }}</text>
         </g>
         <g v-if="n.missing">
           <rect :x="n.x" :y="n.y - TITLE_H" :width="n.w" :height="n.h + TITLE_H" rx="8" fill="none" :stroke="NODE.missing" stroke-width="4" />
@@ -193,8 +243,8 @@ const summary = computed(
     </div>
     <figcaption class="bar">
       <span v-if="editing" class="b-meta">노드·묶음 머리를 끌어 옮겨요 · 다른 노드 선에 붙어요(Alt 누르면 안 붙음, Shift 한 축) · 휠·한 손가락으로 화면 이동</span>
-      <span v-else class="b-meta">{{ summary }} · 점 찍힌 노드를 누르면 그 값으로 가요 · Ctrl/⌘+휠·벌리기로 확대</span>
-      <span v-if="editable.size && !editing" class="legend"><i class="swatch" />바꿀 수 있는 값</span>
+      <span v-else-if="editable.size" class="b-meta hint"><i class="swatch" aria-hidden="true" />{{ t('workflow.map.hint') }}</span>
+      <span v-else class="b-meta">{{ summary }}</span>
     </figcaption>
   </figure>
 </template>
@@ -222,9 +272,16 @@ svg.canvas.fill{min-height:min(360px,calc(100dvh - 260px));max-height:calc(100dv
 .group-title{font-weight:700;font-family:var(--font-sans)}
 .editable{fill:var(--tint)}
 .row-on{stroke:var(--tint);stroke-opacity:.7;stroke-width:1.5}
+.note-body{font:13px/1.5 var(--font-sans);overflow:hidden;height:100%;word-break:keep-all;overflow-wrap:anywhere}
+.note-body p{margin:0 0 6px;white-space:pre-wrap}
+.enter rect{fill:var(--tint);fill-opacity:.9}
+.enter text{fill:var(--on-tint);font-family:var(--font-sans);font-weight:600;pointer-events:none}
+.enter{cursor:pointer;outline:none}
+.enter:focus-visible rect{stroke:var(--ink);stroke-width:3px;vector-effect:non-scaling-stroke}
+.edge{fill:color-mix(in srgb,var(--tint) 45%,var(--edge-base))}
 .missing{font-weight:700;font-family:var(--font-sans)}
 .bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .bar .b-meta{margin:0;margin-right:auto}
-.legend{display:inline-flex;align-items:center;gap:6px;font-size:var(--fs-footnote);color:var(--ink-muted)}
-.swatch{width:10px;height:10px;border-radius:50%;background:var(--tint)}
+.hint{display:inline-flex;align-items:center;gap:8px}
+.swatch{flex:none;width:10px;height:10px;border-radius:50%;background:var(--tint)}
 </style>

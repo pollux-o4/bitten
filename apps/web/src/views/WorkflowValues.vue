@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { WorkflowOptionDto } from '@bitten/contracts';
-import { BDisclosure } from '@bitten/ui';
+import { BDisclosure, BInfo, t } from '@bitten/ui';
 import { nextTick, reactive, watch } from 'vue';
 import { inputName } from '../lib/options';
 import type { Section } from '../lib/workflowSections';
@@ -11,7 +11,13 @@ import NodeFields from './NodeFields.vue';
  * follow면 focus(지도에서 고른 노드)가 바뀔 때 그 노드 칸을 펼쳐 데려간다(넓은 화면. 좁은 화면은 노드 시트가 맡는다).
  * 칸에 들어가거나 올리면 hover로 지도에 알린다(이벤트 위임: data-values-node 하나로).
  */
-const props = defineProps<{ sections: Section[]; titles: ReadonlyMap<string, string>; follow: boolean }>();
+const props = defineProps<{
+  sections: Section[];
+  titles: ReadonlyMap<string, string>;
+  /** 노드 id → 한 줄 설명(용어집). */
+  descs?: ReadonlyMap<string, string>;
+  follow: boolean;
+}>();
 const values = defineModel<Record<string, unknown>>({ required: true });
 const focus = defineModel<string>('focus', { default: '' });
 const hover = defineModel<string>('hover', { default: '' });
@@ -48,7 +54,7 @@ const leave = () => (hover.value = '');
       <NodeFields v-if="s.key === 'key'" v-model="values" :options="s.nodes[0]?.options ?? []" :label-of="keyLabel" :focus="focus" />
       <template v-else>
         <div v-for="n in s.nodes" :key="n.id" class="node" :class="{ on: focus === n.id }" :data-values-node="n.id">
-          <p class="node__title"><b>{{ n.title }}</b><small>#{{ n.id }}</small></p>
+          <p class="node__title"><b>{{ n.title }}</b><BInfo v-if="descs?.get(n.id)" :text="descs.get(n.id) ?? ''" :label="t('workflow.node.about', { name: n.title })" /></p>
           <NodeFields v-model="values" :options="n.options" :label-of="plainLabel" />
         </div>
       </template>
@@ -59,6 +65,6 @@ const leave = () => (hover.value = '');
 .values{display:grid;gap:4px}
 .node{display:grid;gap:10px;padding:8px 10px;border-radius:var(--r-control);transition:background var(--dur-fast)}
 .node.on{background:color-mix(in srgb,var(--tint) 12%,transparent)}
-.node__title{display:flex;align-items:baseline;gap:6px;margin:0}
+.node__title{display:flex;align-items:center;gap:4px;min-height:24px;margin:0}
 .node__title small{font-size:var(--fs-caption);color:var(--ink-muted)}
 </style>

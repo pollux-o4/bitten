@@ -57,3 +57,29 @@ describe('workflowLibrary', () => {
     expect(m.has('2')).toBe(false);
   });
 });
+
+describe('wf_002 서브그래프 상자의 바깥 값', () => {
+  const box = {
+    id: '57',
+    type: 'sub-uuid',
+    title: 'Text to Image',
+    x: 0,
+    y: 0,
+    w: 400,
+    h: 200,
+    mode: 0,
+    widgets: [
+      { name: 'text', value: 'a cat', from: '57:27' },
+      { name: 'seed', value: 0, from: '57:3' },
+      { name: 'hidden', value: 1, from: '57:9' },
+    ],
+  };
+  it('wf_002_subgraph_promoted: 상자 본문 줄은 끌어올린 값의 실행 값을 보인다', () => {
+    const options = [{ key: '57:27.text' }, { key: '57:3.seed' }];
+    expect(mapRows({ nodes: [box], links: [], groups: [] }, options, { '57:3.seed': 42 }).get('57')?.[1]).toEqual({
+      name: 'seed',
+      value: 42,
+      editable: true,
+    });
+  });
+});
