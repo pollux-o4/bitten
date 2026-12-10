@@ -1,13 +1,13 @@
 <script setup lang="ts">
 /**
- * Structure: 벤토 격자. 자식 Tile의 span이 중요도를 표현한다. animate면 항목 추가·제거·이동을 전환한다.
+ * Structure: 벤토 격자. 자식 Tile의 span이 중요도를 표현한다. animate면 항목 추가·제거·이동을 전환한다(still인 동안은 멈춤: 찾기 입력 중 등).
  * photos면 사진 앱식 고른 격자(좁은 간격·작은 모서리·그림자 없음, 모바일 3열·넓은 화면 6열). 크기가 모두 같으므로 columns는 무시한다.
  * 그림자를 끄는 이유: 4px 간격에서 뒤 칸의 돋움 그림자(-10px 빛)가 앞 칸 오른쪽 가장자리에 하얀 띠로 덮인다.
  */
-withDefaults(defineProps<{ columns?: number; animate?: boolean; photos?: boolean }>(), { columns: 4 });
+withDefaults(defineProps<{ columns?: number; animate?: boolean; still?: boolean; photos?: boolean }>(), { columns: 4 });
 </script>
 <template>
-  <TransitionGroup v-if="animate" tag="div" name="v-tile" class="b-grid" :class="{ photos }" :style="{ '--cols': columns }"><slot /></TransitionGroup>
+  <TransitionGroup v-if="animate" tag="div" :name="still ? 'still' : 'v-tile'" class="b-grid" :class="{ photos }" :style="{ '--cols': columns }"><slot /></TransitionGroup>
   <div v-else class="b-grid" :class="{ photos }" :style="{ '--cols': columns }"><slot /></div>
 </template>
 <style scoped>

@@ -4,11 +4,14 @@ import type { IconName } from '../icons/paths';
 
 /**
  * Structure: 제목이 붙은 행 묶음(설정·파일 앱의 그룹 리스트). 안에는 BListRow를 둔다.
- * collapsible이면 제목이 펼침 버튼이 된다(aria-expanded). 펼침 상태는 부모가 v-model:open으로 가진다. #actions는 제목 줄 끝의 버튼.
+ * collapsible이면 제목이 펼침 버튼이 된다(aria-expanded). 펼침 상태는 부모가 v-model:open으로 가진다. animate면 행(key 필수) 추가·제거를 전환한다. #actions는 제목 줄 끝의 버튼.
  */
-withDefaults(defineProps<{ title: string; icon?: IconName; count?: number; collapsible?: boolean }>(), {
-  collapsible: false,
-});
+withDefaults(
+  defineProps<{ title: string; icon?: IconName; count?: number; collapsible?: boolean; animate?: boolean }>(),
+  {
+    collapsible: false,
+  },
+);
 const open = defineModel<boolean>('open', { default: true });
 </script>
 <template>
@@ -23,7 +26,10 @@ const open = defineModel<boolean>('open', { default: true });
       </component>
       <span v-if="$slots.actions" class="lg__actions"><slot name="actions" /></span>
     </h2>
-    <ul v-if="open" class="lg__rows"><slot /></ul>
+    <Transition name="v-fold">
+      <TransitionGroup v-if="open && animate" tag="ul" name="v-tile" class="lg__rows"><slot /></TransitionGroup>
+      <ul v-else-if="open" class="lg__rows"><slot /></ul>
+    </Transition>
   </section>
 </template>
 <style scoped>
@@ -38,5 +44,5 @@ button.lg__title:focus-visible{outline:2px solid var(--tint);outline-offset:-2px
 .lg__chev{transition:transform var(--dur-fast) var(--ease-out)}
 .lg__title[aria-expanded='true'] .lg__chev{transform:rotate(90deg)}
 .lg__count{margin-left:auto;font-variant-numeric:tabular-nums;font-weight:500}
-.lg__rows{--glyph:36px;--glyph-gap:14px;list-style:none;margin:0;padding:0 0 6px;border-top:1px solid var(--tile-edge)}
+.lg__rows{position:relative;--glyph:36px;--glyph-gap:14px;list-style:none;margin:0;padding:0 0 6px;border-top:1px solid var(--tile-edge)}
 </style>

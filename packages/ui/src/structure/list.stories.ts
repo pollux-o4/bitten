@@ -18,6 +18,7 @@ export const Grouped: StoryObj = {
         <template #actions><BPressButton variant="plain" shape="round" label="폴더 관리"><BIcon name="more" :size="18" /></BPressButton></template>
         <BListRow title="head-swap" meta="교체 · 오늘" icon="swap"><template #actions><BPressButton variant="plain" shape="round" label="head-swap 관리"><BIcon name="more" :size="18" /></BPressButton></template></BListRow>
       </BListGroup>
+      <BListGroup title="여러 개 고르기"><BListRow title="head-swap" meta="교체" :checked="open" @select="open = !open" /><BListRow title="upscale" :checked="false" /></BListGroup>
       <BListGroup title="고정 묶음"><BListRow title="clear-cache" icon="settings" /></BListGroup>
     </div>`,
   }),

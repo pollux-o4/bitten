@@ -18,7 +18,7 @@ const open = defineModel<boolean>('open', { default: false });
         <span v-if="count !== undefined" class="dc__count">{{ count }}</span>
       </button>
     </h3>
-    <div v-if="open" class="dc__body"><slot /></div>
+    <Transition name="v-fold"><div v-if="open" class="dc__body"><slot /></div></Transition>
   </section>
 </template>
 <style scoped>
