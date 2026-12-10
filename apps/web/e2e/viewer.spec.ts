@@ -13,7 +13,7 @@ test('gal_001_viewer 키보드·끌기로 넘기고 Esc로 닫는다', { tag: '@
   const name = (await first.getAttribute('alt')) ?? '';
   await page.locator(`img[alt="${name}"]`).first().click(); // 이름으로 다시 찾는다: 다른 워커가 앞에 끼어들 수 있다
   const viewer = page.getByRole('dialog', { name: '이미지 보기' });
-  await expect(viewer.getByRole('button', { name: '닫기' })).toBeFocused();
+  await expect(viewer).toBeFocused(); // 창 자체에 초점: 키보드는 바로 받되 닫기 버튼에 테두리가 뜨지 않는다(UI-007)
   await expect(viewer.getByText(/^\d+ \/ \d+$/)).toBeVisible();
   await expect(viewer.locator('.prompt')).toHaveText(name);
 

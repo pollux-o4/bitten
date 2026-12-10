@@ -46,7 +46,6 @@ const close = () => {
   emit('close');
 };
 const root = ref<HTMLElement>();
-const closeBtn = ref<{ $el: HTMLElement }>();
 const chrome = ref(true);
 // 연 썸네일 자리에서 이미지가 날아와 커진다(공유 요소 전환, 첫 한 번만).
 const fly = useSharedEnter(props.id);
@@ -88,10 +87,10 @@ const backdrop = computed(() => ({ opacity: 1 - Math.min(drag.value.y / 400, 0.6
 
 // 대화상자 공통 동작(Esc·포커스 가두기·되돌리기·스크롤 잠금)은 useModal 하나에 둔다(IX-19).
 useModal(root, {
+  initialFocus: () => root.value,
   close,
   keys: { ArrowRight: () => step(1), ArrowLeft: () => step(-1) },
   lockScroll: true,
-  initialFocus: () => closeBtn.value?.$el,
 });
 /** 옮기고 나면 사진 앱처럼 다음 사진으로(없으면 이전, 그것도 없으면 닫기). 손을 다시 뻗지 않게. */
 const act = (id: AssetActionId) =>
@@ -102,11 +101,11 @@ const act = (id: AssetActionId) =>
   });
 </script>
 <template>
-  <div v-if="asset" ref="root" class="viewer" data-theme="dark" role="dialog" aria-modal="true" :aria-label="t('viewer.dialog.label')">
+  <div v-if="asset" ref="root" class="viewer" data-theme="dark" role="dialog" tabindex="-1" aria-modal="true" :aria-label="t('viewer.dialog.label')">
     <div class="bg" :style="backdrop" />
     <header class="top" :class="{ off: !chrome }">
       <span class="count">{{ index + 1 }} / {{ total }}</span>
-      <BPressButton ref="closeBtn" variant="on-glass" shape="round" :label="t('viewer.close.label')" @click="close"><BIcon name="close" :size="20" /></BPressButton>
+      <BPressButton variant="on-glass" shape="round" :label="t('viewer.close.label')" @click="close"><BIcon name="close" :size="20" /></BPressButton>
     </header>
     <div class="stage" @pointerdown="down" @pointermove="move" @pointerup="up" @pointercancel="up">
       <!-- 불러오기 실패를 깨진 그림·대체 문구로 두지 않고 상태로 알린다(시스템 상태 보이기). -->
@@ -151,6 +150,7 @@ const act = (id: AssetActionId) =>
   </div>
 </template>
 <style scoped>
+.viewer:focus{outline:none}
 .viewer{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;color:var(--ink);touch-action:none}
 .bg{position:absolute;inset:0;background:var(--media-bg)}
 .top{position:relative;z-index:1;display:flex;align-items:center;justify-content:space-between;padding:calc(10px + env(safe-area-inset-top)) 12px 6px 20px;transition:opacity var(--dur-base)}

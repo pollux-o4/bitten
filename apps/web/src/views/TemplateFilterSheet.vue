@@ -68,8 +68,7 @@ const hits = computed(() => props.answer.hits.length);
   </BModalSheet>
 </template>
 <style scoped>
-/* 칸이 생긴 만큼 시트 여백을 조금 내어 준다. */
-.sections{display:grid;gap:6px;margin-inline:-6px}
+.sections{display:grid;gap:6px}
 .direction :deep(.seg__opt){flex-direction:row;gap:8px;padding-block:6px 10px}
 .hint{display:flex;align-items:center;justify-content:center;min-height:var(--touch);margin:0;font-size:var(--fs-footnote);color:var(--ink-muted)}
 .row{display:flex;align-items:center;gap:12px;min-height:var(--touch)}
