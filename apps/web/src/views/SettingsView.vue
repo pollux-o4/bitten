@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { EngineConfigDto } from '@bitten/contracts';
-import { BBentoGrid, BIcon, BMetricTile, BPressButton, BSegmented, BTile, BWell, t } from '@bitten/ui';
+import { BBentoGrid, BError, BIcon, BMetricTile, BPressButton, BSegmented, BTile, BWell, t } from '@bitten/ui';
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { gpuName } from '../lib/format';
 import { getActiveHostId, type HostProfile, loadHosts, normalizeHostUrl, saveHosts } from '../lib/hosts';
@@ -359,7 +359,7 @@ const primaryEngine = computed({
                 @keydown.enter="submitOnEnter"
               />
             </label>
-            <p v-if="formError" class="b-err" role="alert"><BIcon name="alert" :size="16" />{{ formError }}</p>
+            <BError v-if="formError" :text="formError" />
             <p v-else-if="isPending({ kind: 'form' })" class="note" role="status">{{ t('settings.engine.checkingNote') }}</p>
             <div class="b-row">
               <BPressButton variant="secondary" type="button" :disabled="engineBusy" @click="cancelEngine">{{ t('common.action.cancel') }}</BPressButton>
@@ -437,7 +437,7 @@ const primaryEngine = computed({
           <form v-if="hostForm" class="b-form subform" @submit.prevent="submitHost">
             <BWell v-model="hostForm.name" :label="t('settings.host.nameLabel')" :rows="1" :placeholder="t('settings.host.namePlaceholder')" />
             <BWell v-model="hostForm.url" :label="t('settings.host.urlLabel')" :rows="1" placeholder="http://100.x.x.x:7860" />
-            <p v-if="hostError" class="b-err" role="alert"><BIcon name="alert" :size="16" />{{ hostError }}</p>
+            <BError :text="hostError" />
             <div class="b-row">
               <BPressButton variant="secondary" type="button" @click="cancelHost">{{ t('common.action.cancel') }}</BPressButton>
               <BPressButton variant="primary" type="submit" :disabled="!hostForm.name.trim() || !hostForm.url.trim()">

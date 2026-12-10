@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { OfficialWorkflowDto } from '@bitten/contracts';
-import { BIcon, BMediaTile, BPressButton, BSegmented, t, useModal } from '@bitten/ui';
+import { BError, BIcon, BMediaTile, BPressButton, BSegmented, t, useModal } from '@bitten/ui';
 import { computed, ref, watch } from 'vue';
 import { bytes } from '../lib/format';
 import {
@@ -98,7 +98,7 @@ async function act() {
           <p v-if="meta" class="meta">{{ meta }}</p>
           <p v-if="text.description" class="desc" :lang="hasKo ? lang : 'en'">{{ text.description }}</p>
 
-          <p v-if="o.modelError.value" class="b-err" role="alert"><BIcon name="alert" :size="16" />{{ o.modelError.value }}</p>
+          <BError :text="o.modelError.value" />
           <TemplateModels v-if="item.models.length" :models="item.models" :official="o" @link="(m) => (linkingKey = modelKey(m))" />
           <p v-if="anyMissing" class="hint">
             {{ t('official.sheet.hint') }}
@@ -107,7 +107,7 @@ async function act() {
         </template>
       </div>
       <template v-if="!linkTarget">
-        <p v-if="o.error.value" class="b-err" role="alert"><BIcon name="alert" :size="16" />{{ o.error.value }}</p>
+        <BError :text="o.error.value" />
         <div class="acts">
           <BPressButton v-if="plan.models.length" variant="primary" class="act" @click="o.downloadAll(plan.models)">
             {{ t('official.model.downloadAll', { count: plan.models.length }) }}<span v-if="planBytes !== undefined" class="act-size">{{ bytes(planBytes) }}</span>

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { OfficialWorkflowDto } from '@bitten/contracts';
-import { BChip, BIcon, BPalette, BPressButton, BSearch, t } from '@bitten/ui';
+import { BChip, BError, BIcon, BPalette, BPressButton, BSearch, t } from '@bitten/ui';
 import { computed, ref, watch } from 'vue';
 import { api } from '../lib/api';
 import { officialWorkflowId, type useOfficialTemplates } from '../lib/officialTemplates';
@@ -90,7 +90,7 @@ const thumb = (i: OfficialWorkflowDto) => (i.thumb ? api.officialThumbUrl(props.
       <BPalette v-if="kinds.length" v-model="kind" :label="t('official.filter.label')" :options="kinds" />
     </div>
 
-    <p v-if="o.error.value" class="b-err" role="alert"><BIcon name="alert" :size="16" />{{ o.error.value }}</p>
+    <BError :text="o.error.value" />
     <!-- 불러오는 동안은 글자 대신 카드 자리 그대로의 뼈대(스켈레톤): 다 오면 같은 자리에 내용이 들어앉는다. -->
     <ul v-if="!o.loaded.value" class="grid" role="status" :aria-label="t('official.list.loading')">
       <li v-for="n in 12" :key="n" aria-hidden="true">

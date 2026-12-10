@@ -22,6 +22,7 @@ export { useSharedEnter } from './motion/shared';
 export { default as BAura } from './structure/BAura.vue';
 export { default as BBentoGrid } from './structure/BBentoGrid.vue';
 export { default as BDisclosure } from './structure/BDisclosure.vue';
+export { default as BError } from './structure/BError.vue';
 export { default as BListGroup } from './structure/BListGroup.vue';
 export { default as BListRow } from './structure/BListRow.vue';
 export { default as BMediaTile } from './structure/BMediaTile.vue';

@@ -6,7 +6,7 @@ import {
   type ModelFileSort,
   splitModelName,
 } from '@bitten/contracts';
-import { BIcon, BListRow, BPressButton, BSearch, BToggle, t } from '@bitten/ui';
+import { BError, BIcon, BListRow, BPressButton, BSearch, BToggle, t } from '@bitten/ui';
 import { computed, ref, watch } from 'vue';
 import { bytes } from '../lib/format';
 import type { OfficialModel, useOfficialTemplates } from '../lib/officialTemplates';
@@ -130,7 +130,7 @@ async function pick(file: string | null) {
       </label>
     </div>
 
-    <p v-if="o.modelError.value" class="b-err" role="alert"><BIcon name="alert" :size="16" />{{ o.modelError.value }}</p>
+    <BError :text="o.modelError.value" />
     <Transition :name="push === 'fwd' ? 'v-push-fwd' : 'v-push-back'" mode="out-in">
       <div :key="view ?? MODEL_DIR_ROOT" class="pane">
       <p v-if="failed" class="empty" role="alert">{{ t('official.link.failed') }}</p>

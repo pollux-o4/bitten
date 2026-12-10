@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { BChip, BIcon, BTile } from '@bitten/ui';
+import { BChip, BError, BIcon, BTile } from '@bitten/ui';
 import { computed, ref, watch } from 'vue';
 import { useBitten } from '../lib/store';
 import CustomAdd from './CustomAdd.vue';
@@ -51,7 +51,7 @@ const created = (id: string) => {
       <CustomSetup v-else-if="mode === 'setup' && custom" :key="custom.id" :custom="custom" @done="mode = 'run'" />
       <CustomRun v-else-if="custom" :key="custom.id + custom.exposed.join()" :custom="custom" :image="sourceAsset" @setup="mode = 'setup'" />
       <p v-else class="b-meta">아직 커스텀이 없어요. 워크플로에서 자주 쓰는 걸 추가해 주세요.</p>
-      <p v-if="state.error" class="b-err" role="alert"><BIcon name="alert" :size="16" />{{ state.error }}</p>
+      <BError :text="state.error" />
     </div>
   </BTile>
 </template>
