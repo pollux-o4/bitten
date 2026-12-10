@@ -60,12 +60,15 @@ export function useGalleryGestures(root: Ref<HTMLElement | undefined>, h: Gestur
   // 끄는 동안 화면 가장자리에 손가락을 대고 있으면 계속 스크롤하면서 고른 범위도 늘린다.
   function autoScroll() {
     cancelAnimationFrame(raf);
-    const tick = () => {
+    let prev = performance.now();
+    const tick = (now: number) => {
       if (state.kind !== 'drag') return;
+      const k = Math.min(now - prev, 50) / (1000 / 60);
+      prev = now;
       const dy =
         last.y < EDGE ? -(EDGE - last.y) / 4 : last.y > innerHeight - DOCK ? (last.y - (innerHeight - DOCK)) / 4 : 0;
       if (dy) {
-        scrollBy(0, Math.max(-24, Math.min(24, dy)));
+        scrollBy(0, Math.max(-24, Math.min(24, dy)) * k);
         const p = { id: state.p.id, type: state.p.type, ...last };
         dispatch({ type: 'move', p, idx: idxAt(last.x, last.y) });
       }
