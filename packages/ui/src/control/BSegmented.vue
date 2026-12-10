@@ -36,7 +36,10 @@ watch(model, async () => {
 const move = (delta: number) => {
   const i = props.options.findIndex((o) => o.value === model.value);
   const next = props.options[(i + delta + props.options.length) % props.options.length];
-  if (next) model.value = next.value;
+  if (!next) return;
+  model.value = next.value;
+  // 화살표로 고르면 포커스도 따라간다(로빙 tabindex: 이전 항목은 -1이 되어 포커스를 잃는다).
+  void nextTick().then(() => selected()?.focus());
 };
 </script>
 <template>

@@ -21,10 +21,10 @@ const props = withDefaults(
     preview?: string;
     progress?: number;
     /** 공유 요소 전환 id. 주면 이 타일이 그 id의 출발 자리가 된다(useSharedEnter). */
-    shareId?: string;
+    shareId?: string | undefined;
     interactive?: boolean;
-    /** 여러 장 고르기 모드의 칸 상태: 'on'이면 체크와 덮개(iOS 사진 앱). 없으면 고르기 모드가 아니다(boolean은 Vue가 false로 바꿔 모드와 구분이 안 된다). */
-    selection?: 'off' | 'on' | undefined;
+    /** 여러 장 고르기 모드의 칸 상태: 'on'이면 체크와 덮개(iOS 사진 앱), 'mixed'면 묶음 일부만 고름(빼기 표시). 없으면 고르기 모드가 아니다(boolean은 Vue가 false로 바꿔 모드와 구분이 안 된다). */
+    selection?: 'off' | 'on' | 'mixed' | undefined;
     /** 가장자리까지 꽉 채움(시트 머리 그림 등): 모서리·테두리·그림자 없이 감싼 판의 모양을 그대로 따른다. */
     bleed?: boolean;
   }>(),
@@ -53,7 +53,7 @@ watch(
 );
 </script>
 <template>
-  <BTile :span="span" :rows="rows" flush :class="{ 'mt-bleed': bleed }" :interactive="isInteractive" :aria-pressed="selection && selection === 'on'" @select="$emit('select')">
+  <BTile :span="span" :rows="rows" flush :class="{ 'mt-bleed': bleed }" :interactive="isInteractive" :aria-pressed="selection === 'mixed' ? 'mixed' : selection === 'on' ? true : selection ? false : undefined" @select="$emit('select')">
     <div ref="box" class="mt" :class="{ busy: loading }" :style="ratio ? { aspectRatio: String(ratio) } : { minHeight: height ? `${height}px` : '120px' }">
       <!-- 자리표시: 생성 중일 때만 무드 빛, 아직 안 불러왔으면 중립 바탕, 실패면 아이콘. 결과로 오인되지 않게. -->
       <div v-if="!src || !loaded" class="mt__ph" :role="src ? undefined : 'img'" :aria-label="src ? undefined : alt" :class="{ mood: loading, loading: loading && !preview, wait: src && !loading && !failed }">
@@ -63,7 +63,7 @@ watch(
       <BProgressiveImage v-if="src" class="mt__img" :class="{ in: loaded }" :src="src" :placeholder="placeholder" :alt="alt" fit="cover" @load="loaded = true" @error="failed = true" />
       <span v-if="loading" class="mt__sheen" aria-hidden="true" />
       <slot />
-      <span v-if="selection" class="mt__pick" :class="{ on: selection === 'on' }" aria-hidden="true"><BIcon v-if="selection === 'on'" name="check" :size="14" /></span>
+      <span v-if="selection" class="mt__pick" :class="{ on: selection !== 'off' }" aria-hidden="true"><BIcon v-if="selection !== 'off'" :name="selection === 'on' ? 'check' : 'minus'" :size="14" /></span>
     </div>
     <span v-if="loading" class="mt__ring" aria-hidden="true" />
   </BTile>
