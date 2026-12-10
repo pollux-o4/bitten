@@ -2,6 +2,7 @@
 
 - 범위: 결과 목록(최신 순), 즐겨찾기, 이름·태그 부분 수정, 휴지통·복구·영구 삭제(GAL-002). 출처 Lumen ASSET-001·002.
 - 사후 조건: done 작업의 결과는 `GET /api/assets`에 나타나고 파일은 `/api/assets/:id/file`로 받는다. 이미지는 host 데이터 폴더(`data/`, 커밋 금지)에 저장한다.
+- 묶음(같은 프롬프트 연속 결과): 칸을 누르면 그 자리에서 최대 4장이 떠올라 펼쳐진다(살짝 보기). 한 장을 누르면 뷰어, 'n장 모두 보기'는 묶음 화면(`#gallery/<묶음 key>`, 뒤로 가기로 복귀), 바깥·Esc는 닫기. 고르는 중이면 누름은 묶음 전체 고르기.
 - GAL-002 휴지통·영구 삭제:
   - `DELETE /api/assets/:id` 또는 `POST /api/assets/trash`는 즉시 지우지 않고 휴지통(`location=trash`)으로 옮긴다.
   - `POST /api/assets/:id/restore` 또는 `POST /api/assets/restore`로 라이브러리로 복구한다.

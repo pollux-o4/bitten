@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import {
   BBentoGrid,
-  BChip,
   BGlassTag,
   BIcon,
   BMediaTile,
@@ -10,21 +9,25 @@ import {
   BPressButton,
   BSegmented,
   BSelectionBar,
+  BStackPeek,
   BStackTile,
   BTile,
   interpolate,
   ko,
   t,
 } from '@bitten/ui';
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { api } from '../lib/api';
 import { useAssetFlow } from '../lib/asset-flow';
+import { useDensity } from '../lib/density';
 import { galleryGroups } from '../lib/gallery';
 import { useGalleryGestures } from '../lib/galleryGestures';
-import { canStep, columns, pickOf, prune, rangeSelect, stepDensity, toggleCell } from '../lib/selection';
+import { pickOf, prune, rangeSelect, toggleCell } from '../lib/selection';
 import { shareAssets } from '../lib/share';
+import { useStackRoute } from '../lib/stackRoute';
 import { useBitten } from '../lib/store';
 import { notify } from '../lib/toast';
+import StackView from './StackView.vue';
 import TrashView from './TrashView.vue';
 
 const { state, setFavorite } = useBitten();
@@ -42,40 +45,29 @@ const byId = computed(() => new Map(items.value.map((a) => [a.id, a])));
 const groups = computed(() => galleryGroups(items.value));
 type Group = (typeof groups.value)[number];
 type Stack = Group['stacks'][number];
-/** 펼친 더미 하나(아코디언): 여러 개를 펼치면 어느 사진이 어느 묶음인지 흐려진다. 1장만 남으면 펼칠 게 없다. */
-const opened = ref<string | null>(null);
-const isOpen = (s: Stack) => opened.value === s.key && s.items.length > 1;
-const openedIn = (g: Group) => g.stacks.find(isOpen);
 const thumb = (id: string) => api.fileUrl(id, 'thumb');
 
 /**
  * 보이는 칸 목록 — 화면·고르기·끌기·키보드가 함께 쓰는 하나의 기준(SSoT).
  * 칸 하나 = 낱장 하나 또는 접힌 더미 전부. 한 번 계산해 index·ids를 칸에 붙여 두므로 그릴 때 찾기가 없다(O(n)).
  */
-type Cell = { kind: 'one' | 'member' | 'stack'; key: string; i: number; ids: string[]; stack: Stack };
+type Cell = { kind: 'one' | 'stack'; key: string; i: number; ids: string[]; stack: Stack };
 const layout = computed(() => {
   let i = 0;
   const order: string[][] = [];
+  const byKey = new Map<string, Cell>();
   const days = groups.value.map((g) => {
     const cells: Cell[] = [];
     for (const s of g.stacks) {
-      const parts = isOpen(s)
-        ? s.items.map((a) => ({ kind: 'member' as const, key: a.id, ids: [a.id] }))
-        : [
-            {
-              kind: s.items.length > 1 ? ('stack' as const) : ('one' as const),
-              key: s.key,
-              ids: s.items.map((a) => a.id),
-            },
-          ];
-      for (const c of parts) {
-        cells.push({ ...c, i: i++, stack: s });
-        order.push(c.ids);
-      }
+      const ids = s.items.map((a) => a.id);
+      const c: Cell = { kind: ids.length > 1 ? 'stack' : 'one', key: s.key, i: i++, ids, stack: s };
+      cells.push(c);
+      byKey.set(s.key, c);
+      order.push(ids);
     }
-    return { g, cells, open: openedIn(g) };
+    return { g, cells };
   });
-  return { days, order };
+  return { days, order, byKey };
 });
 const first = (c: Cell) => byId.value.get(c.ids[0] ?? '');
 
@@ -96,7 +88,7 @@ const stopSelect = () => {
 };
 watch(filter, () => {
   stopSelect();
-  opened.value = null;
+  peek.value = null;
 });
 // 목록이 바뀌면(삭제·이동·거르기) 사라진 사진은 고른 것에서 뺀다.
 watch(items, (list) => (picked.value = prune(picked.value, new Set(list.map((a) => a.id)))));
@@ -123,28 +115,35 @@ const gestures = useGalleryGestures(flowEl, {
   density: (step) => changeDensity(step),
 });
 
-/** 펼치고 접을 때 포커스를 잃지 않게 바뀐 자리의 칸으로 옮긴다. */
-async function focusCell(i: number) {
-  await nextTick();
-  // 떠나는 칸(전환 중 display:none)도 같은 번호를 가질 수 있어 보이는 것만 고른다.
-  const hits = flowEl.value?.querySelectorAll<HTMLElement>(`button[data-idx="${i}"], [data-idx="${i}"] button`) ?? [];
-  [...hits].find((el) => el.offsetParent !== null)?.focus({ preventScroll: true });
+const PEEK_MAX = 4;
+const peek = ref<{ cell: Cell; anchor: { x: number; y: number; w: number; h: number } } | null>(null);
+const peekItems = computed(() =>
+  (peek.value?.cell.stack.items ?? []).slice(0, PEEK_MAX).map((a) => ({ src: thumb(a.id), alt: a.prompt })),
+);
+function openPeek(c: Cell) {
+  const r = flowEl.value?.querySelector<HTMLElement>(`[data-idx="${c.i}"]`)?.getBoundingClientRect();
+  if (r) peek.value = { cell: c, anchor: { x: r.left, y: r.top, w: r.width, h: r.height } };
 }
-function toggleStack(s: Stack | null) {
-  const anchor = s ? layout.value.order.findIndex((ids) => ids.includes(s.items[0]?.id ?? '')) : -1;
-  opened.value = s?.key ?? null;
-  if (anchor >= 0) void focusCell(anchor);
-}
-const collapse = (g: { cells: Cell[]; open: Stack | undefined }) => {
-  const at = g.cells.find((c) => c.stack === g.open)?.i;
-  opened.value = null;
-  if (at !== undefined) void focusCell(at);
+const peekPick = (i: number) => {
+  const id = peek.value?.cell.ids[i];
+  peek.value = null;
+  if (id) emit('open', id);
 };
+const route = useStackRoute();
+const stackItems = computed(
+  () => (route.key.value ? layout.value.byKey.get(route.key.value)?.stack.items : null) ?? null,
+);
+const peekAll = () => {
+  const key = peek.value?.cell.key;
+  peek.value = null;
+  if (key) route.open(key);
+};
+
 /** 칸을 눌렀을 때: 고르는 중이면 켜고 끄기, 아니면 열기(더미는 펼치기). */
 function press(c: Cell) {
   if (gestures.swallowClick()) return;
   if (selecting.value) pickCell(c.i);
-  else if (c.kind === 'stack') toggleStack(c.stack);
+  else if (c.kind === 'stack') openPeek(c);
   else if (c.ids[0]) emit('open', c.ids[0]);
 }
 const selection = (c: Cell) => (selecting.value ? pickOf(picked.value, c.ids) : undefined);
@@ -187,27 +186,11 @@ async function share() {
   else if (r !== 'canceled') stopSelect();
 }
 
-// 격자 밀도: 핀치·Ctrl+휠·+/− 키·버튼. 열 수는 폭과 함께 selection.columns 한 곳에서 정한다. 기기마다 기억한다.
-const DENSITY_KEY = 'bitten.gallery.density';
+// 격자 밀도: 핀치·Ctrl+휠·+/− 키·버튼.
 const width = ref(0);
-const GAP = 4;
-const density = ref(Math.max(-8, Math.min(8, Number(localStorage.getItem(DENSITY_KEY)) || 0)));
-const cols = computed(() => columns(width.value || 375, GAP, density.value));
-const can = (step: -1 | 1) => canStep(width.value || 375, GAP, density.value, step);
-async function changeDensity(step: -1 | 1) {
-  const next = stepDensity(width.value || 375, GAP, density.value, step);
-  if (next === density.value) return;
-  const apply = async () => {
-    density.value = next;
-    localStorage.setItem(DENSITY_KEY, String(next));
-    await nextTick();
-  };
-  // 열 수가 바뀌는 재배치는 View Transition으로 잇는다(DOM 갱신이 끝날 때까지 기다리게 async).
-  const vt = (document as Document & { startViewTransition?: (cb: () => Promise<void>) => unknown })
-    .startViewTransition;
-  if (vt && !matchMedia('(prefers-reduced-motion: reduce)').matches) vt.call(document, apply);
-  else await apply();
-}
+const density = useDensity('bitten.gallery.density', width, 4);
+const { cols, can } = density;
+const changeDensity = density.change;
 let ro: ResizeObserver | undefined;
 watch(flowEl, (el) => {
   ro?.disconnect();
@@ -229,7 +212,6 @@ function onKey(e: KeyboardEvent) {
   const mod = e.ctrlKey || e.metaKey;
   if (key === 'escape') {
     if (selecting.value) stopSelect();
-    else if (opened.value) opened.value = null;
     else return;
   } else if (mod && key === 'a' && items.value.length) {
     selecting.value = true;
@@ -239,28 +221,31 @@ function onKey(e: KeyboardEvent) {
   else return;
   e.preventDefault();
 }
-onMounted(() => addEventListener('keydown', onKey));
+onMounted(() => {
+  addEventListener('keydown', onKey);
+});
 onBeforeUnmount(() => {
   removeEventListener('keydown', onKey);
   ro?.disconnect();
 });
 </script>
 <template>
-  <section class="view gal" :class="{ selecting }">
+  <StackView v-if="stackItems" :items="stackItems" @back="route.close" @open="(id) => emit('open', id)" />
+  <section v-else class="view gal" :class="{ selecting }">
     <header class="head">
-      <h1>{{ t('gallery.title.default') }}<span v-if="filter !== 'trash' && items.length" class="count">{{ t('gallery.count.label', { count: items.length }) }}</span></h1>
+      <h1>{{ t('gallery.title.default') }}<span class="count" :class="{ gone: filter === 'trash' || !items.length }" :aria-hidden="filter === 'trash' || !items.length">{{ t('gallery.count.label', { count: items.length }) }}</span></h1>
       <!-- 서로 배타적인 보기 셋: 칩 묶음 대신 분할 선택. -->
-      <BSegmented v-model="filter" class="filter" :label="t('gallery.filter.label')" :options="filters" />
+      <BSegmented v-model="filter" look="ink" class="filter" :label="t('gallery.filter.label')" :options="filters" />
       <div class="head-end">
         <!-- 밀도: 손가락은 핀치, 그 밖은 이 버튼·Ctrl+휠·+/− 키(한 손가락 대안, WCAG 2.5.1). -->
         <div v-if="filter !== 'trash' && items.length" class="zoom" role="group" :aria-label="t('gallery.density.label')">
-          <BPressButton variant="secondary" shape="round" :label="t('gallery.density.smaller')" :disabled="!can(1)" @click="changeDensity(1)"><BIcon name="minus" :size="16" /></BPressButton>
-          <BPressButton variant="secondary" shape="round" :label="t('gallery.density.larger')" :disabled="!can(-1)" @click="changeDensity(-1)"><BIcon name="plus" :size="16" /></BPressButton>
+          <BPressButton variant="plain" shape="round" :label="t('gallery.density.smaller')" :disabled="!can(1)" @click="changeDensity(1)"><BIcon name="minus" :size="16" /></BPressButton>
+          <BPressButton variant="plain" shape="round" :label="t('gallery.density.larger')" :disabled="!can(-1)" @click="changeDensity(-1)"><BIcon name="plus" :size="16" /></BPressButton>
         </div>
         <!-- 고르기 진입(사진 앱 '선택'). 끝내기는 엄지 닿는 아래 작업 바의 취소. -->
-        <BPressButton v-if="filter !== 'trash' && items.length && !selecting" variant="secondary" @click="selecting = true">{{ t('gallery.select.start') }}</BPressButton>
+        <BPressButton v-if="filter !== 'trash' && items.length && !selecting" variant="plain" class="select" @click="selecting = true">{{ t('gallery.select.start') }}</BPressButton>
         <!-- 비밀 폴더는 거르개가 아니라 다른 장소: 자물쇠 + 화살표로 '들어간다'를 보인다(사진 앱 '가려진 항목'). -->
-        <BPressButton v-if="!selecting" variant="secondary" class="vault-link" :label="t('gallery.filter.vault')" @click="emit('go', 'vault')"><BIcon name="lock" :size="16" /><span class="vault-text">{{ t('gallery.filter.vault') }}</span><BIcon name="chevron" :size="14" /></BPressButton>
+        <BPressButton v-if="!selecting" variant="plain" class="vault-link" :label="t('gallery.filter.vault')" @click="emit('go', 'vault')"><BIcon name="lock" :size="16" /><span class="vault-text">{{ t('gallery.filter.vault') }}</span><BIcon class="vault-chev" name="chevron" :size="14" /></BPressButton>
       </div>
     </header>
     <TrashView v-if="filter === 'trash'" />
@@ -275,17 +260,12 @@ onBeforeUnmount(() => {
     <div v-else ref="flowEl" class="flow-wrap" v-on="gestures.handlers" @wheel="gestures.onWheel">
       <BPhotoFlow :cols="cols">
         <BPhotoGroup v-for="d in layout.days" :key="d.g.label" :label="d.g.label" :cells="d.cells">
-          <template #actions>
-            <Transition name="fade">
-              <BChip v-if="d.open" pressed class="collapse" @toggle="collapse(d)"><BIcon name="layers" :size="14" /><span class="cp">{{ d.open.items[0]?.prompt }}</span><span class="cx">{{ t('gallery.stack.collapse') }}</span></BChip>
-            </Transition>
-          </template>
           <template #default="{ cell: c }">
-            <!-- 접힌 더미: 뒤 사진 두 장이 위로 살짝 비친다(연사 묶음). 누르면 제자리에서 펼친다. 고르는 중이면 묶음 전체를 고른다. -->
+            <!-- 더미: 누르면 그 자리에서 몇 장이 떠올라 펼쳐지고(살짝 보기), '모두 보기'로 묶음 화면에 간다. 고르는 중이면 묶음 전체를 고른다. -->
             <BStackTile v-if="c.kind === 'stack'" :data-idx="c.i" :srcs="c.ids.slice(0, 3).map(thumb)" :count="c.ids.length" :alt="cellLabel(c)" :share-id="c.ids[0]" :selection="selection(c)" @select="press(c)">
               <BGlassTag v-if="c.stack.items.some((a) => a.favorite)" class="fav" :aria-label="t('gallery.favorite.badge')"><BIcon name="heart" :size="12" /></BGlassTag>
             </BStackTile>
-            <BMediaTile v-else :data-idx="c.i" :class="{ member: c.kind === 'member' }" :span="1" :ratio="1" :src="thumb(c.ids[0] ?? '')" :alt="cellLabel(c)" :share-id="c.ids[0]" :selection="selection(c)" @select="press(c)">
+            <BMediaTile v-else :data-idx="c.i" :span="1" :ratio="1" :src="thumb(c.ids[0] ?? '')" :alt="cellLabel(c)" :share-id="c.ids[0]" :selection="selection(c)" @select="press(c)">
               <BGlassTag v-if="first(c)?.origin === 'comfyui'" class="origin">{{ t('gallery.origin.comfyui') }}</BGlassTag>
               <BGlassTag v-if="first(c)?.favorite" class="fav" :aria-label="t('gallery.favorite.badge')"><BIcon name="heart" :size="12" /></BGlassTag>
             </BMediaTile>
@@ -304,29 +284,38 @@ onBeforeUnmount(() => {
       <BPressButton variant="on-glass" shape="round" :disabled="!count || busy" :label="t('asset.action.vault')" @click="move('vault')"><BIcon name="lock" /></BPressButton>
       <BPressButton variant="on-glass" shape="round" class="danger" :disabled="!count || busy" :label="t('asset.action.trash')" @click="move('trash')"><BIcon name="trash" /></BPressButton>
     </BSelectionBar>
+    <BStackPeek v-if="peek" :key="peek.cell.key" :anchor="peek.anchor" :items="peekItems" :label="t('gallery.stack.open', { count: peek.cell.ids.length })" :all-label="t('gallery.stack.all', { count: peek.cell.ids.length })" @pick="peekPick" @all="peekAll" @close="peek = null" />
   </section>
 </template>
 <style scoped>
 /* 머리: 넓은 화면은 제목 · 보기 · 끝 조작 한 줄. 좁은 화면은 보기를 아래 줄 전체 폭으로. 좌우는 격자 가장자리에 맞춘다. */
 .gal{container-type:inline-size}
-.gal .head{display:flex;flex-wrap:wrap;align-items:center;gap:12px 16px;margin:0 0 16px;padding:0}
-.head h1{margin:0;white-space:nowrap;display:flex;align-items:baseline;min-width:0}
-.head-end{margin-left:auto;display:flex;gap:8px}
-.filter{order:3;flex-basis:100%}
-@container (min-width:720px){.filter{order:0;flex-basis:auto}}
-@container (max-width:420px){.vault-text,.count{display:none}.head-end{gap:4px}}
-.count{margin-left:10px;font-size:var(--fs-footnote);font-weight:500;color:var(--ink-muted);font-variant-numeric:tabular-nums}
+.gal .head{display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px;margin:0 0 20px;padding:0}
+.head h1{margin:0;white-space:nowrap;display:flex;align-items:baseline;gap:10px;min-width:0}
+.head-end{margin-left:auto;display:flex;align-items:center;gap:2px}
+.zoom{display:flex;border-radius:var(--r-pill);background:color-mix(in srgb,var(--ink) 6%,transparent);margin-right:4px}
+.select{font-weight:600;color:var(--tint-ink)}
+.filter{order:3;flex-basis:100%;max-width:360px}
+@container (min-width:720px){.filter{order:0;flex-basis:auto;min-width:300px}}
+.count{min-width:4.5em;font-size:var(--fs-footnote);font-weight:500;letter-spacing:0;color:var(--ink-muted);font-variant-numeric:tabular-nums;transition:opacity var(--dur-fade) var(--ease-out)}
+.count.gone{opacity:0}
+@container (max-width:520px){
+  .vault-text,.vault-chev,.count{display:none}
+  .gal .head{column-gap:8px;flex-wrap:wrap}
+  .head-end{flex-wrap:nowrap}
+  .filter{max-width:none;margin-top:6px}
+  .flow-wrap{--gap-photo:2px;--r-photo:2px;margin-inline:calc(-1 * var(--pad-screen))}
+  .flow-wrap :deep(.pgrp__head){padding-inline:var(--pad-screen)}
+  .flow-wrap :deep(.pgrp + .pgrp .pgrp__head){padding-left:10px}
+}
+@container (max-width:300px){.zoom{display:none}}
 .empty{display:grid;justify-items:center;text-align:center;gap:10px;padding:32px 20px;color:var(--ink-muted)}
 .empty p{margin:0;text-wrap:balance}
 /* 고르는 동안 작업 바가 마지막 줄을 가리지 않게 아래 여백. */
 .selecting .flow-wrap{padding-bottom:96px}
-.collapse{max-width:min(360px,100%);min-width:0;overflow:hidden;flex-shrink:1}
-.cp{overflow:hidden;text-overflow:ellipsis;color:var(--ink);font-weight:500}.cx{flex-shrink:0}.cx::before{content:'·';margin-right:4px;opacity:.6}
 .fav{left:auto;bottom:auto;right:6px;top:6px;display:grid;place-items:center;padding:4px;color:var(--tint)}
 /* 칸이 작으면(밀도 높음) 글 꼬리표는 숨긴다 — 하트만 남긴다. */
 @container (max-width:72px){.origin{display:none}}
-/* 펼친 더미의 낱장: 아래 강조선으로 묶는다(포커스 링과 겹치지 않게 outline 대신). */
-.member::after{content:'';position:absolute;z-index:1;left:8px;right:8px;bottom:4px;height:3px;border-radius:var(--r-pill);background:var(--tint);box-shadow:0 0 0 1px color-mix(in srgb,var(--canvas) 50%,transparent);pointer-events:none}
 .danger{color:var(--danger)}
 .sel{font-variant-numeric:tabular-nums;min-width:0}
 .fade-enter-active,.fade-leave-active{transition:opacity var(--dur-fade) var(--ease-out)}
