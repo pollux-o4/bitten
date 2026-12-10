@@ -17,7 +17,7 @@
     "check": "pnpm lint && pnpm typecheck && pnpm knip && pnpm depcruise && pnpm ratchet && pnpm copy && pnpm motion && pnpm device-neutral && pnpm test",
     "ratchet": "node scripts/ratchet-shortcuts.ts",
     "workflows:export": "pnpm --filter @bitten/comfy workflows:export",
-    "check:changed": "biome check --changed --since=dev && pnpm typecheck && vitest run",
+    "check:changed": "biome check --changed --since=main --no-errors-on-unmatched && pnpm typecheck && vitest run",
     "bitten": "node apps/host/src/cli.ts",
     "device-neutral": "node scripts/check-device-neutral.ts",
     "copy": "node scripts/check-copy-ratchet.mjs",

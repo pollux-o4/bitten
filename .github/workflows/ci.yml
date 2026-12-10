@@ -14,6 +14,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: jdx/mise-action@v2
+      - run: echo "PNPM_STORE=$(pnpm store path)" >> "$GITHUB_ENV"
+      # 증분: 잠금 파일이 같으면 pnpm 저장소·브라우저를 다시 받지 않는다(테스트 입력은 그대로).
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ${{ env.PNPM_STORE }}
+            ~/.cache/ms-playwright
+          key: deps-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec playwright install --with-deps chromium
       - run: mise run verify

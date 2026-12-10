@@ -22,10 +22,22 @@ export default defineConfig({
   reporter: process.env.CI ? 'github' : 'list',
   use: { baseURL: url, trace: 'retain-on-failure' },
   projects: [
+    // 가장 긴 UI-007 스토리 검사를 먼저 배정한다(설정 순서 = 배정 순서): 끝에 몰려 꼬리 시간을 늘리지 않게.
+    { name: 'stories', use: { ...devices['Desktop Chrome'] }, testMatch: /stories-layout\.spec/ },
     // @global: 공유 호스트 전체를 바꾸는 테스트(휴지통 비우기 등)는 다른 테스트가 끝난 뒤 따로 돈다.
-    { name: 'desktop', use: { ...devices['Desktop Chrome'] }, grepInvert: /@global/ },
+    {
+      name: 'desktop',
+      use: { ...devices['Desktop Chrome'] },
+      grepInvert: /@global/,
+      testIgnore: /stories-layout\.spec/,
+    },
     { name: 'mobile', use: { ...devices['Pixel 7'] }, grep: /@layout/, grepInvert: /@global/ },
-    { name: 'global', use: { ...devices['Desktop Chrome'] }, grep: /@global/, dependencies: ['desktop', 'mobile'] },
+    {
+      name: 'global',
+      use: { ...devices['Desktop Chrome'] },
+      grep: /@global/,
+      dependencies: ['stories', 'desktop', 'mobile'],
+    },
   ],
   // 가짜 엔진(GPU 불필요) + 임시 데이터 폴더로 host를 띄운다(AGENTS.md 테스트 격리).
   webServer: [
