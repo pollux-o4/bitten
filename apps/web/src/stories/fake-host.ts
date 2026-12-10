@@ -32,6 +32,7 @@ export const SCENARIOS = [
   'vault-locked',
   'vault-open',
   'workflows-empty',
+  'workflows-long',
   'workflow-blocked',
 ] as const;
 type Scenario = (typeof SCENARIOS)[number];
@@ -153,6 +154,11 @@ const workflow: WorkflowDetailDto = {
   },
 };
 const { groups: _g, options: _o, graph: _r, layout: _l, ...workflowRow } = workflow;
+/** 최악의 이름: 줄바꿈할 자리가 없는 긴 이름과 폴더. */
+const longRows = Array.from({ length: 14 }, (_, i) => {
+  const path = `${'아주긴폴더이름'.repeat(i % 2 ? 1 : 5)}/wan2.2_i2v_A14B_high_noise_fp8_scaled_lightx2v_${'x'.repeat(i * 4)}${i}.json`;
+  return { ...workflowRow, id: `local:${path}`, path, name: path.split('/')[1]?.replace('.json', '') ?? path };
+});
 /** 이 엔진에 없는 노드가 있는 워크플로: 실행 대신 고칠 곳을 알린다. */
 const blocked = (s: Scenario): WorkflowDetailDto =>
   s === 'workflow-blocked' ? { ...workflow, blocked: 'ReActorFaceSwap 노드가 없어요' } : workflow;
@@ -366,7 +372,7 @@ export const ROUTES = {
   [API.health]: (s: Scenario) => health(s === 'generating'),
   [API.models]: () => models,
   [API.engines]: () => engines,
-  [API.workflows]: (s: Scenario) => (s === 'workflows-empty' ? [] : [workflowRow]),
+  [API.workflows]: (s: Scenario) => (s === 'workflows-empty' ? [] : s === 'workflows-long' ? longRows : [workflowRow]),
   [API.customs]: () => customs,
   [API.jobs]: (s: Scenario) => (s === 'generating' ? [running] : []),
   [API.assets]: (_s: Scenario, qs?: URLSearchParams) =>
