@@ -85,7 +85,10 @@ function setupEnv() {
 describe('wf_002_official', () => {
   it('wf_002_official_no_base_url: 주소 없는 엔진은 요청 없이 빈 목록', async () => {
     let called = 0;
-    const src = createHttpTemplateSource('', (async () => (called++, new Response('{}'))) as typeof fetch);
+    const src = createHttpTemplateSource('', (async () => {
+      called++;
+      return new Response('{}');
+    }) as typeof fetch);
     expect(await src.list()).toEqual([]);
     await expect(src.fetch('a.json')).rejects.toMatchObject({ status: 404 });
     expect(called).toBe(0);

@@ -30,7 +30,7 @@ const listHtml = (lines: string[]): string => {
     if (!m) continue;
     const level = Math.floor((m[1]?.length ?? 0) / 2) + 1;
     if (level > depth) out += '<ul>'.repeat(level - depth);
-    else out += '</li>' + '</ul></li>'.repeat(depth - level);
+    else out += `</li>${'</ul></li>'.repeat(depth - level)}`;
     out += `<li>${inline(m[2] ?? '')}`;
     depth = level;
   }

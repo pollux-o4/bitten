@@ -209,7 +209,11 @@ export function toCss(): string {
     rule('[data-theme="dark"]', theme('dark', '  ')),
     rule(
       '@media (prefers-reduced-transparency: reduce)',
-      rule(':root', '    --glass-fill: var(--glass-solid);\n    --glass-thick: var(--glass-solid);\n    --glass-blur: none;', '  '),
+      rule(
+        ':root',
+        '    --glass-fill: var(--glass-solid);\n    --glass-thick: var(--glass-solid);\n    --glass-blur: none;',
+        '  ',
+      ),
     ),
     // 동작 줄이기: 위치·크기 길이는 0(즉시), 투명도 길이(--dur-fade)만 남긴다(IX-15 · UI-006 규칙 6).
     rule(
