@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import {
-  BBentoGrid,
   BGlassTag,
   BIcon,
   BMediaTile,
@@ -11,7 +10,6 @@ import {
   BSelectionBar,
   BStackPeek,
   BStackTile,
-  BTile,
   interpolate,
   ko,
   t,
@@ -188,6 +186,7 @@ async function share() {
 
 // 격자 밀도: 핀치·Ctrl+휠·+/− 키·버튼.
 const width = ref(0);
+const tools = computed(() => filter.value !== 'trash' && items.value.length > 0);
 const density = useDensity('bitten.gallery.density', width, 4);
 const { cols, can } = density;
 const changeDensity = density.change;
@@ -238,24 +237,22 @@ onBeforeUnmount(() => {
       <BSegmented v-model="filter" look="ink" class="filter" :label="t('gallery.filter.label')" :options="filters" />
       <div class="head-end">
         <!-- 밀도: 손가락은 핀치, 그 밖은 이 버튼·Ctrl+휠·+/− 키(한 손가락 대안, WCAG 2.5.1). -->
-        <div v-if="filter !== 'trash' && items.length" class="zoom" role="group" :aria-label="t('gallery.density.label')">
+        <div class="zoom" :class="{ off: !tools }" :inert="!tools" role="group" :aria-label="t('gallery.density.label')">
           <BPressButton variant="plain" shape="round" :label="t('gallery.density.smaller')" :disabled="!can(1)" @click="changeDensity(1)"><BIcon name="minus" :size="16" /></BPressButton>
           <BPressButton variant="plain" shape="round" :label="t('gallery.density.larger')" :disabled="!can(-1)" @click="changeDensity(-1)"><BIcon name="plus" :size="16" /></BPressButton>
         </div>
         <!-- 고르기 진입(사진 앱 '선택'). 끝내기는 엄지 닿는 아래 작업 바의 취소. -->
-        <BPressButton v-if="filter !== 'trash' && items.length && !selecting" variant="plain" class="select" @click="selecting = true">{{ t('gallery.select.start') }}</BPressButton>
+        <BPressButton variant="plain" class="select" :class="{ off: !tools || selecting }" :inert="!tools || selecting" @click="selecting = true">{{ t('gallery.select.start') }}</BPressButton>
         <!-- 비밀 폴더는 거르개가 아니라 다른 장소: 자물쇠 + 화살표로 '들어간다'를 보인다(사진 앱 '가려진 항목'). -->
         <BPressButton v-if="!selecting" variant="plain" class="vault-link" :label="t('gallery.filter.vault')" @click="emit('go', 'vault')"><BIcon name="lock" :size="16" /><span class="vault-text">{{ t('gallery.filter.vault') }}</span><BIcon class="vault-chev" name="chevron" :size="14" /></BPressButton>
       </div>
     </header>
     <TrashView v-if="filter === 'trash'" />
-    <BBentoGrid v-else-if="!items.length">
-      <BTile :span="4" class="empty">
-        <BIcon :name="filter === 'fav' ? 'heart' : 'photos'" :size="32" />
-        <p>{{ filter === 'fav' ? t('gallery.empty.favorite') : t('gallery.empty.all') }}</p>
-        <BPressButton v-if="filter === 'all'" variant="primary" @click="emit('go', 'home')">{{ t('gallery.empty.cta') }}</BPressButton>
-      </BTile>
-    </BBentoGrid>
+    <div v-else-if="!items.length" class="empty">
+      <span class="empty__mark"><BIcon :name="filter === 'fav' ? 'heart' : 'photos'" :size="28" /></span>
+      <p>{{ filter === 'fav' ? t('gallery.empty.favorite') : t('gallery.empty.all') }}</p>
+      <BPressButton v-if="filter === 'all'" variant="primary" @click="emit('go', 'home')">{{ t('gallery.empty.cta') }}</BPressButton>
+    </div>
     <!-- 연속 흐름: 사진이 적은 날짜는 줄을 끊지 않고 옆에 이어 놓는다. 칸은 화면 전체 열 격자에 맞춘다(VD-13 정사각, 원본 비율은 뷰어). -->
     <div v-else ref="flowEl" class="flow-wrap" v-on="gestures.handlers" @wheel="gestures.onWheel">
       <BPhotoFlow :cols="cols">
@@ -309,8 +306,10 @@ onBeforeUnmount(() => {
   .flow-wrap :deep(.pgrp + .pgrp .pgrp__head){padding-left:10px}
 }
 @container (max-width:300px){.zoom{display:none}}
-.empty{display:grid;justify-items:center;text-align:center;gap:10px;padding:32px 20px;color:var(--ink-muted)}
-.empty p{margin:0;text-wrap:balance}
+.off{visibility:hidden}
+.empty{display:grid;place-content:center;justify-items:center;text-align:center;gap:14px;min-height:min(56dvh,480px);padding:24px 20px;color:var(--ink-muted)}
+.empty__mark{display:grid;place-items:center;width:64px;height:64px;border-radius:50%;background:color-mix(in srgb,var(--ink) 6%,transparent);color:var(--ink-muted)}
+.empty p{margin:0 0 4px;font-size:var(--fs-body);text-wrap:balance}
 /* 고르는 동안 작업 바가 마지막 줄을 가리지 않게 아래 여백. */
 .selecting .flow-wrap{padding-bottom:96px}
 .fav{left:auto;bottom:auto;right:6px;top:6px;display:grid;place-items:center;padding:4px;color:var(--tint)}
