@@ -1,4 +1,5 @@
 import App from '../App.vue';
+import WorkflowFileSheet from '../views/WorkflowFileSheet.vue';
 import { scenario } from './scenario';
 
 // WF-002·WF-003 워크플로 상세: 주소(#workflow/<id>)로 바로 연다. 실제 앱의 새로 고침·폰 뒤로 가기와 같은 길이다.
@@ -34,4 +35,18 @@ export const DeleteConfirm = {
   name: '상세 · 삭제 확인 시트',
   loaders: [scenario('idle', 'workflow', ID)],
   play: press('삭제'),
+};
+export const FileSheet = {
+  name: '파일 관리 시트(머리 ⋯) · 긴 이름',
+  render: () => ({
+    components: { WorkflowFileSheet },
+    setup: () => ({
+      workflow: {
+        id: 'amd:edit/very_long_workflow_name-for-layout-check.json',
+        name: 'very_long_workflow_name-for-layout-check',
+        path: 'edit/very_long_workflow_name-for-layout-check.json',
+      },
+    }),
+    template: '<WorkflowFileSheet :workflow="workflow" />',
+  }),
 };

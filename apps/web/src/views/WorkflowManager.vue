@@ -1,7 +1,6 @@
 <script setup lang="ts">
-import { BModalSheet, t } from '@bitten/ui';
 import type { ManageTarget } from '../lib/workflowLibrary';
-import WorkflowFileForm from './WorkflowFileForm.vue';
+import WorkflowFileSheet from './WorkflowFileSheet.vue';
 import WorkflowFolderSheet from './WorkflowFolderSheet.vue';
 import WorkflowNewFolder from './WorkflowNewFolder.vue';
 
@@ -14,9 +13,7 @@ const close = () => {
 </script>
 <template>
   <Transition name="v-sheet">
-    <BModalSheet v-if="target?.kind === 'file'" fit :anchor="anchor" :title="target.workflow.name" :close-label="t('workflow.sheet.close')" @close="close">
-      <WorkflowFileForm :workflow="target.workflow" @opened="close" @removed="close" />
-    </BModalSheet>
+    <WorkflowFileSheet v-if="target?.kind === 'file'" :anchor="anchor" :workflow="target.workflow" @close="close" />
     <WorkflowFolderSheet v-else-if="target?.kind === 'folder'" :anchor="anchor" :dir="target.dir" @close="close" />
     <WorkflowNewFolder v-else-if="target" :anchor="anchor" @close="close" />
   </Transition>

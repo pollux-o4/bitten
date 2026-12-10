@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { WorkflowDetailDto } from '@bitten/contracts';
-import { BBentoGrid, BConfirm, BError, BIcon, BModalSheet, BPressButton, BTile, t } from '@bitten/ui';
+import { BBentoGrid, BConfirm, BError, BIcon, BPressButton, BTile, t } from '@bitten/ui';
 import { computed, nextTick, ref, toRef, watch } from 'vue';
 import { useBusy } from '../lib/busy';
 import { useLayoutEditor } from '../lib/layoutEditor';
@@ -15,7 +15,7 @@ import { workflowNotes } from '../lib/workflowNotes';
 import { nodeOrder, sectionsOf } from '../lib/workflowSections';
 import MapEditBar from './MapEditBar.vue';
 import NodeSheet from './NodeSheet.vue';
-import WorkflowFileForm from './WorkflowFileForm.vue';
+import WorkflowFileSheet from './WorkflowFileSheet.vue';
 import WorkflowGraph from './WorkflowGraph.vue';
 import WorkflowGuide from './WorkflowGuide.vue';
 import WorkflowMap from './WorkflowMap.vue';
@@ -137,9 +137,7 @@ async function promote() {
       <BPressButton shape="round" :label="t('workflow.file.manage', { name: workflow.name })" @click="filing = $event.currentTarget"><BIcon name="more" :size="20" /></BPressButton>
     </header>
     <Transition name="v-sheet">
-      <BModalSheet v-if="filing" fit :anchor="filing" :title="workflow.name" :close-label="t('workflow.sheet.close')" @close="filing = undefined">
-        <WorkflowFileForm :workflow="workflow" @opened="filing = undefined; emit('opened', $event)" @removed="filing = undefined; emit('removed')" />
-      </BModalSheet>
+      <WorkflowFileSheet v-if="filing" :anchor="filing" :workflow="workflow" @close="filing = undefined" @opened="emit('opened', $event)" @removed="emit('removed')" />
     </Transition>
 
     <BBentoGrid :columns="wide ? 5 : 4" class="grid">
@@ -209,7 +207,6 @@ async function promote() {
 .actions.docked :deep(.b-go){flex:1}
 /* 실행 줄과 탭 바 사이 틈으로 아래 칸이 비치지 않게 같은 면으로 채운다(타일의 clip이 가장자리를 자른다). */
 .actions.docked::after{content:'';position:absolute;inset:100% 0 auto;height:var(--dock);background:var(--canvas);pointer-events:none}
-@media (min-width: 1024px){.actions.docked{bottom:calc(var(--dock) - 8px)}}
 .crumbs{display:flex;align-items:center;gap:10px;margin-bottom:8px;min-width:0}
 .exit{flex:none}
 .crumbs ol{display:flex;align-items:center;gap:6px;margin:0;padding:0;list-style:none;min-width:0;overflow:hidden}
