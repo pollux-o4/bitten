@@ -65,11 +65,16 @@ export function useModelFiles(filter: ModelFileFilter) {
     clearTimeout(timer);
     if (filter.active.value) timer = setTimeout(() => void load(), SEARCH_DELAY_MS);
   });
-  watch([filter.kind, filter.dir, filter.sort, filter.active], () => {
-    clearTimeout(timer);
-    if (filter.active.value) void load();
-    else clear();
-  });
+  // 처음부터 켜진 화면(내 파일 연결)도 첫 쪽을 부르도록 즉시 한 번 돈다.
+  watch(
+    [filter.kind, filter.dir, filter.sort, filter.active],
+    () => {
+      clearTimeout(timer);
+      if (filter.active.value) void load();
+      else clear();
+    },
+    { immediate: true },
+  );
   onUnmounted(() => clearTimeout(timer));
 
   return { files, total, dirs, loading, failed, reload: () => load(), more: () => load(true) };
