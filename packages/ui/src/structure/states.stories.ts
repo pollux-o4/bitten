@@ -8,7 +8,7 @@ export default meta;
 export const Meter: StoryObj = {
   render: () => ({
     components: { BMeter },
-    template: `<div style="display:grid;gap:14px;width:320px">
+    template: `<div style="display:grid;gap:14px;width:min(320px,100%)">
       <BMeter label="내려받는 중" :progress="0.42" /><BMeter label="준비 중" indeterminate /><BMeter label="거의 가득" :progress="0.93" tone="danger" /></div>`,
   }),
 };
@@ -24,7 +24,7 @@ export const Skeleton: StoryObj = {
 export const MediaTileStates: StoryObj = {
   render: () => ({
     components: { BBentoGrid, BMediaTile },
-    template: `<BBentoGrid photos style="width:360px">
+    template: `<BBentoGrid photos style="width:min(360px,100%)">
       <BMediaTile :span="1" :ratio="1" alt="고르기 전" selection="off" />
       <BMediaTile :span="1" :ratio="1" alt="골라짐" selection="on" />
       <BMediaTile :span="1" :ratio="1" alt="못 불러옴" src="/missing.png" />
@@ -50,7 +50,7 @@ export const Progressive: StoryObj = {
       replay();
       return { thumb, full, n, replay };
     },
-    template: `<div style="display:grid;gap:10px;width:320px">
+    template: `<div style="display:grid;gap:10px;width:min(320px,100%)">
       <BProgressiveImage v-if="full" :key="n" :src="full" :placeholder="thumb" alt="예시" style="aspect-ratio:4/3;border-radius:14px" />
       <img v-else :src="thumb" alt="" style="aspect-ratio:4/3;width:100%;border-radius:14px;filter:blur(2px)" />
       <button @click="replay">다시</button></div>`,

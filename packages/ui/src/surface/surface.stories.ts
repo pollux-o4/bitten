@@ -5,7 +5,7 @@ import { BConfirm, BGlassBar, BModalSheet, BPressButton, BSheet, BToast } from '
 const meta: Meta = { title: 'Components/Surface/Glass' };
 export default meta;
 const bg =
-  'position:relative;width:360px;height:420px;border-radius:32px;overflow:hidden;background:radial-gradient(circle at 30% 30%,#f4a261,transparent 70%),conic-gradient(from 40deg,#3a86ff,#f4a261,#3a86ff)';
+  'position:relative;width:min(360px,100%);height:420px;border-radius:32px;overflow:hidden;background:radial-gradient(circle at 30% 30%,#f4a261,transparent 70%),conic-gradient(from 40deg,#3a86ff,#f4a261,#3a86ff)';
 export const TabBar: StoryObj = {
   render: () => ({
     components: { BGlassBar },
