@@ -22,10 +22,17 @@ const o = props.official;
 const rows = computed(() => props.models.map((m) => ({ m, status: statusOf(m), dl: o.downloadOf(m) })));
 const ready = computed(() => rows.value.filter((r) => r.status === 'ready' || r.status === 'linked').length);
 
+/** 상태 배지(색 + 글자)와 보조 줄. 색만으로 구분하지 않게 배지에 글자를 함께 둔다. */
+const BADGE = {
+  ready: 'official.model.ready',
+  linked: 'official.model.mine',
+  broken: 'official.model.gone',
+  missing: 'official.model.missing',
+} as const satisfies Record<ModelStatus, string>;
 const NOTE: Record<ModelStatus, (m: OfficialModel) => string | undefined> = {
-  ready: () => t('official.model.ready'),
-  linked: (m) => t('official.model.linked', { file: m.linked ?? '' }),
-  broken: (m) => t('official.model.broken', { file: m.linked ?? '' }),
+  ready: () => undefined,
+  linked: (m) => m.linked,
+  broken: () => t('official.model.goneHint'),
   missing: (m) => (m.size !== undefined ? bytes(m.size) : undefined),
 };
 </script>
@@ -37,10 +44,12 @@ const NOTE: Record<ModelStatus, (m: OfficialModel) => string | undefined> = {
     </h3>
     <ul>
       <li v-for="{ m, status, dl } in rows" :key="modelKey(m)" class="row" :data-status="status">
-        <span class="mark" aria-hidden="true"><BIcon v-if="status === 'ready' || status === 'linked'" name="check" :size="14" /></span>
         <span class="text">
           <span class="name" :title="m.name">{{ m.name }}</span>
-          <span v-if="NOTE[status](m)" class="note" :title="m.linked">{{ NOTE[status](m) }}</span>
+          <span class="meta">
+            <span class="badge"><BIcon v-if="status === 'ready' || status === 'linked'" name="check" :size="12" />{{ t(BADGE[status]) }}</span>
+            <span v-if="NOTE[status](m)" class="note" :title="m.linked">{{ NOTE[status](m) }}</span>
+          </span>
         </span>
         <BMeter v-if="dl?.status === 'running'" class="meter" :progress="progressOf(dl)" :label="t('official.model.downloading')" />
         <span v-else-if="status !== 'ready'" class="acts">
@@ -57,23 +66,23 @@ const NOTE: Record<ModelStatus, (m: OfficialModel) => string | undefined> = {
 </template>
 <style scoped>
 .models{margin-top:8px}
-.label{display:flex;justify-content:space-between;align-items:baseline;margin:0 0 4px;font-size:var(--fs-footnote);font-weight:600;color:var(--ink-muted)}
+.label{display:flex;justify-content:space-between;align-items:baseline;margin:0 0 6px;font-size:var(--fs-footnote);font-weight:600;color:var(--ink-muted)}
 .count{font-weight:500;font-variant-numeric:tabular-nums;transition:color var(--dur-fast) ease}
 .count.done{color:var(--success)}
-ul{list-style:none;margin:0;padding:0;display:grid}
-.row{display:flex;align-items:center;gap:10px;min-height:var(--touch);padding:6px 0}
+/* 묶인 목록: 우물 배경 한 장 안에 줄을 나눠 '한 덩어리 체크리스트'로 읽히게. */
+ul{list-style:none;margin:0;padding:0 12px;display:grid;background:color-mix(in srgb,var(--ink) 4%,transparent);border:1px solid color-mix(in srgb,var(--ink) 8%,transparent);border-radius:var(--r-control)}
+.row{display:flex;align-items:center;gap:10px;min-height:var(--touch);padding:8px 0}
 .row+.row{border-top:1px solid color-mix(in srgb,var(--ink) 8%,transparent)}
-/* 상태 표시: 준비됨은 초록 체크, 빠짐은 빈 고리, 끊긴 연결은 경고색 고리. 색만으로 구분하지 않게 보조 줄 글이 함께 간다. */
-.mark{flex:none;display:grid;place-items:center;width:20px;height:20px;border-radius:50%;border:1.5px solid color-mix(in srgb,var(--ink) 25%,transparent);color:var(--on-tint)}
-[data-status='ready'] .mark,[data-status='linked'] .mark{border-color:var(--success);background:var(--success)}
-[data-status='broken'] .mark{border-color:var(--warning)}
-.text{flex:1;min-width:0;display:grid}
-.name{font-size:var(--fs-footnote);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.text{flex:1;min-width:0;display:grid;gap:3px}
+.name{font-size:var(--fs-footnote);font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.meta{display:flex;align-items:center;gap:6px;min-width:0}
+/* 상태 배지: 알약 하나에 색과 글자. 준비됨·내 파일=초록, 끊김=경고, 없음=중립. */
+.badge{--c:var(--ink-muted);flex:none;display:inline-flex;align-items:center;gap:3px;padding:1px 8px;border-radius:var(--r-pill);font-size:var(--fs-caption);font-weight:600;color:var(--c);background:color-mix(in srgb,var(--c) 14%,transparent)}
+[data-status='ready'] .badge,[data-status='linked'] .badge{--c:var(--success)}
+[data-status='broken'] .badge{--c:var(--warning)}
 .note{font-size:var(--fs-caption);color:var(--ink-muted);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-[data-status='broken'] .note{color:var(--warning)}
 [data-status='ready'] .name{color:var(--ink-muted)}
 .acts{flex:none;display:flex;align-items:center;gap:4px}
-/* 글자 버튼: 받기보다 한 단계 낮은 길(BPressButton plain에 강조색만). */
 .link{padding:0 10px;font-size:var(--fs-footnote);color:var(--tint-ink)}
 .meter{width:110px}
 </style>
