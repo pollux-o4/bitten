@@ -67,8 +67,9 @@ test('wf_003_e2e 노드를 끌면 옮겨지고, 저장 안 하고 나가려면 �
   await page.mouse.up();
   await expect.poll(() => nodeX(page, '2')).toBeGreaterThan(before);
 
-  page.once('dialog', (d) => void d.dismiss());
   await page.getByRole('button', { name: '목록으로' }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: '계속 편집' }).click();
+  await expect(page.getByRole('alertdialog')).toBeHidden();
   await expect(page.getByRole('button', { name: 'ComfyUI 파일에 저장' })).toBeVisible();
 
   await page.getByRole('button', { name: '취소' }).click();

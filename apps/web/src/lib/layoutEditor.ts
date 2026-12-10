@@ -32,6 +32,7 @@ export function useLayoutEditor(workflow: Ref<WorkflowDetailDto>, focus: Ref<str
   const failed = ref(false);
   /** 늘 때마다 지도가 화면에 맞춘다(자동 정리 뒤). */
   const fitTick = ref(0);
+  /** 저장 안 한 변경이 있는지: 있으면 화면이 나가기 전에 묻는다. */
   const pending = () => editing.value && draft.dirty.value;
 
   async function arrange() {
@@ -56,10 +57,6 @@ export function useLayoutEditor(workflow: Ref<WorkflowDetailDto>, focus: Ref<str
     failed.value = false;
     await port.reload(workflow.value.id);
   }
-  /** 화면을 떠나도 되는지(저장 안 한 변경이 있으면 묻는다). */
-  const confirmLeave = (ask: (msg: string) => boolean = (m) => window.confirm(m)) =>
-    !pending() || ask('저장하지 않은 배치 변경이 있어요. 버리고 나갈까요?');
-
   function nudge(e: KeyboardEvent, dir: [number, number]) {
     const n = draft.layout.value?.nodes.find((x) => x.id === focus.value);
     if (!n) return false;
@@ -97,5 +94,5 @@ export function useLayoutEditor(workflow: Ref<WorkflowDetailDto>, focus: Ref<str
   onMounted(() => window.addEventListener('beforeunload', beforeUnload));
   onBeforeUnmount(() => window.removeEventListener('beforeunload', beforeUnload));
 
-  return { draft, editing, failed, fitTick, busy, arrange, save, cancel, reopen, key, confirmLeave };
+  return { draft, editing, failed, fitTick, busy, arrange, save, cancel, reopen, key, pending };
 }

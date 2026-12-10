@@ -105,7 +105,9 @@ const body = computed(() =>
         </template>
       </div>
     </template>
-    <BConfirm v-if="asking" :title="title" :body="body" :action="ko[ask_.action]" :cancel="t('common.action.cancel')" :busy="busy" @confirm="confirm" @cancel="asking = undefined" />
+    <Transition name="v-sheet">
+      <BConfirm v-if="asking" :title="title" :body="body" :action="ko[ask_.action]" :cancel="t('common.action.cancel')" :busy="busy" @confirm="confirm" @cancel="asking = undefined" />
+    </Transition>
   </div>
 </template>
 <style scoped>

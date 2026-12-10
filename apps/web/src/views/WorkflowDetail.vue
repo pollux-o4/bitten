@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { WorkflowDetailDto } from '@bitten/contracts';
-import { BBentoGrid, BError, BIcon, BPressButton, BTile, t } from '@bitten/ui';
+import { BBentoGrid, BConfirm, BError, BIcon, BPressButton, BTile, t } from '@bitten/ui';
 import { computed, nextTick, ref, toRef, watch } from 'vue';
 import { useBusy } from '../lib/busy';
 import { useLayoutEditor } from '../lib/layoutEditor';
@@ -28,7 +28,7 @@ import WorkflowValues from './WorkflowValues.vue';
  * 편집 단축키: ⌘/Ctrl+Z 되돌리기 · ⇧⌘Z/Ctrl+Y 다시 · 화살표 1px(Shift 10px) 고른 노드 옮기기 · Esc 끝내기.
  */
 const props = defineProps<{ workflow: WorkflowDetailDto }>();
-const emit = defineEmits<{ back: []; opened: [id: string]; removed: [name: string]; promoted: [customId: string] }>();
+const emit = defineEmits<{ back: []; opened: [id: string]; removed: []; promoted: [customId: string] }>();
 const bitten = useBitten();
 const busy = useBusy<'run'>();
 
@@ -55,7 +55,12 @@ const editor = useLayoutEditor(
   },
 );
 const { draft, editing } = editor;
-const back = () => editor.confirmLeave() && emit('back');
+/** 저장 안 한 배치가 있으면 나가기 전에 묻는다. */
+const leaving = ref(false);
+function back() {
+  if (editor.pending()) leaving.value = true;
+  else emit('back');
+}
 const wide = useMedia('(min-width: 1024px)');
 /** 노드 id → 이름·설명·고치는 값(서브그래프 안쪽·상자의 바깥 값 포함). 지도·값 목록·시트가 함께 읽는다. */
 const index = computed(() => nodeIndex(props.workflow));
@@ -108,7 +113,7 @@ function step(delta: 1 | -1) {
 /** 파일 이름은 _·- 뒤에서만 줄을 바꾼다(글자 중간에서 끊기지 않게). */
 const breakable = (s: string) => s.replace(/([_\-.])/g, '$1\u200b');
 
-/** 머리 보조 줄: 파일이 든 폴더 이름만(전체 경로는 title로). */
+/** 머리 보조 줄: 파일이 든 폴더 이름만(전체 경로는 도움말 풍선으로). */
 const folderOf = (path: string) => path.split('/').slice(-2, -1)[0] ?? 'workflows';
 const run = () =>
   busy.during('run', () =>
@@ -121,22 +126,22 @@ async function promote() {
 </script>
 <template>
   <section class="wf">
-    <header class="head rise" style="--i:0">
+    <header class="head">
       <BPressButton shape="round" label="목록으로" @click="back"><BIcon name="chevron" class="back" :size="20" /></BPressButton>
       <div class="title">
         <h1>{{ breakable(workflow.name) }}</h1>
-        <p class="meta" :title="`workflows/${workflow.path}`">{{ workflowKind(workflow.name).label }} · {{ workflow.engine.toUpperCase() }} · {{ folderOf(workflow.path) }}</p>
+        <p class="meta" :data-tip="`workflows/${workflow.path}`">{{ workflowKind(workflow.name).label }} · {{ workflow.engine.toUpperCase() }} · {{ folderOf(workflow.path) }}</p>
       </div>
     </header>
     <!-- 파일(이름·폴더)은 이 워크플로 자체의 속성: 숨기지 않고 제목 바로 아래(근접성). -->
-    <BBentoGrid class="files rise" style="--i:1">
+    <BBentoGrid class="files">
       <BTile :span="4" :label="t('workflow.file.title')">
-        <WorkflowFileForm :workflow="workflow" @opened="emit('opened', $event)" @removed="emit('removed', $event)" />
+        <WorkflowFileForm :workflow="workflow" @opened="emit('opened', $event)" @removed="emit('removed')" />
       </BTile>
     </BBentoGrid>
 
     <BBentoGrid :columns="wide ? 5 : 4" class="grid">
-      <BTile :span="wide ? 2 : 4" :label="t('workflow.tile.values')" class="values rise" style="--i:1">
+      <BTile :span="wide ? 2 : 4" :label="t('workflow.tile.values')" class="values">
         <p v-if="workflow.blocked" class="b-err" role="alert">
           <BIcon name="alert" :size="16" />이 엔진에서는 실행할 수 없어요: {{ workflow.blocked }}. ComfyUI에서 노드를 설치하거나 고친 뒤 다시 열어 주세요.
         </p>
@@ -152,10 +157,10 @@ async function promote() {
           <BError :text="bitten.state.error" />
         </form>
       </BTile>
-      <BTile v-if="notes.length" :span="wide ? 2 : 4" :label="t('workflow.tile.notes')" class="notes rise" style="--i:2">
+      <BTile v-if="notes.length" :span="wide ? 2 : 4" :label="t('workflow.tile.notes')" class="notes">
         <WorkflowGuide :notes="notes" />
       </BTile>
-      <BTile :span="wide ? 3 : 4" :rows="wide && notes.length ? 2 : 1" :label="t('workflow.tile.graph')" class="graph rise" :class="{ pinned: wide }" style="--i:3" @keydown="editor.key">
+      <BTile :span="wide ? 3 : 4" :rows="wide && notes.length ? 2 : 1" :label="t('workflow.tile.graph')" class="graph" :class="{ pinned: wide }" @keydown="editor.key">
         <MapEditBar v-if="draft.layout.value && !here" :editor="editor" :error="bitten.state.error" />
         <nav v-if="here" class="crumbs" :aria-label="t('workflow.sub.where')">
           <BPressButton shape="round" class="exit" :label="t('workflow.sub.exit')" @click="goTo(inside.length - 1)"><BIcon name="chevron" class="back" :size="18" /></BPressButton>
@@ -175,6 +180,10 @@ async function promote() {
         <p v-if="editing" class="b-meta">{{ t('workflow.edit.hint') }}</p>
       </BTile>
     </BBentoGrid>
+    <Transition name="v-sheet">
+      <BConfirm v-if="leaving" :title="t('workflow.leave.title')" :body="t('workflow.leave.body')" :action="t('workflow.leave.action')" :cancel="t('workflow.leave.stay')"
+        @confirm="emit('back')" @cancel="leaving = false" />
+    </Transition>
     <NodeSheet v-if="sheet" v-model="values" v-bind="sheet" :total="order.length" @step="step" @close="focus = ''" />
   </section>
 </template>
@@ -196,7 +205,6 @@ async function promote() {
 .actions.docked{position:sticky;bottom:var(--dock);z-index:2;margin:0 calc(var(--pad-tile) * -1);padding:12px var(--pad-tile);
   background:linear-gradient(to bottom,transparent,var(--canvas) 30%)}
 .actions.docked :deep(.b-go){flex:1}
-/* 열 때 한 번: 머리→값→안내→그래프 순으로 짧게 떠오른다(가끔 보는 화면, 순서가 읽는 순서를 알려줌). */
 .crumbs{display:flex;align-items:center;gap:10px;margin-bottom:8px;min-width:0}
 .exit{flex:none}
 .crumbs ol{display:flex;align-items:center;gap:6px;margin:0;padding:0;list-style:none;min-width:0;overflow:hidden}
@@ -204,7 +212,4 @@ async function promote() {
 .crumbs li+li::before{content:'›';color:var(--ink-muted)}
 .crumb{font-size:var(--fs-footnote);color:var(--ink-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .crumb.now{color:var(--ink);font-weight:600}
-.rise{animation:wf-rise var(--dur-enter) var(--ease-out) both;animation-delay:calc(var(--i, 0) * 45ms)}
-@keyframes wf-rise{from{opacity:0;transform:translateY(10px)}}
-@media (prefers-reduced-motion: reduce){.rise{animation:none}}
 </style>

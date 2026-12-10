@@ -1,6 +1,17 @@
 <script setup lang="ts">
 import type { EngineConfigDto } from '@bitten/contracts';
-import { BBentoGrid, BError, BIcon, BMetricTile, BPressButton, BSegmented, BTile, BWell, t } from '@bitten/ui';
+import {
+  BBentoGrid,
+  BDisclosure,
+  BError,
+  BIcon,
+  BMetricTile,
+  BPressButton,
+  BSegmented,
+  BTile,
+  BWell,
+  t,
+} from '@bitten/ui';
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { gpuName } from '../lib/format';
 import { getActiveHostId, type HostProfile, loadHosts, normalizeHostUrl, saveHosts } from '../lib/hosts';
@@ -56,6 +67,12 @@ const themes = [
 const hosts = ref<HostProfile[]>(loadHosts());
 const activeHostId = ref<string>(getActiveHostId());
 const hostForm = ref<{ id?: string; name: string; url: string } | null>(null);
+/** 연결 목록 펼침: 손대기 전에는 필요할 때(끊김·여러 대·편집 중)만 펼친다. */
+const hostsToggled = ref<boolean>();
+const hostsOpen = computed({
+  get: () => hostsToggled.value ?? (state.offline || hosts.value.length > 1 || Boolean(hostForm.value)),
+  set: (v: boolean) => (hostsToggled.value = v),
+});
 const hostError = ref('');
 
 const nextHostId = () =>
@@ -172,12 +189,6 @@ async function submitEngine() {
   if (!res) return;
   if (res.ok) engineForm.value = null;
   else formError.value = res.error;
-}
-/** 한 줄 칸이라 Enter는 제출이다. 한글 조합 중의 Enter는 글자를 확정하는 키라 건너뛴다. */
-function submitOnEnter(e: KeyboardEvent) {
-  if (e.isComposing) return;
-  e.preventDefault();
-  void submitEngine();
 }
 function labelFromUrl(url: string): string {
   try {
@@ -343,7 +354,7 @@ const primaryEngine = computed({
             <p class="form-title">{{ engineForm.id ? t('settings.engine.editTitle') : t('settings.engine.connectByUrl') }}</p>
             <label class="field">
               <span class="field-label" aria-hidden="true">{{ t('settings.engine.nameLabel') }}</span>
-              <BWell v-model="engineForm.label" :label="t('settings.engine.nameLabel')" :rows="1" :placeholder="t('settings.engine.namePlaceholder')" @keydown.enter="submitOnEnter" />
+              <BWell v-model="engineForm.label" :label="t('settings.engine.nameLabel')" :rows="1" :placeholder="t('settings.engine.namePlaceholder')" @enter="submitEngine" />
             </label>
             <label class="field">
               <span class="field-label" aria-hidden="true">{{ t('settings.engine.urlLabel') }}</span>
@@ -356,7 +367,7 @@ const primaryEngine = computed({
                 autocapitalize="off"
                 autocomplete="off"
                 spellcheck="false"
-                @keydown.enter="submitOnEnter"
+                @enter="submitEngine"
               />
             </label>
             <BError v-if="formError" :text="formError" />
@@ -404,11 +415,7 @@ const primaryEngine = computed({
           </p>
         </template>
 
-        <details class="host-fold" :open="state.offline || hosts.length > 1 || Boolean(hostForm)">
-          <summary class="host-summary">
-            <BIcon name="chevron" :size="16" class="host-chevron" />
-            <span>{{ state.offline ? t('settings.host.selectOther') : t('settings.host.currentConnection', { name: hosts.find((h) => h.id === activeHostId)?.name ?? t('settings.host.currentServer') }) }}</span>
-          </summary>
+        <BDisclosure v-model:open="hostsOpen" class="host-fold" :title="state.offline ? t('settings.host.selectOther') : t('settings.host.currentConnection', { name: hosts.find((h) => h.id === activeHostId)?.name ?? t('settings.host.currentServer') })">
 
           <ul class="list">
             <li v-for="h in hosts" :key="h.id" class="item-row">
@@ -435,8 +442,8 @@ const primaryEngine = computed({
           </ul>
 
           <form v-if="hostForm" class="b-form subform" @submit.prevent="submitHost">
-            <BWell v-model="hostForm.name" :label="t('settings.host.nameLabel')" :rows="1" :placeholder="t('settings.host.namePlaceholder')" />
-            <BWell v-model="hostForm.url" :label="t('settings.host.urlLabel')" :rows="1" placeholder="http://100.x.x.x:7860" />
+            <BWell v-model="hostForm.name" :label="t('settings.host.nameLabel')" :rows="1" :placeholder="t('settings.host.namePlaceholder')" @enter="submitHost" />
+            <BWell v-model="hostForm.url" :label="t('settings.host.urlLabel')" :rows="1" placeholder="http://100.x.x.x:7860" @enter="submitHost" />
             <BError :text="hostError" />
             <div class="b-row">
               <BPressButton variant="secondary" type="button" @click="cancelHost">{{ t('common.action.cancel') }}</BPressButton>
@@ -448,7 +455,7 @@ const primaryEngine = computed({
           <div v-else class="b-row add-row">
             <BPressButton variant="secondary" type="button" @click="startAddHost">{{ t('settings.host.add') }}</BPressButton>
           </div>
-        </details>
+        </BDisclosure>
       </BTile>
     </BBentoGrid>
   </section>
@@ -463,11 +470,6 @@ const primaryEngine = computed({
 .host-status{font-size:var(--fs-body);font-weight:600}
 .host-status.danger{color:var(--danger)}
 .host-fold{margin-top:10px}
-.host-summary{display:flex;align-items:center;gap:6px;min-height:var(--touch);cursor:pointer;font-size:var(--fs-footnote);color:var(--ink-muted);list-style:none}
-.host-summary::-webkit-details-marker{display:none}
-.host-chevron{transition:transform var(--dur-fast) var(--ease-out)}
-.host-fold[open] .host-chevron{transform:rotate(90deg)}
-.note{margin:10px 0 0;color:var(--ink-muted);font-size:var(--fs-footnote);line-height:1.5}
 .note.danger{color:var(--danger)}
 .note code{font-size:var(--fs-caption)}
 .list{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px}
