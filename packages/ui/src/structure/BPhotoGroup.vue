@@ -5,7 +5,7 @@
  * 창 렌더링: 줄 자리는 격자가 늘 잡아 두고(높이 고정, 흔들림 없음), 화면 근처 줄의 칸만 그린다. 칸이 늘고 줄면 흐름이 옛 자리에서 잇는다.
  */
 import { computed, inject, onBeforeUnmount, onMounted, ref, shallowRef, type VNode, watch } from 'vue';
-import { EMPTY, PHOTO_FLOW, ROW_GAP, type Range, rowSpan, rowWindow, sameRange, stepRange } from './photo-flow';
+import { EMPTY, PHOTO_FLOW, type Range, ROW_GAP, rowSpan, rowWindow, sameRange, stepRange } from './photo-flow';
 
 const props = defineProps<{ label: string; cells: readonly T[] }>();
 defineSlots<{ actions?: () => VNode[]; default: (p: { cell: T }) => VNode[] }>();
