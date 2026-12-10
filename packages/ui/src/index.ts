@@ -25,6 +25,7 @@ export { default as BListRow } from './structure/BListRow.vue';
 export { default as BMediaTile } from './structure/BMediaTile.vue';
 export { default as BMeter } from './structure/BMeter.vue';
 export { default as BMetricTile } from './structure/BMetricTile.vue';
+export { default as BProgressiveImage } from './structure/BProgressiveImage.vue';
 export { default as BStatTile } from './structure/BStatTile.vue';
 export { default as BTile } from './structure/BTile.vue';
 export type { Stat, StatTone } from './structure/stat';

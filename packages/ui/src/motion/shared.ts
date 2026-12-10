@@ -36,15 +36,15 @@ async function flipFrom(el: HTMLElement, from: DOMRect | undefined) {
 }
 
 /**
- * 대상 쪽 진입점. 열리는 순간 출발 자리를 기억해 두고, 돌려준 함수를 이미지 load에 걸면 첫 한 번만 날아온다.
+ * 대상 쪽 진입점. 열리는 순간 출발 자리를 기억해 두고, 돌려준 함수에 날 요소를 넘기면(보통 이미지가 처음 보일 때) 첫 한 번만 날아온다.
  * 넘기기처럼 같은 화면 안에서 이미지가 바뀌는 경우는 다시 날지 않는다.
  */
 export function useSharedEnter(id: string) {
   const from = shared.rect(id);
   let done = false;
-  return (e: Event) => {
+  return (el: HTMLElement) => {
     if (done) return;
     done = true;
-    void flipFrom(e.currentTarget as HTMLElement, from);
+    void flipFrom(el, from);
   };
 }

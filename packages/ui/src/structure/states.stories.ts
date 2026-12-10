@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite';
-import { BBentoGrid, BMediaTile, BMeter } from '../index';
+import { ref } from 'vue';
+import { BBentoGrid, BMediaTile, BMeter, BProgressiveImage } from '../index';
 
 const meta: Meta = { title: 'Components/Structure/States' };
 export default meta;
@@ -20,5 +21,30 @@ export const MediaTileStates: StoryObj = {
       <BMediaTile :span="1" :ratio="1" alt="골라짐" selection="on" />
       <BMediaTile :span="1" :ratio="1" alt="못 불러옴" src="/missing.png" />
       <BMediaTile :span="1" :ratio="1" alt="생성 중" loading /></BBentoGrid>`,
+  }),
+};
+
+const art = (a: string, b: string) =>
+  `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 4 3"><rect width="4" height="3" fill="${a}"/><circle cx="2.6" cy="1.3" r=".8" fill="${b}"/></svg>`)}`;
+/** 점진 로딩: 썸네일(흐린 자리표시)을 먼저, 원본을 다 풀면 크로스페이드. '다시'는 원본이 늦게 오는 상황을 재현한다. */
+export const Progressive: StoryObj = {
+  render: () => ({
+    components: { BProgressiveImage },
+    setup() {
+      const thumb = art('#6b5b95', '#feb236');
+      const n = ref(0);
+      const full = ref<string>();
+      const replay = () => {
+        n.value++;
+        full.value = undefined;
+        setTimeout(() => (full.value = art('#2a2342', '#ffd166')), 900);
+      };
+      replay();
+      return { thumb, full, n, replay };
+    },
+    template: `<div style="display:grid;gap:10px;width:320px">
+      <BProgressiveImage v-if="full" :key="n" :src="full" :placeholder="thumb" alt="예시" style="aspect-ratio:4/3;border-radius:14px" />
+      <img v-else :src="thumb" alt="" style="aspect-ratio:4/3;width:100%;border-radius:14px;filter:blur(2px)" />
+      <button @click="replay">다시</button></div>`,
   }),
 };

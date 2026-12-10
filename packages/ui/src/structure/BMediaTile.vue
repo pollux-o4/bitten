@@ -2,12 +2,15 @@
 import { computed, getCurrentInstance, onBeforeUnmount, ref, watch } from 'vue';
 import BIcon from '../icons/BIcon.vue';
 import { shared } from '../motion/shared';
+import BProgressiveImage from './BProgressiveImage.vue';
 import BTile from './BTile.vue';
 
 /** Structure: 결과 이미지를 담는 타일. Surface(BHud·BGlassTag)는 이 타일 안에만 둘 수 있다. */
 const props = withDefaults(
   defineProps<{
     src?: string;
+    /** 본 이미지(src)보다 먼저 보일 가벼운 이미지(썸네일). 있으면 받는 동안 빈 칸 대신 이것을 보인다. */
+    placeholder?: string;
     alt: string;
     span?: 1 | 2 | 3 | 4;
     rows?: 1 | 2;
@@ -51,11 +54,11 @@ watch(
   <BTile :span="span" :rows="rows" flush :interactive="isInteractive" :aria-pressed="selection && selection === 'on'" @select="$emit('select')">
     <div ref="box" class="mt" :class="{ busy: loading }" :style="ratio ? { aspectRatio: String(ratio) } : { minHeight: height ? `${height}px` : '120px' }">
       <!-- 자리표시: 생성 중일 때만 무드 빛, 아직 안 불러왔으면 중립 바탕, 실패면 아이콘. 결과로 오인되지 않게. -->
-      <div v-if="!src || !loaded" class="mt__ph" :role="src ? undefined : 'img'" :aria-label="src ? undefined : alt" :class="{ mood: loading, loading: loading && !preview }">
+      <div v-if="!src || !loaded" class="mt__ph" :role="src ? undefined : 'img'" :aria-label="src ? undefined : alt" :class="{ mood: loading, loading: loading && !preview, wait: src && !loading && !failed }">
         <BIcon v-if="failed" name="alert" :size="22" />
       </div>
       <img v-if="preview && !loaded" class="mt__live" :src="preview" alt="" aria-hidden="true" :style="{ '--p': progress ?? 0 }" />
-      <img v-if="src" :src="src" :alt="alt" loading="lazy" decoding="async" :class="{ in: loaded }" @load="loaded = true" @error="failed = true" />
+      <BProgressiveImage v-if="src" class="mt__img" :class="{ in: loaded }" :src="src" :placeholder="placeholder" :alt="alt" fit="cover" @load="loaded = true" @error="failed = true" />
       <span v-if="loading" class="mt__sheen" aria-hidden="true" />
       <slot />
       <span v-if="selection" class="mt__pick" :class="{ on: selection === 'on' }" aria-hidden="true"><BIcon v-if="selection === 'on'" name="check" :size="14" /></span>
@@ -65,15 +68,18 @@ watch(
 </template>
 <style scoped>
 .mt{position:relative;height:100%;background:var(--meter-track)}
-.mt img{opacity:0;transform:scale(1.02);transition:opacity var(--dur-fade) var(--ease-out),transform var(--dur-slow) var(--ease-out)}
-.mt img.in{opacity:1;transform:none}
+/* 투명도 전환은 BProgressiveImage가 맡는다. 타일은 내려앉는 크기 변화만 더한다. */
+.mt__img{transform:scale(1.02);transition:transform var(--dur-slow) var(--ease-out)}
+.mt__img.in{transform:none}
 .mt img.mt__live{opacity:1;filter:blur(calc((1 - var(--p)) * 10px + 2px)) saturate(calc(.7 + var(--p) * .3));transform:scale(1.06);transition:filter var(--dur-slow) linear}
-.mt img,.mt__ph{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.mt img,.mt__img,.mt__ph{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .mt__ph{display:grid;place-items:center;background:var(--meter-track);color:var(--ink-muted)}
 .mt__ph.mood{background:radial-gradient(circle at 30% 30%,var(--tint),transparent 70%),conic-gradient(from 40deg,var(--media-bg),var(--tint),var(--media-bg))}
 .mt__pick{position:absolute;z-index:1;right:8px;bottom:8px;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;box-sizing:border-box;border:2px solid var(--on-tint);background:color-mix(in srgb,var(--media-bg) 30%,transparent)}
 .mt__pick.on{background:var(--tint);color:var(--on-tint)}
 .mt:has(.mt__pick.on)::after{content:'';position:absolute;inset:0;background:color-mix(in srgb,var(--canvas) 35%,transparent);pointer-events:none}
+/* 파일을 받는 중: 빈 검은 칸이 아니라 '오는 중'으로 읽히게 바탕을 은은히 훑는다. */
+.mt__ph.wait{background:linear-gradient(110deg,var(--meter-track) 30%,color-mix(in srgb,var(--ink-muted) 14%,var(--meter-track)) 50%,var(--meter-track) 70%);background-size:250% 100%;animation:mt-sheen var(--dur-loop) linear infinite}
 .mt__ph.loading{filter:blur(14px) saturate(.7);animation:pulse 1.6s ease-in-out infinite}
 @keyframes pulse{50%{opacity:.7}}
 /* 생성 중 = 번지는 빛(DESIGN.md §0 무드): 가장자리를 도는 강조색 빛 + 표면을 훑는 광택. */
@@ -85,5 +91,5 @@ watch(
 .mt__sheen{position:absolute;inset:0;pointer-events:none;background:linear-gradient(110deg,transparent 35%,color-mix(in srgb,white 28%,transparent) 50%,transparent 65%);background-size:250% 100%;mix-blend-mode:soft-light;animation:mt-sheen var(--dur-loop) linear infinite}
 @keyframes mt-spin{to{--mt-a:360deg}}
 @keyframes mt-sheen{from{background-position:120% 0}to{background-position:-120% 0}}
-@media (prefers-reduced-motion:reduce){.mt__ph.loading,.mt__ring,.mt__sheen{animation:none}.mt__sheen{display:none}}
+@media (prefers-reduced-motion:reduce){.mt__ph.loading,.mt__ph.wait,.mt__ring,.mt__sheen{animation:none}.mt__sheen{display:none}}
 </style>
