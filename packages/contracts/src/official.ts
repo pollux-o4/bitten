@@ -11,6 +11,30 @@ export const OfficialWorkflowDto = v.object({
   path: v.string(),
   title: v.string(),
   state: OfficialState,
+  /** 카드 정보(엔진 index에 있을 때만). 썸네일은 GET /api/engines/:id/official/thumb/:file 로 받는다. */
+  thumb: v.optional(v.string()),
+  /** 엔진 index의 분류 제목(예: 'Image', 'Video Tools')과 결과 종류(image·video·audio·3d·llm). */
+  group: v.optional(v.string()),
+  kind: v.optional(v.string()),
+  description: v.optional(v.string()),
+  /** 유료 API 노드로 도는 템플릿(로컬 모델이 아니라 외부 결제). */
+  api: v.optional(v.boolean()),
+  /** 엔진이 주는 한국어 번역(index.ko.json). 없으면 원문(영어)만 쓴다. */
+  ko: v.optional(
+    v.object({
+      title: v.optional(v.string()),
+      description: v.optional(v.string()),
+      group: v.optional(v.string()),
+    }),
+  ),
+  /** 엔진이 알려 준 사용 횟수(인기순 정렬). */
+  usage: v.optional(v.number()),
+  /** 거르기 재료: 엔진이 붙인 태그(하는 일·형식·화풍이 섞여 있다)와 쓰는 모델 계열(예: 'FLUX'). 받을 파일 목록인 models와 다르다. */
+  tags: v.optional(v.array(v.string())),
+  families: v.optional(v.array(v.string())),
+  /** 정렬 값: 나온 날(YYYY-MM-DD)과 모델 전체 크기(바이트, 모르면 비움). */
+  date: v.optional(v.string()),
+  size: v.optional(v.number()),
   /** 필요한 모델(이름·크기·라이선스). 라이선스를 모르면 비워 둔다. */
   models: v.array(
     v.object({

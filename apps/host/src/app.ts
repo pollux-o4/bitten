@@ -55,7 +55,7 @@ import {
 import { authorizeMcp, createMcpHandler, isSupportedVersion } from './mcp.ts';
 import { type Catalog, catalogFor, kindsOf, pageOf, summarize } from './model-catalog.ts';
 import { createModelDownloads, type ModelDownloads } from './model-download.ts';
-import { createHttpTemplateSource, createOfficialService, type TemplateSource } from './official.ts';
+import { createHttpTemplateSource, createOfficialService, type TemplateSource, thumbType } from './official.ts';
 import { createRenditions, type Rendition } from './renditions.ts';
 import { createNodeSpaceProbe, getSpace, LOW_SPACE_BYTES, type SpaceProbe } from './space.ts';
 import type { EngineRecord, Store } from './store.ts';
@@ -321,6 +321,17 @@ const routes: Route[] = [
       sourceFor: deps.templateSourceFor,
     });
     return { json: await official.list(params.id ?? '') };
+  }),
+
+  // 공식 템플릿 썸네일: 엔진 /templates/<file>을 대신 받아 준다(휴대폰은 엔진에 직접 닿지 않는다). 그림 파일만.
+  route('GET', '/api/engines/:id/official/thumb/:file', async ({ deps, params }) => {
+    const id = params.id ?? '';
+    const file = params.file ?? '';
+    const type = thumbType(file);
+    if (!deps.engines.get(id)) throw new HttpError(404, `engine not found: ${id}`, 'request.invalid');
+    if (!type) throw new HttpError(400, `invalid thumbnail: ${file}`, 'request.invalid');
+    const bytes = await deps.templateSourceFor(id).fetch(file);
+    return { file: bytes, type, cache: 'public, max-age=86400' };
   }),
 
   route('POST', '/api/engines/:id/models/download', async ({ deps, params, req }) => {
@@ -650,6 +661,13 @@ function matchRoute(method: string, path: string): { route: Route; params: Param
           break;
         }
         params.workflowId = decoded;
+      } else if (pattern === ':file') {
+        // 그림 파일 이름: 영숫자·하이픈 + 확장자 하나(경로 구분자·'..' 없음).
+        if (!/^[\w-]{1,160}\.[a-z]{2,5}$/i.test(seg)) {
+          matched = false;
+          break;
+        }
+        params.file = seg;
       } else if (pattern.startsWith(':')) {
         // id 파라미터는 영숫자·하이픈만 허용(파일 경로로 쓰이므로 경로 조작 차단).
         if (!/^[\w-]{1,64}$/.test(seg)) {

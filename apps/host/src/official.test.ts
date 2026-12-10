@@ -267,11 +267,40 @@ describe('wf_002_official', () => {
     expect(syncBody[0]?.state).toBe('current');
   });
 
+  it('wf_002_official_thumb_route_serves_images_only', async () => {
+    const { store, comfy, engines } = setupEnv();
+    const png = new Uint8Array([137, 80, 78, 71]);
+    const server = createApp({
+      engines,
+      store,
+      templateSourceFor: () => ({
+        list: async () => [],
+        fetch: async (path) => {
+          if (path !== 'flux-1.webp') throw new Error(`unexpected ${path}`);
+          return png;
+        },
+      }),
+    });
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+    cleanups.push(() => server.close());
+    const addr = server.address();
+    const base = `http://127.0.0.1:${typeof addr === 'object' && addr ? addr.port : 0}`;
+
+    const ok = await fetch(`${base}/api/engines/${comfy.id}/official/thumb/flux-1.webp`);
+    expect(ok.status).toBe(200);
+    expect(ok.headers.get('content-type')).toBe('image/webp');
+    expect(new Uint8Array(await ok.arrayBuffer())).toEqual(png);
+    // 워크플로 JSON 같은 다른 파일은 이 경로로 새지 않는다
+    expect((await fetch(`${base}/api/engines/${comfy.id}/official/thumb/flux.json`)).status).toBe(400);
+    expect((await fetch(`${base}/api/engines/nope/official/thumb/flux-1.webp`)).status).toBe(404);
+  });
+
   // 실제 ComfyUI /templates/index.json 모양(줄임): 분류 → templates[], 모델은 이름 문자열, 내용 해시 없음.
   const REAL_INDEX = [
     {
       moduleName: 'default',
       title: 'Image',
+      type: 'image',
       templates: [
         {
           name: 'image_z_image_turbo',
@@ -279,6 +308,11 @@ describe('wf_002_official', () => {
           date: '2025-11-27',
           size: 20830591386,
           models: ['Z-Image-Turbo'],
+          tags: ['Text to Image', 'Turbo'],
+          mediaSubtype: 'webp',
+          description: 'Fast text to image.',
+          openSource: false,
+          usage: 42,
         },
       ],
     },
@@ -316,10 +350,24 @@ describe('wf_002_official', () => {
       ],
     },
   };
+  const KO_INDEX = [
+    {
+      title: '이미지',
+      templates: [
+        {
+          name: 'image_z_image_turbo',
+          title: 'Z-Image-Turbo: 텍스트로 이미지',
+          description: '빠른 생성.',
+        },
+      ],
+    },
+  ];
   const realFetch = (async (url: string) =>
     String(url).endsWith('/templates/index.json')
       ? Response.json(REAL_INDEX)
-      : new Response(JSON.stringify(ZI_WORKFLOW))) as unknown as typeof fetch;
+      : String(url).endsWith('/templates/index.ko.json')
+        ? Response.json(KO_INDEX)
+        : new Response(JSON.stringify(ZI_WORKFLOW))) as unknown as typeof fetch;
 
   it('wf_002_official_reads_real_nested_index', async () => {
     const entries = await createHttpTemplateSource('http://engine.test', realFetch).list();
@@ -330,6 +378,37 @@ describe('wf_002_official', () => {
       models: [{ name: 'Z-Image-Turbo' }],
     });
     expect(entries[0]?.hash).not.toBe('');
+  });
+
+  it('wf_002_official_card_carries_thumb_group_and_api_from_index', async () => {
+    const [entry] = await createHttpTemplateSource('http://engine.test', realFetch).list();
+    expect(entry?.card).toEqual({
+      thumb: 'image_z_image_turbo-1.webp',
+      group: 'Image',
+      kind: 'image',
+      description: 'Fast text to image.',
+      api: true,
+      usage: 42,
+      tags: ['Text to Image', 'Turbo'],
+      families: ['Z-Image-Turbo'],
+      date: '2025-11-27',
+      size: 20830591386,
+      ko: {
+        title: 'Z-Image-Turbo: 텍스트로 이미지',
+        description: '빠른 생성.',
+        group: '이미지',
+      },
+    });
+  });
+
+  it('wf_002_official_ko_index_is_optional: 번역이 없거나 실패해도 원문 목록은 그대로', async () => {
+    const noKo = (async (url: string) =>
+      String(url).endsWith('/templates/index.json')
+        ? Response.json(REAL_INDEX)
+        : new Response('', { status: 404 })) as unknown as typeof fetch;
+    const [entry] = await createHttpTemplateSource('http://engine.test', noKo).list();
+    expect(entry?.title).toBe('Z-Image-Turbo: Text to Image');
+    expect(entry?.card?.ko).toBeUndefined();
   });
 
   it('wf_002_official_synced_template_lists_downloadable_models_and_stays_current', async () => {
