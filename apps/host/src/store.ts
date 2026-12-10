@@ -6,6 +6,8 @@ import { DatabaseSync } from 'node:sqlite';
 import type { AssetLocation, CustomDto, JobDto } from '@bitten/contracts';
 import { type AssetRecord, type AssetTable, createAssetTable, type ImageIo } from './asset-table.ts';
 
+export { sha256Hex } from './asset-table.ts';
+
 export type { AssetRecord };
 
 export interface JobRecord extends JobDto {

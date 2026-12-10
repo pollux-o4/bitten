@@ -1,6 +1,6 @@
-import { createHash } from 'node:crypto';
 import type { IncomingMessage } from 'node:http';
 import { type AssetDto, type AssetLocation, type PatchAssetDto, TRASH_RETENTION_DAYS } from '@bitten/contracts';
+import { sha256Hex } from './asset-table.ts';
 import type { BlobStore } from './blob-store.ts';
 import { HttpError } from './jobs.ts';
 import { ensureSpace, type SpaceProbe } from './space.ts';
@@ -72,8 +72,6 @@ export function createAssetService({
   // 잠금 거부 정본: 잠긴 비밀 폴더는 '없음'(404)과 구별되지 않게 답한다.
   const locked = () => new HttpError(404, 'vault locked', 'vault.locked');
   const notFound = (): HttpError => new HttpError(404, 'asset not found', 'asset.notFound');
-  /** 자산 id → 계산한 sha256(기록이 없는 옛 자산만). */
-  const hashed = new Map<string, string>();
   const assertOpen = (location: AssetLocation | undefined, req?: IncomingMessage) => {
     if (location === 'vault' && !vault?.isUnlocked(req)) throw locked();
   };
@@ -247,13 +245,11 @@ export function createAssetService({
         if (!bytes) throw notFound();
         return bytes;
       };
-      // 자산 바이트는 바뀌지 않는다: 기록이 없는 옛 자산은 한 번만 해시해 기억한다(요청마다 O(파일 크기) 방지).
-      let sha = asset.sha256 || hashed.get(id);
+      // 기록이 없는 옛 자산(시작 시 채우기 전·비밀 폴더)은 여기서 계산해 DB에 남긴다: 다음부터는 읽지 않는다.
+      let sha = asset.sha256;
       if (!sha) {
-        sha = createHash('sha256')
-          .update(await read())
-          .digest('hex');
-        hashed.set(id, sha);
+        sha = sha256Hex(await read());
+        store.assets.setSha256(id, sha);
       }
       return { etag: `"${sha}"`, read };
     },

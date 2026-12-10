@@ -39,8 +39,14 @@ export interface AssetTable {
   clearSourceId(sourceId: string): void;
   removeImage(id: string): Promise<void>;
   sumSizeByLocation(): Record<AssetLocation, number>;
-  backfillSizes(): Promise<void>;
+  /** 파일 바이트에서 정하는 칸(size·sha256)이 빈 옛 행을 채운다. 행마다 파일을 한 번만 읽는다. 비밀 폴더는 잠겨 있어 제외. */
+  backfill(): Promise<void>;
+  /** 나중에 계산한 해시를 기록한다(비어 있을 때만: 기록된 값이 정본). */
+  setSha256(id: string, sha256: string): void;
 }
+
+/** 자산 바이트 해시의 정본 계산. */
+export const sha256Hex = (bytes: Uint8Array): string => createHash('sha256').update(bytes).digest('hex');
 
 function parseAsset(row: unknown): AssetRecord {
   const r = row as { data: string; sha256?: string | null };
@@ -150,8 +156,11 @@ export function createAssetTable(db: DatabaseSync, images: ImageIo): AssetTable 
     del: db.prepare('DELETE FROM assets WHERE id = ?'),
     bySourceId: db.prepare('SELECT id, data FROM assets WHERE source_id = ?'),
     sumSizeByLocation: db.prepare('SELECT location, COALESCE(SUM(size), 0) AS total FROM assets GROUP BY location'),
-    zeroSizeIds: db.prepare('SELECT id FROM assets WHERE size = 0'),
-    updateSize: db.prepare('UPDATE assets SET size = ? WHERE id = ?'),
+    unfilled: db.prepare(
+      "SELECT id, size, sha256 FROM assets WHERE (size = 0 OR sha256 IS NULL) AND location != 'vault'",
+    ),
+    fill: db.prepare('UPDATE assets SET size = ?, sha256 = ? WHERE id = ?'),
+    setSha256: db.prepare('UPDATE assets SET sha256 = ? WHERE id = ? AND sha256 IS NULL'),
   };
 
   const get = (id: string): AssetRecord | undefined => {
@@ -175,7 +184,7 @@ export function createAssetTable(db: DatabaseSync, images: ImageIo): AssetTable 
       let sha256 = record.sha256 ?? null;
       let size = 0;
       if (bytes) {
-        sha256 = createHash('sha256').update(bytes).digest('hex');
+        sha256 = sha256Hex(bytes);
         size = bytes.length;
         await images.save(record.id, bytes);
       } else {
@@ -251,14 +260,16 @@ export function createAssetTable(db: DatabaseSync, images: ImageIo): AssetTable 
       }
       return totals;
     },
-    backfillSizes: async () => {
-      const rows = q.zeroSizeIds.all() as Array<{ id: string }>;
+    backfill: async () => {
+      const rows = q.unfilled.all() as Array<{ id: string; size: number; sha256: string | null }>;
       for (const row of rows) {
         const bytes = await images.read(row.id);
-        if (bytes && bytes.length > 0) {
-          q.updateSize.run(bytes.length, row.id);
-        }
+        if (!bytes?.length) continue;
+        q.fill.run(row.size || bytes.length, row.sha256 ?? sha256Hex(bytes), row.id);
       }
+    },
+    setSha256: (id, sha256) => {
+      q.setSha256.run(sha256, id);
     },
   };
 }

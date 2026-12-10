@@ -120,7 +120,7 @@ describe('GAL-001 격자 썸네일', () => {
     expect(again.bytes).toBe(first.bytes);
   });
 
-  it('gal_001_open_hashes_legacy_asset_once_and_reads_lazily', async () => {
+  it('gal_001_open_persists_legacy_hash_and_reads_lazily', async () => {
     const store = createMemoryStore();
     // 옛 자산: 행에 sha256 없이 저장(바이트는 저장소에만). 저장소 읽기 횟수를 센다.
     await store.assets.put(asset('old'));
@@ -141,7 +141,8 @@ describe('GAL-001 격자 썸네일', () => {
     const a = await svc.open('old');
     const b = await svc.open('old');
     expect(a.etag).toBe(b.etag);
-    expect(reads).toBe(1); // 두 번째 open은 기억한 해시를 쓴다
+    expect(reads).toBe(1); // 첫 open이 계산한 해시를 DB에 남겨, 두 번째는 읽지 않는다
+    expect(store.assets.get('old')?.sha256).toMatch(/^[a-f0-9]{64}$/);
 
     const fresh = await svc.open('new');
     expect(fresh.etag).toBe(`"${'f'.repeat(64)}"`);

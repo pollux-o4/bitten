@@ -752,7 +752,7 @@ export function createApp(rawDeps: HostDeps): Server {
   void assets.recoverPending().catch((err) => console.error('asset recover failed', err));
   const purgeExpired = () => assets.purgeExpired().catch((err) => console.error('trash purge failed', err));
   void purgeExpired();
-  void deps.store.assets.backfillSizes().catch((err) => console.error('asset size backfill failed', err));
+  void deps.store.assets.backfill().catch((err) => console.error('asset backfill failed', err));
   const purgeTimer = setInterval(() => void purgeExpired(), 86_400_000);
   purgeTimer.unref();
   const catalog = catalogFor(deps.engines, deps.modelDirs, deps.now);

@@ -7,7 +7,7 @@ import { SpaceDto } from '@bitten/contracts';
 import * as v from 'valibot';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createApp } from './app.ts';
-import { createAssetTable, type ImageIo } from './asset-table.ts';
+import { createAssetTable, type ImageIo, sha256Hex } from './asset-table.ts';
 import { createAssetService } from './assets.ts';
 import { createFileBlobStore } from './blob-store.ts';
 import { createEngineRegistry } from './engine-registry.ts';
@@ -133,13 +133,15 @@ describe('host_003_space', () => {
       }),
     );
 
-    await assets.backfillSizes();
+    await assets.backfill();
 
     expect(assets.sumSizeByLocation()).toEqual({
       library: 120 + 780,
       trash: 340,
       vault: 560,
     });
+    // 같은 한 번의 읽기로 sha256도 채운다(ETag 정본).
+    expect(assets.get('legacy')?.sha256).toBe(sha256Hex(new Uint8Array(780)));
   });
 });
 

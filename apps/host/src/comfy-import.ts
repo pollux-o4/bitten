@@ -1,10 +1,11 @@
 // GAL-005: ComfyUI 편집기에서 직접 만든 결과를 주기적으로 갤러리로 가져온다.
-import { createHash, randomUUID } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
 import { readFile, unlink } from 'node:fs/promises';
 import { join } from 'node:path';
 import { type ComfyPort, type HistoryPage, isSafeRelativePath, readWorkflowFile } from '@bitten/domain';
+
 import { imageInfo } from './image.ts';
-import type { AssetRecord, Store } from './store.ts';
+import { type AssetRecord, type Store, sha256Hex } from './store.ts';
 
 export interface EngineSource {
   list(): readonly ComfyPort[];
@@ -46,7 +47,7 @@ export function createComfyImporter(store: Store, engines: EngineSource, now: ()
               complete = false;
               continue;
             }
-            const sha256 = createHash('sha256').update(bytes).digest('hex');
+            const sha256 = sha256Hex(bytes);
             if (store.assets.hasSha256(sha256)) continue;
 
             const wf = readWorkflowFile(ref.filename, bytes);
@@ -96,13 +97,7 @@ export async function removeEngineOutput(
     // sourceId는 엔진이 준 값이라 위에서 상대 경로 규칙으로 output 밖을 막았다.
     const target = join(dir, asset.sourceId);
     try {
-      if (
-        asset.sha256 &&
-        createHash('sha256')
-          .update(await readFile(target))
-          .digest('hex') !== asset.sha256
-      )
-        continue;
+      if (asset.sha256 && sha256Hex(await readFile(target)) !== asset.sha256) continue;
       await unlink(target);
       removed = true;
     } catch (err) {
