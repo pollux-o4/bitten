@@ -273,6 +273,18 @@ const Folder = v.pipe(
 /** WF-002: 이름 바꾸기·폴더 옮기기 = 엔진 workflows/ 안에서 파일 옮기기(folder ''는 최상위). 세부 값은 ComfyUI 편집기나 실행 값(RunDto)으로 바꾼다. */
 export const PatchWorkflowDto = v.object({ name: v.optional(Name), folder: v.optional(Folder) });
 export type PatchWorkflowDto = v.InferInput<typeof PatchWorkflowDto>;
+/** WF-002 폴더 동작의 폴더: 최상위('')와 빈 단계('a//b', 'a/')는 폴더가 아니다. */
+const FolderPath = v.pipe(
+  Folder,
+  v.check((f) => f.split('/').every((p) => p.trim()), 'bad folder'),
+);
+/** WF-002: 폴더 이름 바꾸기(하위 폴더 포함). 자기 안으로는 옮길 수 없다. */
+export const PatchWorkflowFolderDto = v.pipe(
+  v.object({ from: FolderPath, to: FolderPath }),
+  v.check((d) => !d.to.startsWith(`${d.from}/`), 'folder into itself'),
+);
+export type PatchWorkflowFolderDto = v.InferInput<typeof PatchWorkflowFolderDto>;
+export const RemoveWorkflowFolderDto = v.object({ path: FolderPath });
 
 /** WF-003 배치: 노드 id → ComfyUI pos [x, y] · 묶음 순서대로 bounding [x, y, w, h]. */
 const Pair = v.tuple([v.number(), v.number()]);
@@ -373,6 +385,7 @@ export type PatchEngineDto = v.InferInput<typeof PatchEngineDto>;
  * GET  /api/workflows → WorkflowDto[] (모든 엔진의 workflows/ 폴더, WF-002)
  * POST /api/workflows/import?name=<파일 이름>&engine=<id?> (파일 바이트: .json·.png·.webp) → WorkflowDetailDto, 같은 이름 있으면 409
  * GET  /api/workflows/:id → WorkflowDetailDto   PATCH (PatchWorkflowDto) → WorkflowDetailDto   DELETE → 204
+ * PATCH /api/workflow-folders (PatchWorkflowFolderDto) → 204, 같은 이름 파일 있으면 409(아무것도 안 바꿈)   DELETE /api/workflow-folders?path=<폴더> → 204 (하위 폴더까지 .json 삭제)
  * POST /api/workflows/:id/duplicate → WorkflowDetailDto (같은 폴더에 '<이름> 복사본[ n]')
  * POST /api/workflows/:id/run (RunDto) → JobDto[]
  * GET  /api/workflows/:id/arrange → PlacementDto (자동 정리 제안, 저장 안 함)   PUT /api/workflows/:id/layout (SaveLayoutDto) → WorkflowDetailDto (원본은 <경로>.bak, 409 = 그 사이 바뀜) (WF-003)
@@ -393,6 +406,7 @@ export const API = {
   modelKinds: '/api/model-kinds',
   modelFiles: '/api/model-files',
   workflows: '/api/workflows',
+  workflowFolders: '/api/workflow-folders',
   customs: '/api/customs',
   engines: '/api/engines',
   discover: '/api/engines/discover',

@@ -9,6 +9,7 @@ import {
   type JobDto,
   type PatchCustomDto,
   type PatchWorkflowDto,
+  type PatchWorkflowFolderDto,
   type PlacementDto,
   type RunDto,
   type SaveLayoutDto,
@@ -49,12 +50,12 @@ const PROMPT_INPUTS = new Set(['text', 'prompt', 'positive']);
 /** `<engine>:<path>` 형식의 워크플로 id를 분해한다. */
 function parseWorkflowId(engines: EngineSource, id: string): { engine: ComfyPort; path: string } {
   const sep = id.indexOf(':');
-  if (sep <= 0) throw new HttpError(404, `workflow not found: ${id}`);
+  if (sep <= 0) throw new HttpError(404, `workflow not found: ${id}`, 'workflow.notFound');
   const engineId = id.slice(0, sep);
   const path = id.slice(sep + 1);
   const engine = engines.get(engineId);
   if (!engine || !path || path.startsWith('/') || path.includes('\\') || path.split('/').includes('..')) {
-    throw new HttpError(404, `workflow not found: ${id}`);
+    throw new HttpError(404, `workflow not found: ${id}`, 'workflow.notFound');
   }
   return { engine, path };
 }
@@ -66,7 +67,7 @@ function isExistsError(err: unknown): boolean {
 /** 엔진의 'exists' 오류를 HTTP 409 충돌 오류로 바꾼다. */
 function rethrowIfExists(err: unknown, path: string): void {
   if (isExistsError(err)) {
-    throw new HttpError(409, `workflow already exists: ${path}`);
+    throw new HttpError(409, `workflow already exists: ${path}`, 'workflow.exists');
   }
 }
 
@@ -91,7 +92,7 @@ async function readRaw(engine: ComfyPort, path: string, id: string): Promise<unk
   try {
     return await engine.readWorkflow(path);
   } catch {
-    throw new HttpError(404, `workflow not found: ${id}`);
+    throw new HttpError(404, `workflow not found: ${id}`, 'workflow.notFound');
   }
 }
 
@@ -241,8 +242,16 @@ export async function importWorkflow(
   return getWorkflowDetail(deps, `${chosen.id}:${path}`);
 }
 
+/** 파일이 옮겨지면 그것을 쓰던 커스텀도 새 자리를 가리킨다(그대로 두면 실행이 404). */
+function repointCustoms(store: Pick<Store, 'customs'>, next: (workflow: string) => string | undefined): void {
+  for (const c of store.customs.list()) {
+    const workflow = next(c.workflow);
+    if (workflow) store.customs.save({ ...c, workflow });
+  }
+}
+
 export async function patchWorkflow(
-  deps: Pick<Deps, 'engines'>,
+  deps: Pick<Deps, 'engines' | 'store'>,
   id: string,
   dto: PatchWorkflowDto,
 ): Promise<WorkflowDetailDto> {
@@ -257,8 +266,9 @@ export async function patchWorkflow(
       await engine.moveWorkflow(path, to);
     } catch (err) {
       rethrowIfExists(err, to);
-      throw new HttpError(404, `workflow not found: ${id}`);
+      throw new HttpError(404, `workflow not found: ${id}`, 'workflow.notFound');
     }
+    repointCustoms(deps.store, (w) => (w === id ? `${engine.id}:${to}` : undefined));
   }
   return getWorkflowDetail(deps, `${engine.id}:${to}`);
 }
@@ -296,8 +306,77 @@ export async function removeWorkflow(deps: Pick<Deps, 'engines'>, id: string): P
   try {
     await engine.removeWorkflow(path);
   } catch {
-    throw new HttpError(404, `workflow not found: ${id}`);
+    throw new HttpError(404, `workflow not found: ${id}`, 'workflow.notFound');
   }
+}
+
+const isJson = (path: string) => path.toLowerCase().endsWith('.json');
+
+/**
+ * 폴더 동작은 목록의 폴더처럼 모든 엔진에 건다. 엔진은 차례로, 바로 전에 파일을 다시 읽어서 처리한다:
+ * 두 엔진이 같은 workflows/를 볼 때 앞에서 처리한 파일을 또 건드리지 않는다. 내려간 엔진은 건너뛴다.
+ */
+async function* folderFiles(engines: EngineSource, dir: string) {
+  for (const engine of engines.list()) {
+    const all = await engine.workflowFiles().then(
+      (files) => files.map((f) => f.path),
+      () => [],
+    );
+    yield { engine, all, inside: all.filter((p) => p.startsWith(`${dir}/`)) };
+  }
+}
+
+/** 폴더 이름 바꾸기(하위 폴더·백업 파일 포함). 하나라도 막히면 옮긴 것을 되돌린다. */
+export async function renameWorkflowFolder(
+  deps: Pick<Deps, 'engines' | 'store'>,
+  { from, to }: PatchWorkflowFolderDto,
+): Promise<void> {
+  if (from === to) return;
+  const moved: { engine: ComfyPort; path: string; next: string }[] = [];
+  let found = false;
+  try {
+    for await (const { engine, all, inside } of folderFiles(deps.engines, from)) {
+      found ||= inside.some(isJson);
+      const taken = new Set(all);
+      const moves = inside.map((path) => ({ engine, path, next: `${to}${path.slice(from.length)}` }));
+      const clash = moves.find((m) => isJson(m.path) && taken.has(m.next));
+      if (clash) rethrowIfExists(new Error('exists'), clash.next);
+      for (const m of moves) {
+        if (taken.has(m.next)) continue; // 백업(.bak)끼리만 겹치면 원래 자리에 둔다.
+        try {
+          await engine.moveWorkflow(m.path, m.next);
+        } catch (err) {
+          rethrowIfExists(err, m.next);
+          throw new HttpError(502, `folder rename failed: ${m.path}`, 'workflow.partial');
+        }
+        moved.push(m);
+      }
+    }
+  } catch (err) {
+    for (const m of moved.reverse()) await m.engine.moveWorkflow(m.next, m.path).catch(() => undefined);
+    throw err;
+  }
+  if (!found) throw new HttpError(404, `folder not found: ${from}`, 'workflow.notFound');
+  repointCustoms(deps.store, (w) => {
+    const sep = w.indexOf(':') + 1;
+    return w.startsWith(`${from}/`, sep) ? `${w.slice(0, sep)}${to}${w.slice(sep + from.length)}` : undefined;
+  });
+}
+
+/** 폴더 삭제: 하위 폴더까지 목록에 보이는 .json만 지운다. 배치 저장이 남긴 .bak은 되살릴 수 있게 둔다. */
+export async function removeWorkflowFolder(deps: Pick<Deps, 'engines'>, dir: string): Promise<void> {
+  let found = false;
+  for await (const { engine, inside } of folderFiles(deps.engines, dir)) {
+    for (const path of inside.filter(isJson)) {
+      found = true;
+      try {
+        await engine.removeWorkflow(path);
+      } catch {
+        throw new HttpError(502, `folder delete failed: ${path}`, 'workflow.partial');
+      }
+    }
+  }
+  if (!found) throw new HttpError(404, `folder not found: ${dir}`, 'workflow.notFound');
 }
 
 /** 키가 그래프 옵션인지 확인한다(CUS-001: 없는 키는 저장 전에 막는다). */

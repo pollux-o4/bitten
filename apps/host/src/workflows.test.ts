@@ -182,6 +182,65 @@ describe('WF-002 워크플로', () => {
     );
   });
 
+  it('wf_002_폴더 이름을 바꾸면 하위 파일과 커스텀이 따라가고, 겹치면 아무것도 안 바꾸며, 지우면 그 폴더만 사라진다', async () => {
+    const { engine, files } = spy('a', {
+      'old/x.json': GRAPH,
+      'old/x.json.bak': GRAPH,
+      'old/sub/y.json': GRAPH,
+      'older/z.json': GRAPH,
+      'busy/x.json': GRAPH,
+    });
+    const { call } = await start([engine]);
+    const url = '/api/workflow-folders';
+    const custom = v.parse(
+      CustomDto,
+      await (await call('POST', '/api/customs', { workflow: 'a:old/x.json', name: 'c' })).json(),
+    );
+
+    const before = [...files.keys()];
+    expect((await call('PATCH', url, { from: 'old', to: 'busy' })).status).toBe(409);
+    expect([...files.keys()]).toEqual(before);
+    for (const to of ['../x', '', 'a//b', 'old/in']) {
+      expect((await call('PATCH', url, { from: 'old', to })).status).toBe(400);
+    }
+    expect((await call('PATCH', url, { from: 'none', to: 'x' })).status).toBe(404);
+
+    expect((await call('PATCH', url, { from: 'old', to: 'new' })).status).toBe(204);
+    expect([...files.keys()].sort()).toEqual([
+      'busy/x.json',
+      'new/sub/y.json',
+      'new/x.json',
+      'new/x.json.bak',
+      'older/z.json',
+    ]);
+    const customs = v.parse(v.array(CustomDto), await (await call('GET', '/api/customs')).json());
+    expect(customs.find((c) => c.id === custom.id)?.workflow).toBe('a:new/x.json');
+
+    expect((await call('DELETE', `${url}?path=new`)).status).toBe(204);
+    expect([...files.keys()].sort()).toEqual(['busy/x.json', 'new/x.json.bak', 'older/z.json']);
+    expect((await call('DELETE', url)).status).toBe(400);
+    expect(files.size).toBe(3);
+  });
+
+  it('wf_002_폴더 이름 바꾸기가 중간에 막히면 옮긴 파일을 되돌린다', async () => {
+    const { engine, files } = spy('a', { 'old/x.json': GRAPH, 'old/y.json': GRAPH });
+    const move = engine.moveWorkflow;
+    engine.moveWorkflow = async (from, to) => {
+      if (from === 'old/y.json') throw new Error('disk');
+      return move(from, to);
+    };
+    const { call } = await start([engine]);
+    expect((await call('PATCH', '/api/workflow-folders', { from: 'old', to: 'new' })).status).toBe(502);
+    expect([...files.keys()].sort()).toEqual(['old/x.json', 'old/y.json']);
+  });
+
+  it('wf_002_같은 파일을 보는 엔진이 둘이어도 폴더 동작은 한 번만 건다', async () => {
+    const { engine } = spy('a', { 'old/x.json': GRAPH });
+    const { call } = await start([engine, { ...engine, id: 'b' }]);
+    expect((await call('PATCH', '/api/workflow-folders', { from: 'old', to: 'new' })).status).toBe(204);
+    expect((await call('DELETE', '/api/workflow-folders?path=new')).status).toBe(204);
+  });
+
   it('wf_002_UI 형식 워크플로는 상세에 노드 배치를 싣는다', async () => {
     const ui = { nodes: [{ id: 1, type: 'KSampler', pos: [10, 20], size: [300, 200] }], links: [] };
     const { engine } = spy('a', { 'ui.json': ui });

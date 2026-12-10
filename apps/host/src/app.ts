@@ -24,7 +24,9 @@ import {
   PatchCustomDto,
   PatchEngineDto,
   PatchWorkflowDto,
+  PatchWorkflowFolderDto,
   parseModelFileQuery,
+  RemoveWorkflowFolderDto,
   RestoreMode,
   RunDto,
   SaveLayoutDto,
@@ -74,6 +76,8 @@ import {
   patchWorkflow,
   removeCustom,
   removeWorkflow,
+  removeWorkflowFolder,
+  renameWorkflowFolder,
   runCustom,
   runWorkflow,
   saveWorkflowLayout,
@@ -447,6 +451,14 @@ const routes: Route[] = [
   })),
   route('DELETE', '/api/workflows/:workflowId', async ({ deps, params }) => {
     await removeWorkflow(deps, params.workflowId ?? '');
+    return { status: 204 };
+  }),
+  route('PATCH', '/api/workflow-folders', async ({ deps, req }) => {
+    await renameWorkflowFolder(deps, parseDto(PatchWorkflowFolderDto, await readJson(req)));
+    return { status: 204 };
+  }),
+  route('DELETE', '/api/workflow-folders', async ({ deps, url }) => {
+    await removeWorkflowFolder(deps, parseDto(RemoveWorkflowFolderDto, { path: url.searchParams.get('path') }).path);
     return { status: 204 };
   }),
   route('POST', '/api/workflows/:workflowId/duplicate', async ({ deps, params }) => ({
