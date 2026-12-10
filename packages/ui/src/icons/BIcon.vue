@@ -7,7 +7,7 @@ withDefaults(defineProps<{ name: IconName; size?: number; filled?: boolean }>(),
 <template>
   <svg :width="size" :height="size" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="b-icon">
-    <path :d="ICONS[name]" :fill="filled ? 'currentColor' : 'none'" />
+    <path pathLength="1" :d="ICONS[name]" :fill="filled ? 'currentColor' : 'none'" />
   </svg>
 </template>
 <style scoped>
