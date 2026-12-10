@@ -7,8 +7,10 @@ import { ACTIONS_AT, type AssetActionId, assetAction } from '../lib/asset-action
 import { useAssetFlow } from '../lib/asset-flow';
 import { ago } from '../lib/format';
 import { useListCursor } from '../lib/listCursor';
+import { canShareFiles, shareAssets } from '../lib/share';
 import { useBitten } from '../lib/store';
 import { swipeIntent } from '../lib/swipe';
+import { notify } from '../lib/toast';
 import AssetInfoEdit from './AssetInfoEdit.vue';
 
 /** 사진 앱식 뷰어. 항상 다크(이미지 영역 검정, DESIGN.md §3). 넘겨도 다시 마운트하지 않는다(IX-04). */
@@ -27,6 +29,12 @@ const TOOLS = computed(() =>
   ACTIONS_AT[asset.value?.location === 'vault' ? 'vault' : 'assets'].map((id) => ({ id, ...assetAction(id) })),
 );
 const failed = ref(false);
+/** 공유 시트가 있는 기기만 공유 버튼(없으면 옆의 내려받기와 같은 일이라 숨긴다). */
+const shareable = canShareFiles();
+const share = () => {
+  const a = asset.value;
+  if (a) void shareAssets([a.id]).then((r) => r === 'failed' && notify({ message: t('asset.fail.share') }));
+};
 watch(
   () => props.id,
   () => (failed.value = false),
@@ -57,22 +65,25 @@ const step = (d: number) => {
 
 // 끌기: 가로 = 이전/다음, 아래로 = 닫기(IX-03). 끄는 동안 이미지가 손가락을 따라온다.
 const drag = ref({ x: 0, y: 0, on: false });
-let start = { x: 0, y: 0, t: 0 };
+let start = { x: 0, y: 0, t: 0, id: -1 };
 const down = (e: PointerEvent) => {
-  if (drag.value.on) return; // 두 번째 손가락은 무시(끄는 중 튐 방지)
+  if (drag.value.on || e.button !== 0) return; // 두 번째 손가락·오른쪽 버튼은 무시(끄는 중 튐 방지)
   (e.currentTarget as HTMLElement | null)?.setPointerCapture?.(e.pointerId); // 밖으로 나가도 계속 끈다
-  start = { x: e.clientX, y: e.clientY, t: Date.now() };
+  start = { x: e.clientX, y: e.clientY, t: Date.now(), id: e.pointerId };
   drag.value = { x: 0, y: 0, on: true };
 };
 const move = (e: PointerEvent) => {
-  if (!drag.value.on) return;
+  if (!drag.value.on || e.pointerId !== start.id) return;
   const x = e.clientX - start.x;
   const y = e.clientY - start.y;
   drag.value = Math.abs(x) > Math.abs(y) ? { x, y: 0, on: true } : { x: 0, y: Math.max(0, y), on: true };
 };
-const up = () => {
+const up = (e: PointerEvent) => {
+  if (!drag.value.on || e.pointerId !== start.id) return;
   const { x, y } = drag.value;
   drag.value = { x: 0, y: 0, on: false };
+  // 취소(스크롤·시스템 제스처가 가져감)는 원위치만: 넘기기·닫기·정보 토글을 하지 않는다.
+  if (e.type === 'pointercancel') return;
   const intent = swipeIntent(x, y, Date.now() - start.t);
   if (intent === 'close') return close();
   if (intent === 'next') return step(1);
@@ -103,7 +114,7 @@ const act = (id: AssetActionId) =>
 <template>
   <div v-if="asset" ref="root" class="viewer" data-theme="dark" role="dialog" tabindex="-1" aria-modal="true" :aria-label="t('viewer.dialog.label')">
     <div class="bg" :style="backdrop" />
-    <header class="top" :class="{ off: !chrome }">
+    <header class="top" :class="{ off: !chrome }" :inert="!chrome">
       <span class="count">{{ index + 1 }} / {{ total }}</span>
       <BPressButton variant="on-glass" shape="round" :label="t('viewer.close.label')" @click="close"><BIcon name="close" :size="20" /></BPressButton>
     </header>
@@ -142,6 +153,7 @@ const act = (id: AssetActionId) =>
           <BPressButton variant="on-glass" shape="round" :label="asset.favorite ? t('viewer.favorite.remove') : t('viewer.favorite.add')" :aria-pressed="asset.favorite" :class="{ fav: asset.favorite }" @click="favorite(asset)">
             <BIcon name="heart" :filled="asset.favorite" />
           </BPressButton>
+          <BPressButton v-if="shareable" variant="on-glass" shape="round" :label="t('asset.action.share')" @click="share"><BIcon name="share" /></BPressButton>
           <BPressButton variant="on-glass" shape="round" :label="t('viewer.download.label')" :href="api.fileUrl(asset.id)" :download="`bitten-${asset.id}.png`"><BIcon name="download" /></BPressButton>
           <BPressButton v-for="tool in TOOLS" :key="tool.id" variant="on-glass" shape="round" :label="t(tool.label)" :class="{ danger: tool.tone === 'danger' }" @click="act(tool.id)"><BIcon :name="tool.icon" /></BPressButton>
         </div>

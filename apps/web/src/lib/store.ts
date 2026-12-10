@@ -416,6 +416,20 @@ export function useBitten() {
         a.favorite = !a.favorite; // 낙관적 반영
         await api.patch(a.id, { favorite: a.favorite });
       }),
+    /** 여러 장 즐겨찾기를 한 값으로 맞춘다(고르기 일괄 처리). 낙관적 반영 후 실패하면 다시 읽는다. */
+    setFavorite: (ids: readonly string[], value: boolean) =>
+      run(async () => {
+        const set = new Set(ids);
+        const hit = state.assets.filter((a) => set.has(a.id) && a.favorite !== value);
+        for (const a of hit) a.favorite = value;
+        try {
+          await Promise.all(hit.map((a) => api.patch(a.id, { favorite: value })));
+        } catch (e) {
+          await refresh();
+          throw e;
+        }
+        return true;
+      }),
     /**
      * 사진 동작 하나의 실행기(ASSET_ACTIONS 표 → API). 낙관적으로 원래 목록에서 먼저 빼고,
      * 실패하면 다시 불러와 화면을 서버와 맞춘다. 성공 여부를 돌려준다(토스트·되돌리기는 화면 셸 몫).

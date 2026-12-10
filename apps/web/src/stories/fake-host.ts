@@ -58,6 +58,16 @@ const assets: AssetDto[] = PROMPTS.map((prompt, i) => ({
   location: 'library',
   favorite: i === 1,
 }));
+/** 갤러리 묶음(GAL) 검수용: 한 요청의 시드 변형들. 낱장 바로 뒤에 잇달아 놓아 더미로 접힌다. */
+const variants = (base: AssetDto, n: number) =>
+  Array.from({ length: n }, (_, k) => ({
+    ...base,
+    id: `${base.id}v${k + 1}`,
+    seed: base.seed + 100 * (k + 1),
+    favorite: false,
+    createdAt: base.createdAt - (k + 1) * 1000,
+  }));
+const library: AssetDto[] = assets.flatMap((a, i) => [a, ...variants(a, i === 0 ? 3 : i === 2 ? 1 : 0)]);
 const models: ModelDto[] = [
   { id: 'flux', label: 'Flux dev', steps: 28 },
   { id: 'sdxl', label: 'SDXL base', steps: 30 },
@@ -380,7 +390,7 @@ export const ROUTES = {
       ? assets.slice(4).map((a) => ({ ...a, location: 'trash' as const, trashedAt: T0 }))
       : qs?.get('location') === 'vault'
         ? assets.slice(0, 3).map((a) => ({ ...a, location: 'vault' as const }))
-        : assets,
+        : library,
   [API.storage]: (s: Scenario) => storage(s),
   [API.modelKinds]: (s: Scenario) => {
     const list = filesOf(s);
