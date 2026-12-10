@@ -30,3 +30,16 @@ export function switchTheme(t: Theme, doc: Doc = document as unknown as Doc, red
   root.classList.add('theming');
   doc.startViewTransition(() => applyTheme(t, root)).finished.finally(() => root.classList.remove('theming'));
 }
+
+type Scheme = { addEventListener(type: 'change', f: () => void): void };
+/** 운영체제가 밝기 모드를 바꿀 때(시스템 테마): 한 프레임 동안 전환을 꺼서 요소마다 다른 속도로 색이 바뀌는 중간 상태를 없앤다. */
+export function calmSystemSwitch(
+  root: Pick<Element, 'classList'> = document.documentElement,
+  scheme: Scheme = matchMedia('(prefers-color-scheme: dark)'),
+  frame: (f: () => void) => unknown = requestAnimationFrame,
+) {
+  scheme.addEventListener('change', () => {
+    root.classList.add('theming');
+    frame(() => frame(() => root.classList.remove('theming')));
+  });
+}

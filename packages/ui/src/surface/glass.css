@@ -9,3 +9,7 @@
     var(--glass-shadow);
   color: var(--ink);
 }
+/* 두꺼운 재질: 내용(특히 늘 어두운 노드 캔버스) 위에 떠서 조작·글을 담는 면. 뒤 색이 비쳐 탁해지지 않는다. */
+.glass.thick {
+  background: var(--glass-thick);
+}

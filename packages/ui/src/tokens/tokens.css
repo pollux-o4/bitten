@@ -84,6 +84,7 @@
   --glass-fill: rgba(250, 248, 242, .62);
   --glass-edge: rgba(255, 255, 255, .75);
   --glass-solid: #f4f1ea;
+  --glass-thick: rgba(246, 243, 236, .94);
   --glass-shadow: 0 8px 32px rgba(48, 36, 20, .14);
   --scrim: rgba(233, 230, 223, .9);
 }
@@ -116,6 +117,7 @@
     --glass-fill: rgba(43, 41, 37, .62);
     --glass-edge: rgba(255, 255, 255, .12);
     --glass-solid: var(--p-sand-800);
+    --glass-thick: rgba(43, 41, 37, .9);
     --glass-shadow: 0 10px 40px rgba(0, 0, 0, .45);
     --scrim: rgba(43, 41, 37, .92);
   }
@@ -148,6 +150,7 @@
   --glass-fill: rgba(43, 41, 37, .62);
   --glass-edge: rgba(255, 255, 255, .12);
   --glass-solid: var(--p-sand-800);
+  --glass-thick: rgba(43, 41, 37, .9);
   --glass-shadow: 0 10px 40px rgba(0, 0, 0, .45);
   --scrim: rgba(43, 41, 37, .92);
 }
@@ -155,6 +158,7 @@
 @media (prefers-reduced-transparency: reduce) {
   :root {
     --glass-fill: var(--glass-solid);
+    --glass-thick: var(--glass-solid);
     --glass-blur: none;
   }
 }

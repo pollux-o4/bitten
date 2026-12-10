@@ -80,7 +80,7 @@ function key(e: KeyboardEvent) {
 const cls = computed(() => (props.floating ? 'float' : `dock d${detent.value}`));
 </script>
 <template>
-  <aside ref="sheet" class="dsheet glass" :class="cls" :aria-label="label">
+  <aside ref="sheet" class="dsheet glass thick" :class="cls" :aria-label="label">
     <button v-if="!floating" type="button" class="grab" :aria-label="`${label} 높이: ${NAMES[detent]}`" aria-keyshortcuts="ArrowUp ArrowDown"
       @pointerdown="down" @pointermove="move" @pointerup="up" @pointercancel="up" @keydown="key"><i /></button>
     <slot />

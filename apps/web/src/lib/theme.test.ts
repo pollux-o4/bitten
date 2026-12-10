@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyTheme, loadTheme, saveTheme, switchTheme } from './theme';
+import { applyTheme, calmSystemSwitch, loadTheme, saveTheme, switchTheme } from './theme';
 
 const mem = () => {
   const m = new Map<string, string>();
@@ -56,5 +56,32 @@ describe('UI-002 테마 설정', () => {
     expect(cls.has('theming')).toBe(false);
     switchTheme('light', { documentElement: doc.documentElement }, true);
     expect(r.a.get('data-theme')).toBe('light');
+  });
+
+  it('ui_002_system: 운영체제 밝기 전환 동안만 전환을 끈다', () => {
+    const cls = new Set<string>();
+    let fire = () => {};
+    const frames: (() => void)[] = [];
+    const root = {
+      classList: {
+        add: (c: string) => void cls.add(c),
+        remove: (c: string) => void cls.delete(c),
+      } as unknown as DOMTokenList,
+    };
+    calmSystemSwitch(
+      root,
+      {
+        addEventListener: (_, f) => {
+          fire = f;
+        },
+      },
+      (f) => frames.push(f),
+    );
+    fire();
+    expect(cls.has('theming')).toBe(true);
+    frames.shift()?.();
+    expect(cls.has('theming')).toBe(true);
+    frames.shift()?.();
+    expect(cls.has('theming')).toBe(false);
   });
 });

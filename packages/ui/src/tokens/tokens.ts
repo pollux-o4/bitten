@@ -96,6 +96,7 @@ type ThemeTokens = Record<
   | 'glass-fill'
   | 'glass-edge'
   | 'glass-solid'
+  | 'glass-thick'
   | 'glass-shadow'
   | 'scrim',
   string
@@ -150,6 +151,8 @@ export const themes = {
     'glass-fill': 'rgba(250, 248, 242, .62)',
     'glass-edge': 'rgba(255, 255, 255, .75)',
     'glass-solid': '#f4f1ea',
+    // 두꺼운 재질: 테마와 무관하게 늘 어두운 노드 캔버스 위에서도 제 테마 색으로 읽힌다(옅은 재질은 그 위에서 탁한 회색이 된다).
+    'glass-thick': 'rgba(246, 243, 236, .94)',
     'glass-shadow': '0 8px 32px rgba(48, 36, 20, .14)',
     scrim: 'rgba(233, 230, 223, .9)',
   },
@@ -177,6 +180,7 @@ export const themes = {
     'glass-fill': 'rgba(43, 41, 37, .62)',
     'glass-edge': 'rgba(255, 255, 255, .12)',
     'glass-solid': p('sand-800'),
+    'glass-thick': 'rgba(43, 41, 37, .9)',
     'glass-shadow': '0 10px 40px rgba(0, 0, 0, .45)',
     scrim: 'rgba(43, 41, 37, .92)',
   },
@@ -203,7 +207,7 @@ export function toCss(): string {
     rule('[data-theme="dark"]', theme('dark', '  ')),
     rule(
       '@media (prefers-reduced-transparency: reduce)',
-      rule(':root', '    --glass-fill: var(--glass-solid);\n    --glass-blur: none;', '  '),
+      rule(':root', '    --glass-fill: var(--glass-solid);\n    --glass-thick: var(--glass-solid);\n    --glass-blur: none;', '  '),
     ),
     // 동작 줄이기: 위치·크기 길이는 0(즉시), 투명도 길이(--dur-fade)만 남긴다(IX-15 · UI-006 규칙 6).
     rule(

@@ -6,11 +6,11 @@ defineProps<{ percent: number }>();
 const emit = defineEmits<{ zoomIn: []; zoomOut: []; actual: []; fit: [] }>();
 </script>
 <template>
-  <div class="zoom glass" role="toolbar" aria-label="확대">
-    <BPressButton class="step" shape="round" label="축소 (−)" @click="emit('zoomOut')"><BIcon name="minus" :size="16" /></BPressButton>
-    <BPressButton class="pct step" label="100%로 (Shift+0)" @click="emit('actual')">{{ percent }}%</BPressButton>
-    <BPressButton class="step" shape="round" label="확대 (+)" @click="emit('zoomIn')"><BIcon name="plus" :size="16" /></BPressButton>
-    <BPressButton shape="round" label="화면에 맞추기 (Shift+1)" @click="emit('fit')"><BIcon name="fit" :size="16" /></BPressButton>
+  <div class="zoom glass thick" role="toolbar" aria-label="확대">
+    <BPressButton variant="on-glass" class="step" shape="round" label="축소 (−)" @click="emit('zoomOut')"><BIcon name="minus" :size="16" /></BPressButton>
+    <BPressButton variant="on-glass" class="pct step" label="100%로 (Shift+0)" @click="emit('actual')">{{ percent }}%</BPressButton>
+    <BPressButton variant="on-glass" class="step" shape="round" label="확대 (+)" @click="emit('zoomIn')"><BIcon name="plus" :size="16" /></BPressButton>
+    <BPressButton variant="on-glass" shape="round" label="화면에 맞추기 (Shift+1)" @click="emit('fit')"><BIcon name="fit" :size="16" /></BPressButton>
   </div>
 </template>
 <style scoped>
