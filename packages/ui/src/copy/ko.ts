@@ -290,4 +290,18 @@ export const ko = {
   'settings.action.cancel': '취소',
   'settings.action.retry': '다시 시도',
   'settings.engine.findAgain': '다시 찾기',
+  'workflow.tile.values': '이번 실행 값',
+  'workflow.tile.notes': '안내',
+  'workflow.tile.graph': '그래프',
+  'workflow.sub.where': '서브그래프 위치',
+  'workflow.sub.exit': '나가기',
+  'workflow.sub.root': '워크플로',
+  'workflow.sub.enter': '안으로 →',
+  'workflow.node.enter': '{name} 안으로 들어가기',
+  'workflow.node.values': '{name} 값 보기',
+  'workflow.map.hint': '점 찍힌 노드를 누르면 그 값으로 가요',
+  'workflow.note.title': '안내',
+  'workflow.edit.hint':
+    '위치와 묶음 상자만 바뀌어요(배선·값은 그대로). 저장 전 원본은 같은 폴더에 .bak으로 남아요. ComfyUI에 이 워크플로가 열려 있으면 저장 뒤 다시 불러오세요.',
+  'workflow.node.about': '{name} 설명',
 } as const;
