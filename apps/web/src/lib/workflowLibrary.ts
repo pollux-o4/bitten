@@ -4,6 +4,9 @@ import { splitPath } from '@bitten/ui';
 /** WF-002 목록 규칙(순수 함수). 화면은 이 결과만 그린다. */
 export const dirOf = (path: string) => splitPath(path).dir;
 
+/** 그 폴더나 하위 폴더의 파일인지. */
+export const inFolder = (path: string, dir: string) => path.startsWith(`${dir}/`);
+
 /** 폴더별 묶음(최상위는 ''), 폴더 이름순. 찾기는 경로 전체에 건다. O(n + k log k). */
 export function groupByFolder(list: readonly WorkflowDto[], query = ''): [string, WorkflowDto[]][] {
   const q = query.trim().toLowerCase();

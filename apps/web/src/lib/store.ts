@@ -13,6 +13,7 @@ import {
   type ModelDto,
   type PatchEngineDto,
   type PatchWorkflowDto,
+  type PatchWorkflowFolderDto,
   type RunDto,
   type SaveLayoutDto,
   type StorageDto,
@@ -254,6 +255,23 @@ async function run<T>(fn: () => Promise<T>): Promise<T | undefined> {
   }
 }
 
+/** 워크플로 파일 동작. 실패하면 목록을 다시 받는다: ComfyUI에서 사라진 파일이 목록에 유령으로 남지 않게. */
+const changeLibrary = <T>(fn: () => Promise<T>): Promise<T | undefined> =>
+  run(async () => {
+    try {
+      return await fn();
+    } catch (e) {
+      await loadLibrary().catch(() => undefined);
+      throw e;
+    }
+  });
+
+/** 파일이 사라진 상세를 버린다. 열린 상세가 없는 목록 동작에서만 쓴다(WF-002 빈 화면 방지). */
+function pruneDetails() {
+  const alive = new Set(state.workflows.map((w) => w.id));
+  for (const id of [...details.keys()]) if (!alive.has(id)) details.delete(id);
+}
+
 // 동작 id → API 호출(Strategy). 새 동작은 표와 여기 한 줄만 더한다.
 const ACT_API: Record<AssetActionId, (ids: string[]) => Promise<unknown>> = {
   trash: api.trash,
@@ -298,9 +316,9 @@ export function useBitten() {
         return d;
       }),
     patchWorkflow: (id: string, req: PatchWorkflowDto) =>
-      run(async () => {
+      changeLibrary(async () => {
         const d = await api.patchWorkflow(id, req);
-        details.delete(id);
+        // 옛 id는 여기서 지우지 않는다: 지우면 열린 상세가 먼저 사라져(언마운트) 결과를 알릴 수 없다. 화면이 옮긴 뒤 forgetWorkflow.
         details.set(d.id, d);
         await loadLibrary();
         return d;
@@ -315,19 +333,45 @@ export function useBitten() {
         return d;
       }),
     duplicateWorkflow: (id: string) =>
-      run(async () => {
+      changeLibrary(async () => {
         const d = await api.duplicateWorkflow(id);
         details.set(d.id, d);
         await loadLibrary();
         return d;
       }),
+    /** 화면이 다른 곳으로 옮긴 뒤 옛 상세를 버린다(이름 바꾼 뒤·지운 뒤). */
+    forgetWorkflow: (id: string) => details.delete(id),
     /** 엔진 workflows/에서 파일을 지운다(되돌릴 수 없음 — 화면이 확인을 받는다). */
     removeWorkflow: (id: string) =>
-      run(async () => {
+      changeLibrary(async () => {
         await api.removeWorkflow(id);
-        details.delete(id);
         state.workflows = state.workflows.filter((w) => w.id !== id);
         return true;
+      }),
+    /** 여러 워크플로를 한 폴더로(새 폴더 만들기). 옮길 때마다 알려, 중간에 막히면 남은 것만 다시 할 수 있다. */
+    moveWorkflows: (ids: readonly string[], folder: string, onMoved: (id: string) => void) =>
+      changeLibrary(async () => {
+        for (const id of ids) {
+          await api.patchWorkflow(id, { folder });
+          onMoved(id);
+        }
+        await loadLibrary();
+        pruneDetails();
+        return true as const;
+      }),
+    renameWorkflowFolder: (req: PatchWorkflowFolderDto) =>
+      changeLibrary(async () => {
+        await api.renameWorkflowFolder(req);
+        await loadLibrary();
+        pruneDetails();
+        return true as const;
+      }),
+    removeWorkflowFolder: (path: string) =>
+      changeLibrary(async () => {
+        await api.removeWorkflowFolder(path);
+        await loadLibrary();
+        pruneDetails();
+        return true as const;
       }),
     createCustom: (req: CreateCustomDto) =>
       run(async () => {

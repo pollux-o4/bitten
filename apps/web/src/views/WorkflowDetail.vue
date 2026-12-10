@@ -128,6 +128,10 @@ async function promote() {
         <p class="meta" :title="`workflows/${workflow.path}`">{{ workflowKind(workflow.name).label }} · {{ workflow.engine.toUpperCase() }} · {{ folderOf(workflow.path) }}</p>
       </div>
     </header>
+    <!-- 파일(이름·폴더)은 이 워크플로 자체의 속성: 숨기지 않고 제목 바로 아래(근접성). -->
+    <BBentoGrid class="files rise" style="--i:1">
+      <WorkflowFileTile :workflow="workflow" @opened="emit('opened', $event)" @removed="emit('removed', $event)" />
+    </BBentoGrid>
 
     <BBentoGrid :columns="wide ? 5 : 4" class="grid">
       <BTile :span="wide ? 2 : 4" :label="t('workflow.tile.values')" class="values rise" style="--i:1">
@@ -168,9 +172,6 @@ async function promote() {
         <WorkflowGraph v-if="!draft.layout.value" :groups="workflow.groups" />
         <p v-if="editing" class="b-meta">{{ t('workflow.edit.hint') }}</p>
       </BTile>
-    </BBentoGrid>
-    <BBentoGrid class="files rise" style="--i:4">
-      <WorkflowFileTile :workflow="workflow" @opened="emit('opened', $event)" @removed="emit('removed', $event)" />
     </BBentoGrid>
     <NodeSheet v-if="sheet" v-model="values" v-bind="sheet" :total="order.length" @step="step" @close="focus = ''" />
   </section>

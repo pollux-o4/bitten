@@ -31,6 +31,7 @@ import {
   type PatchCustomDto,
   type PatchEngineDto,
   type PatchWorkflowDto,
+  type PatchWorkflowFolderDto,
   PlacementDto,
   type RunDto,
   type SaveLayoutDto,
@@ -132,6 +133,9 @@ export const api = {
   saveLayout: (id: string, req: SaveLayoutDto) => call(WorkflowDetailDto, `${wf(id)}/layout`, json('PUT', req)),
   duplicateWorkflow: (id: string) => call(WorkflowDetailDto, `${wf(id)}/duplicate`, { method: 'POST' }),
   removeWorkflow: (id: string) => remove(wf(id)),
+  /** WF-002 폴더 동작: 하위 폴더까지 한 번에. */
+  renameWorkflowFolder: (req: PatchWorkflowFolderDto) => call(v.undefined(), API.workflowFolders, json('PATCH', req)),
+  removeWorkflowFolder: (path: string) => remove(`${API.workflowFolders}?path=${encodeURIComponent(path)}`),
   runWorkflow: (id: string, req: RunDto) => call(v.array(JobDto), `${wf(id)}/run`, json('POST', req)),
   customs: () => call(v.array(CustomDto), API.customs),
   createCustom: (req: CreateCustomDto) => call(CustomDto, API.customs, json('POST', req)),
