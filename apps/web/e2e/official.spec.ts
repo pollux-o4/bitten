@@ -118,6 +118,7 @@ test('wf_002_official_workflows_sync_and_missing_model_license', async ({ page }
   await page.getByRole('button', { name: /공식 템플릿 찾기/ }).click();
   await expect(page.getByRole('heading', { name: 'ComfyUI 공식 템플릿' })).toBeVisible();
   await expect(page.getByText('FLUX.1-dev Non-Commercial')).toHaveCount(0); // 라이선스 같은 부가 정보는 그리지 않는다
+  await expect(page.getByRole('heading', { name: '워크플로', exact: true })).toBeHidden();
   await page.getByRole('button', { name: 'Flux Dev' }).click();
   const sheet = page.getByRole('dialog', { name: 'Flux Dev' });
   await sheet.getByRole('button', { name: '열기' }).click();

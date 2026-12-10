@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { WorkflowDetailDto } from '@bitten/contracts';
+import { BSkeleton, t } from '@bitten/ui';
 import { computed, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue';
 import { useRouteItem } from '../lib/nav';
 import { CATALOG_ITEM, useOfficialTemplates } from '../lib/officialTemplates';
@@ -24,7 +25,6 @@ const official = useOfficialTemplates(engine, loadLibrary);
 const find = ref(noFilter());
 const route = useRouteItem('workflow');
 
-const notice = ref('');
 /** 주소의 항목을 불러온다. 없는 워크플로(지워졌거나 다른 엔진)면 목록으로 돌아간다. */
 watch(
   route.item,
@@ -48,18 +48,27 @@ watch(
 );
 /** 먼저 불러온 뒤 주소를 바꾼다: 목록이 빈 화면으로 깜빡이지 않는다. */
 async function show(id: string) {
-  notice.value = '';
   if (id === route.item.value || !(await detail(id))) return;
-  window.scrollTo({ top: 0 });
   // 상세에서 이름 바꾸기·복제면 같은 자리를 바꾸고, 목록·템플릿 찾기에서 열면 한 단계 쌓는다(뒤로 = 온 곳).
   const was = route.item.value;
-  if (was && was !== CATALOG_ITEM) route.replace(id);
-  else route.open(id);
+  if (was && was !== CATALOG_ITEM) {
+    route.replace(id);
+    window.scrollTo({ top: 0 });
+  } else route.open(id);
 }
-function removed(name: string) {
-  notice.value = `'${name}'을 지웠어요.`;
-  route.close();
-}
+/**
+ * 화면 자리(얕은 순). 깊이 들어가면 오른쪽에서, 나오면 왼쪽에서 밀려 온다. 같은 자리에서 파일만 바뀌면 움직이지 않는다.
+ * 목록으로 돌아오면 보던 자리까지 되돌려, 방금 본 파일이 그대로 보인다.
+ */
+const PLACES = ['list', 'catalog', 'item'] as const;
+const place = computed(() => (!route.item.value ? 'list' : route.item.value === CATALOG_ITEM ? 'catalog' : 'item'));
+const dir = ref<'v-push-fwd' | 'v-push-back'>('v-push-fwd');
+let listTop = 0;
+watch(place, (to, from) => {
+  dir.value = PLACES.indexOf(to) > PLACES.indexOf(from) ? 'v-push-fwd' : 'v-push-back';
+  if (from === 'list') listTop = window.scrollY;
+});
+const settleScroll = () => window.scrollTo({ top: place.value === 'list' ? listTop : 0, behavior: 'instant' });
 /** 목록일 때만, 창에 돌아오면 ComfyUI에서 저장한 것을 다시 읽는다. */
 function sync() {
   if (!route.item.value && document.visibilityState === 'visible') void loadLibrary();
@@ -76,13 +85,20 @@ onUnmounted(() => {
 <template>
   <!-- 화면 전환(App의 v-view)이 움직일 수 있게 뿌리는 요소 하나. -->
   <div>
-    <OfficialTemplates v-if="route.item.value === CATALOG_ITEM" :official="official" :engine="engine" v-model:find="find"
-      @back="route.close" @open="void show($event)" />
-    <WorkflowDetail v-else-if="current" :workflow="current"
-      @back="route.close" @opened="void show($event)" @removed="removed" @promoted="emit('promoted', $event)" />
-    <template v-else-if="!route.item.value">
-      <WorkflowList :notice="notice" @open="void show($event)" />
-      <OfficialEntry :official="official" @browse="route.open(CATALOG_ITEM)" />
-    </template>
+    <Transition :name="dir" mode="out-in" @enter="settleScroll">
+      <div :key="place">
+        <OfficialTemplates v-if="place === 'catalog'" :official="official" :engine="engine" v-model:find="find"
+          @back="route.close" @open="void show($event)" />
+        <template v-else-if="place === 'item'">
+          <WorkflowDetail v-if="current" :workflow="current"
+            @back="route.close" @opened="void show($event)" @removed="route.close" @promoted="emit('promoted', $event)" />
+          <BSkeleton v-else :label="t('workflow.list.loading')" />
+        </template>
+        <template v-else>
+          <WorkflowList @open="void show($event)" />
+          <OfficialEntry :official="official" @browse="route.open(CATALOG_ITEM)" />
+        </template>
+      </div>
+    </Transition>
   </div>
 </template>
