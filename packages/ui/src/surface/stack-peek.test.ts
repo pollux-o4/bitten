@@ -1,47 +1,76 @@
 import { describe, expect, it } from 'vitest';
 import { peekLayout } from './stack-peek';
 
-const VW = 375;
-const VH = 812;
+const SCREENS = [
+  [320, 568],
+  [390, 844],
+  [1280, 800],
+  [1920, 1080],
+] as const;
+const extent = (size: number, s: number, rot: number) => {
+  const t = (Math.abs(rot) * Math.PI) / 180;
+  return ((size * s) / 2) * (Math.cos(t) + Math.sin(t));
+};
 
-describe('peekLayout', () => {
-  it('gal_001_peek_inside_screen: 가장자리 칸이어도 모든 장이 화면 안에 든다', () => {
-    for (const x of [0, 125, 250]) {
-      const l = peekLayout({ x, y: 400, w: 124, h: 124 }, 4, VW, VH);
-      for (const c of l.cards) {
-        expect(c.x).toBeGreaterThanOrEqual(16);
-        expect(c.x + l.size).toBeLessThanOrEqual(VW - 16);
+describe('peekLayout scatter', () => {
+  it('gal_001_peek_inside_screen', () => {
+    for (const [vw, vh] of SCREENS)
+      for (const n of [2, 3, 4, 5, 6])
+        for (const ax of [0, vw / 2 - 62, vw - 124])
+          for (const ay of [16, vh / 2, vh - 140]) {
+            const l = peekLayout({ x: ax, y: ay, w: 124, h: 124 }, n, vw, vh, `k${n}${ax}${ay}`);
+            for (const c of l.cards) {
+              const e = extent(l.size, c.s, c.rot);
+              const mx = c.x + l.size / 2;
+              const my = c.y + l.size / 2;
+              expect(mx - e).toBeGreaterThanOrEqual(15.5);
+              expect(mx + e).toBeLessThanOrEqual(vw - 15.5);
+              expect(my - e).toBeGreaterThanOrEqual(15.5);
+            }
+            expect(l.actionX - l.actionW / 2).toBeGreaterThanOrEqual(15.99);
+            expect(l.actionX + l.actionW / 2).toBeLessThanOrEqual(vw - 15.99);
+          }
+  });
+
+  it('gal_001_peek_overlap_bounded', () => {
+    for (const n of [2, 4, 6])
+      for (const seed of ['a', 'b', 'woman#0', 'cat#3']) {
+        const { cards, size } = peekLayout({ x: 140, y: 500, w: 124, h: 124 }, n, 390, 844, seed);
+        for (let i = 0; i < n; i++)
+          for (let j = i + 1; j < n; j++) {
+            const a = cards[i] as (typeof cards)[number];
+            const b = cards[j] as (typeof cards)[number];
+            const d = Math.hypot(a.x - b.x, a.y - b.y);
+            expect(d).toBeGreaterThanOrEqual(((a.s + b.s) / 2) * size * 0.7 - 1);
+          }
       }
+  });
+
+  it('gal_001_peek_front_on_top_and_largest', () => {
+    const { cards } = peekLayout({ x: 140, y: 500, w: 124, h: 124 }, 5, 390, 844, 'x');
+    const [front, ...rest] = cards;
+    for (const c of rest) {
+      expect(front?.z).toBeGreaterThan(c.z);
+      expect(front?.s).toBeGreaterThan(c.s);
     }
   });
 
-  it('gal_001_peek_flips_below: 위에 자리가 없으면 칸 아래로 편다', () => {
-    expect(peekLayout({ x: 0, y: 40, w: 124, h: 124 }, 3, VW, VH).below).toBe(true);
-    expect(peekLayout({ x: 0, y: 500, w: 124, h: 124 }, 3, VW, VH).below).toBe(false);
+  it('gal_001_peek_deterministic_per_seed', () => {
+    const at = { x: 140, y: 500, w: 124, h: 124 };
+    expect(peekLayout(at, 4, 390, 844, 's')).toEqual(peekLayout(at, 4, 390, 844, 's'));
+    expect(peekLayout(at, 4, 390, 844, 's').cards).not.toEqual(peekLayout(at, 4, 390, 844, 't').cards);
   });
 
-  it('gal_001_peek_fan: 가운데를 기준으로 좌우 대칭으로 기운다', () => {
-    const r = peekLayout({ x: 125, y: 500, w: 124, h: 124 }, 3, VW, VH).cards.map((c) => c.rot);
-    expect(r).toEqual([-7, 0, 7]);
-  });
-});
-
-describe('peekLayout action', () => {
-  it('gal_001_peek_action_below_fan', () => {
-    for (const n of [2, 3, 4]) {
-      const l = peekLayout({ x: 100, y: 500, w: 124, h: 124 }, n, 390, 844);
-      const lowest = Math.max(...l.cards.map((c) => c.y + l.size));
-      expect(l.actionY).toBeGreaterThan(lowest);
+  it('gal_001_peek_action_clear_of_cards', () => {
+    for (const n of [2, 4, 6]) {
+      const l = peekLayout({ x: 140, y: 600, w: 124, h: 124 }, n, 390, 844, 'q');
+      const lowest = Math.max(...l.cards.map((c) => c.y + l.size / 2 + extent(l.size, c.s, c.rot)));
+      expect(l.actionY).toBeGreaterThanOrEqual(lowest);
     }
   });
-});
 
-describe('peekLayout action box', () => {
-  it('gal_001_peek_action_inside_screen', () => {
-    for (const x of [0, 160, 300]) {
-      const l = peekLayout({ x, y: 400, w: 60, h: 60 }, 2, 320, 568);
-      expect(l.actionX - l.actionW / 2).toBeGreaterThanOrEqual(16);
-      expect(l.actionX + l.actionW / 2).toBeLessThanOrEqual(320 - 16);
-    }
+  it('gal_001_peek_flips_below', () => {
+    expect(peekLayout({ x: 0, y: 40, w: 124, h: 124 }, 3, 390, 844, 'f').below).toBe(true);
+    expect(peekLayout({ x: 0, y: 600, w: 124, h: 124 }, 3, 390, 844, 'f').below).toBe(false);
   });
 });

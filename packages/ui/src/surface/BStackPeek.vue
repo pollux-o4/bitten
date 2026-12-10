@@ -14,10 +14,11 @@ const props = defineProps<{
   label: string;
   allLabel: string;
   caption?: string | undefined;
+  seed?: string;
 }>();
 const emit = defineEmits<{ pick: [index: number]; all: []; close: [] }>();
 
-const layout = computed(() => peekLayout(props.anchor, props.items.length, innerWidth, innerHeight));
+const layout = computed(() => peekLayout(props.anchor, props.items.length, innerWidth, innerHeight, props.seed));
 const shown = ref(false);
 const root = ref<HTMLElement>();
 let timer: ReturnType<typeof setTimeout> | undefined;
@@ -29,6 +30,8 @@ function close(then: () => void = () => emit('close')) {
   timer = setTimeout(then, ms);
 }
 const pick = (i: number) => emit('pick', i);
+const LAND = [0, 40, 95, 140, 200, 250];
+const land = (i: number) => LAND[Math.min(props.items.length - 1 - i, LAND.length - 1)];
 const onResize = () => close();
 useModal(root, { close, initialFocus: () => root.value?.querySelector<HTMLElement>('.peek__card') ?? undefined });
 onMounted(() => {
@@ -56,11 +59,12 @@ defineExpose({ close });
           top: `${layout.cards[i]?.y}px`,
           width: `${layout.size}px`,
           '--rot': `${layout.cards[i]?.rot}deg`,
+          '--s': layout.cards[i]?.s,
           '--fx': `${layout.cards[i]?.fx}px`,
           '--fy': `${layout.cards[i]?.fy}px`,
           '--k': layout.cards[i]?.k,
-          '--i': i,
-          '--z': i === Math.floor((items.length - 1) / 2) ? items.length : i,
+          '--z': layout.cards[i]?.z,
+          '--d': `${land(i)}ms`,
         }"
         @click="pick(i)"
       >
@@ -75,20 +79,21 @@ defineExpose({ close });
 </template>
 <style scoped>
 .peek{position:fixed;inset:0;z-index:20}
-.peek__scrim{position:absolute;inset:0;background:color-mix(in srgb,var(--canvas) 84%,transparent);opacity:0;transition:opacity var(--dur-fade) var(--ease-out)}
+.peek__scrim{position:absolute;inset:0;background:color-mix(in srgb,var(--canvas) 90%,transparent);opacity:0;transition:opacity var(--dur-fade) var(--ease-out)}
 .on .peek__scrim{opacity:1}
-.peek__card{position:absolute;z-index:var(--z);aspect-ratio:1;padding:0;border:0;border-radius:var(--r-tile);overflow:hidden;background:var(--meter-track);cursor:pointer;
-  box-shadow:0 0 0 1px color-mix(in srgb,var(--ink) 14%,transparent),0 18px 40px -14px color-mix(in srgb,var(--media-bg) 90%,transparent);
-  transform:translate(var(--fx),var(--fy)) scale(var(--k));opacity:0;will-change:transform,opacity;
+.peek__card{position:absolute;z-index:var(--z);aspect-ratio:1;padding:0;border:0;border-radius:calc(var(--r-tile) * .7);overflow:hidden;background:var(--meter-track);cursor:pointer;
+  box-shadow:0 0 0 .5px color-mix(in srgb,var(--ink) 18%,transparent),0 1px 2px color-mix(in srgb,var(--media-bg) 30%,transparent),0 8px 16px -6px color-mix(in srgb,var(--media-bg) 45%,transparent),0 28px 56px -18px color-mix(in srgb,var(--media-bg) 70%,transparent);
+  transform:translate(var(--fx),var(--fy)) scale(var(--k)) rotate(0deg);opacity:0;will-change:transform,opacity;
   transition:transform var(--dur-fade) var(--ease-out),opacity var(--dur-fast) var(--ease-out)}
-.on .peek__card{transform:rotate(var(--rot));opacity:1;transition:transform var(--dur-base) var(--spring),opacity var(--dur-fade) var(--ease-out);transition-delay:calc(var(--i) * var(--stagger) * 2)}
+.on .peek__card{transform:rotate(var(--rot)) scale(var(--s));opacity:1;
+  transition:transform calc(var(--dur-base) * 1.6) var(--spring),opacity var(--dur-fade) var(--ease-out);transition-delay:var(--d)}
 .peek__card img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
-.on .peek__card:active{transform:rotate(var(--rot)) scale(.95);transition-delay:0s;transition-duration:var(--dur-fast)}
-@media (hover:hover) and (pointer:fine){.on .peek__card:hover{transform:rotate(0) translateY(-6px) scale(1.04);transition-delay:0s;z-index:9}}
+.on .peek__card:active{transform:rotate(var(--rot)) scale(calc(var(--s) * .96));transition-delay:0s;transition-duration:var(--dur-fast)}
+@media (hover:hover) and (pointer:fine){.on .peek__card:hover{transform:rotate(0deg) translateY(-6px) scale(calc(var(--s) * 1.04));transition-delay:0s;transition-duration:var(--dur-base);z-index:9}}
 .peek__card:focus-visible{outline:2px solid var(--tint);outline-offset:3px}
 .peek__act{position:absolute;display:grid;justify-items:center;gap:10px;opacity:0;transform:translate(-50%,-6px);transition:opacity var(--dur-fast) var(--ease-out),transform var(--dur-fast) var(--ease-out)}
-.on .peek__act{opacity:1;transform:translateX(-50%);transition:opacity var(--dur-fade) var(--ease-out),transform var(--dur-base) var(--spring);transition-delay:calc(var(--stagger) * 6)}
+.on .peek__act{opacity:1;transform:translateX(-50%);transition:opacity var(--dur-fade) var(--ease-out),transform var(--dur-base) var(--ease-out);transition-delay:280ms}
 .peek__all{font-size:var(--fs-footnote)}
 .peek__cap{margin:0;overflow-wrap:anywhere;max-width:100%;font-size:var(--fs-footnote);line-height:1.4;color:var(--ink-muted);text-align:center;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-@media (prefers-reduced-motion:reduce){.peek__card{transform:rotate(var(--rot))}}
+@media (prefers-reduced-motion:reduce){.peek__card{transform:rotate(var(--rot)) scale(var(--s))}}
 </style>
