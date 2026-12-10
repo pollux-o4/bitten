@@ -10,6 +10,13 @@ export {
   SILENCE_LIMIT_MS,
   type Verdict,
 } from './job.ts';
+export {
+  isUsable,
+  type ModelLinks,
+  type ModelReadiness,
+  readinessOf,
+  relinkGraph,
+} from './model-link.ts';
 export { progressOf } from './progress.ts';
 export { isSafeRelativePath } from './rel-path.ts';
 export { editSize, fitArea, frameIn, nearestAspect, sizeFor } from './size.ts';

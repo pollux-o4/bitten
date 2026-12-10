@@ -433,4 +433,47 @@ describe('wf_002_official', () => {
       },
     ]);
   });
+
+  it('wf_002_model_link_route_marks_renamed_file_ready', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'bitten-official-'));
+    const store = createFileStore(dir);
+    cleanups.push(() => {
+      store.close();
+      rmSync(dir, { recursive: true, force: true });
+    });
+    const comfy = createFakeComfy('local', { modelFiles: { vae: ['moss-몰라.safetensors'] } });
+    const server = createApp({
+      engines: createEngineRegistry([comfy]),
+      store,
+      templateSourceFor: () =>
+        makeFixtureSource({
+          'a.json': { title: 'A', data: VALID_WORKFLOW_A, models: [{ name: 'ae.safetensors', directory: 'vae' }] },
+        }),
+    });
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+    cleanups.push(() => server.close());
+    const addr = server.address();
+    const base = `http://127.0.0.1:${typeof addr === 'object' && addr ? addr.port : 0}`;
+    const link = (file: string | null) =>
+      fetch(`${base}/api/engines/${comfy.id}/model-links`, {
+        method: 'PUT',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ name: 'ae.safetensors', file }),
+      });
+    const models = async () =>
+      ((await (await fetch(`${base}/api/engines/${comfy.id}/official`)).json()) as { models: unknown[] }[])[0]?.models;
+
+    expect(await models()).toEqual([{ name: 'ae.safetensors', directory: 'vae', present: false }]);
+    expect((await link('moss-몰라.safetensors')).status).toBe(204);
+    expect(await models()).toEqual([
+      { name: 'ae.safetensors', directory: 'vae', present: true, linked: 'moss-몰라.safetensors' },
+    ]);
+    await link('gone.safetensors');
+    expect(await models()).toEqual([
+      { name: 'ae.safetensors', directory: 'vae', present: false, linked: 'gone.safetensors' },
+    ]);
+    await link(null);
+    expect(await models()).toEqual([{ name: 'ae.safetensors', directory: 'vae', present: false }]);
+    expect((await fetch(`${base}/api/engines/nope/model-links`, { method: 'PUT', body: '{}' })).status).toBe(404);
+  });
 });

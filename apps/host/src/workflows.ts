@@ -25,12 +25,14 @@ import {
   nearestAspect,
   optionsOf,
   readWorkflowFile,
+  relinkGraph,
   type WorkflowOption,
 } from '@bitten/domain';
 import * as v from 'valibot';
 import type { EngineSource } from './engine-registry.ts';
 import { createInputUploader } from './input-upload.ts';
 import { candidates, enqueue, HttpError, loadInput } from './jobs.ts';
+import { linksOf } from './model-links.ts';
 import type { Store } from './store.ts';
 
 interface Deps {
@@ -103,7 +105,9 @@ async function openWorkflowFile(
   return { engine, path, raw, modified };
 }
 
+/** 실행 변환 + 모델 연결 치환(WF-002). 실행·커스텀이 같은 길로 지나 연결이 빠지지 않는다. */
 async function loadPrompt(
+  store: Pick<Store, 'modelLinks'>,
   engine: ComfyPort,
   path: string,
   id: string,
@@ -116,7 +120,12 @@ async function loadPrompt(
   const raw = await readRaw(engine, path, id);
   try {
     const res = await engine.toPrompt(raw);
-    return { prompt: res.prompt, notes: res.notes, raw, choices: res.choices ?? {} };
+    return {
+      prompt: relinkGraph(res.prompt, linksOf(store, engine.id)),
+      notes: res.notes,
+      raw,
+      choices: res.choices ?? {},
+    };
   } catch (err) {
     throw new HttpError(422, err instanceof Error ? err.message : String(err));
   }
@@ -149,7 +158,10 @@ export async function listWorkflows(deps: Pick<Deps, 'engines'>): Promise<Workfl
   return perEngine.flat();
 }
 
-export async function getWorkflowDetail(deps: Pick<Deps, 'engines'>, id: string): Promise<WorkflowDetailDto> {
+export async function getWorkflowDetail(
+  deps: Pick<Deps, 'engines'> & Partial<Pick<Deps, 'store'>>,
+  id: string,
+): Promise<WorkflowDetailDto> {
   const { engine, path, raw, modified } = await openWorkflowFile(deps.engines, id);
   const [converted, widgets] = await Promise.all([
     engine.toPrompt(raw).then(
@@ -178,7 +190,8 @@ export async function getWorkflowDetail(deps: Pick<Deps, 'engines'>, id: string)
       options: [],
       graph: {},
     };
-  const { prompt, notes, choices = {} } = converted;
+  const { notes, choices = {} } = converted;
+  const prompt = deps.store ? relinkGraph(converted.prompt, linksOf(deps.store, engine.id)) : converted.prompt;
   return {
     ...base,
     nodes: Object.keys(prompt).length,
@@ -293,7 +306,7 @@ function checkKeys(prompt: ApiGraph, keys: readonly string[]): void {
 
 export async function createCustom(deps: Deps, dto: CreateCustomDto): Promise<CustomDto> {
   const { engine, path } = parseWorkflowId(deps.engines, dto.workflow);
-  const { prompt } = await loadPrompt(engine, path, dto.workflow);
+  const { prompt } = await loadPrompt(deps.store, engine, path, dto.workflow);
   const exposed = dto.exposed ?? [];
   checkKeys(prompt, exposed);
   const c: CustomDto = {
@@ -321,7 +334,7 @@ export async function patchCustom(
 ): Promise<CustomDto> {
   const c = getCustom(deps.store, id);
   const { engine, path } = parseWorkflowId(deps.engines, c.workflow);
-  const { prompt } = await loadPrompt(engine, path, c.workflow);
+  const { prompt } = await loadPrompt(deps.store, engine, path, c.workflow);
   if (dto.exposed) checkKeys(prompt, dto.exposed);
   if (dto.values) checkKeys(prompt, Object.keys(dto.values));
   const next: CustomDto = {
@@ -341,7 +354,7 @@ export function removeCustom(store: Store, id: string): void {
 
 export async function runWorkflow(deps: Deps, id: string, dto: RunDto): Promise<JobDto[]> {
   const { engine, path } = parseWorkflowId(deps.engines, id);
-  const { prompt } = await loadPrompt(engine, path, id);
+  const { prompt } = await loadPrompt(deps.store, engine, path, id);
   const label = basename(path, extname(path));
   return run(deps, engine, prompt, dto.values ?? {}, dto, { workflow: id, label });
 }
@@ -349,7 +362,7 @@ export async function runWorkflow(deps: Deps, id: string, dto: RunDto): Promise<
 export async function runCustom(deps: Deps, id: string, dto: RunDto): Promise<JobDto[]> {
   const c = getCustom(deps.store, id);
   const { engine, path } = parseWorkflowId(deps.engines, c.workflow);
-  const { prompt } = await loadPrompt(engine, path, c.workflow);
+  const { prompt } = await loadPrompt(deps.store, engine, path, c.workflow);
   const values = dto.values ?? {};
   const hidden = Object.keys(values).filter((k) => !c.exposed.includes(k));
   if (hidden.length) throw new HttpError(400, `not exposed: ${hidden.join(', ')}`);

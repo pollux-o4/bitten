@@ -105,6 +105,17 @@ async function start(engines: ComfyPort[]) {
 }
 
 describe('WF-002 워크플로', () => {
+  it('wf_002_실행은 연결한 모델 파일로 바꿔 보내고 원본 워크플로는 그대로', async () => {
+    const graph = { '1': { class_type: 'VAELoader', inputs: { vae_name: 'ae.safetensors' } } };
+    const { engine, graphs, files } = spy('a', { 'x.json': graph });
+    const { call } = await start([engine]);
+    await call('PUT', '/api/engines/a/model-links', { name: 'ae.safetensors', file: 'mine/ae-v2.safetensors' });
+    const id = encodeURIComponent('a:x.json');
+    expect((await call('POST', `/api/workflows/${id}/run`, { values: {} })).status).toBe(200);
+    expect(graphs[0]?.['1']?.inputs.vae_name).toBe('mine/ae-v2.safetensors');
+    expect(files.get('x.json')?.data).toEqual(graph);
+  });
+
   it('wf_002_목록은 모든 엔진의 .json을 모으고 상세는 옵션·묶음, 변환 실패는 지도만 싣고 blocked', async () => {
     const { engine: a } = spy('a', { 'sub/portrait.json': GRAPH, 'readme.txt': 'hi' });
     const { engine: b } = spy('b', { 'broken.json': { bad: true } });

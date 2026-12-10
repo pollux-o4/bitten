@@ -44,8 +44,10 @@ export const OfficialWorkflowDto = v.object({
       /** 받을 주소(https)와 ComfyUI 모델 폴더 종류(예: 'checkpoints'). 둘 다 있어야 bitten이 받아 준다. */
       url: v.optional(v.string()),
       directory: v.optional(v.string()),
-      /** 엔진 모델 폴더에 이미 있는지. */
+      /** 실행에 쓸 파일이 엔진 모델 폴더에 있는지(원본 이름 그대로이거나 연결한 내 파일). */
       present: v.optional(v.boolean()),
+      /** 원본 대신 쓰도록 연결한 내 파일(같은 종류 폴더 기준). present=false면 연결한 파일이 사라진 것. */
+      linked: v.optional(v.string()),
     }),
   ),
 });
@@ -73,3 +75,10 @@ export const ModelDownloadState = v.object({
   status: v.picklist(['running', 'done', 'failed']),
 });
 export type ModelDownloadState = v.InferOutput<typeof ModelDownloadState>;
+
+/** PUT /api/engines/:id/model-links → 204. 원본 모델 이름을 내 파일에 잇는다(file=null이면 연결 해제). 엔진의 모든 템플릿·실행에 적용. */
+export const ModelLinkDto = v.object({
+  name: v.pipe(v.string(), v.minLength(1)),
+  file: v.nullable(v.pipe(v.string(), v.minLength(1))),
+});
+export type ModelLinkDto = v.InferInput<typeof ModelLinkDto>;

@@ -1,9 +1,17 @@
 // WF-002 · goal-onboarding/m5: 엔진 공식 템플릿을 workflows/comfyui_official/로 동기화.
 import { createHash } from 'node:crypto';
 import type { OfficialState, OfficialWorkflowDto } from '@bitten/contracts';
-import { type ComfyPort, isSafeRelativePath, readWorkflowFile } from '@bitten/domain';
+import {
+  type ComfyPort,
+  isSafeRelativePath,
+  isUsable,
+  type ModelLinks,
+  readinessOf,
+  readWorkflowFile,
+} from '@bitten/domain';
 import type { EngineSource } from './engine-registry.ts';
 import { HttpError } from './jobs.ts';
+import { linksOf } from './model-links.ts';
 import type { Store } from './store.ts';
 
 export const OFFICIAL_DIR = 'comfyui_official';
@@ -247,6 +255,12 @@ export interface OfficialService {
   sync(engineId: string, paths: string[]): Promise<OfficialWorkflowDto[]>;
 }
 
+/** 원본 이름이 있으면 그대로, 없으면 연결한 내 파일로 준비 여부를 낸다(domain readinessOf). */
+function judgeModel(m: ModelRef, files: ReadonlySet<string>, links: ModelLinks): ModelRef {
+  const r = readinessOf(m.name, files, links);
+  return { ...m, present: isUsable(r), ...('file' in r ? { linked: r.file } : {}) };
+}
+
 export function createOfficialService(deps: {
   engines: EngineSource;
   store: Store;
@@ -263,6 +277,7 @@ export function createOfficialService(deps: {
     const source = deps.sourceFor(engineId);
     const entries = await source.list();
     const manifest = loadManifest(deps.store, engineId);
+    const links = linksOf(deps.store, engineId);
     const out: OfficialWorkflowDto[] = [];
     // 폴더 종류별로 한 번만 묻는다: 템플릿 수와 무관하게 엔진 조회는 O(폴더 종류 수).
     const filesBy = new Map<string, Promise<ReadonlySet<string>>>();
@@ -291,7 +306,7 @@ export function createOfficialService(deps: {
         ...entry.card,
         state: judgeOfficialState(entry.hash, hashB, hashC),
         models: await Promise.all(
-          models.map(async (m) => (m.directory ? { ...m, present: (await filesIn(m.directory)).has(m.name) } : m)),
+          models.map(async (m) => (m.directory ? judgeModel(m, await filesIn(m.directory), links) : m)),
         ),
       });
     }

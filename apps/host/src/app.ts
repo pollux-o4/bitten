@@ -17,6 +17,7 @@ import {
   type HealthDto,
   ModelDownloadDto,
   type ModelDto,
+  ModelLinkDto,
   OfficialSyncDto,
   PatchAssetDto,
   PatchCustomDto,
@@ -55,6 +56,7 @@ import {
 import { authorizeMcp, createMcpHandler, isSupportedVersion } from './mcp.ts';
 import { type Catalog, catalogFor, kindsOf, pageOf, summarize } from './model-catalog.ts';
 import { createModelDownloads, type ModelDownloads } from './model-download.ts';
+import { setLink } from './model-links.ts';
 import { createHttpTemplateSource, createOfficialService, type TemplateSource, thumbType } from './official.ts';
 import { createRenditions, type Rendition } from './renditions.ts';
 import { createNodeSpaceProbe, getSpace, LOW_SPACE_BYTES, type SpaceProbe } from './space.ts';
@@ -337,6 +339,13 @@ const routes: Route[] = [
   route('POST', '/api/engines/:id/models/download', async ({ deps, params, req }) => {
     const dto = parseDto(ModelDownloadDto, await readJson(req));
     return { status: 202, json: await deps.modelDownloads.start(params.id ?? '', dto) };
+  }),
+  route('PUT', '/api/engines/:id/model-links', async ({ deps, params, req }) => {
+    const id = params.id ?? '';
+    if (!deps.engines.get(id)) throw new HttpError(404, `engine not found: ${id}`, 'request.invalid');
+    const dto = parseDto(ModelLinkDto, await readJson(req));
+    setLink(deps.store, id, dto.name, dto.file);
+    return { status: 204 };
   }),
   route('GET', '/api/model-downloads', async ({ deps }) => ({ json: deps.modelDownloads.list() })),
 
