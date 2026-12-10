@@ -1,0 +1,570 @@
+{
+  "LTXVConditioning": {
+    "name": "LTXV 영상 조건 설정",
+    "desc": "LTXV 영상 생성에 필요한 프레임 속도 등 조건 설정"
+  },
+  "LTXVCropGuides": {
+    "name": "LTXV 가이드 자르기",
+    "desc": "LTXV 영상 생성용 가이드 영역을 크기에 맞게 자르기"
+  },
+  "LTXVDurationPredictor": {
+    "name": "LTXV 길이 예측",
+    "desc": "프롬프트를 바탕으로 LTXV 영상의 자연스러운 길이 예측"
+  },
+  "LTXVGeneratedKeyframesToGuides": {
+    "name": "LTXV 키프레임 고정",
+    "desc": "이전 단계에서 만든 핵심 장면을 가이드로 고정"
+  },
+  "LTXVImgToVideo": {
+    "name": "LTXV 이미지 영상화",
+    "desc": "이미지를 바탕으로 LTXV 영상 작업용 데이터 생성"
+  },
+  "LTXVImgToVideoInplace": {
+    "name": "LTXV 이미지 영상 덮어쓰기",
+    "desc": "기존 영상 데이터에 시작 이미지를 직접 반영"
+  },
+  "LTXVReferenceAudio": {
+    "name": "LTXV 참조 음성 설정",
+    "desc": "화자 목소리 특징을 옮기기 위한 참조 음성 지정"
+  },
+  "LTXVSeparateGeneratedKeyframes": {
+    "name": "LTXV 키프레임 분리",
+    "desc": "영상 데이터에 추가된 핵심 장면 프레임만 따로 분리"
+  },
+  "CLIPTextEncodeLumina2": {
+    "name": "Lumina 2 프롬프트 해석",
+    "desc": "시스템과 사용자 프롬프트를 Lumina 2용 조건으로 변환"
+  },
+  "TextEncodeMageFlowEdit": {
+    "name": "MageFlow 편집 해석",
+    "desc": "참조 이미지와 편집 지시문을 생성 조건으로 변환"
+  },
+  "TextEncodeMingImageEdit": {
+    "name": "Ming 이미지 편집 해석",
+    "desc": "Ming 이미지 편집 지시문을 생성 조건으로 변환"
+  },
+  "MiniMaxH3AddGuide": {
+    "name": "MiniMax H3 가이드 추가",
+    "desc": "MiniMax H3 영상에 이미지·영상·오디오 가이드 고정"
+  },
+  "MiniMaxH3ImageToVideo": {
+    "name": "MiniMax H3 이미지 영상화",
+    "desc": "이미지를 MiniMax H3 영상 생성 조건으로 변환"
+  },
+  "MiniMaxH3ReferenceToVideo": {
+    "name": "MiniMax H3 참조 영상화",
+    "desc": "참조 이미지·영상·오디오로 MiniMax H3 조건 생성"
+  },
+  "PH3ImageConditioning": {
+    "name": "p-h3-image 조건 설정",
+    "desc": "텍스트 또는 참조 이미지 기반 편집 조건 생성"
+  },
+  "MiniMaxMusic3TextEncode": {
+    "name": "MiniMax Music3 가사 해석",
+    "desc": "MiniMax Music3용 음악 스타일과 가사 조건 생성"
+  },
+  "MOSSImageControl": {
+    "name": "MOSS-Image 색상·깊이 제어",
+    "desc": "MOSS-Image용 색상 영역과 깊이 정보 조건 추가"
+  },
+  "MOSSImageLayoutPrompt": {
+    "name": "MOSS-Image 배치 프롬프트",
+    "desc": "프롬프트와 영역 정보로 MOSS-Image 배치 조건 생성"
+  },
+  "TextEncodeMOSSImageEdit": {
+    "name": "MOSS-Image 편집 해석",
+    "desc": "참조 이미지와 편집 지시문을 MOSS-Image 조건으로 변환"
+  },
+  "PhotoMakerEncode": {
+    "name": "PhotoMaker 인물 해석",
+    "desc": "참조 인물 사진과 프롬프트를 생성 조건으로 변환"
+  },
+  "CLIPTextEncodePixArtAlpha": {
+    "name": "PixArt Alpha 프롬프트 해석",
+    "desc": "텍스트와 해상도 정보를 PixArt Alpha 조건으로 변환"
+  },
+  "QwenImage21Cache": {
+    "name": "Qwen Image 2.1 캐시",
+    "desc": "Qwen Image 2.1의 캐시 장치와 양자화 방식 설정"
+  },
+  "TextEncodeQwenImage21": {
+    "name": "Qwen Image 2.1 해석",
+    "desc": "프롬프트를 Qwen Image 2.1 생성 조건으로 변환"
+  },
+  "TextEncodeQwenImageEdit": {
+    "name": "Qwen 이미지 편집 해석",
+    "desc": "편집 지시문을 Qwen 이미지 편집 조건으로 변환"
+  },
+  "TextEncodeQwenImageEditPlus": {
+    "name": "Qwen 이미지 편집+ 해석",
+    "desc": "다중 이미지 편집 지시문을 Qwen 생성 조건으로 변환"
+  },
+  "ConditioningStableAudio": {
+    "name": "Stable Audio 조건 설정",
+    "desc": "Stable Audio 오디오 길이 등 생성 조건 설정"
+  },
+  "StableCascade_StageB_Conditioning": {
+    "name": "Stable Cascade B단계 조건",
+    "desc": "Stable Cascade 2단계 생성을 위한 조건 연결"
+  },
+  "CLIPTextEncodeSD3": {
+    "name": "SD3 프롬프트 해석",
+    "desc": "텍스트 프롬프트를 SD3용 생성 조건으로 변환"
+  },
+  "CLIPTextEncodeSDXL": {
+    "name": "SDXL 프롬프트 해석",
+    "desc": "텍스트와 크기 정보를 SDXL용 생성 조건으로 변환"
+  },
+  "CLIPTextEncodeSDXLRefiner": {
+    "name": "SDXL 보정 프롬프트 해석",
+    "desc": "SDXL 마무리 보정 단계용 생성 조건으로 변환"
+  },
+  "SD_4XUpscale_Conditioning": {
+    "name": "SD 4배 확대 조건",
+    "desc": "4배 고해상도 확대용 생성 조건과 노이즈 설정"
+  },
+  "SVD_img2vid_Conditioning": {
+    "name": "SVD 이미지 영상화 조건",
+    "desc": "이미지를 SVD 영상 생성 조건과 작업 데이터로 변환"
+  },
+  "SV3D_Conditioning": {
+    "name": "SV3D 3D 회전 조건",
+    "desc": "이미지를 SV3D 3D 회전 영상 생성 조건으로 변환"
+  },
+  "StableZero123_Conditioning": {
+    "name": "Zero123 시점 변환 조건",
+    "desc": "이미지와 카메라 각도로 3D 시점 변환 조건 생성"
+  },
+  "StableZero123_Conditioning_Batched": {
+    "name": "Zero123 일괄 시점 조건",
+    "desc": "여러 각도의 3D 시점 변환 조건을 한 번에 생성"
+  },
+  "ConditioningAverage": {
+    "name": "생성 조건 평균 섞기",
+    "desc": "두 생성 조건을 지정한 비율로 부드럽게 혼합"
+  },
+  "ConditioningCombine": {
+    "name": "생성 조건 합치기",
+    "desc": "두 생성 조건을 나란히 결합해 함께 적용"
+  },
+  "ConditioningConcat": {
+    "name": "생성 조건 이어붙이기",
+    "desc": "두 생성 조건의 내용을 하나로 길게 연결"
+  },
+  "ConditioningMultiply": {
+    "name": "생성 조건 곱하기",
+    "desc": "생성 조건의 강도를 배수로 곱해 조절"
+  },
+  "ConditioningSetArea": {
+    "name": "조건 적용 영역 지정",
+    "desc": "생성 조건이 적용될 위치와 크기를 픽셀로 지정"
+  },
+  "ConditioningSetAreaPercentage": {
+    "name": "조건 영역 비율 지정",
+    "desc": "생성 조건이 적용될 위치와 크기를 비율로 지정"
+  },
+  "ConditioningSetAreaPercentageVideo": {
+    "name": "영상 조건 영역 비율 지정",
+    "desc": "영상에서 조건이 적용될 영역을 비율로 지정"
+  },
+  "ConditioningSetAreaStrength": {
+    "name": "조건 영역 강도 조절",
+    "desc": "지정된 영역에 적용되는 생성 조건의 세기 조절"
+  },
+  "ConditioningSetMask": {
+    "name": "마스크로 조건 제한",
+    "desc": "마스크로 칠한 영역에만 생성 조건이 적용되게 제한"
+  },
+  "ConditioningSetTimestepRange": {
+    "name": "조건 적용 시간대 설정",
+    "desc": "생성 과정 중 조건이 작동할 시작과 끝 시점 지정"
+  },
+  "ConditioningZeroOut": {
+    "name": "생성 조건 비우기",
+    "desc": "생성 조건의 값을 0으로 만들어 영향력 제거"
+  },
+  "Pixal3DConditioning": {
+    "name": "Pixal3D 조건 설정",
+    "desc": "이미지를 Pixal3D 3D 모델 생성 조건으로 변환"
+  },
+  "Pixal3DMultiViewConditioning": {
+    "name": "Pixal3D 다각도 조건",
+    "desc": "여러 각도 이미지를 Pixal3D 생성 조건으로 변환"
+  },
+  "Trellis2Conditioning": {
+    "name": "Trellis2 3D 조건 설정",
+    "desc": "이미지를 Trellis2 3D 모델 생성 조건으로 변환"
+  },
+  "Trellis2ShapeStage": {
+    "name": "Trellis2 형태 생성",
+    "desc": "Trellis2 3D 모델의 기본 입체 형태 생성"
+  },
+  "Trellis2TextureStage": {
+    "name": "Trellis2 질감 생성",
+    "desc": "Trellis2 3D 형태에 표면 색상과 질감 입히기"
+  },
+  "Trellis2UpsampleStage": {
+    "name": "Trellis2 고해상도화",
+    "desc": "Trellis2 3D 모델의 세부 묘사와 해상도 향상"
+  },
+  "TripoSplatConditioning": {
+    "name": "TripoSplat 3D 조건",
+    "desc": "이미지를 TripoSplat 3D 생성 조건으로 변환"
+  },
+  "TripoSplatPreprocessImage": {
+    "name": "TripoSplat 이미지 전처리",
+    "desc": "이미지를 검은 배경의 정사각형 중앙으로 잘라 정리"
+  },
+  "VOIDInpaintConditioning": {
+    "name": "VOID 부분 수정 조건",
+    "desc": "VOID 모델용 부분 수정 생성 조건 설정"
+  },
+  "Wan22ImageToVideoLatent": {
+    "name": "WAN 2.2 이미지 영상화",
+    "desc": "이미지를 WAN 2.2 영상 작업용 데이터로 변환"
+  },
+  "WanFirstLastFrameToVideo": {
+    "name": "WAN 시작·끝 영상화",
+    "desc": "시작과 끝 이미지로 이어지는 WAN 영상 조건 생성"
+  },
+  "WanImageToVideo": {
+    "name": "WAN 이미지 영상화",
+    "desc": "이미지를 WAN 영상 생성 조건과 작업 데이터로 변환"
+  },
+  "WanAnimate2Cache": {
+    "name": "WAN 애니메이트2 캐시",
+    "desc": "동작 영상의 분석 결과를 캐시에 저장해 재사용"
+  },
+  "WanAnimate2ToVideo": {
+    "name": "WAN 애니메이트2 영상화",
+    "desc": "참조 캐릭터를 동작 영상대로 움직이게 조건 생성"
+  },
+  "WanAnimateToVideo": {
+    "name": "WAN 애니메이트 영상화",
+    "desc": "참조 이미지와 동작을 WAN 영상 조건으로 변환"
+  },
+  "WanCameraEmbedding": {
+    "name": "WAN 카메라 움직임 설정",
+    "desc": "WAN 영상에 적용할 카메라 이동 경로 정보 생성"
+  },
+  "WanCameraImageToVideo": {
+    "name": "WAN 카메라 영상화",
+    "desc": "이미지와 카메라 움직임으로 WAN 영상 조건 생성"
+  },
+  "WanDancerEncodeAudio": {
+    "name": "WAN 댄서 오디오 해석",
+    "desc": "춤 영상 생성을 위해 오디오를 WAN 조건으로 변환"
+  },
+  "WanDancerVideo": {
+    "name": "WAN 댄서 영상화",
+    "desc": "인물과 오디오로 춤추는 WAN 영상 조건 생성"
+  },
+  "Wan22FunControlToVideo": {
+    "name": "WAN 2.2 제어 영상화",
+    "desc": "제어 영상과 이미지로 WAN 2.2 영상 조건 생성"
+  },
+  "WanFunControlToVideo": {
+    "name": "WAN 제어 영상화",
+    "desc": "제어 영상과 이미지로 WAN 영상 조건 생성"
+  },
+  "WanFunInpaintToVideo": {
+    "name": "WAN 부분 수정 영상화",
+    "desc": "시작·끝 이미지와 마스크로 WAN 영상 조건 생성"
+  },
+  "WanHuMoImageToVideo": {
+    "name": "WAN HuMo 영상화",
+    "desc": "이미지와 오디오로 WAN HuMo 영상 조건 생성"
+  },
+  "WanInfiniteTalkToVideo": {
+    "name": "WAN 말하기 영상화",
+    "desc": "인물 이미지와 음성으로 말하는 영상 조건 생성"
+  },
+  "GenerateTracks": {
+    "name": "움직임 경로 생성",
+    "desc": "영상 속 물체가 따라갈 움직임 궤적 데이터 생성"
+  },
+  "WanMoveConcatTrack": {
+    "name": "WAN 움직임 경로 합치기",
+    "desc": "여러 개의 WAN 움직임 궤적 데이터를 하나로 결합"
+  },
+  "WanMoveTrackToVideo": {
+    "name": "WAN 궤적 영상화",
+    "desc": "움직임 궤적과 이미지로 WAN 영상 조건 생성"
+  },
+  "WanMoveTracksFromCoords": {
+    "name": "좌표로 움직임 경로 생성",
+    "desc": "지정한 좌표 목록을 WAN 움직임 궤적으로 변환"
+  },
+  "WanMoveVisualizeTracks": {
+    "name": "움직임 경로 미리보기",
+    "desc": "WAN 움직임 궤적을 화면에 선으로 그려 시각화"
+  },
+  "WanTrackToVideo": {
+    "name": "WAN 추적 영상화",
+    "desc": "움직임 추적 정보와 이미지로 WAN 영상 조건 생성"
+  },
+  "WanPhantomSubjectToVideo": {
+    "name": "WAN 주체 유지 영상화",
+    "desc": "참조 대상의 모습을 유지하며 WAN 영상 조건 생성"
+  },
+  "SCAIL2ColoredMask": {
+    "name": "SCAIL-2 색상 마스크",
+    "desc": "SCAIL-2 영상 제어용 색상 구분 마스크 생성"
+  },
+  "WanSCAILToVideo": {
+    "name": "WAN SCAIL 영상화",
+    "desc": "참조 이미지와 포즈로 WAN SCAIL 영상 조건 생성"
+  },
+  "WanSoundImageToVideo": {
+    "name": "WAN 소리 영상화",
+    "desc": "이미지와 소리를 결합해 WAN 영상 조건 생성"
+  },
+  "WanSoundImageToVideoExtend": {
+    "name": "WAN 소리 영상 연장",
+    "desc": "소리 기반 WAN 영상을 뒤로 이어서 길게 확장"
+  },
+  "WanVaceToVideo": {
+    "name": "WAN VACE 영상화",
+    "desc": "참조 이미지·영상·마스크로 WAN VACE 조건 생성"
+  },
+  "SheetSage2AudioToABC": {
+    "name": "음악을 악보로 변환",
+    "desc": "노래의 보컬과 악기 멜로디를 ABC 악보로 변환"
+  },
+  "YuE2GenerateABC": {
+    "name": "YuE2 악보 생성",
+    "desc": "스타일과 가사를 바탕으로 YuE2 ABC 악보 생성"
+  },
+  "YuE2GenerateMusic": {
+    "name": "YuE2 음악 조건 생성",
+    "desc": "스타일·가사·악보로 YuE2 음악 생성 조건 생성"
+  },
+  "TextEncodeZImageOmni": {
+    "name": "Z-Image Omni 해석",
+    "desc": "프롬프트를 Z-Image Omni 생성 조건으로 변환"
+  },
+  "EmptyLatentAudio": {
+    "name": "빈 작업용 오디오 생성",
+    "desc": "오디오 생성을 시작할 빈 작업용 오디오 데이터 생성"
+  },
+  "EmptyLatentImage": {
+    "name": "빈 작업용 이미지 생성",
+    "desc": "이미지 생성을 시작할 빈 작업용 이미지 캔버스 생성"
+  },
+  "GetAudioLatentSize": {
+    "name": "오디오 데이터 크기 확인",
+    "desc": "작업용 오디오 데이터의 길이·채널·묶음 수 확인"
+  },
+  "LatentComposite": {
+    "name": "작업용 이미지 겹치기",
+    "desc": "한 작업용 이미지를 다른 작업용 이미지 위에 합성"
+  },
+  "LatentCompositeMasked": {
+    "name": "마스크로 작업 데이터 합성",
+    "desc": "마스크로 지정한 부분만 작업용 이미지 위에 합성"
+  },
+  "LatentUpscale": {
+    "name": "작업용 이미지 크기 변경",
+    "desc": "작업용 이미지 데이터를 지정한 해상도로 확대·축소"
+  },
+  "LatentUpscaleBy": {
+    "name": "작업용 이미지 배율 확대",
+    "desc": "작업용 이미지 데이터를 지정한 배율로 확대·축소"
+  },
+  "LoadLatent": {
+    "name": "작업용 데이터 불러오기",
+    "desc": "파일로 저장된 작업용 이미지 데이터를 불러오기"
+  },
+  "SaveLatent": {
+    "name": "작업용 데이터 저장",
+    "desc": "중간 결과인 작업용 이미지 데이터를 파일로 저장"
+  },
+  "SetLatentNoiseMask": {
+    "name": "부분 수정 마스크 설정",
+    "desc": "작업용 이미지에서 다시 그릴 영역을 마스크로 지정"
+  },
+  "TrimVideoLatent": {
+    "name": "작업용 영상 자르기",
+    "desc": "작업용 영상 데이터의 앞부분 프레임을 잘라내기"
+  },
+  "VAEDecode": {
+    "name": "이미지로 변환",
+    "desc": "작업용 이미지 데이터를 볼 수 있는 일반 이미지로 변환"
+  },
+  "VAEDecodeAudio": {
+    "name": "오디오로 변환",
+    "desc": "작업용 오디오 데이터를 들을 수 있는 오디오로 변환"
+  },
+  "VAEDecodeAudioTiled": {
+    "name": "오디오 분할 변환",
+    "desc": "긴 작업용 오디오를 조각내어 일반 오디오로 변환"
+  },
+  "VAEDecodeTiled": {
+    "name": "이미지 분할 변환",
+    "desc": "큰 작업용 이미지를 조각내어 일반 이미지로 변환"
+  },
+  "VAEEncode": {
+    "name": "작업용 이미지로 변환",
+    "desc": "일반 이미지를 AI가 다룰 작업용 이미지로 변환"
+  },
+  "VAEEncodeAudio": {
+    "name": "작업용 오디오로 변환",
+    "desc": "일반 오디오를 AI가 다룰 작업용 오디오로 변환"
+  },
+  "VAEEncodeForInpaint": {
+    "name": "부분 수정용 데이터 변환",
+    "desc": "이미지와 마스크를 부분 수정용 작업 데이터로 변환"
+  },
+  "VAEEncodeTiled": {
+    "name": "작업용 이미지 분할 변환",
+    "desc": "큰 일반 이미지를 조각내어 작업용 이미지로 변환"
+  },
+  "EmptyAceStep1.5LatentAudio": {
+    "name": "빈 Ace Step 1.5 오디오",
+    "desc": "Ace Step 1.5용 빈 작업용 오디오 데이터 생성"
+  },
+  "EmptyAceStepLatentAudio": {
+    "name": "빈 Ace Step 1.0 오디오",
+    "desc": "Ace Step 1.0용 빈 작업용 오디오 데이터 생성"
+  },
+  "LatentAdd": {
+    "name": "작업용 데이터 더하기",
+    "desc": "두 작업용 이미지 데이터의 값을 서로 더하기"
+  },
+  "LatentBatchSeedBehavior": {
+    "name": "묶음 시드 방식 설정",
+    "desc": "작업용 데이터 묶음의 시드 처리 방식 지정"
+  },
+  "LatentConcat": {
+    "name": "작업용 데이터 이어붙이기",
+    "desc": "두 작업용 데이터를 지정한 방향으로 이어 붙이기"
+  },
+  "LatentCut": {
+    "name": "작업용 데이터 잘라내기",
+    "desc": "작업용 데이터에서 원하는 구간만 잘라내어 추출"
+  },
+  "LatentCutToBatch": {
+    "name": "작업용 데이터 분할 묶기",
+    "desc": "작업용 데이터를 여러 조각으로 잘라 묶음으로 변환"
+  },
+  "LatentInterpolate": {
+    "name": "작업용 데이터 중간 섞기",
+    "desc": "두 작업용 데이터 사이를 비율에 따라 부드럽게 보간"
+  },
+  "LatentMultiply": {
+    "name": "작업용 데이터 곱하기",
+    "desc": "작업용 이미지 데이터에 지정한 배율을 곱해 조절"
+  },
+  "LatentSubtract": {
+    "name": "작업용 데이터 빼기",
+    "desc": "한 작업용 데이터에서 다른 작업용 데이터 값 빼기"
+  },
+  "LatentApplyOperation": {
+    "name": "작업 데이터 보정 적용",
+    "desc": "작업용 이미지 데이터에 지정한 보정 연산 적용"
+  },
+  "LatentApplyOperationCFG": {
+    "name": "생성 중 데이터 보정",
+    "desc": "이미지 생성 단계마다 작업용 데이터 보정 연산 적용"
+  },
+  "LatentOperationBlend": {
+    "name": "작업 데이터 혼합 연산",
+    "desc": "작업용 데이터를 참조 데이터 방향으로 부드럽게 혼합"
+  },
+  "LatentOperationSharpen": {
+    "name": "작업 데이터 선명화 연산",
+    "desc": "작업용 이미지 데이터를 더 또렷하게 만드는 보정 연산"
+  },
+  "LatentOperationTonemapReinhard": {
+    "name": "작업 데이터 톤 보정",
+    "desc": "작업용 이미지의 밝기와 대비 균형을 맞추는 보정 연산"
+  },
+  "EmptyARVideoLatent": {
+    "name": "빈 순차 영상 데이터",
+    "desc": "순차 생성 방식의 빈 작업용 영상 데이터 생성"
+  },
+  "BatchLatentsNode": {
+    "name": "작업용 데이터 묶기",
+    "desc": "여러 작업용 이미지 데이터를 하나의 묶음으로 합치기"
+  },
+  "LatentBatch": {
+    "name": "작업 데이터 묶기(구버전)",
+    "desc": "두 작업용 데이터를 하나의 묶음으로 합치기(구버전)"
+  },
+  "LatentFromBatch": {
+    "name": "묶음에서 데이터 꺼내기",
+    "desc": "작업용 데이터 묶음에서 원하는 구간만 꺼내기"
+  },
+  "RebatchLatents": {
+    "name": "작업 데이터 묶음 재구성",
+    "desc": "작업용 데이터 묶음의 개수를 원하는 크기로 재분배"
+  },
+  "RepeatLatentBatch": {
+    "name": "작업 데이터 복제 묶기",
+    "desc": "하나의 작업용 데이터를 여러 개로 복제해 묶음 생성"
+  },
+  "ReplaceVideoLatentFrames": {
+    "name": "영상 프레임 교체",
+    "desc": "작업용 영상 데이터의 특정 구간 프레임을 교체"
+  },
+  "EmptyChromaRadianceLatentImage": {
+    "name": "빈 Chroma 작업 이미지",
+    "desc": "Chroma Radiance용 빈 작업용 이미지 생성"
+  },
+  "EmptyCosmosLatentVideo": {
+    "name": "빈 Cosmos 작업 영상",
+    "desc": "Cosmos 모델용 빈 작업용 영상 데이터 생성"
+  },
+  "EmptyFlux2LatentImage": {
+    "name": "빈 Flux 2 작업 이미지",
+    "desc": "Flux 2 모델용 빈 작업용 이미지 데이터 생성"
+  },
+  "EmptyHiDreamO1LatentImage": {
+    "name": "빈 HiDream-O1 이미지",
+    "desc": "HiDream-O1 모델용 빈 작업용 이미지 생성"
+  },
+  "EmptyLatentHunyuan3Dv2": {
+    "name": "빈 Hunyuan 3D v2 데이터",
+    "desc": "Hunyuan 3D v2용 빈 작업용 3D 데이터 생성"
+  },
+  "VAEDecodeHunyuan3D": {
+    "name": "Hunyuan 3D 형태로 변환",
+    "desc": "Hunyuan 3D 작업 데이터를 3D 입체 형태로 변환"
+  },
+  "EmptyHunyuanImageLatent": {
+    "name": "빈 Hunyuan 작업 이미지",
+    "desc": "Hunyuan 이미지 모델용 빈 작업용 이미지 생성"
+  },
+  "EmptyHunyuanLatentVideo": {
+    "name": "빈 Hunyuan 1.0 영상",
+    "desc": "Hunyuan Video 1.0용 빈 작업용 영상 생성"
+  },
+  "EmptyHunyuanVideo15Latent": {
+    "name": "빈 Hunyuan 1.5 영상",
+    "desc": "Hunyuan Video 1.5용 빈 작업용 영상 생성"
+  },
+  "HunyuanVideo15LatentUpscaleWithModel": {
+    "name": "Hunyuan 1.5 영상 확대",
+    "desc": "전용 모델로 Hunyuan 1.5 작업용 영상 해상도 확대"
+  },
+  "EmptyLTXVLatentVideo": {
+    "name": "빈 LTXV 작업 영상",
+    "desc": "LTXV 모델용 빈 작업용 영상 데이터 생성"
+  },
+  "LTXVAudioVAEDecode": {
+    "name": "LTXV 오디오로 변환",
+    "desc": "LTXV 작업용 오디오를 일반 오디오로 변환"
+  },
+  "LTXVAudioVAEEncode": {
+    "name": "LTXV 작업 오디오 변환",
+    "desc": "일반 오디오를 LTXV 작업용 오디오로 변환"
+  },
+  "LTXVConcatAVLatent": {
+    "name": "LTXV 영상·오디오 합치기",
+    "desc": "LTXV 작업용 영상과 오디오를 하나로 결합"
+  },
+  "LTXVEmptyLatentAudio": {
+    "name": "빈 LTXV 작업 오디오",
+    "desc": "LTXV 모델용 빈 작업용 오디오 데이터 생성"
+  }
+}

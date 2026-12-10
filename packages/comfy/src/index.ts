@@ -147,6 +147,7 @@ export function createFakeComfy(
 }
 
 /** WF-002: 그래프 보기 묶음(단계별). */
+export { type NodeTerm, nodeTerm } from './glossary/index.ts';
 export { groupsOf } from './layout.ts';
 /** EDIT-001: 편집 작업 표시 정보. 원본은 tasks.ts. */
 export { TASKS } from './tasks.ts';
