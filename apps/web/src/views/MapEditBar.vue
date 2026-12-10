@@ -24,7 +24,7 @@ defineProps<{ editor: ReturnType<typeof useLayoutEditor>; error: string }>();
 </template>
 <style scoped>
 /* 캔버스 위에 뜨는 막대: 두꺼운 재질 + 평면 버튼(돌출 그림자의 밝은 쪽이 어두운 캔버스에서 번져 보이지 않게). */
-.edit-bar{display:flex;flex-wrap:wrap;align-items:center;gap:4px;padding:4px;border-radius:26px}
+.edit-bar{display:flex;flex-wrap:wrap;align-items:center;gap:4px;padding:4px;border-radius:var(--r-tile)}
 .failed{margin:0;padding:10px 14px;border-radius:var(--r-control)}
 .spacer{flex:1}
 .flip{transform:scaleX(-1)}

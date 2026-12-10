@@ -34,7 +34,8 @@ const pick = (i: number) => emit('pick', i);
 const LAND = [0, 40, 95, 140, 200, 250];
 const land = (i: number) => LAND[Math.min(props.items.length - 1 - i, LAND.length - 1)];
 const onResize = () => close();
-useModal(root, { close, initialFocus: () => root.value?.querySelector<HTMLElement>('.peek__card') ?? undefined });
+// 창 자체에 초점: 키보드는 바로 받되 첫 장에 테두리가 뜨지 않는다(Tab이면 첫 장으로, UI-007).
+useModal(root, { close, initialFocus: () => root.value });
 onMounted(() => {
   addEventListener('resize', onResize);
   afterPaint(() => (shown.value = true));
@@ -47,7 +48,7 @@ defineExpose({ close });
 </script>
 <template>
   <Teleport to="body">
-    <div ref="root" class="peek" :class="{ on: shown }" role="dialog" aria-modal="true" :aria-label="label">
+    <div ref="root" class="peek" :class="{ on: shown }" role="dialog" tabindex="-1" aria-modal="true" :aria-label="label">
       <div class="peek__scrim" @click="close()" />
       <button
         v-for="(it, i) in items"
@@ -88,7 +89,7 @@ defineExpose({ close });
   transform:translate(var(--fx),var(--fy)) scale(var(--k)) rotate(0deg);opacity:0;will-change:transform,opacity;
   transition:transform var(--dur-fade) var(--ease-out),opacity var(--dur-fast) var(--ease-out),z-index 0s linear var(--dur-base)}
 .on .peek__card{transform:rotate(var(--rot)) scale(var(--s));opacity:1;
-  transition:transform calc(var(--dur-base) * 1.6) var(--spring) var(--d),opacity var(--dur-fade) var(--ease-out) var(--d),z-index 0s linear var(--dur-base)}
+  transition:transform calc(var(--dur-base) * 1.6) var(--ease-out) var(--d),opacity var(--dur-fade) var(--ease-out) var(--d),z-index 0s linear var(--dur-base)}
 .peek__face{display:block;width:100%;height:100%;border-radius:calc(var(--r-tile) * .7);overflow:hidden;background:var(--meter-track);
   box-shadow:0 0 0 .5px color-mix(in srgb,var(--ink) 18%,transparent),0 1px 2px color-mix(in srgb,var(--media-bg) 30%,transparent),0 8px 16px -6px color-mix(in srgb,var(--media-bg) 45%,transparent),0 28px 56px -18px color-mix(in srgb,var(--media-bg) 70%,transparent);
   transition:transform var(--dur-base) var(--ease-out)}
@@ -96,7 +97,7 @@ defineExpose({ close });
 .on .peek__card:active .peek__face{transform:scale(.96);transition-duration:var(--dur-fast)}
 /* 올린 카드는 곧바로 맨 앞으로, 내려놓을 때는 제자리로 돌아간 뒤에 뒤로(z-index 지연): 도중에 이웃 밑으로 툭 꺼지지 않는다. */
 @media (hover:hover) and (pointer:fine){.on .peek__card:hover{z-index:9;transition-delay:var(--d),var(--d),0s}.on .peek__card:hover .peek__face{transform:rotate(calc(var(--rot) * -1)) translateY(-6px) scale(1.04)}}
-.peek__card:focus-visible{outline:none}.peek__card:focus-visible .peek__face{outline:2px solid var(--tint);outline-offset:3px}
+.peek:focus{outline:none}.peek__card:focus-visible{outline:none}.peek__card:focus-visible .peek__face{outline:2px solid var(--tint);outline-offset:3px}
 .peek__act{position:absolute;display:grid;justify-items:center;gap:10px;opacity:0;transform:translate(-50%,-6px);transition:opacity var(--dur-fast) var(--ease-out),transform var(--dur-fast) var(--ease-out)}
 .on .peek__act{opacity:1;transform:translateX(-50%);transition:opacity var(--dur-fade) var(--ease-out),transform var(--dur-base) var(--ease-out);transition-delay:280ms}
 .peek__all{font-size:var(--fs-footnote)}

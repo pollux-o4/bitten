@@ -105,7 +105,7 @@ watch(
 </template>
 <style scoped>
 /* 시트에서는 손잡이가 제목 역할을 한다: 개요 제목은 읽기 프로그램에만(살짝 높이에서 값 한 줄을 더 보인다). */
-.docked .overview.title{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.docked .overview.title{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .head{flex:none;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;padding:6px var(--pad-tile) 12px;border-bottom:1px solid color-mix(in srgb,var(--ink) 8%,transparent)}
 :not(.docked)>.head{padding-top:var(--pad-tile)}
 .title{display:flex;align-items:center;gap:6px;min-height:44px;margin:0;min-width:0}
