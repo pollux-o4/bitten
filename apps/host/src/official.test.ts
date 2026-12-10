@@ -14,7 +14,7 @@ import {
   type TemplateSource,
 } from './official.ts';
 import { createFileStore } from './store.ts';
-import { listWorkflows } from './workflows.ts';
+import { listWorkflows } from './workflow-files.ts';
 
 const VALID_WORKFLOW_A = {
   last_node_id: 1,

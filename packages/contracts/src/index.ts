@@ -284,6 +284,12 @@ export const PatchWorkflowFolderDto = v.pipe(
   v.check((d) => !d.to.startsWith(`${d.from}/`), 'folder into itself'),
 );
 export type PatchWorkflowFolderDto = v.InferInput<typeof PatchWorkflowFolderDto>;
+/** WF-002: 새 폴더 = 고른 워크플로를 그 폴더로 옮기기(ComfyUI는 빈 폴더를 저장하지 않는다). */
+export const CreateWorkflowFolderDto = v.object({
+  path: FolderPath,
+  workflows: v.pipe(v.array(v.pipe(v.string(), v.minLength(1), v.maxLength(512))), v.minLength(1)),
+});
+export type CreateWorkflowFolderDto = v.InferInput<typeof CreateWorkflowFolderDto>;
 export const RemoveWorkflowFolderDto = v.object({ path: FolderPath });
 
 /** WF-003 배치: 노드 id → ComfyUI pos [x, y] · 묶음 순서대로 bounding [x, y, w, h]. */
@@ -385,6 +391,7 @@ export type PatchEngineDto = v.InferInput<typeof PatchEngineDto>;
  * GET  /api/workflows → WorkflowDto[] (모든 엔진의 workflows/ 폴더, WF-002)
  * POST /api/workflows/import?name=<파일 이름>&engine=<id?> (파일 바이트: .json·.png·.webp) → WorkflowDetailDto, 같은 이름 있으면 409
  * GET  /api/workflows/:id → WorkflowDetailDto   PATCH (PatchWorkflowDto) → WorkflowDetailDto   DELETE → 204
+ * POST /api/workflow-folders (CreateWorkflowFolderDto) → 204, 겹치면 409(아무것도 안 옮김)
  * PATCH /api/workflow-folders (PatchWorkflowFolderDto) → 204, 같은 이름 파일 있으면 409(아무것도 안 바꿈)   DELETE /api/workflow-folders?path=<폴더> → 204 (하위 폴더까지 .json 삭제)
  * POST /api/workflows/:id/duplicate → WorkflowDetailDto (같은 폴더에 '<이름> 복사본[ n]')
  * POST /api/workflows/:id/run (RunDto) → JobDto[]

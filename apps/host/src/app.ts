@@ -12,6 +12,7 @@ import {
   CreateEditDto,
   CreateEngineDto,
   CreateJobDto,
+  CreateWorkflowFolderDto,
   type DiscoveredEngineDto,
   type EngineConfigDto,
   type HealthDto,
@@ -66,20 +67,19 @@ import { createNodeSpaceProbe, getSpace, LOW_SPACE_BYTES, type SpaceProbe } from
 import type { EngineRecord, Store } from './store.ts';
 import { createVaultService, type VaultService } from './vault.ts';
 import {
-  arrangeWorkflow,
-  createCustom,
-  duplicateWorkflow,
-  getWorkflowDetail,
-  importWorkflow,
+  createWorkflowFolder,
   listWorkflows,
-  patchCustom,
-  patchWorkflow,
-  removeCustom,
   removeWorkflow,
   removeWorkflowFolder,
   renameWorkflowFolder,
-  runCustom,
-  runWorkflow,
+} from './workflow-files.ts';
+import { createCustom, patchCustom, removeCustom, runCustom, runWorkflow } from './workflow-run.ts';
+import {
+  arrangeWorkflow,
+  duplicateWorkflow,
+  getWorkflowDetail,
+  importWorkflow,
+  patchWorkflow,
   saveWorkflowLayout,
 } from './workflows.ts';
 
@@ -451,6 +451,10 @@ const routes: Route[] = [
   })),
   route('DELETE', '/api/workflows/:workflowId', async ({ deps, params }) => {
     await removeWorkflow(deps, params.workflowId ?? '');
+    return { status: 204 };
+  }),
+  route('POST', '/api/workflow-folders', async ({ deps, req }) => {
+    await createWorkflowFolder(deps, parseDto(CreateWorkflowFolderDto, await readJson(req)));
     return { status: 204 };
   }),
   route('PATCH', '/api/workflow-folders', async ({ deps, req }) => {

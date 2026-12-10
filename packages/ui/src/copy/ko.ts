@@ -106,7 +106,7 @@ export const ko = {
   'error.workflow.pathInvalid': '워크플로 경로가 올바르지 않아요.',
   'error.workflow.notFound': '파일을 찾을 수 없어요. ComfyUI에서 옮기거나 지운 것 같아요.',
   'error.workflow.exists': '같은 이름의 워크플로가 이미 있어요. 다른 이름을 적어 주세요.',
-  'error.workflow.partial': '폴더를 끝까지 바꾸지 못했어요. 목록을 확인하고 다시 시도해 주세요.',
+  'error.workflow.partial': '끝까지 처리하지 못했어요. 목록을 확인하고 다시 시도해 주세요.',
   'error.input.missing': '입력 이미지를 찾을 수 없어요. 다시 골라 주세요.',
   'error.request.invalid': '요청을 다시 확인해 주세요.',
   'error.internal.default': '잠시 문제가 생겼어요. 다시 시도해 주세요.',

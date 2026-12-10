@@ -222,6 +222,29 @@ describe('WF-002 워크플로', () => {
     expect(files.size).toBe(3);
   });
 
+  it('wf_002_새 폴더는 고른 워크플로를 모두 담거나, 이름이 겹치면 하나도 옮기지 않는다', async () => {
+    const { engine, files } = spy('a', { 'x.json': GRAPH, 'p/y.json': GRAPH, 'q/y.json': GRAPH });
+    const { call } = await start([engine]);
+    const create = (...paths: string[]) =>
+      call('POST', '/api/workflow-folders', { path: 'new', workflows: paths.map((p) => `a:${p}`) });
+    const before = [...files.keys()];
+    expect((await create('x.json', 'p/y.json', 'q/y.json')).status).toBe(409);
+    expect((await create()).status).toBe(400);
+    expect([...files.keys()]).toEqual(before);
+    expect((await create('x.json', 'p/y.json')).status).toBe(204);
+    expect([...files.keys()].sort()).toEqual(['new/x.json', 'new/y.json', 'q/y.json']);
+  });
+
+  it('wf_002_새 폴더는 고른 엔진의 파일만 옮긴다', async () => {
+    const a = spy('a', { 'x.json': GRAPH, 'y.json': GRAPH });
+    const b = spy('b', { 'x.json': GRAPH, 'y.json': GRAPH });
+    const { call } = await start([a.engine, b.engine]);
+    const res = await call('POST', '/api/workflow-folders', { path: 'new', workflows: ['a:x.json', 'b:y.json'] });
+    expect(res.status).toBe(204);
+    expect([...a.files.keys()].sort()).toEqual(['new/x.json', 'y.json']);
+    expect([...b.files.keys()].sort()).toEqual(['new/y.json', 'x.json']);
+  });
+
   it('wf_002_폴더 이름 바꾸기가 중간에 막히면 옮긴 파일을 되돌린다', async () => {
     const { engine, files } = spy('a', { 'old/x.json': GRAPH, 'old/y.json': GRAPH });
     const move = engine.moveWorkflow;
