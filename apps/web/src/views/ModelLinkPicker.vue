@@ -1,7 +1,13 @@
 <script setup lang="ts">
-import type { ModelFileDto, ModelFileSort } from '@bitten/contracts';
+import {
+  MODEL_DIR_ROOT,
+  type ModelDirDto,
+  type ModelFileDto,
+  type ModelFileSort,
+  splitModelName,
+} from '@bitten/contracts';
 import { BIcon, BListRow, BPressButton, BSearch, BToggle, t } from '@bitten/ui';
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { bytes } from '../lib/format';
 import type { OfficialModel, useOfficialTemplates } from '../lib/officialTemplates';
 import { useModelFiles } from '../lib/useModelFiles';
@@ -10,6 +16,8 @@ import { useModelFiles } from '../lib/useModelFiles';
  * WF-002 내 파일 연결: 원본 이름과 다른 이름으로 직접 받아 둔 모델을 고른다.
  * 기본은 그 모델을 읽는 종류 폴더만 보인다. 다른 폴더의 파일은 보이되 고를 수 없다(엔진이 읽지 못해 연결해도 돌지 않는다).
  * 맨 위에는 같은 폴더에서 전에 연결한 파일: 비슷한 템플릿마다 다시 찾지 않게.
+ * 목록은 파일 관리자처럼 위에서 아래로: 하위 폴더들 → 맨 위 파일. 폴더를 누르면 그 안으로 들어가고 뒤로가 한 단계 올라간다.
+ * 검색 중이거나 다른 폴더까지 볼 때는 폴더 구분 없이 한 목록(어디 있는지는 이름의 경로가 말한다).
  */
 const props = defineProps<{
   model: OfficialModel & { directory: string };
@@ -20,13 +28,45 @@ const o = props.official;
 
 const q = ref('');
 const everywhere = ref(false);
-const { files, total, loading, failed, more } = useModelFiles({
+/** 들어가 있는 하위 폴더. 없으면 종류 폴더 맨 위. */
+const folder = ref<string>();
+/** 폴더로 보기: 검색어 없이 이 모델의 종류 폴더만 볼 때. */
+const browsing = computed(() => !everywhere.value && !q.value.trim());
+const dir = ref<string | undefined>();
+const { files, total, dirs, loading, failed, more, reload } = useModelFiles({
   kind: computed(() => (everywhere.value ? undefined : props.model.directory)),
   q: computed(() => q.value.trim()),
-  dir: ref<string | undefined>(),
+  dir,
   sort: ref<ModelFileSort>('name'),
   active: ref(true),
 });
+// 보기 상태가 질의 폴더를 정한다: 폴더로 보기면 들어간 폴더(맨 위는 '.'), 아니면 전체.
+watch(
+  [browsing, folder],
+  () => {
+    dir.value = browsing.value ? (folder.value ?? MODEL_DIR_ROOT) : undefined;
+  },
+  { immediate: true },
+);
+/** 맨 위에서만 하위 폴더 줄을 보인다(한 단계씩 내려간다). */
+const folders = computed<readonly ModelDirDto[]>(() =>
+  browsing.value && folder.value === undefined ? dirs.value.filter((d) => d.dir !== MODEL_DIR_ROOT) : [],
+);
+/** 폴더로 보는 중 맨 위인데 맨 위 파일이 없으면 서버가 전체를 돌려줄 수 있다: 맨 위 파일만 남긴다. */
+const shown = computed(() =>
+  browsing.value && folder.value === undefined
+    ? files.value.filter((f) => splitModelName(f.name).dir === MODEL_DIR_ROOT)
+    : files.value,
+);
+const folderMeta = (d: ModelDirDto) => t('official.link.folderMeta', { count: d.files, size: bytes(d.bytes) });
+function goBack() {
+  if (folder.value !== undefined) folder.value = undefined;
+  else emit('back');
+}
+async function rescan() {
+  await o.reload();
+  await reload();
+}
 
 const uses = computed(() => o.usage.value.uses.get(props.model.name) ?? 1);
 const recent = computed(() =>
@@ -35,8 +75,9 @@ const recent = computed(() =>
 const usable = (f: ModelFileDto) => f.kind === props.model.directory;
 /** 고를 수 있는 줄: 지금 연결된 파일은 체크와 '지금 연결됨', 나머지는 크기(모르면 비움). */
 function rowOf(f: ModelFileDto): { title: string; meta?: string; icon?: 'check' } {
-  if (f.name === props.model.linked) return { title: f.name, meta: t('official.link.current'), icon: 'check' };
-  return f.bytes === undefined ? { title: f.name } : { title: f.name, meta: bytes(f.bytes) };
+  const title = browsing.value ? splitModelName(f.name).base : f.name;
+  if (f.name === props.model.linked) return { title, meta: t('official.link.current'), icon: 'check' };
+  return f.bytes === undefined ? { title } : { title, meta: bytes(f.bytes) };
 }
 
 async function pick(file: string | null) {
@@ -47,12 +88,12 @@ async function pick(file: string | null) {
 <template>
   <section class="picker" :aria-label="t('official.link.title')">
     <header class="nav">
-      <BPressButton shape="round" variant="plain" class="back" :label="t('official.link.back')" @click="emit('back')"><BIcon name="back" :size="20" /></BPressButton>
-      <h2 class="title">{{ t('official.link.title') }}</h2>
+      <BPressButton shape="round" variant="plain" class="back" :label="folder ? model.directory : t('official.link.back')" @click="goBack"><BIcon name="back" :size="20" /></BPressButton>
+      <h2 class="title">{{ folder ?? t('official.link.title') }}</h2>
     </header>
     <div class="lead">
       <p class="for">{{ model.name }}</p>
-      <p class="sub">{{ model.directory }}<template v-if="uses > 1"> · {{ t('official.link.uses', { count: uses }) }}</template></p>
+      <p class="sub">{{ folder ? `${model.directory} / ${folder}` : model.directory }}<template v-if="uses > 1"> · {{ t('official.link.uses', { count: uses }) }}</template></p>
     </div>
 
     <div v-if="model.linked" class="group">
@@ -63,7 +104,7 @@ async function pick(file: string | null) {
       </div>
     </div>
 
-    <section v-if="recent.length" :aria-label="t('official.link.recent')">
+    <section v-if="recent.length && !folder" :aria-label="t('official.link.recent')">
       <h3 class="head">{{ t('official.link.recent') }}</h3>
       <ul class="group rows">
         <BListRow v-for="f in recent" :key="f" :title="f" @select="pick(f)" />
@@ -80,9 +121,12 @@ async function pick(file: string | null) {
 
     <p v-if="o.modelError.value" class="b-err" role="alert"><BIcon name="alert" :size="16" />{{ o.modelError.value }}</p>
     <p v-if="failed" class="empty" role="alert">{{ t('official.link.failed') }}</p>
-    <p v-else-if="!loading && !files.length" class="empty">{{ t('official.link.none') }}</p>
-    <ul v-if="files.length" class="group rows" :aria-busy="loading">
-      <template v-for="f in files" :key="`${f.kind}/${f.name}`">
+    <p v-else-if="!loading && !shown.length && !folders.length" class="empty">{{ t('official.link.none') }}</p>
+    <ul v-if="folders.length" class="group rows folders" :aria-label="t('official.link.folders')">
+      <BListRow v-for="d in folders" :key="d.dir" icon="folder" :title="d.dir" :meta="folderMeta(d)" @select="folder = d.dir" />
+    </ul>
+    <ul v-if="shown.length" class="group rows" :aria-busy="loading">
+      <template v-for="f in shown" :key="`${f.kind}/${f.name}`">
         <BListRow v-if="usable(f)" v-bind="rowOf(f)" @select="pick(f.name)" />
         <li v-else class="away">
           <span class="f-name">{{ f.name }}</span>
@@ -90,7 +134,11 @@ async function pick(file: string | null) {
         </li>
       </template>
     </ul>
-    <BPressButton v-if="files.length < total" variant="plain" class="more" :loading="loading" @click="more">{{ t('official.link.more') }}</BPressButton>
+    <BPressButton v-if="shown.length === files.length && files.length < total" variant="plain" class="more" :loading="loading" @click="more">{{ t('official.link.more') }}</BPressButton>
+    <p class="hint">
+      {{ t('official.link.missing') }}
+      <BPressButton variant="plain" class="rescan" :loading="o.refreshing.value" @click="rescan">{{ t('official.sheet.rescan') }}</BPressButton>
+    </p>
   </section>
 </template>
 <style scoped>
@@ -122,6 +170,9 @@ async function pick(file: string | null) {
 .away .f-name{color:var(--ink-muted)}
 .f-name{font-size:var(--fs-body);overflow-wrap:anywhere}
 .f-meta{font-size:var(--fs-footnote);color:var(--ink-muted)}
+.folders{--glyph:30px;--glyph-gap:12px}
+.hint{margin:0 4px;font-size:var(--fs-caption);line-height:1.5;color:var(--ink-muted);text-align:center}
+.rescan{min-height:28px;padding:0 4px;font-size:var(--fs-caption);font-weight:600;color:var(--tint-ink)}
 .empty{margin:0;text-align:center;font-size:var(--fs-footnote);color:var(--ink-muted)}
 .more{justify-self:center;color:var(--tint-ink)}
 .b-err{display:flex;align-items:center;gap:6px;margin:0}
