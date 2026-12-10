@@ -97,7 +97,8 @@ const cls = computed(() => (props.floating ? 'float' : `dock d${detent.value}`))
 .d2{height:calc(100dvh - var(--shell-top) - var(--dock) - 6px)}
 .grab{flex:none;display:grid;justify-items:center;align-items:start;height:var(--touch);margin-bottom:-18px;position:relative;z-index:1;width:100%;padding:9px 0 0;border:0;background:none;cursor:grab;touch-action:none}
 .grab i{width:36px;height:5px;border-radius:var(--r-pill);background:var(--ink-muted);opacity:.45;transition:opacity var(--dur-fast)}
-.grab:hover i,.grab:focus-visible i{opacity:.8}
+.grab:focus-visible i{opacity:.8}
+@media (hover:hover){.grab:hover i{opacity:.8}}
 .grab:focus-visible{outline:none}
 @media (prefers-reduced-motion: reduce){.dock{transition:none}}
 </style>

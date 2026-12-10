@@ -176,7 +176,7 @@ async function promote() {
         </p>
         <WorkflowGraph v-if="!draft.layout.value" :groups="workflow.groups" />
       </div>
-      <Transition name="v-fade">
+      <Transition name="v-view">
         <WorkflowInspector v-if="!editing" v-model="values" v-model:focus="focus" v-model:hover="hover" v-model:folded="folded" :sections="sections" :titles="titles" :descs="descs" :notes="notes"
           :node="node" :total="order.length" :blocked="workflow.blocked" :skipped="workflow.notes" :running="busy.is('run')" :error="bitten.state.error" :floating="wide" :style="wide ? { width: `${PANEL_PX}px`, margin: `${PANEL_GAP_PX}px` } : undefined"
           @run="run" @promote="promote" @step="step" @close="focus = ''" />

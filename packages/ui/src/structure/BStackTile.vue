@@ -28,10 +28,10 @@ defineEmits<{ select: [] }>();
 </template>
 <style scoped>
 .stk{position:relative;width:100%;height:100%;isolation:isolate}
-.stk__layer{position:absolute;inset:0;z-index:-1;border-radius:var(--r-photo);transform-origin:50% 0;transition:transform var(--dur-slow) var(--spring);animation:stk-deal var(--dur-slow) var(--spring) backwards;animation-delay:calc(var(--stagger) * 6)}
+.stk__layer{position:absolute;inset:0;z-index:-1;border-radius:var(--r-photo);transform-origin:50% 0;transition:transform var(--dur-slow) var(--ease-out);animation:stk-deal var(--dur-slow) var(--ease-out) backwards;animation-delay:calc(var(--stagger) * 6)}
 .stk__layer.l1{transform:translateY(-4px) scaleX(.92);background:color-mix(in srgb,var(--ink) 34%,var(--canvas))}
 .stk__layer.l2{transform:translateY(-8px) scaleX(.82);background:color-mix(in srgb,var(--ink) 16%,var(--canvas))}
-.stk__front{position:absolute;inset:0;border-radius:var(--r-photo);transition:transform var(--dur-slow) var(--spring)}
+.stk__front{position:absolute;inset:0;border-radius:var(--r-photo);transition:transform var(--dur-slow) var(--ease-out)}
 .stk:active .stk__layer.l1{transform:translateY(-6px) scaleX(.94)}
 .stk:active .stk__layer.l2{transform:translateY(-10px) scaleX(.86)}
 @media (hover:hover) and (pointer:fine){

@@ -24,7 +24,7 @@ defineProps<{
 </template>
 <style scoped>
 .b-meter{height:var(--meter-h,4px);border-radius:var(--r-pill);background:var(--meter-track);overflow:hidden}
-.b-meter i{display:block;height:100%;border-radius:inherit;background:color-mix(in srgb,var(--ink) 72%,transparent);transition:transform var(--dur-slow) var(--spring),background-color var(--dur-base) ease;will-change:transform}
+.b-meter i{display:block;height:100%;border-radius:inherit;background:color-mix(in srgb,var(--ink) 72%,transparent);transition:transform var(--dur-slow) var(--ease-out),background-color var(--dur-base) ease;will-change:transform}
 .b-meter.active i{background:var(--tint)}.b-meter.success i{background:var(--success)}.b-meter.warning i{background:var(--warning)}.b-meter.danger i{background:var(--danger)}
 .b-meter.indeterminate i{width:40%;animation:b-meter-indeterminate var(--dur-loop) ease-in-out infinite}
 @keyframes b-meter-indeterminate{0%{transform:translateX(-100%)}100%{transform:translateX(250%)}}
