@@ -9,6 +9,7 @@ const HANGUL_RE = /[\uAC00-\uD7A3]/;
 function isExcluded(relPath) {
   const normalized = relPath.replace(/\\/g, '/');
   if (normalized.includes('/copy/') || normalized.startsWith('packages/ui/src/copy/')) return true;
+  if (normalized.startsWith('apps/web/src/stories/')) return true;
   if (/\.(test|spec|stories)\.(ts|vue)$/.test(normalized)) return true;
   return false;
 }
