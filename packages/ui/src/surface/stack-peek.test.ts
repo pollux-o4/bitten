@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { peekLayout } from './stack-peek';
+import { halfExtent, peekLayout } from './stack-peek';
 
 const SCREENS = [
   [320, 568],
@@ -7,10 +7,7 @@ const SCREENS = [
   [1280, 800],
   [1920, 1080],
 ] as const;
-const extent = (size: number, s: number, rot: number) => {
-  const t = (Math.abs(rot) * Math.PI) / 180;
-  return ((size * s) / 2) * (Math.cos(t) + Math.sin(t));
-};
+const extent = (size: number, s: number, rot: number) => size * halfExtent(s, rot);
 
 describe('peekLayout scatter', () => {
   it('gal_001_peek_inside_screen', () => {

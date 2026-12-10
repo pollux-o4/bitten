@@ -36,8 +36,8 @@ function rng(seed: number): () => number {
   };
 }
 
-/** 한 변 1인 정사각형을 s배·rot도 돌렸을 때 외곽 상자의 반폭. */
-const halfExtent = (s: number, rot: number) => {
+/** 한 변 1인 정사각형을 s배·rot도 돌렸을 때 외곽 상자의 반폭. 배치·검사가 함께 쓰는 하나의 기준. */
+export const halfExtent = (s: number, rot: number) => {
   const t = (Math.abs(rot) * Math.PI) / 180;
   return (s / 2) * (Math.cos(t) + Math.sin(t));
 };
@@ -90,40 +90,50 @@ function scatterUnit(n: number, seed: string): Unit[] {
   return cards;
 }
 
-/**
- * 눌린 칸(anchor) 곁에 n장을 탁자에 흩어 놓듯 펼친다. 같은 seed는 같은 모양.
- * 회전까지 포함한 외곽이 화면 안에 들고, 글자 줄은 사진 무더기 아래(자리가 없으면 위)에 놓인다.
- */
-export function peekLayout(anchor: Box, n: number, vw: number, vh: number, seed = '', top = MARGIN): PeekLayout {
-  const unit = scatterUnit(n, seed);
+type Bounds = { l: number; t: number; w: number; h: number };
+
+/** 회전까지 포함한 외곽 상자(한 변 1 기준). O(n). */
+function bounds(cards: readonly Unit[]): Bounds {
   let l = Infinity;
   let r = -Infinity;
   let t = Infinity;
   let b = -Infinity;
-  for (const c of unit) {
-    const h = halfExtent(c.s, c.rot);
-    l = Math.min(l, c.x - h);
-    r = Math.max(r, c.x + h);
-    t = Math.min(t, c.y - h);
-    b = Math.max(b, c.y + h);
+  for (const c of cards) {
+    const e = halfExtent(c.s, c.rot);
+    l = Math.min(l, c.x - e);
+    r = Math.max(r, c.x + e);
+    t = Math.min(t, c.y - e);
+    b = Math.max(b, c.y + e);
   }
-  const uw = r - l;
-  const uh = b - t;
-  const roomAbove = anchor.y - top - GAP - ACTION_H;
-  const roomBelow = vh - MARGIN - (anchor.y + anchor.h) - GAP - ACTION_H;
+  return { l, t, w: r - l, h: b - t };
+}
+
+/** 칸 위·아래 중 더 크게 들어가는 쪽과 그때의 한 변 길이. 원하는 크기가 위에 들어가면 위가 먼저. */
+function fit(anchor: Box, u: Bounds, vw: number, vh: number, top: number): { size: number; below: boolean } {
   const want = Math.max(anchor.w * 1.25, 136);
-  const fitW = (vw - MARGIN * 2) / uw;
-  const sizeFor = (room: number) => Math.floor(Math.min(want, MAX, fitW, room / uh));
-  const below = sizeFor(roomAbove) < want && sizeFor(roomBelow) > sizeFor(roomAbove);
-  const size = Math.max(sizeFor(below ? roomBelow : roomAbove), 48);
-  const w = uw * size;
-  const h = uh * size;
+  const sizeFor = (room: number) => Math.floor(Math.min(want, MAX, (vw - MARGIN * 2) / u.w, room / u.h));
+  const above = sizeFor(anchor.y - top - GAP - ACTION_H);
+  const under = sizeFor(vh - MARGIN - (anchor.y + anchor.h) - GAP - ACTION_H);
+  const below = above < want && under > above;
+  return { size: Math.max(below ? under : above, 48), below };
+}
+
+/**
+ * 눌린 칸(anchor) 곁에 n장을 탁자에 흩어 놓듯 펼친다. 같은 seed는 같은 모양.
+ * 흩기(scatterUnit) → 외곽(bounds) → 자리·크기(fit) → 화면 좌표의 순수한 단계로 나뉜다.
+ */
+export function peekLayout(anchor: Box, n: number, vw: number, vh: number, seed = '', top = MARGIN): PeekLayout {
+  const unit = scatterUnit(n, seed);
+  const u = bounds(unit);
+  const { size, below } = fit(anchor, u, vw, vh, top);
+  const w = u.w * size;
+  const h = u.h * size;
   const cx = anchor.x + anchor.w / 2;
   const cy = anchor.y + anchor.h / 2;
   const left = Math.min(Math.max(cx - w / 2, MARGIN), vw - MARGIN - w);
   const topY = below ? anchor.y + anchor.h + GAP : Math.max(anchor.y - GAP - ACTION_H - h, top);
-  const ox = left - l * size;
-  const oy = topY - t * size;
+  const ox = left - u.l * size;
+  const oy = topY - u.t * size;
   const cards = unit.map((c, i) => {
     const x = ox + c.x * size - size / 2;
     const y = oy + c.y * size - size / 2;
