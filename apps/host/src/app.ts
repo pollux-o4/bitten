@@ -15,6 +15,7 @@ import {
   type DiscoveredEngineDto,
   type EngineConfigDto,
   type HealthDto,
+  ModelDownloadCancelDto,
   ModelDownloadDto,
   type ModelDto,
   ModelLinkDto,
@@ -339,6 +340,11 @@ const routes: Route[] = [
   route('POST', '/api/engines/:id/models/download', async ({ deps, params, req }) => {
     const dto = parseDto(ModelDownloadDto, await readJson(req));
     return { status: 202, json: await deps.modelDownloads.start(params.id ?? '', dto) };
+  }),
+  route('POST', '/api/engines/:id/models/download/cancel', async ({ deps, params, req }) => {
+    const dto = parseDto(ModelDownloadCancelDto, await readJson(req));
+    deps.modelDownloads.cancel(params.id ?? '', dto);
+    return { status: 204 };
   }),
   route('PUT', '/api/engines/:id/model-links', async ({ deps, params, req }) => {
     const id = params.id ?? '';

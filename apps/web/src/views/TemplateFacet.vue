@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { BChip, BPressButton, BSearch, t } from '@bitten/ui';
+import { BInkList, BPressButton, BSearch, type IconName, t } from '@bitten/ui';
 import { computed, ref } from 'vue';
 import FilterSection from './FilterSection.vue';
 
@@ -9,7 +9,7 @@ import FilterSection from './FilterSection.vue';
  */
 const props = defineProps<{
   label: string;
-  options: readonly { value: string; label: string }[];
+  options: readonly { value: string; label: string; icon?: IconName }[];
   counts: ReadonlyMap<string, number>;
   picked: readonly string[];
   search?: string;
@@ -26,22 +26,17 @@ const found = computed(() => {
 });
 /** 접혀 있어도 고른 것은 늘 보인다. */
 const shown = computed(() =>
-  open.value || query.value.trim()
-    ? found.value
-    : found.value.filter((o, i) => i < FIRST || props.picked.includes(o.value)),
+  found.value
+    .filter((o, i) => open.value || query.value.trim() || i < FIRST || props.picked.includes(o.value))
+    .map((o) => ({ ...o, count: props.counts.get(o.value) ?? 0 })),
 );
 </script>
 <template>
   <FilterSection ref="root" :class="{ searchable: search }" :label="label">
-    <BSearch v-if="search" v-model="query" :label="search" :placeholder="search" @focusin="root?.$el.scrollIntoView({ block: 'start' })" />
-    <div class="chips">
-      <BChip v-for="o in shown" :key="o.value" :pressed="picked.includes(o.value)"
-        :count="counts.get(o.value) ?? 0" :disabled="!counts.get(o.value) && !picked.includes(o.value)" @toggle="emit('toggle', o.value)">
-        {{ o.label }}
-      </BChip>
-    </div>
+    <BSearch v-if="search" v-model="query" :label="search" :placeholder="search" class="find" @focusin="root?.$el.scrollIntoView({ block: 'start' })" />
+    <BInkList :options="shown" :picked="picked" @toggle="emit('toggle', $event)" />
     <p v-if="!found.length" class="b-meta" role="status">{{ t('official.model.none') }}</p>
-    <BPressButton v-if="options.length > FIRST && !query.trim()" class="more" :aria-expanded="open" @click="open = !open">
+    <BPressButton v-if="options.length > FIRST && !query.trim()" variant="plain" class="more" :aria-expanded="open" @click="open = !open">
       {{ open ? t('official.facet.less') : t('official.facet.more', { count: options.length }) }}
     </BPressButton>
   </FilterSection>
@@ -49,7 +44,6 @@ const shown = computed(() =>
 <style scoped>
 /* 찾는 동안 위로 붙여, 결과가 줄어도 검색 칸이 움직이거나 아래 버튼에 가리지 않게 한다. */
 .searchable{min-height:60dvh;align-content:start;scroll-margin-top:8px}
-.chips>*{max-width:100%}
-.chips>:disabled{opacity:.4}
-.more{justify-self:start;font-size:var(--fs-footnote)}
+.find{margin:8px 0 4px}
+.more{justify-self:start;margin-left:-18px;font-size:var(--fs-footnote)}
 </style>

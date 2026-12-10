@@ -1,9 +1,15 @@
 <script setup lang="ts" generic="T extends string | number">
 import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import BIcon from '../icons/BIcon.vue';
+import type { IconName } from '../icons/paths';
 import './neu.css';
 
-/** Control: 여러 값 중 하나를 고르는 세그먼트. 움푹한 홈(well) 안에서 선택 항목만 돌출한다. ←/→로 이동. */
-const props = defineProps<{ label: string; options: readonly { value: T; label: string }[] }>();
+/** Control: 여러 값 중 하나를 고르는 세그먼트. well은 움푹한 홈 안에서 선택 항목만 돌출하고, ink는 종이 위 낱말처럼 놓고 고른 낱말에 붓으로 밑줄을 긋는다(Surface 위). ←/→로 이동. */
+const props = defineProps<{
+  label: string;
+  options: readonly { value: T; label: string; icon?: IconName }[];
+  look?: 'well' | 'ink';
+}>();
 const model = defineModel<T>({ required: true });
 const root = ref<HTMLElement>();
 const selected = () => root.value?.querySelector<HTMLElement>('[aria-checked=true]') ?? null;
@@ -34,12 +40,14 @@ const move = (delta: number) => {
 };
 </script>
 <template>
-  <div ref="root" class="seg neu-well b-scroll-x" role="radiogroup" :aria-label="label" @keydown.right.prevent="move(1)" @keydown.left.prevent="move(-1)">
-    <span v-if="thumb" class="seg__thumb" aria-hidden="true" :style="{ transform: `translateX(${thumb.x}px)`, width: `${thumb.w}px` }" />
+  <div ref="root" class="seg b-scroll-x" :class="look === 'ink' ? 'ink' : 'neu-well'" role="radiogroup" :aria-label="label" @keydown.right.prevent="move(1)" @keydown.left.prevent="move(-1)">
+    <span v-if="thumb" class="seg__thumb" aria-hidden="true" :style="{ transform: `translateX(${thumb.x}px)`, width: `${thumb.w}px` }">
+      <svg v-if="look === 'ink'" viewBox="0 0 100 8" preserveAspectRatio="none"><path d="M2 5.2C18 2.6 42 1.8 62 2.6c14 .6 26 .5 36-.8-9 2.8-22 3.6-37 3.3C40 4.8 20 5.6 4 7 2.4 7.1 1 5.6 2 5.2z" /></svg>
+    </span>
     <button v-for="o in options" :key="o.value" type="button" role="radio" class="seg__opt"
       :class="{ on: o.value === model }" :aria-checked="o.value === model" :tabindex="o.value === model ? 0 : -1"
       @click="model = o.value">
-      <slot name="option" :option="o" :selected="o.value === model">{{ o.label }}</slot>
+      <slot name="option" :option="o" :selected="o.value === model"><BIcon v-if="o.icon" :name="o.icon" :size="look === 'ink' ? 24 : 18" :class="{ 'b-ink': o.value === model }" />{{ o.label }}</slot>
     </button>
   </div>
 </template>
@@ -51,4 +59,9 @@ const move = (delta: number) => {
 .seg__opt{position:relative}
 .seg__opt.on{color:var(--tint-ink);font-weight:700}
 .seg__opt:focus-visible{outline-offset:-2px}
+.ink{padding:0;gap:0;border-radius:0}
+/* 칸은 같은 폭: 그림 위, 이름 아래. 고르기 전에 그림으로 먼저 알아본다. */
+.ink .seg__opt{flex:1 1 0;flex-direction:column;padding:6px 4px 14px;border:0}
+.ink .seg__thumb{inset:auto auto 4px 0;height:7px;padding-inline:8px;box-sizing:border-box;border-radius:0;background:none;box-shadow:none;color:var(--tint)}
+.ink .seg__thumb svg{max-width:56px;margin:0 auto;display:block;width:100%;height:100%;fill:currentColor}
 </style>

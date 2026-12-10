@@ -57,6 +57,34 @@ for (const f of files) {
   }
 }
 
+// 목록 표의 `검증` 열: 적힌 테스트 이름이 실제로 있어야 하고, 미검증 줄 수는 래칫으로 묶는다.
+const TESTS = [];
+const walkTests = (dir) => {
+  for (const e of readdirSync(dir)) {
+    const f = join(dir, e);
+    if (e === 'node_modules') continue;
+    if (statSync(f).isDirectory()) walkTests(f);
+    else if (/\.(test|spec)\.ts$/.test(e)) TESTS.push(readFileSync(f, 'utf8'));
+  }
+};
+for (const d of ['apps', 'packages']) walkTests(join(ROOT, d));
+const testSrc = TESTS.join('\n');
+const table = SPEC.slice(SPEC.indexOf('## 목록'), SPEC.indexOf('## 공용 전환 이름'))
+  .split('\n')
+  .filter((l) => l.startsWith('|'));
+const col = (table[0] ?? '').split('|').findIndex((c) => c.trim() === '검증');
+if (col < 0) errors.push('UI-006 목록에 검증 열이 없다');
+counts.unverified = 0;
+for (const row of table.slice(2)) {
+  const cells = row.split('|');
+  const v = cells[col]?.trim() ?? '';
+  if (v === '미검증') counts.unverified += 1;
+  for (const [, id] of v.matchAll(/`([a-z0-9_]+)`/g)) {
+    if (!testSrc.includes(id)) errors.push(`UI-006 '${cells[1]?.trim()}': 테스트 '${id}'가 없다`);
+  }
+  if (v !== '미검증' && !/`[a-z0-9_]+`/.test(v)) errors.push(`UI-006 '${cells[1]?.trim()}': 검증 칸이 비었다`);
+}
+
 for (const [key, max] of Object.entries(LIMIT)) {
   const n = counts[key] ?? 0;
   if (n > max) errors.push(`래칫 초과: ${key}=${n} > ${max} (scripts/motion-ratchet.json, UI-006)`);

@@ -38,7 +38,7 @@ export const ModalSheet: StoryObj = {
   render: () => ({
     components: { BModalSheet, BPressButton },
     setup: () => ({ open: ref(true) }),
-    template: `<div style="${bg}"><BPressButton @click="open=true">열기</BPressButton><Transition name="v-sheet"><BModalSheet v-if="open" title="필터와 정렬" close-label="닫기" @close="open=false"><p>내용</p><template #foot><BPressButton variant="primary" @click="open=false">12개 보기</BPressButton></template></BModalSheet></Transition></div>`,
+    template: `<div style="${bg}"><BPressButton @click="open=true">열기</BPressButton><Transition name="v-sheet"><BModalSheet v-if="open" title="정렬과 필터" close-label="닫기" @close="open=false"><p>내용</p><template #foot><BPressButton variant="primary" @click="open=false">12개 보기</BPressButton></template></BModalSheet></Transition></div>`,
   }),
 };
 // 되돌릴 수 없는 동작 확인: 무엇을 몇 장 지우는지 제목에, 위험 버튼 위·취소 아래(엄지 자리).

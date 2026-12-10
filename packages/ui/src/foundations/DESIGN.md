@@ -1,7 +1,7 @@
 ---
 
 name: bitten
-version: 0.11.0
+version: 0.12.0
 direction: hybrid — bento structure · neumorphic controls · glass surfaces
 themes: [light, dark]
 token-source: packages/ui/src/tokens/tokens.ts
@@ -51,6 +51,7 @@ token-format: W3C DTCG 2025.10 개념(타입·별칭·테마) · 파일 형식 =
   - 뉴모피즘: 바탕과 같은 색 + 그림자 한 쌍(광원 좌상) · 약점 = 낮은 대비 → 강조색 병행
     - 높이 ∝ 크기: 타일 > 큰 조작부 `raised` > 한 줄 조작부 `md` > 홈 안 돌 `sm` · 이웃 그림자가 섞이면 한 단계 낮춤
     - 갈래 고르기 = 홈 하나 + 돌 하나(`BPalette`) · 선택지마다 돌출 ✕
+    - 시트(Surface) 위 = 잉크: 그림자 없이 글·선만 · 하나 고르기 = 그림+이름+붓 밑줄(`BSegmented look="ink"`) · 순서는 글보다 그림(작은 원→큰 원) · 여러 개 = 선 길이가 개수인 목록(`BInkList`) · 묶음 = 1px 선 + 한 톤 바탕 칸(간격 6px · 그림자 ✕ · 칸 안의 칸 ✕)
   - 글래스: 반투명 채움 + 배경 흐림 + 밝은 위 테두리 · 단색 바탕 위에선 효과 없음
 
 ## 3. 테마

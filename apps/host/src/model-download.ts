@@ -4,7 +4,7 @@ import { access, open, rename, unlink } from 'node:fs/promises';
 import { join } from 'node:path';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
-import type { ModelDownloadDto, ModelDownloadState } from '@bitten/contracts';
+import type { ModelDownloadCancelDto, ModelDownloadDto, ModelDownloadState } from '@bitten/contracts';
 import { isSafeRelativePath } from '@bitten/domain';
 import { HttpError } from './jobs.ts';
 import { ensureSpace, type SpaceProbe } from './space.ts';
@@ -18,6 +18,7 @@ export interface ModelDownloadDeps {
 
 export interface ModelDownloads {
   start(engineId: string, dto: ModelDownloadDto): Promise<ModelDownloadState>;
+  cancel(engineId: string, dto: ModelDownloadCancelDto): void;
   list(): ModelDownloadState[];
 }
 
@@ -54,9 +55,25 @@ const exists = (path: string) =>
 
 export function createModelDownloads({ probe, fetchFn = fetch, folderOf }: ModelDownloadDeps): ModelDownloads {
   const states = new Map<string, ModelDownloadState>();
+  const controllers = new Map<string, AbortController>();
 
   return {
     list: () => [...states.values()],
+
+    cancel(engineId, dto) {
+      if (!isSafeRelativePath(dto.name) || !isSafeRelativePath(dto.directory) || dto.directory.includes('/')) {
+        throw new HttpError(400, 'invalid model name', 'request.invalid');
+      }
+      const key = `${engineId}:${dto.directory}/${dto.name}`;
+      const ac = controllers.get(key);
+      if (ac) {
+        controllers.delete(key);
+        states.delete(key);
+        ac.abort();
+      } else if (states.get(key)?.status === 'failed') {
+        states.delete(key);
+      }
+    },
 
     async start(engineId, dto) {
       if (!isSafeRelativePath(dto.name) || !isSafeRelativePath(dto.directory) || dto.directory.includes('/')) {
@@ -76,7 +93,8 @@ export function createModelDownloads({ probe, fetchFn = fetch, folderOf }: Model
         return done;
       }
 
-      const res = await fetchFn(dto.url);
+      const ac = new AbortController();
+      const res = await fetchFn(dto.url, { signal: ac.signal });
       if (!res.ok || !res.body) throw new HttpError(502, `download failed: ${res.status}`, 'internal');
       const total = Number(res.headers.get('content-length') ?? 0);
       try {
@@ -90,12 +108,13 @@ export function createModelDownloads({ probe, fetchFn = fetch, folderOf }: Model
 
       const state: ModelDownloadState = { ...base, received: 0, total, status: 'running' };
       states.set(key, state);
+      controllers.set(key, ac);
       const part = `${target}.part`;
       const body = Readable.fromWeb(res.body as import('node:stream/web').ReadableStream<Uint8Array>);
       body.on('data', (chunk: Uint8Array) => {
         state.received += chunk.length;
       });
-      void pipeline(body, createWriteStream(part))
+      void pipeline(body, createWriteStream(part), { signal: ac.signal })
         .then(async () => {
           // 끊긴 받기(받은 크기 ≠ 알린 크기)는 모델 폴더에 넣지 않는다: 반쪽 모델은 ComfyUI를 깨뜨린다.
           if (state.received !== total) throw new Error('size mismatch');
@@ -107,8 +126,15 @@ export function createModelDownloads({ probe, fetchFn = fetch, folderOf }: Model
           state.status = 'done';
         })
         .catch(async () => {
-          state.status = 'failed';
+          if (ac.signal.aborted) {
+            if (states.get(key) === state) states.delete(key);
+          } else {
+            state.status = 'failed';
+          }
           await unlink(part).catch(() => {});
+        })
+        .finally(() => {
+          if (controllers.get(key) === ac) controllers.delete(key);
         });
       return state;
     },

@@ -67,6 +67,13 @@ export const ModelDownloadDto = v.object({
 });
 export type ModelDownloadDto = v.InferInput<typeof ModelDownloadDto>;
 
+/** POST /api/engines/:id/models/download/cancel → 204. 받는 중인 모델을 취소하고 임시 파일을 지운다. */
+export const ModelDownloadCancelDto = v.object({
+  name: v.pipe(v.string(), v.minLength(1)),
+  directory: v.pipe(v.string(), v.minLength(1)),
+});
+export type ModelDownloadCancelDto = v.InferInput<typeof ModelDownloadCancelDto>;
+
 /** GET /api/model-downloads → ModelDownloadState[]. 받는 중·끝남·실패를 화면이 그대로 보여 준다. */
 export const ModelDownloadState = v.object({
   engine: v.string(),

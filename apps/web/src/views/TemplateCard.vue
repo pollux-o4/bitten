@@ -16,7 +16,7 @@ const tone = computed(() => (props.item.state === 'update' ? 'tint' : undefined)
 const fact = computed(() => {
   const i = props.item;
   if (props.sort === 'size' && i.size) return bytes(i.size);
-  if (props.sort === 'newest' && i.date) return i.date.replaceAll('-', '. ');
+  if (props.sort === 'date' && i.date) return i.date.replaceAll('-', '. ');
   if (i.state === 'update') return t('official.item.updated');
   if (isReceived(i.state)) return t('official.card.received');
   if (i.api) return t('official.card.apiFact');

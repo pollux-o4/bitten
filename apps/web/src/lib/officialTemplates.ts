@@ -182,6 +182,15 @@ export function useOfficialTemplates(engineId: Ref<string>, onSynced: () => Prom
       poll ??= setInterval(() => void refresh().catch(stop), POLL_MS);
     });
   }
+  async function cancelDownload(m: OfficialModel) {
+    const id = engineId.value;
+    if (!id || !m.directory) return;
+    const { name, directory } = m;
+    await models.run(async () => {
+      await api.modelDownloadCancel(id, { name, directory });
+      await refresh();
+    });
+  }
   const downloadOf = (m: OfficialModel) => downloads.value.get(modelKey(m));
   /** 여러 모델을 한 번에 받는다(이미 받는 중인 것은 건너뛴다). */
   async function downloadAll(list: readonly OfficialModel[]) {
@@ -210,6 +219,7 @@ export function useOfficialTemplates(engineId: Ref<string>, onSynced: () => Prom
     get,
     isGetting,
     download,
+    cancelDownload,
     downloadAll,
     downloadOf,
     link,

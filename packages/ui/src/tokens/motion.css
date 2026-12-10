@@ -126,6 +126,20 @@
   visibility: hidden;
 }
 
+/* 잉크: 선 아이콘(BIcon)을 그 자리에서 한 번 긋는다. 고른 순간에만. */
+.b-ink path {
+  stroke-dasharray: 1;
+  animation: b-ink var(--dur-slow) var(--ease-out);
+}
+@keyframes b-ink {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
 /* 테마 전환: 화면 전체 교차 페이드. 그동안 요소별 전환을 꺼 새 화면이 곧바로 최종 색이 되게 한다. */
 ::view-transition-old(root),
 ::view-transition-new(root) {

@@ -40,7 +40,7 @@ const { down, move, up } = useSheetDrag(root, () => emit('close'));
         <div class="grab" aria-hidden="true" />
         <div class="lead"><slot name="lead" /></div>
         <h2 class="title">{{ title }}</h2>
-        <BPressButton shape="round" class="close" :label="closeLabel" @click="emit('close')"><BIcon name="close" :size="18" /></BPressButton>
+        <BPressButton variant="plain" shape="round" class="close" :label="closeLabel" @click="emit('close')"><BIcon name="close" :size="18" /></BPressButton>
       </header>
       <div class="body b-scroll-y"><slot /></div>
       <footer v-if="$slots.foot" class="foot"><slot name="foot" /></footer>
@@ -55,10 +55,12 @@ const { down, move, up } = useSheetDrag(root, () => emit('close'));
 .sheet::after{content:'';position:absolute;inset:100% 0 auto;height:80px;background:var(--canvas)}
 .head{flex:none;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;padding:8px 16px 10px;touch-action:none;user-select:none;-webkit-user-select:none}
 .grab{grid-column:1/-1;width:36px;height:5px;margin:0 auto 4px;border-radius:var(--r-pill);background:var(--ink-muted);opacity:.4}
-.lead{justify-self:start}
+/* 글자만 있는 버튼은 안쪽 여백만큼 당겨 본문 가장자리에 글자를 맞춘다. */
+.lead{justify-self:start;margin-left:-16px}
 .title{margin:0;font-size:var(--fs-title);font-weight:600}
-.close{justify-self:end}
+.close{justify-self:end;margin-right:-11px}
 .body{flex:1;min-height:0;padding:6px 18px 20px}
+.foot :slotted(.primary){box-shadow:none}
 .foot{flex:none;display:grid;padding:12px 16px calc(12px + env(safe-area-inset-bottom));border-top:1px solid color-mix(in srgb,var(--ink) 8%,transparent)}
 /* 넓은 화면: 결과를 보면서 고르도록 덮지 않고 버튼 아래에 띄운다. */
 @media (min-width:720px){

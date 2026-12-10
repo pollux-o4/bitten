@@ -19,7 +19,7 @@ const picked = defineModel<T | undefined>();
     <span v-if="options.some((o) => o.value === picked)" class="stone" aria-hidden="true" />
     <button v-for="o in options" :key="o.value" type="button" class="cell" :aria-pressed="o.value === picked"
       :disabled="!o.count && o.value !== picked" @click="picked = o.value === picked ? undefined : o.value">
-      <BIcon :name="o.icon" :size="24" /><span class="name">{{ o.label }}</span><span class="count">{{ o.count }}</span>
+      <BIcon :name="o.icon" :size="24" :class="{ 'b-ink': o.value === picked }" /><span class="name">{{ o.label }}</span><span class="count">{{ o.count }}</span>
     </button>
   </div>
 </template>
@@ -36,7 +36,4 @@ const picked = defineModel<T | undefined>();
 .count{font-size:var(--fs-caption);font-variant-numeric:tabular-nums}
 .cell[aria-pressed=true],.cell[aria-pressed=true] .name{color:var(--tint-ink);font-weight:700}
 .cell[aria-pressed=true] .count{font-weight:500}
-/* 고르면 잉크 선을 그 자리에서 다시 긋는다. */
-.cell[aria-pressed=true] :deep(path){stroke-dasharray:1;animation:ink var(--dur-slow) var(--ease-out)}
-@keyframes ink{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
 </style>

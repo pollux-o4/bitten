@@ -18,8 +18,8 @@ const fakeFetch = (bytes = BYTES, length: string | null = String(bytes.length)) 
     async () => new Response(bytes, { headers: length ? { 'content-length': length } : {} }),
   ) as unknown as typeof fetch;
 const space = (free: number) => ({ statfs: async () => ({ total: 1e12, free }) });
-const until = async (ok: () => boolean) => {
-  for (let i = 0; i < 100 && !ok(); i++) await new Promise((r) => setTimeout(r, 10));
+const until = async (ok: () => boolean | Promise<boolean>) => {
+  for (let i = 0; i < 100 && !(await ok()); i++) await new Promise((r) => setTimeout(r, 10));
 };
 
 describe('모델 받기', () => {
@@ -83,6 +83,25 @@ describe('모델 받기', () => {
     const s = await d.start('amd', dto);
     await until(() => s.status !== 'running');
     expect(s.status).toBe('failed');
+    expect(await readdir(dir)).toEqual([]);
+  });
+
+  it('wf_002_model_download_cancel_aborts_and_removes_part_file', async () => {
+    const stream = new ReadableStream<Uint8Array>({
+      start(c) {
+        c.enqueue(BYTES.subarray(0, 8));
+      },
+    });
+    const fetchFn = vi.fn(
+      async () => new Response(stream, { headers: { 'content-length': String(BYTES.length * 10) } }),
+    ) as unknown as typeof fetch;
+    const d = createModelDownloads({ probe: space(1e9), fetchFn, folderOf: async () => dir });
+    const s = await d.start('amd', dto);
+    await until(() => s.received > 0);
+    expect(s.status).toBe('running');
+    d.cancel('amd', { name: dto.name, directory: dto.directory });
+    expect(d.list()).toEqual([]);
+    await until(async () => (await readdir(dir)).length === 0);
     expect(await readdir(dir)).toEqual([]);
   });
 });

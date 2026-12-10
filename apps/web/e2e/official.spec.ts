@@ -187,12 +187,106 @@ test('core_m2_missing_model_download_in_app_with_space_check', async ({ page }) 
   await get.click();
   await expect(page.getByRole('alert').filter({ hasText: '저장 공간이 부족해요' })).toBeVisible();
 
-  // 공간이 생기면 받기 → 진행 막대 → 있음
+  // 공간이 생기면 받기 → 진행 링(%) → 있음
   await get.click();
   await expect(page.getByRole('progressbar', { name: '모델 받는 중' })).toBeVisible();
+  await expect(page.getByText('40%')).toBeVisible();
   // 다 받으면 그 줄은 '있음'으로 바뀌고 받기 버튼이 사라진다(필요한 모델 목록은 준비 상태까지 함께 보인다)
   await expect(page.getByText('1/1 준비됨')).toBeVisible({ timeout: 5000 });
   await expect(page.getByRole('button', { name: '받기', exact: true })).toHaveCount(0);
+});
+
+test('wf_002_model_download_cancel', async ({ page }) => {
+  const target = {
+    name: 'qwen_3_4b.safetensors',
+    directory: 'text_encoders',
+    url: 'https://huggingface.co/test/qwen_3_4b.safetensors',
+    size: 7_200_000_000,
+    present: false,
+  };
+  const models = [
+    target,
+    {
+      name: 'ae.safetensors',
+      directory: 'vae',
+      url: 'https://huggingface.co/test/ae.safetensors',
+      size: 335_000_000,
+      present: true,
+    },
+    {
+      name: 'z_image_turbo_bf16.safetensors',
+      directory: 'diffusion_models',
+      url: 'https://huggingface.co/test/z_image_turbo_bf16.safetensors',
+      size: 6_100_000_000,
+      present: false,
+    },
+  ];
+  let running = false;
+  await page.route('**/api/health', (route) =>
+    route.fulfill({
+      json: {
+        ok: true,
+        engines: [{ id: ENGINE_ID, label: 'Fake ComfyUI', state: 'up', queue: 0 }],
+        ram: { used: 4, total: 32 },
+      },
+    }),
+  );
+  await page.route(`**/api/engines/${ENGINE_ID}/official`, (route) =>
+    route.fulfill({
+      json: [{ ...INITIAL_OFFICIAL[0], state: 'new', models }],
+    }),
+  );
+  await page.route(`**/api/engines/${ENGINE_ID}/models/download`, (route) => {
+    running = true;
+    return route.fulfill({
+      status: 202,
+      json: {
+        engine: ENGINE_ID,
+        name: target.name,
+        directory: target.directory,
+        received: 2_448_000_000,
+        total: 7_200_000_000,
+        status: 'running',
+      },
+    });
+  });
+  await page.route(`**/api/engines/${ENGINE_ID}/models/download/cancel`, (route) => {
+    expect(route.request().postDataJSON()).toEqual({ name: target.name, directory: target.directory });
+    running = false;
+    return route.fulfill({ status: 204 });
+  });
+  await page.route('**/api/model-downloads', (route) =>
+    route.fulfill({
+      json: running
+        ? [
+            {
+              engine: ENGINE_ID,
+              name: target.name,
+              directory: target.directory,
+              received: 2_448_000_000,
+              total: 7_200_000_000,
+              status: 'running',
+            },
+          ]
+        : [],
+    }),
+  );
+
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.goto('/');
+  await page.getByRole('button', { name: '워크플로' }).click();
+  await page.getByRole('button', { name: /공식 템플릿 찾기/ }).click();
+  await page.getByRole('button', { name: 'Flux Dev' }).click();
+  await page.getByRole('button', { name: '받기', exact: true }).first().click();
+
+  await expect(page.getByRole('progressbar', { name: '모델 받는 중' })).toBeVisible();
+  await expect(page.getByText('34%')).toBeVisible();
+  const cancel = page.getByRole('button', { name: '받기 취소' });
+  await expect(cancel).toBeVisible();
+
+  await cancel.click();
+  await expect(cancel).toHaveCount(0);
+  await expect(page.getByRole('button', { name: '받기', exact: true })).toHaveCount(2);
 });
 
 test('wf_002_template_filter_sheet @layout', async ({ page }) => {
@@ -213,8 +307,8 @@ test('wf_002_template_filter_sheet @layout', async ({ page }) => {
     }),
   );
   await page.goto('/#workflow/templates');
-  const open = page.getByRole('button', { name: /^필터와 정렬/ });
-  const sheet = page.getByRole('dialog', { name: '필터와 정렬' });
+  const open = page.getByRole('button', { name: /^정렬과 필터/ });
+  const sheet = page.getByRole('dialog', { name: '정렬과 필터' });
   const cards = page.locator('.card .name');
 
   // 분류: 누르면 그 종류만, 다시 누르면 풀린다
@@ -226,8 +320,12 @@ test('wf_002_template_filter_sheet @layout', async ({ page }) => {
 
   // 정렬과 조건은 고르는 즉시 뒤 목록에 반영된다
   await open.click();
-  await sheet.getByRole('button', { name: '최신' }).click();
+  await sheet.getByRole('radio', { name: '날짜' }).click();
   await expect(cards.first()).toHaveText('Wan Video');
+  // 기준 다음에 방향: 뒤집어도 날짜를 모르는 것은 맨 뒤다
+  await sheet.getByRole('radio', { name: '오래된 순' }).click();
+  await expect(cards).toHaveText(['Flux Edit', 'Wan Video', 'Nano Edit']);
+  await sheet.getByRole('radio', { name: '최신순' }).click();
   await sheet.getByRole('radio', { name: '내 컴퓨터' }).click();
   await sheet.getByRole('button', { name: /^편집/ }).click();
   await expect(cards).toHaveText(['Flux Edit']);
@@ -239,7 +337,7 @@ test('wf_002_template_filter_sheet @layout', async ({ page }) => {
   await expect(sheet).toHaveCount(0);
 
   // 켠 조건은 목록 위 칩으로 남아 하나씩 뺀다. 정렬은 그대로다
-  await expect(page.getByRole('button', { name: '필터와 정렬, 2개 켜짐' })).toBeVisible();
+  await expect(page.getByRole('button', { name: '정렬과 필터, 2개 켜짐' })).toBeVisible();
   await page.getByRole('button', { name: '편집 조건 빼기' }).click();
   await expect(cards).toHaveText(['Wan Video', 'Flux Edit']);
 

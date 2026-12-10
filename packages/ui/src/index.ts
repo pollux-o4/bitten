@@ -6,6 +6,7 @@ export { default as BDial } from './control/BDial.vue';
 export { default as BFileButton } from './control/BFileButton.vue';
 export { default as BFileDrop } from './control/BFileDrop.vue';
 export { default as BImagePick } from './control/BImagePick.vue';
+export { default as BInkList } from './control/BInkList.vue';
 export { default as BPalette } from './control/BPalette.vue';
 export { default as BPinPad } from './control/BPinPad.vue';
 export { default as BPressButton } from './control/BPressButton.vue';

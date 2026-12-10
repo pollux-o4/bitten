@@ -36,9 +36,9 @@ export const TemplatesVideo = {
   loaders: [scenario('idle', 'workflow', TEMPLATES)],
   play: press('영상1'),
 };
-/** 필터와 정렬 시트: 휴대폰은 아래에서, 넓은 화면은 버튼 아래. */
+/** 정렬과 필터 시트: 휴대폰은 아래에서, 넓은 화면은 버튼 아래. */
 export const TemplatesFilter = {
-  name: '공식 템플릿 · 필터와 정렬 시트',
+  name: '공식 템플릿 · 정렬과 필터 시트',
   loaders: [scenario('idle', 'workflow')],
   render: () => ({
     components: { TemplateFilterSheet },

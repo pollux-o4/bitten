@@ -2,19 +2,26 @@
  * 여러 조건으로 찾기(도메인을 모르는 순수 엔진). 조건 안에서는 OR, 조건끼리는 AND.
  * 무엇이 조건이고 어떻게 줄 세우는지는 Rules 표가 정한다: 새 조건·정렬은 표에 한 줄(OCP).
  */
+/** 정렬 기준 하나. compare는 바른 방향이고, known이 아닌 항목은 어느 방향이든 맨 뒤다. */
+export interface Order<I> {
+  compare: (a: I, b: I) => number;
+  known?: (item: I) => boolean;
+}
 export interface Rules<I, F extends string, S extends string> {
   /** 조건마다 항목이 가진 값. */
   facets: Readonly<Record<F, (item: I) => readonly string[]>>;
   /** 검색어를 찾을 글. */
   text: (item: I) => string;
   /** 정렬 방법(Strategy). 값이 같으면 tie. */
-  orders: Readonly<Record<S, (a: I, b: I) => number>>;
+  orders: Readonly<Record<S, Order<I>>>;
   tie: (a: I, b: I) => number;
 }
 export interface Question<F extends string, S extends string> {
   query: string;
   picks: Record<F, readonly string[]>;
   sort: S;
+  /** 기준은 그대로 두고 방향만 뒤집는다. */
+  reverse: boolean;
 }
 type Tally<F extends string> = Record<F, ReadonlyMap<string, number>>;
 export interface Answer<I, F extends string> {
@@ -49,7 +56,7 @@ export function createFinder<I, F extends string, S extends string>(
 
   return {
     totals,
-    ask({ query, picks, sort }) {
+    ask({ query, picks, sort, reverse }) {
       const words = query.toLowerCase().split(/\s+/).filter(Boolean);
       const want = new Map(keys.filter((k) => picks[k].length).map((k) => [k, new Set(picks[k])]));
       const hits: I[] = [];
@@ -65,8 +72,11 @@ export function createFinder<I, F extends string, S extends string>(
         if (!missed.length) hits.push(item);
         for (const { key, values } of missed.length ? missed : cells) add(counts[key], values);
       }
-      const order = rules.orders[sort];
-      return { hits: hits.sort((a, b) => order(a, b) || rules.tie(a, b)), counts };
+      const { compare, known = () => true } = rules.orders[sort];
+      const sign = reverse ? -1 : 1;
+      const order = (a: I, b: I) =>
+        Number(known(b)) - Number(known(a)) || (known(a) ? sign * compare(a, b) : 0) || rules.tie(a, b);
+      return { hits: hits.sort(order), counts };
     },
   };
 }

@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { BIcon, BMeter, BPressButton, t } from '@bitten/ui';
+import type { ModelDownloadState } from '@bitten/contracts';
+import { BIcon, BPressButton, t } from '@bitten/ui';
 import { computed } from 'vue';
 import { bytes } from '../lib/format';
 import {
@@ -22,6 +23,10 @@ const o = props.official;
 const rows = computed(() => props.models.map((m) => ({ m, status: statusOf(m), dl: o.downloadOf(m) })));
 const ready = computed(() => rows.value.filter((r) => r.status === 'ready' || r.status === 'linked').length);
 
+const RING_C = 2 * Math.PI * 12;
+const percentOf = (dl: ModelDownloadState) => Math.min(100, Math.max(0, Math.round(progressOf(dl) * 100)));
+const ringOffset = (dl: ModelDownloadState) => RING_C * (1 - Math.max(progressOf(dl), 0.03));
+
 /** 상태 배지(색 + 글자)와 보조 줄. 색만으로 구분하지 않게 배지에 글자를 함께 둔다. */
 const BADGE = {
   ready: 'official.model.ready',
@@ -43,13 +48,55 @@ const NOTE: Record<ModelStatus, (m: OfficialModel) => string | undefined> = {
       <span class="count" :class="{ done: ready === rows.length }">{{ t('official.sheet.ready', { ready, total: rows.length }) }}</span>
     </h3>
     <ul>
-      <li v-for="{ m, status, dl } in rows" :key="modelKey(m)" class="row" :data-status="status">
-        <span class="mark" aria-hidden="true"><BIcon v-if="status === 'ready' || status === 'linked'" name="check" :size="11" /><BIcon v-else-if="status === 'broken'" name="alert" :size="12" /></span>
+      <li v-for="{ m, status, dl } in rows" :key="modelKey(m)" class="row" :data-status="status" :data-downloading="dl?.status === 'running' || undefined">
+        <span class="mark" aria-hidden="true">
+          <BIcon v-if="status === 'ready' || status === 'linked'" name="check" :size="11" />
+          <BIcon v-else-if="status === 'broken'" name="alert" :size="12" />
+        </span>
         <span class="text">
           <span class="name" :title="m.name">{{ m.name }}</span>
-          <span class="note" :title="m.linked ?? m.found"><b>{{ t(BADGE[status]) }}</b><template v-if="NOTE[status](m)"> · {{ NOTE[status](m) }}</template></span>
+          <span v-if="dl?.status === 'running'" class="note downloading">
+            <b>{{ t('official.model.downloadingShort') }}</b>
+            <template v-if="dl.total > 0"> · {{ bytes(dl.received) }} / {{ bytes(dl.total) }}</template>
+          </span>
+          <span v-else class="note" :title="m.linked ?? m.found"><b>{{ t(BADGE[status]) }}</b><template v-if="NOTE[status](m)"> · {{ NOTE[status](m) }}</template></span>
         </span>
-        <BMeter v-if="dl?.status === 'running'" class="meter" :progress="progressOf(dl)" :label="t('official.model.downloading')" />
+        <div
+          v-if="dl?.status === 'running'"
+          class="dl-ctrl"
+          role="progressbar"
+          :aria-label="t('official.model.downloading')"
+          :aria-valuenow="percentOf(dl)"
+          aria-valuemin="0"
+          aria-valuemax="100"
+        >
+          <span class="pct" aria-hidden="true">{{ percentOf(dl) }}%</span>
+          <BPressButton
+            variant="plain"
+            shape="round"
+            class="stop-ring"
+            :label="t('official.model.cancel')"
+            :title="t('official.model.cancel')"
+            @click="o.cancelDownload(m)"
+          >
+            <svg viewBox="0 0 30 30" width="28" height="28" aria-hidden="true">
+              <circle class="track" cx="15" cy="15" r="12" fill="none" stroke-width="2.4" />
+              <circle
+                class="arc"
+                cx="15"
+                cy="15"
+                r="12"
+                fill="none"
+                stroke-width="2.4"
+                stroke-linecap="round"
+                :stroke-dasharray="RING_C"
+                :stroke-dashoffset="ringOffset(dl)"
+                transform="rotate(-90 15 15)"
+              />
+              <rect class="stop-sq" x="11" y="11" width="8" height="8" rx="1.8" />
+            </svg>
+          </BPressButton>
+        </div>
         <span v-else-if="status !== 'ready'" class="acts">
           <BPressButton v-if="m.directory" variant="plain" class="link" @click="emit('link', m)">
             {{ status === 'linked' ? t('official.model.relink') : t('official.model.link') }}
@@ -72,9 +119,10 @@ ul{list-style:none;margin:0;padding:0;display:grid;border-radius:var(--r-control
 .row{position:relative;display:flex;align-items:center;gap:12px;min-height:56px;padding:9px 8px 9px 14px}
 /* 나눔선은 글자 시작점부터(아이콘 밑은 비움), 0.5px. */
 .row+.row::before{content:'';position:absolute;top:0;left:46px;right:0;border-top:.5px solid color-mix(in srgb,var(--ink) 12%,transparent)}
-/* 상태 표시: 채운 원(준비) · 점선 원(빠짐) · 경고색 원(끊김). 아래 줄 글자가 같은 말을 해서 색만으로 구분하지 않는다. */
-.mark{flex:none;display:grid;place-items:center;width:20px;height:20px;border-radius:50%;color:var(--on-tint);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--ink) 22%,transparent)}
+/* 상태 표시: 채운 원(준비) · 점선 원(빠짐) · 경고색 원(끊김) · 얇은 강조 링(받는 중). */
+.mark{flex:none;display:grid;place-items:center;width:20px;height:20px;border-radius:50%;color:var(--on-tint);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--ink) 22%,transparent);transition:background var(--dur-fast) ease,box-shadow var(--dur-fast) ease}
 [data-status='missing'] .mark{box-shadow:none;border:1.5px dashed color-mix(in srgb,var(--ink) 30%,transparent);box-sizing:border-box}
+[data-downloading] .mark{border:1.5px solid color-mix(in srgb,var(--tint) 55%,transparent);background:transparent;box-shadow:none}
 [data-status='ready'] .mark,[data-status='linked'] .mark{background:var(--success);box-shadow:none}
 [data-status='broken'] .mark{background:var(--warning);box-shadow:none}
 .text{flex:1;min-width:0;display:grid;gap:2px}
@@ -82,6 +130,7 @@ ul{list-style:none;margin:0;padding:0;display:grid;border-radius:var(--r-control
 .name{font-size:var(--fs-body);font-weight:500;letter-spacing:-.01em;line-height:1.3;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 .note{font-size:var(--fs-footnote);color:var(--ink-muted);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .note b{font-weight:500}
+.note.downloading b{color:var(--tint-ink);font-weight:600}
 [data-status='linked'] .note b{color:var(--success)}
 [data-status='broken'] .note,[data-status='broken'] .note b{color:var(--warning)}
 .acts{flex:none;display:flex;align-items:center}
@@ -90,5 +139,14 @@ ul{list-style:none;margin:0;padding:0;display:grid;border-radius:var(--r-control
 /* 받기: 강조색 옅은 알약(App Store '받기' 문법). */
 .acts .get{min-width:56px;margin-left:2px;border-radius:var(--r-pill);background:color-mix(in srgb,var(--tint) 13%,transparent);color:var(--tint-ink);font-weight:700}
 .acts .get:active:not(:disabled){background:color-mix(in srgb,var(--tint) 22%,transparent)}
-.meter{width:96px;margin-right:6px}
+/* App Store 스타일 원형 진행 링 + 정지(취소) 버튼 */
+.dl-ctrl{flex:none;display:flex;align-items:center;gap:6px;transition:opacity var(--dur-fast) var(--ease-out),transform var(--dur-fast) var(--ease-out)}
+@starting-style{.dl-ctrl{opacity:0;transform:scale(.95)}}
+.pct{font-size:var(--fs-footnote);font-weight:500;color:color-mix(in srgb,var(--ink) 72%,transparent);font-variant-numeric:tabular-nums;min-width:34px;text-align:right;letter-spacing:-.01em}
+.stop-ring .track{stroke:color-mix(in srgb,var(--ink) 14%,transparent)}
+.stop-ring .arc{stroke:var(--tint);transition:stroke-dashoffset var(--dur-base) var(--ease-out)}
+.stop-ring .stop-sq{fill:var(--tint)}
+@media (prefers-reduced-motion: reduce){
+  .stop-ring .arc{transition:none}
+}
 </style>
