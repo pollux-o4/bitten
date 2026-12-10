@@ -31,6 +31,19 @@ async function open(page: Page): Promise<string> {
 const detail = async (page: Page, id: string) =>
   (await (await page.request.get(`/api/workflows/${encodeURIComponent(id)}`)).json()) as Detail;
 const x = (l: Layout, id: string) => l.nodes.find((n) => n.id === id)?.x ?? Number.NaN;
+/** 노드에서 실제로 잡히는 점(떠 있는 도구 줄에 가린 곳은 건너뛴다 — 좁은 화면에선 도구 줄이 지도 위에 뜬다). */
+const grab = (page: Page, id: string) =>
+  page.evaluate((id) => {
+    const node = document.querySelector(`[data-node="${id}"]`);
+    const r = node?.querySelector('rect')?.getBoundingClientRect();
+    if (!node || !r) throw new Error('node not drawn');
+    for (const fy of [0.5, 0.25, 0.75])
+      for (const fx of [0.5, 0.25, 0.75, 0.1, 0.9]) {
+        const [x, y] = [r.left + r.width * fx, r.top + r.height * fy];
+        if (node.contains(document.elementFromPoint(x, y))) return [x, y] as const;
+      }
+    throw new Error('node fully covered');
+  }, id);
 const nodeX = (page: Page, id: string) =>
   page.locator(`[data-node="${id}"] > rect`).first().getAttribute('x').then(Number);
 
@@ -59,11 +72,10 @@ test('wf_003_e2e 노드를 끌면 옮겨지고, 저장 안 하고 나가려면 �
   await open(page);
   await page.getByRole('button', { name: '배치 편집' }).click();
   const before = await nodeX(page, '2');
-  const box = await page.locator('[data-node="2"] > rect').first().boundingBox();
-  if (!box) throw new Error('node not drawn');
-  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  const [gx, gy] = await grab(page, '2');
+  await page.mouse.move(gx, gy);
   await page.mouse.down();
-  await page.mouse.move(box.x + box.width / 2 + 60, box.y + box.height / 2 + 30, { steps: 6 });
+  await page.mouse.move(gx + 60, gy + 30, { steps: 6 });
   await page.mouse.up();
   await expect.poll(() => nodeX(page, '2')).toBeGreaterThan(before);
 
