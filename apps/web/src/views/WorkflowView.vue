@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
+import type { WorkflowDetailDto } from '@bitten/contracts';
+import { computed, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue';
 import { useRouteItem } from '../lib/nav';
 import { CATALOG_ITEM, useOfficialTemplates } from '../lib/officialTemplates';
 import { useBitten } from '../lib/store';
@@ -15,7 +16,7 @@ import WorkflowList from './WorkflowList.vue';
  * 새로 고침·폰의 뒤로 가기·다른 기기로 보낸 주소가 같은 자리로 온다.
  */
 const emit = defineEmits<{ promoted: [customId: string] }>();
-const { state, details, detail, loadLibrary, forgetWorkflow } = useBitten();
+const { state, details, detail, loadLibrary } = useBitten();
 /** 공식 템플릿 흐름 하나를 입구·찾기 화면이 함께 본다(탭에 있는 동안 한 번 불러온다). */
 const engine = computed(() => state.health?.engines[0]?.id ?? '');
 const official = useOfficialTemplates(engine, loadLibrary);
@@ -33,6 +34,18 @@ watch(
   },
   { immediate: true },
 );
+/**
+ * 지금 보는 상세. 캐시에서 버려져도(이름이 바뀌거나 지워진 파일) 주소가 바뀔 때까지 쥐고 있어, 저장·삭제 도중 화면이 비지 않는다.
+ */
+const current = shallowRef<WorkflowDetailDto>();
+watch(
+  [route.item, () => details.get(route.item.value)] as const,
+  ([id, d]) => {
+    if (d) current.value = d;
+    else if (current.value?.id !== id) current.value = undefined;
+  },
+  { immediate: true },
+);
 /** 먼저 불러온 뒤 주소를 바꾼다: 목록이 빈 화면으로 깜빡이지 않는다. */
 async function show(id: string) {
   notice.value = '';
@@ -40,17 +53,12 @@ async function show(id: string) {
   window.scrollTo({ top: 0 });
   // 상세에서 이름 바꾸기·복제면 같은 자리를 바꾸고, 목록·템플릿 찾기에서 열면 한 단계 쌓는다(뒤로 = 온 곳).
   const was = route.item.value;
-  if (was && was !== CATALOG_ITEM) {
-    route.replace(id);
-    // 이름·폴더를 바꿨으면 옛 id 파일은 없다: 옮긴 뒤에 버린다(먼저 버리면 상세가 사라져 빈 화면).
-    if (!state.workflows.some((w) => w.id === was)) forgetWorkflow(was);
-  } else route.open(id);
+  if (was && was !== CATALOG_ITEM) route.replace(id);
+  else route.open(id);
 }
 function removed(name: string) {
-  const was = route.item.value;
   notice.value = `'${name}'을 지웠어요.`;
   route.close();
-  if (was) forgetWorkflow(was);
 }
 /** 목록일 때만, 창에 돌아오면 ComfyUI에서 저장한 것을 다시 읽는다. */
 function sync() {
@@ -70,7 +78,7 @@ onUnmounted(() => {
   <div>
     <OfficialTemplates v-if="route.item.value === CATALOG_ITEM" :official="official" :engine="engine" v-model:find="find"
       @back="route.close" @open="void show($event)" />
-    <WorkflowDetail v-else-if="route.item.value && details.get(route.item.value)" :workflow="details.get(route.item.value)!"
+    <WorkflowDetail v-else-if="current" :workflow="current"
       @back="route.close" @opened="void show($event)" @removed="removed" @promoted="emit('promoted', $event)" />
     <template v-else-if="!route.item.value">
       <WorkflowList :notice="notice" @open="void show($event)" />

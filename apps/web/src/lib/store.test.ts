@@ -2,16 +2,21 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 // 가짜 api: health 응답을 테스트가 직접 풀어 준다.
 const pendingHealth: Array<(v: unknown) => void> = [];
+/** 가짜 서버의 파일 목록. */
+let serverFiles: string[] = [];
 vi.mock('./api', () => ({
   api: {
     health: () => new Promise((resolve) => pendingHealth.push(resolve)),
     jobs: async () => [],
     assets: async () => [],
     models: async () => [],
-    workflows: async () => [],
+    workflows: async () => serverFiles.map((id) => ({ id })),
     customs: async () => [],
     workflow: async (id: string) => ({ id, name: 'a', path: 'a.json' }),
-    patchWorkflow: async () => ({ id: 'e:b/a.json', name: 'a', path: 'b/a.json' }),
+    patchWorkflow: async () => {
+      serverFiles = ['e:b/a.json'];
+      return { id: 'e:b/a.json', name: 'a', path: 'b/a.json' };
+    },
     removeWorkflow: async (id: string) => {
       if (id === 'gone') throw new Error('gone');
     },
@@ -45,21 +50,20 @@ describe('HOST-004 상태 경합', () => {
   });
 });
 
-describe('WF-002 파일 관리 뒤 상세 유지', () => {
-  // 옛 상세를 먼저 지우면 열린 화면이 언마운트되어 결과(opened/removed)를 알리지 못하고 빈 화면이 된다.
-  it('wf_002_rename_and_remove_keep_old_detail_until_view_forgets', async () => {
+describe('WF-002 파일 동작', () => {
+  it('wf_002_files_성공하든_실패하든_목록을_맞추고_사라진_상세를_버린다', async () => {
     const { useBitten } = await import('./store');
     const b = useBitten();
+    serverFiles = ['e:a.json'];
     await b.detail('e:a.json');
-    await b.patchWorkflow('e:a.json', { folder: 'b' });
-    expect(b.details.has('e:a.json')).toBe(true);
-    expect(b.details.has('e:b/a.json')).toBe(true);
-    await b.removeWorkflow('e:b/a.json');
-    expect(b.details.has('e:b/a.json')).toBe(true);
-    b.state.workflows = [{ id: 'gone' } as never];
-    expect(await b.removeWorkflow('gone')).toBeUndefined();
-    expect(b.state.workflows).toEqual([]); // 실패하면 목록을 다시 받아 유령을 없앤다
-    b.forgetWorkflow('e:b/a.json');
-    expect(b.details.has('e:b/a.json')).toBe(false);
+    expect(await b.patchWorkflow('e:a.json', { folder: 'b' })).toMatchObject({ ok: true, value: { id: 'e:b/a.json' } });
+    expect([...b.details.keys()]).toEqual(['e:b/a.json']);
+
+    b.state.error = '';
+    serverFiles = [];
+    expect(await b.removeWorkflow('gone')).toEqual({ ok: false, error: 'gone' });
+    expect(b.state.workflows).toEqual([]); // ComfyUI에서 사라진 파일이 유령으로 남지 않는다
+    expect(b.details.size).toBe(0);
+    expect(b.state.error).toBe(''); // 다른 화면의 오류 자리를 더럽히지 않는다
   });
 });

@@ -7,12 +7,26 @@ export const dirOf = (path: string) => splitPath(path).dir;
 /** 그 폴더나 하위 폴더의 파일인지. */
 export const inFolder = (path: string, dir: string) => path.startsWith(`${dir}/`);
 
-/** 폴더별 묶음(최상위는 ''), 폴더 이름순. 찾기는 경로 전체에 건다. O(n + k log k). */
-export function groupByFolder(list: readonly WorkflowDto[], query = ''): [string, WorkflowDto[]][] {
+/** 관리 시트가 다루는 것: 워크플로 · 폴더 · 새 폴더. */
+export type ManageTarget = { kind: 'file'; workflow: WorkflowDto } | { kind: 'folder'; dir: string } | { kind: 'new' };
+
+/** 이보다 많으면 찾기 칸을 보인다. */
+export const SEARCH_FROM = 8;
+
+/** 찾기는 경로 전체에 건다(빈 찾기말은 모두 맞음). */
+export function matcher(query: string): (w: WorkflowDto) => boolean {
   const q = query.trim().toLowerCase();
+  return (w) => w.path.toLowerCase().includes(q);
+}
+
+/** 엔진이 둘 이상일 때만 엔진 이름이 구분 단서가 된다. */
+export const engineTags = (list: readonly WorkflowDto[]): ((engine: string) => string) =>
+  new Set(list.map((w) => w.engine)).size > 1 ? (engine) => engine.toUpperCase() : () => '';
+
+/** 폴더별 묶음(최상위는 ''), 폴더 이름순. O(n + k log k). */
+export function groupByFolder(list: readonly WorkflowDto[], query = ''): [string, WorkflowDto[]][] {
   const map = new Map<string, WorkflowDto[]>();
-  for (const w of list) {
-    if (q && !w.path.toLowerCase().includes(q)) continue;
+  for (const w of list.filter(matcher(query))) {
     const dir = dirOf(w.path);
     const bucket = map.get(dir);
     if (bucket) bucket.push(w);

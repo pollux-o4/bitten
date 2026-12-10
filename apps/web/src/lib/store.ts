@@ -5,6 +5,7 @@ import {
   type CreateCustomDto,
   type CreateEngineDto,
   type CreateJobDto,
+  type CreateWorkflowFolderDto,
   type CustomDto,
   type DiscoveredEngineDto,
   type EngineConfigDto,
@@ -223,9 +224,7 @@ async function detail(id: string, fresh = false): Promise<WorkflowDetailDto | un
   const hit = fresh ? undefined : details.get(id);
   if (hit) return hit;
   try {
-    const d = await api.workflow(id);
-    details.set(id, d);
-    return d;
+    return keep(await api.workflow(id));
   } catch {
     return undefined;
   }
@@ -255,21 +254,27 @@ async function run<T>(fn: () => Promise<T>): Promise<T | undefined> {
   }
 }
 
-/** 워크플로 파일 동작. 실패하면 목록을 다시 받는다: ComfyUI에서 사라진 파일이 목록에 유령으로 남지 않게. */
-const changeLibrary = <T>(fn: () => Promise<T>): Promise<T | undefined> =>
-  run(async () => {
-    try {
-      return await fn();
-    } catch (e) {
-      await loadLibrary().catch(() => undefined);
-      throw e;
-    }
-  });
+/**
+ * 워크플로 파일 동작의 한 길: 실행 → (성공이든 실패든) 목록을 ComfyUI와 맞춤 → 사라진 파일의 상세를 버림.
+ * 그래서 화면은 옛 항목을 따로 치우지 않고, 열린 상세는 WorkflowView가 쥐고 있어 여기서 버려도 화면이 비지 않는다.
+ */
+async function changeFiles<T>(fn: () => Promise<T>): Promise<Outcome<T>> {
+  const out = await attempt(fn);
+  await loadLibrary()
+    .then(pruneDetails)
+    .catch(() => undefined);
+  return out;
+}
 
-/** 파일이 사라진 상세를 버린다. 열린 상세가 없는 목록 동작에서만 쓴다(WF-002 빈 화면 방지). */
 function pruneDetails() {
   const alive = new Set(state.workflows.map((w) => w.id));
   for (const id of [...details.keys()]) if (!alive.has(id)) details.delete(id);
+}
+
+/** 바뀐 워크플로의 상세를 캐시에 올린다. */
+function keep(d: WorkflowDetailDto): WorkflowDetailDto {
+  details.set(d.id, d);
+  return d;
 }
 
 // 동작 id → API 호출(Strategy). 새 동작은 표와 여기 한 줄만 더한다.
@@ -310,69 +315,23 @@ export function useBitten() {
     detail,
     importWorkflow: (file: File) =>
       run(async () => {
-        const d = await api.importWorkflow(file);
-        details.set(d.id, d);
+        const d = keep(await api.importWorkflow(file));
         await loadLibrary();
         return d;
       }),
+    /** WF-002 파일·폴더 동작. 실패 문구는 화면이 동작 자리에 보인다. */
     patchWorkflow: (id: string, req: PatchWorkflowDto) =>
-      changeLibrary(async () => {
-        const d = await api.patchWorkflow(id, req);
-        // 옛 id는 여기서 지우지 않는다: 지우면 열린 상세가 먼저 사라져(언마운트) 결과를 알릴 수 없다. 화면이 옮긴 뒤 forgetWorkflow.
-        details.set(d.id, d);
-        await loadLibrary();
-        return d;
-      }),
+      changeFiles(async () => keep(await api.patchWorkflow(id, req))),
+    duplicateWorkflow: (id: string) => changeFiles(async () => keep(await api.duplicateWorkflow(id))),
+    /** 되돌릴 수 없음 — 화면이 확인을 받는다. */
+    removeWorkflow: (id: string) => changeFiles(() => api.removeWorkflow(id)),
+    createWorkflowFolder: (req: CreateWorkflowFolderDto) => changeFiles(() => api.createWorkflowFolder(req)),
+    renameWorkflowFolder: (req: PatchWorkflowFolderDto) => changeFiles(() => api.renameWorkflowFolder(req)),
+    removeWorkflowFolder: (path: string) => changeFiles(() => api.removeWorkflowFolder(path)),
     /** 파일에서 다시 읽는다(ComfyUI에서 바뀐 것을 받기). */
     reloadWorkflow: (id: string) => detail(id, true),
     arrangeWorkflow: (id: string) => run(() => api.arrangeWorkflow(id)),
-    saveLayout: (id: string, req: SaveLayoutDto) =>
-      run(async () => {
-        const d = await api.saveLayout(id, req);
-        details.set(d.id, d);
-        return d;
-      }),
-    duplicateWorkflow: (id: string) =>
-      changeLibrary(async () => {
-        const d = await api.duplicateWorkflow(id);
-        details.set(d.id, d);
-        await loadLibrary();
-        return d;
-      }),
-    /** 화면이 다른 곳으로 옮긴 뒤 옛 상세를 버린다(이름 바꾼 뒤·지운 뒤). */
-    forgetWorkflow: (id: string) => details.delete(id),
-    /** 엔진 workflows/에서 파일을 지운다(되돌릴 수 없음 — 화면이 확인을 받는다). */
-    removeWorkflow: (id: string) =>
-      changeLibrary(async () => {
-        await api.removeWorkflow(id);
-        state.workflows = state.workflows.filter((w) => w.id !== id);
-        return true;
-      }),
-    /** 여러 워크플로를 한 폴더로(새 폴더 만들기). 옮길 때마다 알려, 중간에 막히면 남은 것만 다시 할 수 있다. */
-    moveWorkflows: (ids: readonly string[], folder: string, onMoved: (id: string) => void) =>
-      changeLibrary(async () => {
-        for (const id of ids) {
-          await api.patchWorkflow(id, { folder });
-          onMoved(id);
-        }
-        await loadLibrary();
-        pruneDetails();
-        return true as const;
-      }),
-    renameWorkflowFolder: (req: PatchWorkflowFolderDto) =>
-      changeLibrary(async () => {
-        await api.renameWorkflowFolder(req);
-        await loadLibrary();
-        pruneDetails();
-        return true as const;
-      }),
-    removeWorkflowFolder: (path: string) =>
-      changeLibrary(async () => {
-        await api.removeWorkflowFolder(path);
-        await loadLibrary();
-        pruneDetails();
-        return true as const;
-      }),
+    saveLayout: (id: string, req: SaveLayoutDto) => run(async () => keep(await api.saveLayout(id, req))),
     createCustom: (req: CreateCustomDto) =>
       run(async () => {
         const c = await api.createCustom(req);

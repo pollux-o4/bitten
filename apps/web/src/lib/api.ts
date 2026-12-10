@@ -10,6 +10,7 @@ import {
   type CreateCustomDto,
   type CreateEngineDto,
   type CreateJobDto,
+  type CreateWorkflowFolderDto,
   CustomDto,
   DiscoveredEngineDto,
   EngineConfigDto,
@@ -134,6 +135,7 @@ export const api = {
   duplicateWorkflow: (id: string) => call(WorkflowDetailDto, `${wf(id)}/duplicate`, { method: 'POST' }),
   removeWorkflow: (id: string) => remove(wf(id)),
   /** WF-002 폴더 동작: 하위 폴더까지 한 번에. */
+  createWorkflowFolder: (req: CreateWorkflowFolderDto) => call(v.undefined(), API.workflowFolders, json('POST', req)),
   renameWorkflowFolder: (req: PatchWorkflowFolderDto) => call(v.undefined(), API.workflowFolders, json('PATCH', req)),
   removeWorkflowFolder: (path: string) => remove(`${API.workflowFolders}?path=${encodeURIComponent(path)}`),
   runWorkflow: (id: string, req: RunDto) => call(v.array(JobDto), `${wf(id)}/run`, json('POST', req)),

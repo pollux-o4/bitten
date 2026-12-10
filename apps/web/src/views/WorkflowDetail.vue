@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { WorkflowDetailDto } from '@bitten/contracts';
-import { BBentoGrid, BIcon, BPressButton, BTile, t } from '@bitten/ui';
+import { BBentoGrid, BError, BIcon, BPressButton, BTile, t } from '@bitten/ui';
 import { computed, nextTick, ref, toRef, watch } from 'vue';
 import { useBusy } from '../lib/busy';
 import { useLayoutEditor } from '../lib/layoutEditor';
@@ -15,7 +15,7 @@ import { workflowNotes } from '../lib/workflowNotes';
 import { nodeOrder, sectionsOf } from '../lib/workflowSections';
 import MapEditBar from './MapEditBar.vue';
 import NodeSheet from './NodeSheet.vue';
-import WorkflowFileTile from './WorkflowFileTile.vue';
+import WorkflowFileForm from './WorkflowFileForm.vue';
 import WorkflowGraph from './WorkflowGraph.vue';
 import WorkflowGuide from './WorkflowGuide.vue';
 import WorkflowMap from './WorkflowMap.vue';
@@ -130,7 +130,9 @@ async function promote() {
     </header>
     <!-- 파일(이름·폴더)은 이 워크플로 자체의 속성: 숨기지 않고 제목 바로 아래(근접성). -->
     <BBentoGrid class="files rise" style="--i:1">
-      <WorkflowFileTile :workflow="workflow" @opened="emit('opened', $event)" @removed="emit('removed', $event)" />
+      <BTile :span="4" :label="t('workflow.file.title')">
+        <WorkflowFileForm :workflow="workflow" @opened="emit('opened', $event)" @removed="emit('removed', $event)" />
+      </BTile>
     </BBentoGrid>
 
     <BBentoGrid :columns="wide ? 5 : 4" class="grid">
@@ -147,7 +149,7 @@ async function promote() {
             <BPressButton variant="secondary" type="button" @click="promote">커스텀으로</BPressButton>
             <BPressButton variant="primary" type="submit" class="b-go" :loading="busy.is('run')">실행</BPressButton>
           </div>
-          <p v-if="bitten.state.error" class="b-err" role="alert"><BIcon name="alert" :size="16" />{{ bitten.state.error }}</p>
+          <BError :text="bitten.state.error" />
         </form>
       </BTile>
       <BTile v-if="notes.length" :span="wide ? 2 : 4" :label="t('workflow.tile.notes')" class="notes rise" style="--i:2">
