@@ -82,7 +82,9 @@ watch(
 .mt__pick.on{background:var(--tint);color:var(--on-tint)}
 .mt:has(.mt__pick.on)::after{content:'';position:absolute;inset:0;background:color-mix(in srgb,var(--canvas) 35%,transparent);pointer-events:none}
 /* 파일을 받는 중: 빈 검은 칸이 아니라 '오는 중'으로 읽히게 바탕을 은은히 훑는다. */
-.mt__ph.wait{background:linear-gradient(110deg,var(--meter-track) 30%,color-mix(in srgb,var(--ink-muted) 14%,var(--meter-track)) 50%,var(--meter-track) 70%);background-size:250% 100%;animation:mt-sheen var(--dur-loop) linear infinite}
+/* 받는 중 광택은 칸 위를 지나가는 띠 하나를 transform으로 옮긴다(합성 전용): 칸 수백 개가 받는 중이어도 매 프레임 다시 칠하지 않는다. */
+.mt__ph.wait{overflow:hidden}
+.mt__ph.wait::before{content:'';position:absolute;inset:0;background:linear-gradient(110deg,transparent 30%,color-mix(in srgb,var(--ink-muted) 14%,transparent) 50%,transparent 70%);animation:mt-sweep var(--dur-loop) linear infinite}
 .mt__ph.loading{filter:blur(14px) saturate(.7);animation:pulse 1.6s ease-in-out infinite}
 @keyframes pulse{50%{opacity:.7}}
 /* 생성 중 = 번지는 빛(DESIGN.md §0 무드): 가장자리를 도는 강조색 빛 + 표면을 훑는 광택. */
@@ -91,8 +93,9 @@ watch(
   background:conic-gradient(from var(--mt-a),transparent 0 55%,color-mix(in srgb,var(--tint) 85%,white) 75%,transparent 95%);
   -webkit-mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);
   filter:drop-shadow(0 0 8px color-mix(in srgb,var(--tint) 60%,transparent));animation:mt-spin var(--dur-loop) linear infinite}
-.mt__sheen{position:absolute;inset:0;pointer-events:none;background:linear-gradient(110deg,transparent 35%,color-mix(in srgb,white 28%,transparent) 50%,transparent 65%);background-size:250% 100%;mix-blend-mode:soft-light;animation:mt-sheen var(--dur-loop) linear infinite}
+.mt__sheen{position:absolute;inset:0;pointer-events:none;overflow:hidden;mix-blend-mode:soft-light}
+.mt__sheen::before{content:'';position:absolute;inset:0;background:linear-gradient(110deg,transparent 35%,color-mix(in srgb,white 28%,transparent) 50%,transparent 65%);animation:mt-sweep var(--dur-loop) linear infinite}
 @keyframes mt-spin{to{--mt-a:360deg}}
-@keyframes mt-sheen{from{background-position:120% 0}to{background-position:-120% 0}}
-@media (prefers-reduced-motion:reduce){.mt__ph.loading,.mt__ph.wait,.mt__ring,.mt__sheen{animation:none}.mt__sheen{display:none}}
+@keyframes mt-sweep{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+@media (prefers-reduced-motion:reduce){.mt__ph.loading,.mt__ph.wait::before,.mt__ring,.mt__sheen::before{animation:none}.mt__ph.wait::before,.mt__sheen{display:none}}
 </style>
