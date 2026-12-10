@@ -40,8 +40,6 @@ const models = computed(() => [...new Set(props.items.map((a) => a.model).filter
 @container (min-width:900px){.sv-grid{grid-template-columns:repeat(4,1fr)}}
 @container (max-width:520px){.sv-grid{--gap-photo:2px;--r-photo:2px;margin-inline:calc(-1 * var(--pad-screen))}}
 .sv-cell{--i:0;display:grid;animation:sv-in var(--dur-slow) var(--ease-out) backwards;animation-delay:calc(min(var(--i), 12) * var(--stagger) * 1.5)}
-.sv-cell > *{transition:transform var(--dur-base) var(--spring)}
-.sv-cell:active > *{transform:scale(.97);transition-duration:var(--dur-fast)}
 .fav{left:auto;bottom:auto;right:6px;top:6px;display:grid;place-items:center;padding:4px;color:var(--tint)}
 @keyframes sv-in{from{opacity:0;transform:scale(.96) translateY(8px)}}
 @media (prefers-reduced-motion:reduce){.sv-cell{animation:none}}

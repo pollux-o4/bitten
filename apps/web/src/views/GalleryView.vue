@@ -48,9 +48,20 @@ const thumb = (id: string) => api.fileUrl(id, 'thumb');
 
 /**
  * 보이는 칸 목록 — 화면·고르기·끌기·키보드가 함께 쓰는 하나의 기준(SSoT).
- * 칸 하나 = 낱장 하나 또는 접힌 더미 전부. 한 번 계산해 index·ids를 칸에 붙여 두므로 그릴 때 찾기가 없다(O(n)).
+ * 칸 하나 = 낱장 하나 또는 접힌 더미 전부. 목록이 바뀔 때 한 번 계산해(O(n)) 그릴 값(index·ids·썸네일·이름·표시)을 칸에 붙여 두므로,
+ * 스크롤로 칸이 새로 그려질 때는 찾기·배열 만들기가 없다.
  */
-type Cell = { kind: 'one' | 'stack'; key: string; i: number; ids: string[]; stack: Stack };
+type Cell = {
+  kind: 'one' | 'stack';
+  key: string;
+  i: number;
+  ids: string[];
+  stack: Stack;
+  srcs: string[];
+  label: string;
+  fav: boolean;
+  comfy: boolean;
+};
 const layout = computed(() => {
   let i = 0;
   const order: string[][] = [];
@@ -59,7 +70,19 @@ const layout = computed(() => {
     const cells: Cell[] = [];
     for (const s of g.stacks) {
       const ids = s.items.map((a) => a.id);
-      const c: Cell = { kind: ids.length > 1 ? 'stack' : 'one', key: s.key, i: i++, ids, stack: s };
+      const head = s.items[0];
+      const kind = ids.length > 1 ? 'stack' : 'one';
+      const c: Cell = {
+        kind,
+        key: s.key,
+        i: i++,
+        ids,
+        stack: s,
+        srcs: ids.slice(0, kind === 'stack' ? 3 : 1).map(thumb),
+        label: kind === 'stack' ? t('gallery.stack.open', { count: ids.length }) : (head?.prompt ?? ''),
+        fav: s.items.some((a) => a.favorite),
+        comfy: kind === 'one' && head?.origin === 'comfyui',
+      };
       cells.push(c);
       byKey.set(s.key, c);
       order.push(ids);
@@ -68,7 +91,6 @@ const layout = computed(() => {
   });
   return { days, order, byKey };
 });
-const first = (c: Cell) => byId.value.get(c.ids[0] ?? '');
 
 // 여러 장 고르기(사진 앱): 길게 누르거나 '선택'으로 들어가고, 누르거나 끌어서 고른다.
 const selecting = ref(false);
@@ -146,8 +168,6 @@ function press(c: Cell) {
   else if (c.ids[0]) emit('open', c.ids[0]);
 }
 const selection = (c: Cell) => (selecting.value ? pickOf(picked.value, c.ids) : undefined);
-const cellLabel = (c: Cell) =>
-  c.kind === 'stack' ? t('gallery.stack.open', { count: c.ids.length }) : (first(c)?.prompt ?? '');
 const selectAll = () => {
   picked.value = allPicked.value ? new Set() : new Set(items.value.map((a) => a.id));
 };
@@ -185,19 +205,12 @@ async function share() {
   else if (r !== 'canceled') stopSelect();
 }
 
-// 격자 밀도: 핀치·Ctrl+휠·+/− 키·버튼.
+// 격자 밀도: 핀치·Ctrl+휠·+/− 키·버튼. 폭은 흐름(BPhotoFlow)이 재어 알린다.
 const width = ref(0);
 const tools = computed(() => filter.value !== 'trash' && items.value.length > 0);
 const density = useDensity('bitten.gallery.density', width, 4);
 const { cols, can } = density;
 const changeDensity = density.change;
-let ro: ResizeObserver | undefined;
-watch(flowEl, (el) => {
-  ro?.disconnect();
-  if (!el) return;
-  ro = new ResizeObserver(([e]) => (width.value = e?.contentRect.width ?? 0));
-  ro.observe(el);
-});
 
 function onKey(e: KeyboardEvent) {
   const target = e.target instanceof Element ? e.target : null;
@@ -216,8 +229,8 @@ function onKey(e: KeyboardEvent) {
   } else if (mod && key === 'a' && items.value.length) {
     selecting.value = true;
     picked.value = new Set(items.value.map((a) => a.id));
-  } else if (!mod && !e.altKey && (key === '+' || key === '=')) void changeDensity(-1);
-  else if (!mod && !e.altKey && key === '-') void changeDensity(1);
+  } else if (!mod && !e.altKey && (key === '+' || key === '=')) changeDensity(-1);
+  else if (!mod && !e.altKey && key === '-') changeDensity(1);
   else return;
   e.preventDefault();
 }
@@ -226,7 +239,6 @@ onMounted(() => {
 });
 onBeforeUnmount(() => {
   removeEventListener('keydown', onKey);
-  ro?.disconnect();
 });
 </script>
 <template>
@@ -255,16 +267,16 @@ onBeforeUnmount(() => {
     </BEmpty>
     <!-- 연속 흐름: 사진이 적은 날짜는 줄을 끊지 않고 옆에 이어 놓는다. 칸은 화면 전체 열 격자에 맞춘다(VD-13 정사각, 원본 비율은 뷰어). -->
     <div v-else ref="flowEl" class="flow-wrap" v-on="gestures.handlers" @wheel="gestures.onWheel">
-      <BPhotoFlow :cols="cols">
+      <BPhotoFlow v-model:width="width" :cols="cols">
         <BPhotoGroup v-for="d in layout.days" :key="d.g.label" :label="d.g.label" :cells="d.cells">
           <template #default="{ cell: c }">
             <!-- 더미: 누르면 그 자리에서 몇 장이 떠올라 펼쳐지고(살짝 보기), '모두 보기'로 묶음 화면에 간다. 고르는 중이면 묶음 전체를 고른다. -->
-            <BStackTile v-if="c.kind === 'stack'" :data-idx="c.i" :srcs="c.ids.slice(0, 3).map(thumb)" :count="c.ids.length" :alt="cellLabel(c)" :share-id="c.ids[0]" :selection="selection(c)" @select="press(c)">
-              <BGlassTag v-if="c.stack.items.some((a) => a.favorite)" class="fav" :aria-label="t('gallery.favorite.badge')"><BIcon name="heart" :size="12" /></BGlassTag>
+            <BStackTile v-if="c.kind === 'stack'" :data-idx="c.i" :srcs="c.srcs" :count="c.ids.length" :alt="c.label" :share-id="c.ids[0]" :selection="selection(c)" @select="press(c)">
+              <BGlassTag v-if="c.fav" class="fav" :aria-label="t('gallery.favorite.badge')"><BIcon name="heart" :size="12" /></BGlassTag>
             </BStackTile>
-            <BMediaTile v-else :data-idx="c.i" :span="1" :ratio="1" :src="thumb(c.ids[0] ?? '')" :alt="cellLabel(c)" :share-id="c.ids[0]" :selection="selection(c)" @select="press(c)">
-              <BGlassTag v-if="first(c)?.origin === 'comfyui'" class="origin">{{ t('gallery.origin.comfyui') }}</BGlassTag>
-              <BGlassTag v-if="first(c)?.favorite" class="fav" :aria-label="t('gallery.favorite.badge')"><BIcon name="heart" :size="12" /></BGlassTag>
+            <BMediaTile v-else :data-idx="c.i" :span="1" :ratio="1" :src="c.srcs[0]" :alt="c.label" :share-id="c.ids[0]" :selection="selection(c)" @select="press(c)">
+              <BGlassTag v-if="c.comfy" class="origin">{{ t('gallery.origin.comfyui') }}</BGlassTag>
+              <BGlassTag v-if="c.fav" class="fav" :aria-label="t('gallery.favorite.badge')"><BIcon name="heart" :size="12" /></BGlassTag>
             </BMediaTile>
           </template>
         </BPhotoGroup>
