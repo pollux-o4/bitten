@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import type { AssetDto } from '@bitten/contracts';
 import { BIcon, BPressButton, BProgressiveImage, BSheet, t, useModal, useSharedEnter } from '@bitten/ui';
-import { computed, ref, watch } from 'vue';
+import { computed, onUnmounted, ref, watch } from 'vue';
 import { api } from '../lib/api';
 import { ACTIONS_AT, type AssetActionId, assetAction } from '../lib/asset-actions';
 import { useAssetFlow } from '../lib/asset-flow';
 import { ago } from '../lib/format';
+import { useListCursor } from '../lib/listCursor';
 import { useBitten } from '../lib/store';
 import { swipeIntent } from '../lib/swipe';
 import AssetInfoEdit from './AssetInfoEdit.vue';
@@ -30,8 +31,20 @@ watch(
   () => props.id,
   () => (failed.value = false),
 );
-const index = computed(() => props.items.findIndex((a) => a.id === props.id));
-const asset = computed(() => props.items[index.value]);
+const cursor = useListCursor(
+  () => props.items,
+  () => props.id,
+);
+const { current: asset, index, total } = cursor;
+/** 닫은 뒤 끝난 작업이 뷰어를 다시 열지 않게. */
+let closed = false;
+onUnmounted(() => {
+  closed = true;
+});
+const close = () => {
+  closed = true;
+  emit('close');
+};
 const root = ref<HTMLElement>();
 const closeBtn = ref<{ $el: HTMLElement }>();
 const chrome = ref(true);
@@ -39,7 +52,7 @@ const chrome = ref(true);
 const fly = useSharedEnter(props.id);
 
 const step = (d: number) => {
-  const next = props.items[index.value + d];
+  const next = cursor.neighbor(d);
   if (next) emit('select', next.id);
 };
 
@@ -62,7 +75,7 @@ const up = () => {
   const { x, y } = drag.value;
   drag.value = { x: 0, y: 0, on: false };
   const intent = swipeIntent(x, y, Date.now() - start.t);
-  if (intent === 'close') return emit('close');
+  if (intent === 'close') return close();
   if (intent === 'next') return step(1);
   if (intent === 'prev') return step(-1);
   if (intent === 'tap') chrome.value = !chrome.value; // 탭 = 정보 숨기기/보이기
@@ -75,25 +88,25 @@ const backdrop = computed(() => ({ opacity: 1 - Math.min(drag.value.y / 400, 0.6
 
 // 대화상자 공통 동작(Esc·포커스 가두기·되돌리기·스크롤 잠금)은 useModal 하나에 둔다(IX-19).
 useModal(root, {
-  close: () => emit('close'),
+  close,
   keys: { ArrowRight: () => step(1), ArrowLeft: () => step(-1) },
   lockScroll: true,
   initialFocus: () => closeBtn.value?.$el,
 });
 /** 옮기고 나면 사진 앱처럼 다음 사진으로(없으면 이전, 그것도 없으면 닫기). 손을 다시 뻗지 않게. */
-async function act(id: AssetActionId) {
-  const next = props.items[index.value + 1] ?? props.items[index.value - 1];
-  if (!(await flow.perform(id, [props.id]))) return;
-  if (next) emit('select', next.id);
-  else emit('close');
-}
+const act = (id: AssetActionId) =>
+  cursor.hold(async (item, after) => {
+    if (!(await flow.perform(id, [item.id])) || closed) return;
+    if (after) emit('select', after.id);
+    else close();
+  });
 </script>
 <template>
   <div v-if="asset" ref="root" class="viewer" data-theme="dark" role="dialog" aria-modal="true" :aria-label="t('viewer.dialog.label')">
     <div class="bg" :style="backdrop" />
     <header class="top" :class="{ off: !chrome }">
-      <span class="count">{{ index + 1 }} / {{ items.length }}</span>
-      <BPressButton ref="closeBtn" variant="on-glass" shape="round" :label="t('viewer.close.label')" @click="emit('close')"><BIcon name="close" :size="20" /></BPressButton>
+      <span class="count">{{ index + 1 }} / {{ total }}</span>
+      <BPressButton ref="closeBtn" variant="on-glass" shape="round" :label="t('viewer.close.label')" @click="close"><BIcon name="close" :size="20" /></BPressButton>
     </header>
     <div class="stage" @pointerdown="down" @pointermove="move" @pointerup="up" @pointercancel="up">
       <!-- 불러오기 실패를 깨진 그림·대체 문구로 두지 않고 상태로 알린다(시스템 상태 보이기). -->
