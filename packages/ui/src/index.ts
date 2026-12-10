@@ -44,6 +44,7 @@ export { default as BInfo } from './surface/BInfo.vue';
 export { default as BModalSheet } from './surface/BModalSheet.vue';
 export { default as BSelectionBar } from './surface/BSelectionBar.vue';
 export { default as BSheet } from './surface/BSheet.vue';
+export { default as BStackPeek } from './surface/BStackPeek.vue';
 export { default as BToast } from './surface/BToast.vue';
 export { default as BTooltip } from './surface/BTooltip.vue';
 export { useModal } from './surface/modal';

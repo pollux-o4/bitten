@@ -72,7 +72,7 @@ watch(
 .b-tile.mt-bleed{border:0;border-radius:0;box-shadow:none}
 .mt{position:relative;width:100%;height:100%;background:var(--meter-track)}
 /* 투명도 전환은 BProgressiveImage가 맡는다. 타일은 내려앉는 크기 변화만 더한다. */
-.mt__img{transform:scale(1.02);transition:transform var(--dur-slow) var(--ease-out)}
+.mt__img{transform:scale(1.03);transition:transform var(--dur-slow) var(--ease-out)}
 .mt__img.in{transform:none}
 .mt img.mt__live{opacity:1;filter:blur(calc((1 - var(--p)) * 10px + 2px)) saturate(calc(.7 + var(--p) * .3));transform:scale(1.06);transition:filter var(--dur-slow) linear}
 .mt img,.mt__img,.mt__ph{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}

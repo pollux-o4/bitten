@@ -1,6 +1,15 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite';
 import { type Component, ref } from 'vue';
-import { BIcon, BMediaTile, BPhotoFlow, BPhotoGroup, BPressButton, BSelectionBar, BStackTile } from '../index';
+import {
+  BIcon,
+  BMediaTile,
+  BPhotoFlow,
+  BPhotoGroup,
+  BPressButton,
+  BSelectionBar,
+  BStackPeek,
+  BStackTile,
+} from '../index';
 
 /** 사진 흐름 격자: 날짜 묶음이 적으면 한 줄에 이어지고, 같은 프롬프트는 더미로 접힌다. 고르기 상태(on·mixed·off)와 작업 바. */
 // 제네릭 부품(칸 타입 T)은 스토리 components 표의 Component 타입에 바로 맞지 않아 넓혀 둔다.
@@ -63,6 +72,16 @@ export const Selecting: StoryObj = {
         <BPressButton variant="on-glass" shape="round" label="즐겨찾기"><BIcon name="heart" /></BPressButton>
         <BPressButton variant="on-glass" shape="round" label="휴지통"><BIcon name="trash" /></BPressButton>
       </BSelectionBar>
+    </div>`,
+  }),
+};
+export const StackPeek: StoryObj = {
+  render: () => ({
+    components: { BStackPeek, BStackTile },
+    setup: () => ({ src, open: ref(false), anchor: { x: 125, y: 420, w: 124, h: 124 } }),
+    template: `<div style="height:640px">
+      <div style="position:fixed;left:125px;top:420px;width:124px;height:124px"><BStackTile :srcs="[src(1), src(2), src(3)]" :count="4" alt="같은 프롬프트 4장" @select="open = true" /></div>
+      <BStackPeek v-if="open" :anchor="anchor" :items="[1, 2, 3, 4].map((n) => ({ src: src(n), alt: 'n' + n }))" label="같은 프롬프트 4장" all-label="4장 모두 보기" @close="open = false" @pick="open = false" @all="open = false" />
     </div>`,
   }),
 };

@@ -33,7 +33,7 @@ export const ko = {
   'gallery.origin.comfyui': 'ComfyUI에서 만듦',
   'gallery.count.label': '{count}장',
   'gallery.stack.open': '같은 프롬프트 {count}장 펼치기',
-  'gallery.stack.collapse': '묶음 접기',
+  'gallery.stack.all': '{count}장 모두 보기',
   'gallery.select.start': '선택',
   'gallery.select.all': '모두 선택',
   'gallery.select.none': '선택 해제',

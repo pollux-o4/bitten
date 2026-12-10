@@ -1,0 +1,92 @@
+<script setup lang="ts">
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import BPressButton from '../control/BPressButton.vue';
+import { useModal } from './modal';
+import { type Box, peekLayout } from './stack-peek';
+import './glass.css';
+
+/**
+ * Surface: 묶음 칸을 누르면 그 자리에서 뒤의 사진 몇 장이 떠올라 부채처럼 펼쳐진다(살짝 보기).
+ * 한 장을 누르면 pick, '모두 보기'는 all, 바깥·Esc는 close. 닫힐 때 칸으로 되돌아간 뒤 close를 보낸다.
+ */
+const props = defineProps<{
+  anchor: Box;
+  items: readonly { src: string; alt: string }[];
+  label: string;
+  allLabel: string;
+}>();
+const emit = defineEmits<{ pick: [index: number]; all: []; close: [] }>();
+
+const layout = computed(() => peekLayout(props.anchor, props.items.length, innerWidth, innerHeight));
+const shown = ref(false);
+const root = ref<HTMLElement>();
+let timer: ReturnType<typeof setTimeout> | undefined;
+
+function close(then: () => void = () => emit('close')) {
+  if (!shown.value) return;
+  shown.value = false;
+  const ms = Number.parseFloat(getComputedStyle(root.value ?? document.body).getPropertyValue('--dur-fade')) || 0;
+  timer = setTimeout(then, ms);
+}
+const pick = (i: number) => emit('pick', i);
+const onResize = () => close();
+useModal(root, { close, initialFocus: () => root.value?.querySelector<HTMLElement>('.peek__card') ?? undefined });
+onMounted(() => {
+  addEventListener('resize', onResize);
+  requestAnimationFrame(() => (shown.value = true));
+});
+onBeforeUnmount(() => {
+  removeEventListener('resize', onResize);
+  clearTimeout(timer);
+});
+defineExpose({ close });
+</script>
+<template>
+  <Teleport to="body">
+    <div ref="root" class="peek" :class="{ on: shown }" role="dialog" aria-modal="true" :aria-label="label">
+      <div class="peek__scrim" @click="close()" />
+      <button
+        v-for="(it, i) in items"
+        :key="it.src"
+        type="button"
+        class="peek__card"
+        :aria-label="it.alt"
+        :style="{
+          left: `${layout.cards[i]?.x}px`,
+          top: `${layout.cards[i]?.y}px`,
+          width: `${layout.size}px`,
+          '--rot': `${layout.cards[i]?.rot}deg`,
+          '--fx': `${layout.cards[i]?.fx}px`,
+          '--fy': `${layout.cards[i]?.fy}px`,
+          '--k': layout.cards[i]?.k,
+          '--i': i,
+          '--z': i === Math.floor((items.length - 1) / 2) ? items.length : i,
+        }"
+        @click="pick(i)"
+      >
+        <img :src="it.src" alt="" draggable="false" />
+      </button>
+      <div class="peek__act" :style="{ top: `${layout.actionY}px`, left: `${layout.actionX}px` }">
+        <BPressButton variant="on-glass" class="glass peek__all" @click="emit('all')">{{ allLabel }}</BPressButton>
+      </div>
+    </div>
+  </Teleport>
+</template>
+<style scoped>
+.peek{position:fixed;inset:0;z-index:20}
+.peek__scrim{position:absolute;inset:0;background:color-mix(in srgb,var(--canvas) 62%,transparent);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);opacity:0;transition:opacity var(--dur-fade) var(--ease-out)}
+.on .peek__scrim{opacity:1}
+.peek__card{position:absolute;z-index:var(--z);aspect-ratio:1;padding:0;border:0;border-radius:var(--r-tile);overflow:hidden;background:var(--meter-track);cursor:pointer;
+  box-shadow:0 0 0 1px color-mix(in srgb,var(--ink) 14%,transparent),0 18px 40px -14px color-mix(in srgb,var(--media-bg) 90%,transparent);
+  transform:translate(var(--fx),var(--fy)) scale(var(--k));opacity:0;will-change:transform,opacity;
+  transition:transform var(--dur-fade) var(--ease-out),opacity var(--dur-fast) var(--ease-out)}
+.on .peek__card{transform:rotate(var(--rot));opacity:1;transition:transform var(--dur-base) var(--spring),opacity var(--dur-fade) var(--ease-out);transition-delay:calc(var(--i) * var(--stagger) * 2)}
+.peek__card img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
+.on .peek__card:active{transform:rotate(var(--rot)) scale(.95);transition-delay:0s;transition-duration:var(--dur-fast)}
+@media (hover:hover) and (pointer:fine){.on .peek__card:hover{transform:rotate(0) translateY(-6px) scale(1.04);transition-delay:0s;z-index:9}}
+.peek__card:focus-visible{outline:2px solid var(--tint);outline-offset:3px}
+.peek__act{position:absolute;opacity:0;transform:translate(-50%,-6px);transition:opacity var(--dur-fast) var(--ease-out),transform var(--dur-fast) var(--ease-out)}
+.on .peek__act{opacity:1;transform:translateX(-50%);transition:opacity var(--dur-fade) var(--ease-out),transform var(--dur-base) var(--spring);transition-delay:calc(var(--stagger) * 6)}
+.peek__all{font-size:var(--fs-footnote)}
+@media (prefers-reduced-motion:reduce){.peek__card{transform:rotate(var(--rot))}}
+</style>
