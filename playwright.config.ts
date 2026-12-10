@@ -13,9 +13,12 @@ export default defineConfig({
   testDir: 'apps/web/e2e',
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
-  retries: process.env.CI ? 2 : 0,
+  // TEST-001: 재시도로 불안정을 가리지 않고, 멈춘 실행은 끊는다.
+  retries: 0,
+  timeout: 30_000,
+  globalTimeout: 180_000,
   reporter: process.env.CI ? 'github' : 'list',
-  use: { baseURL: url, trace: 'on-first-retry' },
+  use: { baseURL: url, trace: 'retain-on-failure' },
   projects: [
     // @global: 공유 호스트 전체를 바꾸는 테스트(휴지통 비우기 등)는 다른 테스트가 끝난 뒤 따로 돈다.
     { name: 'desktop', use: { ...devices['Desktop Chrome'] }, grepInvert: /@global/ },
