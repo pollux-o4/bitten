@@ -85,8 +85,10 @@ type ThemeTokens = Record<
   | 'neu-well'
   | 'neu-edge'
   | 'neu-raised'
+  | 'neu-raised-md'
   | 'neu-raised-sm'
   | 'neu-pressed'
+  | 'neu-pressed-sm'
   | 'glass-fill'
   | 'glass-edge'
   | 'glass-solid'
@@ -96,21 +98,30 @@ type ThemeTokens = Record<
 >;
 
 // 뉴모피즘 높이 단계: [거리, 블러]. 넓은 블러·옅은 대비가 기본(짧고 진한 그림자는 스티커처럼 보인다).
+// 높이는 크기에 비례한다: 칸 = tile-shadow, 큰 조작부 = raised, 한 줄(44px) 조작부 = md(8px 간격에서 옆 그림자와 섞이지 않는다).
 // raised-sm은 홈(well) 안 돌출용: 큰 그림자는 홈 밖으로 번진다.
-const elevation = { 'tile-shadow': [12, 30], 'neu-raised': [6, 16], 'neu-raised-sm': [2, 5] } as const;
-const pressed = [4, 10] as const;
+const elevation = {
+  'tile-shadow': [12, 30],
+  'neu-raised': [6, 16],
+  'neu-raised-md': [3, 9],
+  'neu-raised-sm': [2, 5],
+} as const;
+const recess = { 'neu-pressed': [4, 10], 'neu-pressed-sm': [2, 6] } as const;
 
 /** 두 색(그림자·빛)에서 모든 입체 토큰을 만든다(Factory). lightRatio < 1이면 빛 쪽을 줄인다(어두운 바탕에서 빛이 번지지 않게). */
 const neu = (shade: string, light: string, lightRatio = 1) => {
   const l = (n: number) => Math.round(n * lightRatio);
-  const out = Object.fromEntries(
-    Object.entries(elevation).map(([k, [d, b]]) => [
-      k,
-      `${d}px ${d}px ${b}px ${shade}, -${l(d)}px -${l(d)}px ${l(b)}px ${light}`,
-    ]),
-  ) as Record<keyof typeof elevation, string>;
-  const [d, b] = pressed;
-  return { ...out, 'neu-pressed': `inset ${d}px ${d}px ${b}px ${shade}, inset -${d}px -${d}px ${b}px ${light}` };
+  const each = <K extends string>(
+    steps: Record<K, readonly [number, number]>,
+    shadow: (d: number, b: number) => string,
+  ) =>
+    Object.fromEntries(
+      Object.entries<readonly [number, number]>(steps).map(([k, [d, b]]) => [k, shadow(d, b)]),
+    ) as Record<K, string>;
+  return {
+    ...each(elevation, (d, b) => `${d}px ${d}px ${b}px ${shade}, -${l(d)}px -${l(d)}px ${l(b)}px ${light}`),
+    ...each(recess, (d, b) => `inset ${d}px ${d}px ${b}px ${shade}, inset -${d}px -${d}px ${b}px ${light}`),
+  };
 };
 
 export const themes = {

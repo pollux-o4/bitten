@@ -32,10 +32,10 @@ watch(dir, async () => {
     </p>
     <BSegmented v-model="sort" label="정렬" :options="SORTS" class="sort" />
   </div>
-  <div v-if="dirs.length > 1" ref="bar" class="dirs b-scroll-x" role="group" aria-label="폴더 필터">
-    <BChip :pressed="!dir" @toggle="pick(undefined)">전체 <span class="n">{{ dirTotal }}</span></BChip>
-    <BChip v-for="d in dirs" :key="d.dir" :pressed="dir === d.dir" @toggle="pick(d.dir)">
-      <BIcon v-if="d.dir !== MODEL_DIR_ROOT" name="folder" :size="14" class="ico" />{{ dirLabel(d.dir) }} <span class="n">{{ d.files }}</span>
+  <div v-if="dirs.length > 1" ref="bar" class="dirs b-chips b-scroll-x" role="group" aria-label="폴더 필터">
+    <BChip :pressed="!dir" :count="dirTotal" @toggle="pick(undefined)">전체</BChip>
+    <BChip v-for="d in dirs" :key="d.dir" :pressed="dir === d.dir" :count="d.files" @toggle="pick(d.dir)">
+      <BIcon v-if="d.dir !== MODEL_DIR_ROOT" name="folder" :size="14" class="ico" />{{ dirLabel(d.dir) }}
     </BChip>
   </div>
 </template>
@@ -44,9 +44,6 @@ watch(dir, async () => {
 .count{margin:0;font-variant-numeric:tabular-nums}
 .count strong{color:var(--ink);font-weight:700}
 .sort{flex:0 0 auto}
-.dirs{display:flex;gap:8px;margin:0 -4px 12px;padding:4px;scroll-padding-inline:4px}
-.dirs::-webkit-scrollbar{display:none}
-.dirs :deep(.chip){flex:0 0 auto}
-.n{font-variant-numeric:tabular-nums;color:var(--ink-muted);font-weight:500}
+.dirs{margin-bottom:0;scroll-padding-inline:12px}
 .ico{color:var(--ink-muted)}
 </style>

@@ -50,8 +50,9 @@ html {
 .b-chips {
   display: flex;
   gap: 8px;
-  padding: 4px 2px;
-  margin: -4px -2px;
+  /* 그림자가 번질 자리: 넘기는 줄(.b-scroll-x)은 넘친 그림자를 잘라 네모난 자국을 남긴다. */
+  padding: 12px;
+  margin: -12px;
 }
 .b-chips > * {
   flex: none;

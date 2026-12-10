@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import './neu.css';
 
-/** Control: 켜고 끄는 필터 칩. 켜짐 표현은 neu.css가 맡는다. */
-defineProps<{ pressed?: boolean }>();
+/** Control: 켜고 끄는 칩. 켜짐 표현은 neu.css가 맡는다. count는 이 칩을 골랐을 때 나올 개수. */
+defineProps<{ pressed?: boolean; count?: number }>();
 defineEmits<{ toggle: [] }>();
 </script>
-<template><button type="button" class="chip neu" :aria-pressed="!!pressed" @click="$emit('toggle')"><slot /></button></template>
+<template><button type="button" class="chip neu" :aria-pressed="!!pressed" @click="$emit('toggle')"><slot /><span v-if="count !== undefined" class="count">{{ count }}</span></button></template>
 <style scoped>
-.chip{min-height:var(--touch);display:inline-flex;align-items:center;gap:6px;white-space:nowrap;padding:0 14px;border-radius:var(--r-pill);font-weight:500;font-size:var(--fs-footnote)}
+.chip{--lift:var(--neu-raised-md);--sink:var(--neu-pressed-sm);min-height:var(--touch);display:inline-flex;align-items:center;gap:6px;white-space:nowrap;padding:0 14px;border-radius:var(--r-pill);font-weight:500;font-size:var(--fs-footnote)}
 .chip[aria-pressed=true]{background:var(--neu-well);font-weight:700}
+.count{color:var(--ink-muted);font-variant-numeric:tabular-nums;font-weight:500}
 </style>

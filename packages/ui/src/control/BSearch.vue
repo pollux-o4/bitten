@@ -13,8 +13,10 @@ const text = defineModel<string>({ required: true });
   </label>
 </template>
 <style scoped>
-.search{display:flex;align-items:center;gap:10px;min-height:var(--touch);padding:0 14px;border-radius:var(--r-control);color:var(--ink-muted);cursor:text}
+.search{--sink:var(--neu-pressed-sm);display:flex;align-items:center;gap:10px;min-height:var(--touch);padding:0 14px;border-radius:var(--r-control);color:var(--ink-muted);cursor:text}
 .search input{flex:1;min-width:0;border:0;background:none;outline:0;font:var(--fs-body)/1.4 var(--font-sans);color:var(--ink)}
 .search input::placeholder{color:var(--ink-muted)}
+/* iOS는 16px보다 작은 입력칸을 누르면 화면을 확대한다: 손가락 기기에서는 제목 크기(17px)로. */
+@media (pointer:coarse){.search input{font-size:var(--fs-title)}}
 .search:focus-within{outline:2px solid var(--tint);outline-offset:2px}
 </style>

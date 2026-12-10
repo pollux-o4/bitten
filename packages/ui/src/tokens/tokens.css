@@ -69,8 +69,10 @@
   --media-bg: var(--p-black);
   --tile-shadow: 12px 12px 30px #c9c1b2, -12px -12px 30px #fffdf8;
   --neu-raised: 6px 6px 16px #c9c1b2, -6px -6px 16px #fffdf8;
+  --neu-raised-md: 3px 3px 9px #c9c1b2, -3px -3px 9px #fffdf8;
   --neu-raised-sm: 2px 2px 5px #c9c1b2, -2px -2px 5px #fffdf8;
   --neu-pressed: inset 4px 4px 10px #c9c1b2, inset -4px -4px 10px #fffdf8;
+  --neu-pressed-sm: inset 2px 2px 6px #c9c1b2, inset -2px -2px 6px #fffdf8;
   --tile-edge: transparent;
   --meter-track: rgba(60, 45, 20, .09);
   --neu-control: var(--p-sand-50);
@@ -99,8 +101,10 @@
     --media-bg: var(--p-black);
     --tile-shadow: 12px 12px 30px #181613, -10px -10px 26px #3b3731;
     --neu-raised: 6px 6px 16px #181613, -5px -5px 14px #3b3731;
+    --neu-raised-md: 3px 3px 9px #181613, -3px -3px 8px #3b3731;
     --neu-raised-sm: 2px 2px 5px #181613, -2px -2px 4px #3b3731;
     --neu-pressed: inset 4px 4px 10px #181613, inset -4px -4px 10px #3b3731;
+    --neu-pressed-sm: inset 2px 2px 6px #181613, inset -2px -2px 6px #3b3731;
     --tile-edge: rgba(255, 255, 255, .06);
     --meter-track: rgba(0, 0, 0, .3);
     --neu-control: var(--p-sand-750);
@@ -129,8 +133,10 @@
   --media-bg: var(--p-black);
   --tile-shadow: 12px 12px 30px #181613, -10px -10px 26px #3b3731;
   --neu-raised: 6px 6px 16px #181613, -5px -5px 14px #3b3731;
+  --neu-raised-md: 3px 3px 9px #181613, -3px -3px 8px #3b3731;
   --neu-raised-sm: 2px 2px 5px #181613, -2px -2px 4px #3b3731;
   --neu-pressed: inset 4px 4px 10px #181613, inset -4px -4px 10px #3b3731;
+  --neu-pressed-sm: inset 2px 2px 6px #181613, inset -2px -2px 6px #3b3731;
   --tile-edge: rgba(255, 255, 255, .06);
   --meter-track: rgba(0, 0, 0, .3);
   --neu-control: var(--p-sand-750);
