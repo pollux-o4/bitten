@@ -49,7 +49,7 @@ async function selectTab(id: SourceKind) {
 
 <template>
   <div class="source-picker">
-    <BSegmented :model-value="active" :label="label" :options="tabs" @update:model-value="selectTab" />
+    <BSegmented even :model-value="active" :label="label" :options="tabs" @update:model-value="selectTab" />
 
     <!-- 출처를 바꾸면 아래 칸이 통째로 바뀐다: 접힘 전환으로 잇는다(가끔 쓰는 조작, 위치 이동 없이 짧게). -->
     <Transition name="v-fold" mode="out-in">
@@ -59,6 +59,7 @@ async function selectTab(id: SourceKind) {
       :src="src"
       :busy="busy"
       :hint="hint"
+      ratio="square"
       @pick="(f) => emit('pickFile', f)"
       @clear="emit('clear')"
     />
@@ -82,10 +83,6 @@ async function selectTab(id: SourceKind) {
 </template>
 <style scoped>
 .source-picker{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
-.source-picker>:deep(.pick){width:100%}
-/* 빈 칸은 정사각으로 낮게(세로 3:4는 빈 칸만 키운다). */
-.source-picker>:deep(.pick .area){aspect-ratio:1;max-height:200px}
-.source-picker>:deep(.seg .seg__opt){flex:1 1 0;min-width:0;padding:0 2px;white-space:nowrap}
 .source-list{max-height:280px;overflow:hidden auto;overscroll-behavior:contain;border-radius:var(--r-control);background:color-mix(in srgb,var(--ink) 4.5%,transparent)}
 .source-empty{margin:0;padding:20px 14px;text-align:center;font-size:var(--fs-footnote);color:var(--ink-muted)}
 .source-grid.b-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
