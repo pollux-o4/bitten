@@ -39,6 +39,6 @@ export const Sheet = {
     components: { WorkflowInspector },
     setup: () => ({ values: ref({}), focus: ref('3'), hover: ref(''), options: OPTIONS, empty: new Map() }),
     template:
-      '<WorkflowInspector v-model="values" v-model:focus="focus" v-model:hover="hover" :sections="[]" :titles="empty" :descs="empty" :notes="[]" :node="{ id: \'3\', title: \'KSampler\', options, index: 0 }" :total="3" :skipped="[]" :running="false" floating style="height:480px;width:360px" />',
+      '<WorkflowInspector v-model="values" v-model:focus="focus" v-model:hover="hover" :sections="[]" :titles="empty" :descs="empty" :notes="[]" :node="{ id: \'3\', title: \'KSampler\', options, index: 0 }" :total="3" :skipped="[]" :running="false" floating style="height:480px;width:min(360px,100%)" />',
   }),
 };

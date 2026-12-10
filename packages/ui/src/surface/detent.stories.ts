@@ -23,6 +23,6 @@ export const Floating: StoryObj = {
   name: '떠 있는 카드',
   render: () => ({
     components: { BDetentSheet, BPressButton },
-    template: `<div style="height:420px;width:360px"><BDetentSheet floating label="실행 값">${body}</BDetentSheet></div>`,
+    template: `<div style="height:420px;width:min(360px,100%)"><BDetentSheet floating label="실행 값">${body}</BDetentSheet></div>`,
   }),
 };

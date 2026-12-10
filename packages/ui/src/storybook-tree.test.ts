@@ -64,6 +64,14 @@ const specExists = (id: string): boolean =>
   readdirSync(SPECS, { recursive: true, encoding: 'utf8' }).some((f) => f.split(sep).pop()?.startsWith(`${id}--`));
 
 describe('UI-001 Storybook 사이드바 트리', () => {
+  it('ui_001_story_exports: 스토리 파일은 함수·글자·배열·수를 내보내지 않는다(이름 있는 내보내기는 모두 스토리가 된다) — 도우미는 따로 둔다', () => {
+    const bad = [...storyFiles(ROOT), ...storyFiles(WEB_STORIES)].flatMap((f) =>
+      [
+        ...readFileSync(f, 'utf8').matchAll(/^export const (\w+)\s*(?::[^=]+)?=\s*(\(|async\b|function\b|[`'"[\d])/gm),
+      ].map((m) => `${relative(ROOT, f)}: ${m[1]}`),
+    );
+    expect(bad).toEqual([]);
+  });
   it(`ui_001_fan_out: 모든 단계의 자식이 ${MAX_CHILDREN}개 이하`, () => {
     expect(overflows(tree())).toEqual([]);
   });

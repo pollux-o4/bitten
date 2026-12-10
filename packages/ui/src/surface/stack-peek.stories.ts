@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite';
 import { ref } from 'vue';
 import { BStackPeek, BStackTile } from '../index';
-import { src } from '../structure/photos.stories';
+import { src } from '../structure/story-photo';
 
 /** 묶음 살짝 보기: 같은 프롬프트 사진이 탁자에 흩어지듯 펼쳐진다. 장 수·자리·긴 프롬프트 극한 값. */
 const meta: Meta = { title: 'Components/Surface/StackPeek' };
