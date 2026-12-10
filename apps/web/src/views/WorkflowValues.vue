@@ -24,12 +24,22 @@ const hover = defineModel<string>('hover', { default: '' });
 
 /** 주요 값만 펼쳐 두고 나머지 묶음은 접는다(한 층 4±1, ADR-0003). */
 const open = reactive(new Set<string>(['key']));
-const toggle = (k: string) => (open.has(k) ? open.delete(k) : open.add(k));
+/** 지도에서 노드를 골라 대신 펼친 묶음(하나). 다른 노드로 가면 접어 목록이 쌓이지 않게 한다. 사람이 직접 누른 묶음은 건드리지 않는다. */
+let followed = '';
+const toggle = (k: string) => {
+  if (k === followed) followed = '';
+  if (open.has(k)) open.delete(k);
+  else open.add(k);
+};
 
 watch(focus, async (id) => {
   if (!id || !props.follow) return;
   const s = props.sections.find((x) => x.nodes.some((n) => n.id === id || n.options.some((o) => o.node === id)));
-  if (s) open.add(s.key);
+  if (s && s.key !== followed) {
+    if (followed) open.delete(followed);
+    followed = open.has(s.key) ? '' : s.key;
+    open.add(s.key);
+  }
   await nextTick();
   const el = document.querySelector<HTMLElement>(`.values [data-values-node="${CSS.escape(id)}"]`);
   el?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });

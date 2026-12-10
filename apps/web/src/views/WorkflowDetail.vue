@@ -201,6 +201,7 @@ async function promote() {
 /* 실행 줄은 탭 바 위(--dock)에 붙어 늘 손이 닿는다(피츠). */
 /* 타일의 overflow:hidden은 스크롤 상자를 만들어 sticky가 타일에 붙는다. clip은 자르기만 해서 실행 줄이 화면 아래에 붙는다. */
 .values{overflow:clip}
+
 .actions{justify-content:flex-end}
 .actions.docked{position:sticky;bottom:var(--dock);z-index:2;margin:0 calc(var(--pad-tile) * -1);padding:12px var(--pad-tile);
   background:linear-gradient(to bottom,transparent,var(--canvas) 40%)}
@@ -214,4 +215,11 @@ async function promote() {
 .crumbs li+li::before{content:'›';color:var(--ink-muted)}
 .crumb{font-size:var(--fs-footnote);color:var(--ink-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .crumb.now{color:var(--ink);font-weight:600}
-</style>
+/* 넓은 화면: 지도와 값 목록이 나란히 제자리에 머문다(목록과 상세). 값 목록만 제 안에서 스크롤해 노드를 고를 때 지도가 밀려나지 않는다. */
+@media (min-width: 1024px){
+  .wf{height:calc(100dvh - var(--shell-top) - var(--shell-bottom));grid-template-rows:auto minmax(0,1fr)}
+  .grid{min-height:0;height:100%;grid-auto-rows:minmax(0,auto);align-content:start}
+  .values{max-height:100%;overflow:hidden auto;overscroll-behavior:contain}
+  .actions.docked{bottom:0}
+  .actions.docked::after{content:none}
+}</style>
