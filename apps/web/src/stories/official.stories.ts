@@ -2,6 +2,7 @@ import { computed, ref } from 'vue';
 import App from '../App.vue';
 import { CATALOG_ITEM, useOfficialTemplates } from '../lib/officialTemplates';
 import { createTemplateFinder, noFilter } from '../lib/templateFilter';
+import ModelLinkPicker from '../views/ModelLinkPicker.vue';
 import TemplateFilterSheet from '../views/TemplateFilterSheet.vue';
 import TemplateSheet from '../views/TemplateSheet.vue';
 import { scenario } from './scenario';
@@ -65,5 +66,24 @@ export const TemplateDetail = {
     },
     template:
       '<TemplateSheet v-if="item" :item="item" :official="official" thumb="/api/engines/local/official/thumb/flux_dev-1.webp" />',
+  }),
+};
+/** 내 파일 연결: 종류 폴더 맨 위(하위 폴더 줄 → 맨 위 파일). 폴더 줄을 누르면 그 안으로(폴더 안 상태·흔들림은 e2e ui_006_link_picker_push). */
+export const LinkPicker = {
+  name: '공식 템플릿 · 내 파일 연결(폴더별)',
+  loaders: [scenario('idle', 'workflow')],
+  render: () => ({
+    components: { ModelLinkPicker },
+    setup() {
+      const official = useOfficialTemplates(ref('local'), async () => {});
+      const model = computed(() =>
+        official.items.value
+          .find((i) => i.path === 'image/flux_dev.json')
+          ?.models.find((m) => m.directory === 'text_encoders'),
+      );
+      return { official, model };
+    },
+    template:
+      '<div style="max-width:520px;height:min(90dvh,880px);margin:auto;padding:0 20px;overflow:auto"><ModelLinkPicker v-if="model" :model="model" :official="official" /></div>',
   }),
 };

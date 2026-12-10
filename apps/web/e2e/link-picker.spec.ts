@@ -31,7 +31,7 @@ async function setup(page: Page) {
   await page.route('**/api/model-files**', async (route) => {
     const dir = new URL(route.request().url()).searchParams.get('dir');
     if (dir === 'nvmes') await new Promise<void>((r) => (release = r));
-    const items = dir === 'nvmes' ? NVMES : [];
+    const items = dir === 'nvmes' ? NVMES : [{ ...NVMES[0], name: 'qwen_top.safetensors' }];
     await route.fulfill({ json: { items, dirs: DIRS, total: items.length, offset: 0, limit: 50 } });
   });
   return { release: () => release?.() };
@@ -47,6 +47,8 @@ test('ui_006_link_picker_push', async ({ page }) => {
 
   const sheet = page.getByRole('dialog');
   await expect(sheet.getByRole('button', { name: /nvmes/ })).toBeVisible();
+  // 맨 위: 하위 폴더 줄 다음에 맨 위 파일
+  await expect(sheet.getByRole('button', { name: /qwen_top\.safetensors/ })).toBeVisible();
   const before = await sheet.boundingBox();
 
   // 누른 뒤 새 목록이 오기 전: 지금 화면을 그대로 둔다(빈 상태가 비치지 않음)

@@ -288,6 +288,9 @@ const GB = 2 ** 30; // 화면과 같은 이진 단위
 const MODEL_FILES: ModelFileDto[] = [
   { kind: 'diffusion_models', name: 'flux1-dev.safetensors', bytes: 23.8 * GB, engines: ['local'] },
   { kind: 'text_encoders', name: 't5xxl_fp16.safetensors', bytes: 9.8 * GB, engines: ['local'] },
+  // 하위 폴더에 정리해 둔 파일(WF-002 내 파일 연결 · 폴더별 탐색)
+  { kind: 'text_encoders', name: 'clip/clip_l.safetensors', bytes: 0.2 * GB, engines: ['local'] },
+  { kind: 'text_encoders', name: 'clip/t5xxl_fp8_scaled.safetensors', bytes: 4.9 * GB, engines: ['local'] },
   { kind: 'checkpoints', name: 'sdxl/sd_xl_base_1.0.safetensors', bytes: 6.9 * GB, engines: ['local'] },
   { kind: 'vae', name: 'ae.safetensors', bytes: 0.3 * GB, engines: ['local'] },
   { kind: 'loras', name: 'style/film-grain.safetensors', bytes: 0.2 * GB, engines: ['local'] },

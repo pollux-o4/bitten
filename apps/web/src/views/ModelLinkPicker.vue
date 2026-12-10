@@ -66,7 +66,7 @@ const folders = computed<readonly ModelDirDto[]>(() =>
 /** 폴더로 보는 중 맨 위인데 맨 위 파일이 없으면 서버가 전체를 돌려줄 수 있다: 맨 위 파일만 남긴다. */
 const shown = computed(() =>
   browsing.value && view.value === undefined
-    ? files.value.filter((f) => splitModelName(f.name).dir === MODEL_DIR_ROOT)
+    ? files.value.filter((f) => splitModelName(f.name).top === MODEL_DIR_ROOT)
     : files.value,
 );
 const folderMeta = (d: ModelDirDto) => t('official.link.folderMeta', { count: d.files, size: bytes(d.bytes) });
