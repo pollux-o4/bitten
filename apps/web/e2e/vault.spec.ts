@@ -33,7 +33,7 @@ test('gal_003_vault_setup_requires_acknowledgement_and_unlocks', async ({ page, 
 
   if (!(await lockBtn.isVisible())) {
     await expect(pinHeading).toBeVisible();
-    const unlockGroup = page.getByRole('group', { name: 'PIN 입력' });
+    const unlockGroup = page.getByRole('group', { name: 'PIN 4자리' });
     for (const d of ['1', '2', '3', '4']) await unlockGroup.getByRole('button', { name: d, exact: true }).click();
   }
   await expect(lockBtn).toBeVisible();
@@ -56,7 +56,7 @@ test('gal_003_vault_setup_requires_acknowledgement_and_unlocks', async ({ page, 
   await page.getByRole('button', { name: '잠그기' }).click();
   await expect(page.getByRole('heading', { name: 'PIN 입력' })).toBeVisible();
 
-  const relockGroup = page.getByRole('group', { name: 'PIN 입력' });
+  const relockGroup = page.getByRole('group', { name: 'PIN 4자리' });
   for (const d of ['1', '2', '3', '4']) {
     await relockGroup.getByRole('button', { name: d, exact: true }).click();
   }

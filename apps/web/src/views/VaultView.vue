@@ -113,7 +113,7 @@ onMounted(() => void run(refresh));
     <div v-else-if="!status.unlocked" class="vault-card">
       <template v-if="!showReset">
         <h2>{{ t('vault.unlock.title') }}</h2>
-        <BPinPad v-model="pinInput" :label="t('vault.unlock.title')" :length="4" :disabled="busy" @complete="submitUnlock" />
+        <BPinPad v-model="pinInput" :label="t('vault.setup.pinLabel')" :length="4" :disabled="busy" @complete="submitUnlock" />
         <BPressButton variant="secondary" @click="showReset = true">{{ t('vault.unlock.forgot') }}</BPressButton>
       </template>
       <template v-else>
@@ -144,7 +144,7 @@ onMounted(() => void run(refresh));
 <style scoped>
 .vault-view{max-width:720px;margin:0 auto}
 .vault-head{display:flex;align-items:center;gap:12px;margin-bottom:16px}
-.vault-head h1{margin:0;font-size:var(--fs-title);flex:1}
+.vault-head h1{margin:0;font-size:var(--fs-headline);flex:1;min-width:0;padding-block:.12em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .vault-error{color:var(--danger);margin:0 0 12px}
 .vault-card{display:flex;flex-direction:column;align-items:stretch;gap:16px;max-width:360px;margin:8px auto 0;text-align:center}
 .vault-card h2{margin:0;font-size:var(--fs-title)}

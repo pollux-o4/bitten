@@ -47,9 +47,10 @@ const groups = computed(() => dayGroups(items.value));
 </template>
 <style scoped>
 .chips{display:flex;gap:8px}
-.head{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
+.head{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
 .head h1{flex:1}
 .head .chips{order:2;flex-basis:100%}
+.head h1{white-space:nowrap}
 .vault-link{margin-left:auto}
 .empty{display:grid;justify-items:center;text-align:center;gap:10px;padding:32px 20px;color:var(--ink-muted)}
 .empty p{margin:0}

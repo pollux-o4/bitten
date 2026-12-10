@@ -79,7 +79,7 @@ function drop(e: DragEvent) {
 }
 </script>
 <template>
-  <section class="list" :class="{ over }" @dragover.prevent="over = true" @dragleave.self="over = false" @drop.prevent="drop">
+  <section class="view list" :class="{ over }" @dragover.prevent="over = true" @dragleave.self="over = false" @drop.prevent="drop">
     <header class="head">
       <h1 class="grow">워크플로</h1>
       <BPressButton shape="round" label="새로고침" :loading="busy.is('refresh')" @click="busy.during('refresh', bitten.loadLibrary)"><BIcon name="redo" :size="18" /></BPressButton>
@@ -120,9 +120,11 @@ function drop(e: DragEvent) {
   </section>
 </template>
 <style scoped>
-.head{display:flex;align-items:center;gap:10px}
-.grow{flex:1}
-.tools{display:grid;gap:8px;margin:12px 0}
+/* 제목이 글자 단위로 쪼개지지 않게: 모자라면 버튼이 다음 줄로. */
+.head .grow{flex:1 0 auto}
+@media (max-width:360px){.head .grow{flex-basis:100%}.head>:nth-last-child(2){margin-right:auto}}
+.tools{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin:0 0 16px}
+.tools:not(:has(*)){display:none}
 .tools p{margin:0;display:flex;align-items:center;gap:6px}
 .span{grid-column:1/-1}
 .none{padding:8px 2px}

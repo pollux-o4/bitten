@@ -93,7 +93,8 @@ onMounted(loadKinds);
 <style scoped>
 .view{max-width:720px;margin-inline:auto}
 .head{display:flex;align-items:center;gap:10px;position:sticky;top:0;background:var(--canvas);z-index:2}
-.grow{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.view>.head{flex-wrap:nowrap}
+.grow{padding-block:.2em;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .back{transform:rotate(180deg)}
 .search{margin:12px 0 8px}
 .msg{margin:8px 2px;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
