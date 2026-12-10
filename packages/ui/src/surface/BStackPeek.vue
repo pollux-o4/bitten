@@ -3,7 +3,6 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import BPressButton from '../control/BPressButton.vue';
 import { useModal } from './modal';
 import { type Box, peekLayout } from './stack-peek';
-import './glass.css';
 
 /**
  * Surface: 묶음 칸을 누르면 그 자리에서 뒤의 사진 몇 장이 떠올라 부채처럼 펼쳐진다(살짝 보기).
@@ -14,6 +13,7 @@ const props = defineProps<{
   items: readonly { src: string; alt: string }[];
   label: string;
   allLabel: string;
+  caption?: string | undefined;
 }>();
 const emit = defineEmits<{ pick: [index: number]; all: []; close: [] }>();
 
@@ -66,15 +66,16 @@ defineExpose({ close });
       >
         <img :src="it.src" alt="" draggable="false" />
       </button>
-      <div class="peek__act" :style="{ top: `${layout.actionY}px`, left: `${layout.actionX}px` }">
-        <BPressButton variant="on-glass" class="glass peek__all" @click="emit('all')">{{ allLabel }}</BPressButton>
+      <div class="peek__act" :style="{ top: `${layout.actionY}px`, left: `${layout.actionX}px`, width: `${Math.max(layout.width, 220)}px` }">
+        <p v-if="caption" class="peek__cap">{{ caption }}</p>
+        <BPressButton variant="secondary" class="peek__all" @click="emit('all')">{{ allLabel }}</BPressButton>
       </div>
     </div>
   </Teleport>
 </template>
 <style scoped>
 .peek{position:fixed;inset:0;z-index:20}
-.peek__scrim{position:absolute;inset:0;background:color-mix(in srgb,var(--canvas) 62%,transparent);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);opacity:0;transition:opacity var(--dur-fade) var(--ease-out)}
+.peek__scrim{position:absolute;inset:0;background:color-mix(in srgb,var(--canvas) 84%,transparent);opacity:0;transition:opacity var(--dur-fade) var(--ease-out)}
 .on .peek__scrim{opacity:1}
 .peek__card{position:absolute;z-index:var(--z);aspect-ratio:1;padding:0;border:0;border-radius:var(--r-tile);overflow:hidden;background:var(--meter-track);cursor:pointer;
   box-shadow:0 0 0 1px color-mix(in srgb,var(--ink) 14%,transparent),0 18px 40px -14px color-mix(in srgb,var(--media-bg) 90%,transparent);
@@ -85,8 +86,9 @@ defineExpose({ close });
 .on .peek__card:active{transform:rotate(var(--rot)) scale(.95);transition-delay:0s;transition-duration:var(--dur-fast)}
 @media (hover:hover) and (pointer:fine){.on .peek__card:hover{transform:rotate(0) translateY(-6px) scale(1.04);transition-delay:0s;z-index:9}}
 .peek__card:focus-visible{outline:2px solid var(--tint);outline-offset:3px}
-.peek__act{position:absolute;opacity:0;transform:translate(-50%,-6px);transition:opacity var(--dur-fast) var(--ease-out),transform var(--dur-fast) var(--ease-out)}
+.peek__act{position:absolute;display:grid;justify-items:center;gap:10px;opacity:0;transform:translate(-50%,-6px);transition:opacity var(--dur-fast) var(--ease-out),transform var(--dur-fast) var(--ease-out)}
 .on .peek__act{opacity:1;transform:translateX(-50%);transition:opacity var(--dur-fade) var(--ease-out),transform var(--dur-base) var(--spring);transition-delay:calc(var(--stagger) * 6)}
 .peek__all{font-size:var(--fs-footnote)}
+.peek__cap{margin:0;max-width:100%;font-size:var(--fs-footnote);line-height:1.4;color:var(--ink-muted);text-align:center;text-wrap:balance;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 @media (prefers-reduced-motion:reduce){.peek__card{transform:rotate(var(--rot))}}
 </style>

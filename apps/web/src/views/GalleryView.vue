@@ -284,7 +284,7 @@ onBeforeUnmount(() => {
       <BPressButton variant="on-glass" shape="round" :disabled="!count || busy" :label="t('asset.action.vault')" @click="move('vault')"><BIcon name="lock" /></BPressButton>
       <BPressButton variant="on-glass" shape="round" class="danger" :disabled="!count || busy" :label="t('asset.action.trash')" @click="move('trash')"><BIcon name="trash" /></BPressButton>
     </BSelectionBar>
-    <BStackPeek v-if="peek" :key="peek.cell.key" :anchor="peek.anchor" :items="peekItems" :label="t('gallery.stack.open', { count: peek.cell.ids.length })" :all-label="t('gallery.stack.all', { count: peek.cell.ids.length })" @pick="peekPick" @all="peekAll" @close="peek = null" />
+    <BStackPeek v-if="peek" :key="peek.cell.key" :anchor="peek.anchor" :items="peekItems" :caption="peek.cell.stack.items[0]?.prompt" :label="t('gallery.stack.open', { count: peek.cell.ids.length })" :all-label="t('gallery.stack.all', { count: peek.cell.ids.length })" @pick="peekPick" @all="peekAll" @close="peek = null" />
   </section>
 </template>
 <style scoped>

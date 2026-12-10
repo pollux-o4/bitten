@@ -1,15 +1,23 @@
 export type Box = { x: number; y: number; w: number; h: number };
 type PeekCard = { x: number; y: number; rot: number; fx: number; fy: number; k: number };
-export type PeekLayout = { size: number; cards: PeekCard[]; below: boolean; actionY: number; actionX: number };
+export type PeekLayout = {
+  size: number;
+  width: number;
+  cards: PeekCard[];
+  below: boolean;
+  actionY: number;
+  actionX: number;
+};
 
 const MARGIN = 16;
-const OVERLAP = 0.8;
-const ACTION_H = 52;
+const OVERLAP = 0.78;
+const ACTION_H = 92;
+const MAX = 300;
 
 /** 눌린 칸(anchor) 둘레에 n장을 부채꼴로 놓는다. 화면 안에 들고, 위에 자리가 없으면 아래로 편다. O(n). */
 export function peekLayout(anchor: Box, n: number, vw: number, vh: number, top = MARGIN): PeekLayout {
   const fit = (vw - MARGIN * 2) / (1 + (n - 1) * OVERLAP);
-  const size = Math.floor(Math.min(Math.max(anchor.w * 1.1, 104), 156, fit));
+  const size = Math.floor(Math.min(Math.max(anchor.w * 1.25, 136), vh * 0.34, MAX, fit));
   const step = size * OVERLAP;
   const total = size + (n - 1) * step;
   const cx = anchor.x + anchor.w / 2;
@@ -27,6 +35,7 @@ export function peekLayout(anchor: Box, n: number, vw: number, vh: number, top =
   });
   return {
     size,
+    width: total,
     cards,
     below,
     actionY: rowY + size + 14,
