@@ -14,6 +14,6 @@ defineProps<Stat & { span?: 1 | 2 | 3 | 4 }>();
   </BTile>
 </template>
 <style scoped>
-.m-val{display:block;margin-top:6px;line-height:1.1;font-size:var(--fs-metric)}
+.m-val{display:block;white-space:normal;margin-top:6px;line-height:1.1;font-size:var(--fs-metric)}
 .m-bar{margin-top:12px}
 </style>

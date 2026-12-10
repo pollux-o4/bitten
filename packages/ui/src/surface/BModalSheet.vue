@@ -13,7 +13,7 @@ import { useSheetDrag } from './sheet-drag';
 const props = defineProps<{ title: string; closeLabel: string; anchor?: HTMLElement | undefined; fit?: boolean }>();
 const emit = defineEmits<{ close: [] }>();
 const root = ref<HTMLElement>();
-useModal(root, { close: () => emit('close'), lockScroll: true });
+useModal(root, { close: () => emit('close'), lockScroll: true, initialFocus: () => root.value });
 
 /** 팝오버 자리: 누른 버튼 옆(규칙은 popoverSpot). 뒤 화면이 움직이면 따라간다. */
 const spot = ref<Record<string, string>>({
@@ -50,7 +50,7 @@ const { down, move, up } = useSheetDrag(root, () => emit('close'));
 </script>
 <template>
   <div class="scrim" @click.self="emit('close')">
-    <section ref="root" class="b-modal-sheet sheet" :class="{ fit }" role="dialog" aria-modal="true" :aria-label="title" :style="spot">
+    <section ref="root" class="b-modal-sheet sheet" :class="{ fit }" role="dialog" tabindex="-1" aria-modal="true" :aria-label="title" :style="spot">
       <header class="head" @pointerdown="down" @pointermove="move" @pointerup="up" @pointercancel="up">
         <div class="grab" aria-hidden="true" />
         <div class="lead"><slot name="lead" /></div>
@@ -66,19 +66,24 @@ const { down, move, up } = useSheetDrag(root, () => emit('close'));
 /* 뒤의 결과가 비치도록 옅게 덮는다. */
 .scrim{position:fixed;inset:0;z-index:30;display:flex;align-items:flex-end;background:color-mix(in srgb,var(--media-bg) 40%,transparent)}
 .sheet{position:relative;width:100%;height:min(86dvh,760px);display:flex;flex-direction:column;border-radius:var(--r-sheet) var(--r-sheet) 0 0;background:var(--canvas)}
+.sheet:focus{outline:none}
 .sheet.fit{height:auto;max-height:86dvh}
 .fit .body{padding-bottom:calc(20px + env(safe-area-inset-bottom))}
 /* 위로 당길 때 아래가 비지 않게 바탕을 잇는다. */
 .sheet::after{content:'';position:absolute;inset:100% 0 auto;height:80px;background:var(--canvas)}
-.head{flex:none;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;padding:8px 16px 10px;touch-action:none;user-select:none;-webkit-user-select:none}
+.head{flex:none;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;padding:8px 18px 10px;touch-action:none;user-select:none;-webkit-user-select:none}
 .grab{grid-column:1/-1;width:36px;height:5px;margin:0 auto 4px;border-radius:var(--r-pill);background:var(--ink-muted);opacity:.4}
 /* 글자만 있는 버튼은 안쪽 여백만큼 당겨 본문 가장자리에 글자를 맞춘다. */
 .lead{justify-self:start;margin-left:-16px}
 .title{margin:0;font-size:var(--fs-title);font-weight:600}
-.close{justify-self:end;margin-right:-11px}
-.body{flex:1;min-height:0;padding:6px 18px 20px}
+.close{justify-self:end;margin-right:-13px}
+.head :deep(:focus-visible){outline-offset:-6px}
+.body{flex:1;min-height:0;padding:8px 18px 24px}
+/* 막대가 본문 폭을 깎아 아래 고정 줄과 어긋나지 않게 숨긴다. 남은 양은 잘린 행이 알린다. */
+.body{scrollbar-width:none}
+.body::-webkit-scrollbar{display:none}
 .foot :slotted(.primary){box-shadow:none}
-.foot{flex:none;display:grid;padding:12px 16px calc(12px + env(safe-area-inset-bottom));border-top:1px solid color-mix(in srgb,var(--ink) 8%,transparent)}
+.foot{flex:none;display:grid;gap:8px;padding:14px 18px calc(16px + env(safe-area-inset-bottom));border-top:1px solid color-mix(in srgb,var(--ink) 8%,transparent)}
 /* 넓은 화면: 결과를 보면서 고르도록 덮지 않고 버튼 아래에 띄운다. */
 @media (min-width:720px){
   .scrim{background:none}

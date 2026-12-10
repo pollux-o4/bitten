@@ -31,7 +31,7 @@ const pick = computed(() => props.checked !== undefined);
 .lr+.lr::before{content:'';position:absolute;top:0;right:0;left:calc(var(--pad-tile) + var(--glyph, 36px) + var(--glyph-gap, 14px));border-top:1px solid var(--tile-edge)}
 .lr__btn{display:flex;align-items:center;gap:var(--glyph-gap, 14px);flex:1;min-width:0;min-height:var(--touch);padding:10px var(--pad-tile);border:0;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer;transition:background var(--dur-fast) ease,transform var(--dur-fast) var(--ease-out)}
 .lr.v-tile-leave-active{position:absolute}
-.lr__check{flex:none;display:grid;place-items:center;width:24px;height:24px;box-sizing:border-box;border-radius:50%;border:1.5px solid color-mix(in srgb,var(--ink) 30%,transparent);color:var(--on-tint);transition:background var(--dur-fast) ease,border-color var(--dur-fast) ease}
+.lr__check{flex:none;margin-left:max(0px,12px - var(--glyph-gap, 14px));display:grid;place-items:center;width:24px;height:24px;box-sizing:border-box;border-radius:50%;border:1.5px solid color-mix(in srgb,var(--ink) 30%,transparent);color:var(--on-tint);transition:background var(--dur-fast) ease,border-color var(--dur-fast) ease}
 .lr__check.on{background:var(--tint);border-color:var(--tint)}
 .lr__btn:active{transform:scale(.98);background:color-mix(in srgb,var(--ink) 8%,transparent)}
 .lr__btn:focus-visible{outline:2px solid var(--tint);outline-offset:-2px}

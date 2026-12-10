@@ -43,7 +43,7 @@ async function save() {
     </form>
     <template #foot>
       <BError :text="action.error.value" />
-      <BPressButton variant="primary" class="primary" :disabled="!ready" :loading="action.is('save')" @click="save">{{ t('workflow.folder.create', { count: picked.size }) }}</BPressButton>
+      <BPressButton variant="primary" class="primary" :disabled="!ready" :loading="action.is('save')" @click="save">{{ picked.size ? t('workflow.folder.create', { count: picked.size }) : t('workflow.folder.createEmpty') }}</BPressButton>
     </template>
   </BModalSheet>
 </template>

@@ -340,6 +340,7 @@ export const ko = {
   'workflow.folder.pick': '담을 워크플로를 골라 주세요. ComfyUI는 빈 폴더를 저장하지 않아요.',
   'workflow.folder.search': '이름이나 폴더로 찾기',
   'workflow.folder.create': '{count}개 담아 만들기',
+  'workflow.folder.createEmpty': '담을 워크플로를 골라 주세요',
   'workflow.folder.rename': '이름 바꾸기',
   'workflow.folder.confirm': "'{name}' 폴더와 워크플로 {count}개를 지울까요?",
   'workflow.folder.created': "'{name}' 폴더를 만들었어요.",

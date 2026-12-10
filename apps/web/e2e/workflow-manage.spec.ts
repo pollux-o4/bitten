@@ -22,7 +22,7 @@ test('wf_002_e2e 목록에서 새 폴더에 담고, 폴더 이름을 바꾸고, 
   await upload(page, name);
   await page.getByRole('button', { name: '새 폴더' }).click();
   await page.getByRole('textbox', { name: '폴더 이름' }).fill(a);
-  const create = page.getByRole('button', { name: /담아 만들기/ });
+  const create = page.getByRole('button', { name: /담아 만들기|담을 워크플로를/ });
   await expect(create).toBeDisabled();
   await page.getByRole('checkbox', { name }).click();
   await create.click();

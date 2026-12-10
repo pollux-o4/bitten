@@ -40,6 +40,7 @@ const endLink = () => {
 };
 /** Esc·바깥: 연결 화면이면 상세로, 상세면 닫기. */
 useModal(root, {
+  initialFocus: () => root.value,
   close: () => {
     if (linkTarget.value) endLink();
     else emit('close');
@@ -124,6 +125,7 @@ async function act() {
 .sheet{position:relative;width:100%;max-width:520px;max-height:min(90dvh,880px);display:flex;flex-direction:column;overflow:hidden;border-radius:var(--r-sheet) var(--r-sheet) 0 0;background:var(--canvas);box-shadow:0 -1px 0 color-mix(in srgb,var(--ink) 6%,transparent);transition:transform var(--dur-slow) cubic-bezier(.32,.72,0,1)}
 @starting-style{.scrim{opacity:0}.sheet{transform:translateY(100%)}}
 .grab{position:absolute;top:7px;left:50%;translate:-50% 0;z-index:3;width:36px;height:5px;border-radius:var(--r-pill);background:var(--on-tint);opacity:.6}
+.sheet:focus{outline:none}
 .close{position:absolute;top:6px;right:6px;z-index:3}
 .body{display:flex;flex-direction:column;min-height:0;padding:0 20px 8px}
 .body.linking{padding-top:20px}

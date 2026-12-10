@@ -23,7 +23,7 @@ withDefaults(
 </template>
 <style scoped>
 a.pb{text-decoration:none;box-sizing:border-box}
-.pb{--lift:var(--neu-raised-md);--sink:var(--neu-pressed-sm);min-height:var(--touch);min-width:var(--touch);border-radius:var(--r-pill);padding:0 18px;font-weight:600;font-size:var(--fs-body);display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.pb{--lift:var(--neu-raised-md);--sink:var(--neu-pressed-sm);min-height:var(--touch);min-width:var(--touch);border-radius:var(--r-pill);padding:0 18px;font-weight:600;font-size:var(--fs-body);white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:6px}
 .pb.round{border-radius:50%;padding:0}
 .pb:active:not(:disabled){transform:scale(.96)}
 .pb.primary,.pb.primary:active:not(:disabled){background:var(--tint);color:var(--on-tint);border-color:transparent;box-shadow:0 6px 18px color-mix(in srgb,var(--tint) 35%,transparent)}

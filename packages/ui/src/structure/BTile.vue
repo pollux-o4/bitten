@@ -19,5 +19,5 @@ defineEmits<{ select: [] }>();
 .b-tile.small{border-radius:calc(var(--r-tile) * .7)}
 .b-tile.interactive{cursor:pointer;transition:transform var(--dur-fast) var(--ease-out)}
 .b-tile.interactive:active{transform:scale(.98)}
-.b-tile__label{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:var(--fs-footnote);font-weight:500;color:var(--ink-muted);margin-bottom:4px}
+.b-tile__label{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:var(--fs-footnote);font-weight:500;color:var(--ink-muted);margin-bottom:8px}
 </style>
