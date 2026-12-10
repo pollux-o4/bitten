@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { ImageInput } from '@bitten/contracts';
-import { BBentoGrid, BIcon, type BImagePick, BListRow, BMediaTile, BModalSheet, BPressButton, t } from '@bitten/ui';
+import { BBentoGrid, BIcon, BImagePick, BListRow, BMediaTile, BModalSheet, BPressButton, t } from '@bitten/ui';
 import { computed, ref } from 'vue';
 import { api } from '../lib/api.ts';
 
