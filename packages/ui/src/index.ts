@@ -33,6 +33,7 @@ export { default as BConfirm } from './surface/BConfirm.vue';
 export { default as BGlassBar } from './surface/BGlassBar.vue';
 export { default as BGlassTag } from './surface/BGlassTag.vue';
 export { default as BHud } from './surface/BHud.vue';
+export { default as BModalSheet } from './surface/BModalSheet.vue';
 export { default as BSheet } from './surface/BSheet.vue';
 export { default as BToast } from './surface/BToast.vue';
 export { useModal } from './surface/modal';

@@ -19,7 +19,8 @@
 }
 
 /* 아래에서 올라오는 표면(토스트·시트): 시트 곡선으로 들어오고 빨리 나간다 */
-.v-rise-enter-active {
+.v-rise-enter-active,
+.b-modal-sheet {
   transition:
     opacity var(--dur-fade) var(--ease-out),
     transform var(--dur-base) var(--spring);
@@ -33,6 +34,29 @@
 .v-rise-leave-to {
   opacity: 0;
   transform: translateY(16px) scale(0.98);
+}
+
+/* 겹침 시트: 바탕은 페이드, 시트는 제 키만큼(넓은 화면은 누른 버튼 쪽에서 커지며). 전환은 시트에 늘 걸려 있어 끌다 놓아도 이어진다. */
+.v-sheet-enter-active,
+.v-sheet-leave-active {
+  transition: opacity var(--dur-fade) var(--ease-out);
+}
+.v-sheet-leave-active {
+  pointer-events: none;
+}
+.v-sheet-enter-from,
+.v-sheet-leave-to {
+  opacity: 0;
+}
+.v-sheet-enter-from > .b-modal-sheet,
+.v-sheet-leave-to > .b-modal-sheet {
+  transform: translateY(100%);
+}
+@media (min-width: 720px) {
+  .v-sheet-enter-from > .b-modal-sheet,
+  .v-sheet-leave-to > .b-modal-sheet {
+    transform: scale(0.96);
+  }
 }
 
 /* 뷰어: 배경은 페이드, 이미지는 확대되며 들어옴 */

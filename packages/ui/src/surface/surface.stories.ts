@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite';
 import { ref } from 'vue';
-import { BConfirm, BGlassBar, BPressButton, BSheet, BToast } from '../index';
+import { BConfirm, BGlassBar, BModalSheet, BPressButton, BSheet, BToast } from '../index';
 
 const meta: Meta = { title: 'Components/Surface/Glass' };
 export default meta;
@@ -31,6 +31,14 @@ export const Toast: StoryObj = {
   render: () => ({
     components: { BToast },
     template: `<div style="${bg}"><BToast message="1장을 숨겼어요" action="되돌리기" style="position:absolute;left:16px;right:16px;bottom:20px" /></div>`,
+  }),
+};
+// 뒤 화면을 잠그는 시트: 휴대폰은 아래에서(머리글을 끌어내려 닫기), 넓은 화면은 팝오버.
+export const ModalSheet: StoryObj = {
+  render: () => ({
+    components: { BModalSheet, BPressButton },
+    setup: () => ({ open: ref(true) }),
+    template: `<div style="${bg}"><BPressButton @click="open=true">열기</BPressButton><Transition name="v-sheet"><BModalSheet v-if="open" title="필터와 정렬" close-label="닫기" @close="open=false"><p>내용</p><template #foot><BPressButton variant="primary" @click="open=false">12개 보기</BPressButton></template></BModalSheet></Transition></div>`,
   }),
 };
 // 되돌릴 수 없는 동작 확인: 무엇을 몇 장 지우는지 제목에, 위험 버튼 위·취소 아래(엄지 자리).

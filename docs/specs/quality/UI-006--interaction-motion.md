@@ -16,26 +16,27 @@
 
 ## 목록
 
-| 상호작용                 | 시작      | 빈도     | 목적            | 패턴                            | 곡선·길이                                                      | 끊기              | 정본 위치                    |
-| ------------------------ | --------- | -------- | --------------- | ------------------------------- | -------------------------------------------------------------- | ----------------- | ---------------------------- |
-| 탭 이동(화면 전환)       | 탭·키     | 수십/일  | 전환 알림       | `v-view` 들어옴 8px·나감 페이드 | `--ease-out` · `--dur-base`/`--dur-fast`                       | 예                | `App.vue`                    |
-| 격자 첫 등장(갤러리·홈)  | 화면 진입 | 수십/일  | 갑작스러움 방지 | 차례 등장 8px, 6칸까지          | `--ease-out` · `--dur-enter` · `--stagger`                     | 아니오(첫 등장만) | `BBentoGrid`                 |
-| 격자 항목 추가·제거·이동 | 생성·삭제 | 수십/일  | 공간 일관성     | `v-tile`                        | 들어옴 `--ease-out` · 이동 `--ease-in-out`                     | 예                | `BBentoGrid`                 |
-| 칸·행·버튼 누름          | 탭        | 수백/일  | 피드백          | `scale(.97~.98)`                | `--ease-out` · `--dur-fast`                                    | 예                | `BTile`·`BListRow`·`neu.css` |
-| 뷰어 열기                | 칸 탭     | 수십/일  | 공간 일관성     | 공유 요소(썸네일 → 전체)        | `--spring` · `--dur-slow`                                      | 예                | `useSharedEnter`·`v-zoom`    |
-| 뷰어 다음·이전(키)       | ←·→       | 수십/일  | —               | 움직이지 않음                   | 없음                                                           | —                 | `ViewerOverlay`              |
-| 뷰어 끌기(넘김·닫기)     | 끌기      | 수십/일  | 손가락 따라감   | 끄는 동안 1:1, 놓으면 복귀      | `--spring` · `--dur-base` · 빠르게 튕기면 거리와 무관하게 넘김 | 예                | `ViewerOverlay`              |
-| 시트·토스트·확인 시트    | 탭        | 가끔     | 겹침 화면       | `v-rise` 16px 위로              | 들어옴 `--spring` `--dur-base` · 나감 `--dur-fast`             | 예                | `BSheet`·`BToast`·`BConfirm` |
-| 세그먼트·탭 바 표시줄    | 탭·←→     | 수십/일  | 상태 표시       | 표시줄 이동                     | `--ease-in-out` · `--dur-base`                                 | 예                | `BSegmented`·`BGlassBar`     |
-| 토글                     | 탭·Space  | 가끔     | 상태 표시       | 손잡이 이동                     | `--ease-out` · `--dur-base`                                    | 예                | `BToggle`                    |
-| 펼침 화살표              | 탭        | 가끔     | 상태 표시       | 회전                            | `--ease-out` · `--dur-fast`                                    | 예                | `BDisclosure`·`BCombo`       |
-| 생성 중 표시             | 시스템    | 생성마다 | 진행 알림       | 빛 고리·광택·흐림 걷힘          | `linear` · `--dur-loop`                                        | —                 | `BMediaTile`·`BHud`          |
-| 사진 불러옴              | 시스템    | 수백/일  | 갑작스러움 방지 | 페이드 + 1.02 → 1               | `--ease-out` · `--dur-slow`                                    | 예                | `BMediaTile`                 |
-| 테마 전환                | 설정      | 드묾     | 전환 알림       | 화면 교차 페이드                | `ease` · `--dur-slow`                                          | —                 | `motion.css`                 |
+| 상호작용                 | 시작      | 빈도     | 목적            | 패턴                                                            | 곡선·길이                                                        | 끊기              | 정본 위치                    |
+| ------------------------ | --------- | -------- | --------------- | --------------------------------------------------------------- | ---------------------------------------------------------------- | ----------------- | ---------------------------- |
+| 탭 이동(화면 전환)       | 탭·키     | 수십/일  | 전환 알림       | `v-view` 들어옴 8px·나감 페이드                                 | `--ease-out` · `--dur-base`/`--dur-fast`                         | 예                | `App.vue`                    |
+| 격자 첫 등장(갤러리·홈)  | 화면 진입 | 수십/일  | 갑작스러움 방지 | 차례 등장 8px, 6칸까지                                          | `--ease-out` · `--dur-enter` · `--stagger`                       | 아니오(첫 등장만) | `BBentoGrid`                 |
+| 격자 항목 추가·제거·이동 | 생성·삭제 | 수십/일  | 공간 일관성     | `v-tile`                                                        | 들어옴 `--ease-out` · 이동 `--ease-in-out`                       | 예                | `BBentoGrid`                 |
+| 칸·행·버튼 누름          | 탭        | 수백/일  | 피드백          | `scale(.97~.98)`                                                | `--ease-out` · `--dur-fast`                                      | 예                | `BTile`·`BListRow`·`neu.css` |
+| 뷰어 열기                | 칸 탭     | 수십/일  | 공간 일관성     | 공유 요소(썸네일 → 전체)                                        | `--spring` · `--dur-slow`                                        | 예                | `useSharedEnter`·`v-zoom`    |
+| 뷰어 다음·이전(키)       | ←·→       | 수십/일  | —               | 움직이지 않음                                                   | 없음                                                             | —                 | `ViewerOverlay`              |
+| 뷰어 끌기(넘김·닫기)     | 끌기      | 수십/일  | 손가락 따라감   | 끄는 동안 1:1, 놓으면 복귀                                      | `--spring` · `--dur-base` · 빠르게 튕기면 거리와 무관하게 넘김   | 예                | `ViewerOverlay`              |
+| 시트·토스트·확인 시트    | 탭        | 가끔     | 겹침 화면       | `v-rise` 16px 위로                                              | 들어옴 `--spring` `--dur-base` · 나감 `--dur-fast`               | 예                | `BSheet`·`BToast`·`BConfirm` |
+| 필터 시트(끌어서 닫기)   | 탭·끌기   | 가끔     | 겹침 화면       | `v-sheet` 제 키만큼 위로 · 넓은 화면은 버튼 쪽에서 `scale(.96)` | `--spring` `--dur-base` · 나감 `--dur-fade` · 끄는 동안 1:1      | 예                | `BModalSheet`                |
+| 세그먼트·탭 바 표시줄    | 탭·←→     | 수십/일  | 상태 표시       | 표시줄 이동                                                     | `--ease-in-out` · `--dur-base`                                   | 예                | `BSegmented`·`BGlassBar`     |
+| 토글                     | 탭·Space  | 가끔     | 상태 표시       | 손잡이 이동                                                     | `--ease-out` · `--dur-base`                                      | 예                | `BToggle`                    |
+| 펼침 화살표              | 탭        | 가끔     | 상태 표시       | 회전                                                            | `--ease-out` · `--dur-fast`                                      | 예                | `BDisclosure`·`BCombo`       |
+| 생성 중 표시             | 시스템    | 생성마다 | 진행 알림       | 빛 고리·광택·흐림 걷힘                                          | `linear` · `--dur-loop`                                          | —                 | `BMediaTile`·`BHud`          |
+| 사진 불러옴              | 시스템    | 수백/일  | 갑작스러움 방지 | 페이드 + 1.02 → 1                                               | `--ease-out` · `--dur-slow`                                      | 예                | `BMediaTile`                 |
+| 테마 전환                | 설정      | 드묾     | 전환 알림       | 화면 교차 페이드                                                | `ease` · `--dur-slow`                                            | —                 | `motion.css`                 |
 
 ## 공용 전환 이름
 
-`v-view` · `v-rise` · `v-zoom` · `v-tile` — 정의는 `tokens/motion.css` 하나.
+`v-view` · `v-rise` · `v-sheet` · `v-zoom` · `v-tile` — 정의는 `tokens/motion.css` 하나.
 
 ## 검증
 
