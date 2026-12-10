@@ -110,8 +110,7 @@ onMounted(() => {
   </main>
 </template>
 <style scoped>
-/* 화면 위아래 여백은 여기 한 곳(한 화면 높이에 맞추는 상세 화면이 함께 읽는다). */
-.shell{--shell-top:calc(20px + env(safe-area-inset-top));--shell-bottom:calc(120px + env(safe-area-inset-bottom));min-height:100dvh;padding:var(--shell-top) var(--pad-screen) var(--shell-bottom);max-width:1120px;margin:0 auto;box-sizing:border-box}
+.shell{min-height:100dvh;padding:var(--shell-top) var(--pad-screen) var(--shell-bottom);max-width:1120px;margin:0 auto;box-sizing:border-box}
 .tab{position:fixed;left:16px;right:16px;bottom:calc(14px + env(safe-area-inset-bottom));max-width:480px;margin:0 auto;z-index:5}
 /* 고르기 작업 바가 탭 바 자리를 대신하는 동안 탭 바는 물러난다. */
 .tab{transition:opacity var(--dur-fade) var(--ease-out),transform var(--dur-base) var(--ease-out)}

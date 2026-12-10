@@ -50,6 +50,9 @@ export const scale = {
   touch: '44px',
   /** 화면 아래 고정 탭 바가 차지하는 높이: 토스트·고정 바는 이 위에 쌓는다(겹침 방지 정본). */
   dock: 'calc(92px + env(safe-area-inset-bottom))',
+  /** 앱 셸 위아래 여백. 셸 패딩과 한 화면 높이에 맞추는 화면이 함께 읽는다. */
+  'shell-top': 'calc(20px + env(safe-area-inset-top))',
+  'shell-bottom': 'calc(120px + env(safe-area-inset-bottom))',
   'dur-fast': '120ms',
   'dur-base': '280ms',
   'dur-slow': '420ms',
