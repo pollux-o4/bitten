@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite';
 import { ref } from 'vue';
-import { BDisclosure, BIcon, BListGroup, BListRow, BPressButton } from '../index';
+import { BDisclosure, BFolderShelf, BIcon, BListGroup, BListRow, BPressButton } from '../index';
 
 const meta: Meta = { title: 'Components/Structure/List' };
 export default meta;
@@ -31,5 +31,22 @@ export const Disclosure: StoryObj = {
       <BDisclosure v-model:open="a" title="모델" color="#335" :count="3"><p>본문</p></BDisclosure>
       <BDisclosure v-model:open="b" title="접힌 구획" :count="5"><p>본문</p></BDisclosure>
     </div>`,
+  }),
+};
+
+export const FolderShelf: StoryObj = {
+  render: () => ({
+    components: { BFolderShelf, BListGroup, BListRow },
+    setup: () => ({
+      open: ref('portraits'),
+      folders: [
+        { dir: 'portraits', count: 3 },
+        { dir: 'landscapes', count: 1 },
+        { dir: 'video', count: 2 },
+      ],
+    }),
+    template: `<BFolderShelf v-model="open" :folders="folders"><template #default="{ dir }">
+      <BListGroup :title="dir" icon="folder"><BListRow v-for="n in 3" :key="n" :title="dir + ' ' + n" meta="생성" icon="sparkles" /></BListGroup>
+    </template></BFolderShelf>`,
   }),
 };
