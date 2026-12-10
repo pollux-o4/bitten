@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import type { ImageInput } from '@bitten/contracts';
-import { BImagePick, BListRow, BPressButton, t } from '@bitten/ui';
+import { BBentoGrid, BImagePick, BListRow, BMediaTile, BSegmented, t } from '@bitten/ui';
 import { computed, ref } from 'vue';
 import { api } from '../lib/api.ts';
 
 type SourceKind = 'device' | 'gallery' | 'engine';
 
 interface SourceTab {
-  readonly id: SourceKind;
+  readonly value: SourceKind;
   readonly label: string;
 }
 
@@ -28,9 +28,9 @@ const emit = defineEmits<{
 }>();
 
 const tabs: readonly SourceTab[] = [
-  { id: 'device', label: t('inputSource.tab.device') },
-  { id: 'gallery', label: t('inputSource.tab.gallery') },
-  { id: 'engine', label: t('inputSource.tab.engine') },
+  { value: 'device', label: t('inputSource.tab.device') },
+  { value: 'gallery', label: t('inputSource.tab.gallery') },
+  { value: 'engine', label: t('inputSource.tab.engine') },
 ];
 
 const active = ref<SourceKind>('device');
@@ -49,18 +49,7 @@ async function selectTab(id: SourceKind) {
 
 <template>
   <div class="source-picker">
-    <div class="source-tabs" role="tablist">
-      <BPressButton
-        v-for="tab in tabs"
-        :key="tab.id"
-        :variant="active === tab.id ? 'primary' : 'secondary'"
-        role="tab"
-        :aria-selected="active === tab.id"
-        @click="selectTab(tab.id)"
-      >
-        {{ tab.label }}
-      </BPressButton>
-    </div>
+    <BSegmented :model-value="active" :label="label" :options="tabs" @update:model-value="selectTab" />
 
     <BImagePick
       v-if="active === 'device'"
@@ -74,26 +63,25 @@ async function selectTab(id: SourceKind) {
 
     <div v-else-if="active === 'gallery'" class="source-list">
       <p v-if="!galleryAssets.length" class="source-empty">{{ t('inputSource.list.empty') }}</p>
-      <BPressButton
-        v-for="item in galleryAssets"
-        :key="item.id"
-        variant="secondary"
-        class="source-item"
-        @click="emit('pickInput', { asset: item.id }); active = 'device'"
-      >
-        <img :src="api.fileUrl(item.id, 'thumb')" :alt="item.prompt" />
-      </BPressButton>
+      <BBentoGrid v-else photos class="source-grid">
+        <BMediaTile v-for="item in galleryAssets" :key="item.id" :span="1" :ratio="1" :src="api.fileUrl(item.id, 'thumb')" :alt="item.prompt"
+          @select="emit('pickInput', { asset: item.id }); active = 'device'" />
+      </BBentoGrid>
     </div>
 
     <div v-else class="source-list">
       <p v-if="!engineInputs.length" class="source-empty">{{ t('inputSource.list.empty') }}</p>
-      <BListRow
-        v-for="name in engineInputs"
-        :key="name"
-        :title="name"
-        class="source-item-text"
-        @click="emit('pickInput', { engineInput: name }); active = 'device'"
-      />
+      <ul v-else class="source-rows">
+        <BListRow v-for="name in engineInputs" :key="name" :title="name" @select="emit('pickInput', { engineInput: name }); active = 'device'" />
+      </ul>
     </div>
   </div>
 </template>
+<style scoped>
+.source-picker{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+.source-picker>:deep(.pick){width:min(100%,148px)}
+.source-list{max-height:280px;overflow:hidden auto;overscroll-behavior:contain;border-radius:var(--r-control);background:color-mix(in srgb,var(--ink) 4.5%,transparent)}
+.source-empty{margin:0;padding:20px 14px;text-align:center;font-size:var(--fs-footnote);color:var(--ink-muted)}
+.source-grid.b-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.source-rows{--pad-tile:14px;--glyph:0px;--glyph-gap:0px;margin:0;padding:0;list-style:none}
+</style>
