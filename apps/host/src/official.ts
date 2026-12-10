@@ -11,6 +11,7 @@ import {
   readinessOf,
   readWorkflowFile,
 } from '@bitten/domain';
+import { allOrNothing } from './all-or-nothing.ts';
 import type { EngineSource } from './engine-registry.ts';
 import { HttpError } from './jobs.ts';
 import { linksOf } from './model-links.ts';
@@ -243,15 +244,6 @@ async function readCurrent(engine: ComfyPort, relPath: string): Promise<{ raw: u
   }
 }
 
-interface WriteMemento {
-  targetPath: string;
-  previous: unknown | undefined;
-}
-
-interface SyncCommand {
-  execute(): Promise<WriteMemento>;
-}
-
 export interface OfficialService {
   list(engineId: string): Promise<OfficialWorkflowDto[]>;
   sync(engineId: string, paths: string[]): Promise<OfficialWorkflowDto[]>;
@@ -326,8 +318,8 @@ export function createOfficialService(deps: {
     const manifest = loadManifest(deps.store, engineId);
     const nextManifest = { ...manifest };
 
-    // Command 목록 구성: 검증·경로 결정 후 순차 실행, 실패 시 Memento로 원상 복구.
-    const commands: SyncCommand[] = [];
+    // 쓰기 전에 모두 검증한다: 하나라도 잘못됐으면 아무것도 쓰지 않는다.
+    const writes: { target: string; data: unknown; path: string; record: string | undefined }[] = [];
     for (const path of paths) {
       const entry = byPath.get(path);
       if (!entry) throw new HttpError(404, `template not found: ${path}`, 'request.invalid');
@@ -349,45 +341,24 @@ export function createOfficialService(deps: {
       }
 
       const relTarget = state === 'modified' ? officialCopyPath(path) : path;
-      const targetPath = `${OFFICIAL_DIR}/${relTarget}`;
-      const writtenHash = hashWorkflowData(parsed);
-
-      commands.push({
-        async execute() {
-          let previous: unknown | undefined;
-          try {
-            previous = await engine.readWorkflow(targetPath);
-          } catch {
-            previous = undefined;
-          }
-          await engine.writeWorkflow(targetPath, parsed, true);
-          if (state !== 'modified') {
-            nextManifest[path] = recordOf(entry.hash, writtenHash);
-          }
-          return { targetPath, previous };
-        },
+      writes.push({
+        target: `${OFFICIAL_DIR}/${relTarget}`,
+        data: parsed,
+        path,
+        record: state === 'modified' ? undefined : recordOf(entry.hash, hashWorkflowData(parsed)),
       });
     }
 
-    const mementos: WriteMemento[] = [];
-    try {
-      for (const cmd of commands) {
-        mementos.push(await cmd.execute());
+    await allOrNothing(async (onUndo) => {
+      for (const w of writes) {
+        const previous = await engine.readWorkflow(w.target).catch(() => undefined);
+        await engine.writeWorkflow(w.target, w.data, true);
+        onUndo(() =>
+          previous === undefined ? engine.removeWorkflow(w.target) : engine.writeWorkflow(w.target, previous, true),
+        );
+        if (w.record) nextManifest[w.path] = w.record;
       }
-    } catch (err) {
-      for (const m of [...mementos].reverse()) {
-        try {
-          if (m.previous !== undefined) {
-            await engine.writeWorkflow(m.targetPath, m.previous, true);
-          } else {
-            await engine.removeWorkflow(m.targetPath);
-          }
-        } catch {
-          // 복구 중 오류는 무시하고 원래 오류를 던진다.
-        }
-      }
-      throw err;
-    }
+    });
 
     deps.store.officialManifests.save({ id: engineId, createdAt: Date.now(), hashes: nextManifest });
     return list(engineId);

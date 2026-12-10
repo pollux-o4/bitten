@@ -1,6 +1,7 @@
 // goal-backup/m1 · BAK-001: 전체 백업(.bitten = zip)·미리보기·되살리기·PNG 내보내기.
 import type { IncomingMessage } from 'node:http';
 import type { AssetLocation, BackupPreviewDto, BackupResultDto, CustomDto } from '@bitten/contracts';
+import { allOrNothing } from './all-or-nothing.ts';
 import type { AssetService } from './assets.ts';
 import { HttpError } from './jobs.ts';
 import { embedPngTextChunks } from './png-text.ts';
@@ -159,13 +160,11 @@ export async function restoreBackup(
     }
   }
 
-  // Command 목록: 중간 실패 시 이번에 바꾼 것을 역순으로 되돌린다.
-  const undoCommands: Array<() => Promise<void> | void> = [];
   let added = 0;
   let skipped = 0;
   let customsCount = 0;
 
-  try {
+  await allOrNothing(async (onUndo) => {
     for (const record of manifest.assets) {
       if (
         (record.sha256 && existingBySha.has(record.sha256)) ||
@@ -184,13 +183,13 @@ export async function restoreBackup(
         if (!deps.vault) invalidBackup();
         await deps.vault.blobs.put(id, imgBytes);
         await deps.store.assets.put(row);
-        undoCommands.push(async () => {
+        onUndo(async () => {
           deps.store.assets.delete(id);
           await deps.vault?.blobs.remove(id);
         });
       } else {
         await deps.store.assets.put(row, imgBytes);
-        undoCommands.push(() => discard(deps.assets, [id]));
+        onUndo(() => discard(deps.assets, [id]));
       }
       if (record.sha256) existingBySha.add(record.sha256);
       added++;
@@ -201,15 +200,10 @@ export async function restoreBackup(
       const prev = existingCustoms.get(custom.id);
       if (mode === 'merge' && prev) continue;
       deps.store.customs.save(custom);
-      undoCommands.push(() => (prev ? deps.store.customs.save(prev) : deps.store.customs.remove(custom.id)));
+      onUndo(() => (prev ? deps.store.customs.save(prev) : deps.store.customs.remove(custom.id)));
       customsCount++;
     }
-  } catch (err) {
-    for (let i = undoCommands.length - 1; i >= 0; i--) {
-      await undoCommands[i]?.();
-    }
-    throw err;
-  }
+  });
   if (replaced.length > 0)
     await discard(
       deps.assets,
