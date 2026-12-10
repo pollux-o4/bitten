@@ -1,9 +1,12 @@
 <script setup lang="ts">
-/** Structure 배경: 화면 뒤에서 번지는 빛(DESIGN.md §0 무드 · 생성 중). active일 때만 서서히 피어나고 천천히 흐른다. 조작 없음. */
+/**
+ * Structure 배경: 화면 뒤에서 번지는 빛(DESIGN.md §0 무드 · 생성 중). active일 때만 서서히 피어나고 천천히 흐른다. 조작 없음.
+ * body로 옮겨 그린다: 화면 전환의 transform이 fixed 기준을 바꾸면 배경이 문서 밖으로 넘쳐 스크롤바가 생기고 화면이 들썩인다.
+ */
 defineProps<{ active?: boolean }>();
 </script>
 <template>
-  <div class="aura" :class="{ on: active }" aria-hidden="true"><span /><span /></div>
+  <Teleport to="body"><div class="aura" :class="{ on: active }" aria-hidden="true"><span /><span /></div></Teleport>
 </template>
 <style scoped>
 .aura{position:fixed;inset:-20vmax;z-index:-1;pointer-events:none;opacity:0;transition:opacity 1.2s ease}
