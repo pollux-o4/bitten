@@ -16,7 +16,7 @@ const meta = (m: ModelRow) => [rowDir(m.dir), m.only].filter(Boolean).join(' · 
     <ul class="files">
       <li v-for="m in rows" :key="m.key" class="model">
         <span class="text">
-          <span class="name" :title="m.dir ? `${m.dir}/${m.base}` : m.base"><template v-for="(p, i) in nameParts(m.base)" :key="i">{{ p }}<wbr /></template></span>
+          <span class="name" :data-tip="m.dir ? `${m.dir}/${m.base}` : m.base"><template v-for="(p, i) in nameParts(m.base)" :key="i">{{ p }}<wbr /></template></span>
           <span v-if="meta(m)" class="meta">{{ meta(m) }}</span>
         </span>
         <span class="size">{{ m.bytes === undefined ? '—' : bytes(m.bytes) }}</span>

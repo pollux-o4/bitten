@@ -9,7 +9,7 @@ defineEmits<{ select: [] }>();
 <template>
   <component :is="interactive ? 'button' : 'section'" class="b-tile" :class="{ flush, interactive, small: span === 1 }"
     :style="{ gridColumn: `span ${span}`, gridRow: `span ${rows}` }" @click="interactive && $emit('select')">
-    <span v-if="label" class="b-tile__label" :title="label">{{ label }}</span>
+    <span v-if="label" class="b-tile__label" :data-tip="label">{{ label }}</span>
     <slot />
   </component>
 </template>

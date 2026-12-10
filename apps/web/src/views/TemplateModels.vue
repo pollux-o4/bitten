@@ -54,12 +54,12 @@ const NOTE: Record<ModelStatus, (m: OfficialModel) => string | undefined> = {
           <BIcon v-else-if="status === 'broken'" name="alert" :size="12" />
         </span>
         <span class="text">
-          <span class="name" :title="m.name">{{ m.name }}</span>
+          <span class="name" :data-tip="m.name">{{ m.name }}</span>
           <span v-if="dl?.status === 'running'" class="note downloading">
             <b>{{ t('official.model.downloadingShort') }}</b>
             <template v-if="dl.total > 0"> · {{ bytes(dl.received) }} / {{ bytes(dl.total) }}</template>
           </span>
-          <span v-else class="note" :title="m.linked ?? m.found"><b>{{ t(BADGE[status]) }}</b><template v-if="NOTE[status](m)"> · {{ NOTE[status](m) }}</template></span>
+          <span v-else class="note" :data-tip="m.linked ?? m.found"><b>{{ t(BADGE[status]) }}</b><template v-if="NOTE[status](m)"> · {{ NOTE[status](m) }}</template></span>
         </span>
         <div
           v-if="dl?.status === 'running'"
@@ -76,7 +76,7 @@ const NOTE: Record<ModelStatus, (m: OfficialModel) => string | undefined> = {
             shape="round"
             class="stop-ring"
             :label="t('official.model.cancel')"
-            :title="t('official.model.cancel')"
+            :data-tip="t('official.model.cancel')"
             @click="o.cancelDownload(m)"
           >
             <svg viewBox="0 0 30 30" width="28" height="28" aria-hidden="true">

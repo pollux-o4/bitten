@@ -35,7 +35,7 @@ function move(delta: number) {
       :key="it.id"
       type="button"
       :aria-label="iconOnly ? it.label : undefined"
-      :title="iconOnly ? it.label : undefined"
+      :data-tip="iconOnly ? it.label : undefined"
       :aria-current="it.id === current ? 'page' : undefined"
       @click="$emit('select', it.id)"
     >

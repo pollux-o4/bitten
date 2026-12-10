@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite';
 import { ref } from 'vue';
-import { BBentoGrid, BError, BMediaTile, BMeter, BProgressiveImage } from '../index';
+import { BBentoGrid, BError, BMediaTile, BMeter, BProgressiveImage, BSkeleton } from '../index';
 
 const meta: Meta = { title: 'Components/Structure/States' };
 export default meta;
@@ -15,6 +15,10 @@ export const Meter: StoryObj = {
 // 오류 한 줄: 누른 버튼 바로 옆에 둔다.
 export const ErrorLine: StoryObj = {
   render: () => ({ components: { BError }, template: '<BError text="같은 이름의 파일이 이미 있어요." />' }),
+};
+// 불러오는 동안의 자리: 곧 나타날 행 모양.
+export const Skeleton: StoryObj = {
+  render: () => ({ components: { BSkeleton }, template: '<BSkeleton label="불러오는 중" style="max-width:520px" />' }),
 };
 // 사진 칸 상태: 고르기 전·골라짐·못 불러옴(아이콘)·생성 중(무드 빛). 결과와 자리표시가 헷갈리지 않게.
 export const MediaTileStates: StoryObj = {

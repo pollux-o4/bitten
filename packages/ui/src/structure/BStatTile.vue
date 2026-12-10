@@ -14,7 +14,7 @@ withDefaults(defineProps<{ label?: string; stats: readonly Stat[]; span?: 1 | 2 
   <BTile v-bind="label ? { label } : {}" :span="span" :rows="rows" class="stat">
     <dl class="s-list">
       <div v-for="(s, i) in stats" :key="`${i}:${s.label}`" class="s-row">
-        <dt :title="s.label">{{ s.label }}</dt>
+        <dt :data-tip="s.label">{{ s.label }}</dt>
         <dd><BValue :value="s.value" :unit="s.unit" :tone="s.tone" /></dd>
         <BMeter v-if="s.progress != null" class="s-bar" :progress="s.progress" :label="s.label" :tone="s.tone" />
       </div>

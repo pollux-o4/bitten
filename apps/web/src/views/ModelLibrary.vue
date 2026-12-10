@@ -55,7 +55,7 @@ const roots = computed(() => {
         <ul class="roots">
           <li v-for="r in roots" :key="r.path" class="root">
             <div class="root-line">
-              <span class="root-path" :title="r.path">{{ r.short }}</span>
+              <span class="root-path" :data-tip="r.path">{{ r.short }}</span>
               <span class="size">{{ r.files }}개 · {{ bytes(r.bytes) }}</span>
             </div>
             <BMeter :progress="r.share" :label="`${r.path} 모델 비중`" />
