@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { holdRoute } from './support/hold-route';
 
 test('gal_003_vault_setup_requires_acknowledgement_and_unlocks', async ({ page, request }) => {
   const tag = `${test.info().project.name}-vault-${Date.now()}`;
@@ -62,8 +63,9 @@ test('gal_003_vault_setup_requires_acknowledgement_and_unlocks', async ({ page, 
   await expect(page.getByRole('button', { name: '잠그기' })).toBeVisible();
 });
 
-// 설정은 호스트에 한 번뿐이라 레이아웃 검사는 상태를 바꾸지 않는다: 보이는 키패드(설정 또는 잠금)가 화면 안에 들어오는지만 본다.
+// 설정은 호스트에 한 번뿐이라 레이아웃 검사는 상태를 바꾸지 않는다: 병렬 테스트의 금고 상태 변경과 격리해 키패드 배치를 본다.
 test('gal_003_vault_keypad @layout', async ({ page }) => {
+  await page.route('**/api/vault', (route) => route.fulfill({ json: { configured: false, unlocked: false } }));
   await page.goto('/#gallery');
   await page.getByRole('button', { name: '비밀 폴더' }).click();
   const pad = page.getByRole('group', { name: /PIN/ }).first();
@@ -76,4 +78,20 @@ test('gal_003_vault_keypad @layout', async ({ page }) => {
     // 손가락 터치 목표 44px 이상
     expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
   }
+});
+
+test('gal_003_vault_waits_for_status', async ({ page }) => {
+  const hold = await holdRoute(page, '**/api/vault', {
+    respond: (route) => route.fulfill({ json: { configured: true, unlocked: false } }),
+  });
+
+  await page.goto('/#gallery');
+  await page.getByRole('button', { name: '비밀 폴더' }).click();
+
+  await hold.arrived;
+  await expect(page.getByRole('group', { name: /PIN/ })).toHaveCount(0);
+
+  hold.release();
+  await expect(page.getByRole('heading', { name: 'PIN 입력' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '비밀 폴더를 열 PIN을 정하세요' })).toHaveCount(0);
 });

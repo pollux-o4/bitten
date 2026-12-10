@@ -15,7 +15,7 @@ const emit = defineEmits<{
   unlocked: [];
 }>();
 
-const status = ref<VaultStatusDto>({ configured: false, unlocked: false });
+const status = ref<VaultStatusDto | null>(null);
 const { busy, error, run } = useTask();
 const { state, loadVault } = useBitten();
 const items = computed(() => state.vault);
@@ -45,7 +45,7 @@ const opening = (fn: () => Promise<unknown>) =>
   run(async () => {
     await fn();
     await refresh();
-    if (status.value.unlocked) emit('unlocked');
+    if (status.value?.unlocked) emit('unlocked');
   });
 
 const submitSetup = () =>
@@ -78,12 +78,13 @@ onMounted(() => void run(refresh));
     <header class="vault-head">
       <BPressButton shape="round" :label="t('common.action.back')" @click="emit('back')"><BIcon name="back" /></BPressButton>
       <h1>{{ t('vault.title.default') }}</h1>
-      <BPressButton v-if="status.unlocked" variant="secondary" @click="submitLock"><BIcon name="lock" :size="16" />{{ t('vault.lock.action') }}</BPressButton>
+      <BPressButton v-if="status?.unlocked" variant="secondary" @click="submitLock"><BIcon name="lock" :size="16" />{{ t('vault.lock.action') }}</BPressButton>
     </header>
 
     <p v-if="error" class="vault-error" role="alert">{{ error }}</p>
 
     <!-- 1. 설정: 단계마다 키패드 하나 -->
+    <template v-if="status">
     <div v-if="!status.configured" class="vault-card">
       <p class="vault-step" aria-live="polite">{{ t('vault.setup.step', { step: step === 'pin' ? 1 : step === 'recovery' ? 2 : 3 }) }}</p>
       <template v-if="step === 'pin'">
@@ -136,6 +137,7 @@ onMounted(() => void run(refresh));
         <p v-if="checkResult" :class="checkResult === 'ok' ? 'check-ok' : 'check-fail'" role="status">{{ t(checkResult === 'ok' ? 'vault.recovery.checkOk' : 'vault.recovery.checkFail') }}</p>
       </BDisclosure>
     </div>
+    </template>
   </section>
 </template>
 
