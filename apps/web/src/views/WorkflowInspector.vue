@@ -1,8 +1,7 @@
 <script setup lang="ts">
 import type { WorkflowOptionDto } from '@bitten/contracts';
-import { BDetentSheet, BDisclosure, BError, BIcon, BInfo, BPressButton, type Detent, t } from '@bitten/ui';
+import { BDetentSheet, BDisclosure, BError, BIcon, BInfo, BPressButton, type Detent, t, useHeight } from '@bitten/ui';
 import { computed, nextTick, ref, watch } from 'vue';
-import { useHeight } from '../lib/media';
 import { inputName } from '../lib/options';
 import type { WorkflowNote } from '../lib/workflowNotes';
 import type { Section } from '../lib/workflowSections';

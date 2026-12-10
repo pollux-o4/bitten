@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { nextTick, onMounted, onScopeDispose, ref, useId, watch } from 'vue';
+import { nextTick, onMounted, ref, useId, watch } from 'vue';
 import BIcon from '../icons/BIcon.vue';
+import { useHeight } from './size';
 
 /**
  * 폴더 선반: 폴더를 격자 칸으로 보이고, 고른 하나만 칸들 아래에 펼친다(아코디언 하나).
@@ -14,12 +15,7 @@ defineSlots<{ default(p: { dir: string }): unknown }>();
 const id = useId();
 const body = ref<HTMLElement>();
 const panel = ref<HTMLElement>();
-const h = ref(0);
-const ro = new ResizeObserver(([e]) => {
-  h.value = e?.borderBoxSize[0]?.blockSize ?? 0;
-});
-onMounted(() => body.value && ro.observe(body.value));
-onScopeDispose(() => ro.disconnect());
+const h = useHeight(body);
 /** 첫 높이는 움직이지 않고 놓는다(들어올 때 화면이 자라나 보이지 않게). */
 const ready = ref(false);
 onMounted(() => requestAnimationFrame(() => (ready.value = true)));

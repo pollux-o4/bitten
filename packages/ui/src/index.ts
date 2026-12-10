@@ -37,6 +37,7 @@ export { default as BSkeleton } from './structure/BSkeleton.vue';
 export { default as BStackTile } from './structure/BStackTile.vue';
 export { default as BStatTile } from './structure/BStatTile.vue';
 export { default as BTile } from './structure/BTile.vue';
+export { useHeight } from './structure/size';
 export type { Stat, StatTone } from './structure/stat';
 export { default as BConfirm } from './surface/BConfirm.vue';
 export { type Detent, default as BDetentSheet } from './surface/BDetentSheet.vue';

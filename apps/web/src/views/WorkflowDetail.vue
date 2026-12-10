@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import type { WorkflowDetailDto } from '@bitten/contracts';
-import { BConfirm, BIcon, BPressButton, t } from '@bitten/ui';
+import { BConfirm, BIcon, BPressButton, t, useHeight } from '@bitten/ui';
 import { computed, nextTick, ref, toRef, watch } from 'vue';
 import { useBusy } from '../lib/busy';
 import { useLayoutEditor } from '../lib/layoutEditor';
-import { useHeight, useMedia } from '../lib/media';
+import { useMedia } from '../lib/media';
 import { editableIds, nodeIndex } from '../lib/nodeIndex';
 import { changedValues, initialValues } from '../lib/options';
 import { useBitten } from '../lib/store';
