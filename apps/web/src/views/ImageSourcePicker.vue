@@ -1,15 +1,14 @@
 <script setup lang="ts">
 import type { ImageInput } from '@bitten/contracts';
-import { BBentoGrid, BImagePick, BListRow, BMediaTile, BSegmented, t } from '@bitten/ui';
+import { BBentoGrid, BIcon, type BImagePick, BListRow, BMediaTile, BModalSheet, BPressButton, t } from '@bitten/ui';
 import { computed, ref } from 'vue';
 import { api } from '../lib/api.ts';
 
-type SourceKind = 'device' | 'gallery' | 'engine';
-
-interface SourceTab {
-  readonly value: SourceKind;
-  readonly label: string;
-}
+/**
+ * EDIT-002 입력 이미지 칸: 칸 하나가 입력 자리이고, 누르면 출처 시트(넓은 화면은 칸 옆 팝오버)에서 셋 중 하나를 고른다.
+ * 이 기기에서(파일 창을 바로 연다) · bitten 갤러리 · ComfyUI 입력 폴더. 뒤의 둘은 같은 시트 안 다음 단계다. 끌어 놓기는 시트 없이 바로 올린다.
+ */
+type Step = 'root' | 'gallery' | 'engine';
 
 const props = defineProps<{
   label: string;
@@ -27,64 +26,81 @@ const emit = defineEmits<{
   clear: [];
 }>();
 
-const tabs: readonly SourceTab[] = [
-  { value: 'device', label: t('inputSource.tab.device') },
-  { value: 'gallery', label: t('inputSource.tab.gallery') },
-  { value: 'engine', label: t('inputSource.tab.engine') },
-];
-
-const active = ref<SourceKind>('device');
-const engineInputs = ref<readonly string[]>([]);
-
+const pick = ref<InstanceType<typeof BImagePick>>();
+/** 시트를 띄운 칸(팝오버 자리). 없으면 닫힘. */
+const anchor = ref<HTMLElement>();
+const step = ref<Step>('root');
+const engineInputs = ref<readonly string[]>();
 const galleryAssets = computed(() => props.assets ?? []);
+const TITLES: Record<Step, () => string> = {
+  root: () => props.label,
+  gallery: () => t('inputSource.gallery.title'),
+  engine: () => t('inputSource.engine.title'),
+};
 
-async function selectTab(id: SourceKind) {
-  active.value = id;
-  if (id === 'engine' && props.engineId) {
-    const res = await api.engineInputs(props.engineId);
-    engineInputs.value = res.inputs;
-  }
+function open(el: HTMLElement) {
+  step.value = 'root';
+  anchor.value = el;
+}
+const close = () => (anchor.value = undefined);
+/** 파일 창은 사용자 탭 안에서 열어야 하므로 시트를 닫기 전에 연다. */
+function fromDevice() {
+  pick.value?.browse();
+  close();
+}
+async function toEngine() {
+  step.value = 'engine';
+  if (props.engineId) engineInputs.value = (await api.engineInputs(props.engineId)).inputs;
+}
+function choose(input: ImageInput) {
+  emit('pickInput', input);
+  close();
 }
 </script>
 
 <template>
   <div class="source-picker">
-    <BSegmented even :model-value="active" :label="label" :options="tabs" @update:model-value="selectTab" />
-
-    <!-- 출처를 바꾸면 아래 칸이 통째로 바뀐다: 접힘 전환으로 잇는다(가끔 쓰는 조작, 위치 이동 없이 짧게). -->
-    <Transition name="v-fold" mode="out-in">
-    <BImagePick
-      v-if="active === 'device'"
-      :label="label"
-      :src="src"
-      :busy="busy"
-      :hint="hint"
-      ratio="square"
-      @pick="(f) => emit('pickFile', f)"
-      @clear="emit('clear')"
-    />
-
-    <div v-else-if="active === 'gallery'" class="source-list">
-      <p v-if="!galleryAssets.length" class="source-empty">{{ t('inputSource.list.empty') }}</p>
-      <BBentoGrid v-else photos class="source-grid">
-        <BMediaTile v-for="item in galleryAssets" :key="item.id" :span="1" :ratio="1" :src="api.fileUrl(item.id, 'thumb')" :alt="item.prompt"
-          @select="emit('pickInput', { asset: item.id }); active = 'device'" />
-      </BBentoGrid>
-    </div>
-
-    <div v-else class="source-list">
-      <p v-if="!engineInputs.length" class="source-empty">{{ t('inputSource.list.empty') }}</p>
-      <ul v-else class="source-rows">
-        <BListRow v-for="name in engineInputs" :key="name" :title="name" @select="emit('pickInput', { engineInput: name }); active = 'device'" />
-      </ul>
-    </div>
+    <BImagePick ref="pick" choose :label="label" :src="src" :busy="busy" :hint="hint" ratio="square"
+      @choose="open" @pick="(f: File) => emit('pickFile', f)" @clear="emit('clear')" />
+    <!-- 인스펙터(멈춤 시트)는 제 안에 가두므로(contain) 겹침 시트는 body로 옮긴다. -->
+    <Teleport to="body">
+    <Transition name="v-sheet">
+      <BModalSheet v-if="anchor" fit :anchor="anchor" :title="TITLES[step]()" :close-label="t('workflow.sheet.close')" @close="close">
+        <template v-if="step !== 'root'" #lead>
+          <BPressButton variant="plain" shape="round" :label="t('inputSource.nav.back', { name: label })" @click="step = 'root'"><BIcon name="chevron" class="flip" :size="18" /></BPressButton>
+        </template>
+        <Transition :name="step === 'root' ? 'v-push-back' : 'v-push-fwd'" mode="out-in">
+          <ul v-if="step === 'root'" key="root" class="rows">
+            <BListRow icon="upload" :title="t('inputSource.device.title')" :meta="t('inputSource.device.meta')" @select="fromDevice" />
+            <BListRow icon="photos" :title="t('inputSource.gallery.title')" :meta="t('inputSource.gallery.meta')" @select="step = 'gallery'" />
+            <BListRow icon="folder" :title="t('inputSource.engine.title')" :meta="t('inputSource.engine.meta')" @select="toEngine" />
+          </ul>
+          <div v-else :key="step">
+            <template v-if="step === 'gallery'">
+              <p v-if="!galleryAssets.length" class="empty">{{ t('inputSource.list.empty') }}</p>
+              <BBentoGrid v-else photos class="grid">
+                <BMediaTile v-for="item in galleryAssets" :key="item.id" :span="1" :ratio="1" :src="api.fileUrl(item.id, 'thumb')" :alt="item.prompt"
+                  @select="choose({ asset: item.id })" />
+              </BBentoGrid>
+            </template>
+            <template v-else>
+              <p v-if="!engineInputs" class="empty">{{ t('inputSource.list.loading') }}</p>
+              <p v-else-if="!engineInputs.length" class="empty">{{ t('inputSource.list.empty') }}</p>
+              <ul v-else class="rows">
+                <BListRow v-for="name in engineInputs" :key="name" icon="landscape" :title="name" @select="choose({ engineInput: name })" />
+              </ul>
+            </template>
+          </div>
+        </Transition>
+      </BModalSheet>
     </Transition>
+    </Teleport>
   </div>
 </template>
 <style scoped>
-.source-picker{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
-.source-list{max-height:280px;overflow:hidden auto;overscroll-behavior:contain;border-radius:var(--r-control);background:color-mix(in srgb,var(--ink) 4.5%,transparent)}
-.source-empty{margin:0;padding:20px 14px;text-align:center;font-size:var(--fs-footnote);color:var(--ink-muted)}
-.source-grid.b-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
-.source-rows{--pad-tile:14px;--glyph:0px;--glyph-gap:0px;margin:0;padding:0;list-style:none}
+.source-picker{min-width:0}
+.rows{margin:0;padding:0;list-style:none}
+.flip{transform:rotate(180deg)}
+.empty{margin:0;padding:24px 14px;text-align:center;font-size:var(--fs-footnote);color:var(--ink-muted)}
+.grid.b-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
 </style>
