@@ -85,3 +85,17 @@ export const StackPeek: StoryObj = {
     </div>`,
   }),
 };
+const peekCase = (n: number, place: 'top-left' | 'bottom-right', caption: string): StoryObj => ({
+  render: () => ({
+    components: { BStackPeek },
+    setup: () => {
+      const w = 124;
+      const anchor =
+        place === 'top-left' ? { x: 8, y: 8, w, h: w } : { x: innerWidth - w - 8, y: innerHeight - w - 8, w, h: w };
+      return { src, n, caption, anchor };
+    },
+    template: `<div style="height:640px"><BStackPeek :anchor="anchor" :items="Array.from({ length: n }, (_, i) => ({ src: src(i + 1), alt: 'n' + i }))" :caption="caption" :label="n + '장'" :all-label="n + '장 모두 보기'" /></div>`,
+  }),
+});
+export const StackPeekLongCaption = peekCase(4, 'top-left', '비 내린 네온 골목, 우산 든 사람, 시네마틱, '.repeat(30));
+export const StackPeekUnbreakable = peekCase(2, 'bottom-right', 'x'.repeat(600));

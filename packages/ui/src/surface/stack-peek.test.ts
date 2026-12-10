@@ -25,3 +25,23 @@ describe('peekLayout', () => {
     expect(r).toEqual([-7, 0, 7]);
   });
 });
+
+describe('peekLayout action', () => {
+  it('gal_001_peek_action_below_fan', () => {
+    for (const n of [2, 3, 4]) {
+      const l = peekLayout({ x: 100, y: 500, w: 124, h: 124 }, n, 390, 844);
+      const lowest = Math.max(...l.cards.map((c) => c.y + l.size));
+      expect(l.actionY).toBeGreaterThan(lowest);
+    }
+  });
+});
+
+describe('peekLayout action box', () => {
+  it('gal_001_peek_action_inside_screen', () => {
+    for (const x of [0, 160, 300]) {
+      const l = peekLayout({ x, y: 400, w: 60, h: 60 }, 2, 320, 568);
+      expect(l.actionX - l.actionW / 2).toBeGreaterThanOrEqual(16);
+      expect(l.actionX + l.actionW / 2).toBeLessThanOrEqual(320 - 16);
+    }
+  });
+});
