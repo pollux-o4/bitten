@@ -3,7 +3,10 @@ import { ref } from 'vue';
 import BIcon from '../icons/BIcon.vue';
 import './neu.css';
 
-/** Control: 편집 입력 이미지 칸. 비었으면 고르기(탭·끌어 놓기), 채워지면 미리보기 + 비우기. 실제 file input이라 키보드·스크린리더가 그대로 동작한다. */
+/**
+ * Control: 편집 입력 이미지 칸. 비었으면 고르기(탭·끌어 놓기), 채워지면 미리보기 + 비우기. 실제 file input이라 키보드·스크린리더가 그대로 동작한다.
+ * choose면 탭은 파일 창 대신 choose를 알린다(출처를 고르는 시트를 띄울 때). 파일 창은 browse()로 연다. 끌어 놓기는 그대로 pick.
+ */
 const props = defineProps<{
   label: string;
   src?: string | undefined;
@@ -11,8 +14,9 @@ const props = defineProps<{
   busy?: boolean;
   /** 칸 비율: portrait(3:4, 인물 사진 기본) · square(나란히 놓는 좁은 칸). */
   ratio?: 'portrait' | 'square';
+  choose?: boolean;
 }>();
-const emit = defineEmits<{ pick: [file: File]; clear: [] }>();
+const emit = defineEmits<{ pick: [file: File]; clear: []; choose: [el: HTMLElement] }>();
 const input = ref<HTMLInputElement>();
 const over = ref(false);
 const ACCEPT = 'image/png,image/jpeg,image/webp';
@@ -23,6 +27,21 @@ function change() {
   take(input.value?.files?.[0]);
   if (input.value) input.value.value = ''; // 같은 파일을 다시 골라도 change가 오게
 }
+/** 파일 창 열기(출처 시트의 '이 기기에서'). 사용자 탭 안에서 불러야 열린다. */
+let browsing = false;
+function browse() {
+  browsing = true;
+  input.value?.click();
+}
+defineExpose({ browse });
+function tap(e: MouseEvent) {
+  if (!props.choose || browsing) {
+    browsing = false;
+    return;
+  }
+  e.preventDefault();
+  emit('choose', e.currentTarget as HTMLElement);
+}
 function drop(e: DragEvent) {
   over.value = false;
   take(e.dataTransfer?.files[0]);
@@ -31,7 +50,7 @@ function drop(e: DragEvent) {
 <template>
   <div class="pick" :class="[{ over }, ratio ?? 'portrait']" :aria-busy="props.busy || undefined">
     <label class="area neu-well" @dragover.prevent="over = true" @dragleave="over = false" @drop.prevent="drop">
-      <input ref="input" type="file" :accept="ACCEPT" class="file" :aria-label="`${label} 고르기`" @change="change" />
+      <input ref="input" type="file" :accept="ACCEPT" class="file" :aria-label="`${label} 고르기`" :aria-haspopup="choose ? 'dialog' : undefined" @click="tap" @change="change" />
       <img v-if="src" :src="src" :alt="label" />
       <span v-else class="empty"><BIcon name="plus" :size="22" /><b>{{ label }}</b><small v-if="hint">{{ hint }}</small></span>
     </label>
