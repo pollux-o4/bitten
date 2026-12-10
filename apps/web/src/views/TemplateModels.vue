@@ -44,19 +44,17 @@ const NOTE: Record<ModelStatus, (m: OfficialModel) => string | undefined> = {
     </h3>
     <ul>
       <li v-for="{ m, status, dl } in rows" :key="modelKey(m)" class="row" :data-status="status">
+        <span class="mark" aria-hidden="true"><BIcon v-if="status === 'ready' || status === 'linked'" name="check" :size="11" /><BIcon v-else-if="status === 'broken'" name="alert" :size="12" /></span>
         <span class="text">
           <span class="name" :title="m.name">{{ m.name }}</span>
-          <span class="meta">
-            <span class="badge"><BIcon v-if="status === 'ready' || status === 'linked'" name="check" :size="12" />{{ t(BADGE[status]) }}</span>
-            <span v-if="NOTE[status](m)" class="note" :title="m.linked">{{ NOTE[status](m) }}</span>
-          </span>
+          <span class="note" :title="m.linked"><b>{{ t(BADGE[status]) }}</b><template v-if="NOTE[status](m)"> · {{ NOTE[status](m) }}</template></span>
         </span>
         <BMeter v-if="dl?.status === 'running'" class="meter" :progress="progressOf(dl)" :label="t('official.model.downloading')" />
         <span v-else-if="status !== 'ready'" class="acts">
           <BPressButton v-if="m.directory" variant="plain" class="link" @click="emit('link', m)">
             {{ status === 'linked' ? t('official.model.relink') : t('official.model.link') }}
           </BPressButton>
-          <BPressButton v-if="status !== 'linked' && m.url && m.directory" variant="secondary" @click="o.download(m)">
+          <BPressButton v-if="status !== 'linked' && m.url && m.directory" variant="plain" class="get" @click="o.download(m)">
             {{ dl?.status === 'failed' ? t('official.model.retry') : t('official.model.download') }}
           </BPressButton>
         </span>
@@ -65,24 +63,31 @@ const NOTE: Record<ModelStatus, (m: OfficialModel) => string | undefined> = {
   </section>
 </template>
 <style scoped>
-.models{margin-top:8px}
-.label{display:flex;justify-content:space-between;align-items:baseline;margin:0 0 6px;font-size:var(--fs-footnote);font-weight:600;color:var(--ink-muted)}
+/* iOS 묶은 목록(inset grouped): 머리말은 작은 대문자 톤, 줄은 한 장의 둥근 판 안에서 머리카락 선으로만 나눈다. */
+.models{margin-top:22px}
+.label{display:flex;justify-content:space-between;align-items:baseline;margin:0 4px 7px;font-size:var(--fs-footnote);font-weight:600;color:var(--ink-muted)}
 .count{font-weight:500;font-variant-numeric:tabular-nums;transition:color var(--dur-fast) ease}
 .count.done{color:var(--success)}
-/* 묶인 목록: 우물 배경 한 장 안에 줄을 나눠 '한 덩어리 체크리스트'로 읽히게. */
-ul{list-style:none;margin:0;padding:0 12px;display:grid;background:color-mix(in srgb,var(--ink) 4%,transparent);border:1px solid color-mix(in srgb,var(--ink) 8%,transparent);border-radius:var(--r-control)}
-.row{display:flex;align-items:center;gap:10px;min-height:var(--touch);padding:8px 0}
-.row+.row{border-top:1px solid color-mix(in srgb,var(--ink) 8%,transparent)}
-.text{flex:1;min-width:0;display:grid;gap:3px}
-.name{font-size:var(--fs-footnote);font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.meta{display:flex;align-items:center;gap:6px;min-width:0}
-/* 상태 배지: 알약 하나에 색과 글자. 준비됨·내 파일=초록, 끊김=경고, 없음=중립. */
-.badge{--c:var(--ink-muted);flex:none;display:inline-flex;align-items:center;gap:3px;padding:1px 8px;border-radius:var(--r-pill);font-size:var(--fs-caption);font-weight:600;color:var(--c);background:color-mix(in srgb,var(--c) 14%,transparent)}
-[data-status='ready'] .badge,[data-status='linked'] .badge{--c:var(--success)}
-[data-status='broken'] .badge{--c:var(--warning)}
-.note{font-size:var(--fs-caption);color:var(--ink-muted);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-[data-status='ready'] .name{color:var(--ink-muted)}
-.acts{flex:none;display:flex;align-items:center;gap:4px}
-.link{padding:0 10px;font-size:var(--fs-footnote);color:var(--tint-ink)}
-.meter{width:110px}
+ul{list-style:none;margin:0;padding:0;display:grid;border-radius:var(--r-control);background:color-mix(in srgb,var(--ink) 4.5%,transparent);overflow:hidden}
+.row{position:relative;display:flex;align-items:center;gap:12px;min-height:56px;padding:9px 8px 9px 14px}
+/* 나눔선은 글자 시작점부터(아이콘 밑은 비움), 0.5px. */
+.row+.row::before{content:'';position:absolute;top:0;left:46px;right:0;border-top:.5px solid color-mix(in srgb,var(--ink) 12%,transparent)}
+/* 상태 표시: 채운 원(준비) · 점선 원(빠짐) · 경고색 원(끊김). 아래 줄 글자가 같은 말을 해서 색만으로 구분하지 않는다. */
+.mark{flex:none;display:grid;place-items:center;width:20px;height:20px;border-radius:50%;color:var(--on-tint);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--ink) 22%,transparent)}
+[data-status='missing'] .mark{box-shadow:none;border:1.5px dashed color-mix(in srgb,var(--ink) 30%,transparent);box-sizing:border-box}
+[data-status='ready'] .mark,[data-status='linked'] .mark{background:var(--success);box-shadow:none}
+[data-status='broken'] .mark{background:var(--warning);box-shadow:none}
+.text{flex:1;min-width:0;display:grid;gap:2px}
+.name{font-size:var(--fs-body);font-weight:500;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.note{font-size:var(--fs-footnote);color:var(--ink-muted);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.note b{font-weight:500}
+[data-status='linked'] .note b{color:var(--success)}
+[data-status='broken'] .note,[data-status='broken'] .note b{color:var(--warning)}
+.acts{flex:none;display:flex;align-items:center}
+.link,.get{min-height:36px;padding:0 8px;font-size:var(--fs-footnote)}
+.link{color:var(--ink-muted);font-weight:500}
+/* 받기: 강조색 옅은 알약(App Store '받기' 문법). */
+.acts .get{min-width:56px;margin-left:2px;border-radius:var(--r-pill);background:color-mix(in srgb,var(--tint) 13%,transparent);color:var(--tint-ink);font-weight:700}
+.acts .get:active:not(:disabled){background:color-mix(in srgb,var(--tint) 22%,transparent)}
+.meter{width:96px;margin-right:6px}
 </style>

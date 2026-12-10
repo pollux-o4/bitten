@@ -31,6 +31,7 @@ export const scale = {
   'fs-footnote': '13px',
   'fs-body': '15px',
   'fs-title': '17px',
+  'fs-headline': '22px',
   'fs-metric': '30px',
   'fs-large': '34px',
   'fs-display': 'clamp(30px, 4.6vw, 44px)',

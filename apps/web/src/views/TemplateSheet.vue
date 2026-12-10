@@ -84,8 +84,8 @@ function act() {
   <div class="scrim" @click.self="emit('close')">
     <section ref="root" class="sheet" role="dialog" aria-modal="true" :aria-label="text.title">
       <div class="grab" aria-hidden="true" />
-      <BPressButton v-if="!linkTarget" shape="round" class="close" :label="t('official.sheet.close')" @click="emit('close')"><BIcon name="close" :size="18" /></BPressButton>
-      <div class="body b-scroll-y">
+      <BPressButton v-if="!linkTarget" variant="media" shape="round" class="close" :label="t('official.sheet.close')" @click="emit('close')"><BIcon name="close" :size="15" /></BPressButton>
+      <div class="body b-scroll-y" :class="{ linking: linkTarget }">
         <ModelLinkPicker v-if="linkTarget" :key="linkTarget.name" :model="linkTarget" :official="o" @back="endLink" />
         <template v-else>
           <BMediaTile class="art" :span="1" :ratio="4 / 3" :src="thumb" :alt="text.title" />
@@ -110,40 +110,42 @@ function act() {
           <BPressButton v-if="plan.models.length" variant="primary" class="act" @click="o.downloadAll(plan.models)">
             {{ t('official.model.downloadAll', { count: plan.models.length }) }}<span v-if="planBytes !== undefined" class="act-size">{{ bytes(planBytes) }}</span>
           </BPressButton>
-          <BPressButton :variant="plan.models.length || opens ? 'secondary' : 'primary'" class="act" :loading="o.isGetting([item.path])" @click="act">{{ ACT[plan.template] }}</BPressButton>
+          <BPressButton :variant="plan.models.length ? 'plain' : 'primary'" class="act" :class="{ quiet: plan.models.length }" :loading="o.isGetting([item.path])" @click="act">{{ ACT[plan.template] }}</BPressButton>
         </div>
       </template>
     </section>
   </div>
 </template>
 <style scoped>
-/* 바탕은 흐려지고(200ms), 시트는 제 키만큼 아래에서 올라온다(iOS 서랍 곡선). 닫힘은 즉시: 손을 떼면 끝. */
+/* 바탕은 흐려지고, 시트는 제 키만큼 아래에서 올라온다(iOS 서랍 곡선). 그림은 시트 끝까지 꽉 채우고(가장자리 없음), 글은 그 아래 한 단에. */
 .scrim{position:fixed;inset:0;z-index:30;display:flex;align-items:flex-end;justify-content:center;background:var(--scrim);transition:opacity var(--dur-fade) ease}
-.sheet{position:relative;width:100%;max-width:560px;max-height:min(88dvh,860px);display:flex;flex-direction:column;gap:12px;padding:8px 16px calc(16px + env(safe-area-inset-bottom));border-radius:var(--r-sheet) var(--r-sheet) 0 0;background:var(--canvas);transition:transform var(--dur-slow) cubic-bezier(.32,.72,0,1)}
+.sheet{position:relative;width:100%;max-width:520px;max-height:min(90dvh,880px);display:flex;flex-direction:column;overflow:hidden;border-radius:var(--r-sheet) var(--r-sheet) 0 0;background:var(--canvas);box-shadow:0 -1px 0 color-mix(in srgb,var(--ink) 6%,transparent);transition:transform var(--dur-slow) cubic-bezier(.32,.72,0,1)}
 @starting-style{.scrim{opacity:0}.sheet{transform:translateY(100%)}}
-.grab{width:36px;height:5px;border-radius:var(--r-pill);background:var(--ink-muted);opacity:.4;margin:0 auto}
-.close{position:absolute;top:28px;right:28px;z-index:2}
-.body{display:grid;gap:8px;min-height:0;padding-top:4px}
-.art{border-radius:calc(var(--r-tile) * .7)}
-.title-row{display:flex;align-items:flex-start;gap:12px;margin-top:8px}
+.grab{position:absolute;top:7px;left:50%;translate:-50% 0;z-index:3;width:36px;height:5px;border-radius:var(--r-pill);background:var(--on-tint);opacity:.6}
+.close{position:absolute;top:6px;right:6px;z-index:3}
+.body{display:flex;flex-direction:column;min-height:0;padding:0 20px 8px}
+.body.linking{padding-top:20px}
+/* 그림: 시트 위 모서리를 그대로 이어받아 꽉 채움. 아래쪽은 아주 옅은 안쪽 선으로만 끊는다. */
+.art{margin:0 -20px;border-radius:0;box-shadow:inset 0 -.5px 0 color-mix(in srgb,var(--ink) 10%,transparent)}
+.title-row{display:flex;align-items:center;gap:12px;margin-top:18px}
 .title-row .name{flex:1;min-width:0}
-.lang{flex:none;width:120px}
-.name{margin:0;font-size:var(--fs-title);line-height:1.3}
-.meta{margin:0;font-size:var(--fs-footnote);color:var(--ink-muted)}
-.desc{margin:4px 0 0;font-size:var(--fs-body);line-height:1.5;color:var(--ink)}
-.hint{margin:0;font-size:var(--fs-caption);line-height:1.5;color:var(--ink-muted)}
-.rescan{min-height:32px;padding:0 6px;font-size:var(--fs-caption);color:var(--tint-ink)}
-.b-err{display:flex;align-items:center;gap:6px;margin:0}
-/* 버튼 둘은 엄지 자리에 세로로(좁은 화면), 넓은 화면은 한 줄에 보조→주 순서. */
-.acts{display:grid;gap:8px}
-.act{width:100%}
-.act-size{margin-left:6px;font-weight:500;opacity:.8;font-variant-numeric:tabular-nums}
+.lang{flex:none;width:104px}
+.name{margin:0;font-size:var(--fs-headline);font-weight:700;line-height:1.2;letter-spacing:-.022em;text-wrap:balance}
+.meta{margin:4px 0 0;font-size:var(--fs-footnote);color:var(--ink-muted)}
+.desc{margin:12px 0 4px;font-size:var(--fs-body);line-height:1.5;color:color-mix(in srgb,var(--ink) 82%,transparent);text-wrap:pretty}
+.hint{margin:10px 2px 0;font-size:var(--fs-caption);line-height:1.5;color:var(--ink-muted)}
+.rescan{min-height:28px;padding:0 4px;font-size:var(--fs-caption);font-weight:600;color:var(--tint-ink)}
+.b-err{display:flex;align-items:center;gap:6px;margin:8px 20px 0}
+/* 버튼: 주 동작 하나만 꽉 찬 알약, 다른 길은 그 아래 글자 버튼(같은 무게로 경쟁하지 않게). */
+.acts{display:grid;gap:2px;padding:12px 20px calc(14px + env(safe-area-inset-bottom));border-top:.5px solid color-mix(in srgb,var(--ink) 8%,transparent)}
+.act{width:100%;min-height:50px;font-size:var(--fs-title);letter-spacing:-.01em}
+.act.quiet{min-height:40px;font-size:var(--fs-body);font-weight:600;color:var(--tint-ink)}
+.act-size{margin-left:6px;font-weight:500;opacity:.75;font-variant-numeric:tabular-nums}
 @media (min-width:720px){
   .scrim{align-items:center;padding:24px}
-  .sheet{border-radius:var(--r-sheet);padding-bottom:16px}
+  .sheet{border-radius:var(--r-sheet)}
   .grab{display:none}
-  .acts{grid-auto-flow:column;grid-auto-columns:1fr}
-  .acts .act:first-child:not(:only-child){order:2}
-  @starting-style{.sheet{transform:translateY(24px) scale(.97)}}
+  .acts{padding-bottom:16px}
+  @starting-style{.sheet{transform:translateY(16px) scale(.97)}}
 }
 </style>
