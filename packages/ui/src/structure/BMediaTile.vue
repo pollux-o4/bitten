@@ -25,6 +25,8 @@ const props = withDefaults(
     interactive?: boolean;
     /** 여러 장 고르기 모드의 칸 상태: 'on'이면 체크와 덮개(iOS 사진 앱). 없으면 고르기 모드가 아니다(boolean은 Vue가 false로 바꿔 모드와 구분이 안 된다). */
     selection?: 'off' | 'on' | undefined;
+    /** 가장자리까지 꽉 채움(시트 머리 그림 등): 모서리·테두리·그림자 없이 감싼 판의 모양을 그대로 따른다. */
+    bleed?: boolean;
   }>(),
   { span: 2, rows: 1 },
 );
@@ -51,7 +53,7 @@ watch(
 );
 </script>
 <template>
-  <BTile :span="span" :rows="rows" flush :interactive="isInteractive" :aria-pressed="selection && selection === 'on'" @select="$emit('select')">
+  <BTile :span="span" :rows="rows" flush :class="{ 'mt-bleed': bleed }" :interactive="isInteractive" :aria-pressed="selection && selection === 'on'" @select="$emit('select')">
     <div ref="box" class="mt" :class="{ busy: loading }" :style="ratio ? { aspectRatio: String(ratio) } : { minHeight: height ? `${height}px` : '120px' }">
       <!-- 자리표시: 생성 중일 때만 무드 빛, 아직 안 불러왔으면 중립 바탕, 실패면 아이콘. 결과로 오인되지 않게. -->
       <div v-if="!src || !loaded" class="mt__ph" :role="src ? undefined : 'img'" :aria-label="src ? undefined : alt" :class="{ mood: loading, loading: loading && !preview, wait: src && !loading && !failed }">
@@ -67,6 +69,7 @@ watch(
   </BTile>
 </template>
 <style scoped>
+.b-tile.mt-bleed{border:0;border-radius:0;box-shadow:none}
 .mt{position:relative;height:100%;background:var(--meter-track)}
 /* 투명도 전환은 BProgressiveImage가 맡는다. 타일은 내려앉는 크기 변화만 더한다. */
 .mt__img{transform:scale(1.02);transition:transform var(--dur-slow) var(--ease-out)}

@@ -88,7 +88,7 @@ function act() {
       <div class="body b-scroll-y" :class="{ linking: linkTarget }">
         <ModelLinkPicker v-if="linkTarget" :key="linkTarget.name" :model="linkTarget" :official="o" @back="endLink" />
         <template v-else>
-          <BMediaTile class="art" :span="1" :ratio="4 / 3" :src="thumb" :alt="text.title" />
+          <BMediaTile class="art" bleed :span="1" :ratio="4 / 3" :src="thumb" :alt="text.title" />
           <div class="title-row">
             <h2 class="name">{{ text.title }}</h2>
             <BSegmented v-if="hasKo" class="lang" :model-value="lang" :label="t('official.sheet.lang')" :options="langs" @update:model-value="setLang" />
@@ -126,7 +126,7 @@ function act() {
 .body{display:flex;flex-direction:column;min-height:0;padding:0 20px 8px}
 .body.linking{padding-top:20px}
 /* 그림: 시트 위 모서리를 그대로 이어받아 꽉 채움. 아래쪽은 아주 옅은 안쪽 선으로만 끊는다. */
-.art{margin:0 -20px;border-radius:0;box-shadow:inset 0 -.5px 0 color-mix(in srgb,var(--ink) 10%,transparent)}
+.art{margin:0 -20px}
 .title-row{display:flex;align-items:center;gap:12px;margin-top:18px}
 .title-row .name{flex:1;min-width:0}
 .lang{flex:none;width:104px}

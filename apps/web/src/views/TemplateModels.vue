@@ -78,7 +78,8 @@ ul{list-style:none;margin:0;padding:0;display:grid;border-radius:var(--r-control
 [data-status='ready'] .mark,[data-status='linked'] .mark{background:var(--success);box-shadow:none}
 [data-status='broken'] .mark{background:var(--warning);box-shadow:none}
 .text{flex:1;min-width:0;display:grid;gap:2px}
-.name{font-size:var(--fs-body);font-weight:500;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* 모델 파일명은 끝(정밀도·형식)이 중요해서 자르지 않고 두 줄까지 접는다. */
+.name{font-size:var(--fs-body);font-weight:500;letter-spacing:-.01em;line-height:1.3;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 .note{font-size:var(--fs-footnote);color:var(--ink-muted);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .note b{font-weight:500}
 [data-status='linked'] .note b{color:var(--success)}

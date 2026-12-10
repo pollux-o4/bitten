@@ -184,7 +184,6 @@ export const ko = {
   'official.model.downloadAll': '모델 {count}개 받기',
   'official.link.title': '내 파일 연결',
   'official.link.back': '모델 목록으로',
-  'official.link.for': '{name} 대신 쓸 파일을 골라요.',
   'official.link.uses': '이 이름을 쓰는 템플릿 {count}개에 함께 적용돼요.',
   'official.link.search': '파일 이름으로 찾기',
   'official.link.recent': '최근 연결',

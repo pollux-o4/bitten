@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { ModelFileDto, ModelFileSort } from '@bitten/contracts';
-import { BChip, BIcon, BListRow, BPressButton, BSearch, BToggle, t } from '@bitten/ui';
+import { BIcon, BListRow, BPressButton, BSearch, BToggle, t } from '@bitten/ui';
 import { computed, ref } from 'vue';
 import { bytes } from '../lib/format';
 import type { OfficialModel, useOfficialTemplates } from '../lib/officialTemplates';
@@ -46,37 +46,42 @@ async function pick(file: string | null) {
 </script>
 <template>
   <section class="picker" :aria-label="t('official.link.title')">
-    <header class="head">
-      <BPressButton shape="round" variant="plain" :label="t('official.link.back')" @click="emit('back')"><BIcon name="back" :size="18" /></BPressButton>
+    <header class="nav">
+      <BPressButton shape="round" variant="plain" class="back" :label="t('official.link.back')" @click="emit('back')"><BIcon name="back" :size="20" /></BPressButton>
       <h2 class="title">{{ t('official.link.title') }}</h2>
     </header>
-    <p class="lead">
-      {{ t('official.link.for', { name: model.name }) }}
-      <span v-if="uses > 1" class="uses">{{ t('official.link.uses', { count: uses }) }}</span>
-    </p>
-
-    <div v-if="model.linked" class="current">
-      <span class="current-text"><span class="cap">{{ t('official.link.current') }}</span>{{ model.linked }}</span>
-      <BPressButton variant="secondary" :loading="o.refreshing.value" @click="pick(null)">{{ t('official.link.unlink') }}</BPressButton>
+    <div class="lead">
+      <p class="for">{{ model.name }}</p>
+      <p class="sub">{{ model.directory }}<template v-if="uses > 1"> · {{ t('official.link.uses', { count: uses }) }}</template></p>
     </div>
 
-    <section v-if="recent.length" class="recent" :aria-label="t('official.link.recent')">
-      <h3 class="cap">{{ t('official.link.recent') }}</h3>
-      <div class="chips">
-        <BChip v-for="f in recent" :key="f" class="chip" :title="f" @toggle="pick(f)">{{ f }}</BChip>
+    <div v-if="model.linked" class="group">
+      <div class="current">
+        <span class="mark" aria-hidden="true"><BIcon name="check" :size="11" /></span>
+        <span class="c-text"><span class="cap">{{ t('official.link.current') }}</span><span class="c-name">{{ model.linked }}</span></span>
+        <BPressButton variant="plain" class="unlink" :loading="o.refreshing.value" @click="pick(null)">{{ t('official.link.unlink') }}</BPressButton>
       </div>
+    </div>
+
+    <section v-if="recent.length" :aria-label="t('official.link.recent')">
+      <h3 class="head">{{ t('official.link.recent') }}</h3>
+      <ul class="group rows">
+        <BListRow v-for="f in recent" :key="f" :title="f" @select="pick(f)" />
+      </ul>
     </section>
 
-    <BSearch v-model="q" :label="t('official.link.search')" :placeholder="everywhere ? t('official.link.search') : t('official.link.here', { folder: model.directory })" />
-    <div class="scope">
-      <span class="scope-text" aria-hidden="true">{{ t('official.link.everywhere') }}</span>
-      <BToggle v-model="everywhere" :label="t('official.link.everywhere')" />
+    <div class="find">
+      <BSearch v-model="q" :label="t('official.link.search')" :placeholder="everywhere ? t('official.link.search') : t('official.link.here', { folder: model.directory })" />
+      <label class="scope">
+        <span class="scope-text" aria-hidden="true">{{ t('official.link.everywhere') }}</span>
+        <BToggle v-model="everywhere" :label="t('official.link.everywhere')" />
+      </label>
     </div>
 
     <p v-if="o.modelError.value" class="b-err" role="alert"><BIcon name="alert" :size="16" />{{ o.modelError.value }}</p>
     <p v-if="failed" class="empty" role="alert">{{ t('official.link.failed') }}</p>
     <p v-else-if="!loading && !files.length" class="empty">{{ t('official.link.none') }}</p>
-    <ul class="files" :aria-busy="loading">
+    <ul v-if="files.length" class="group rows" :aria-busy="loading">
       <template v-for="f in files" :key="`${f.kind}/${f.name}`">
         <BListRow v-if="usable(f)" v-bind="rowOf(f)" @select="pick(f.name)" />
         <li v-else class="away">
@@ -85,31 +90,39 @@ async function pick(file: string | null) {
         </li>
       </template>
     </ul>
-    <BPressButton v-if="files.length < total" variant="plain" :loading="loading" @click="more">{{ t('official.link.more') }}</BPressButton>
+    <BPressButton v-if="files.length < total" variant="plain" class="more" :loading="loading" @click="more">{{ t('official.link.more') }}</BPressButton>
   </section>
 </template>
 <style scoped>
-/* 시트 키가 갑자기 줄지 않게 최소 높이를 둔다. 상세 위로 옆에서 밀려 들어온다(같은 시트 안의 다음 단계라는 공간 감각). 동작 줄이기에서는 --dur-base가 0. */
-.picker{display:grid;gap:10px;align-content:start;min-height:min(64dvh,560px);animation:push var(--dur-base) var(--ease-out)}
+/* 같은 시트 안의 다음 단계(iOS 내비게이션 푸시): 옆에서 밀려 들어오고, 키가 갑자기 줄지 않게 최소 높이. 동작 줄이기에서는 --dur-base가 0. */
+.picker{display:grid;gap:18px;align-content:start;min-height:min(64dvh,560px);animation:push var(--dur-base) var(--ease-out)}
 @keyframes push{from{opacity:0;transform:translateX(24px)}}
-.head{display:flex;align-items:center;gap:6px;margin-left:-8px}
-.title{margin:0;font-size:var(--fs-title);line-height:1.3}
-.lead{margin:0;font-size:var(--fs-body);line-height:1.5;overflow-wrap:anywhere}
-.uses{display:block;margin-top:2px;font-size:var(--fs-footnote);color:var(--ink-muted)}
-.cap{display:block;margin:0;font-size:var(--fs-caption);font-weight:600;color:var(--ink-muted)}
-.current{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:var(--r-control);background:color-mix(in srgb,var(--success) 10%,transparent)}
-.current-text{flex:1;min-width:0;font-size:var(--fs-footnote);overflow-wrap:anywhere}
-.recent{display:grid;gap:6px}
-.chips{display:flex;flex-wrap:wrap;gap:6px}
-.chip{max-width:100%;overflow:hidden;text-overflow:ellipsis}
-.scope{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:-4px}
+.nav{position:relative;display:flex;align-items:center;justify-content:center;min-height:var(--touch);margin:-8px -8px -6px}
+.back{position:absolute;left:0;color:var(--tint-ink)}
+.title{margin:0;font-size:var(--fs-title);font-weight:600;letter-spacing:-.01em}
+.lead{text-align:center}
+.for{margin:0;font-size:var(--fs-headline);font-weight:700;letter-spacing:-.022em;line-height:1.2;overflow-wrap:anywhere}
+.sub{margin:4px 0 0;font-size:var(--fs-footnote);color:var(--ink-muted)}
+/* 묶은 목록 판: 템플릿 시트의 '필요한 모델'과 같은 판. */
+.group{margin:0;padding:0;list-style:none;border-radius:var(--r-control);background:color-mix(in srgb,var(--ink) 4.5%,transparent);overflow:hidden}
+.rows{--pad-tile:14px;--glyph:0px;--glyph-gap:0px}
+.head{margin:0 4px 7px;font-size:var(--fs-footnote);font-weight:600;color:var(--ink-muted)}
+.current{display:flex;align-items:center;gap:12px;min-height:56px;padding:8px 6px 8px 14px}
+.mark{flex:none;display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--success);color:var(--on-tint)}
+.c-text{flex:1;min-width:0;display:grid;gap:2px}
+.cap{font-size:var(--fs-footnote);color:var(--success);font-weight:500}
+.c-name{font-size:var(--fs-body);font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.unlink{min-height:36px;padding:0 10px;font-size:var(--fs-footnote);color:var(--danger)}
+.find{display:grid;gap:4px}
+.scope{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:var(--touch);padding:0 4px}
 .scope-text{font-size:var(--fs-footnote);color:var(--ink-muted)}
-.files{--pad-tile:4px;list-style:none;margin:0;padding:0;display:grid}
 /* 다른 폴더의 파일: 보이되 누를 수 없다(엔진이 읽지 못한다). */
-.away{display:grid;gap:2px;padding:10px 4px;border-top:1px solid color-mix(in srgb,var(--ink) 8%,transparent)}
+.away{position:relative;display:grid;gap:2px;padding:10px 14px}
+.away::before{content:'';position:absolute;top:0;left:14px;right:0;border-top:.5px solid color-mix(in srgb,var(--ink) 12%,transparent)}
 .away .f-name{color:var(--ink-muted)}
-.f-name{font-size:var(--fs-footnote);overflow-wrap:anywhere}
-.f-meta{font-size:var(--fs-caption);color:var(--ink-muted);font-variant-numeric:tabular-nums}
-.empty{margin:0;font-size:var(--fs-footnote);color:var(--ink-muted)}
+.f-name{font-size:var(--fs-body);overflow-wrap:anywhere}
+.f-meta{font-size:var(--fs-footnote);color:var(--ink-muted)}
+.empty{margin:0;text-align:center;font-size:var(--fs-footnote);color:var(--ink-muted)}
+.more{justify-self:center;color:var(--tint-ink)}
 .b-err{display:flex;align-items:center;gap:6px;margin:0}
 </style>
