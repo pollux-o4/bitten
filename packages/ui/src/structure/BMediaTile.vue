@@ -8,7 +8,7 @@ import BTile from './BTile.vue';
 /** Structure: 결과 이미지를 담는 타일. Surface(BHud·BGlassTag)는 이 타일 안에만 둘 수 있다. */
 const props = withDefaults(
   defineProps<{
-    src?: string;
+    src?: string | undefined;
     /** 본 이미지(src)보다 먼저 보일 가벼운 이미지(썸네일). 있으면 받는 동안 빈 칸 대신 이것을 보인다. */
     placeholder?: string;
     alt: string;

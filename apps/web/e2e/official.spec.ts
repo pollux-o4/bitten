@@ -114,11 +114,14 @@ test('wf_002_official_workflows_sync_and_missing_model_license', async ({ page }
   await page.getByRole('button', { name: '모두 받기' }).click();
   await expect(page.getByText('받은 공식 템플릿에 업데이트 1개')).toHaveCount(0);
 
-  // 나머지는 찾을 때만: 입구 → 찾기 화면, 받은 템플릿은 줄을 누르면 내 워크플로처럼 열린다
+  // 나머지는 찾을 때만: 입구 → 카드 격자, 카드를 누르면 자세히 시트, 받은 템플릿은 '열기'로 내 워크플로처럼 열린다
   await page.getByRole('button', { name: /공식 템플릿 찾기/ }).click();
   await expect(page.getByRole('heading', { name: 'ComfyUI 공식 템플릿' })).toBeVisible();
-  await expect(page.getByText('FLUX.1-dev Non-Commercial')).toHaveCount(0); // 라이선스 같은 부가 정보는 줄에 없다
-  await page.getByRole('button', { name: /Flux Dev/ }).click();
+  await expect(page.getByText('FLUX.1-dev Non-Commercial')).toHaveCount(0); // 라이선스 같은 부가 정보는 그리지 않는다
+  await page.getByRole('button', { name: 'Flux Dev' }).click();
+  const sheet = page.getByRole('dialog', { name: 'Flux Dev' });
+  await sheet.getByRole('button', { name: '열기' }).click();
+  await expect(sheet).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'Flux Dev' })).toBeVisible();
 });
 
@@ -174,6 +177,9 @@ test('core_m2_missing_model_download_in_app_with_space_check', async ({ page }) 
   await page.goto('/');
   await page.getByRole('button', { name: '워크플로' }).click();
   await page.getByRole('button', { name: /공식 템플릿 찾기/ }).click();
+  // 카드에는 파일 이름을 늘어놓지 않는다: 빠진 모델은 자세히 시트에서 파일마다 받는다
+  await expect(page.getByText('flux1-dev.safetensors')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Flux Dev' }).click();
   const get = page.getByRole('button', { name: '받기', exact: true });
   await expect(get).toBeVisible();
 
@@ -187,4 +193,68 @@ test('core_m2_missing_model_download_in_app_with_space_check', async ({ page }) 
   // 다 받으면 '받아야 할 모델' 줄에서 빠진다(남은 일이 없으면 그리지 않는다)
   await expect(page.getByText('flux1-dev.safetensors')).toHaveCount(0, { timeout: 5000 });
   await expect(page.getByRole('button', { name: '받기', exact: true })).toHaveCount(0);
+});
+
+test('wf_002_template_filter_sheet @layout', async ({ page }) => {
+  const tpl = (title: string, extra: object) => ({ path: `${title}.json`, title, state: 'new', models: [], ...extra });
+  await page.route('**/api/engines/*/official', (route) =>
+    route.fulfill({
+      json: [
+        tpl('Flux Edit', {
+          kind: 'image',
+          tags: ['Image Edit', 'Int8'],
+          families: ['FLUX'],
+          date: '2025-01-01',
+          usage: 9,
+        }),
+        tpl('Nano Edit', { tags: ['Image Edit', 'Int8'], families: ['Nano'], api: true }),
+        tpl('Wan Video', { kind: 'video', tags: ['Text to Video'], families: ['Wan'], date: '2026-01-01' }),
+      ],
+    }),
+  );
+  await page.goto('/#workflow/templates');
+  const open = page.getByRole('button', { name: /^필터와 정렬/ });
+  const sheet = page.getByRole('dialog', { name: '필터와 정렬' });
+  const cards = page.locator('.card .name');
+
+  // 분류: 누르면 그 종류만, 다시 누르면 풀린다
+  const video = page.getByRole('group', { name: '분류' }).getByRole('button', { name: /^영상/ });
+  await video.click();
+  await expect(cards).toHaveText(['Wan Video']);
+  await video.click();
+  await expect(cards).toHaveCount(3);
+
+  // 정렬과 조건은 고르는 즉시 뒤 목록에 반영된다
+  await open.click();
+  await sheet.getByRole('button', { name: '최신' }).click();
+  await expect(cards.first()).toHaveText('Wan Video');
+  await sheet.getByRole('radio', { name: '내 컴퓨터' }).click();
+  await sheet.getByRole('button', { name: /^편집/ }).click();
+  await expect(cards).toHaveText(['Flux Edit']);
+  // 작업은 하는 일만: 형식(Int8)은 조건이 아니다
+  await expect(sheet.getByRole('button', { name: /Int8/ })).toHaveCount(0);
+  // 결과가 0개가 되는 값은 고를 수 없다
+  await expect(sheet.getByRole('button', { name: /^Nano/ })).toBeDisabled();
+  await sheet.getByRole('button', { name: '1개 보기' }).click();
+  await expect(sheet).toHaveCount(0);
+
+  // 켠 조건은 목록 위 칩으로 남아 하나씩 뺀다. 정렬은 그대로다
+  await expect(page.getByRole('button', { name: '필터와 정렬, 2개 켜짐' })).toBeVisible();
+  await page.getByRole('button', { name: '편집 조건 빼기' }).click();
+  await expect(cards).toHaveText(['Wan Video', 'Flux Edit']);
+
+  // 닫기: 휴대폰은 머리글을 끌어내리고, 넓은 화면은 Esc
+  await open.click();
+  if ((page.viewportSize()?.width ?? 0) < 720) {
+    const grab = sheet.locator('header');
+    await page.waitForTimeout(400); // 올라오는 전환이 끝난 자리에서 잡는다
+    const box = await grab.boundingBox();
+    if (!box) throw new Error('시트 머리글이 없다');
+    await page.mouse.move(box.x + box.width / 2, box.y + 8);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width / 2, box.y + 420, { steps: 8 });
+    await page.mouse.up();
+  } else await page.keyboard.press('Escape');
+  await expect(sheet).toHaveCount(0);
+  await expect(open).toBeFocused();
 });

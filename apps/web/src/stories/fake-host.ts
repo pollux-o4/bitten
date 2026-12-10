@@ -162,6 +162,15 @@ const OFFICIAL: OfficialWorkflowDto[] = [
     path: 'image/flux_dev.json',
     title: 'Flux Dev 텍스트→이미지',
     state: 'update',
+    group: 'Image',
+    kind: 'image',
+    thumb: 'flux_dev-1.webp',
+    tags: ['Text to Image', 'Image'],
+    families: ['FLUX'],
+    date: '2025-03-01',
+    size: 33.6 * 2 ** 30,
+    description: 'Generate a photorealistic image from a text prompt with Flux Dev.',
+    usage: 900,
     models: [
       { name: 'flux1-dev.safetensors', size: 23.8 * 2 ** 30, license: 'FLUX.1-dev Non-Commercial', present: true },
       {
@@ -177,10 +186,56 @@ const OFFICIAL: OfficialWorkflowDto[] = [
     path: 'image/sdxl_turbo.json',
     title: 'SDXL Turbo',
     state: 'new',
+    group: 'Image',
+    kind: 'image',
+    thumb: 'sdxl_turbo-1.webp',
+    tags: ['Text to Image', 'Turbo'],
+    families: ['SDXL'],
+    date: '2024-11-20',
+    size: 6.9 * 2 ** 30,
+    usage: 400,
     models: [{ name: 'sd_xl_turbo_1.0.safetensors', size: 6.9 * 2 ** 30 }],
   },
-  { path: 'video/wan_i2v.json', title: 'Wan 이미지→영상', state: 'modified', models: [] },
-  { path: 'image/upscale.json', title: '4배 업스케일', state: 'current', models: [] },
+  {
+    path: 'video/wan_i2v.json',
+    title: 'Wan 이미지→영상',
+    state: 'modified',
+    group: 'Video',
+    kind: 'video',
+    thumb: 'wan_i2v-1.webp',
+    tags: ['Image to Video', 'Video'],
+    families: ['Wan2.2', 'Wan'],
+    date: '2026-08-11',
+    size: 35.3 * 2 ** 30,
+    models: [],
+  },
+  {
+    path: 'image/upscale.json',
+    title: '4배 업스케일',
+    state: 'current',
+    group: 'Image Tools',
+    kind: 'image',
+    thumb: 'upscale-1.webp',
+    tags: ['Image Upscale'],
+    families: ['ESRGAN'],
+    date: '2025-06-30',
+    size: 2 ** 26,
+    models: [],
+  },
+  {
+    path: 'api/nano_banana.json',
+    title: 'Nano Banana 2.1: Text to Image',
+    state: 'new',
+    group: 'Image',
+    kind: 'image',
+    thumb: 'nano_banana-1.webp',
+    tags: ['Text to Image', 'API', 'Image'],
+    families: ['Nano Banana'],
+    date: '2026-10-06',
+    api: true,
+    usage: 5000,
+    models: [],
+  },
 ];
 const customs: CustomDto[] = [
   {
@@ -328,7 +383,9 @@ const vault = (s: Scenario) => ({
 const OFFICIAL_PATH = '/api/engines/local/official';
 const DOWNLOADS_PATH = '/api/model-downloads';
 
-const FILE = new RegExp(`^(${API.assets}/[\\w-]+/file|${API.jobs}/[\\w-]+/preview)`);
+const FILE = new RegExp(
+  `^(${API.assets}/[\\w-]+/file|${API.jobs}/[\\w-]+/preview|/api/engines/local/official/thumb/[\\w.-]+)`,
+);
 
 function respond(s: Scenario, path: string, qs: URLSearchParams): { type: string; body: string } | undefined {
   if (FILE.test(path)) return { type: 'image/svg+xml', body: art(path) };

@@ -1,14 +1,15 @@
 import type { ModelDownloadState, OfficialWorkflowDto } from '@bitten/contracts';
 import { describe, expect, it } from 'vitest';
 import {
-  findTemplates,
   indexDownloads,
+  localized,
   missingOf,
   modelKey,
   officialWorkflowId,
   progressOf,
   summarize,
 } from './officialTemplates';
+import { createTemplateFinder, noFilter } from './templateFilter';
 
 const d = (name: string, directory: string, received = 0, total = 0): ModelDownloadState => ({
   engine: 'e',
@@ -24,6 +25,12 @@ const tpl = (title: string, state: OfficialWorkflowDto['state'], present: boolea
   state,
   models: present.map((p, i) => ({ name: `m${i}`, size: 2 ** 30, present: p })),
 });
+const findTemplates = (items: OfficialWorkflowDto[], q: { query?: string; ready?: boolean; kind?: string }) =>
+  createTemplateFinder(items).ask({
+    ...noFilter(),
+    query: q.query ?? '',
+    picks: { ...noFilter().picks, ready: q.ready ? ['ready'] : [], kind: q.kind ? [q.kind] : [] },
+  }).hits;
 const ITEMS = [
   tpl('Flux Dev Text to Image', 'new', [false, true]),
   tpl('SDXL Turbo', 'current', [true]),
@@ -39,16 +46,36 @@ describe('wf_002_official_catalog', () => {
     expect(s.updates.map((i) => i.title)).toEqual(['Wan Image to Video']);
   });
   it('wf_002_find_ready_scope: 기본 범위는 바로 실행되는 것, 업데이트·받은 것이 앞', () => {
-    expect(findTemplates(ITEMS, '', 'ready').map((i) => i.title)).toEqual([
+    expect(findTemplates(ITEMS, { ready: true }).map((i) => i.title)).toEqual([
       'Wan Image to Video',
       'SDXL Turbo',
       'Qwen Image Edit',
     ]);
   });
   it('wf_002_find_words_and: 낱말은 순서 무관 AND, 대소문자 무시, 경로도 찾는다', () => {
-    expect(findTemplates(ITEMS, 'image flux', 'all').map((i) => i.title)).toEqual(['Flux Dev Text to Image']);
-    expect(findTemplates(ITEMS, 'FLUX', 'ready')).toEqual([]);
-    expect(findTemplates(ITEMS, 'turbo.json', 'all')).toHaveLength(1);
+    expect(findTemplates(ITEMS, { query: 'image flux' }).map((i) => i.title)).toEqual(['Flux Dev Text to Image']);
+    expect(findTemplates(ITEMS, { query: 'FLUX', ready: true })).toEqual([]);
+    expect(findTemplates(ITEMS, { query: 'turbo.json' })).toHaveLength(1);
+  });
+  it('wf_002_find_group_then_popular: 분류로 거르고, 같은 무리 안에서는 많이 쓰인 것이 앞', () => {
+    const g = [
+      { ...tpl('A', 'new'), kind: 'image', usage: 1 },
+      { ...tpl('B', 'new'), group: 'Video', kind: 'video', usage: 9 },
+      { ...tpl('C', 'new'), kind: 'image', usage: 5 },
+    ];
+    expect(findTemplates(g, { kind: 'image' }).map((i) => i.title)).toEqual(['C', 'A']);
+    expect(findTemplates(g, { query: 'video' }).map((i) => i.title)).toEqual(['B']);
+  });
+  it('wf_002_localized_falls_back: 한국어가 기본, 번역이 없는 칸은 원문, ENG는 원문 그대로', () => {
+    const i = {
+      ...tpl('Flux', 'new'),
+      group: 'Image',
+      description: 'Make images.',
+      ko: { title: '플럭스', group: '이미지' },
+    };
+    expect(localized(i)).toEqual({ title: '플럭스', description: 'Make images.', group: '이미지' });
+    expect(localized(i, 'en')).toEqual({ title: 'Flux', description: 'Make images.', group: 'Image' });
+    expect(findTemplates([i], { query: '플럭스' })).toHaveLength(1);
   });
   it('wf_002_missing_models: 빠진 모델과 아는 크기만 더한 합', () => {
     const m = missingOf(ITEMS[0] as OfficialWorkflowDto);

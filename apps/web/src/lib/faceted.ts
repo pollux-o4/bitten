@@ -1,0 +1,72 @@
+/**
+ * 여러 조건으로 찾기(도메인을 모르는 순수 엔진). 조건 안에서는 OR, 조건끼리는 AND.
+ * 무엇이 조건이고 어떻게 줄 세우는지는 Rules 표가 정한다: 새 조건·정렬은 표에 한 줄(OCP).
+ */
+export interface Rules<I, F extends string, S extends string> {
+  /** 조건마다 항목이 가진 값. */
+  facets: Readonly<Record<F, (item: I) => readonly string[]>>;
+  /** 검색어를 찾을 글. */
+  text: (item: I) => string;
+  /** 정렬 방법(Strategy). 값이 같으면 tie. */
+  orders: Readonly<Record<S, (a: I, b: I) => number>>;
+  tie: (a: I, b: I) => number;
+}
+export interface Question<F extends string, S extends string> {
+  query: string;
+  picks: Record<F, readonly string[]>;
+  sort: S;
+}
+type Tally<F extends string> = Record<F, ReadonlyMap<string, number>>;
+export interface Answer<I, F extends string> {
+  hits: I[];
+  /** 그 값을 골랐을 때 나올 개수(자기 조건은 빼고 나머지를 모두 적용). */
+  counts: Tally<F>;
+}
+export interface Finder<I, F extends string, S extends string> {
+  /** 걸러지지 않은 전체 개수. */
+  totals: Tally<F>;
+  ask(q: Question<F, S>): Answer<I, F>;
+}
+
+/** 값은 항목마다 한 번만 뽑아 둔다(공간 O(n · 조건 수)). 물음 하나는 한 번 훑는다: 시간 O(n · 조건 수) + 정렬 O(k log k). */
+export function createFinder<I, F extends string, S extends string>(
+  items: readonly I[],
+  rules: Rules<I, F, S>,
+): Finder<I, F, S> {
+  const keys = Object.keys(rules.facets) as F[];
+  const rows = items.map((item) => ({
+    item,
+    text: rules.text(item).toLowerCase(),
+    cells: keys.map((key) => ({ key, values: rules.facets[key](item) })),
+  }));
+  const empty = () => Object.fromEntries(keys.map((k) => [k, new Map()])) as Record<F, Map<string, number>>;
+  const add = (counts: Map<string, number>, values: readonly string[]) => {
+    for (const v of values) counts.set(v, (counts.get(v) ?? 0) + 1);
+  };
+
+  const totals = empty();
+  for (const { cells } of rows) for (const { key, values } of cells) add(totals[key], values);
+
+  return {
+    totals,
+    ask({ query, picks, sort }) {
+      const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+      const want = new Map(keys.filter((k) => picks[k].length).map((k) => [k, new Set(picks[k])]));
+      const hits: I[] = [];
+      const counts = empty();
+      for (const { item, text, cells } of rows) {
+        if (!words.every((w) => text.includes(w))) continue;
+        // 어긋난 조건이 없으면 결과. 하나뿐이면 그 조건의 값을 바꿨을 때 나올 항목이니 그 조건의 개수에만 든다.
+        const missed = cells.filter(({ key, values }) => {
+          const set = want.get(key);
+          return set && !values.some((v) => set.has(v));
+        });
+        if (missed.length > 1) continue;
+        if (!missed.length) hits.push(item);
+        for (const { key, values } of missed.length ? missed : cells) add(counts[key], values);
+      }
+      const order = rules.orders[sort];
+      return { hits: hits.sort((a, b) => order(a, b) || rules.tie(a, b)), counts };
+    },
+  };
+}

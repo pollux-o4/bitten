@@ -1,53 +1,73 @@
 <script setup lang="ts">
 import type { OfficialWorkflowDto } from '@bitten/contracts';
-import { BIcon, BMeter, BPressButton, BSearch, BSegmented, BTile, t } from '@bitten/ui';
+import { BChip, BIcon, BPalette, BPressButton, BSearch, t } from '@bitten/ui';
 import { computed, ref, watch } from 'vue';
-import { bytes } from '../lib/format';
+import { api } from '../lib/api';
+import { officialWorkflowId, type useOfficialTemplates } from '../lib/officialTemplates';
 import {
-  findTemplates,
-  isReceived,
-  missingOf,
-  officialWorkflowId,
-  progressOf,
-  type Scope,
-  type useOfficialTemplates,
-} from '../lib/officialTemplates';
+  activePicks,
+  clearPicks,
+  createTemplateFinder,
+  kindsOf,
+  setPick,
+  type TemplateFilter,
+  type TemplateKind,
+  togglePick,
+} from '../lib/templateFilter';
+import { KIND_ICON, KIND_LABEL, pickLabel } from '../lib/templateLabels';
+import TemplateCard from './TemplateCard.vue';
+import TemplateFilterSheet from './TemplateFilterSheet.vue';
+import TemplateSheet from './TemplateSheet.vue';
 
 /**
- * WF-002 공식 템플릿 찾기(워크플로 탭의 아래 단계 화면, #workflow/templates).
- * 인지 부하를 줄이는 순서: 찾기 칸 → 범위(기본 '바로 실행' = 모델이 다 있어 받자마자 돌릴 수 있는 것) → 결과 30개씩.
- * 한 줄 = 제목 + 한 가지 사실(준비됨 · 받아야 할 모델과 용량 · 받음) + 행동 하나. 라이선스를 모르는 등 빈 정보는 그리지 않는다.
- * 받은 템플릿은 줄 전체가 내 워크플로처럼 열린다. 빠진 모델은 그 줄 아래에서만 받는다.
+ * WF-002 공식 템플릿 찾기(#workflow/templates). App Store·사진 앱 문법:
+ * 고르는 근거는 그림이다 → 썸네일 카드 격자(휴대폰 2열, 넓으면 더). 카드에는 제목과 사실 하나만.
+ * 분류는 검색 아래 팔레트 하나에 다 보이고, 나머지 조건과 정렬은 검색 옆 버튼의 시트 한 장에 모은다. 켠 조건은 목록 위 칩으로 남아 바로 뺀다.
+ * 받기·모델 목록·설명은 카드를 누르면 올라오는 시트에서 한 번에 본다.
  */
 const props = defineProps<{ official: ReturnType<typeof useOfficialTemplates>; engine: string }>();
 const emit = defineEmits<{ back: []; open: [id: string] }>();
 const o = props.official;
-const PAGE = 30;
+const PAGE = 24;
 
-const query = ref('');
-const scope = ref<Scope>(o.summary.value.ready ? 'ready' : 'all');
+const find = defineModel<TemplateFilter>('find', { required: true });
+const filtering = ref(false);
+const filterBtn = ref<{ $el: HTMLElement }>();
 const shown = ref(PAGE);
-watch([query, scope], () => (shown.value = PAGE));
+// 조건이 바뀌면 새 결과의 처음부터 본다.
+watch(
+  find,
+  () => {
+    shown.value = PAGE;
+    if (scrollY > 0) scrollTo({ top: 0, behavior: 'instant' });
+  },
+  { deep: true },
+);
 
-const hits = computed(() => findTemplates(o.items.value, query.value, scope.value));
+const finder = computed(() => createTemplateFinder(o.items.value));
+const answer = computed(() => finder.value.ask(find.value));
+const hits = computed(() => answer.value.hits);
+/** 켠 조건을 하나씩 빼는 칩. */
+const active = computed(() => activePicks(find.value).map((p) => ({ ...p, name: pickLabel(p.facet, p.value) })));
+const kinds = computed(() =>
+  kindsOf(finder.value).map((value) => ({
+    value,
+    label: KIND_LABEL[value],
+    icon: KIND_ICON[value],
+    count: answer.value.counts.kind.get(value) ?? 0,
+  })),
+);
+const kind = computed({
+  get: () => find.value.picks.kind[0] as TemplateKind | undefined,
+  set: (value) => setPick(find.value, 'kind', value),
+});
 const page = computed(() => hits.value.slice(0, shown.value));
-const scopes = computed(() => [
-  { value: 'ready' as const, label: `${t('official.scope.ready')} ${o.summary.value.ready}` },
-  { value: 'all' as const, label: `${t('official.scope.all')} ${o.summary.value.total}` },
-]);
 
-/** 줄의 한 가지 사실. 우선순위: 업데이트 > 받음 > 고친 파일 > 모델 상태. */
-function fact(i: OfficialWorkflowDto) {
-  if (i.state === 'update') return t('official.item.updated');
-  if (i.state === 'modified') return t('official.item.modified');
-  if (isReceived(i.state)) return t('official.item.received');
-  const need = missingOf(i);
-  if (!need.models.length) return t('official.item.ready');
-  return need.bytes === undefined
-    ? t('official.item.needCount', { count: need.models.length })
-    : t('official.item.need', { count: need.models.length, size: bytes(need.bytes) });
-}
-const opens = (i: OfficialWorkflowDto) => i.state === 'current';
+/** 시트는 경로로 기억한다: 받기 뒤 목록이 새로 와도 같은 템플릿을 계속 보인다. */
+const openPath = ref<string>();
+const selected = computed(() => o.items.value.find((i) => i.path === openPath.value));
+
+const thumb = (i: OfficialWorkflowDto) => (i.thumb ? api.officialThumbUrl(props.engine, i.thumb) : undefined);
 </script>
 <template>
   <section class="catalog">
@@ -56,77 +76,84 @@ const opens = (i: OfficialWorkflowDto) => i.state === 'current';
       <h1 class="title">{{ t('official.page.title') }}</h1>
     </header>
 
-    <div class="tools glass">
-      <BSearch v-model="query" :label="t('official.search.label')" :placeholder="t('official.search.placeholder')" />
-      <BSegmented v-model="scope" :label="t('official.scope.label')" :options="scopes" />
+    <div class="tools">
+      <div class="search-row">
+        <BSearch v-model="find.query" class="search" :label="t('official.search.label')" :placeholder="t('official.search.placeholder')" />
+        <span class="filter">
+          <BPressButton ref="filterBtn" shape="round" aria-haspopup="dialog" :aria-expanded="filtering" :disabled="!o.items.value.length"
+            :label="active.length ? t('official.filter.openActive', { count: active.length }) : t('official.filter.open')" @click="filtering = true">
+            <BIcon name="filter" :size="20" />
+          </BPressButton>
+          <span v-if="active.length" class="dot" aria-hidden="true">{{ active.length }}</span>
+        </span>
+      </div>
+      <BPalette v-if="kinds.length" v-model="kind" :label="t('official.filter.label')" :options="kinds" />
     </div>
 
     <p v-if="o.error.value" class="b-err" role="alert"><BIcon name="alert" :size="16" />{{ o.error.value }}</p>
-    <p v-if="o.modelError.value" class="b-err" role="alert"><BIcon name="alert" :size="16" />{{ o.modelError.value }}</p>
-    <p v-if="!o.loaded.value" class="b-meta" role="status">{{ t('official.list.loading') }}</p>
-    <p v-else-if="!o.items.value.length" class="b-meta">{{ t('official.list.empty') }}</p>
-    <p v-else-if="!hits.length" class="b-meta" role="status">
-      {{ query.trim() ? t('official.list.none', { query: query.trim() }) : t('official.list.noneReady') }}
-    </p>
-
-    <BTile v-if="page.length" :span="4" flush>
-    <ul class="rows">
-      <li v-for="i in page" :key="i.path" class="row">
-        <component :is="opens(i) ? 'button' : 'div'" class="main" :type="opens(i) ? 'button' : undefined"
-          @click="opens(i) && emit('open', officialWorkflowId(engine, i.path))">
-          <span class="text">
-            <b class="name" :title="i.title">{{ i.title }}</b>
-            <span class="fact" :data-tone="i.state === 'update' ? 'tint' : undefined">{{ fact(i) }}</span>
-          </span>
-          <BIcon v-if="opens(i)" name="chevron" :size="16" class="go" />
-          <BPressButton v-else :variant="i.state === 'update' ? 'primary' : 'secondary'" :loading="o.isGetting([i.path])"
-            :aria-label="`${i.title} ${i.state === 'update' ? t('official.item.update') : t('official.item.get')}`" @click="o.get([i.path])">
-            {{ i.state === 'update' ? t('official.item.update') : t('official.item.get') }}
-          </BPressButton>
-        </component>
-        <ul v-if="missingOf(i).models.length" class="models">
-          <li v-for="m in missingOf(i).models" :key="`${m.directory}/${m.name}`" class="model">
-            <span class="m-name" :title="m.name">{{ m.name }}</span>
-            <span v-if="m.size !== undefined" class="m-size">{{ bytes(m.size) }}</span>
-            <BMeter v-if="o.downloadOf(m)?.status === 'running'" class="m-meter" :progress="progressOf(o.downloadOf(m)!)" :label="t('official.model.downloading')" />
-            <BPressButton v-else-if="m.url && m.directory" variant="secondary" @click="o.download(m)">
-              {{ o.downloadOf(m)?.status === 'failed' ? t('official.model.retry') : t('official.model.download') }}
-            </BPressButton>
-          </li>
-        </ul>
+    <!-- 불러오는 동안은 글자 대신 카드 자리 그대로의 뼈대(스켈레톤): 다 오면 같은 자리에 내용이 들어앉는다. -->
+    <ul v-if="!o.loaded.value" class="grid" role="status" :aria-label="t('official.list.loading')">
+      <li v-for="n in 12" :key="n" aria-hidden="true">
+        <span class="sk sk-art" />
+        <span class="sk sk-line" />
+        <span class="sk sk-line short" />
       </li>
     </ul>
-    </BTile>
+    <p v-else-if="!o.items.value.length" class="b-meta">{{ t('official.list.empty') }}</p>
+    <template v-else>
+      <div class="result">
+        <p class="total" role="status">{{ t('official.filter.count', { count: hits.length }) }}</p>
+        <div v-if="active.length" class="b-chips b-scroll-x tokens">
+          <BChip v-for="k in active" :key="`${k.facet}:${k.value}`" pressed :aria-label="t('official.filter.remove', { name: k.name })" @toggle="togglePick(find, k.facet, k.value)">
+            {{ k.name }}<BIcon name="close" :size="14" />
+          </BChip>
+        </div>
+      </div>
+      <div v-if="!hits.length" class="none">
+        <p>{{ find.query.trim() ? t('official.list.none', { query: find.query.trim() }) : t('official.list.noneHere') }}</p>
+        <BPressButton v-if="active.length" @click="clearPicks(find)">{{ t('official.filter.clearAll') }}</BPressButton>
+      </div>
+    </template>
+
+    <ul v-if="page.length" class="grid">
+      <TemplateCard v-for="i in page" :key="i.path" :item="i" :sort="find.sort" :thumb="thumb(i)" @select="openPath = i.path" />
+    </ul>
     <BPressButton v-if="hits.length > shown" variant="secondary" class="more" @click="shown += PAGE">
       {{ t('official.list.more', { count: Math.min(PAGE, hits.length - shown) }) }}
     </BPressButton>
+
+    <Transition name="v-sheet">
+      <TemplateFilterSheet v-if="filtering" v-model:find="find" :finder="finder" :answer="answer" :anchor="filterBtn?.$el" @close="filtering = false" />
+    </Transition>
+    <TemplateSheet v-if="selected" :item="selected" :thumb="thumb(selected)" :official="o"
+      @close="openPath = undefined" @open="emit('open', officialWorkflowId(engine, selected.path))" />
   </section>
 </template>
 <style scoped>
 .head{display:flex;align-items:center;gap:10px}
 .title{flex:1;min-width:0;margin:0}
 .flip{transform:rotate(180deg)}
-/* 찾기 도구는 목록을 내려도 손 닿는 곳에 남는다(탭 바와 같은 유리 재질, 내용이 아래로 흐른다). */
-.tools{position:sticky;top:8px;z-index:3;display:grid;gap:10px;margin:12px 0;padding:10px;border-radius:var(--r-tile)}
-.b-err,.b-meta{display:flex;align-items:center;gap:6px;margin:4px 2px}
-.rows{list-style:none;margin:0;padding:6px 0}
-.row{position:relative}
-/* 구분선은 글자 시작점부터(BListRow와 같은 문법). */
-.row+.row::before{content:'';position:absolute;top:0;left:var(--pad-tile);right:0;border-top:1px solid color-mix(in srgb,var(--ink) 8%,transparent)}
-.main{display:flex;align-items:center;gap:12px;width:100%;min-height:calc(var(--touch) + 12px);padding:8px 10px 8px var(--pad-tile);border:0;background:none;font:inherit;color:inherit;text-align:left}
-button.main{cursor:pointer;transition:background-color var(--dur-fast) ease}
-@media (hover:hover){button.main:hover{background:color-mix(in srgb,var(--ink) 4%,transparent)}}
-button.main:active{background:color-mix(in srgb,var(--ink) 8%,transparent)}
-button.main:focus-visible{outline:2px solid var(--tint);outline-offset:-2px}
-.text{flex:1;min-width:0;display:grid;gap:2px}
-.name{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.fact{font-size:var(--fs-footnote);color:var(--ink-muted)}
-.fact[data-tone=tint]{color:var(--tint-ink);font-weight:600}
-.go{color:var(--ink-muted);flex:none}
-.models{list-style:none;margin:0;padding:0 10px 10px var(--pad-tile);display:grid;gap:6px}
-.model{display:flex;align-items:center;gap:10px;font-size:var(--fs-caption);color:var(--ink-muted)}
-.m-name{flex:1;min-width:0;font-family:var(--font-mono);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink)}
-.m-size{font-variant-numeric:tabular-nums}
-.m-meter{width:120px}
-.more{display:flex;margin:14px auto 0}
+/* 찾기와 분류는 목록을 내려도 엄지 닿는 곳에 남는다. 바탕은 화면색으로 깔아 카드가 비치지 않게. */
+.tools{position:sticky;top:0;z-index:3;display:grid;gap:10px;margin:14px calc(var(--pad-screen) * -1) 4px;padding:10px var(--pad-screen);background:var(--canvas)}
+.search-row{display:flex;align-items:center;gap:10px}
+.search{flex:1;min-width:0}
+.filter{position:relative;flex:none;display:grid}
+.dot{position:absolute;top:-2px;right:-2px;min-width:18px;height:18px;padding:0 5px;box-sizing:border-box;display:grid;place-items:center;border-radius:var(--r-pill);background:var(--tint);color:var(--on-tint);font-size:var(--fs-caption);font-weight:700;pointer-events:none}
+.result{display:flex;align-items:center;gap:12px;min-height:var(--touch);margin-top:4px}
+.total{flex:none;margin:0 2px;font-size:var(--fs-footnote);color:var(--ink-muted);font-variant-numeric:tabular-nums}
+.tokens{flex:1;min-width:0;margin-right:calc(var(--pad-screen) * -1);padding-right:var(--pad-screen)}
+.none{display:grid;justify-items:center;gap:16px;padding:48px 16px;text-align:center;color:var(--ink-muted)}
+.none p{margin:0}
+.b-err,.b-meta{display:flex;align-items:center;gap:6px;margin:8px 2px}
+/* 휴대폰 2열 → 넓어지면 칸 수만 는다(기기 구간이 아니라 칸 최소 폭으로). */
+.grid{list-style:none;margin:8px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:20px 12px}
+/* 뼈대: 카드와 같은 크기·모서리, 은은한 광택이 한 방향으로 흐른다(움직임 줄이기면 멈춘 회색). */
+.sk{display:block;border-radius:var(--r-control);background:linear-gradient(110deg,color-mix(in srgb,var(--ink) 6%,transparent) 30%,color-mix(in srgb,var(--ink) 12%,transparent) 50%,color-mix(in srgb,var(--ink) 6%,transparent) 70%);background-size:250% 100%;animation:sk var(--dur-loop) linear infinite}
+.sk-art{aspect-ratio:1;border-radius:calc(var(--r-tile) * .7)}
+.sk-line{height:12px;margin:10px 2px 0;width:85%}
+.sk-line.short{width:45%;margin-top:6px}
+@keyframes sk{from{background-position:120% 0}to{background-position:-120% 0}}
+@media (prefers-reduced-motion:reduce){.sk{animation:none}}
+.more{display:flex;margin:20px auto 0}
+@media (min-width:720px){.grid{grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:24px 16px}}
 </style>

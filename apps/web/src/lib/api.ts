@@ -168,6 +168,9 @@ export const api = {
     call(v.unknown(), `/api/engines/${encodeURIComponent(engineId)}/models/download`, json('POST', dto)),
   modelDownloads: () => call(v.array(ModelDownloadState), '/api/model-downloads'),
   eventsUrl: () => url(API.events),
+  /** 공식 템플릿 썸네일(host가 엔진에서 대신 받아 준다). */
+  officialThumbUrl: (engineId: string, file: string) =>
+    url(`/api/engines/${encodeURIComponent(engineId)}/official/thumb/${encodeURIComponent(file)}`),
   /** 자산 파일. thumb = 격자·작은 미리보기, original = 뷰어·다운로드(크기 이름의 정본은 contracts AssetFileSize). */
   fileUrl: (id: string, size: AssetFileSize = 'original') =>
     url(`${API.assets}/${id}/file${size === 'original' ? '' : `?size=${size}`}`),

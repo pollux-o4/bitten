@@ -29,9 +29,20 @@ export function missingOf(item: OfficialWorkflowDto) {
   return { models, bytes: known.length ? known.reduce((n, m) => n + (m.size ?? 0), 0) : undefined };
 }
 /** 필요한 모델이 엔진에 다 있으면 받자마자 돌릴 수 있다. */
-const isReady = (item: OfficialWorkflowDto) => item.models.every((m) => m.present);
+export const isReady = (item: OfficialWorkflowDto) => item.models.every((m) => m.present);
 
-export type Scope = 'ready' | 'all';
+/** 설명 언어. 기본은 한국어(번역이 없으면 원문). */
+export type TemplateLang = 'ko' | 'en';
+/** 고른 언어의 제목·설명·분류. 번역이 빈 칸이면 원문으로 메운다. */
+export function localized(i: OfficialWorkflowDto, lang: TemplateLang = 'ko') {
+  const ko = lang === 'ko' ? i.ko : undefined;
+  return {
+    title: ko?.title ?? i.title,
+    description: ko?.description ?? i.description,
+    group: ko?.group ?? i.group,
+  };
+}
+
 export interface Summary {
   total: number;
   ready: number;
@@ -47,28 +58,6 @@ export function summarize(items: readonly OfficialWorkflowDto[]): Summary {
     if (i.state === 'update') updates.push(i);
   }
   return { total: items.length, ready, updates };
-}
-
-/** 찾기 글자(제목 + 경로, 소문자)를 한 번만 만든다. 목록이 같으면 다시 만들지 않는다(WeakMap). */
-const haystacks = new WeakMap<OfficialWorkflowDto, string>();
-const hay = (i: OfficialWorkflowDto) => {
-  let h = haystacks.get(i);
-  if (h === undefined) {
-    h = `${i.title} ${i.path}`.toLowerCase();
-    haystacks.set(i, h);
-  }
-  return h;
-};
-
-/**
- * 범위(바로 실행·전체) → 낱말 모두 포함(AND, 순서 무관) 순으로 거른다. 받은 것·바로 실행되는 것을 앞에 둔다.
- * 시간 O(n · 낱말 수) + 정렬 O(k log k), 추가 공간 O(k).
- */
-export function findTemplates(items: readonly OfficialWorkflowDto[], query: string, scope: Scope) {
-  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
-  const hits = items.filter((i) => (scope === 'all' || isReady(i)) && words.every((w) => hay(i).includes(w)));
-  const rank = (i: OfficialWorkflowDto) => (i.state === 'update' ? 0 : isReceived(i.state) ? 1 : isReady(i) ? 2 : 3);
-  return hits.sort((a, b) => rank(a) - rank(b));
 }
 
 /** 모델 하나의 받기 상태 열쇠: 같은 이름이라도 폴더가 다르면 다른 파일이다. */

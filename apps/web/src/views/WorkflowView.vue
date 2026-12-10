@@ -3,6 +3,7 @@ import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { useRouteItem } from '../lib/nav';
 import { CATALOG_ITEM, useOfficialTemplates } from '../lib/officialTemplates';
 import { useBitten } from '../lib/store';
+import { noFilter } from '../lib/templateFilter';
 import OfficialEntry from './OfficialEntry.vue';
 import OfficialTemplates from './OfficialTemplates.vue';
 import WorkflowDetail from './WorkflowDetail.vue';
@@ -18,6 +19,8 @@ const { state, details, detail, loadLibrary } = useBitten();
 /** 공식 템플릿 흐름 하나를 입구·찾기 화면이 함께 본다(탭에 있는 동안 한 번 불러온다). */
 const engine = computed(() => state.health?.engines[0]?.id ?? '');
 const official = useOfficialTemplates(engine, loadLibrary);
+/** 찾기 조건: 템플릿을 열었다 돌아와도 남도록 탭이 들고 있다. */
+const find = ref(noFilter());
 const route = useRouteItem('workflow');
 
 const notice = ref('');
@@ -59,7 +62,7 @@ onUnmounted(() => {
 <template>
   <!-- 화면 전환(App의 v-view)이 움직일 수 있게 뿌리는 요소 하나. -->
   <div>
-    <OfficialTemplates v-if="route.item.value === CATALOG_ITEM" :official="official" :engine="engine"
+    <OfficialTemplates v-if="route.item.value === CATALOG_ITEM" :official="official" :engine="engine" v-model:find="find"
       @back="route.close" @open="void show($event)" />
     <WorkflowDetail v-else-if="route.item.value && details.get(route.item.value)" :workflow="details.get(route.item.value)!"
       @back="route.close" @opened="void show($event)" @removed="removed" @promoted="emit('promoted', $event)" />
