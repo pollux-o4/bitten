@@ -58,6 +58,8 @@ function key(e: KeyboardEvent) {
     const v = shown.value[active.value];
     if (v) choose(v.value);
   } else if (e.key === 'Escape') {
+    // 목록만 닫는다: 담고 있는 시트까지 닫히지 않게.
+    e.stopPropagation();
     open.value = false;
   }
 }
@@ -76,14 +78,14 @@ function key(e: KeyboardEvent) {
     <p v-if="missing" class="combo__warn" role="note">
       <BIcon name="alert" :size="16" />엔진 목록에 없는 값이에요. 그대로 실행하면 ComfyUI가 거절할 수 있어요.
     </p>
-    <div v-if="open" class="combo__panel neu-well">
+    <Transition name="v-fold"><div v-if="open" class="combo__panel neu-well">
       <label class="combo__search">
         <BIcon name="search" :size="16" />
         <input ref="search" v-model="query" type="search" role="combobox" :aria-label="`${label} 찾기`" aria-autocomplete="list"
           :aria-controls="`${id}-list`" :aria-expanded="true" :aria-activedescendant="shown.length ? `${id}-${active}` : undefined"
           placeholder="이름 일부로 찾기" autocomplete="off" spellcheck="false" enterkeyhint="done" @keydown="key" />
       </label>
-      <ul :id="`${id}-list`" ref="list" role="listbox" :aria-label="label" class="combo__list">
+      <ul :id="`${id}-list`" ref="list" role="listbox" :aria-label="label" class="combo__list b-scroll-y">
         <li v-for="(o, i) in shown" :id="`${id}-${i}`" :key="o.value" role="option" :aria-selected="o.value === value"
           class="combo__opt" :class="{ active: i === active, on: o.value === value }" @pointerenter="active = i" @click="choose(o.value)">
           <span class="combo__text"><b>{{ o.name }}</b><small v-if="o.dir">{{ o.dir }}</small></span>
@@ -91,7 +93,7 @@ function key(e: KeyboardEvent) {
         </li>
         <li v-if="!shown.length" class="combo__none" role="presentation">'{{ query }}'와 맞는 항목이 없어요.</li>
       </ul>
-    </div>
+    </div></Transition>
   </div>
 </template>
 <style scoped>
@@ -109,7 +111,8 @@ function key(e: KeyboardEvent) {
 .combo__search{display:flex;align-items:center;gap:8px;min-height:var(--touch);padding:0 8px;color:var(--ink-muted)}
 .combo__search input{flex:1;min-width:0;border:0;background:none;outline:0;font:var(--fs-body)/1.4 var(--font-sans);color:var(--ink)}
 .combo__search input::placeholder{color:var(--ink-muted)}
-.combo__list{list-style:none;margin:0;padding:0;max-height:min(320px,45vh);overflow-y:auto;overscroll-behavior:contain}
+.combo__list{list-style:none;margin:0;padding:0;max-height:min(320px,45vh)}
+.combo__search input::-webkit-search-cancel-button{display:none}
 .combo__opt{display:flex;align-items:center;gap:8px;min-height:var(--touch);padding:6px 10px;border-radius:calc(var(--r-control) * .6);cursor:pointer}
 .combo__opt.active{background:color-mix(in srgb,var(--ink) 7%,transparent)}
 .combo__opt.on{color:var(--tint-ink)}
