@@ -6,6 +6,8 @@ const url = `http://127.0.0.1:${port}`;
 const hostPort = port + 1;
 /** HOST-004: 연결 성공 e2e가 실제 host로 등록할 가짜 ComfyUI(first-connection.spec이 같은 규칙으로 고른다). */
 const fakeComfyPort = port + 2;
+/** UI-007: 모든 스토리의 깨짐을 잴 Storybook(stories-layout.spec이 같은 규칙으로 고른다). */
+const storybookPort = port + 3;
 const data = `${process.env.TMPDIR ?? '/tmp'}/bitten-e2e-${Date.now()}`;
 
 // AGENTS.md: 데스크톱·모바일 뷰포트 둘 다, 격리 브라우저. 모바일은 화면 폭·터치에 따라 결과가 달라지는 @layout 테스트만 다시 돈다.
@@ -41,6 +43,11 @@ export default defineConfig({
       // 전용 포트·임시 데이터로 격리되므로 개발 서버(5310)가 켜져 있어도 함께 뜬다: Vite의 프로젝트 단위 잠금을 건너뛴다.
       command: `BITTEN_WEB_PORT=${port} BITTEN_HOST_URL=http://127.0.0.1:${hostPort} pnpm --filter @bitten/web dev --bypass-lock`,
       url,
+      reuseExistingServer: false,
+    },
+    {
+      command: `pnpm --filter @bitten/ui exec storybook dev -p ${storybookPort} --host 127.0.0.1 --no-open --ci --exact-port`,
+      url: `http://127.0.0.1:${storybookPort}/index.json`,
       reuseExistingServer: false,
     },
   ],

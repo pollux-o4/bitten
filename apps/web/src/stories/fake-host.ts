@@ -426,6 +426,12 @@ function art(path: string): string {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 100 100"><defs><linearGradient id="g" x2="1" y2="1"><stop offset="0" stop-color="hsl(${h},60%,62%)"/><stop offset="1" stop-color="hsl(${(h + 70) % 360},50%,28%)"/></linearGradient></defs><rect width="100" height="100" fill="url(#g)"/></svg>`;
 }
 
+/** UI-007 가장 나쁜 값: 사람이 읽는 이름을 모두 띄어쓰기 없는 긴 글자로 늘린다(쿠키 bitten-data=long). id·경로는 그대로 둔다. */
+const SHOWN = new Set(['name', 'title', 'label', 'prompt', 'description', 'dir']);
+const UNBROKEN = '_wan2.2_i2v_A14B_high_noise_fp8_scaled_아주긴이름'.repeat(3);
+const lengthen = (json: string) =>
+  JSON.stringify(JSON.parse(json), (key, v) => (SHOWN.has(key) && typeof v === 'string' && v ? v + UNBROKEN : v));
+
 export function fakeHost(): Plugin {
   return {
     name: 'bitten-fake-host',
@@ -441,7 +447,8 @@ export function fakeHost(): Plugin {
             : respond(s, url.split('?')[0] as string, new URLSearchParams(url.split('?')[1] ?? ''));
         res.statusCode = hit ? 200 : s === 'offline' ? 503 : 404;
         res.setHeader('content-type', hit?.type ?? 'application/json');
-        res.end(hit?.body ?? '{}');
+        const long = req.headers.cookie?.includes('bitten-data=long') && hit?.type === 'application/json';
+        res.end(hit ? (long ? lengthen(hit.body) : hit.body) : '{}');
       });
     },
   };
