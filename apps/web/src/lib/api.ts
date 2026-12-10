@@ -2,6 +2,7 @@
 import {
   API,
   AssetDto,
+  type AssetFileSize,
   type AssetIdsDto,
   type AssetLocation,
   BackupPreviewDto,
@@ -167,7 +168,9 @@ export const api = {
     call(v.unknown(), `/api/engines/${encodeURIComponent(engineId)}/models/download`, json('POST', dto)),
   modelDownloads: () => call(v.array(ModelDownloadState), '/api/model-downloads'),
   eventsUrl: () => url(API.events),
-  fileUrl: (id: string) => url(`${API.assets}/${id}/file`),
+  /** 자산 파일. thumb = 격자·작은 미리보기, original = 뷰어·다운로드(크기 이름의 정본은 contracts AssetFileSize). */
+  fileUrl: (id: string, size: AssetFileSize = 'original') =>
+    url(`${API.assets}/${id}/file${size === 'original' ? '' : `?size=${size}`}`),
   /** 미리보기는 캐시하지 않으므로 단계마다 주소를 바꿔 새 프레임을 받는다. */
   previewUrl: (id: string, step = 0) => url(`${API.jobs}/${id}/preview?s=${step}`),
   engineInputs: (engineId: string) =>

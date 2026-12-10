@@ -128,7 +128,7 @@ onMounted(() => void run(refresh));
     <div v-else class="vault-unlocked">
       <p v-if="items.length === 0" class="vault-empty">{{ t('vault.empty.default') }}</p>
       <BBentoGrid v-else photos>
-        <BMediaTile v-for="item in items" :key="item.id" :span="1" :ratio="1" :src="api.fileUrl(item.id)" :alt="item.prompt" @select="emit('open', item)" />
+        <BMediaTile v-for="item in items" :key="item.id" :span="1" :ratio="1" :src="api.fileUrl(item.id, 'thumb')" :alt="item.prompt" @select="emit('open', item)" />
       </BBentoGrid>
       <BDisclosure v-model:open="checkOpen" :title="t('vault.recovery.checkTitle')" class="vault-more">
         <p class="vault-hint">{{ t('vault.setup.warning') }}</p>

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { AssetDto } from '@bitten/contracts';
-import { BIcon, BPressButton, BSheet, t, useModal, useSharedEnter } from '@bitten/ui';
+import { BIcon, BPressButton, BProgressiveImage, BSheet, t, useModal, useSharedEnter } from '@bitten/ui';
 import { computed, ref, watch } from 'vue';
 import { api } from '../lib/api';
 import { ACTIONS_AT, type AssetActionId, assetAction } from '../lib/asset-actions';
@@ -98,7 +98,19 @@ async function act(id: AssetActionId) {
     <div class="stage" @pointerdown="down" @pointermove="move" @pointerup="up" @pointercancel="up">
       <!-- 불러오기 실패를 깨진 그림·대체 문구로 두지 않고 상태로 알린다(시스템 상태 보이기). -->
       <div v-if="failed" class="broken" role="img" :aria-label="t('viewer.image.failed')"><BIcon name="alert" :size="28" /><span>{{ t('viewer.image.failed') }}</span></div>
-      <img v-else :key="asset.id" :src="api.fileUrl(asset.id)" :alt="asset.prompt" :style="imgStyle" draggable="false" @load="fly" @error="failed = true" />
+      <!-- 격자에서 이미 받은 썸네일을 바로 보이고(여기서 날아온다), 원본을 다 풀면 크로스페이드. -->
+      <BProgressiveImage
+        v-else
+        :key="asset.id"
+        class="pic"
+        data-testid="viewer-pic"
+        :style="{ ...imgStyle, '--r': `${asset.width} / ${asset.height}` }"
+        :src="api.fileUrl(asset.id)"
+        :placeholder="api.fileUrl(asset.id, 'thumb')"
+        :alt="asset.prompt"
+        @shown="fly"
+        @error="failed = true"
+      />
     </div>
     <Transition name="v-rise">
       <BSheet v-show="chrome" :label="t('viewer.info.label')" class="sheet">
@@ -132,8 +144,10 @@ async function act(id: AssetActionId) {
 .top.off,.sheet[style*='none']{opacity:0}
 .count{font-size:var(--fs-footnote);color:var(--ink-muted);font-variant-numeric:tabular-nums}
 .stage{position:relative;flex:1;min-height:0;display:grid;place-items:center;overflow:hidden;cursor:grab}
-.stage img[data-flying]{transition:none}
-.stage img{max-width:100%;max-height:100%;object-fit:contain;user-select:none;transition:transform var(--dur-base) var(--spring)}
+.stage{container-type:size}
+/* 사진 상자 = 사진 비율로 무대에 맞춘 크기(썸네일·원본이 같은 자리를 채운다). */
+.pic{width:min(100cqw,100cqh * (var(--r)));height:min(100cqh,100cqw / (var(--r)));transition:transform var(--dur-base) var(--spring)}
+.pic[data-flying]{transition:none}
 .sheet{position:relative;margin:0 12px calc(12px + env(safe-area-inset-bottom));max-width:560px;width:calc(100% - 24px);align-self:center;box-sizing:border-box}
 .title-row{display:flex;flex-wrap:wrap;align-items:flex-start;gap:8px}
 .prompt{flex:1 1 0;min-width:0;margin:0 0 4px;font-weight:600;line-height:1.35}

@@ -81,7 +81,7 @@ async function selectTab(id: SourceKind) {
         class="source-item"
         @click="emit('pickInput', { asset: item.id }); active = 'device'"
       >
-        <img :src="api.fileUrl(item.id)" :alt="item.prompt" />
+        <img :src="api.fileUrl(item.id, 'thumb')" :alt="item.prompt" />
       </BPressButton>
     </div>
 

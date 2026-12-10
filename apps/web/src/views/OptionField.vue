@@ -30,7 +30,7 @@ const on = computed({ get: () => value.value === true, set: (b: boolean) => (val
 const src = computed(() => {
   const v = value.value as Partial<{ asset: string; upload: string; engineInput: string }> | undefined;
   const id = typeof v === 'object' ? (v.asset ?? v.upload) : undefined;
-  return id ? api.fileUrl(id) : undefined;
+  return id ? api.fileUrl(id, 'thumb') : undefined;
 });
 const hint = computed(() => {
   const v = value.value;

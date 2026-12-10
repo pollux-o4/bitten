@@ -37,7 +37,7 @@ const groups = computed(() => dayGroups(items.value));
     <section v-for="g in groups" :key="g.label" class="day" :aria-label="g.label">
       <h2 class="day-head">{{ g.label }}</h2>
       <BBentoGrid animate photos>
-        <BMediaTile v-for="a in g.items" :key="a.id" :span="1" :ratio="1" :src="api.fileUrl(a.id)" :alt="a.prompt" :share-id="a.id" @select="emit('open', a.id)">
+        <BMediaTile v-for="a in g.items" :key="a.id" :span="1" :ratio="1" :src="api.fileUrl(a.id, 'thumb')" :alt="a.prompt" :share-id="a.id" @select="emit('open', a.id)">
           <BGlassTag v-if="a.origin === 'comfyui'">{{ t('gallery.origin.comfyui') }}</BGlassTag>
         </BMediaTile>
       </BBentoGrid>

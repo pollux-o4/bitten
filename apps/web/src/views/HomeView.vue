@@ -34,7 +34,11 @@ const engines = computed(() => (state.health?.engines ?? []).filter((e) => e.sta
 const queue = computed(() => engines.value.reduce((n, e) => n + e.queue, 0));
 const now = computed(() => active.value[0]);
 const latest = computed(() => state.assets[0]);
-const failed = computed(() => state.jobs.filter((j) => j.status === 'failed').slice(0, 1));
+/** 마지막 성공보다 늦은 실패만: 그 뒤에 이미 잘 만들었으면 지난 실패는 지금 상황이 아니다. */
+const failed = computed(() => {
+  const lastDone = Math.max(0, ...state.jobs.filter((j) => j.status === 'done').map((j) => j.createdAt));
+  return state.jobs.filter((j) => j.status === 'failed' && j.createdAt > lastDone).slice(0, 1);
+});
 const recent = computed(() => state.assets.slice(latest.value && !now.value ? 1 : 0, 9));
 /** 홈 상태의 단일 목록: 대기열 · 켜진 엔진 VRAM · RAM. 엔진이 하나도 없으면 꺼짐을 같은 목록에 위험으로 둔다. */
 const waiting = computed(() => queue.value + active.value.length);
@@ -79,14 +83,14 @@ onMounted(async () => {
       <BMediaTile v-if="now" :rows="2" :ratio="ratioOf(now.aspect)" :alt="now.prompt" loading v-bind="preview(now)">
         <BHud :title="statusText[now.status]" :detail="progressText(now, engineLabel(now.engine))" :progress="now.progress" />
       </BMediaTile>
-      <BMediaTile v-else-if="latest" :rows="2" :src="api.fileUrl(latest.id)" :alt="latest.prompt" :share-id="latest.id" @select="emit('open', latest.id)" />
+      <BMediaTile v-else-if="latest" :rows="2" :src="api.fileUrl(latest.id)" :placeholder="api.fileUrl(latest.id, 'thumb')" :alt="latest.prompt" :share-id="latest.id" @select="emit('open', latest.id)" />
       <BStatTile :stats="stats" :span="hero ? 2 : 4" :rows="hero ? 2 : 1" />
       <BTile v-for="j in failed" :key="j.id" :span="4" class="failed">
         <BIcon name="alert" />
         <p><b>{{ statusText[j.status] }}</b> {{ j.error ?? '' }}</p>
       </BTile>
       <h2 v-if="recent.length" class="section">{{ t('home.recent.title') }}</h2>
-      <BMediaTile v-for="a in recent" :key="a.id" :span="1" :ratio="1" :src="api.fileUrl(a.id)" :alt="a.prompt" :share-id="a.id" @select="emit('open', a.id)" />
+      <BMediaTile v-for="a in recent" :key="a.id" :span="1" :ratio="1" :src="api.fileUrl(a.id, 'thumb')" :alt="a.prompt" :share-id="a.id" @select="emit('open', a.id)" />
     </BBentoGrid>
   </section>
 </template>

@@ -86,7 +86,7 @@ const body = computed(() =>
           :key="a.id"
           :span="1"
           :ratio="1"
-          :src="api.fileUrl(a.id)"
+          :src="api.fileUrl(a.id, 'thumb')"
           :alt="a.prompt"
           :selection="picked.has(a.id) ? 'on' : 'off'"
           @select="toggle(a.id)"
