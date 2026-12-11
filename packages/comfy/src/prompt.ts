@@ -3,9 +3,11 @@
 // 위젯 이름·순서의 원본은 엔진의 /object_info다.
 import type { ApiGraph } from '@bitten/domain';
 import type { ObjectInfo } from './object-info.ts';
+import { hostView } from './subgraph-host.ts';
 import {
   type LinkObj,
   type LinkTuple,
+  linkOf,
   type SubgraphDef,
   type UiNode,
   type UiWorkflow,
@@ -25,12 +27,6 @@ interface Scope {
   readonly nodes: ReadonlyMap<string, UiNode>;
   readonly links: ReadonlyMap<number, LinkObj>;
   readonly host?: { readonly scope: Scope; readonly node: UiNode; readonly def: SubgraphDef };
-}
-
-function linkOf(l: LinkObj | LinkTuple): LinkObj {
-  if (!Array.isArray(l)) return l as LinkObj;
-  const [id, origin_id, origin_slot, target_id, target_slot] = l as LinkTuple;
-  return { id, origin_id, origin_slot, target_id, target_slot };
 }
 
 function scopeOf(
@@ -62,14 +58,6 @@ function widgetValues(node: UiNode, info: ObjectInfo, notes: string[]): Map<stri
   return named;
 }
 
-/** 서브그래프 컨테이너의 위젯 값: 컨테이너 입력 중 위젯이 달린 것의 순서. */
-function hostWidget(host: UiNode, slot: number): Source | undefined {
-  const input = host.inputs?.[slot];
-  if (!input?.widget || !Array.isArray(host.widgets_values)) return undefined;
-  const index = (host.inputs ?? []).filter((i) => i.widget).indexOf(input);
-  return index < host.widgets_values.length ? { value: host.widgets_values[index] } : undefined;
-}
-
 class Resolver {
   private readonly defs: ReadonlyMap<string, SubgraphDef>;
   constructor(wf: UiWorkflow) {
@@ -86,8 +74,11 @@ class Resolver {
   private hostInput(scope: Scope, slot: number, seen: Set<string>): Source | undefined {
     const host = scope.host;
     if (!host) return undefined;
-    if (host.node.inputs?.[slot]?.link == null) return hostWidget(host.node, slot);
-    return this.input(host.scope, host.node, slot, seen);
+    const view = hostView(host.node, host.def);
+    const index = view.inputAt(slot);
+    if (host.node.inputs?.[index]?.link != null) return this.input(host.scope, host.node, index, seen);
+    const w = view.widgets.get(slot);
+    return w && { value: w.value };
   }
 
   input(scope: Scope, node: UiNode, slot: number, seen: Set<string>, type?: string): Source | undefined {

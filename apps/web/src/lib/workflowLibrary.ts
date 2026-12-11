@@ -76,7 +76,7 @@ export function mapRows(
       n.widgets.map((w) => {
         const key = `${w.from ?? n.id}.${w.name}`;
         const editable = !!w.name && keys.has(key);
-        return { name: w.name, value: editable && key in values ? values[key] : w.value, editable };
+        return { name: w.label ?? w.name, value: editable && key in values ? values[key] : w.value, editable };
       }),
     );
   }

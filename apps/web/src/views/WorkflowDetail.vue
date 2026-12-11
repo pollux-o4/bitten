@@ -110,7 +110,7 @@ const node = computed(() => {
   const id = focus.value;
   const e = id ? index.value.get(id) : undefined;
   if (editing.value || !e?.options.length) return undefined;
-  return { id, title: e.label, desc: e.desc, options: e.options, index: order.value.indexOf(id) };
+  return { id, title: e.label, desc: e.desc, options: e.options, labels: e.labels, index: order.value.indexOf(id) };
 });
 /** 처음 보일 노드: 값 목록의 첫 노드(지도와 값 패널이 같은 곳에서 시작한다). 작성자 노트는 패널의 안내에서 읽는다. */
 const start = computed(() => {
