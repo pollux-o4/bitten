@@ -37,7 +37,7 @@ function onKey(e: KeyboardEvent) {
     </Transition>
     <button ref="launcher" type="button" class="launch glass" :class="{ busy }" :aria-label="openLabel" :aria-expanded="open" :tabindex="open ? -1 : 0" @click="open = true">
       <span class="halo" aria-hidden="true" />
-      <BIcon :name="icon" :size="24" />
+      <span class="face"><slot name="launcher"><BIcon :name="icon" :size="24" /></slot></span>
     </button>
   </div>
 </template>
@@ -53,7 +53,7 @@ function onKey(e: KeyboardEvent) {
 .launch:active{transform:scale(.96);transition-duration:var(--dur-fast)}
 .launch:focus-visible{outline:2px solid var(--tint);outline-offset:3px}
 .halo{position:absolute;inset:-30%;background:radial-gradient(circle at 35% 30%,color-mix(in srgb,var(--tint) 34%,transparent),transparent 62%);opacity:.9}
-.launch .b-icon{position:relative}
+.face{position:relative;display:grid;place-items:center}
 .launch.busy .halo{animation:fd-breathe var(--dur-loop) ease-in-out infinite}
 .fd.open .launch{opacity:0;transform:scale(.85);pointer-events:none}
 @keyframes fd-breathe{50%{opacity:.35;transform:scale(1.15)}}

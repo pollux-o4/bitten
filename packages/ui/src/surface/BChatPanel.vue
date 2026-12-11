@@ -3,6 +3,7 @@ import { computed, nextTick, ref, watch } from 'vue';
 import { t } from '../copy';
 import BIcon from '../icons/BIcon.vue';
 import BChatReply from '../structure/BChatReply.vue';
+import type { GrubMood } from '../structure/BGrub.vue';
 
 export interface ChatTurn {
   id: number;
@@ -62,6 +63,9 @@ const input = ref<HTMLTextAreaElement>();
 const scroller = ref<HTMLElement>();
 const last = computed(() => props.turns[props.turns.length - 1]);
 const pending = (turn: ChatTurn) => Boolean(props.streaming) && turn === last.value && !turn.content;
+/** 캐릭터 슬롯(avatar)에 넘기는 기분: 쉼 · 생각(첫 글자 전) · 받는 중. */
+const mood = computed<GrubMood>(() => (!props.streaming ? 'idle' : last.value?.content ? 'chew' : 'think'));
+defineSlots<{ avatar?: (p: { mood: GrubMood; size: number }) => unknown }>();
 
 function grow() {
   const el = input.value;
@@ -102,7 +106,7 @@ watch(
 <template>
   <div class="chat">
     <header class="top">
-      <span class="mark" aria-hidden="true"><BIcon name="sparkles" :size="18" /></span>
+      <slot name="avatar" :mood="mood" :size="34"><span class="mark" aria-hidden="true"><BIcon name="sparkles" :size="18" /></span></slot>
       <div class="who">
         <h2>{{ title }}</h2>
         <p v-if="subtitle">{{ subtitle }}</p>
@@ -113,7 +117,7 @@ watch(
 
     <div ref="scroller" class="feed" @scroll.passive="onScroll">
       <div v-if="!turns.length" class="hello">
-        <div class="orb" aria-hidden="true" />
+        <div class="art"><slot name="avatar" mood="idle" :size="76"><div class="orb" aria-hidden="true" /></slot></div>
         <h3>{{ t('assist.hello.title') }}</h3>
         <p>{{ t('assist.hello.note') }}</p>
         <ul v-if="starters?.length" class="starters">
@@ -131,7 +135,7 @@ watch(
               <summary><span class="dot" :class="{ on: pending(turn) }" />{{ pending(turn) ? t('assist.thought.live') : t('assist.thought.label') }}<BIcon name="chevron" :size="14" /></summary>
               <p>{{ turn.thinking }}</p>
             </details>
-            <div v-else-if="pending(turn)" class="wait" role="status" :aria-label="t('assist.thought.live')"><i /><i /><i /></div>
+            <div v-else-if="pending(turn)" class="wait" role="status" :aria-label="t('assist.thought.live')"><slot name="avatar" mood="think" :size="28" /><i /><i /><i /></div>
             <BChatReply v-if="turn.content" :text="turn.content" :live="streaming && turn === last" @use="(p) => emit('use', p)" />
             <p v-if="turn.error" class="err" role="alert">
               <BIcon name="alert" :size="16" /><span>{{ turn.error }}</span>
@@ -182,9 +186,10 @@ watch(
   mask-image:linear-gradient(transparent,var(--ink) 14px,var(--ink) calc(100% - 14px),transparent)}
 
 .hello{min-height:100%;box-sizing:border-box;display:flex;flex-direction:column;justify-content:flex-end;padding:24px 2px 4px}
-.orb{position:relative;width:56px;height:56px;border-radius:50%;margin-bottom:22px;
+.art{margin-bottom:18px;animation:float 6s ease-in-out infinite}
+.orb{position:relative;width:56px;height:56px;border-radius:50%;
   background:radial-gradient(circle at 30% 26%,color-mix(in srgb,var(--on-tint) 85%,var(--tint)) 0,color-mix(in srgb,var(--tint) 55%,var(--on-tint)) 34%,var(--tint) 72%);
-  box-shadow:0 10px 30px color-mix(in srgb,var(--tint) 38%,transparent),inset 0 -4px 10px color-mix(in srgb,var(--tint) 70%,var(--ink));animation:float 6s ease-in-out infinite}
+  box-shadow:0 10px 30px color-mix(in srgb,var(--tint) 38%,transparent),inset 0 -4px 10px color-mix(in srgb,var(--tint) 70%,var(--ink))}
 /* 번지는 빛(DESIGN.md §0): 공 뒤로 흐린 빛 한 겹. */
 .orb::before{content:"";position:absolute;inset:-60%;z-index:-1;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--tint) 28%,transparent),transparent 65%);filter:blur(8px)}
 @keyframes float{50%{transform:translateY(-5px) scale(1.03)}}
@@ -218,10 +223,11 @@ watch(
 .dot{width:7px;height:7px;border-radius:50%;background:var(--ink-muted);opacity:.6}
 .dot.on{background:var(--tint);opacity:1;animation:pulse var(--dur-loop) ease-in-out infinite}
 @keyframes pulse{50%{transform:scale(.6);opacity:.4}}
-.wait{display:flex;gap:5px;padding:10px 0}
+.wait{display:flex;align-items:center;gap:5px;padding:6px 0}
+.wait .b-grub{margin-right:4px}
 .wait i{width:7px;height:7px;border-radius:50%;background:var(--ink-muted);animation:bob 1.1s ease-in-out infinite}
-.wait i:nth-child(2){animation-delay:.14s}
-.wait i:nth-child(3){animation-delay:.28s}
+.wait i:nth-of-type(2){animation-delay:.14s}
+.wait i:nth-of-type(3){animation-delay:.28s}
 @keyframes bob{0%,60%,100%{transform:none;opacity:.35}30%{transform:translateY(-4px);opacity:1}}
 .err{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:6px 0 0;color:var(--danger);font-size:var(--fs-footnote)}
 .err button{min-height:var(--touch);padding:0 12px;border:0;border-radius:var(--r-pill);background:color-mix(in srgb,var(--danger) 12%,transparent);color:var(--danger);font:inherit;font-weight:600;cursor:pointer}
@@ -260,5 +266,5 @@ textarea::placeholder{color:var(--ink-muted)}
 .swap-enter-active,.swap-leave-active{transition:transform var(--dur-fast) var(--ease-out),opacity var(--dur-fast) var(--ease-out),filter var(--dur-fast) var(--ease-out)}
 .swap-enter-from,.swap-leave-to{transform:scale(.8);opacity:0;filter:blur(2px)}
 .fine{margin:7px 0 0;text-align:center;font-size:var(--fs-caption);color:var(--ink-muted)}
-@media (prefers-reduced-motion:reduce){.orb,.starters li,.dot.on,.wait i{animation:none}}
+@media (prefers-reduced-motion:reduce){.art,.starters li,.dot.on,.wait i{animation:none}}
 </style>

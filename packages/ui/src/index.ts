@@ -30,6 +30,7 @@ export { default as BDisclosure } from './structure/BDisclosure.vue';
 export { default as BEmpty } from './structure/BEmpty.vue';
 export { default as BError } from './structure/BError.vue';
 export { default as BFolderShelf } from './structure/BFolderShelf.vue';
+export { default as BGrub, type GrubMood } from './structure/BGrub.vue';
 export { default as BLinkMap, type LinkMapParts, type LinkState } from './structure/BLinkMap.vue';
 export { default as BListGroup } from './structure/BListGroup.vue';
 export { default as BListRow } from './structure/BListRow.vue';
