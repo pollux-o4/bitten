@@ -2,12 +2,12 @@
 import type { WorkflowDetailDto } from '@bitten/contracts';
 import { BConfirm, BIcon, BPressButton, t } from '@bitten/ui';
 import { type ComponentPublicInstance, computed, nextTick, ref, toRef, watch } from 'vue';
-import { useBusy } from '../lib/busy';
 import { useCanvasLayout } from '../lib/canvasLayout';
 import { useReturn } from '../lib/comfySync';
 import { useLayoutEditor } from '../lib/layoutEditor';
-import { editableIds, nodeIndex } from '../lib/nodeIndex';
-import { useRunJob } from '../lib/runJob';
+import { nodeIndex } from '../lib/nodeIndex';
+import { useNodeSelection } from '../lib/nodeSelection';
+import { useWorkflowRun } from '../lib/runJob';
 import { useRunValues } from '../lib/runValues';
 import { useBitten } from '../lib/store';
 import { useSubgraphNav } from '../lib/subgraphNav';
@@ -20,6 +20,7 @@ import WorkflowFileSheet from './WorkflowFileSheet.vue';
 import WorkflowGraph from './WorkflowGraph.vue';
 import WorkflowInspector from './WorkflowInspector.vue';
 import WorkflowMap from './WorkflowMap.vue';
+import WorkflowRunStatus from './WorkflowRunStatus.vue';
 
 /**
  * WF-002 상세: 그래프 캔버스가 화면을 채우고, 이번 실행 값은 그 위에 뜬 인스펙터 하나에서 정하고 실행한다(지도와 값을 두 번 보이지 않는다).
@@ -36,7 +37,6 @@ const emit = defineEmits<{
   open: [asset: string];
 }>();
 const bitten = useBitten();
-const busy = useBusy<'run'>();
 /** 파일(이름·폴더·복제·삭제)은 실행마다 쓰지 않아 머리의 ⋯ 시트로 접는다(목록의 ⋯와 같은 시트). */
 const filing = ref<HTMLElement>();
 
@@ -47,19 +47,23 @@ function blank() {
   focus.value = '';
   folded.value = true;
 }
-const { job, follow } = useRunJob(
-  () => bitten.state.jobs,
-  toRef(() => props.workflow.id),
-);
-const engineName = computed(
-  () => bitten.state.health?.engines.find((e) => e.id === props.workflow.engine)?.label ?? props.workflow.engine,
-);
-const focus = ref('');
-const hover = ref('');
 const { values, view, changes } = useRunValues(
   toRef(() => props.workflow),
   bitten.workflowOptions,
   () => (focus.value = ''),
+);
+
+/** 노드 id → 이름·설명·고치는 값(서브그래프 안쪽·상자의 바깥 값 포함). 지도·값 목록·시트가 함께 읽는다. */
+const index = computed(() => nodeIndex(view.value));
+const titles = computed(() => new Map([...index.value].map(([id, e]) => [id, e.label])));
+const descs = computed(() => new Map([...index.value].flatMap(([id, e]) => (e.desc ? [[id, e.desc] as const] : []))));
+/** 값 칸 배치(옵션·배치가 바뀔 때만 다시 계산). 지도의 노드 고르기 ↔ 값 칸 강조는 focus·hover 둘로 잇는다. */
+const sections = computed(() => sectionsOf(view.value.options, props.workflow.layout, titles.value));
+const order = computed(() => nodeOrder(sections.value));
+const { focus, hover, editable, node, select, step, firstOf } = useNodeSelection(
+  index,
+  order,
+  computed(() => editing.value),
 );
 
 const editor = useLayoutEditor(
@@ -93,13 +97,6 @@ const { wide, keepDock, inset, whereStyle, panelStyle } = useCanvasLayout(
   { where, gauge, graph: graphEl, sheet: () => inspector.value?.$el as Element | undefined },
   editing,
 );
-/** 노드 id → 이름·설명·고치는 값(서브그래프 안쪽·상자의 바깥 값 포함). 지도·값 목록·시트가 함께 읽는다. */
-const index = computed(() => nodeIndex(view.value));
-const editable = computed(() => editableIds(index.value));
-const titles = computed(() => new Map([...index.value].map(([id, e]) => [id, e.label])));
-const descs = computed(() => new Map([...index.value].flatMap(([id, e]) => (e.desc ? [[id, e.desc] as const] : []))));
-/** 값 칸 배치(옵션·배치가 바뀔 때만 다시 계산). 지도의 노드 고르기 ↔ 값 칸 강조는 focus·hover 둘로 잇는다. */
-const sections = computed(() => sectionsOf(view.value.options, props.workflow.layout, titles.value));
 /** 작성자 노트(사용법·모델 링크). 지도에서는 잘리므로 값 옆에서 글로 읽는다. */
 const notes = computed(() => workflowNotes(props.workflow.layout));
 
@@ -115,38 +112,14 @@ const rows = computed(() => (shown.value ? mapRows(shown.value, view.value.optio
 watch(focus, (id) => id && nav.reveal(id));
 /** 배치 편집은 최상위 지도에서만. */
 watch(editing, (on) => on && goTo(0));
-/** 같은 노드를 다시 눌러도 다시 데려가도록 한 번 비운다. */
-async function select(id: string) {
-  focus.value = '';
-  await nextTick();
-  focus.value = id;
-}
-/** 인스펙터가 보일 노드: 고른 노드의 값과 값 목록 순서 안의 위치. */
-const order = computed(() => nodeOrder(sections.value));
-const node = computed(() => {
-  const id = focus.value;
-  const e = id ? index.value.get(id) : undefined;
-  if (editing.value || !(e?.options.length || e?.special.length)) return undefined;
-  return { id, title: e.label, desc: e.desc, options: e.options, special: e.special, index: order.value.indexOf(id) };
-});
-/** 처음 보일 노드: 값 목록의 첫 노드(지도와 값 패널이 같은 곳에서 시작한다). 작성자 노트는 패널의 안내에서 읽는다. */
-const start = computed(() => {
-  const ids = new Set(shown.value?.nodes.map((n) => n.id));
-  return order.value.find((id) => ids.has(id)) ?? [...editable.value].find((id) => ids.has(id));
-});
-function step(delta: 1 | -1) {
-  const n = order.value.length;
-  const at = order.value.indexOf(focus.value);
-  focus.value = order.value[(at + delta + n) % n] ?? '';
-}
+const start = computed(() => firstOf(shown.value?.nodes.map((n) => n.id) ?? []));
 
 /** 파일 이름은 _·- 뒤에서만 줄을 바꾼다(글자 중간에서 끊기지 않게). */
 const breakable = (s: string) => s.replace(/([_\-.])/g, '$1\u200b');
 
 /** 머리 보조 줄: 파일이 든 폴더 이름만(전체 경로는 도움말 풍선으로). */
 const folderOf = (path: string) => path.split('/').slice(-2, -1)[0] ?? 'workflows';
-const run = () =>
-  busy.during('run', async () => follow(await bitten.runWorkflow(props.workflow.id, { values: changes() })));
+const { job, engine, running, run, cancel } = useWorkflowRun(() => props.workflow, changes);
 async function promote() {
   const c = await bitten.createCustom({ workflow: props.workflow.id, name: props.workflow.name });
   if (c) emit('promoted', c.id);
@@ -194,8 +167,10 @@ async function promote() {
       </div>
       <Transition name="v-view">
         <WorkflowInspector v-if="!editing" ref="inspector" v-model="values" v-model:focus="focus" v-model:hover="hover" v-model:folded="folded" :sections="sections" :titles="titles" :descs="descs" :notes="notes"
-          :node="node" :total="order.length" :editor="workflow.editor" :path="workflow.path" :blocked="view.blocked" :skipped="workflow.notes" :running="busy.is('run')" :job="job" :engine="engineName" :error="bitten.state.error" :floating="wide" :style="panelStyle"
-          @run="run" @promote="promote" @step="step" @close="focus = ''" @cancel="bitten.cancel" @open="emit('open', $event)" />
+          :node="node" :total="order.length" :editor="workflow.editor" :path="workflow.path" :blocked="view.blocked" :skipped="workflow.notes" :running="running" :error="bitten.state.error" :floating="wide" :style="panelStyle"
+          @run="run" @promote="promote" @step="step" @close="focus = ''">
+          <template v-if="job" #status><WorkflowRunStatus :job="job" :engine="engine" @cancel="cancel" @open="emit('open', $event)" /></template>
+        </WorkflowInspector>
       </Transition>
     </div>
     <Transition name="v-sheet">
