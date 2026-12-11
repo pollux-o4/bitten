@@ -103,6 +103,8 @@ const blob = async (path: string, init: RequestInit): Promise<Blob> => (await se
 const json = (method: string, body: unknown): RequestInit => ({ method, body: JSON.stringify(body) });
 
 export const api = {
+  /** 계약 스키마 하나로 부르는 일반 경로(새 관심사 모듈이 쓴다). */
+  call,
   health: () => call(HealthDto, API.health, undefined, HEALTH_TIMEOUT_MS),
   models: () => call(v.array(ModelDto), API.models),
   engines: () => call(v.array(EngineConfigDto), API.engines),

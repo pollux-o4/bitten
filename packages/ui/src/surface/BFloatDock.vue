@@ -1,0 +1,79 @@
+<script setup lang="ts">
+import './glass.css';
+import { nextTick, ref, watch } from 'vue';
+import BIcon from '../icons/BIcon.vue';
+import type { IconName } from '../icons/paths';
+
+/**
+ * Surface: 화면 구석에 떠 있는 단추 하나가 그 자리에서 패널로 자라난다.
+ * 넓은 화면 = 오른쪽 아래 떠 있는 카드 · 좁은 화면 = 아래에서 올라오는 시트(뒤 흐림).
+ * 열리면 패널 안 첫 [data-autofocus]에 포커스, 닫히면 단추로 돌려준다. Esc·바깥 누름으로 닫는다.
+ */
+const props = defineProps<{ label: string; openLabel: string; icon: IconName; busy?: boolean }>();
+const open = defineModel<boolean>('open', { default: false });
+const launcher = ref<HTMLButtonElement>();
+const panel = ref<HTMLElement>();
+
+watch(open, async (now) => {
+  await nextTick();
+  if (now) panel.value?.querySelector<HTMLElement>('[data-autofocus]')?.focus({ preventScroll: true });
+  else launcher.value?.focus({ preventScroll: true });
+});
+function onKey(e: KeyboardEvent) {
+  if (e.key === 'Escape' && open.value) {
+    e.stopPropagation();
+    open.value = false;
+  }
+}
+</script>
+<template>
+  <div class="fd" :class="{ open }" @keydown="onKey">
+    <Transition name="fd-scrim"><div v-if="open" class="scrim" aria-hidden="true" @click="open = false" /></Transition>
+    <Transition name="fd-panel">
+      <section v-if="open" ref="panel" class="panel glass thick" role="dialog" :aria-label="props.label">
+        <div class="grab" aria-hidden="true" />
+        <slot />
+      </section>
+    </Transition>
+    <button ref="launcher" type="button" class="launch glass" :class="{ busy }" :aria-label="openLabel" :aria-expanded="open" :tabindex="open ? -1 : 0" @click="open = true">
+      <span class="halo" aria-hidden="true" />
+      <BIcon :name="icon" :size="24" />
+    </button>
+  </div>
+</template>
+<style scoped>
+.fd{position:fixed;inset:auto 0 0 auto;z-index:20;pointer-events:none}
+.fd > *{pointer-events:auto}
+
+/* 단추: 탭 바와 같은 유리, 위에 빛 한 겹. 대답 중이면 안쪽 빛이 천천히 숨 쉰다. */
+.launch{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:calc(14px + 64px + 12px + env(safe-area-inset-bottom));
+  width:56px;height:56px;border-radius:50%;display:grid;place-items:center;padding:0;cursor:pointer;color:var(--tint-ink);overflow:hidden;
+  transition:transform var(--dur-base) var(--spring),opacity var(--dur-fade) var(--ease-out)}
+.launch:hover{transform:translateY(-2px) scale(1.04)}
+.launch:active{transform:scale(.94);transition-duration:var(--dur-fast)}
+.launch:focus-visible{outline:2px solid var(--tint);outline-offset:3px}
+.halo{position:absolute;inset:-30%;background:radial-gradient(circle at 35% 30%,color-mix(in srgb,var(--tint) 34%,transparent),transparent 62%);opacity:.9}
+.launch .b-icon{position:relative}
+.launch.busy .halo{animation:fd-breathe var(--dur-loop) ease-in-out infinite}
+.fd.open .launch{opacity:0;transform:scale(.6);pointer-events:none}
+@keyframes fd-breathe{50%{opacity:.35;transform:scale(1.15)}}
+
+/* 패널: 좁은 화면은 시트, 넓은 화면은 단추 자리에서 자라는 카드. */
+.panel{position:fixed;left:0;right:0;bottom:0;height:min(88dvh,760px);border-radius:var(--r-sheet) var(--r-sheet) 0 0;
+  display:flex;flex-direction:column;overflow:hidden;padding-bottom:env(safe-area-inset-bottom);transform-origin:bottom center}
+.grab{flex:none;width:36px;height:5px;border-radius:var(--r-photo);background:var(--ink-muted);opacity:.4;margin:8px auto 0}
+.scrim{position:fixed;inset:0;background:var(--scrim)}
+@media (min-width:768px){
+  .launch{right:28px;bottom:calc(20px + env(safe-area-inset-bottom))}
+  .panel{left:auto;right:24px;bottom:24px;width:420px;height:min(680px,calc(100dvh - 48px));border-radius:var(--r-sheet);transform-origin:calc(100% - 28px) calc(100% - 28px)}
+  .grab{display:none}
+  .scrim{background:transparent}
+}
+
+.fd-panel-enter-active{transition:transform var(--dur-slow) var(--spring),opacity var(--dur-fade) var(--ease-out)}
+.fd-panel-leave-active{transition:transform var(--dur-base) var(--ease-out),opacity var(--dur-fade) var(--ease-out)}
+.fd-panel-enter-from,.fd-panel-leave-to{opacity:0;transform:translateY(40%)}
+@media (min-width:768px){.fd-panel-enter-from,.fd-panel-leave-to{transform:scale(.4)}}
+.fd-scrim-enter-active,.fd-scrim-leave-active{transition:opacity var(--dur-fade) var(--ease-out)}
+.fd-scrim-enter-from,.fd-scrim-leave-to{opacity:0}
+</style>

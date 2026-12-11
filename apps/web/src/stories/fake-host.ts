@@ -23,6 +23,7 @@ import type { Plugin } from 'vite';
 
 export const SCENARIOS = [
   'generating',
+  'assist',
   'idle',
   'offline',
   'disk-full',
@@ -394,6 +395,10 @@ export const ROUTES = {
         : library,
   [API.storage]: (s: Scenario) => storage(s),
   [API.remote]: () => ({ tailscale: 'running', url: 'https://bitten.example.ts.net' }),
+  [API.assist]: (s: Scenario) =>
+    s === 'assist'
+      ? { enabled: true, url: 'http://localhost:11434', model: 'qwen3:8b', hasKey: false }
+      : { enabled: false, hasKey: false },
   [API.modelKinds]: (s: Scenario) => {
     const list = filesOf(s);
     return list && modelKinds(list);
@@ -422,6 +427,7 @@ function respond(s: Scenario, path: string, qs: URLSearchParams): { type: string
   if (path === apiPath(API.workflow, { workflowId: workflow.id }))
     return { type: 'application/json', body: JSON.stringify(blocked(s)) };
   if (path === OFFICIAL_PATH) return { type: 'application/json', body: JSON.stringify(OFFICIAL) };
+  if (path === API.assistChat) return { type: 'text/event-stream', body: ASSIST_REPLY };
   if (path === DOWNLOADS_PATH) return { type: 'application/json', body: '[]' };
   // 연결 저장은 화면 흐름만 검수한다(가짜 host는 상태를 바꾸지 않는다).
   if (path === LINKS_PATH) return { type: 'application/json', body: '{}' };
@@ -429,6 +435,20 @@ function respond(s: Scenario, path: string, qs: URLSearchParams): { type: string
   const body = route?.(s, qs);
   return body === undefined ? undefined : { type: 'application/json', body: JSON.stringify(body) };
 }
+
+/** ASSIST-001: 도우미 답 한 번(생각 → 글 → 프롬프트 코드 블록). 스트림 대신 한 번에 보낸다. */
+const ASSIST_REPLY = [
+  { type: 'thinking', text: '바닷가 노을 · 빛의 방향 · 분위기를 정한다.' },
+  { type: 'delta', text: '노을 진 바닷가라면 **빛의 방향**과 **수평선 위치**를 먼저 정하면 좋아요.\n\n' },
+  { type: 'delta', text: '- 낮은 역광으로 물결에 금빛 반사\n- 수평선은 아래 3분의 1\n\n' },
+  {
+    type: 'delta',
+    text: '```\ngolden hour seascape, low sun backlight, glittering waves, wide angle, soft haze, cinematic color grading\n```',
+  },
+  { type: 'done' },
+]
+  .map((e) => `data: ${JSON.stringify(e)}\n\n`)
+  .join('');
 
 /** id마다 다른 색의 그라데이션. 실제 사진 대신 화면 구성만 검수한다. */
 function art(path: string): string {
