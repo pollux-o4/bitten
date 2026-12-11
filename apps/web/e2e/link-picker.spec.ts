@@ -15,7 +15,11 @@ const NVMES = Array.from({ length: 6 }, (_, i) => ({
 
 /** 폴더 목록 응답을 붙잡아 두는 열쇠: 도착 전 화면을 확인하려고. */
 async function setup(page: Page) {
-  let release: (() => void) | undefined;
+  // 열쇠는 요청보다 먼저 만든다: 요청이 닿기 전에 놓아도 잃지 않게.
+  let release = () => {};
+  const gate = new Promise<void>((r) => {
+    release = r;
+  });
   await page.route('**/api/health', (route) =>
     route.fulfill({
       json: {
@@ -30,11 +34,11 @@ async function setup(page: Page) {
   );
   await page.route('**/api/model-files**', async (route) => {
     const dir = new URL(route.request().url()).searchParams.get('dir');
-    if (dir === 'nvmes') await new Promise<void>((r) => (release = r));
+    if (dir === 'nvmes') await gate;
     const items = dir === 'nvmes' ? NVMES : [{ ...NVMES[0], name: 'qwen_top.safetensors' }];
     await route.fulfill({ json: { items, dirs: DIRS, total: items.length, offset: 0, limit: 50 } });
   });
-  return { release: () => release?.() };
+  return { release };
 }
 
 test('ui_006_link_picker_push', async ({ page }) => {
@@ -49,6 +53,8 @@ test('ui_006_link_picker_push', async ({ page }) => {
   await expect(sheet.getByRole('button', { name: /nvmes/ })).toBeVisible();
   // 맨 위: 하위 폴더 줄 다음에 맨 위 파일
   await expect(sheet.getByRole('button', { name: /qwen_top\.safetensors/ })).toBeVisible();
+  // 시트가 올라오는 동작이 끝난 뒤의 자리를 잰다.
+  await sheet.evaluate((el) => Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished)));
   const before = await sheet.boundingBox();
 
   // 누른 뒤 새 목록이 오기 전: 지금 화면을 그대로 둔다(빈 상태가 비치지 않음)
