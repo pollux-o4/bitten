@@ -20,6 +20,7 @@
     "workflows:export": "pnpm --filter @bitten/comfy workflows:export",
     "check:changed": "biome check --changed --since=main --no-errors-on-unmatched && pnpm typecheck && vitest run",
     "bitten": "node apps/host/src/cli.ts",
+    "check:conversion": "node --env-file-if-exists=.env apps/host/scripts/check-conversion.ts",
     "device-neutral": "node scripts/check-device-neutral.ts",
     "copy": "node scripts/check-copy-ratchet.mjs",
     "motion": "node scripts/check-motion.mjs"

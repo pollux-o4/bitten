@@ -28,6 +28,9 @@ export function boundsOf(boxes: Iterable<Box>, pad = 0): Box {
 
 export const centerOf = (b: Box): Pt => ({ x: b.x + b.w / 2, y: b.y + b.h / 2 });
 
+/** 점이 상자 안에 있는가. */
+export const encloses = (b: Box, p: Pt) => p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h;
+
 /** inner가 outer 안에 다 들어 있는가. */
 export const holds = (outer: Box, inner: Box) =>
   inner.x >= outer.x &&

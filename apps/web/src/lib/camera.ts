@@ -1,7 +1,7 @@
 // 그래프 지도의 카메라: 지금 보는 상자(view)와 배율, 맞추기·확대·따라가기. DOM·손짓을 모른다(손짓은 mapGestures).
 import { computed, type Ref, reactive } from 'vue';
 import { type Box, centerOf, holds, type Pt, type Size } from './box';
-import { fitView, frameAt, freeArea, type Insets, seenIn, zoomAt } from './viewport';
+import { entryUnit, fitView, frameAt, freeArea, type Insets, seenIn, zoomAt } from './viewport';
 
 const STEP = 1.25;
 /** 상자를 보여 줄 때 빈 자리의 이만큼까지만 채운다(테두리에 붙지 않게). */
@@ -10,8 +10,8 @@ const SHOW_FILL = 0.8;
 export interface CameraOptions {
   /** 지도를 덮는 떠 있는 면(호출할 때 읽는다). */
   insets: () => Insets;
-  /** 처음·자동 맞춤의 최소 배율(1 = 100%). 큰 그래프도 들어가자마자 읽고 누를 수 있게 그 배율에서 멈춘다. 맞춤 단추는 전체를 보여 준다. */
-  minScale: number;
+  /** 처음·자동 맞춤의 배율 하한(1 = 100%). 큰 그래프도 읽고 누를 수 있게 full에서 멈추되, 첫 상자가 더 넓으면 다 보일 때까지 least까지 줄인다. 맞춤 단추는 전체를 보여 준다. */
+  minScale: { full: number; least: number };
   /** 그 배율에 걸려 다 담지 못할 때 먼저 보일 상자(그래프 좌표). */
   start: () => Box | undefined;
   /** 카메라가 한 번에 옮겨 가기 직전(진행 중인 움직임을 끊는다). */
@@ -44,10 +44,10 @@ export function useCamera(bounds: Ref<Box>, opts: CameraOptions) {
   function fit(all = false) {
     opts.onJump();
     whole = all;
-    Object.assign(
-      view,
-      fitView(bounds.value, size, area(), whole ? {} : { maxUnit: 1 / opts.minScale, start: opts.start() }),
-    );
+    const start = opts.start();
+    const room = area();
+    const maxUnit = entryUnit(start?.w ?? 0, room.w, opts.minScale);
+    Object.assign(view, fitView(bounds.value, size, room, whole ? {} : { maxUnit, start }));
     fitted = true;
   }
   /** 가리는 면의 크기가 바뀌었을 때: 사람이 아직 손대지 않았으면 다시 맞춘다. */

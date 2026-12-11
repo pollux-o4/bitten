@@ -21,6 +21,8 @@ export const errorCopy: Record<ErrorCode, CopyKey> = {
   'workflow.notFound': 'error.workflow.notFound',
   'workflow.exists': 'error.workflow.exists',
   'workflow.partial': 'error.workflow.partial',
+  'workflow.unreadable': 'error.workflow.unreadable',
+  'run.rejected': 'error.run.rejected',
   'input.missing': 'error.input.missing',
   'request.invalid': 'error.request.invalid',
   internal: 'error.internal.default',

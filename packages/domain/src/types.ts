@@ -1,5 +1,5 @@
 // 도메인 타입(계약). 구현 파일은 이 파일만 import한다.
-import type { ApiGraph } from './workflow.ts';
+import type { ApiGraph } from './graph.ts';
 
 export type JobStatus = 'queued' | 'running' | 'done' | 'failed' | 'canceled';
 export type Aspect = '1:1' | '4:5' | '3:4' | '2:3' | '9:16' | '5:4' | '4:3' | '3:2' | '16:9';
@@ -70,7 +70,7 @@ export interface WorkflowFile {
   readonly modified: number;
 }
 
-/** WF-002 그래프 지도: 최상위 노드 하나의 위젯 줄(ComfyUI 노드 본문과 같은 값). 이름 모르는 확장 위젯 값은 name ''. */
+/** WF-002 그래프 지도: 노드 하나의 위젯 줄(ComfyUI 노드 본문과 같은 값). */
 export interface NodeWidgets {
   /**
    * from: 서브그래프 상자에 끌어올린 값이면 그 값의 원래 노드 경로('57:27'). 실행 값 키는 `${from}.${name}`.
@@ -86,6 +86,21 @@ export interface NodeWidgets {
   readonly missing?: true;
 }
 
+/** WF-002: 워크플로를 읽은 결과. prompt가 없으면 blocked에 까닭이 있다. */
+export interface WorkflowReading {
+  readonly prompt?: ApiGraph;
+  readonly blocked?: string;
+  readonly notes: readonly string[];
+  /** 노드 경로('57:27') → 지도 위젯 줄. */
+  readonly widgets: Readonly<Record<string, NodeWidgets>>;
+  /** 값을 바꾸면 입력 칸 구성이 바뀌는 옵션 키(동적 콤보). */
+  readonly shape: readonly string[];
+  /** ComfyUI 전용 편집 칸(`<노드>.<입력>`). */
+  readonly special: readonly string[];
+  /** 콤보 입력 `<노드>.<입력>`의 선택지. 엔진이 알려 주지 못하면 없다. */
+  readonly choices?: Readonly<Record<string, readonly string[]>>;
+}
+
 export interface HistoryItem {
   readonly promptId: string;
   readonly images: readonly ImageRef[];
@@ -99,6 +114,8 @@ export interface HistoryPage {
 export interface ComfyPort {
   readonly id: string;
   readonly label: string;
+  /** ComfyUI 주소('ComfyUI에서 편집'). 가짜 엔진에는 없다. */
+  readonly url?: string;
   health(): Promise<EngineHealth>;
   /** 모델 프리셋 id로 워크플로를 만들어 큐에 넣고 엔진 쪽 prompt id를 돌려준다. */
   submit(model: string, params: GenParams): Promise<string>;
@@ -137,15 +154,11 @@ export interface ComfyPort {
   /** WF-002: 파일 옮기기(이름 바꾸기). 대상이 있으면 Error('exists'). */
   moveWorkflow(from: string, to: string): Promise<void>;
   removeWorkflow(path: string): Promise<void>;
-  /** WF-002: UI 워크플로 → API 프롬프트(엔진의 /object_info 기준). API 형식이면 그대로. 엔진에 없는 노드가 연결돼 있으면 던진다. */
-  toPrompt(workflow: unknown): Promise<{
-    prompt: ApiGraph;
-    notes: readonly string[];
-    /** 콤보 입력 `<노드>.<입력>`의 선택지(엔진 /object_info). 엔진이 알려 주지 못하면 없다. */
-    choices?: Readonly<Record<string, readonly string[]>>;
-  }>;
-  /** WF-002 지도: UI 형식이면 최상위 노드 id → 위젯 줄(엔진 /object_info로 이름을 붙인다). 실행 변환과 따로 — 변환이 막혀도 지도는 그린다. */
-  describe(workflow: unknown): Promise<Readonly<Record<string, NodeWidgets>>>;
+  /**
+   * WF-002: 워크플로를 실행 형식과 화면 값으로 읽는다(ADR-0009). UI 형식은 ComfyUI 화면이 해석하고 API 형식은 그대로다.
+   * values는 입력 칸 구성을 바꾸는 값(shape)만 쓴다. 엔진·브라우저에 닿지 못하면 던진다.
+   */
+  interpret(workflow: unknown, values?: Readonly<Record<string, unknown>>): Promise<WorkflowReading>;
   /** 모델·LoRA·전용 노드가 모두 있는 작업 id. */
   tasks(): Promise<readonly string[]>;
   /** GAL-005: 엔진 /history에서 완료된 출력 목록을 가져온다. sinceCursor 이후 항목만 돌려준다. */

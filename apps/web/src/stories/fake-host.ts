@@ -95,10 +95,18 @@ const workflow: WorkflowDetailDto = {
     { stage: 'output', title: '출력', color: '#b06634', folded: false, nodes: [{ id: '10', type: 'SaveImage' }] },
   ],
   options: [
-    { key: '1.image', node: '1', input: 'image', type: 'LoadImage', kind: 'image', value: 'source.png' },
-    { key: '5.text', node: '5', input: 'text', type: 'CLIPTextEncode', kind: 'text', value: '머리만 바꿔 줘' },
-    { key: '8.steps', node: '8', input: 'steps', type: 'KSampler', kind: 'number', value: 8 },
-    { key: '8.cfg', node: '8', input: 'cfg', type: 'KSampler', kind: 'number', value: 1 },
+    { key: '1.image', node: '1', input: 'image', type: 'LoadImage', kind: 'image', value: 'source.png', role: 'image' },
+    {
+      key: '5.text',
+      node: '5',
+      input: 'text',
+      type: 'CLIPTextEncode',
+      kind: 'text',
+      value: '머리만 바꿔 줘',
+      role: 'prompt',
+    },
+    { key: '8.steps', node: '8', input: 'steps', type: 'KSampler', kind: 'number', value: 8, role: 'sampling' },
+    { key: '8.cfg', node: '8', input: 'cfg', type: 'KSampler', kind: 'number', value: 1, role: 'sampling' },
   ],
   graph: {},
   // ComfyUI 편집기 배치 그대로(지도 검수용): 묶음 둘, 값 있는 노드 셋, 값 없는 노드 하나.

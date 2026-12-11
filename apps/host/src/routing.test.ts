@@ -1,5 +1,5 @@
 import { createFakeComfy } from '@bitten/comfy';
-import type { ComfyPort } from '@bitten/domain';
+import { type ComfyPort, PromptRejected } from '@bitten/domain';
 import { describe, expect, it } from 'vitest';
 import { createEngineRegistry } from './engine-registry.ts';
 import { HttpError } from './errors.ts';
@@ -52,5 +52,28 @@ describe('HOST-002 엔진 배정', () => {
     const jobs = await submitJobs(deps([flaky, createFakeComfy('nvidia')]), { ...req, count: 2 });
     expect(count(jobs)).toEqual({ nvidia: 2 });
     await expect(submitJobs(deps([flaky]), req)).rejects.toMatchObject({ status: 503 });
+  });
+
+  it('wf_002_prompt_rejected_returns_422_or_falls_back_to_next_engine', async () => {
+    const rejected = {
+      ...createFakeComfy('amd'),
+      submit: async () => Promise.reject(new PromptRejected('CreateBoundingBoxes #25: Required input is missing')),
+    };
+    const jobs = await submitJobs(deps([rejected, createFakeComfy('nvidia')]), req);
+    expect(jobs.map((j) => j.engine)).toEqual(['nvidia']);
+
+    await expect(submitJobs(deps([rejected]), req)).rejects.toMatchObject({
+      status: 422,
+      message: 'CreateBoundingBoxes #25: Required input is missing',
+    });
+
+    const alsoRejected = {
+      ...createFakeComfy('nvidia'),
+      submit: async () => Promise.reject(new PromptRejected('Node #2: bad input')),
+    };
+    await expect(submitJobs(deps([rejected, alsoRejected]), req)).rejects.toMatchObject({
+      status: 422,
+      message: 'Node #2: bad input',
+    });
   });
 });

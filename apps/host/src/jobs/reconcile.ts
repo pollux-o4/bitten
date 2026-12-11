@@ -1,17 +1,18 @@
 // JOB-001: 엔진의 실제 상태와 작업 기록 맞추기·취소.
 import { randomUUID } from 'node:crypto';
 import type { JobDto } from '@bitten/contracts';
+import { isActive } from '@bitten/contracts';
 import { type ComfyPort, etaOf, judge, LOST_ERROR, nextStatus, type Observation, type RunState } from '@bitten/domain';
 import type { EngineSource } from '../engine-registry.ts';
 import { HttpError, messageOf } from '../errors.ts';
 import type { JobRecord, Store } from '../store.ts';
-import { idle, TERMINAL, toJobDto } from './record.ts';
+import { idle, toJobDto } from './record.ts';
 
 /** 엔진이 취소를 확인해야 canceled로 기록한다. 확인 못 하면 502로 알리고 작업은 그대로 둔다(GPU에 남은 채 취소로 보이지 않게). */
 export async function cancelJob(store: Store, engines: EngineSource, id: string): Promise<JobDto> {
   const job = store.getJob(id);
   if (!job) throw new HttpError(404, 'job not found');
-  if (TERMINAL.has(job.status)) return toJobDto(job);
+  if (!isActive(job)) return toJobDto(job);
 
   const engine = engines.get(job.engine);
   try {
@@ -53,7 +54,7 @@ export function createReconciler(store: Store, engines: EngineSource, now: () =>
 
   return {
     async tick(): Promise<void> {
-      const active = store.listJobs().filter((j) => !TERMINAL.has(j.status));
+      const active = store.listJobs().filter(isActive);
       const at = now();
       // 끝난 작업은 잊고, 처음 만난 작업은 지금부터 유예를 센다. O(활성 + 기억).
       const ids = new Set(active.map((j) => j.id));

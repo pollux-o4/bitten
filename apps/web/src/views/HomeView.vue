@@ -27,7 +27,7 @@ const modes = [
   { value: 'custom' as const, label: t('home.mode.custom') },
 ];
 const emit = defineEmits<{ open: [id: string] }>();
-const { state, active } = useBitten();
+const { state, active, engineLabel } = useBitten();
 /** HOST-004: 등록된 엔진이 없음(꺼짐과 다르다). */
 const unconnected = computed(() => state.loaded && !!state.health && state.health.engines.length === 0);
 const engines = computed(() => (state.health?.engines ?? []).filter((e) => e.state === 'up'));
@@ -53,7 +53,6 @@ const stats = computed<Stat[]>(() => {
   ];
 });
 const hero = computed(() => !!(now.value || latest.value));
-const engineLabel = (id: string) => state.health?.engines.find((e) => e.id === id)?.label ?? id;
 const preview = (j: JobDto) => (j.preview ? { preview: api.previewUrl(j.id, j.step), progress: j.progress } : {});
 const lowSpace = ref(false);
 const lowFreeLabel = ref('');

@@ -8,6 +8,9 @@ export const Aspect = v.picklist(ASPECTS);
 export type Aspect = v.InferOutput<typeof Aspect>;
 
 export const JOB_STATUSES = ['queued', 'running', 'done', 'failed', 'canceled'] as const;
+/** 아직 끝나지 않은 작업(대기·진행)인가. */
+export const isActive = (job: { status: (typeof JOB_STATUSES)[number] }) =>
+  job.status === 'queued' || job.status === 'running';
 
 /** GEN-001: 생성에 쓸 수 있는 모델 프리셋(워크플로 템플릿 하나에 대응). */
 export const ModelDto = v.object({ id: v.string(), label: v.string(), steps: v.number() });

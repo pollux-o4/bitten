@@ -165,6 +165,9 @@ export const api = {
     }),
   patchWorkflow: (id: string, req: PatchWorkflowDto) =>
     call(WorkflowDetailDto, apiPath(API.workflow, { workflowId: id }), json('PATCH', req)),
+  /** WF-002: 고른 값대로 입력 칸 구성을 다시 받는다. */
+  workflowOptions: (id: string, values: Record<string, unknown>) =>
+    call(WorkflowDetailDto, apiPath(API.workflowOptions, { workflowId: id }), json('POST', { values })),
   /** WF-003: 자동 정리 제안(저장 안 함) · 배치 저장(409 = 연 뒤 ComfyUI에서 바뀜). */
   arrangeWorkflow: (id: string) => call(PlacementDto, apiPath(API.workflowArrange, { workflowId: id })),
   saveLayout: (id: string, req: SaveLayoutDto) =>

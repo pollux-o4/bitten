@@ -1,31 +1,44 @@
-// WF-002: 엔진 workflows/ 폴더의 파일과 실행 그래프 변환.
-import { type ApiGraph, type ComfyPort, isApiGraph, type WorkflowFile } from '@bitten/domain';
+// WF-002: 엔진 workflows/ 폴더의 파일과 워크플로 읽기.
+import { type ApiGraph, type ComfyPort, isApiGraph, type WorkflowFile, type WorkflowReading } from '@bitten/domain';
 import { choicesOf } from '../choices.ts';
+import type { FrontendReader } from '../frontend/reader.ts';
+import { nodesVersion } from '../nodes-version.ts';
 import type { ObjectInfo } from '../object-info.ts';
-import { toPrompt as buildPrompt } from '../prompt.ts';
-import type { UiWorkflow } from '../ui-workflow.ts';
-import { nodeWidgets } from '../widgets.ts';
 import { type ComfyClient, httpError, jsonBody } from './client.ts';
 
 type WorkflowsPort = Pick<
   ComfyPort,
-  'workflowFiles' | 'readWorkflow' | 'writeWorkflow' | 'moveWorkflow' | 'removeWorkflow' | 'toPrompt' | 'describe'
+  'workflowFiles' | 'readWorkflow' | 'writeWorkflow' | 'moveWorkflow' | 'removeWorkflow' | 'interpret'
 >;
 
 const fileUrl = (path: string) => `/api/userdata/${encodeURIComponent(`workflows/${path}`)}`;
 
-export function createWorkflows(client: ComfyClient): WorkflowsPort {
-  let cached: Promise<ObjectInfo> | undefined;
-  /** 노드 정의는 한 번만 받는다. 실패는 기억하지 않는다: 잠깐 꺼진 엔진 때문에 변환이 계속 막히지 않게. */
-  function objectInfo(): Promise<ObjectInfo> {
-    if (!cached) {
-      const loading = client.json<ObjectInfo>('/object_info');
-      cached = loading;
-      loading.catch(() => {
-        if (cached === loading) cached = undefined;
-      });
-    }
-    return cached;
+/** 노드 정의를 다시 묻는 간격: 그 안에 설치·삭제된 노드는 다음 간격에 반영된다. */
+const INFO_MS = 30_000;
+
+export function createWorkflows(client: ComfyClient, baseUrl: string, reader?: FrontendReader): WorkflowsPort {
+  let cached: { at: number; info: Promise<{ info: ObjectInfo; version: string }> } | undefined;
+  /** 엔진의 노드 정의와 그 판. 실패는 기억하지 않는다: 잠깐 꺼진 엔진 때문에 계속 막히지 않게. */
+  function definitions(): Promise<{ info: ObjectInfo; version: string }> {
+    if (cached && Date.now() - cached.at < INFO_MS) return cached.info;
+    const loading = Promise.all([
+      client.json<ObjectInfo>('/object_info'),
+      client.json<unknown>('/extensions').catch(() => undefined),
+      client.json<{ system?: Record<string, unknown> }>('/system_stats').catch(() => undefined),
+    ]).then(async ([info, extensions, stats]) => ({
+      info,
+      version: await nodesVersion(info, [
+        extensions,
+        stats?.system?.comfyui_version,
+        stats?.system?.required_frontend_version,
+      ]),
+    }));
+    const entry = { at: Date.now(), info: loading };
+    cached = entry;
+    loading.catch(() => {
+      if (cached === entry) cached = undefined;
+    });
+    return loading;
   }
   /** 같은 이름이 있으면 'exists'로 알린다. */
   async function write(path: string, init: RequestInit): Promise<void> {
@@ -54,20 +67,18 @@ export function createWorkflows(client: ComfyClient): WorkflowsPort {
       await client.ok(fileUrl(path), { method: 'DELETE' });
     },
 
-    async toPrompt(wf: unknown) {
+    async interpret(wf, values = {}): Promise<WorkflowReading> {
       if (isApiGraph(wf)) {
         const prompt = wf as ApiGraph;
-        const info = await objectInfo().catch(() => undefined);
-        return { prompt, notes: [], ...(info ? { choices: choicesOf(prompt, info) } : {}) };
+        const defs = await definitions().catch(() => undefined);
+        const base = { prompt, notes: [], widgets: {}, shape: [], special: [] };
+        return defs ? { ...base, choices: choicesOf(prompt, defs.info) } : base;
       }
-      const info = await objectInfo();
-      const res = buildPrompt(wf as UiWorkflow, info);
-      return { ...res, choices: choicesOf(res.prompt, info) };
-    },
-
-    async describe(wf: unknown) {
-      if (isApiGraph(wf)) return {};
-      return nodeWidgets(wf as UiWorkflow, await objectInfo());
+      if (!reader) throw new Error('workflow reader not configured');
+      const { info, version } = await definitions();
+      const reading = await reader.read({ url: baseUrl, version, workflow: wf, values });
+      // 선택지(모델·입력 파일 목록)는 자주 바뀌므로 읽은 결과와 따로 늘 새로 붙인다.
+      return reading.prompt ? { ...reading, choices: choicesOf(reading.prompt, info) } : reading;
     },
   };
 }

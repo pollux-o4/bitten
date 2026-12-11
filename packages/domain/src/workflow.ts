@@ -1,10 +1,7 @@
 // WF-002 · CUS-001: ComfyUI API 그래프의 옵션 추출과 값 적용. 그래프는 원본 그대로 두고 복사본에 값을 쓴다.
 
-export interface ApiNode {
-  readonly class_type: string;
-  readonly inputs: Readonly<Record<string, unknown>>;
-}
-export type ApiGraph = Readonly<Record<string, ApiNode>>;
+import { type ApiGraph, type ApiNode, isLink, splitKey } from './graph.ts';
+import { negativeNodes, type OptionRole, roleOf } from './option-role.ts';
 
 export type OptionKind = 'text' | 'number' | 'boolean' | 'image';
 export interface WorkflowOption {
@@ -13,10 +10,9 @@ export interface WorkflowOption {
   readonly input: string;
   readonly kind: OptionKind;
   readonly value: unknown;
+  readonly role: OptionRole;
 }
 
-const isLink = (v: unknown) =>
-  Array.isArray(v) && v.length === 2 && typeof v[0] === 'string' && typeof v[1] === 'number';
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 
 /** API 그래프인지 확인한다. 아니면 이유를 돌려준다. */
@@ -40,18 +36,60 @@ function kindOf(node: ApiNode, input: string, value: unknown): OptionKind | unde
 
 const byId = (a: string, b: string) => Number(a) - Number(b) || a.localeCompare(b);
 
-/** 링크가 아닌 입력값마다 옵션 하나(키 `<노드>.<입력>`). 노드 id 순. */
-export function optionsOf(graph: ApiGraph): WorkflowOption[] {
+/**
+ * 링크가 아닌 입력값마다 옵션 하나(키 `<노드>.<입력>`). 노드 id 순.
+ * combos: 목록에서 고르는 칸, except: 여기서 고칠 수 없는 칸(ComfyUI 전용).
+ */
+export function optionsOf(
+  graph: ApiGraph,
+  {
+    combos = {},
+    except = [],
+  }: { combos?: Readonly<Record<string, unknown>> | undefined; except?: readonly string[] } = {},
+): WorkflowOption[] {
   const out: WorkflowOption[] = [];
+  const negatives = negativeNodes(graph);
+  const skip = new Set(except);
   for (const node of Object.keys(graph).sort(byId)) {
     const n = graph[node] as ApiNode;
     for (const [input, value] of Object.entries(n.inputs)) {
-      if (isLink(value)) continue;
+      const key = `${node}.${input}`;
+      if (isLink(value) || skip.has(key)) continue;
       const kind = kindOf(n, input, value);
-      if (kind) out.push({ key: `${node}.${input}`, node, input, kind, value });
+      if (!kind) continue;
+      const role = roleOf({
+        kind,
+        type: n.class_type,
+        input,
+        value,
+        combo: key in combos,
+        negative: negatives.has(node),
+      });
+      out.push({ key, node, input, kind, value, role });
     }
   }
   return out;
+}
+
+export interface SpecialInput {
+  readonly key: string;
+  readonly node: string;
+  readonly input: string;
+  readonly type: string;
+}
+
+/** ComfyUI 전용 편집 칸: 화면이 알려 준 칸(marked) + 글·숫자·참거짓이 아닌 값(좌표 목록 등). */
+export function specialsOf(graph: ApiGraph, marked: readonly string[]): SpecialInput[] {
+  const known = new Set(marked);
+  return Object.entries(graph).flatMap(([node, n]) =>
+    Object.entries(n.inputs).flatMap(([input, value]) => {
+      const key = `${node}.${input}`;
+      if (isLink(value)) return [];
+      return known.has(key) || (typeof value === 'object' && value !== null)
+        ? [{ key, node, input, type: n.class_type }]
+        : [];
+    }),
+  );
 }
 
 /** 값을 덮어쓴 새 그래프. 없는 키는 이름을 담아 던진다. */
@@ -59,11 +97,9 @@ export function applyValues(graph: ApiGraph, values: Readonly<Record<string, unk
   const next: Record<string, ApiNode> = {};
   for (const [id, n] of Object.entries(graph)) next[id] = { class_type: n.class_type, inputs: { ...n.inputs } };
   for (const [key, value] of Object.entries(values)) {
-    const dot = key.indexOf('.');
-    const node = next[key.slice(0, dot)];
-    const input = key.slice(dot + 1);
-    if (dot < 1 || !node || !(input in node.inputs) || isLink(node.inputs[input]))
-      throw new Error(`unknown option: ${key}`);
+    const [id, input] = splitKey(key);
+    const node = next[id];
+    if (!node || !(input in node.inputs) || isLink(node.inputs[input])) throw new Error(`unknown option: ${key}`);
     (node.inputs as Record<string, unknown>)[input] = value;
   }
   return next;

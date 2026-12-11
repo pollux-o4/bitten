@@ -1,7 +1,7 @@
 // 엔진 고르기와 넣기(HOST-002): 생성·편집·워크플로 실행이 함께 쓴다.
 import { randomUUID } from 'node:crypto';
 import type { CreateJobDto, JobDto } from '@bitten/contracts';
-import { type ComfyPort, sizeFor } from '@bitten/domain';
+import { type ComfyPort, PromptRejected, sizeFor } from '@bitten/domain';
 import type { EngineSource } from '../engine-registry.ts';
 import { HttpError, messageOf } from '../errors.ts';
 import type { JobRecord, Store } from '../store.ts';
@@ -72,6 +72,7 @@ async function submitSomewhere(
       );
     }
   }
+  if (last instanceof PromptRejected) throw new HttpError(422, last.message, 'run.rejected', { reason: last.message });
   throw new HttpError(503, `all engines refused: ${messageOf(last)}`);
 }
 

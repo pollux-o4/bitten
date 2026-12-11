@@ -13,6 +13,8 @@ export const ERROR_CODES = [
   'workflow.notFound',
   'workflow.exists',
   'workflow.partial',
+  'workflow.unreadable',
+  'run.rejected',
   'input.missing',
   'assist.disabled',
   'assist.unreachable',

@@ -6,7 +6,7 @@ const big = { x: 0, y: 0, w: 4000, h: 2000 };
 function camera(o: Partial<CameraOptions> = {}) {
   const c = useCamera(ref(big), {
     insets: () => ({ top: 0, right: 0, bottom: 0 }),
-    minScale: 1,
+    minScale: { full: 1, least: 0.67 },
     start: () => undefined,
     onJump: () => {},
     ...o,

@@ -1,4 +1,5 @@
 // 앱 상태의 원본과 세대 표식. 다른 store 모듈은 모두 이 모듈만 바라본다.
+
 import type {
   AssetDto,
   CustomDto,
@@ -11,6 +12,7 @@ import type {
   WorkflowDetailDto,
   WorkflowDto,
 } from '@bitten/contracts';
+import { isActive } from '@bitten/contracts';
 import { computed, reactive } from 'vue';
 import { getPrimaryEngine } from '../hosts';
 
@@ -49,12 +51,13 @@ export const state = reactive({
 /** 워크플로 상세 캐시(SSoT): 커스텀·워크플로 화면이 같은 상세를 본다. 바꾸면 이 캐시를 갈아 끼운다. */
 export const details = reactive(new Map<string, WorkflowDetailDto>());
 
-const ACTIVE = new Set(['queued', 'running']);
-export const active = computed(() => state.jobs.filter((j) => ACTIVE.has(j.status)));
+export const active = computed(() => state.jobs.filter(isActive));
 /** 엔진 id → 표시 이름의 정본. 상태 폴링(health)과 설정 목록(engines)을 합친다. */
 export const engineLabels = computed<Readonly<Record<string, string>>>(() =>
   Object.fromEntries([...(state.health?.engines ?? []), ...state.engines].map((e) => [e.id, e.label])),
 );
+
+export const engineLabel = (id: string) => engineLabels.value[id] ?? id;
 
 /** 세대: host 전환·엔진 변경마다 오른다. 이전 세대의 응답은 새 상태를 덮지 않고 버린다. */
 let epoch = 0;

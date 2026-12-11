@@ -71,10 +71,10 @@ function spy(id = 'a', initial: Record<string, unknown> = {}) {
     removeWorkflow: async (path) => {
       if (!files.delete(path)) throw new Error(`not found: ${path}`);
     },
-    toPrompt: async (wf) => {
+    interpret: async (wf) => {
       const obj = wf as Record<string, unknown>;
       if (obj && typeof obj === 'object' && 'bad' in obj) throw new Error('unsupported node');
-      return { prompt: obj as never, notes: [] };
+      return { ...READ, prompt: obj as never };
     },
     submitGraph: async (g) => {
       graphs.push(g as never);
@@ -83,6 +83,8 @@ function spy(id = 'a', initial: Record<string, unknown> = {}) {
   };
   return { engine, graphs, files };
 }
+
+const READ = { notes: [], widgets: {}, shape: [], special: [] };
 
 async function start(engines: ComfyPort[]) {
   const store = createMemoryStore();
@@ -267,7 +269,7 @@ describe('WF-002 워크플로', () => {
   it('wf_002_UI 형식 워크플로는 상세에 노드 배치를 싣는다', async () => {
     const ui = { nodes: [{ id: 1, type: 'KSampler', pos: [10, 20], size: [300, 200] }], links: [] };
     const { engine } = spy('a', { 'ui.json': ui });
-    engine.toPrompt = async () => ({ prompt: GRAPH as never, notes: [] });
+    engine.interpret = async () => ({ ...READ, prompt: GRAPH as never });
     const { call } = await start([engine]);
     const d = v.parse(
       WorkflowDetailDto,
@@ -285,7 +287,7 @@ describe('WF-002 워크플로', () => {
       links: [[1, 1, 0, 2, 0, 'IMAGE']],
     };
     const { engine, files } = spy('a', { 'ui.json': ui });
-    engine.toPrompt = async () => ({ prompt: GRAPH as never, notes: [] });
+    engine.interpret = async () => ({ ...READ, prompt: GRAPH as never });
     const { call } = await start([engine]);
     const id = encodeURIComponent('a:ui.json');
     const p = v.parse(PlacementDto, await (await call('GET', `/api/workflows/${id}/arrange`)).json());
@@ -307,7 +309,7 @@ describe('WF-002 워크플로', () => {
 
   it('wf_002_엔진이 알려 준 콤보 선택지를 옵션에 싣는다', async () => {
     const { engine } = spy('a', { 'p.json': GRAPH });
-    engine.toPrompt = async () => ({ prompt: GRAPH as never, notes: [], choices: { '1.image': ['x.png', 'y.png'] } });
+    engine.interpret = async () => ({ ...READ, prompt: GRAPH as never, choices: { '1.image': ['x.png', 'y.png'] } });
     const { call } = await start([engine]);
     const d = v.parse(
       WorkflowDetailDto,

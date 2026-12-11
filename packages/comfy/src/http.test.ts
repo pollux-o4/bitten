@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import type { FrontendReader } from './frontend/reader.ts';
 import { instanceOf } from './http.ts';
 import { createComfyHttp } from './index.ts';
 import { runOf } from './run-of.test-support.ts';
@@ -369,40 +370,42 @@ describe('EDIT-001·002 편집 경로', () => {
     expect(calls.length).toBe(6);
   });
 
-  it('wf_002_toPrompt_passthrough_and_caches_object_info_once', async () => {
+  const INFO = {
+    SaveImage: { input: { required: { filename_prefix: ['STRING', {}], mode: [['a', 'b'], {}] } }, output: [] },
+  };
+  const PROMPT = { '1': { class_type: 'SaveImage', inputs: { filename_prefix: 'x', mode: 'a' } } };
+  const engineWith = (read: FrontendReader['read']) => {
     let infoCalls = 0;
     const engine = createComfyHttp({
       id: 'amd',
       label: 'AMD',
-      baseUrl: 'http://127.0.0.1:18188',
+      baseUrl: 'http://e/',
       fetch: makeFetch((url) => {
-        if (url.endsWith('/object_info')) {
-          infoCalls++;
-          return jsonRes({
-            SaveImage: {
-              input: { required: { filename_prefix: ['STRING', { default: 'ComfyUI' }] }, optional: {} },
-              output: [],
-            },
-          });
-        }
-        return new Response('not found', { status: 404 });
+        if (!url.endsWith('/object_info')) return new Response('not found', { status: 404 });
+        infoCalls++;
+        return jsonRes(INFO);
       }),
+      reader: { read, close: async () => undefined },
     });
+    return { engine, infoCalls: () => infoCalls };
+  };
 
-    const api = { '1': { class_type: 'SaveImage', inputs: { filename_prefix: 'x' } } };
-    // API 형식은 그대로 두되, 콤보 선택지를 위해 object_info를 한 번 읽는다(이후 캐시).
-    expect(await engine.toPrompt(api)).toEqual({ prompt: api, notes: [], choices: {} });
-    expect(infoCalls).toBe(1);
+  it('wf_002_API 형식은 브라우저 없이 그대로 두고 선택지만 붙인다', async () => {
+    const { engine } = engineWith(async () => Promise.reject(new Error('불러선 안 됨')));
+    expect(await engine.interpret(PROMPT)).toMatchObject({ prompt: PROMPT, choices: { '1.mode': ['a', 'b'] } });
+  });
 
-    const ui = {
-      nodes: [{ id: 1, type: 'SaveImage', widgets_values: ['out'] }],
-      links: [],
-    };
-    const r1 = await engine.toPrompt(ui);
-    const r2 = await engine.toPrompt(ui);
-    expect(r1.prompt['1']).toEqual({ class_type: 'SaveImage', inputs: { filename_prefix: 'out' } });
-    expect(r2.prompt['1']).toEqual({ class_type: 'SaveImage', inputs: { filename_prefix: 'out' } });
-    expect(infoCalls).toBe(1);
+  it('wf_002_UI 형식은 ComfyUI 화면에 묻고 노드 정의는 잠깐 기억한다', async () => {
+    const asked: unknown[] = [];
+    const { engine, infoCalls } = engineWith(async (req) => {
+      asked.push(req);
+      return { prompt: PROMPT, notes: [], widgets: {}, shape: [], special: [] };
+    });
+    const ui = { nodes: [], links: [] };
+    expect(await engine.interpret(ui, { '1.mode': 'b' })).toMatchObject({ choices: { '1.mode': ['a', 'b'] } });
+    await engine.interpret(ui);
+    expect(asked[0]).toMatchObject({ url: 'http://e', workflow: ui, values: { '1.mode': 'b' } });
+    expect(infoCalls()).toBe(1);
   });
 });
 
@@ -602,13 +605,17 @@ it('wf_002_node_info_is_retried_after_failure', async () => {
     id: 'a',
     label: 'A',
     baseUrl: 'http://127.0.0.1:18188',
+    reader: {
+      read: async () => ({ prompt: {}, notes: [], widgets: {}, shape: [], special: [] }),
+      close: async () => undefined,
+    },
     fetch: (async () => {
       if (!up) throw new Error('ECONNREFUSED');
       return new Response('{}');
     }) as typeof fetch,
   });
   const wf = { nodes: [], links: [] };
-  await expect(engine.describe(wf)).rejects.toThrow('ECONNREFUSED');
+  await expect(engine.interpret(wf)).rejects.toThrow('ECONNREFUSED');
   up = true;
-  await expect(engine.describe(wf)).resolves.toEqual({});
+  await expect(engine.interpret(wf)).resolves.toMatchObject({ prompt: {} });
 });

@@ -28,6 +28,7 @@ function keyLabel(o: WorkflowOptionDto) {
   const name = inputName(o.input);
   const node = props.titles.get(o.node) ?? o.type;
   if (o.kind === 'image') return node;
+  if (o.role === 'negative') return inputName('negative_prompt');
   return name === node ? name : `${name} · ${node}`;
 }
 const plainLabel = (o: WorkflowOptionDto) => inputName(o.input);

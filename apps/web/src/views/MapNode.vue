@@ -25,6 +25,8 @@ const props = defineProps<{
   editing: boolean;
   /** 고른 노드 · 값 칸에서 가리키는 노드. */
   mark?: 'focus' | 'hover' | undefined;
+  /** 이름 있는 묶음에 든 노드. */
+  grouped: boolean;
 }>();
 const emit = defineEmits<{ press: [id: string, pill: boolean] }>();
 
@@ -40,6 +42,11 @@ const lines = computed(() =>
     .map((r) => ({ ...r, text: show(r.value) })),
 );
 const title = computed(() => fitTitle(props.label, (props.node.w - 34) / props.detail.title));
+/** 멀리서는 겹치지 않게: 고른 노드와, 묶음 밖에서 이름이 다 들어가는 노드만 이름을 보인다. */
+const named = computed(() => {
+  if (!props.detail.far || props.mark) return true;
+  return !quiet.value && !props.grouped && title.value === props.label;
+});
 const tip = computed(() => {
   const { node, label, desc } = props;
   return `${label}${label === node.type ? '' : ` (${node.type})`}${desc ? ` — ${desc}` : ''}`;
@@ -92,7 +99,7 @@ const press = (pill = false) => emit('press', props.node.id, pill);
       <text :x="node.x + node.w / 2" :y="node.y + node.h / 2" text-anchor="middle" class="missing" :font-size="detail.title" :fill="NODE.missing">엔진에 없음</text>
     </g>
     <rect v-if="mark" class="ring" :class="{ soft: mark === 'hover' }" v-bind="svgRect(box)" rx="8" fill="none" />
-    <text v-if="!quiet" :x="node.x + 28" :y="node.y - TITLE_H / 2 + detail.title * 0.35" class="title" :class="{ halo: detail.far }" :font-size="detail.title" :fill="NODE.text" :stroke="NODE.canvas" :stroke-width="detail.halo">{{ title }}</text>
+    <text v-if="named" :x="node.x + 28" :y="node.y - TITLE_H / 2 + detail.title * 0.35" class="title" :class="{ halo: detail.far }" :font-size="detail.title" :fill="NODE.text" :stroke="NODE.canvas" :stroke-width="detail.halo">{{ title }}</text>
   </g>
 </template>
 <style scoped>

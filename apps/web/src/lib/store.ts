@@ -4,7 +4,7 @@ import { refresh, selectHost, start } from './store/connection';
 import { engines } from './store/engines';
 import { jobs } from './store/jobs';
 import { library } from './store/library';
-import { active, engineLabels, state } from './store/state';
+import { active, engineLabel, engineLabels, state } from './store/state';
 
 export type { Outcome } from './store/outcome';
 
@@ -12,6 +12,7 @@ const bitten = {
   state,
   active,
   engineLabels,
+  engineLabel,
   start,
   selectHost,
   reconnect: refresh,

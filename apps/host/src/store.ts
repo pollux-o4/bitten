@@ -4,6 +4,7 @@ import { readFile, unlink, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import type { AssetLocation, CustomDto, JobDto } from '@bitten/contracts';
+import type { WorkflowReading } from '@bitten/domain';
 import { type AssetRecord, type AssetTable, createAssetTable, type ImageIo } from './asset-table.ts';
 
 export { sha256Hex } from './asset-table.ts';
@@ -33,9 +34,13 @@ interface ImportCursorRecord {
 /** id로 찾고 만든 순으로 나열하는 문서 묶음(커스텀). */
 interface Collection<T extends { id: string; createdAt: number }> {
   list(): T[];
+  /** 최근 것부터 id만(내용을 풀지 않는다). */
+  ids(): string[];
   get(id: string): T | undefined;
   save(doc: T): void;
   remove(id: string): void;
+  /** 최근 count개만 남긴다. */
+  keep(count: number): void;
 }
 
 interface VaultDoc {
@@ -81,6 +86,8 @@ export interface Store {
   modelLinks: Collection<ModelLinksRecord>;
   /** ASSIST-001: AI 도우미 설정(id = 'default'). */
   assist: Collection<AssistRecord>;
+  /** ADR-0009: 워크플로 읽기 결과. 언제든 다시 만들 수 있다. */
+  readings: Collection<{ id: string; createdAt: number; reading: WorkflowReading }>;
   assets: AssetTable;
   saveImage(id: string, bytes: Uint8Array): Promise<void>;
   readImage(id: string): Promise<Uint8Array | null>;
@@ -112,18 +119,24 @@ function createSqliteStore(path: string, images: ImageIo): Store {
   );
   const d = {
     list: db.prepare('SELECT data FROM docs WHERE kind = ? ORDER BY created_at DESC'),
+    ids: db.prepare('SELECT id FROM docs WHERE kind = ? ORDER BY created_at DESC'),
     get: db.prepare('SELECT data FROM docs WHERE kind = ? AND id = ?'),
     put: db.prepare('INSERT OR REPLACE INTO docs (kind, id, created_at, data) VALUES (?, ?, ?, ?)'),
     del: db.prepare('DELETE FROM docs WHERE kind = ? AND id = ?'),
+    keep: db.prepare(
+      'DELETE FROM docs WHERE kind = ?1 AND id NOT IN (SELECT id FROM docs WHERE kind = ?1 ORDER BY created_at DESC LIMIT ?2)',
+    ),
   };
   const collection = <T extends { id: string; createdAt: number }>(kind: string): Collection<T> => ({
     list: () => d.list.all(kind).map(parse<T>),
+    ids: () => d.ids.all(kind).map((row) => (row as { id: string }).id),
     get: (id) => {
       const row = d.get.get(kind, id);
       return row ? parse<T>(row) : undefined;
     },
     save: (doc) => void d.put.run(kind, doc.id, doc.createdAt, JSON.stringify(doc)),
     remove: (id) => void d.del.run(kind, id),
+    keep: (count) => void d.keep.run(kind, count),
   });
   const parse = <T>(row: unknown): T => JSON.parse((row as { data: string }).data) as T;
   const listeners = new Set<() => void>();
@@ -140,6 +153,7 @@ function createSqliteStore(path: string, images: ImageIo): Store {
     ),
     modelLinks: collection<ModelLinksRecord>('model-links'),
     assist: collection<AssistRecord>('assist'),
+    readings: collection<{ id: string; createdAt: number; reading: WorkflowReading }>('reading'),
     assets,
     saveImage: async (id, bytes) => {
       await images.save(id, bytes);
