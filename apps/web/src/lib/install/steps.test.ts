@@ -40,7 +40,9 @@ describe('UI-008 단계별 설치 안내', () => {
   });
 
   it('ui_008_phone_reopen: 휴대폰은 Tailscale 주소로 다시 열라 하고, 그 주소로 들어오면 설치만 남는다', () => {
-    expect(current(phone, ['phoneTailscale'])?.actions).toEqual([{ kind: 'link', label: '주소 열기', href: url }]);
+    expect(current(phone, ['phoneTailscale'])?.actions).toEqual([
+      { kind: 'link', label: '주소 열기', href: `${url}/#install` },
+    ]);
     expect(states({ ...phone, onTailnet: true, status: 'ready' })).toEqual([
       'phoneTailscale:done',
       'phoneOpen:done',

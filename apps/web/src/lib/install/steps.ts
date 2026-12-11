@@ -35,6 +35,8 @@ interface StepDef {
 }
 
 const DOWNLOAD = 'https://tailscale.com/download';
+/** 휴대폰에서 열면 바로 이 안내의 다음 단계로 오는 주소. */
+const guideUrl = (url: string) => `${url}/#install`;
 const known = <T>(c: StepCtx, f: (r: RemoteDto) => T) => (c.remote ? f(c.remote) : undefined);
 const PC_NOTE = {
   missing: 'install.step.pcMissing',
@@ -79,8 +81,8 @@ const STEPS: Record<StepId, StepDef> = {
       const url = c.remote?.url;
       if (!url) return [];
       return c.device === 'phone'
-        ? [{ kind: 'link', label: t('install.step.openUrl'), href: url }]
-        : [{ kind: 'copy', label: t('install.step.copyUrl'), value: url }];
+        ? [{ kind: 'link', label: t('install.step.openUrl'), href: guideUrl(url) }]
+        : [{ kind: 'copy', label: t('install.step.copyUrl'), value: guideUrl(url) }];
     },
     // 휴대폰은 지금 주소로 판정한다. PC에서는 휴대폰을 볼 수 없어 사람이 확인한다.
     auto: (c) => (c.device === 'phone' ? c.onTailnet : undefined),

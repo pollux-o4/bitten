@@ -33,30 +33,33 @@ test('ui_008_steps_flow: 단계를 사람이 확인하며 끝까지 간다', { t
   await notice.getByRole('button', { name: '닫기' }).click();
   await expect(notice).toHaveCount(0);
   await page.getByRole('button', { name: '안내 보기' }).click();
-  const sheet = page.getByRole('dialog', { name: '앱 설치 안내' });
+  const sheet = page.locator('section.install');
+  await expect(page).toHaveURL(/#install$/);
+  await expect(page.getByRole('heading', { level: 1, name: '앱 설치 안내' })).toBeVisible();
   const now = sheet.locator('[aria-current="step"]');
   await expect(now).toContainText('휴대폰에 Tailscale 설치'); // PC 단계는 가짜 host가 연결됨으로 답한다
   await now.getByRole('button', { name: '설치함' }).click();
   if (hasTouch) {
     // 휴대폰: Tailscale 주소로 다시 열라고 하고, 사람 확인으로는 넘길 수 없다.
     await expect(now).toContainText('Tailscale 주소로 다시 열기');
-    await expect(now.getByRole('link', { name: '주소 열기' })).toHaveAttribute('href', 'https://bitten.example.ts.net');
+    await expect(now.getByRole('link', { name: '주소 열기' })).toHaveAttribute(
+      'href',
+      'https://bitten.example.ts.net/#install',
+    );
     await expect(now.getByRole('button', { name: '열었음' })).toHaveCount(0);
   } else {
     await expect(now).toContainText('휴대폰에서 주소 열기');
     await now.getByRole('button', { name: '열었음' }).click();
     await expect(sheet.getByRole('status')).toContainText('준비 완료');
     await sheet.getByRole('button', { name: '완료' }).click();
-    await expect(sheet).toHaveCount(0);
+    await expect(page).toHaveURL(/#settings$/);
     // 끝까지 마친 PC에는 다시 접속해도 알림이 뜨지 않는다.
     await page.reload();
     await expect(page.getByRole('region', { name: /앱으로 설치/ })).toHaveCount(0);
     return;
   }
   // 사람 확인은 기기에 남는다.
+  // 사람 확인은 기기에 남고, #install 주소로 바로 열어도 같은 단계에서 이어진다.
   await page.reload();
-  await notice.getByRole('button', { name: '닫기' }).click();
-  await expect(notice).toHaveCount(0);
-  await page.getByRole('button', { name: '안내 보기' }).click();
   await expect(page.locator('[aria-current="step"]')).not.toContainText('휴대폰에 Tailscale 설치');
 });

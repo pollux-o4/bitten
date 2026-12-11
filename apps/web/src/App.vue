@@ -9,7 +9,7 @@ import { parseRoute, VIEWS, type View } from './lib/views';
 import GalleryView from './views/GalleryView.vue';
 import HomeView, { type HomeIntent } from './views/HomeView.vue';
 import InstallGuide from './views/InstallGuide.vue';
-import InstallSheet from './views/InstallSheet.vue';
+import InstallView from './views/InstallView.vue';
 import ModelsView from './views/ModelsView.vue';
 import SettingsView from './views/SettingsView.vue';
 import UndoToast from './views/UndoToast.vue';
@@ -19,7 +19,7 @@ import WorkflowView from './views/WorkflowView.vue';
 
 const views = VIEWS;
 /** 탭이 없는 아래 단계 화면 → 탭 바에서 켜 둘 위 탭. */
-const PARENT: Partial<Record<View, View>> = { models: 'settings', vault: 'gallery' };
+const PARENT: Partial<Record<View, View>> = { models: 'settings', vault: 'gallery', install: 'settings' };
 // 유리 탭 바: 커스텀 SVG 선 아이콘만 표시하고, label은 aria-label·도움말 풍선으로 접근성을 유지한다.
 const nav: { id: View; label: string; icon: IconName }[] = [
   { id: 'home', label: t('nav.home.label'), icon: 'home' },
@@ -100,6 +100,7 @@ onMounted(() => {
       <VaultView v-else-if="cur === 'vault'" @back="go('gallery')" @open="(a) => open(a.id, 'vault')" @unlocked="flow.resume" />
       <WorkflowView v-else-if="cur === 'workflow'" @promoted="promoted" />
       <ModelsView v-else-if="cur === 'models'" />
+      <InstallView v-else-if="cur === 'install'" :steps="steps.list.value" :device="device" :checking="steps.checking.value" @vue:mounted="steps.recheck" @back="steps.back" @install="install" @recheck="steps.recheck" @confirm="steps.confirm" @copy="copyText" />
       <SettingsView v-else />
     </Transition>
     <Transition name="v-rise">
@@ -110,10 +111,7 @@ onMounted(() => {
       <ViewerOverlay v-if="viewing" :id="viewing" :items="state[viewList]" @close="closeViewer" @select="open" @reuse="reuse" @edit="editFrom" />
     </Transition>
     <Transition name="v-drop">
-      <InstallGuide v-if="guide.shown.value" :status="installStatus" :device="device" @install="install" @steps="steps.show" @close="guide.dismiss" />
-    </Transition>
-    <Transition name="v-sheet">
-      <InstallSheet v-if="steps.open.value" :steps="steps.list.value" :device="device" :checking="steps.checking.value" @close="steps.close" @install="install" @recheck="steps.recheck" @confirm="steps.confirm" @copy="copyText" />
+      <InstallGuide v-if="guide.shown.value && cur !== 'install'" :status="installStatus" :device="device" @install="install" @steps="steps.show" @close="guide.dismiss" />
     </Transition>
     <BTooltip />
   </main>

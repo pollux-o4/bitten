@@ -3,6 +3,7 @@ import type { RemoteDto } from '@bitten/contracts';
 import { t } from '@bitten/ui';
 import { computed, ref, shallowRef } from 'vue';
 import { api } from '../api';
+import { backTo, drillInto } from '../nav';
 import { usePersisted } from '../persisted';
 import { notify } from '../toast';
 import { useInstallSignals } from './browser';
@@ -31,7 +32,6 @@ const confirmedRaw = usePersisted('bitten-install-steps', '');
 const confirmed = computed(() => new Set(confirmedRaw.value.split(',').filter(Boolean) as StepId[]));
 const remote = shallowRef<RemoteDto>();
 const checking = ref(false);
-const stepsOpen = ref(false);
 const port = () => location.port || (location.protocol === 'https:' ? '443' : '80');
 const installSteps = computed(() =>
   stepsFor(
@@ -55,16 +55,13 @@ async function recheck() {
 }
 export const steps = {
   list: installSteps,
-  open: stepsOpen,
   checking,
+  /** 전용 화면으로 들어간다(설정 아래 단계). 화면이 열리면 recheck한다. */
   show() {
     guide.close();
-    stepsOpen.value = true;
-    void recheck();
+    drillInto('install');
   },
-  close: () => {
-    stepsOpen.value = false;
-  },
+  back: () => backTo('settings'),
   recheck,
   confirm(id: StepId) {
     confirmedRaw.value = [...new Set([...confirmed.value, id])].join(',');

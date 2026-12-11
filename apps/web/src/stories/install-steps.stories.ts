@@ -1,10 +1,12 @@
+import App from '../App.vue';
 import { stepsFor } from '../lib/install/steps';
-import InstallSheet from '../views/InstallSheet.vue';
+import InstallView from '../views/InstallView.vue';
+import { scenario } from './scenario';
 
 // 검수용(App): 단계별 설치 안내(UI-008). 단계는 실제 판정(stepsFor)으로 만든다.
 export default {
   title: 'App/설정/설치 안내/단계',
-  component: InstallSheet,
+  component: InstallView,
   tags: ['review'],
   parameters: { layout: 'fullscreen', spec: 'UI-008' },
 };
@@ -24,10 +26,6 @@ export const PcMissing = {
   name: 'PC · Tailscale 없음',
   args: { device: 'desktop', steps: stepsFor({ ...pc, remote: { tailscale: 'missing' } }, none) },
 };
-export const PcServe = {
-  name: 'PC · 휴대폰용 주소',
-  args: { device: 'desktop', steps: stepsFor({ ...pc, remote: { tailscale: 'running' } }, none) },
-};
 export const PcPhone = {
   name: 'PC · 휴대폰 단계',
   args: {
@@ -42,4 +40,10 @@ export const PhoneReopen = {
 export const PhoneInstall = {
   name: '휴대폰 · 설치',
   args: { device: 'phone', steps: stepsFor({ ...phone, status: 'ready', onTailnet: true }, none) },
+};
+/** 실제 앱 안의 전용 화면(#install): 탭 바가 물러나고 단계만 남는다. */
+export const InApp = {
+  name: '앱 안 화면',
+  loaders: [scenario('idle', 'install')],
+  render: () => ({ components: { App }, template: '<App />' }),
 };
