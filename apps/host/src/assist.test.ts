@@ -36,7 +36,10 @@ async function host(fetchFn: typeof fetch) {
     assistLlm: (conn) => openAiCompatible(conn, fetchFn),
   });
   await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
-  close = () => (server.close(), store.close());
+  close = () => {
+    server.close();
+    store.close();
+  };
   const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
   return (path: string, method = 'GET', body?: unknown) =>
     fetch(`${base}${path}`, { method, ...(body ? { body: JSON.stringify(body) } : {}) });
@@ -143,8 +146,9 @@ describe('assist_002', () => {
       readAsset: async () => undefined,
       llm: () => ({
         models: async () => [],
-        chat: async function* () {
+        chat: () => {
           called = true;
+          return (async function* () {})();
         },
       }),
     });
