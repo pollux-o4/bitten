@@ -1,11 +1,9 @@
 <script setup lang="ts">
 import type { WorkflowLayoutDto } from '@bitten/contracts';
 import { computed } from 'vue';
-import { NODE } from '../lib/comfyLook';
-import { nodeBox } from '../lib/layoutGrab';
+import { type Box, clipTo, type Pt, svgRect } from '../lib/box';
+import { NODE, nodeBox } from '../lib/comfyLook';
 import { SCREEN, useMedia } from '../lib/media';
-import type { Pt } from '../lib/panZoom';
-import type { Box } from '../lib/viewport';
 
 /**
  * WF-003 미니맵: 전체 배치·보이는 영역(view)·고른 노드. 강조색 = 값이 있는 노드, 밝은 테두리 = 지금 보이는 자리. 지도가 거의 다 보이면 숨긴다(좁은 화면도 숨김).
@@ -30,18 +28,7 @@ const size = computed(() => {
   return { w: (h * b.w) / b.h, h };
 });
 /** 그래프 밖을 보고 있어도 보이는 자리 테두리가 잘리지 않게 지도 안으로 자른다. */
-const seen = computed(() => {
-  const { bounds: b, view: v } = props;
-  const x = Math.min(b.x + b.w, Math.max(b.x, v.x));
-  const y = Math.min(b.y + b.h, Math.max(b.y, v.y));
-  return {
-    x,
-    y,
-    width: Math.max(0, Math.min(b.x + b.w, v.x + v.w) - x),
-    height: Math.max(0, Math.min(b.y + b.h, v.y + v.h) - y),
-  };
-});
-const rect = (b: Box) => ({ x: b.x, y: b.y, width: b.w, height: b.h });
+const seen = computed(() => svgRect(clipTo(props.view, props.bounds)));
 const hidden = computed(() => props.view.w >= props.bounds.w * 0.95 && props.view.h >= props.bounds.h * 0.95);
 
 function at(e: PointerEvent) {
@@ -58,9 +45,9 @@ const move = (e: PointerEvent) => (e.buttons ? at(e) : undefined);
 <template>
   <svg v-if="!compact && !hidden" class="mini" data-theme="dark" :width="size.w" :height="size.h" :viewBox="`${bounds.x} ${bounds.y} ${bounds.w} ${bounds.h}`"
     role="img" aria-label="미니맵" @pointerdown="down" @pointermove="move">
-    <rect v-bind="rect(bounds)" :fill="NODE.canvas" />
+    <rect v-bind="svgRect(bounds)" :fill="NODE.canvas" />
     <rect v-for="(g, i) in layout.groups" :key="`g${i}`" :x="g.x" :y="g.y" :width="g.w" :height="g.h" :fill="g.color ?? NODE.group" fill-opacity=".35" />
-    <rect v-for="n in layout.nodes" :key="n.id" v-bind="rect(nodeBox(n))" :fill="NODE.dim" :class="{ value: editable.has(n.id), on: n.id === focus }" />
+    <rect v-for="n in layout.nodes" :key="n.id" v-bind="svgRect(nodeBox(n))" :fill="NODE.dim" :class="{ value: editable.has(n.id), on: n.id === focus }" />
     <rect class="view" v-bind="seen" :stroke="NODE.text" fill="none" />
   </svg>
 </template>

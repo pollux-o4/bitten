@@ -2,9 +2,9 @@
 import type { WorkflowLayoutDto } from '@bitten/contracts';
 import { splitPath, t } from '@bitten/ui';
 import { computed, ref, toRef, watch } from 'vue';
-import { NODE, TITLE_H } from '../lib/comfyLook';
+import { NODE, nodeBox, TITLE_H } from '../lib/comfyLook';
 import type { Move } from '../lib/layoutDraft';
-import { nodeBox, useLayoutGrab } from '../lib/layoutGrab';
+import { useLayoutGrab } from '../lib/layoutGrab';
 import { mapKeys } from '../lib/mapKeys';
 import { fitTitle, mapBounds, notesOf, wiresOf } from '../lib/mapLook';
 import { usePanZoom } from '../lib/panZoom';
@@ -96,19 +96,17 @@ const drag = useLayoutGrab(
 const pz = usePanZoom(svg, bounds, {
   tap,
   grab: (t, p) => (props.editing ? drag.grab(t, p) : undefined),
-  free: toRef(() => Boolean(props.editing || props.fill)),
-  insetTop: () => Math.max(TOOLBAR_PX, props.insetTop ?? 0),
-  insetRight: () => props.insetRight ?? 0,
-  insetBottom: () => props.insetBottom ?? 0,
+  insets: () => ({
+    top: Math.max(TOOLBAR_PX, props.insetTop ?? 0),
+    right: props.insetRight ?? 0,
+    bottom: props.insetBottom ?? 0,
+  }),
   // 화면을 채운 지도(상세)는 들어가자마자 100%: 매번 확대하지 않아도 노드 글자를 읽고 누를 수 있게.
-  minScale: () => (props.fill ? 1 : 0),
+  minScale: 1,
   start: () => boxOf(props.start),
 });
 const { view, unit, on } = pz;
-watch(
-  () => props.fitTick,
-  () => pz.fit(),
-);
+watch(() => props.fitTick, pz.fit);
 // 덮는 도구가 커지고 작아질 때(편집 막대 줄바꿈·패널 열고 닫기): 맞춘 그대로일 때만 다시 맞춘다.
 watch(() => [props.insetTop, props.insetRight, props.insetBottom], pz.refit);
 /** 확대 막대·미니맵은 떠 있는 패널 왼쪽으로 비켜 선다. */

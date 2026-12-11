@@ -3,6 +3,7 @@ import { useHeight } from '@bitten/ui';
 import { computed, type Ref } from 'vue';
 import { useCoveredBottom } from './covered';
 import { SCREEN, useCanvasWide, useMedia } from './media';
+import type { Insets } from './viewport';
 
 /** 확대 막대 폭(MapZoomBar): 왼쪽 위 막대가 그 앞에서 멈춘다. 좁은 화면에서는 맞춤 단추 하나로 준다. */
 const ZOOM_BAR_PX = 240;
@@ -46,7 +47,7 @@ export function useCanvasLayout(
 
   const panelW = computed(() => (short.value ? PANEL_SHORT_PX : PANEL_WIDE_PX));
   /** 지도가 피할 여백. 오른쪽 띠는 인스펙터가 떠 있을 때만(배치 편집 중엔 내린다). */
-  const inset = computed(() => ({
+  const inset = computed<Insets>(() => ({
     top: whereH.value + WHERE_GAP_PX,
     right: wide.value && !editing.value ? panelW.value + PANEL_GAP_PX * 2 : 0,
     bottom: wide.value ? clearH.value : cover.value,

@@ -1,7 +1,7 @@
 // WF-003 배치 편집 초안: 원본 배치 위에 옮긴 위치만 얹고, 되돌리기·다시 하기와 저장할 배치(Placement)를 낸다.
 import type { PlacementDto, WorkflowLayoutDto } from '@bitten/contracts';
 import { computed, type Ref, ref, shallowRef, watch } from 'vue';
-import type { Box } from './viewport';
+import type { Box } from './box';
 
 type Group = WorkflowLayoutDto['groups'][number];
 const HISTORY = 50;

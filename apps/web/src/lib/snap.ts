@@ -1,5 +1,5 @@
 // WF-003 배치 편집의 스마트 가이드(Figma식): 옮기는 상자의 왼쪽·가운데·오른쪽(위·가운데·아래)을 다른 상자의 같은 선에 붙인다.
-import type { Box } from './viewport';
+import type { Box } from './box';
 
 export interface Guide {
   x1: number;

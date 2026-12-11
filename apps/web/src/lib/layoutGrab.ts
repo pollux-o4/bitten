@@ -1,22 +1,14 @@
 // WF-003 배치 편집의 끌기: 누른 요소 → 옮길 노드·묶음을 정하고, 앞장선 상자를 스마트 가이드에 붙인 이동(Move)을 낸다.
 import type { WorkflowLayoutDto } from '@bitten/contracts';
 import { type Ref, ref } from 'vue';
-import { TITLE_H } from './comfyLook';
+import type { Pt } from './box';
+import { nodeBox } from './comfyLook';
 import { type Move, membersOf } from './layoutDraft';
-import type { Grab, Pt } from './panZoom';
+import type { Grab } from './mapGestures';
 import { type Guide, snapBox } from './snap';
-import type { Box } from './viewport';
 
 /** 가이드에 붙는 거리(화면 px). */
 const SNAP_PX = 6;
-
-/** 노드의 화면 상자(제목 막대 포함). 지도·미니맵·가이드가 같은 상자를 쓴다. */
-export const nodeBox = (n: { x: number; y: number; w: number; h: number }): Box => ({
-  x: n.x,
-  y: n.y - TITLE_H,
-  w: n.w,
-  h: n.h + TITLE_H,
-});
 
 /** Shift = 한 축만(더 많이 움직인 축). */
 function lockAxis(dx: number, dy: number, on: boolean): [number, number] {

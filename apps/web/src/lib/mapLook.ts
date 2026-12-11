@@ -1,7 +1,7 @@
 // WF-002: 그래프 지도에 그릴 모양 계산(화면과 떨어진 순수 함수).
 import type { WorkflowLayoutDto } from '@bitten/contracts';
-import { linkColor, TITLE_H } from './comfyLook';
-import { boundsOf } from './viewport';
+import { boundsOf } from './box';
+import { linkColor, nodeBox } from './comfyLook';
 import { isNoteType, noteBlocks, plainLines } from './workflowNotes';
 
 type MapNode = WorkflowLayoutDto['nodes'][number];
@@ -47,7 +47,7 @@ const PAD = 60;
 /** 노드(제목 막대 포함)와 묶음을 모두 담는 상자. */
 export function mapBounds(layout: Pick<WorkflowLayoutDto, 'nodes' | 'groups'>) {
   const boxes = function* () {
-    for (const n of layout.nodes) yield { x: n.x, y: n.y - TITLE_H, w: n.w, h: n.h + TITLE_H };
+    for (const n of layout.nodes) yield nodeBox(n);
     yield* layout.groups;
   };
   return boundsOf(boxes(), PAD);

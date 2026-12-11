@@ -1,8 +1,7 @@
 // 캔버스 움직임 엔진: 휠 눈금 풀기(glide)·터치 튕김(fling)을 한 rAF로 돌린다.
 // 계산(stepMotion·Velocity)은 순수하고, 화면에 쓰는 일은 apply 하나로만 받는다(보기 상태를 모른다).
 import { onScopeDispose } from 'vue';
-
-export type Pt = { x: number; y: number };
+import type { Pt } from './box';
 
 /** 휠 눈금을 푸는 시간 상수(ms): 이만큼에 남은 거리의 63%를 간다. 넘치지 않는 지수 접근이라 흔들림이 없다. */
 const GLIDE_MS = 70;

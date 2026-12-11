@@ -1,8 +1,8 @@
 // WF-002: 그래프 지도 단축키.
-import type { usePanZoom } from './panZoom';
+import type { Camera } from './camera';
 
 /** 확대 단축키(Command 표). 수정 키와 함께면 브라우저·편집 단축키에 맡긴다. */
-export function mapKeys(pz: ReturnType<typeof usePanZoom>, showFocus: () => void) {
+export function mapKeys(pz: Camera, showFocus: () => void) {
   const KEYS: Record<string, () => void> = {
     '+': pz.zoomIn,
     '=': pz.zoomIn,
