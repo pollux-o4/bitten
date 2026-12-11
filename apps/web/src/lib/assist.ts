@@ -1,5 +1,6 @@
 // ASSIST-001·002 · AI 도우미 상태: 설정(host가 정본) · 대화 한 줄기 · 보낼 사진. 전송은 api, 그리기는 ui(BChatPanel)가 맡는다.
 import {
+  ASSIST_CHAT,
   ASSIST_IMAGE,
   type AssistEvent,
   type AssistImage,
@@ -10,31 +11,56 @@ import {
 import { type ChatTurn, t } from '@bitten/ui';
 import { computed, reactive } from 'vue';
 import { api } from './api';
+import { tError } from './errors';
 
-/** 이벤트 하나를 답 칸에 반영한다(순수). 끝났으면 true. */
+/** 이벤트 하나를 답 칸에 반영한다(순수). 오류 문구는 공통 오류 표에서. 끝났으면 true. */
 export function applyEvent(turn: ChatTurn, event: AssistEvent): boolean {
   if (event.type === 'delta') turn.content += event.text;
   else if (event.type === 'thinking') turn.thinking = (turn.thinking ?? '') + event.text;
-  else if (event.type === 'error')
-    turn.error = t(event.code === 'assist.unreachable' ? 'assist.error.unreachable' : 'assist.error.failed');
+  else if (event.type === 'error') turn.error = tError(event);
   return event.type === 'done' || event.type === 'error';
 }
 
-/** 화면 칸 + 다시 보낼 사진 참조(갤러리 id 또는 줄인 data URL). */
-export interface Turn extends ChatTurn {
-  attached?: readonly AssistImage[];
+/** 붙인 사진 한 장: 미리보기 주소 + 보낼 참조(갤러리 id 또는 줄인 data URL). */
+export interface Shot {
+  src: string;
+  ref: AssistImage;
 }
+/** 화면 칸. 사진은 attached 하나가 정본이고, 화면의 images는 여기서 만든다(toView). */
+export interface Turn extends Omit<ChatTurn, 'images'> {
+  attached?: readonly Shot[];
+}
+export const toView = (turn: Turn): ChatTurn =>
+  turn.attached?.length ? { ...turn, images: turn.attached.map((s) => s.src) } : turn;
+
+const room = (tray: readonly Shot[]) => Math.max(0, ASSIST_IMAGE.max - tray.length);
+const keyOf = (ref: AssistImage) => (ref.kind === 'asset' ? `asset:${ref.id}` : ref.url);
 
 /**
- * 보낼 대화: 실패·빈 답과 생각은 빼고 최근 40개. 사진은 뒤에서부터 합계 4장 예산을 나눠 준다(계약 상한, 한 번 훑기 O(n)).
+ * 붙이기 규칙 한 곳(순수): 이미 붙은 것은 거르고 남은 칸만큼 받는다.
+ * skipped = 읽지도 않고 버린 수(넘침), failed = 읽기에 실패한 수. 넘침이 읽기 실패보다 먼저 알려진다.
  */
+export function admit(
+  tray: readonly Shot[],
+  incoming: readonly Shot[],
+  { skipped = 0, failed = 0 } = {},
+): { add: Shot[]; notice: 'assist.image.limit' | 'assist.error.image' | undefined } {
+  const seen = new Set(tray.map((s) => keyOf(s.ref)));
+  const fresh = incoming.filter((s) => !seen.has(keyOf(s.ref)) && seen.add(keyOf(s.ref)));
+  const add = fresh.slice(0, room(tray));
+  const over = skipped > 0 || add.length < fresh.length;
+  const notice = over ? 'assist.image.limit' : failed ? 'assist.error.image' : undefined;
+  return { add, notice };
+}
+
+/** 보낼 대화: 실패·빈 답과 생각은 빼고 최근 말만. 사진은 뒤에서부터 합계 예산을 나눠 준다(한 번 훑기 O(n)). */
 export function history(turns: readonly Turn[]): AssistMessage[] {
-  const kept = turns.filter((x) => !x.error && (x.content.trim() || x.attached?.length)).slice(-40);
+  const kept = turns.filter((x) => !x.error && (x.content.trim() || x.attached?.length)).slice(-ASSIST_CHAT.messages);
   let budget: number = ASSIST_IMAGE.max;
   const out: AssistMessage[] = new Array(kept.length);
   for (let i = kept.length - 1; i >= 0; i--) {
     const { role, content, attached = [] } = kept[i] as Turn;
-    const images = budget > 0 ? attached.slice(-budget) : [];
+    const images = budget > 0 ? attached.slice(-budget).map((s) => s.ref) : [];
     budget -= images.length;
     out[i] = { role, content, ...(images.length ? { images } : {}) };
   }
@@ -58,30 +84,23 @@ const state = reactive({
   turns: [] as Turn[],
   streaming: false,
   open: false,
-  /** 다음 말에 붙일 사진. src = 미리보기. */
-  pending: [] as { src: string; ref: AssistImage }[],
+  /** 다음 말에 붙일 사진. */
+  pending: [] as Shot[],
   notice: '',
 });
-const room = () => ASSIST_IMAGE.max - state.pending.length;
+function put(incoming: readonly Shot[], counts?: { skipped?: number; failed?: number }) {
+  const { add, notice } = admit(state.pending, incoming, counts);
+  state.pending.push(...add);
+  state.notice = notice ? t(notice) : '';
+}
 async function attachFiles(files: readonly File[]) {
-  const take = files.slice(0, room());
+  const take = files.slice(0, room(state.pending)); // 넘치는 파일은 줄이지도 않는다
   const urls = await Promise.all(take.map((f) => shrink(f).catch(() => undefined)));
-  const items = urls.flatMap((url) => (url ? [{ src: url, ref: { kind: 'data', url } as const }] : []));
-  state.notice = '';
-  state.pending.push(...items.slice(0, room()));
-  if (files.length > take.length) state.notice = t('assist.image.limit');
-  else if (items.length < take.length) state.notice = t('assist.error.image');
+  const shots = urls.flatMap((url) => (url ? [{ src: url, ref: { kind: 'data', url } as const }] : []));
+  put(shots, { skipped: files.length - take.length, failed: take.length - shots.length });
 }
-/** 갤러리 사진은 id만 보낸다(원본 줄이기는 host). 이미 붙였으면 그대로. */
-function attachAsset(id: string) {
-  if (state.pending.some((p) => p.ref.kind === 'asset' && p.ref.id === id)) return;
-  if (!room()) {
-    state.notice = t('assist.image.limit');
-    return;
-  }
-  state.pending.push({ src: api.fileUrl(id, 'thumb'), ref: { kind: 'asset', id } });
-  state.notice = '';
-}
+/** 갤러리 사진은 id만 보낸다(원본 줄이기는 host). */
+const attachAsset = (id: string) => put([{ src: api.fileUrl(id, 'thumb'), ref: { kind: 'asset', id } }]);
 function detach(index: number) {
   state.pending.splice(index, 1);
   state.notice = '';
@@ -102,12 +121,7 @@ async function ask(text: string) {
   if ((!content && !state.pending.length) || state.streaming) return;
   const shots = state.pending.splice(0);
   state.notice = '';
-  state.turns.push({
-    id: ++seq,
-    role: 'user',
-    content,
-    ...(shots.length ? { images: shots.map((s) => s.src), attached: shots.map((s) => s.ref) } : {}),
-  });
+  state.turns.push({ id: ++seq, role: 'user', content, ...(shots.length ? { attached: shots } : {}) });
   const messages = history(state.turns);
   state.turns.push({ id: ++seq, role: 'assistant', content: '' });
   const answer = state.turns[state.turns.length - 1] as Turn; // 반응형 프록시로 고쳐야 화면이 따라온다
@@ -135,16 +149,18 @@ function retry() {
   const i = state.turns.findLastIndex((x) => x.role === 'user');
   const [question] = i < 0 || state.streaming ? [] : (state.turns.splice(i) as Turn[]);
   if (!question) return;
-  state.pending = (question.attached ?? []).map((ref, k) => ({ src: question.images?.[k] ?? '', ref }));
+  state.pending = [...(question.attached ?? [])];
   void ask(question.content);
 }
 
 const enabled = computed(() => Boolean(state.settings?.enabled));
+const canAttach = computed(() => room(state.pending) > 0);
 
 export function useAssist() {
   return {
     state,
     enabled,
+    canAttach,
     load,
     patch,
     probe: api.probeAssist,

@@ -1,18 +1,21 @@
-import { type ChatTurn, chatBlocks } from '@bitten/ui';
+import { chatBlocks } from '@bitten/ui';
 import { describe, expect, it } from 'vitest';
-import { applyEvent, history, type Turn } from './assist';
+import { admit, applyEvent, history, type Shot, type Turn } from './assist';
+
+const asset = (id: string): Shot => ({ src: id, ref: { kind: 'asset', id } });
 
 describe('assist_001_web', () => {
-  it('assist_001_turns: 답·생각을 따로 모으고, 다음 요청엔 실패·생각을 넣지 않는다', () => {
-    const answer: ChatTurn = { id: 2, role: 'assistant', content: '' };
-    expect(
-      [{ type: 'thinking', text: '음' } as const, { type: 'delta', text: '네' } as const].map((e) =>
-        applyEvent(answer, e),
-      ),
-    ).toEqual([false, false]);
-    expect(applyEvent(answer, { type: 'done' })).toBe(true);
-    const failed: ChatTurn = { id: 3, role: 'assistant', content: '' };
-    expect(applyEvent(failed, { type: 'error', code: 'assist.failed' })).toBe(true);
+  it('assist_001_turns: 답·생각을 따로 모으고 오류는 공통 문구로, 다음 요청엔 실패·생각을 넣지 않는다', () => {
+    const answer: Turn = { id: 2, role: 'assistant', content: '' };
+    const ends = [
+      { type: 'thinking', text: '음' } as const,
+      { type: 'delta', text: '네' } as const,
+      { type: 'done' } as const,
+    ];
+    expect(ends.map((e) => applyEvent(answer, e))).toEqual([false, false, true]);
+    const failed: Turn = { id: 3, role: 'assistant', content: '' };
+    expect(applyEvent(failed, { type: 'error', code: 'assist.unreachable' })).toBe(true);
+    expect(failed.error).toBe('LLM 서버에 닿지 않음');
     expect(history([{ id: 1, role: 'user', content: '가' }, answer, failed])).toEqual([
       { role: 'user', content: '가' },
       { role: 'assistant', content: '네' },
@@ -29,13 +32,14 @@ describe('assist_001_web', () => {
       ['code', true],
     ]);
   });
+});
 
+describe('assist_002_web', () => {
   it('assist_002_image_budget: 사진은 최근 것부터 합계 4장까지만 다시 보내고, 사진만 있는 말도 보낸다', () => {
-    const shot = (id: string) => ({ kind: 'asset', id }) as const;
     const turns: Turn[] = [
-      { id: 1, role: 'user', content: '', attached: [shot('a'), shot('b'), shot('c')] },
+      { id: 1, role: 'user', content: '', attached: ['a', 'b', 'c'].map(asset) },
       { id: 2, role: 'assistant', content: '네' },
-      { id: 3, role: 'user', content: '이건?', attached: [shot('d'), shot('e')] },
+      { id: 3, role: 'user', content: '이건?', attached: ['d', 'e'].map(asset) },
     ];
     const sent = history(turns);
     expect(sent.map((m) => m.images?.map((i) => (i.kind === 'asset' ? i.id : '')))).toEqual([
@@ -44,5 +48,15 @@ describe('assist_001_web', () => {
       ['d', 'e'],
     ]);
     expect(sent[0]?.content).toBe('');
+  });
+
+  it('assist_002_admit: 붙일 사진은 같은 것을 거르고 4장에서 자르며, 넘침·읽기 실패를 알린다', () => {
+    const tray = ['a', 'b', 'c'].map(asset);
+    expect(admit(tray, [asset('a'), asset('d'), asset('e')])).toEqual({
+      add: [asset('d')],
+      notice: 'assist.image.limit',
+    });
+    expect(admit([], [asset('a')], { failed: 1 })).toEqual({ add: [asset('a')], notice: 'assist.error.image' });
+    expect(admit([], [asset('a')])).toEqual({ add: [asset('a')], notice: undefined });
   });
 });
