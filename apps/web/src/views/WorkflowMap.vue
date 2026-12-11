@@ -88,7 +88,8 @@ const pz = usePanZoom(svg, bounds, {
   grab: (target, p) => (props.editing ? drag.grab(target, p) : undefined),
   insets: () => ({ ...props.inset, top: Math.max(TOOLBAR_PX, props.inset.top) }),
   // 들어가자마자 100%: 매번 확대하지 않아도 노드 글자를 읽고 누를 수 있게.
-  minScale: 1,
+  // 좁은 화면에서 첫 노드가 넘치면 위젯 줄이 읽히는 67%까지만 줄인다.
+  minScale: { full: 1, least: 0.67 },
   start: () => boxOf(props.start),
 });
 const { view, on } = pz;

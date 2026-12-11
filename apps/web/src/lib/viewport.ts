@@ -53,6 +53,12 @@ export function fitView(
   return frameAt(p, unit, size, area);
 }
 
+/** 첫 상자 좌우에 남기는 여백(비율). */
+const ENTRY_MARGIN = 1.06;
+/** 들어갈 때의 배율(화면 1px당 그래프 단위): full이되, 첫 상자가 room(px)보다 넓으면 다 보일 때까지 least까지 줄인다. */
+export const entryUnit = (w: number, room: number, scale: { full: number; least: number }): number =>
+  clamp((w * ENTRY_MARGIN) / room, 1 / scale.full, 1 / scale.least);
+
 /** 한 축: 길이 room인 창의 가운데. 다 담기면 [from, from + len] 가운데, 넘치면 start 가운데(창보다 길면 그 시작부터), 밖으로는 안 나간다. */
 function axisCenter(from: number, len: number, room: number, start = from, size = 0): number {
   if (len <= room) return from + len / 2;

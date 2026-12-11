@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fitView, frameAt, freeArea, type Insets, isWheelNotch, seenIn, wheelPan, zoomAt } from './viewport';
+import { entryUnit, fitView, frameAt, freeArea, type Insets, isWheelNotch, seenIn, wheelPan, zoomAt } from './viewport';
 
 const size = (w: number, h: number) => ({ w, h });
 const box = (x: number, y: number, w: number, h: number) => ({ x, y, w, h });
@@ -11,6 +11,12 @@ describe('viewport', () => {
   it('wf_002_화면_비율에_맞춰_가운데로_넓힌다', () => {
     expect(fit(box(0, 0, 100, 10), size(100, 50))).toEqual(box(0, -20, 100, 50));
     expect(fit(box(0, 0, 10, 100), size(200, 100))).toEqual(box(-95, 0, 200, 100));
+  });
+  it('wf_002_들어갈_때_100%_첫_노드가_넘치면_67%까지만_줄인다', () => {
+    const scale = { full: 1, least: 0.67 };
+    expect(entryUnit(300, 400, scale)).toBe(1);
+    expect(entryUnit(500, 400, scale)).toBeCloseTo(1.325);
+    expect(entryUnit(2000, 400, scale)).toBeCloseTo(1 / 0.67);
   });
   it('wf_002_고정점_확대는_그_점을_지키고_너비를_묶는다', () => {
     const v = zoomAt({ x: 0, y: 0, w: 100, h: 50 }, 0.5, 50, 25, 10, 1000);
