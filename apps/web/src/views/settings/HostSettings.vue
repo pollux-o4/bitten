@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { BDisclosure, BPressButton, BTile, t } from '@bitten/ui';
+import { BActionRow, BDisclosure, BPressButton, BTile, t } from '@bitten/ui';
 import { computed, ref } from 'vue';
 import { DEFAULT_HOST, getActiveHostId, type HostProfile, loadHosts, saveHosts } from '../../lib/hosts';
 import { useBitten } from '../../lib/store';
@@ -77,13 +77,9 @@ const texts = {
 </script>
 <template>
   <BTile :span="4" :label="state.offline ? t('settings.host.offlineLabel') : t('settings.host.otherDeviceLabel')">
-    <template v-if="state.offline">
-      <div class="host-row">
-        <span class="host-status">{{ t('settings.host.offlineStatus') }}</span>
-        <BPressButton variant="secondary" :loading="connecting" @click="connect(reconnect)">{{ t('settings.action.reconnect') }}</BPressButton>
-      </div>
-      <p class="note">{{ t('settings.host.offlineHint', { reason: state.offlineReason || t('settings.host.noResponse') }) }}</p>
-    </template>
+    <BActionRow v-if="state.offline" tone="danger" :title="t('settings.host.offlineStatus')" :note="t('settings.host.offlineHint', { reason: state.offlineReason || t('settings.host.noResponse') })">
+      <BPressButton variant="secondary" :loading="connecting" @click="connect(reconnect)">{{ t('settings.action.reconnect') }}</BPressButton>
+    </BActionRow>
 
     <BDisclosure v-model:open="open" class="host-fold" :title="title">
       <ul class="list">
@@ -102,8 +98,6 @@ const texts = {
   </BTile>
 </template>
 <style scoped>
-.host-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:8px}
-.host-status{min-width:0;font-size:var(--fs-body);font-weight:600;color:var(--danger)}
 .host-fold{margin:10px -4px 0}
 .list{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px}
 .add-row{margin-top:12px}

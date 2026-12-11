@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite';
 import { ref } from 'vue';
-import { BDisclosure, BFolderShelf, BIcon, BListGroup, BListRow, BPressButton } from '../index';
+import { BActionRow, BDisclosure, BFolderShelf, BIcon, BListGroup, BListRow, BPressButton } from '../index';
 
 const meta: Meta = { title: 'Components/Structure/List' };
 export default meta;
@@ -20,6 +20,16 @@ export const Grouped: StoryObj = {
       </BListGroup>
       <BListGroup title="여러 개 고르기"><BListRow title="head-swap" meta="교체" :checked="open" @select="open = !open" /><BListRow title="upscale" :checked="false" /></BListGroup>
       <BListGroup title="고정 묶음"><BListRow title="clear-cache" icon="settings" /></BListGroup>
+    </div>`,
+  }),
+};
+export const ActionRow: StoryObj = {
+  render: () => ({
+    components: { BActionRow, BPressButton },
+    template: `<div style="display:grid;gap:24px;max-width:340px;padding:12px">
+      <BActionRow title="새 버전 준비됨" note="업데이트하면 화면을 다시 엶"><BPressButton variant="primary">업데이트</BPressButton></BActionRow>
+      <BActionRow tone="danger" title="bitten host 연결 안 됨" note="서버 응답 없음 · 로컬에서 데몬 실행 후 다시 연결"><BPressButton>다시 연결</BPressButton></BActionRow>
+      <BActionRow title="설치됨" note="홈 화면이나 앱 목록에서 열기" />
     </div>`,
   }),
 };
