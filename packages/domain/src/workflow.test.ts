@@ -29,12 +29,12 @@ describe('WF-002 옵션', () => {
     };
     expect(
       optionsOf(graph)
-        .filter((o) => o.negative)
+        .filter((o) => o.role === 'negative')
         .map((o) => o.key),
     ).toEqual(['5.value']);
     // 같은 글을 양쪽에 쓰면 주 프롬프트다.
     const both = { '3': { ...sampler, inputs: { positive: ['6', 0], negative: ['6', 0] } }, '6': clip('x') };
-    expect(optionsOf(both).some((o) => o.negative)).toBe(false);
+    expect(optionsOf(both).some((o) => o.role === 'negative')).toBe(false);
   });
   it('wf_002_값 적용은 원본을 바꾸지 않고 없는 키·링크는 거절한다', () => {
     const next = applyValues(g, { '3.steps': 20 });

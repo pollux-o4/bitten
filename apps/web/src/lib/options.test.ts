@@ -18,8 +18,24 @@ describe('CUS-001 옵션 표시', () => {
 
 describe('CUS-001 실행 값', () => {
   const opts = [
-    { key: '1.image', node: '1', input: 'image', type: 'LoadImage', kind: 'image' as const, value: 'a.png' },
-    { key: '8.steps', node: '8', input: 'steps', type: 'KSampler', kind: 'number' as const, value: 8 },
+    {
+      key: '1.image',
+      node: '1',
+      input: 'image',
+      type: 'LoadImage',
+      kind: 'image' as const,
+      role: 'image' as const,
+      value: 'a.png',
+    },
+    {
+      key: '8.steps',
+      node: '8',
+      input: 'steps',
+      type: 'KSampler',
+      kind: 'number' as const,
+      role: 'sampling' as const,
+      value: 8,
+    },
   ];
   it('cus_001_초기값은 원본 ← 고정값, 노출 키만', () => {
     expect(initialValues(opts, ['8.steps'], { '8.steps': 4 })).toEqual({ '8.steps': 4 });

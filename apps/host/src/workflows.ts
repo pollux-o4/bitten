@@ -75,7 +75,6 @@ export async function getWorkflowDetail(
   const { notes, choices = {}, shape } = read;
   const prompt = relinkGraph(read.prompt, deps.store ? linksOf(deps.store, engine.id) : {}, choices);
   const special = specialsOf(prompt, read.special);
-  const only = new Set(special.map((x) => x.key));
   return {
     ...base,
     nodes: Object.keys(prompt).length,
@@ -83,12 +82,10 @@ export async function getWorkflowDetail(
     groups: groupsOf(prompt),
     ...(shape.length ? { shape: [...shape] } : {}),
     ...(special.length ? { special } : {}),
-    options: optionsOf(prompt)
-      .filter((o) => !only.has(o.key))
-      .map((o) => {
-        const list = choices[o.key];
-        return { ...o, type: prompt[o.node]?.class_type ?? '', ...(list ? { choices: [...list] } : {}) };
-      }),
+    options: optionsOf(prompt, { combos: choices, except: read.special }).map((o) => {
+      const list = choices[o.key];
+      return { ...o, type: prompt[o.node]?.class_type ?? '', ...(list ? { choices: [...list] } : {}) };
+    }),
     graph: prompt as Record<string, unknown>,
   };
 }

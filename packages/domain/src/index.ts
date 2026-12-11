@@ -1,6 +1,7 @@
 // 도메인 공개 API. 외부 패키지를 import하지 않는다(depcruise 규칙 domain-no-external).
 
 export { etaOf } from './eta.ts';
+export { type ApiGraph, type ApiNode, inputAt } from './graph.ts';
 export {
   canTransition,
   judge,
@@ -19,6 +20,7 @@ export {
   readinessOf,
   relinkGraph,
 } from './model-link.ts';
+export { MODEL_FILE } from './option-role.ts';
 export { progressOf } from './progress.ts';
 export { PromptRejected } from './rejection.ts';
 export { isSafeRelativePath } from './rel-path.ts';
@@ -26,8 +28,6 @@ export { editSize, fitArea, frameIn, nearestAspect, sizeFor } from './size.ts';
 export type * from './types.ts';
 export { toGB } from './units.ts';
 export {
-  type ApiGraph,
-  type ApiNode,
   applyValues,
   checkGraph,
   type OptionKind,

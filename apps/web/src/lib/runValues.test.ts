@@ -10,6 +10,7 @@ const opt = (input: string, value: unknown): WorkflowOptionDto => ({
   type: 'A',
   kind: 'text',
   value,
+  role: 'prompt',
 });
 const detail = (options: WorkflowOptionDto[], over: Partial<WorkflowDetailDto> = {}): WorkflowDetailDto => ({
   id: 'a:x.json',

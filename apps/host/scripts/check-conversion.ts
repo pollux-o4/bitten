@@ -1,7 +1,7 @@
 // WF-002 변환 검사: 켜져 있는 엔진의 공식 템플릿과 내 워크플로를 모두 읽어 본다(생성하지 않는다). 노드가 없는 것은 따로 센다.
 // 실행: pnpm check:conversion [엔진 주소…]  — 주소가 없으면 .env의 엔진.
 import { createComfyHttp, createFrontendReader } from '@bitten/comfy';
-import { optionsOf, specialsOf } from '@bitten/domain';
+import { MODEL_FILE, optionsOf, specialsOf } from '@bitten/domain';
 import { engineSpecs } from '../src/config.ts';
 
 const urls = process.argv.slice(2);
@@ -63,12 +63,7 @@ for (const base of bases) {
       }
       for (const o of optionsOf(reading.prompt)) {
         const list = reading.choices?.[o.key];
-        if (
-          list &&
-          typeof o.value === 'string' &&
-          /\.(safetensors|sft|gguf|pt|pth|ckpt)$/.test(o.value) &&
-          !list.includes(o.value)
-        ) {
+        if (list && typeof o.value === 'string' && MODEL_FILE.test(o.value) && !list.includes(o.value)) {
           files.add(name);
         }
       }

@@ -13,6 +13,7 @@ import {
   type ApiGraph,
   applyValues,
   type ComfyPort,
+  inputAt,
   nearestAspect,
   optionsOf,
   relinkGraph,
@@ -38,13 +39,11 @@ interface Deps {
 
 interface Loaded {
   prompt: ApiGraph;
-  special: readonly string[];
+  /** bitten에서 고칠 수 있는 칸. */
+  options: readonly WorkflowOption[];
   /** 입력 칸이 사라져 쓸 곳이 없는 값은 뺐다. */
   values: Record<string, unknown>;
 }
-
-const SEED_INPUTS = new Set(['seed', 'noise_seed']);
-const PROMPT_INPUTS = new Set(['text', 'prompt', 'positive']);
 
 function apply(graph: ApiGraph, values: Record<string, unknown>): ApiGraph {
   try {
@@ -69,17 +68,18 @@ async function loadPrompt(
     throw unreadable(messageOf(err));
   });
   if (!reading.prompt) throw unreadable(reading.blocked);
+  const prompt = relinkGraph(reading.prompt, linksOf(store, engine.id), reading.choices);
   return {
-    prompt: relinkGraph(reading.prompt, linksOf(store, engine.id), reading.choices),
-    special: reading.special,
+    prompt,
+    options: optionsOf(prompt, { combos: reading.choices, except: reading.special }),
     values: Object.fromEntries(Object.entries(values).filter(([k]) => !dropped(k))),
   };
 }
 
 /** 키가 그래프 옵션인지 확인한다(CUS-001: 없는 키는 저장 전에 막는다). */
-function checkKeys({ prompt, special }: Loaded, keys: readonly string[]): void {
-  const known = new Set(optionsOf(prompt).map((o) => o.key));
-  const bad = keys.filter((k) => !known.has(k) || special.includes(k));
+function checkKeys({ options }: Loaded, keys: readonly string[]): void {
+  const known = new Set(options.map((o) => o.key));
+  const bad = keys.filter((k) => !known.has(k));
   if (bad.length) throw new HttpError(400, `unknown option: ${bad.join(', ')}`);
 }
 
@@ -160,11 +160,10 @@ export async function runCustom(deps: Deps, id: string, dto: RunDto): Promise<Jo
 async function run(
   deps: Deps,
   engine: ComfyPort,
-  { prompt, values }: Loaded,
+  { prompt, options, values }: Loaded,
   dto: RunDto,
   origin: { workflow: string; custom?: string; label: string },
 ): Promise<JobDto[]> {
-  const options = optionsOf(prompt);
   const kinds = new Map(options.map((o) => [o.key, o.kind]));
   const plain: Record<string, unknown> = {};
   const images = new Map<string, Awaited<ReturnType<typeof loadInput>>>();
@@ -176,7 +175,7 @@ async function run(
     } else plain[key] = value;
   }
   const base = apply(prompt, plain);
-  const seeds = options.filter((o) => SEED_INPUTS.has(o.input) && !(o.key in values)).map((o) => o.key);
+  const seeds = options.filter((o) => o.role === 'seed' && !(o.key in values)).map((o) => o.key);
   const first = images.values().next().value;
   const size = sizeOf(base, first);
   const ensureInput = createInputUploader(engine, deps.store);
@@ -202,11 +201,11 @@ async function run(
   });
 }
 
-/** 프롬프트로 보일 글: 옵션 키 순서대로 부정 프롬프트가 아닌 첫 프롬프트 입력의 실행 값. */
+/** 프롬프트로 보일 글: 옵션 순서대로 비어 있지 않은 첫 주 프롬프트. */
 function promptOf(g: ApiGraph, options: readonly WorkflowOption[]): string | undefined {
   for (const o of options) {
-    if (o.kind !== 'text' || o.negative || !PROMPT_INPUTS.has(o.input)) continue;
-    const value = String(g[o.node]?.inputs[o.input] ?? '').trim();
+    if (o.role !== 'prompt') continue;
+    const value = String(inputAt(g, o.key) ?? '').trim();
     if (value) return value;
   }
   return undefined;

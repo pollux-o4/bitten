@@ -1,5 +1,5 @@
 // 도메인 타입(계약). 구현 파일은 이 파일만 import한다.
-import type { ApiGraph } from './workflow.ts';
+import type { ApiGraph } from './graph.ts';
 
 export type JobStatus = 'queued' | 'running' | 'done' | 'failed' | 'canceled';
 export type Aspect = '1:1' | '4:5' | '3:4' | '2:3' | '9:16' | '5:4' | '4:3' | '3:2' | '16:9';

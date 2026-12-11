@@ -1,5 +1,5 @@
 // WF-002: 필요한 모델과 내 파일의 연결(정본은 엔진별 '원본 이름 → 내 파일' 표). 판정과 그래프 치환을 한곳에 둔다.
-import type { ApiGraph, ApiNode } from './workflow.ts';
+import type { ApiGraph, ApiNode } from './graph.ts';
 
 /** 원본 모델 이름 → 사용자가 고른 내 파일 이름(같은 종류 폴더 기준). 엔진마다 하나. */
 export type ModelLinks = Readonly<Record<string, string>>;

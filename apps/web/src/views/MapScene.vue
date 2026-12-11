@@ -3,9 +3,9 @@ import type { WorkflowLayoutDto } from '@bitten/contracts';
 import { computed } from 'vue';
 import { svgRect } from '../lib/box';
 import { NODE } from '../lib/comfyLook';
+import { groupOfNodes } from '../lib/mapGroups';
 import { fitTitle, type MapDetail, nodeAccess, notesOf, wiresOf } from '../lib/mapLook';
 import type { MapRow } from '../lib/workflowLibrary';
-import { groupOfNodes } from '../lib/workflowSections';
 import MapNode from './MapNode.vue';
 
 /**

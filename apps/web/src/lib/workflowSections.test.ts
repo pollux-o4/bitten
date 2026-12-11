@@ -1,9 +1,22 @@
 import type { WorkflowLayoutDto, WorkflowOptionDto } from '@bitten/contracts';
 import { describe, expect, it } from 'vitest';
-import { fieldParts, groupOfNodes, isWideOption, nodeOrder, sectionsOf } from './workflowSections';
+import { groupOfNodes } from './mapGroups';
+import { fieldParts, isWideOption, nodeOrder, sectionsOf } from './workflowSections';
 
+const ROLES: Partial<Record<string, WorkflowOptionDto['role']>> = {
+  ...{ image: 'image', text: 'prompt', prompt: 'prompt', seed: 'seed', unet_name: 'model' },
+  ...{ width: 'size', height: 'size', steps: 'sampling', cfg: 'sampling' },
+};
 const opt = (node: string, input: string, kind: WorkflowOptionDto['kind'] = 'number') =>
-  ({ key: `${node}.${input}`, node, input, type: 'T', kind, value: 0 }) as WorkflowOptionDto;
+  ({
+    key: `${node}.${input}`,
+    node,
+    input,
+    type: 'T',
+    kind,
+    value: 0,
+    role: ROLES[input] ?? 'etc',
+  }) as WorkflowOptionDto;
 const node = (id: string, x: number, y: number) => ({ id, type: 'T', title: `N${id}`, x, y, w: 100, h: 50, mode: 0 });
 const layout: WorkflowLayoutDto = {
   nodes: [node('1', 500, 10), node('2', 10, 10), node('3', 20, 200), node('4', 900, 900)],
@@ -46,7 +59,7 @@ describe('workflowSections', () => {
   });
   it('wf_002_부정_프롬프트는_주요값_끝', () => {
     const s = sectionsOf([
-      { ...opt('1', 'text', 'text'), negative: true },
+      { ...opt('1', 'text', 'text'), role: 'negative' },
       opt('2', 'seed'),
       opt('3', 'prompt', 'text'),
     ]);

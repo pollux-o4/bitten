@@ -1,10 +1,7 @@
 // WF-002 · CUS-001: ComfyUI API 그래프의 옵션 추출과 값 적용. 그래프는 원본 그대로 두고 복사본에 값을 쓴다.
 
-export interface ApiNode {
-  readonly class_type: string;
-  readonly inputs: Readonly<Record<string, unknown>>;
-}
-export type ApiGraph = Readonly<Record<string, ApiNode>>;
+import { type ApiGraph, type ApiNode, isLink, splitKey } from './graph.ts';
+import { negativeNodes, type OptionRole, roleOf } from './option-role.ts';
 
 export type OptionKind = 'text' | 'number' | 'boolean' | 'image';
 export interface WorkflowOption {
@@ -13,12 +10,9 @@ export interface WorkflowOption {
   readonly input: string;
   readonly kind: OptionKind;
   readonly value: unknown;
-  /** 부정 프롬프트 쪽으로만 이어지는 글. */
-  readonly negative?: true;
+  readonly role: OptionRole;
 }
 
-const isLink = (v: unknown) =>
-  Array.isArray(v) && v.length === 2 && typeof v[0] === 'string' && typeof v[1] === 'number';
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 
 /** API 그래프인지 확인한다. 아니면 이유를 돌려준다. */
@@ -40,42 +34,38 @@ function kindOf(node: ApiNode, input: string, value: unknown): OptionKind | unde
   return undefined;
 }
 
-/** 출력이 모두 `negative…` 입력(또는 그런 노드)으로만 이어지는 노드. O(노드 + 연결). */
-function negativeNodes(graph: ApiGraph): ReadonlySet<string> {
-  const out = new Map<string, { to: string; input: string }[]>();
-  for (const [to, n] of Object.entries(graph))
-    for (const [input, value] of Object.entries(n.inputs))
-      if (isLink(value)) {
-        const from = (value as [string, number])[0];
-        out.set(from, [...(out.get(from) ?? []), { to, input }]);
-      }
-  const known = new Map<string, boolean>();
-  const check = (id: string): boolean => {
-    const hit = known.get(id);
-    if (hit !== undefined) return hit;
-    known.set(id, false); // 고리면 부정이 아닌 것으로 둔다.
-    const uses = out.get(id) ?? [];
-    const yes = uses.length > 0 && uses.every((u) => u.input.startsWith('negative') || check(u.to));
-    known.set(id, yes);
-    return yes;
-  };
-  return new Set(Object.keys(graph).filter(check));
-}
-
 const byId = (a: string, b: string) => Number(a) - Number(b) || a.localeCompare(b);
 
-/** 링크가 아닌 입력값마다 옵션 하나(키 `<노드>.<입력>`). 노드 id 순. */
-export function optionsOf(graph: ApiGraph): WorkflowOption[] {
+/**
+ * 링크가 아닌 입력값마다 옵션 하나(키 `<노드>.<입력>`). 노드 id 순.
+ * combos: 목록에서 고르는 칸, except: 여기서 고칠 수 없는 칸(ComfyUI 전용).
+ */
+export function optionsOf(
+  graph: ApiGraph,
+  {
+    combos = {},
+    except = [],
+  }: { combos?: Readonly<Record<string, unknown>> | undefined; except?: readonly string[] } = {},
+): WorkflowOption[] {
   const out: WorkflowOption[] = [];
   const negatives = negativeNodes(graph);
+  const skip = new Set(except);
   for (const node of Object.keys(graph).sort(byId)) {
     const n = graph[node] as ApiNode;
     for (const [input, value] of Object.entries(n.inputs)) {
-      if (isLink(value)) continue;
+      const key = `${node}.${input}`;
+      if (isLink(value) || skip.has(key)) continue;
       const kind = kindOf(n, input, value);
       if (!kind) continue;
-      const negative = kind === 'text' && (input.startsWith('negative') || negatives.has(node));
-      out.push({ key: `${node}.${input}`, node, input, kind, value, ...(negative ? { negative } : {}) });
+      const role = roleOf({
+        kind,
+        type: n.class_type,
+        input,
+        value,
+        combo: key in combos,
+        negative: negatives.has(node),
+      });
+      out.push({ key, node, input, kind, value, role });
     }
   }
   return out;
@@ -107,11 +97,9 @@ export function applyValues(graph: ApiGraph, values: Readonly<Record<string, unk
   const next: Record<string, ApiNode> = {};
   for (const [id, n] of Object.entries(graph)) next[id] = { class_type: n.class_type, inputs: { ...n.inputs } };
   for (const [key, value] of Object.entries(values)) {
-    const dot = key.indexOf('.');
-    const node = next[key.slice(0, dot)];
-    const input = key.slice(dot + 1);
-    if (dot < 1 || !node || !(input in node.inputs) || isLink(node.inputs[input]))
-      throw new Error(`unknown option: ${key}`);
+    const [id, input] = splitKey(key);
+    const node = next[id];
+    if (!node || !(input in node.inputs) || isLink(node.inputs[input])) throw new Error(`unknown option: ${key}`);
     (node.inputs as Record<string, unknown>)[input] = value;
   }
   return next;

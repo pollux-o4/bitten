@@ -2,7 +2,7 @@
 import { realpath, stat } from 'node:fs/promises';
 import { dirname, join, sep } from 'node:path';
 import type { ModelFileDto, ModelRootDto } from '@bitten/contracts';
-import type { ComfyPort } from '@bitten/domain';
+import { type ComfyPort, MODEL_FILE } from '@bitten/domain';
 import { limited } from './concurrency.ts';
 
 export type ModelFolders = Readonly<Record<string, readonly string[]>>;
@@ -18,8 +18,6 @@ export const STANDARD_FOLDERS = [
   'loras',
 ] as const;
 
-/** ComfyUI가 모델로 읽는 확장자(folder_paths.supported_pt_extensions + GGUF). custom_nodes 같은 비모델 종류를 걸러낸다. */
-const MODEL_EXT = /\.(safetensors|sft|ckpt|pt|pt2|pth|bin|pkl|gguf)$/i;
 /** 한 번에 담는 파일 수 상한(엔진 여럿 합계). 넘으면 truncated. */
 const FILES_MAX = 5000;
 const STAT_CONCURRENCY = 8;
@@ -96,7 +94,7 @@ async function listFiles(engines: readonly ComfyPort[], dirs: Record<string, Mod
       );
       if (!lists.some((l) => l.ok)) unreadable.push(engine.id);
       return lists.flatMap(({ scope, names }) =>
-        names.filter((n) => MODEL_EXT.test(n)).map((name) => ({ scope, name })),
+        names.filter((n) => MODEL_FILE.test(n)).map((name) => ({ scope, name })),
       );
     }),
   );
