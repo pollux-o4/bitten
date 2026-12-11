@@ -57,6 +57,13 @@ module.exports = {
       to: { path: '^packages/ui/src/(structure|surface)/' },
     },
     {
+      name: 'ui-neutral-no-layer',
+      comment: 'DESIGN.md §2: 레이어 밖 공용 동작(measure·motion)은 어느 레이어도 품지 않는다',
+      severity: 'error',
+      from: { path: '^packages/ui/src/(measure|motion)/' },
+      to: { path: '^packages/ui/src/(structure|control|surface)/' },
+    },
+    {
       name: 'ui-glass-surface-only',
       comment: 'DESIGN.md §6: 유리 스타일은 surface에서만',
       severity: 'error',

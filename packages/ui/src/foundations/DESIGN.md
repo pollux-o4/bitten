@@ -46,6 +46,7 @@ token-format: W3C DTCG 2025.10 개념(타입·별칭·테마) · 파일 형식 =
 
 - 중첩 방향: Structure ⊃ Control · Structure ⊃ Surface(이미지 위) · Surface ⊃ Control(`variant="on-glass"`)
 - 경계 검사: `.neu`·`.glass`는 자기 레이어 폴더에서만 import(depcruise)
+- 레이어 밖 공용 동작(크기 측정 `measure/`·움직임 `motion/`)은 어느 레이어든 쓰고, 레이어를 import하지 않는다
 - 재질 메모
   - 벤토: 4열 기본 · `span` 1~4 · `rows` 1~2 · 사진 격자는 고른 3/6열
   - 뉴모피즘: 바탕과 같은 색 + 그림자 한 쌍(광원 좌상) · 약점 = 낮은 대비 → 강조색 병행

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue';
-import { useOverflow } from './size';
+import { useOverflow } from '../measure/size';
 
 /**
  * Structure: 긴 글을 lines줄로 접고, 펼치면 상한 높이 안에서만 스크롤한다.

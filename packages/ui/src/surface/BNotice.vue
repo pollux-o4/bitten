@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted, ref } from 'vue';
+import { onUnmounted, ref } from 'vue';
 import BPressButton from '../control/BPressButton.vue';
 import BIcon from '../icons/BIcon.vue';
+import { useObserved } from '../measure/size';
 import './glass.css';
 
 /**
@@ -13,17 +14,8 @@ const emit = defineEmits<{ close: [] }>();
 const root = ref<HTMLElement>();
 const GAP = 12;
 const style = document.documentElement.style;
-let size: ResizeObserver | undefined;
-onMounted(() => {
-  size = new ResizeObserver(([e]) =>
-    style.setProperty('--notice-h', `${(e?.borderBoxSize[0]?.blockSize ?? 0) + GAP}px`),
-  );
-  if (root.value) size.observe(root.value);
-});
-onUnmounted(() => {
-  size?.disconnect();
-  style.removeProperty('--notice-h');
-});
+useObserved(root, (_, e) => style.setProperty('--notice-h', `${(e?.borderBoxSize[0]?.blockSize ?? 0) + GAP}px`));
+onUnmounted(() => style.removeProperty('--notice-h'));
 
 /** 위로 밀기: 손가락을 1:1로 따라가고, 충분히 밀었거나 빠르게 튕기면 닫는다. 아래로는 저항을 둔다. */
 const dy = ref(0);

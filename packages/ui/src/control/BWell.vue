@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import './neu.css';
 import { computed, nextTick, onMounted, ref, watch } from 'vue';
-import { useObserved } from '../structure/size';
+import { useObserved } from '../measure/size';
 import BFoldToggle from './BFoldToggle.vue';
 import { contentHeight, foldHeight } from './fold';
 

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { nextTick, ref, useId, watch } from 'vue';
 import BIcon from '../icons/BIcon.vue';
-import { useHeight } from './size';
+import { useHeight } from '../measure/size';
 
 /**
  * 폴더 선반: 폴더를 격자 칸으로 보이고, 고른 하나만 칸들 아래에 펼친다(아코디언 하나).
