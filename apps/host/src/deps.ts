@@ -49,4 +49,6 @@ export interface HostDeps {
   templateSourceFor?: (engineId: string) => TemplateSource;
   /** WF-002·goal-core/m2: 빠진 모델 받기. 테스트가 가짜 fetch·공간으로 바꿔 끼운다. */
   modelDownloads?: ModelDownloads;
+  /** ASSIST-001: AI 도우미 LLM 호출용 fetch. 테스트가 가짜 fetch로 바꾼다. */
+  assistFetch?: typeof fetch;
 }

@@ -2,6 +2,7 @@
 
 import type { Route } from '../http/route.ts';
 import { assetsRoutes } from './assets.ts';
+import { assistRoutes } from './assist.ts';
 import { backupRoutes } from './backup.ts';
 import { enginesRoutes } from './engines.ts';
 import { jobsRoutes } from './jobs.ts';
@@ -19,6 +20,7 @@ export const routes: readonly Route[] = [
   ...jobsRoutes,
   ...workflowsRoutes,
   ...assetsRoutes,
+  ...assistRoutes,
   ...vaultRoutes,
   ...backupRoutes,
 ];

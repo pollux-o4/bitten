@@ -61,6 +61,15 @@ interface ModelLinksRecord {
   links: Record<string, string>;
 }
 
+export interface AssistRecord {
+  id: string;
+  createdAt: number;
+  enabled: boolean;
+  url?: string;
+  key?: string;
+  model?: string;
+}
+
 export interface Store {
   customs: Collection<CustomDto>;
   engines: Collection<EngineRecord>;
@@ -70,6 +79,8 @@ export interface Store {
   officialManifests: Collection<{ id: string; createdAt: number; hashes: Record<string, string> }>;
   /** WF-002: 엔진별 모델 연결(원본 이름 → 내 파일). id = 엔진 id. */
   modelLinks: Collection<ModelLinksRecord>;
+  /** ASSIST-001: AI 도우미 설정(id = 'default'). */
+  assist: Collection<AssistRecord>;
   assets: AssetTable;
   saveImage(id: string, bytes: Uint8Array): Promise<void>;
   readImage(id: string): Promise<Uint8Array | null>;
@@ -128,6 +139,7 @@ function createSqliteStore(path: string, images: ImageIo): Store {
       'official-manifest',
     ),
     modelLinks: collection<ModelLinksRecord>('model-links'),
+    assist: collection<AssistRecord>('assist'),
     assets,
     saveImage: async (id, bytes) => {
       await images.save(id, bytes);

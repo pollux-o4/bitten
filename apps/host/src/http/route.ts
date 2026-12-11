@@ -15,7 +15,8 @@ export type Params = Record<string, string>;
 export type RouteResult =
   | { status?: number; json: unknown; headers?: Record<string, string> }
   | { file: Uint8Array; type: string; cache: string; etag?: string; disposition?: string }
-  | { status: 204 | 304; headers?: Record<string, string> };
+  | { status: 204 | 304; headers?: Record<string, string> }
+  | { sse: (send: (data: unknown) => void, signal: AbortSignal) => Promise<void> };
 
 export interface Route {
   method: string;
@@ -77,8 +78,27 @@ export function parseDto<TSchema extends v.GenericSchema>(schema: TSchema, data:
   return res.output;
 }
 
-/** 라우트 결과를 응답으로 쓴다(JSON · 파일 · 빈 응답). */
-export function writeResult(res: ServerResponse, result: RouteResult): void {
+/** 라우트 결과를 응답으로 쓴다(JSON · 파일 · 빈 응답 · SSE). */
+export async function writeResult(res: ServerResponse, result: RouteResult): Promise<void> {
+  if ('sse' in result) {
+    res.writeHead(200, {
+      'content-type': 'text/event-stream',
+      'cache-control': 'no-store',
+      connection: 'keep-alive',
+    });
+    const ac = new AbortController();
+    res.on('close', () => {
+      if (!res.writableEnded) ac.abort();
+    });
+    try {
+      await result.sse((data) => {
+        if (!res.writableEnded) res.write(`data: ${JSON.stringify(data)}\n\n`);
+      }, ac.signal);
+    } finally {
+      if (!res.writableEnded) res.end();
+    }
+    return;
+  }
   if ('json' in result) {
     res
       .writeHead(result.status ?? 200, { 'content-type': 'application/json', ...result.headers })

@@ -92,6 +92,7 @@ export function createApp(rawDeps: HostDeps): Server {
         probe: spaceProbe,
         folderOf: async (id, dir) => (await rawDeps.engines.get(id)?.folderPaths())?.[dir]?.[0],
       }),
+    assistFetch: rawDeps.assistFetch ?? fetch,
   };
 
   const fixedEngines = [...rawDeps.engines.list()];
@@ -195,9 +196,9 @@ export function createApp(rawDeps: HostDeps): Server {
         params: match.params,
         req,
       });
-      writeResult(res, result);
+      await writeResult(res, result);
     } catch (err) {
-      writeError(res, err);
+      if (!res.headersSent) writeError(res, err);
     }
   });
   server.on('close', () => clearInterval(purgeTimer));
