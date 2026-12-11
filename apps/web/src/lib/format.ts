@@ -77,8 +77,28 @@ export function dayGroups<T extends { createdAt: number }>(items: readonly T[], 
 
 /** 사진 대체 글: 프롬프트 첫 줄을 짧게(수천 자 JSON을 스크린리더가 다 읽지 않게). 전체는 뷰어 시트가 보인다. */
 export const altText = (prompt: string, max = 120) => {
-  const line = prompt.trim().split('\n')[0] ?? '';
+  const source = looksStructured(prompt) ? proseIn(prompt) : prompt;
+  const line = source.trim().split('\n')[0] ?? '';
   return line.length > max ? `${line.slice(0, max - 1)}…` : line;
 };
 /** 구조화된 값(워크플로 JSON 등)을 붙여 넣은 프롬프트: 고정폭으로 보여 구조를 읽게 한다. */
 export const looksStructured = (prompt: string) => /^\s*[[{]/.test(prompt);
+/** 글 후보 키 순위: 사용자 프롬프트 키 > text > 그 밖(설명·시스템 지시 등). */
+const PROSE_RANK: Record<string, number> = { prompt: 2, positive: 2, text: 1 };
+/** 구조 값 안에서 사람이 쓴 글(공백 포함 문자열)을 키 순위, 같으면 길이로 고른다. 없거나 해석 실패면 대체 문구. 한 번 훑기 O(n). */
+function proseIn(raw: string): string {
+  let best = '';
+  let rank = -1;
+  const walk = (v: unknown, key: string): void => {
+    if (typeof v === 'string') {
+      const r = PROSE_RANK[key] ?? 0;
+      if (v.includes(' ') && (r > rank || (r === rank && v.length > best.length))) [best, rank] = [v, r];
+    } else if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) walk(x, k);
+  };
+  try {
+    walk(JSON.parse(raw), '');
+  } catch {
+    // 잘린 JSON 등: 대체 문구로
+  }
+  return best || t('asset.alt.workflow');
+}

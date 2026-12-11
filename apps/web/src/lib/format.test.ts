@@ -51,6 +51,19 @@ describe('altText', () => {
     expect(altText('x'.repeat(3000))).toHaveLength(120);
     expect(altText('첫 줄\n둘째 줄')).toBe('첫 줄');
   });
+  it('워크플로 JSON이면 원문 대신 안의 글, 글이 없으면 대체 문구', () => {
+    const wf = JSON.stringify({
+      9: { class_type: 'SaveImage', inputs: { filename_prefix: 'moss' } },
+      6: { inputs: { text: '안개 낀 숲 속의 기사' } },
+    });
+    expect(altText(wf)).toBe('안개 낀 숲 속의 기사');
+    const sys = JSON.stringify({
+      1: { inputs: { value: 'You are a prompt engineer '.repeat(9), prompt: '이끼 덮인 기사' } },
+    });
+    expect(altText(sys)).toBe('이끼 덮인 기사');
+    expect(altText('{"9":{"inputs":{"seed":1}}}')).toBe('워크플로로 만든 이미지');
+    expect(altText('{"9": 잘림')).toBe('워크플로로 만든 이미지');
+  });
   it('JSON처럼 시작하는 프롬프트를 구조 값으로 본다', () => {
     expect(looksStructured(' {"9":{}}')).toBe(true);
     expect(looksStructured('안개 낀 숲')).toBe(false);
