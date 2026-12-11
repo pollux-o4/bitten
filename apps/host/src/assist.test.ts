@@ -2,8 +2,10 @@
 
 import type { AddressInfo } from 'node:net';
 import { API, type AssistEvent, createSseDecoder } from '@bitten/contracts';
+import sharp from 'sharp';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createApp } from './app.ts';
+import { createAssistService } from './assist.ts';
 import { openAiCompatible } from './assist-llm.ts';
 import { createEngineRegistry } from './engine-registry.ts';
 import { createMemoryStore } from './store.ts';
@@ -86,5 +88,70 @@ describe('assist_001', () => {
       throw init?.signal?.reason ?? new Error('aborted');
     });
     expect(await collect(aborted.chat([], ac.signal))).toEqual([]);
+  });
+});
+
+describe('assist_002', () => {
+  const png = (w: number, h: number) =>
+    sharp({ create: { width: w, height: h, channels: 3, background: '#c84' } })
+      .png()
+      .toBuffer();
+
+  it('assist_002_images: 갤러리 id·data URL을 긴 변 1024 WebP로 맞춰 글 뒤에 image_url로 보낸다', async () => {
+    const bodies: { messages: { content: unknown }[] }[] = [];
+    const store = createMemoryStore();
+    store.assist.save({ id: 'default', createdAt: 0, enabled: true, url: 'http://llm' });
+    const big = await png(3000, 1000);
+    const service = createAssistService({
+      store,
+      now: () => 0,
+      readAsset: async (id) => (id === 'a1' ? new Uint8Array(big) : undefined),
+      llm: (conn) =>
+        openAiCompatible(conn, async (_i, init) => {
+          bodies.push(JSON.parse(String(init?.body)));
+          return json({ choices: [{ message: { content: '네' } }] });
+        }),
+    });
+    const small = `data:image/png;base64,${(await png(10, 20)).toString('base64')}`;
+    const run = await service.chat({
+      messages: [
+        {
+          role: 'user',
+          content: '뭐야?',
+          images: [
+            { kind: 'asset', id: 'a1' },
+            { kind: 'data', url: small },
+          ],
+        },
+      ],
+    });
+    await collect(run(new AbortController().signal));
+    const parts = bodies[0]?.messages.at(-1)?.content as { type: string; text?: string; image_url?: { url: string } }[];
+    expect(parts.map((p) => p.type)).toEqual(['text', 'image_url', 'image_url']);
+    const meta = await sharp(Buffer.from(parts[1]?.image_url?.url.split(',')[1] ?? '', 'base64')).metadata();
+    expect([meta.format, meta.width, meta.height]).toEqual(['webp', 1024, 341]);
+    store.close();
+  });
+
+  it('assist_002_bad_image: 그림이 아니거나 없는 id면 LLM을 부르지 않고 400 assist.image', async () => {
+    const store = createMemoryStore();
+    store.assist.save({ id: 'default', createdAt: 0, enabled: true, url: 'http://llm' });
+    let called = false;
+    const service = createAssistService({
+      store,
+      now: () => 0,
+      readAsset: async () => undefined,
+      llm: () => ({ models: async () => [], chat: () => ((called = true), (async function* () {})()) }),
+    });
+    for (const image of [
+      { kind: 'data', url: 'data:image/png;base64,AAAA' },
+      { kind: 'asset', id: 'gone' },
+    ] as const)
+      await expect(service.chat({ messages: [{ role: 'user', content: '', images: [image] }] })).rejects.toMatchObject({
+        status: 400,
+        code: 'assist.image',
+      });
+    expect(called).toBe(false);
+    store.close();
   });
 });

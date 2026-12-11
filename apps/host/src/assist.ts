@@ -3,12 +3,14 @@
 import type {
   AssistChatDto,
   AssistEvent,
+  AssistImage,
   AssistProbeDto,
   AssistProbeResultDto,
   AssistSettingsDto,
   PatchAssistDto,
 } from '@bitten/contracts';
-import type { LlmConnection, LlmFactory } from './assist-llm.ts';
+import { badImage, toLlmImage } from './assist-image.ts';
+import type { LlmConnection, LlmFactory, LlmMessage } from './assist-llm.ts';
 import { HttpError } from './errors.ts';
 import type { AssistRecord, Store } from './store.ts';
 
@@ -28,7 +30,28 @@ const toDto = (r?: AssistRecord): AssistSettingsDto => ({
   hasKey: Boolean(r?.key),
 });
 
-export function createAssistService(deps: { store: Store; llm: LlmFactory; now: () => number }) {
+export interface AssistServiceDeps {
+  store: Store;
+  llm: LlmFactory;
+  now: () => number;
+  /** 갤러리 그림 원본. 없으면 undefined. */
+  readAsset: (id: string) => Promise<Uint8Array | undefined>;
+}
+
+export function createAssistService(deps: AssistServiceDeps) {
+  /** 출처별 바이트 얻기(Strategy) → 정규화는 한 곳. */
+  const bytesOf = async (image: AssistImage): Promise<Uint8Array> => {
+    if (image.kind === 'data') return Buffer.from(image.url.slice(image.url.indexOf(',') + 1), 'base64');
+    const bytes = await deps.readAsset(image.id).catch(() => undefined);
+    if (!bytes) throw badImage();
+    return bytes;
+  };
+  const toLlm = async ({ role, content, images }: AssistChatDto['messages'][number]): Promise<LlmMessage> => ({
+    role,
+    content,
+    ...(images?.length ? { images: await Promise.all(images.map(async (i) => toLlmImage(await bytesOf(i)))) } : {}),
+  });
+
   const read = () => deps.store.assist.get(ID);
   /** 이 연결이 LLM으로 답하는가. 아니면 409. */
   async function verify(conn: LlmConnection): Promise<string[]> {
@@ -68,12 +91,13 @@ export function createAssistService(deps: { store: Store; llm: LlmFactory; now: 
       return toDto(next);
     },
 
-    /** 꺼져 있으면 409. 켜져 있으면 끊길 때까지 이벤트를 흘려 보낸다. */
-    chat({ messages }: AssistChatDto): (signal: AbortSignal) => AsyncIterable<AssistEvent> {
+    /** 꺼져 있으면 409, 사진이 그림이 아니면 400(둘 다 스트림 전). 그다음 끊길 때까지 이벤트를 흘려 보낸다. */
+    async chat({ messages }: AssistChatDto): Promise<(signal: AbortSignal) => AsyncIterable<AssistEvent>> {
       const r = read();
       if (!r?.enabled || !r.url) throw new HttpError(409, 'assist is disabled', 'assist.disabled');
       const port = deps.llm({ url: r.url, key: r.key, model: r.model });
-      return (signal) => port.chat(messages, signal);
+      const prepared = await Promise.all(messages.map(toLlm));
+      return (signal) => port.chat(prepared, signal);
     },
   };
 }

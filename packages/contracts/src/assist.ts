@@ -50,15 +50,41 @@ export const PatchAssistDto = v.object({
 });
 export type PatchAssistDto = v.InferOutput<typeof PatchAssistDto>;
 
-export const AssistMessage = v.object({
-  role: v.picklist(['user', 'assistant']),
-  content: v.pipe(v.string(), v.maxLength(32_000)),
-});
+/** ASSIST-002 · 사진 한도(한 요청 합계). host가 긴 변·용량을 이 값으로 다시 맞춘다. */
+export const ASSIST_IMAGE = { max: 4, edge: 1024, bytes: 1024 * 1024 } as const;
+
+/** 갤러리 그림은 id만(host가 원본에서 줄인다), 기기 파일은 줄인 data URL. 원격 주소는 받지 않는다. */
+export const AssistImage = v.variant('kind', [
+  v.object({ kind: v.literal('asset'), id: v.pipe(v.string(), v.minLength(1), v.maxLength(200)) }),
+  v.object({
+    kind: v.literal('data'),
+    url: v.pipe(
+      v.string(),
+      v.regex(/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+=*$/),
+      v.maxLength(Math.ceil((ASSIST_IMAGE.bytes * 4) / 3) + 32),
+    ),
+  }),
+]);
+export type AssistImage = v.InferOutput<typeof AssistImage>;
+
+export const AssistMessage = v.pipe(
+  v.object({
+    role: v.picklist(['user', 'assistant']),
+    content: v.pipe(v.string(), v.maxLength(32_000)),
+    images: v.optional(v.pipe(v.array(AssistImage), v.maxLength(ASSIST_IMAGE.max))),
+  }),
+  v.check((m) => m.role === 'user' || !m.images?.length, 'images are user-only'),
+);
 export type AssistMessage = v.InferOutput<typeof AssistMessage>;
 
 /** POST /api/assist/chat → `text/event-stream`. 꺼져 있으면 409 `assist.disabled`. 요청을 끊으면 LLM 요청도 끊는다. */
 export const AssistChatDto = v.object({
-  messages: v.pipe(v.array(AssistMessage), v.minLength(1), v.maxLength(40)),
+  messages: v.pipe(
+    v.array(AssistMessage),
+    v.minLength(1),
+    v.maxLength(40),
+    v.check((ms) => ms.reduce((n, m) => n + (m.images?.length ?? 0), 0) <= ASSIST_IMAGE.max, 'too many images'),
+  ),
 });
 export type AssistChatDto = v.InferOutput<typeof AssistChatDto>;
 
