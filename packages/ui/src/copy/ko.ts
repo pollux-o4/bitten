@@ -299,6 +299,7 @@ export const ko = {
   'settings.host.otherDeviceLabel': '다른 기기 연결',
   'settings.host.offlineStatus': 'bitten host 연결 안 됨',
   'settings.host.noResponse': '서버 응답 없음',
+  'settings.host.timeout': '응답 시간 초과(4초)',
   'settings.host.offlineHint': '{reason} · 로컬에서 데몬 실행 후 다시 연결',
   'settings.host.selectOther': '다른 기기(Host) 선택',
   'settings.host.currentConnection': '현재 연결: {name}',

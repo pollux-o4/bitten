@@ -20,6 +20,9 @@ vi.mock('./api', () => ({
     removeWorkflow: async (id: string) => {
       if (id === 'gone') throw new Error('gone');
     },
+    patch: async () => {
+      throw new Error('patch failed');
+    },
     eventsUrl: () => '',
   },
 }));
@@ -65,5 +68,25 @@ describe('WF-002 파일 동작', () => {
     expect(b.state.workflows).toEqual([]); // ComfyUI에서 사라진 파일이 유령으로 남지 않는다
     expect(b.details.size).toBe(0);
     expect(b.state.error).toBe(''); // 다른 화면의 오류 자리를 더럽히지 않는다
+  });
+});
+
+describe('ASSET 상태', () => {
+  it('vault_is_cleared_when_host_changes', async () => {
+    const { useBitten } = await import('./store');
+    const b = useBitten();
+    b.state.vault = [{ id: 'secret' } as never];
+    void b.selectHost('other');
+    expect(b.state.vault).toEqual([]); // 이전 host의 비밀 사진이 새 host 화면에 남지 않는다
+    expect(b.state.libraryLoaded).toBe(false);
+  });
+
+  it('gal_favorite_rolls_back_when_request_fails', async () => {
+    const { useBitten } = await import('./store');
+    const b = useBitten();
+    b.state.assets = [{ id: 'a', favorite: false } as never];
+    await b.setFavorite(['a'], true);
+    expect(b.state.assets[0]?.favorite).toBe(false);
+    expect(b.state.error).toBe('patch failed');
   });
 });

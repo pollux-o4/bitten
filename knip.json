@@ -1,7 +1,6 @@
 {
   "$schema": "https://unpkg.com/knip@5/schema.json",
   "ignore": ["prototype/**"],
-  "ignoreBinaries": ["dev"],
   "workspaces": {
     "apps/web": {
       "entry": ["e2e/**/*.spec.ts", "e2e/support/*.ts"]
