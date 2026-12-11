@@ -4,6 +4,7 @@ import { api } from '../lib/api';
 import { useBitten } from '../lib/store';
 import ViewerOverlay from '../views/ViewerOverlay.vue';
 import WorkflowInspector from '../views/WorkflowInspector.vue';
+import { VIEWER_EXTREMES } from './extremes';
 import { scenario } from './scenario';
 
 // 검수용: 겹침 화면을 직접 띄운다(App 경로로는 클릭이 필요해 상태가 흔들린다).
@@ -31,29 +32,13 @@ export const Viewer = {
   }),
 };
 
-/** 극한 값(CDD): 워크플로 JSON을 통째 붙인 프롬프트·극단 비율. 시드는 e2e와 같은 원본을 쓴다. */
-const WORKFLOW_PROMPT = JSON.stringify(
-  Object.fromEntries(
-    Array.from({ length: 24 }, (_, i) => [
-      String(i),
-      {
-        class_type: 'CreateBoundingBoxes',
-        inputs: { desc: `A knight in moss-covered armour, line ${i}\n"ALL THAT FADES"` },
-      },
-    ]),
-  ),
-);
+/** 극한 값(CDD): 워크플로 JSON을 통째 붙인 프롬프트·극단 비율. e2e 시드와 같은 원본(extremes.ts). */
 export const ViewerExtreme = {
   name: '뷰어 · 극한 프롬프트·비율',
   loaders: [
     async () => {
       await scenario('idle', 'gallery')();
-      const EXTREME = [
-        { prompt: WORKFLOW_PROMPT, model: 'very-long-model-name-without-any-breaks-'.repeat(4) },
-        { prompt: 'x'.repeat(3000), width: 4096, height: 256 },
-        { width: 256, height: 4096 },
-      ];
-      useBitten().state.assets = (await api.assets()).slice(0, 3).map((a, i) => ({ ...a, ...EXTREME[i] }));
+      useBitten().state.assets = (await api.assets()).slice(0, 3).map((a, i) => ({ ...a, ...VIEWER_EXTREMES[i] }));
     },
   ],
   render: Viewer.render.bind(null),

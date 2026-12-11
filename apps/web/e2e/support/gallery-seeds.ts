@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import { VIEWER_EXTREMES, WORKFLOW_PROMPT } from '../../src/stories/extremes';
 
 /** GAL-001 극한 값 시드: 갤러리가 받을 수 있는 가장 나쁜 목록들. 사진 파일은 크기만 맞춘 그라데이션 SVG. */
 const DAY = 86_400_000;
@@ -25,18 +26,6 @@ const asset = (s: Seed, i: number) => ({
   location: 'library',
 });
 const seeds = (list: Seed[]) => list.map(asset);
-/** 워크플로 JSON을 통째로 프롬프트에 붙여 넣은 경우: 수천 자, 줄바꿈·따옴표·긴 무공백 토큰. */
-export const WORKFLOW_PROMPT = JSON.stringify(
-  Object.fromEntries(
-    Array.from({ length: 24 }, (_, i) => [
-      String(i),
-      {
-        class_type: 'CreateBoundingBoxes',
-        inputs: { desc: `A knight in moss-covered armour, line ${i}\n"ALL THAT FADES"`, palette: [] },
-      },
-    ]),
-  ),
-);
 const at = (i: number) => P[i % P.length] as string;
 
 export const SCENARIOS = {
@@ -54,11 +43,13 @@ export const SCENARIOS = {
         model: 'very-long-model-name-without-any-breaks-'.repeat(4),
       })),
     ),
-  workflowPrompt: () =>
+  workflowPrompt: () => seeds(VIEWER_EXTREMES.map((x, i) => ({ prompt: at(0), t: NOW - i, ...x }))),
+  /** 같은 비율·다른 길이의 프롬프트: 넘길 때 시트·사진 자리가 변하면 덜컹임. */
+  mixedPrompt: () =>
     seeds([
-      { prompt: WORKFLOW_PROMPT, t: NOW, model: 'very-long-model-name-without-any-breaks-'.repeat(4) },
-      { prompt: 'x'.repeat(3000), t: NOW - 1, width: 4096, height: 256 },
-      { prompt: at(0), t: NOW - 2, width: 256, height: 4096 },
+      { prompt: at(3), t: NOW },
+      { prompt: WORKFLOW_PROMPT, t: NOW - 1 },
+      { prompt: at(1).repeat(2), t: NOW - 2 },
     ]),
   aspect: () =>
     seeds([

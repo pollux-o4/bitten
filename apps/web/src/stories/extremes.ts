@@ -1,0 +1,27 @@
+// 극한 값의 단일 원본: Storybook 스토리(CDD)와 e2e 시드가 같은 값을 쓴다.
+
+/** 워크플로 JSON을 통째로 프롬프트에 붙여 넣은 경우: 수천 자, 줄바꿈·따옴표·긴 무공백 토큰. */
+export const WORKFLOW_PROMPT = JSON.stringify(
+  Object.fromEntries(
+    Array.from({ length: 24 }, (_, i) => [
+      String(i),
+      {
+        class_type: 'CreateBoundingBoxes',
+        inputs: { desc: `A knight in moss-covered armour, line ${i}\n"ALL THAT FADES"`, palette: [] },
+      },
+    ]),
+  ),
+);
+/** 띄어쓰기 없는 긴 값(줄바꿈 기회가 없는 글자). */
+const UNBROKEN_PROMPT = 'x'.repeat(3000);
+const LONG_MODEL = 'very-long-model-name-without-any-breaks-'.repeat(4);
+/** 극단 비율: 16:1 파노라마·1:16 세로. */
+const PANORAMA = { width: 4096, height: 256 } as const;
+const TOWER = { width: 256, height: 4096 } as const;
+
+/** 뷰어 극한 세트: 앞에서부터 JSON 프롬프트 → 무공백 파노라마 → 세로 사진. */
+export const VIEWER_EXTREMES = [
+  { prompt: WORKFLOW_PROMPT, model: LONG_MODEL },
+  { prompt: UNBROKEN_PROMPT, ...PANORAMA },
+  { ...TOWER },
+] as const;
