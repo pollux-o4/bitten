@@ -2,13 +2,14 @@
 import type { WorkflowLayoutDto } from '@bitten/contracts';
 import { splitPath, t } from '@bitten/ui';
 import { computed, ref, toRef, watch } from 'vue';
-import { linkColor, NODE, TITLE_H } from '../lib/comfyLook';
+import { NODE, TITLE_H } from '../lib/comfyLook';
 import type { Move } from '../lib/layoutDraft';
 import { nodeBox, useLayoutGrab } from '../lib/layoutGrab';
+import { mapKeys } from '../lib/mapKeys';
+import { fitTitle, mapBounds, notesOf, wiresOf } from '../lib/mapLook';
 import { usePanZoom } from '../lib/panZoom';
-import { boundsOf } from '../lib/viewport';
 import type { MapRow } from '../lib/workflowLibrary';
-import { isNoteType, noteBlocks, plainLines } from '../lib/workflowNotes';
+import { isNoteType } from '../lib/workflowNotes';
 import MapMinimap from './MapMinimap.vue';
 import MapZoomBar from './MapZoomBar.vue';
 
@@ -64,17 +65,7 @@ const rowsOf = (n: { id: string; h: number; type: string }) =>
     ? (props.rows.get(n.id) ?? []).slice(0, Math.max(0, Math.floor((n.h - 8) / ROW)))
     : [];
 
-const PAD = 60;
-/** 노드(제목 막대 포함)와 묶음을 모두 담는 상자. */
-const bounds = computed(() =>
-  boundsOf(
-    (function* () {
-      for (const n of props.layout.nodes) yield { x: n.x, y: n.y - TITLE_H, w: n.w, h: n.h + TITLE_H };
-      yield* props.layout.groups;
-    })(),
-    PAD,
-  ),
-);
+const bounds = computed(() => mapBounds(props.layout));
 const svg = ref<SVGSVGElement>();
 /**
  * 노드를 누르면 그 값 고르기(편집 중엔 아무 노드나: 화살표로 옮길 대상).
@@ -144,23 +135,7 @@ watch(
     if (n) pz.reveal(nodeBox(n));
   },
 );
-/** 확대 단축키(Command 표). 수정 키와 함께면 브라우저·편집 단축키에 맡긴다. */
-const KEYS: Record<string, () => void> = {
-  '+': pz.zoomIn,
-  '=': pz.zoomIn,
-  '-': pz.zoomOut,
-  _: pz.zoomOut,
-  'Shift+Digit1': pz.fitAll,
-  'Shift+Digit0': pz.actual,
-  'Shift+Digit2': showFocus,
-};
-function key(e: KeyboardEvent) {
-  if (e.ctrlKey || e.metaKey || e.altKey) return;
-  const act = (e.shiftKey ? KEYS[`Shift+${e.code}`] : undefined) ?? KEYS[e.key];
-  if (!act) return;
-  e.preventDefault();
-  act();
-}
+const key = mapKeys(pz, showFocus);
 /** 캔버스를 누르면 포커스를 받아 단축키가 바로 듣는다. 손으로 누른 것이니 키보드 포커스 고리는 그리지 않는다(Tab으로 오면 그대로 보인다). */
 // focusVisible: Chrome·Firefox·Safari가 지원하지만 TypeScript DOM 타입에 아직 없다.
 const POINTER_FOCUS: FocusOptions & { focusVisible?: boolean } = { preventScroll: true, focusVisible: false };
@@ -171,20 +146,7 @@ const canEnter = (id: string) => !props.editing && Boolean(props.enterable && id
 const canPick = (id: string) => props.editable.has(id) || Boolean(props.editing) || canEnter(id);
 /** 경계 노드(서브그래프 바깥 인터페이스 자리). */
 const isEdge = (type: string) => type.startsWith('@subgraph-');
-/** ComfyUI처럼 출력(오른쪽)에서 입력(왼쪽)으로 휘는 곡선. 슬롯 위치는 근사(제목 막대 아래 첫 줄). */
-const wires = computed(() =>
-  props.layout.links.flatMap((l, i) => {
-    const a = byId.value.get(l.from);
-    const b = byId.value.get(l.to);
-    if (!a || !b) return [];
-    const x1 = a.x + a.w;
-    const y1 = a.y + 14;
-    const x2 = b.x;
-    const y2 = b.y + 14;
-    const dx = Math.max(60, Math.abs(x2 - x1) * 0.5);
-    return [{ key: i, d: `M${x1} ${y1}C${x1 + dx} ${y1} ${x2 - dx} ${y2} ${x2} ${y2}`, color: linkColor(l.type) }];
-  }),
-);
+const wires = computed(() => wiresOf(props.layout.links, byId.value));
 
 /** 제목은 화면에서 최소 12px로 보이게, 위젯 줄은 12px 글자가 화면 8px 이상일 때만. */
 const titleSize = computed(() => Math.max(15, 12 * unit.value));
@@ -205,27 +167,9 @@ const quiet = (n: { id: string; missing?: boolean | undefined }) =>
   n.id !== props.focus &&
   n.id !== props.hover;
 const labelOf = (n: { id: string; title: string }) => props.labels?.get(n.id) ?? n.title;
-/** 글자 폭 어림(em): 한글·한자 1, 그 밖 0.6. 제목 줄 폭에 맞춰 자른다. */
-const em = (c: string) => (/[\u1100-\u11ff\u3040-\u9fff\uac00-\ud7a3]/.test(c) ? 1 : 0.6);
-function titleOf(n: { id: string; title: string; w: number }) {
-  const s = labelOf(n);
-  const room = (n.w - 34) / titleSize.value;
-  let used = 0;
-  for (let i = 0; i < s.length; i++) {
-    used += em(s[i] as string);
-    if (used > room) return `${s.slice(0, Math.max(1, i - 1))}…`;
-  }
-  return s;
-}
+const titleOf = (n: { id: string; title: string; w: number }) => fitTitle(labelOf(n), (n.w - 34) / titleSize.value);
 /** 노트 본문: ComfyUI처럼 노드 안에 글 전체를 그린다(마크다운 기호는 걷어냄). 확대와 함께 커지는 그래프 단위 글자. */
-const noteText = computed(() => {
-  const out = new Map<string, string[]>();
-  for (const n of props.layout.nodes) {
-    const v = isNoteType(n.type) ? n.widgets?.find((w) => typeof w.value === 'string')?.value : undefined;
-    if (typeof v === 'string') out.set(n.id, plainLines(noteBlocks(v)));
-  }
-  return out;
-});
+const noteText = computed(() => notesOf(props.layout.nodes));
 const enterW = computed(() => titleSize.value * 5.2);
 const ring = computed(() => 3 * unit.value);
 const summary = computed(

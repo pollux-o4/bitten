@@ -11,26 +11,21 @@ import {
   BSelectionBar,
   BStackPeek,
   BStackTile,
-  interpolate,
-  ko,
   t,
 } from '@bitten/ui';
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { api } from '../lib/api';
-import { useAssetFlow } from '../lib/asset-flow';
 import { useDensity } from '../lib/density';
-import { galleryGroups } from '../lib/gallery';
+import { useGalleryBulk } from '../lib/galleryBulk';
+import { type Cell, galleryCells } from '../lib/galleryCells';
 import { useGalleryGestures } from '../lib/galleryGestures';
-import { pickOf, prune, rangeSelect, toggleCell } from '../lib/selection';
-import { shareAssets } from '../lib/share';
+import { useGallerySelection } from '../lib/gallerySelection';
 import { useStackRoute } from '../lib/stackRoute';
 import { useBitten } from '../lib/store';
-import { notify } from '../lib/toast';
 import StackView from './StackView.vue';
 import TrashView from './TrashView.vue';
 
-const { state, setFavorite } = useBitten();
-const flow = useAssetFlow();
+const { state } = useBitten();
 const emit = defineEmits<{ open: [id: string]; go: [view: string] }>();
 type Filter = 'all' | 'fav' | 'trash';
 const filter = ref<Filter>('all');
@@ -40,99 +35,27 @@ const filters = computed(() => [
   { value: 'trash' as const, label: t('gallery.filter.trash') },
 ]);
 const items = computed(() => (filter.value === 'fav' ? state.assets.filter((a) => a.favorite) : state.assets));
-const byId = computed(() => new Map(items.value.map((a) => [a.id, a])));
-const groups = computed(() => galleryGroups(items.value));
-type Group = (typeof groups.value)[number];
-type Stack = Group['stacks'][number];
 const thumb = (id: string) => api.fileUrl(id, 'thumb');
 
-/**
- * 보이는 칸 목록 — 화면·고르기·끌기·키보드가 함께 쓰는 하나의 기준(SSoT).
- * 칸 하나 = 낱장 하나 또는 접힌 더미 전부. 목록이 바뀔 때 한 번 계산해(O(n)) 그릴 값(index·ids·썸네일·이름·표시)을 칸에 붙여 두므로,
- * 스크롤로 칸이 새로 그려질 때는 찾기·배열 만들기가 없다.
- */
-type Cell = {
-  kind: 'one' | 'stack';
-  key: string;
-  i: number;
-  ids: string[];
-  stack: Stack;
-  srcs: string[];
-  label: string;
-  fav: boolean;
-  comfy: boolean;
-};
-const layout = computed(() => {
-  let i = 0;
-  const order: string[][] = [];
-  const byKey = new Map<string, Cell>();
-  const days = groups.value.map((g) => {
-    const cells: Cell[] = [];
-    for (const s of g.stacks) {
-      const ids = s.items.map((a) => a.id);
-      const head = s.items[0];
-      const kind = ids.length > 1 ? 'stack' : 'one';
-      const c: Cell = {
-        kind,
-        key: s.key,
-        i: i++,
-        ids,
-        stack: s,
-        srcs: ids.slice(0, kind === 'stack' ? 3 : 1).map(thumb),
-        label: kind === 'stack' ? t('gallery.stack.open', { count: ids.length }) : (head?.prompt ?? ''),
-        fav: s.items.some((a) => a.favorite),
-        comfy: kind === 'one' && head?.origin === 'comfyui',
-      };
-      cells.push(c);
-      byKey.set(s.key, c);
-      order.push(ids);
-    }
-    return { g, cells };
-  });
-  return { days, order, byKey };
-});
+const layout = computed(() => galleryCells(items.value, thumb));
 
-// 여러 장 고르기(사진 앱): 길게 누르거나 '선택'으로 들어가고, 누르거나 끌어서 고른다.
-const selecting = ref(false);
-const picked = ref<ReadonlySet<string>>(new Set());
-const count = computed(() => picked.value.size);
-const pickedFav = computed(() => {
-  let n = 0;
-  for (const id of picked.value) if (byId.value.get(id)?.favorite) n++;
-  return n;
-});
-const allFav = computed(() => count.value > 0 && pickedFav.value === count.value);
-const allPicked = computed(() => count.value > 0 && count.value === items.value.length);
-const stopSelect = () => {
-  selecting.value = false;
-  picked.value = new Set();
-};
+const sel = useGallerySelection(
+  items,
+  computed(() => layout.value.order),
+);
+const { selecting, count, allFav, allPicked } = sel;
+const stopSelect = sel.stop;
 watch(filter, () => {
   stopSelect();
   peek.value = null;
 });
-// 목록이 바뀌면(삭제·이동·거르기) 사라진 사진은 고른 것에서 뺀다.
-watch(items, (list) => (picked.value = prune(picked.value, new Set(list.map((a) => a.id)))));
-const pickCell = (i: number) => {
-  picked.value = toggleCell(picked.value, layout.value.order[i] ?? []);
-};
 
 const flowEl = ref<HTMLElement>();
-let dragBase: ReadonlySet<string> = new Set();
-let dragAdding = true;
 const gestures = useGalleryGestures(flowEl, {
   selecting,
-  longPress: (i) => {
-    selecting.value = true;
-    pickCell(i);
-  },
-  dragStart: (anchor) => {
-    dragBase = picked.value;
-    dragAdding = pickOf(picked.value, layout.value.order[anchor] ?? []) !== 'on';
-  },
-  dragOver: (anchor, i) => {
-    picked.value = rangeSelect(layout.value.order, anchor, i, dragBase, dragAdding);
-  },
+  longPress: sel.startAt,
+  dragStart: sel.dragStart,
+  dragOver: sel.dragOver,
   density: (step) => changeDensity(step),
 });
 
@@ -163,47 +86,12 @@ const peekAll = () => {
 /** 칸을 눌렀을 때: 고르는 중이면 켜고 끄기, 아니면 열기(더미는 펼치기). */
 function press(c: Cell) {
   if (gestures.swallowClick()) return;
-  if (selecting.value) pickCell(c.i);
+  if (selecting.value) sel.toggle(c.i);
   else if (c.kind === 'stack') openPeek(c);
   else if (c.ids[0]) emit('open', c.ids[0]);
 }
-const selection = (c: Cell) => (selecting.value ? pickOf(picked.value, c.ids) : undefined);
-const selectAll = () => {
-  picked.value = allPicked.value ? new Set() : new Set(items.value.map((a) => a.id));
-};
-
-// 일괄 처리: 표(ASSET_ACTIONS)를 따르는 이동은 flow가 토스트·되돌리기까지 맡는다. 실패는 store.error로 드러난다.
-const ids = () => [...picked.value];
-const busy = ref(false);
-async function bulk(job: () => Promise<unknown>) {
-  if (busy.value || !count.value) return;
-  busy.value = true;
-  try {
-    await job();
-  } finally {
-    busy.value = false;
-  }
-}
-const move = (id: 'trash' | 'vault') =>
-  bulk(async () => {
-    if (await flow.perform(id, ids())) stopSelect();
-  });
-const fav = () =>
-  bulk(async () => {
-    const on = !allFav.value;
-    const list = ids();
-    if ((await setFavorite(list, on)) && on)
-      notify({ message: interpolate(ko['asset.done.favorite'], { count: list.length }) });
-  });
-// 공유는 누른 순간(사용자 활성화)에 바로 부른다 — busy 래퍼의 await를 거치면 브라우저가 거절할 수 있다.
-async function share() {
-  if (busy.value || !count.value) return;
-  const list = ids();
-  const r = await shareAssets(list);
-  if (r === 'downloaded') notify({ message: interpolate(ko['asset.done.share'], { count: list.length }) });
-  if (r === 'failed') notify({ message: t('asset.fail.share') });
-  else if (r !== 'canceled') stopSelect();
-}
+const selection = (c: Cell) => sel.stateOf(c.ids);
+const { busy, move, fav, share } = useGalleryBulk(sel);
 
 // 격자 밀도: 핀치·Ctrl+휠·+/− 키·버튼. 폭은 흐름(BPhotoFlow)이 재어 알린다.
 const width = ref(0);
@@ -227,8 +115,7 @@ function onKey(e: KeyboardEvent) {
     if (selecting.value) stopSelect();
     else return;
   } else if (mod && key === 'a' && items.value.length) {
-    selecting.value = true;
-    picked.value = new Set(items.value.map((a) => a.id));
+    sel.selectEverything();
   } else if (!mod && !e.altKey && (key === '+' || key === '=')) changeDensity(-1);
   else if (!mod && !e.altKey && key === '-') changeDensity(1);
   else return;
@@ -286,7 +173,7 @@ onBeforeUnmount(() => {
     <BSelectionBar v-if="selecting" :label="t('gallery.select.toolbar')">
       <template #lead>
         <BPressButton variant="on-glass" shape="round" :label="t('common.action.cancel')" @click="stopSelect"><BIcon name="close" /></BPressButton>
-        <BPressButton variant="on-glass" class="sel" :aria-pressed="allPicked" @click="selectAll"><span aria-live="polite">{{ count ? t('gallery.select.count', { count }) : allPicked ? t('gallery.select.none') : t('gallery.select.all') }}</span></BPressButton>
+        <BPressButton variant="on-glass" class="sel" :aria-pressed="allPicked" @click="sel.toggleAll"><span aria-live="polite">{{ count ? t('gallery.select.count', { count }) : allPicked ? t('gallery.select.none') : t('gallery.select.all') }}</span></BPressButton>
       </template>
       <BPressButton variant="on-glass" shape="round" :disabled="!count || busy" :label="allFav ? t('asset.action.unfavorite') : t('asset.action.favorite')" :aria-pressed="allFav" @click="fav"><BIcon name="heart" :filled="allFav" /></BPressButton>
       <BPressButton variant="on-glass" shape="round" :disabled="!count || busy" :label="t('asset.action.share')" @click="share"><BIcon name="share" /></BPressButton>
