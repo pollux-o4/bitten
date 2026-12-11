@@ -27,6 +27,7 @@ export { default as BDisclosure } from './structure/BDisclosure.vue';
 export { default as BEmpty } from './structure/BEmpty.vue';
 export { default as BError } from './structure/BError.vue';
 export { default as BFolderShelf } from './structure/BFolderShelf.vue';
+export { default as BLinkMap, type LinkMapParts, type LinkState } from './structure/BLinkMap.vue';
 export { default as BListGroup } from './structure/BListGroup.vue';
 export { default as BListRow } from './structure/BListRow.vue';
 export { default as BMediaTile } from './structure/BMediaTile.vue';
@@ -38,7 +39,7 @@ export { default as BProgressiveImage } from './structure/BProgressiveImage.vue'
 export { default as BSkeleton } from './structure/BSkeleton.vue';
 export { default as BStackTile } from './structure/BStackTile.vue';
 export { default as BStatTile } from './structure/BStatTile.vue';
-export { default as BSteps, type Step } from './structure/BSteps.vue';
+export { default as BStepper, type Step } from './structure/BStepper.vue';
 export { default as BTile } from './structure/BTile.vue';
 export { useHeight, useOverflow } from './structure/size';
 export type { Stat, StatTone } from './structure/stat';
