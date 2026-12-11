@@ -9,6 +9,8 @@ export const errorCopy: Record<ErrorCode, CopyKey> = {
   'vault.locked': 'error.vault.locked',
   'vault.notConfigured': 'error.vault.notConfigured',
   'vault.wrongPin': 'error.vault.wrongPin',
+  'assist.disabled': 'assist.error.disabled',
+  'assist.unreachable': 'assist.error.unreachable',
   'vault.wrongRecovery': 'error.vault.wrongRecovery',
   'vault.tooManyAttempts': 'error.vault.tooManyAttempts',
   'space.insufficient': 'error.space.insufficient',

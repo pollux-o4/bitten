@@ -9,6 +9,7 @@ import BackupPanel from './BackupPanel.vue';
 import InstallPanel from './InstallPanel.vue';
 import ModelLibrary from './ModelLibrary.vue';
 import SpaceBar from './SpaceBar.vue';
+import AssistSettings from './settings/AssistSettings.vue';
 import EngineSettings from './settings/EngineSettings.vue';
 import HostSettings from './settings/HostSettings.vue';
 
@@ -64,6 +65,7 @@ const tiles = computed(() => [
           <ModelLibrary :storage="state.storage" :failed="!!state.storageError" :engines="state.engines" @retry="loadAll" />
         </template>
       </template>
+      <AssistSettings v-if="!state.offline" />
       <HostSettings @connected="loadAll" />
     </BBentoGrid>
   </section>

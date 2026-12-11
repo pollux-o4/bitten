@@ -1,0 +1,100 @@
+// ASSIST-001 · LLM 포트와 OpenAI 호환 어댑터(Adapter). 서버 종류는 이 파일 밖으로 새지 않는다.
+
+import { type AssistEvent, type AssistMessage, createSseDecoder } from '@bitten/contracts';
+
+export interface LlmConnection {
+  url: string;
+  key?: string | undefined;
+  model?: string | undefined;
+}
+
+/** 도우미가 LLM에게 바라는 두 가지: 모델 목록(연결 확인)과 대화 스트림. */
+export interface LlmPort {
+  /** 실패하면 던진다. */
+  models(): Promise<string[]>;
+  /** 끝은 늘 done 또는 error 하나. 신호가 끊기면 조용히 멈춘다. */
+  chat(messages: readonly AssistMessage[], signal: AbortSignal): AsyncIterable<AssistEvent>;
+}
+export type LlmFactory = (conn: LlmConnection) => LlmPort;
+
+const PROBE_TIMEOUT_MS = 5_000;
+const SYSTEM_PROMPT =
+  '당신은 ComfyUI 조작 앱 bitten의 AI 도우미입니다. 이미지 생성 프롬프트 작성·다듬기와 사용 중 문제 해결을 돕고 간결하게 답하세요.';
+
+interface Delta {
+  content?: unknown;
+  reasoning_content?: unknown;
+  reasoning?: unknown;
+}
+interface Chunk {
+  choices?: { delta?: Delta; message?: Delta }[];
+}
+
+/** OpenAI 조각 하나 → 도우미 이벤트(생각 먼저, 답 다음). */
+function* eventsOf(chunk: Chunk): Generator<AssistEvent> {
+  const d = chunk.choices?.[0]?.delta ?? chunk.choices?.[0]?.message;
+  const thinking = d?.reasoning_content ?? d?.reasoning;
+  if (typeof thinking === 'string' && thinking) yield { type: 'thinking', text: thinking };
+  if (typeof d?.content === 'string' && d.content) yield { type: 'delta', text: d.content };
+}
+
+/** 응답 본문 → OpenAI 조각들. 스트림(SSE)과 스트림을 무시한 JSON 둘 다 받는다(Strategy). */
+async function* chunksOf(res: Response): AsyncGenerator<Chunk> {
+  if ((res.headers.get('content-type') ?? '').includes('application/json')) {
+    yield (await res.json()) as Chunk;
+    return;
+  }
+  if (!res.body) throw new Error('empty body');
+  const decoder = createSseDecoder();
+  const parse = function* (payloads: string[]) {
+    for (const p of payloads) {
+      if (p === '[DONE]') return;
+      try {
+        yield JSON.parse(p) as Chunk;
+      } catch {
+        // 비표준 조각은 건너뛴다
+      }
+    }
+  };
+  const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
+  for (let r = await reader.read(); !r.done; r = await reader.read()) yield* parse(decoder.push(r.value));
+  yield* parse(decoder.end());
+}
+
+export function openAiCompatible(conn: LlmConnection, fetchFn: typeof fetch): LlmPort {
+  const headers = { 'content-type': 'application/json', ...(conn.key ? { authorization: `Bearer ${conn.key}` } : {}) };
+  return {
+    async models() {
+      const res = await fetchFn(`${conn.url}/v1/models`, { headers, signal: AbortSignal.timeout(PROBE_TIMEOUT_MS) });
+      const data = res.ok ? ((await res.json()) as { data?: unknown }).data : undefined;
+      if (!Array.isArray(data)) throw new Error('not an OpenAI-compatible server');
+      return data.flatMap((m) => (typeof (m as { id?: unknown })?.id === 'string' ? [(m as { id: string }).id] : []));
+    },
+    async *chat(messages, signal) {
+      let res: Response;
+      try {
+        res = await fetchFn(`${conn.url}/v1/chat/completions`, {
+          method: 'POST',
+          headers,
+          signal,
+          body: JSON.stringify({
+            ...(conn.model ? { model: conn.model } : {}),
+            messages: [{ role: 'system', content: SYSTEM_PROMPT }, ...messages],
+            stream: true,
+            temperature: 0.7,
+          }),
+        });
+      } catch {
+        if (!signal.aborted) yield { type: 'error', code: 'assist.unreachable' };
+        return;
+      }
+      try {
+        if (!res.ok) throw new Error(`status ${res.status}`);
+        for await (const chunk of chunksOf(res)) yield* eventsOf(chunk);
+        yield { type: 'done' };
+      } catch {
+        if (!signal.aborted) yield { type: 'error', code: 'assist.failed' };
+      }
+    },
+  };
+}

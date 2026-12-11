@@ -1,10 +1,11 @@
 // 라우트 계약과 요청 본문 도구: 라우트 모듈·라우터·조립이 함께 쓰는 HTTP 경계의 원본.
 
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import type { AssetFileSize } from '@bitten/contracts';
+import { type AssetFileSize, sseFrame } from '@bitten/contracts';
 import type { ComfyPort } from '@bitten/domain';
 import * as v from 'valibot';
 import type { AssetService } from '../assets.ts';
+import type { AssistService } from '../assist.ts';
 import type { HostDeps } from '../deps.ts';
 import { HttpError } from '../errors.ts';
 import type { Catalog } from '../model-catalog.ts';
@@ -15,7 +16,9 @@ export type Params = Record<string, string>;
 export type RouteResult =
   | { status?: number; json: unknown; headers?: Record<string, string> }
   | { file: Uint8Array; type: string; cache: string; etag?: string; disposition?: string }
-  | { status: 204 | 304; headers?: Record<string, string> };
+  | { status: 204 | 304; headers?: Record<string, string> }
+  /** 끊기면 signal이 멈춘다. 흘린 값마다 SSE 한 덩어리. */
+  | { sse: (signal: AbortSignal) => AsyncIterable<unknown> };
 
 export interface Route {
   method: string;
@@ -27,6 +30,7 @@ export interface Route {
 interface RouteCtx {
   deps: Required<HostDeps>;
   assets: AssetService;
+  assist: AssistService;
   /** GAL-001: 파일 크기별 응답 규칙. */
   renditions: Record<AssetFileSize, Rendition>;
   vault: VaultService;
@@ -77,8 +81,28 @@ export function parseDto<TSchema extends v.GenericSchema>(schema: TSchema, data:
   return res.output;
 }
 
-/** 라우트 결과를 응답으로 쓴다(JSON · 파일 · 빈 응답). */
-export function writeResult(res: ServerResponse, result: RouteResult): void {
+/** 라우트 결과를 응답으로 쓴다(JSON · 파일 · 빈 응답 · SSE). */
+export async function writeResult(res: ServerResponse, result: RouteResult): Promise<void> {
+  if ('sse' in result) {
+    res.writeHead(200, {
+      'content-type': 'text/event-stream',
+      'cache-control': 'no-store',
+      connection: 'keep-alive',
+    });
+    const ac = new AbortController();
+    res.on('close', () => {
+      if (!res.writableEnded) ac.abort();
+    });
+    try {
+      for await (const data of result.sse(ac.signal)) {
+        if (res.writableEnded) break;
+        res.write(sseFrame(data));
+      }
+    } finally {
+      if (!res.writableEnded) res.end();
+    }
+    return;
+  }
   if ('json' in result) {
     res
       .writeHead(result.status ?? 200, { 'content-type': 'application/json', ...result.headers })

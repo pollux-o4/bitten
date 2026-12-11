@@ -2,6 +2,7 @@
 import {
   API,
   AssetDto,
+  AssistSettingsDto,
   CustomDto,
   EngineConfigDto,
   HealthDto,
@@ -27,6 +28,7 @@ const SCHEMAS: Record<keyof typeof ROUTES, v.GenericSchema> = {
   [API.assets]: v.array(AssetDto),
   [API.storage]: StorageDto,
   [API.remote]: RemoteDto,
+  [API.assist]: AssistSettingsDto,
   [API.modelKinds]: v.array(ModelKindDto),
   [API.modelFiles]: ModelFilePageDto,
 };

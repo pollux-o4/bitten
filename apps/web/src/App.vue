@@ -6,6 +6,7 @@ import { copyText, guide, here, install, installStatus, run, steps } from './lib
 import { useBitten } from './lib/store';
 import { useToast } from './lib/toast';
 import { parseRoute, VIEWS, type View } from './lib/views';
+import AssistDock from './views/AssistDock.vue';
 import GalleryView from './views/GalleryView.vue';
 import HomeView, { type HomeIntent } from './views/HomeView.vue';
 import InstallGuide from './views/InstallGuide.vue';
@@ -113,6 +114,7 @@ onMounted(() => {
     <Transition name="v-drop">
       <InstallGuide v-if="guide.shown.value && cur !== 'install'" :status="installStatus" :role="here.role" @act="run" @close="guide.dismiss" />
     </Transition>
+    <AssistDock v-if="!state.offline && !viewing" @use="reuse" />
     <BTooltip />
   </main>
 </template>
@@ -121,7 +123,7 @@ onMounted(() => {
 .tab{position:fixed;left:16px;right:16px;bottom:calc(14px + env(safe-area-inset-bottom));max-width:480px;margin:0 auto;z-index:5}
 /* 고르기 작업 바가 탭 바 자리를 대신하는 동안 탭 바는 물러난다. */
 .tab{transition:opacity var(--dur-fade) var(--ease-out),transform var(--dur-base) var(--ease-out)}
-main:has([data-covers-dock]) .tab{opacity:0;transform:translateY(16px);pointer-events:none;visibility:hidden}
+main:has([data-covers-dock]) .tab,main:has([data-covers-dock]) :deep(.fd .launch){opacity:0;transform:translateY(16px);pointer-events:none;visibility:hidden}
 /* 홈의 실패 타일과 같은 문법: 타일 + 경고 아이콘 + 위험색(DESIGN.md §5). */
 .offline{display:flex;flex-wrap:wrap;gap:10px;align-items:center;color:var(--danger);margin:0 0 12px}
 .offline p{margin:0;flex:1;min-width:160px;font-size:var(--fs-footnote)}

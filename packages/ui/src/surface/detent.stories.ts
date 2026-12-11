@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/vue3-vite';
 import { ref } from 'vue';
 import { BDetentSheet, BPressButton } from '../index';
 
-const meta: Meta = { title: 'Components/Surface/Detent' };
+const meta: Meta = { title: 'Components/Surface/Sheet/Detent' };
 export default meta;
 
 const body =

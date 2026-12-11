@@ -14,6 +14,8 @@ export const ERROR_CODES = [
   'workflow.exists',
   'workflow.partial',
   'input.missing',
+  'assist.disabled',
+  'assist.unreachable',
   'request.invalid',
   'internal',
 ] as const;
