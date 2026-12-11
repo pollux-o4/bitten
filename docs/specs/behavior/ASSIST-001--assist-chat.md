@@ -4,7 +4,7 @@
 
 ## 연결
 
-- 서버 종류에 묶이지 않도록 `GET /v1/models`(확인)와 `POST /v1/chat/completions`(대화) 두 경로만 쓴다. Ollama·LM Studio·llama.cpp·vLLM·클라우드가 같은 코드로 붙는다.
+- 서버 종류에 묶이지 않도록 LLM은 포트(`LlmPort`) 뒤에 두고, 어댑터는 `GET /v1/models`(확인)와 `POST /v1/chat/completions`(대화) 두 경로만 쓴다. Ollama·LM Studio·llama.cpp·vLLM·클라우드가 같은 코드로 붙는다.
 - 설정값: `url`(필수), `key`(선택, `Authorization: Bearer`), `model`(선택, 없으면 요청에서 뺀다). 기본값은 꺼짐·주소 없음(`CFG-001`).
 - 호출은 host가 대신한다(web → `/api/assist/*` → LLM). 휴대폰은 PC의 localhost에 닿지 않고, 키를 브라우저에 두지 않기 위해서다.
 - 키는 host 저장소(`data/`)에만 두고 응답에는 `hasKey`만 싣는다. 키·대화 내용은 로그에 남기지 않는다.
@@ -29,5 +29,5 @@
 
 ## 검증
 
-- `assist_001`: host — 기본 꺼짐·키 비노출, 확인 성공/실패, 확인 실패 시 켜기 거부, 꺼짐 409, SSE 분할 조립, JSON 응답 호환, 끊김 시 중단. web — SSE 조각 해석, 이벤트 반영, 보낼 대화 거르기, 답 글 나누기.
+- `assist_001`: 계약(SSE 조각 해석·주소 규칙) · host(켜기 관문·키 비노출, 스트림 조립, JSON 호환·끊김) · web(대화 규칙, 답 글 나누기).
 - Storybook `App/설정/도우미` · `Components/Surface/Sheet/Chat`.
