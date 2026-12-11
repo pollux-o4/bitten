@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { BNotice, BPressButton, t } from '@bitten/ui';
 import { computed } from 'vue';
-import type { Device } from '../lib/install/browser';
+import type { Role } from '../lib/install/browser';
 import type { Rest } from '../lib/install/guide';
 import { guideLook, type InstallStatus } from '../lib/install/status';
 
 /** UI-002 상단 설치 알림: 휴대폰에서 바로 설치할 수 있으면 설치, 그 밖에는 단계 안내(UI-008)를 연다. */
-const props = defineProps<{ status: InstallStatus; device: Device }>();
+const props = defineProps<{ status: InstallStatus; role: Role }>();
 const emit = defineEmits<{ install: []; steps: []; close: [rest?: Rest] }>();
 const look = computed(() => guideLook(props));
 </script>

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { BIcon, BPressButton, BTile, t } from '@bitten/ui';
 import { computed, onMounted } from 'vue';
-import type { Device } from '../lib/install/browser';
+import type { Device, Role } from '../lib/install/browser';
 import { type DeviceCard, deviceCards, settled } from '../lib/install/cards';
 import type { InstallStatus } from '../lib/install/status';
 
@@ -11,6 +11,7 @@ import type { InstallStatus } from '../lib/install/status';
  */
 const props = defineProps<{
   status: InstallStatus;
+  role: Role;
   device: Device;
   progress: { done: number; total: number };
   folded: boolean;
@@ -18,7 +19,9 @@ const props = defineProps<{
 const emit = defineEmits<{ steps: []; install: []; update: []; fold: [folded: boolean]; check: [] }>();
 // 휴대폰 칸 진행은 이 PC의 Tailscale 상태에 달려 있다: 보일 때 한 번 읽는다.
 onMounted(() => emit('check'));
-const cards = computed(() => deviceCards(props.device, props.status, props.progress));
+const cards = computed(() =>
+  deviceCards({ role: props.role, device: props.device, status: props.status, progress: props.progress }),
+);
 /** 넓은 화면은 PC|휴대폰 나란히(2칸씩), 휴대폰은 이 기기 칸을 위 한 줄 전체로, 다른 기기는 아래 낮은 줄로. */
 const shown = computed(() =>
   props.device === 'phone' ? [...cards.value].sort((a, b) => Number(b.here) - Number(a.here)) : cards.value,
@@ -35,27 +38,26 @@ const press = (c: DeviceCard) => {
   else if (c.act === 'update') emit('update');
   else emit('steps');
 };
-const name = (d: Device) => t(d === 'desktop' ? 'install.map.pc' : 'install.map.phone');
 </script>
 <template>
   <BTile v-if="done && folded" key="install-folded" :span="4" :label="t('settings.install.label')">
     <div class="row">
       <span class="devs" aria-hidden="true">
-        <span v-for="c in cards" :key="c.device" class="dev done sm"><BIcon :name="c.device === 'desktop' ? 'monitor' : 'phone'" :size="18" /></span>
+        <span v-for="c in cards" :key="c.role" class="dev done sm"><BIcon :name="c.icons[0] ?? 'monitor'" :size="18" /></span>
       </span>
       <div class="text">
         <p class="title">{{ t('settings.install.settled') }}</p>
-        <p class="note">{{ cards.map((c) => name(c.device)).join(' · ') }}</p>
+        <p class="note">{{ cards.map((c) => c.name).join(' · ') }}</p>
       </div>
       <BPressButton variant="plain" :aria-expanded="false" @click="emit('fold', false)">{{ t('settings.install.unfold') }}<BIcon name="chevron" :size="16" class="down" /></BPressButton>
     </div>
   </BTile>
   <template v-else>
-    <BTile v-for="c in shown" :key="`install-${c.device}`" :span="span" :label="name(c.device)">
+    <BTile v-for="c in shown" :key="`install-${c.role}`" :span="span" :label="c.name">
       <div class="card" :class="[c.tone, { slim: span === 4 && !c.here }]">
         <div class="top">
           <span class="dev" :class="c.tone" aria-hidden="true">
-            <BIcon :name="c.device === 'desktop' ? 'monitor' : 'phone'" :size="28" />
+            <BIcon v-for="ic in c.icons" :key="ic" :name="ic" :size="c.icons.length > 1 ? 22 : 28" />
             <span v-if="c.tone === 'done'" class="badge"><BIcon name="check" :size="12" class="b-ink" /></span>
           </span>
           <span v-if="c.here" class="here">{{ t('settings.install.here') }}</span>

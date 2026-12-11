@@ -25,3 +25,9 @@
 - e2e: `ui_008_steps_*`(PC에서 단계 진행, 휴대폰 폭).
 - Storybook: `App/설정/설치 안내/단계`, 부품 `Components/Structure/Visual`(Stepper·LinkMap).
 - 단위: `ui_008_map_follows_steps`(단계 → 지도 상태).
+
+## 기기 역할
+
+- 역할은 배치와 별개로 주소로 판정: 로컬 주소 = 서버 PC, 그 밖(Tailscale 주소) = 다른 기기(휴대폰·노트북). 검사: `ui_002_install_role`
+- 서버 PC 흐름: 서버 PC 연결 → 주소 열기 → 다른 기기 Tailscale → 다른 기기에서 열기. 다른 기기 흐름: Tailscale → 다시 열기 → 설치. 검사: `ui_008_*`
+- 다른 기기는 노트북이어도 바로 설치를 권함. 검사: `ui_002_install_guide_act`, `ui_002_cards_remote_laptop`

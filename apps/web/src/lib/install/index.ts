@@ -24,7 +24,7 @@ export const guide = createGuide({
   rest: usePersisted('bitten-install-guide', ''),
   onDismiss: () => notify({ message: t('settings.install.againNote') }),
 });
-export const { device } = signals;
+export const { device, role } = signals;
 export const update = updates.apply;
 
 // UI-008 단계 안내: 사람이 끝낸 단계(기기에 저장) + host가 아는 이 PC 상태.
@@ -36,7 +36,7 @@ const port = () => location.port || (location.protocol === 'https:' ? '443' : '8
 const installSteps = computed(() =>
   stepsFor(
     {
-      device: signals.device.value,
+      role: signals.role.value,
       status: installStatus.value,
       onTailnet: signals.shareable.value,
       port: port(),

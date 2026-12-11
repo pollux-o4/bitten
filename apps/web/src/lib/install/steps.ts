@@ -1,14 +1,15 @@
 // UI-008 단계별 설치 안내의 정본(순수): 기기별 순서, 단계마다 끝남 판정·글·할 일. 단계를 더할 때 고치는 곳은 이 파일 하나다.
 import type { RemoteDto } from '@bitten/contracts';
 import { type LinkMapParts, t } from '@bitten/ui';
-import type { Device } from './browser';
+import type { Role } from './browser';
 import { type InstallStatus, LOOK } from './status';
 
 export type StepId = 'pcTailscale' | 'pcServe' | 'phoneTailscale' | 'phoneOpen' | 'install';
 
 /** 판정에 필요한 사실. remote가 없으면 host가 답하지 않은 것(사람 확인으로 대신). */
 export interface StepCtx {
-  device: Device;
+  /** 서버 PC인가 다른 기기(휴대폰·노트북)인가. */
+  role: Role;
   status: InstallStatus;
   /** 지금 주소가 tailnet HTTPS인가(휴대폰에서 이미 Tailscale로 들어옴). */
   onTailnet: boolean;
@@ -72,8 +73,8 @@ const STEPS: Record<StepId, StepDef> = {
     confirm: 'install.step.opened',
   },
   phoneTailscale: {
-    short: (c) => t(c.device === 'phone' ? 'install.short.tailscale' : 'install.short.phone'),
-    title: () => t('install.step.phoneTitle'),
+    short: (c) => t(c.role === 'remote' ? 'install.short.tailscale' : 'install.short.phone'),
+    title: (c) => t(c.role === 'remote' ? 'install.step.hereTitle' : 'install.step.phoneTitle'),
     note: () => t('install.step.phoneNote'),
     actions: () => [{ kind: 'link', label: t('install.step.download'), href: DOWNLOAD }],
     auto: (c) => (c.onTailnet ? true : undefined),
@@ -81,17 +82,17 @@ const STEPS: Record<StepId, StepDef> = {
   },
   phoneOpen: {
     short: () => t('install.short.open'),
-    title: (c) => t(c.device === 'phone' ? 'install.step.reopenTitle' : 'install.step.openTitle'),
+    title: (c) => t(c.role === 'remote' ? 'install.step.reopenTitle' : 'install.step.openTitle'),
     note: (c) => c.remote?.url ?? t('install.step.openUnknown'),
     actions: (c) => {
       const url = c.remote?.url;
       if (!url) return [];
-      return c.device === 'phone'
+      return c.role === 'remote'
         ? [{ kind: 'link', label: t('install.step.openUrl'), href: guideUrl(url) }]
         : [{ kind: 'copy', label: t('install.step.copyUrl'), value: guideUrl(url) }];
     },
-    // 휴대폰은 지금 주소로 판정한다. PC에서는 휴대폰을 볼 수 없어 사람이 확인한다.
-    auto: (c) => (c.device === 'phone' ? c.onTailnet : undefined),
+    // 다른 기기는 지금 주소로 판정한다. 서버 PC에서는 다른 기기를 볼 수 없어 사람이 확인한다.
+    auto: (c) => (c.role === 'remote' ? c.onTailnet : undefined),
     confirm: 'install.step.opened',
   },
   install: {
@@ -103,9 +104,10 @@ const STEPS: Record<StepId, StepDef> = {
   },
 };
 
-const FLOWS: Record<Device, readonly StepId[]> = {
-  desktop: ['pcTailscale', 'pcServe', 'phoneTailscale', 'phoneOpen'],
-  phone: ['phoneTailscale', 'phoneOpen', 'install'],
+// 단계 id는 기기에 저장된 사람 확인의 열쇠라 이름(phone*)을 바꾸지 않는다: 뜻은 '다른 기기'.
+const FLOWS: Record<Role, readonly StepId[]> = {
+  server: ['pcTailscale', 'pcServe', 'phoneTailscale', 'phoneOpen'],
+  remote: ['phoneTailscale', 'phoneOpen', 'install'],
 };
 
 /** 끝남: 기계가 알면 그 판정, 모르면 사람의 확인. */
@@ -125,7 +127,7 @@ export interface StepView {
 /** 기기의 단계를 화면 값으로(O(n), n ≤ 4): 지금 단계 = 끝나지 않은 첫 단계. 할 일은 지금 단계에만 만든다. */
 export function stepsFor(c: StepCtx, confirmed: ReadonlySet<StepId>): StepView[] {
   let current = false;
-  return FLOWS[c.device].map((id) => {
+  return FLOWS[c.role].map((id) => {
     const def = STEPS[id];
     const done = isDone(id, c, confirmed);
     const state = done ? 'done' : current ? 'next' : 'current';
@@ -152,8 +154,8 @@ const PART: Record<StepId, keyof LinkMapParts> = {
   install: 'app',
 };
 /** 단계 화면 값 → 지도 상태(O(n)): 지금 단계가 든 부분은 active, 모든 단계가 끝난 부분은 done. 흐름에 없는 부분은 휴대폰 흐름의 PC처럼 앞선 조건이라 done. */
-export function mapOf(views: readonly StepView[], device: Device): LinkMapParts {
-  const parts: LinkMapParts = { pc: 'done', link: 'done', phone: 'done', app: device === 'desktop' ? 'off' : 'done' };
+export function mapOf(views: readonly StepView[], role: Role): LinkMapParts {
+  const parts: LinkMapParts = { pc: 'done', link: 'done', phone: 'done', app: role === 'server' ? 'off' : 'done' };
   const seen = new Set<keyof LinkMapParts>();
   for (const v of views) {
     const p = PART[v.id];

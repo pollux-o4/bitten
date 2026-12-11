@@ -12,7 +12,17 @@ export interface LinkMapParts {
  * 끝난 부분은 강조색으로 채우고, 지금 할 부분은 은은하게 숨 쉬며(반복), 연결 중인 선은 흐른다.
  * 동작 줄이기에서는 반복이 멈추고 상태 색만 남는다(motion.css 전역 규칙).
  */
-defineProps<{ parts: LinkMapParts; label: string; pcLabel: string; linkLabel: string; phoneLabel: string }>();
+withDefaults(
+  defineProps<{
+    parts: LinkMapParts;
+    label: string;
+    pcLabel: string;
+    linkLabel: string;
+    phoneLabel: string;
+    other?: 'phone' | 'laptop';
+  }>(),
+  { other: 'phone' },
+);
 </script>
 <template>
   <svg class="map" viewBox="0 0 320 132" role="img" :aria-label="label">
@@ -31,15 +41,20 @@ defineProps<{ parts: LinkMapParts; label: string; pcLabel: string; linkLabel: st
       <circle class="end" cx="232" cy="55" r="3.5" />
       <text class="tag" x="178" y="42" text-anchor="middle">{{ linkLabel }}</text>
     </g>
-    <!-- 휴대폰과 그 안의 앱 -->
-    <g class="node" :class="parts.phone">
+    <!-- 다른 기기(휴대폰 또는 노트북)와 그 안의 앱 -->
+    <g v-if="other === 'laptop'" class="node" :class="parts.phone">
+      <rect class="halo" x="226" y="20" width="88" height="74" rx="14" />
+      <rect class="body" x="236" y="28" width="68" height="48" rx="6" />
+      <path class="body" d="M226 84h88" />
+    </g>
+    <g v-else class="node" :class="parts.phone">
       <rect class="halo" x="238" y="10" width="64" height="96" rx="16" />
       <rect class="body" x="246" y="18" width="48" height="80" rx="9" />
       <path class="body" d="M264 91h12" />
     </g>
     <g class="app" :class="parts.app">
-      <rect class="tile" x="258" y="42" width="24" height="24" rx="6" />
-      <path v-if="parts.app === 'done'" class="tick on" pathLength="1" d="M264 54l4 4 8-8" />
+      <rect class="tile" x="258" :y="other === 'laptop' ? 40 : 42" width="24" height="24" rx="6" />
+      <path v-if="parts.app === 'done'" class="tick on" pathLength="1" :d="other === 'laptop' ? 'M264 52l4 4 8-8' : 'M264 54l4 4 8-8'" />
     </g>
     <text class="cap" x="70" y="124" text-anchor="middle">{{ pcLabel }}</text>
     <text class="cap" x="270" y="124" text-anchor="middle">{{ phoneLabel }}</text>

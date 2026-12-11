@@ -12,6 +12,12 @@ export type Device = 'phone' | 'desktop';
 /** 폭이 아니라 손가락이 주 입력인지로 가른다: 가로로 든 휴대폰도 휴대폰이다. */
 const deviceOf = (): Device => (matchMedia('(hover: none) and (pointer: coarse)').matches ? 'phone' : 'desktop');
 const LOCAL = /^(localhost|127\.\d+\.\d+\.\d+|\[::1\]|.+\.localhost)$/;
+/**
+ * 설치 흐름의 역할(배치와 별개): 로컬 주소로 연 기기는 bitten이 도는 서버 PC, 그 밖(Tailscale 주소 등)은 다른 기기.
+ * 노트북도 휴대폰도 다른 기기다. 배치(휴대폰/넓은 화면)는 Device가 따로 정한다.
+ */
+export type Role = 'server' | 'remote';
+export const roleOf = (l: Pick<Location, 'hostname'>): Role => (LOCAL.test(l.hostname) ? 'server' : 'remote');
 /** 다른 기기에서도 열고 설치할 수 있는 주소인가. */
 export const isShareable = (l: Pick<Location, 'protocol' | 'hostname'>) =>
   l.protocol === 'https:' && !LOCAL.test(l.hostname);
@@ -25,6 +31,7 @@ export function useInstallSignals() {
   const env = reactive({ installed: false, secure: true, ios: false });
   const device = ref<Device>('desktop');
   const shareable = ref(false);
+  const role = ref<Role>('server');
   const prompt = shallowRef<InstallPrompt>();
 
   const setInstalled = (on: boolean) => {
@@ -36,11 +43,13 @@ export function useInstallSignals() {
     prompt,
     device,
     shareable,
+    role,
     start(onInstalled: () => void) {
       env.secure = window.isSecureContext;
       env.ios = isIos(navigator);
       device.value = deviceOf();
       shareable.value = isShareable(location);
+      role.value = roleOf(location);
       setInstalled(isStandalone() || done.value === 'yes');
       addEventListener('beforeinstallprompt', (e) => {
         e.preventDefault();

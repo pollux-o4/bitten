@@ -1,6 +1,6 @@
 // UI-002 설치 상태의 판정과 표시(순수). 상태를 더할 때 고치는 곳은 이 파일 하나다.
 import { t } from '@bitten/ui';
-import type { Device } from './browser';
+import type { Role } from './browser';
 
 export interface InstallSignals {
   update: boolean;
@@ -46,9 +46,9 @@ interface GuideLook {
 /** 저절로 안내할 만한가: 설치됐거나 업데이트를 기다리는 중이 아니면. 설치 조건은 단계 안내가 채운다. */
 export const worthGuiding = (status: InstallStatus) => status !== 'installed' && status !== 'update';
 
-/** 상단 알림의 글과 할 일: 휴대폰에서 바로 설치할 수 있을 때만 설치, 그 밖에는 단계 안내로. */
-export function guideLook(at: { status: InstallStatus; device: Device }): GuideLook {
-  if (at.device === 'desktop')
+/** 상단 알림의 글과 할 일: 다른 기기에서 바로 설치할 수 있으면 설치, 그 밖에는 단계 안내로. 서버 PC는 다른 기기 연결을 권한다. */
+export function guideLook(at: { status: InstallStatus; role: Role }): GuideLook {
+  if (at.role === 'server')
     return { title: t('settings.install.phoneTitle'), note: t('settings.install.phoneNote'), act: 'steps' };
   const title = t('settings.install.guideTitle');
   return at.status === 'ready'

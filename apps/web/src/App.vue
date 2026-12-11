@@ -2,7 +2,7 @@
 import { BGlassBar, BIcon, BPressButton, BTile, BTooltip, type IconName, t } from '@bitten/ui';
 import { onMounted, ref, watch } from 'vue';
 import { useAssetFlow } from './lib/asset-flow';
-import { copyText, device, guide, install, installStatus, steps } from './lib/install';
+import { copyText, device, guide, install, installStatus, role, steps } from './lib/install';
 import { useBitten } from './lib/store';
 import { useToast } from './lib/toast';
 import { parseRoute, VIEWS, type View } from './lib/views';
@@ -100,7 +100,7 @@ onMounted(() => {
       <VaultView v-else-if="cur === 'vault'" @back="go('gallery')" @open="(a) => open(a.id, 'vault')" @unlocked="flow.resume" />
       <WorkflowView v-else-if="cur === 'workflow'" @promoted="promoted" />
       <ModelsView v-else-if="cur === 'models'" />
-      <InstallView v-else-if="cur === 'install'" :steps="steps.list.value" :device="device" :checking="steps.checking.value" @vue:mounted="steps.recheck" @back="steps.back" @install="install" @recheck="steps.recheck" @confirm="steps.confirm" @copy="copyText" />
+      <InstallView v-else-if="cur === 'install'" :steps="steps.list.value" :role="role" :device="device" :checking="steps.checking.value" @vue:mounted="steps.recheck" @back="steps.back" @install="install" @recheck="steps.recheck" @confirm="steps.confirm" @copy="copyText" />
       <SettingsView v-else />
     </Transition>
     <Transition name="v-rise">
@@ -111,7 +111,7 @@ onMounted(() => {
       <ViewerOverlay v-if="viewing" :id="viewing" :items="state[viewList]" @close="closeViewer" @select="open" @reuse="reuse" @edit="editFrom" />
     </Transition>
     <Transition name="v-drop">
-      <InstallGuide v-if="guide.shown.value && cur !== 'install'" :status="installStatus" :device="device" @install="install" @steps="steps.show" @close="guide.dismiss" />
+      <InstallGuide v-if="guide.shown.value && cur !== 'install'" :status="installStatus" :role="role" @install="install" @steps="steps.show" @close="guide.dismiss" />
     </Transition>
     <BTooltip />
   </main>

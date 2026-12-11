@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { mapOf, type StepCtx, type StepId, stepsFor } from './steps';
 
 const url = 'https://pc.example.ts.net';
-const pc: StepCtx = { device: 'desktop', status: 'manual', onTailnet: false, port: '5310' };
+const pc: StepCtx = { role: 'server', status: 'manual', onTailnet: false, port: '5310' };
 const phone: StepCtx = {
-  device: 'phone',
+  role: 'remote',
   status: 'insecure',
   onTailnet: false,
   port: '5310',
@@ -39,7 +39,7 @@ describe('UI-008 단계별 설치 안내', () => {
     expect(copy).toEqual({ kind: 'copy', label: '명령 복사', value: 'tailscale serve --bg 5310' });
   });
 
-  it('ui_008_phone_reopen: 휴대폰은 Tailscale 주소로 다시 열라 하고, 그 주소로 들어오면 설치만 남는다', () => {
+  it('ui_008_phone_reopen: 다른 기기(휴대폰·노트북)는 Tailscale 주소로 다시 열라 하고, 그 주소로 들어오면 설치만 남는다', () => {
     expect(current(phone, ['phoneTailscale'])?.actions).toEqual([
       { kind: 'link', label: '주소 열기', href: `${url}/#install` },
     ]);
@@ -59,14 +59,14 @@ describe('UI-008 단계별 설치 안내', () => {
 describe('UI-008 연결 지도', () => {
   it('ui_008_map_follows_steps: 지금 단계의 부분만 active, 앞은 done, 뒤는 off', () => {
     const c = { ...pc, remote: { tailscale: 'running' as const } };
-    expect(mapOf(stepsFor(c, new Set()), 'desktop')).toEqual({ pc: 'done', link: 'active', phone: 'off', app: 'off' });
-    expect(mapOf(stepsFor({ ...c, remote: { tailscale: 'running', url } }, new Set()), 'desktop')).toEqual({
+    expect(mapOf(stepsFor(c, new Set()), 'server')).toEqual({ pc: 'done', link: 'active', phone: 'off', app: 'off' });
+    expect(mapOf(stepsFor({ ...c, remote: { tailscale: 'running', url } }, new Set()), 'server')).toEqual({
       pc: 'done',
       link: 'off', // 주소는 열렸지만 휴대폰에서 열기(같은 선)가 남음
       phone: 'active',
       app: 'off',
     });
-    expect(mapOf(stepsFor({ ...phone, onTailnet: true, status: 'ready' }, new Set()), 'phone')).toEqual({
+    expect(mapOf(stepsFor({ ...phone, onTailnet: true, status: 'ready' }, new Set()), 'remote')).toEqual({
       pc: 'done',
       link: 'done',
       phone: 'done',

@@ -12,9 +12,9 @@ export default {
 };
 
 const url = 'https://bitten.example.ts.net';
-const pc = { device: 'desktop', status: 'manual', onTailnet: false, port: '5310' } as const;
+const pc = { role: 'server', status: 'manual', onTailnet: false, port: '5310' } as const;
 const phone = {
-  device: 'phone',
+  role: 'remote',
   status: 'insecure',
   onTailnet: false,
   port: '5310',
@@ -23,23 +23,24 @@ const phone = {
 const none = new Set<never>();
 
 export const PcMissing = {
-  name: 'PC · Tailscale 없음',
-  args: { device: 'desktop', steps: stepsFor({ ...pc, remote: { tailscale: 'missing' } }, none) },
+  name: '서버 PC · Tailscale 없음',
+  args: { role: 'server', device: 'desktop', steps: stepsFor({ ...pc, remote: { tailscale: 'missing' } }, none) },
 };
 export const PcPhone = {
-  name: 'PC · 휴대폰 단계',
+  name: '서버 PC · 다른 기기 단계',
   args: {
+    role: 'server',
     device: 'desktop',
     steps: stepsFor({ ...pc, remote: { tailscale: 'running', url } }, new Set(['phoneTailscale'] as const)),
   },
 };
 export const PhoneReopen = {
   name: '휴대폰 · 주소 다시 열기',
-  args: { device: 'phone', steps: stepsFor(phone, new Set(['phoneTailscale'] as const)) },
+  args: { role: 'remote', device: 'phone', steps: stepsFor(phone, new Set(['phoneTailscale'] as const)) },
 };
-export const PhoneInstall = {
-  name: '휴대폰 · 설치',
-  args: { device: 'phone', steps: stepsFor({ ...phone, status: 'ready', onTailnet: true }, none) },
+export const LaptopInstall = {
+  name: '노트북 · 설치',
+  args: { role: 'remote', device: 'desktop', steps: stepsFor({ ...phone, status: 'ready', onTailnet: true }, none) },
 };
 /** 실제 앱 안의 전용 화면(#install): 탭 바가 물러나고 단계만 남는다. */
 export const InApp = {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ref } from 'vue';
-import { isIos, isShareable } from './browser';
+import { isIos, isShareable, roleOf } from './browser';
 import { createGuide } from './guide';
 import { guideLook, statusOf, worthGuiding } from './status';
 
@@ -56,11 +56,20 @@ describe('UI-002 앱 설치 상태', () => {
   });
 
   it.each([
-    ['ready', 'phone', 'install'],
-    ['insecure', 'phone', 'steps'],
-    ['ready', 'desktop', 'steps'],
-  ] as const)('ui_002_install_guide_act: %s · %s', (status, device, want) => {
-    expect(guideLook({ status, device }).act).toBe(want);
+    ['ready', 'remote', 'install'], // 노트북·휴대폰 모두: 다른 기기에서 설치할 수 있으면 바로 설치
+    ['insecure', 'remote', 'steps'],
+    ['ready', 'server', 'steps'], // 서버 PC는 다른 기기 연결을 권한다
+  ] as const)('ui_002_install_guide_act: %s · %s', (status, role, want) => {
+    expect(guideLook({ status, role }).act).toBe(want);
+  });
+
+  it.each([
+    ['localhost', 'server'],
+    ['127.0.0.1', 'server'],
+    ['pc.example.ts.net', 'remote'],
+    ['192.168.0.10', 'remote'],
+  ] as const)('ui_002_install_role: %s → %s', (hostname, want) => {
+    expect(roleOf({ hostname })).toBe(want);
   });
 
   it.each([
