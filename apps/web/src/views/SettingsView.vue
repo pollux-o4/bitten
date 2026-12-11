@@ -54,7 +54,7 @@ const tiles = computed(() => [
       <BTile :span="4" :label="t('settings.theme.label')">
         <BSegmented v-model="theme" :label="t('settings.theme.label')" :options="themes" class="seg" />
       </BTile>
-      <InstallPanel :status="installStatus" :device="device" @install="install" @guide="steps.show" @update="update" />
+      <InstallPanel :status="installStatus" :device="device" :progress="steps.progress.value" :folded="steps.folded.value" @install="install" @steps="steps.show" @update="update" @fold="steps.fold" @check="steps.recheck" />
       <template v-if="!state.offline">
         <EngineSettings @reload="loadAll" />
         <BMetricTile v-for="(tile, i) in tiles" :key="tile.key" v-bind="tile.metric" :span="tiles.length % 2 && i === tiles.length - 1 ? 4 : 2" />

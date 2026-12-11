@@ -53,8 +53,19 @@ async function recheck() {
     checking.value = false;
   }
 }
+const foldRaw = usePersisted('bitten-install-fold', 'fold');
 export const steps = {
   list: installSteps,
+  /** 끝난 단계 수 / 전체. */
+  progress: computed(() => ({
+    done: installSteps.value.filter((s) => s.state === 'done').length,
+    total: installSteps.value.length,
+  })),
+  /** 설정의 앱 설치 칸을 접어 둘지(모두 끝났을 때만 쓰임). 기본은 접힘. */
+  folded: computed(() => foldRaw.value !== 'open'),
+  fold(folded: boolean) {
+    foldRaw.value = folded ? 'fold' : 'open';
+  },
   checking,
   /** 전용 화면으로 들어간다(설정 아래 단계). 화면이 열리면 recheck한다. */
   show() {
