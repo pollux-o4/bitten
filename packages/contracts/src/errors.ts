@@ -17,6 +17,7 @@ export const ERROR_CODES = [
   'assist.disabled',
   'assist.unreachable',
   'assist.image',
+  'assist.failed',
   'request.invalid',
   'internal',
 ] as const;

@@ -1,5 +1,6 @@
 // ASSIST-001 · AI 도우미: OpenAI 호환 LLM 서버 하나에 붙는 채팅. 기본 꺼짐, 연결 확인이 성공한 주소로만 켤 수 있다.
 import * as v from 'valibot';
+import type { ErrorCode } from './errors.ts';
 
 /** GET /api/assist · 키 값은 내보내지 않고 있는지만 알린다. */
 export const AssistSettingsDto = v.object({
@@ -50,6 +51,9 @@ export const PatchAssistDto = v.object({
 });
 export type PatchAssistDto = v.InferOutput<typeof PatchAssistDto>;
 
+/** ASSIST-001 · 대화 한도: 한 요청에 보내는 말 개수·말 길이. web이 자를 때도 이 값을 쓴다. */
+export const ASSIST_CHAT = { messages: 40, content: 32_000 } as const;
+
 /** ASSIST-002 · 사진 한도(한 요청 합계). host가 긴 변·용량을 이 값으로 다시 맞춘다. */
 export const ASSIST_IMAGE = { max: 4, edge: 1024, bytes: 1024 * 1024 } as const;
 
@@ -70,7 +74,7 @@ export type AssistImage = v.InferOutput<typeof AssistImage>;
 export const AssistMessage = v.pipe(
   v.object({
     role: v.picklist(['user', 'assistant']),
-    content: v.pipe(v.string(), v.maxLength(32_000)),
+    content: v.pipe(v.string(), v.maxLength(ASSIST_CHAT.content)),
     images: v.optional(v.pipe(v.array(AssistImage), v.maxLength(ASSIST_IMAGE.max))),
   }),
   v.check((m) => m.role === 'user' || !m.images?.length, 'images are user-only'),
@@ -82,17 +86,20 @@ export const AssistChatDto = v.object({
   messages: v.pipe(
     v.array(AssistMessage),
     v.minLength(1),
-    v.maxLength(40),
+    v.maxLength(ASSIST_CHAT.messages),
     v.check((ms) => ms.reduce((n, m) => n + (m.images?.length ?? 0), 0) <= ASSIST_IMAGE.max, 'too many images'),
   ),
 });
 export type AssistChatDto = v.InferOutput<typeof AssistChatDto>;
+
+/** 스트림 도중 오류 코드. 문구는 다른 오류처럼 공통 오류 표(ErrorCode)로 찾는다. */
+export const ASSIST_STREAM_ERRORS = ['assist.unreachable', 'assist.failed'] as const satisfies readonly ErrorCode[];
 
 /** SSE 한 줄(`data: <json>`)의 본문. 끝은 done 또는 error 하나. */
 export const AssistEvent = v.variant('type', [
   v.object({ type: v.literal('delta'), text: v.string() }),
   v.object({ type: v.literal('thinking'), text: v.string() }),
   v.object({ type: v.literal('done') }),
-  v.object({ type: v.literal('error'), code: v.picklist(['assist.unreachable', 'assist.failed']) }),
+  v.object({ type: v.literal('error'), code: v.picklist(ASSIST_STREAM_ERRORS) }),
 ]);
 export type AssistEvent = v.InferOutput<typeof AssistEvent>;
