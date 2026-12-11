@@ -1,6 +1,16 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite';
 import { ref } from 'vue';
-import { BActionRow, BClampText, BDisclosure, BFolderShelf, BIcon, BListGroup, BListRow, BPressButton } from '../index';
+import {
+  BActionRow,
+  BClampText,
+  BDisclosure,
+  BFolderShelf,
+  BFoldToggle,
+  BIcon,
+  BListGroup,
+  BListRow,
+  BPressButton,
+} from '../index';
 
 const meta: Meta = { title: 'Components/Structure/List' };
 export default meta;
@@ -68,7 +78,7 @@ const JSON_TEXT = JSON.stringify({
 }).repeat(12);
 export const ClampText: StoryObj = {
   render: () => ({
-    components: { BClampText, BPressButton },
+    components: { BClampText, BFoldToggle },
     setup: () => ({
       rows: [
         { text: '안개 낀 새벽 호수', code: false },
@@ -76,6 +86,6 @@ export const ClampText: StoryObj = {
         { text: JSON_TEXT, code: true },
       ].map((r) => ({ ...r, open: ref(false), over: ref(false) })),
     }),
-    template: `<div style="max-width:420px;display:grid;gap:16px"><div v-for="(r, i) in rows" :key="i" style="display:grid;gap:4px"><BClampText v-model:open="r.open.value" v-model:overflow="r.over.value" :text="r.text" :code="r.code" /><BPressButton v-if="r.over.value" variant="plain" :aria-expanded="r.open.value" @click="r.open.value = !r.open.value">{{ r.open.value ? '접기' : '전체 보기' }}</BPressButton></div></div>`,
+    template: `<div style="max-width:420px;display:grid;gap:16px"><div v-for="(r, i) in rows" :key="i" style="display:grid;gap:4px"><BClampText v-model:open="r.open.value" v-model:overflow="r.over.value" :text="r.text" :code="r.code" /><BFoldToggle v-if="r.over.value" v-model="r.open.value" style="justify-self:end" /></div></div>`,
   }),
 };

@@ -21,7 +21,7 @@ watch(
 );
 // 접으면 처음부터 보이게(스크롤 위치가 남아 중간이 보이지 않게).
 watch(open, (now) => {
-  if (!now && el.value) el.value.scrollTop = 0;
+  if (!now) el.value?.scrollTo({ top: 0, behavior: 'smooth' });
 });
 const style = computed(() => ({ '--clamp-lines': props.lines }));
 </script>

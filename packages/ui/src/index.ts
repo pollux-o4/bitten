@@ -5,6 +5,7 @@ export { default as BCombo } from './control/BCombo.vue';
 export { default as BDial } from './control/BDial.vue';
 export { default as BFileButton } from './control/BFileButton.vue';
 export { default as BFileDrop } from './control/BFileDrop.vue';
+export { default as BFoldToggle } from './control/BFoldToggle.vue';
 export { default as BImagePick } from './control/BImagePick.vue';
 export { default as BInkList } from './control/BInkList.vue';
 export { default as BPalette } from './control/BPalette.vue';

@@ -1,11 +1,9 @@
 <script setup lang="ts">
 import './neu.css';
 import { computed, nextTick, onMounted, ref, watch } from 'vue';
-import { t } from '../copy';
-import BIcon from '../icons/BIcon.vue';
 import { useObserved } from '../structure/size';
-import BPressButton from './BPressButton.vue';
-import { contentHeight } from './measure';
+import BFoldToggle from './BFoldToggle.vue';
+import { contentHeight, foldHeight } from './fold';
 
 /**
  * Control: 움푹 들어간 입력 칸(프롬프트). 실제 textarea라 키보드·스크린리더가 그대로 동작한다.
@@ -21,18 +19,24 @@ const field = ref<HTMLElement | null>(null);
 const open = ref(false);
 const multi = computed(() => props.rows > 1);
 const over = ref(false);
-/** 거울 칸으로 잰 글 높이를 상한(접힘 8줄 / 펼침 60dvh)까지만 준다. 실제 칸은 목표 높이로 한 번만 바뀌어 전환만 보인다. */
+/** 거울 칸으로 잰 글 높이에 접기 규칙(foldHeight)을 적용한다. 실제 칸은 목표 높이로 한 번만 바뀌어 전환만 보인다. */
 function fit() {
   const now = el.value;
   if (!now || !multi.value) return;
   const cs = getComputedStyle(now);
   const pad = Number.parseFloat(cs.paddingTop) + Number.parseFloat(cs.paddingBottom);
   const line = Number.parseFloat(cs.lineHeight);
-  const full = contentHeight(now);
-  const shut = line * 8 + pad;
-  const cap = open.value ? Math.max(window.innerHeight * 0.6, shut) : shut;
-  over.value = full > shut + 1;
-  now.style.height = `${Math.max(line * props.rows + pad, Math.min(full, cap))}px`;
+  const r = foldHeight({
+    full: contentHeight(now),
+    line,
+    pad,
+    rows: props.rows,
+    shut: 8,
+    viewport: window.innerHeight,
+    open: open.value,
+  });
+  over.value = r.over;
+  now.style.height = `${r.height}px`;
 }
 onMounted(fit);
 // 접힌 시트 안에서 처음 그려지면 폭이 0이라 잘못 잰다: 칸의 폭이 바뀔 때마다 다시 잰다(높이 변화는 무시해 자기 순환 없음).
@@ -74,9 +78,7 @@ function key(e: KeyboardEvent) {
     <div ref="field" class="field">
       <textarea ref="el" v-model="text" class="well neu-well" :class="{ 'b-scroll-y': multi && (open || !toggle) }" @pointerdown="press(true)" @focus="enter" @blur="press(false)" :aria-label="label" :rows="rows" :placeholder="placeholder" :spellcheck="multi" @keydown.enter="key" />
     </div>
-    <BPressButton v-if="toggle" variant="plain" class="fold" :aria-expanded="open" @click="open = !open">
-      {{ t(open ? 'well.collapse' : 'well.expand') }}<BIcon name="chevron" :size="14" class="chev" />
-    </BPressButton>
+    <BFoldToggle v-if="toggle" v-model="open" class="fold" />
   </div>
 </template>
 <style scoped>
@@ -90,7 +92,5 @@ function key(e: KeyboardEvent) {
 .toggle .field::after{content:'';opacity:0;position:absolute;inset:auto 1px 1px;height:40px;border-bottom-left-radius:var(--r-control);border-bottom-right-radius:var(--r-control);background:linear-gradient(transparent,var(--neu-well));pointer-events:none;transition:opacity var(--dur-fade) var(--ease-out)}
 .toggle:not(.open) .field::after{opacity:1}
 .toggle:not(.open) .field:focus-within::after{opacity:0}
-.fold{display:flex;align-items:center;gap:4px;margin:2px -10px 0 auto;padding-inline:10px;color:var(--ink-muted);font-size:var(--fs-footnote)}
-.chev{transform:rotate(90deg);transition:transform var(--dur-slow) var(--ease-in-out)}
-.open .chev{transform:rotate(-90deg)}
+.fold{margin:2px -10px 0 auto}
 </style>
