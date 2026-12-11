@@ -11,7 +11,7 @@ withDefaults(
     loading?: boolean;
     href?: string;
     /** href가 있을 때 '_blank'면 새 탭(opener 끊음). */
-    target?: string;
+    target?: string | undefined;
     download?: string;
   }>(),
   { variant: 'secondary', shape: 'pill' },
