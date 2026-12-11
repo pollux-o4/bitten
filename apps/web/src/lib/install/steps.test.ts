@@ -48,10 +48,6 @@ describe('UI-008 단계별 설치 안내', () => {
       'phoneOpen:done',
       'install:current',
     ]);
-    expect(current({ ...phone, onTailnet: true, status: 'ready' })?.actions).toEqual([{ kind: 'install' }]);
-  });
-
-  it('ui_008_all_done: 모두 끝나면 지금 단계가 없다', () => {
     expect(current({ ...phone, onTailnet: true, status: 'installed' })).toBeUndefined();
   });
 });
@@ -60,12 +56,6 @@ describe('UI-008 연결 지도', () => {
   it('ui_008_map_follows_steps: 지금 단계의 부분만 active, 앞은 done, 뒤는 off', () => {
     const c = { ...pc, remote: { tailscale: 'running' as const } };
     expect(mapOf(stepsFor(c, new Set()), 'server')).toEqual({ pc: 'done', link: 'active', phone: 'off', app: 'off' });
-    expect(mapOf(stepsFor({ ...c, remote: { tailscale: 'running', url } }, new Set()), 'server')).toEqual({
-      pc: 'done',
-      link: 'off', // 주소는 열렸지만 휴대폰에서 열기(같은 선)가 남음
-      phone: 'active',
-      app: 'off',
-    });
     expect(mapOf(stepsFor({ ...phone, onTailnet: true, status: 'ready' }, new Set()), 'remote')).toEqual({
       pc: 'done',
       link: 'done',

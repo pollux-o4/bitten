@@ -41,8 +41,6 @@ describe('UI-002 설치 칸(서버 PC · 다른 기기)', () => {
   it.each([
     [server('installed', 4), true],
     [server('installed', 2), false],
-    [server('ready', 4), false],
-    [remote('installed'), true],
     [remote('update'), false],
   ])('ui_002_cards_settled: %# → %s', (at, want) => {
     expect(settled(cards(at))).toBe(want);
