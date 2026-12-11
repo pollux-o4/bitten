@@ -17,6 +17,25 @@ describe('WF-002 옵션', () => {
       '10.filename_prefix:text',
     ]);
   });
+  it('wf_002_부정 프롬프트로만 이어지는 글을 가려낸다', () => {
+    const clip = (n: string) => ({ class_type: 'CLIPTextEncode', inputs: { text: n, clip: ['1', 0] } });
+    const sampler = { class_type: 'KSampler', inputs: { positive: ['6', 0], negative: ['7', 0] } };
+    const graph = {
+      '1': { class_type: 'CLIPLoader', inputs: { clip_name: 'c' } },
+      '3': sampler,
+      '5': { class_type: 'String', inputs: { value: 'bad' } },
+      '6': clip('good'),
+      '7': { class_type: 'CLIPTextEncode', inputs: { text: ['5', 0], clip: ['1', 0] } },
+    };
+    expect(
+      optionsOf(graph)
+        .filter((o) => o.negative)
+        .map((o) => o.key),
+    ).toEqual(['5.value']);
+    // 같은 글을 양쪽에 쓰면 주 프롬프트다.
+    const both = { '3': { ...sampler, inputs: { positive: ['6', 0], negative: ['6', 0] } }, '6': clip('x') };
+    expect(optionsOf(both).some((o) => o.negative)).toBe(false);
+  });
   it('wf_002_값 적용은 원본을 바꾸지 않고 없는 키·링크는 거절한다', () => {
     const next = applyValues(g, { '3.steps': 20 });
     expect(next['3']?.inputs.steps).toBe(20);

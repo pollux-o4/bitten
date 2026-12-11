@@ -202,10 +202,10 @@ async function run(
   });
 }
 
-/** 프롬프트로 보일 글: 옵션 키 순서대로 첫 프롬프트 입력의 실행 값. */
+/** 프롬프트로 보일 글: 옵션 키 순서대로 부정 프롬프트가 아닌 첫 프롬프트 입력의 실행 값. */
 function promptOf(g: ApiGraph, options: readonly WorkflowOption[]): string | undefined {
   for (const o of options) {
-    if (o.kind !== 'text' || !PROMPT_INPUTS.has(o.input)) continue;
+    if (o.kind !== 'text' || o.negative || !PROMPT_INPUTS.has(o.input)) continue;
     const value = String(g[o.node]?.inputs[o.input] ?? '').trim();
     if (value) return value;
   }

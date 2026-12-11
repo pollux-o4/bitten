@@ -42,7 +42,34 @@ describe('workflowSections', () => {
       ['뒤', ['N1']],
       ['묶음 밖', ['N4']],
     ]);
-    expect(s[0]?.nodes[0]?.options.map((o) => o.input)).toEqual(['seed', 'text', 'image']);
+    expect(s[0]?.nodes[0]?.options.map((o) => o.input)).toEqual(['image', 'text', 'seed']);
+  });
+  it('wf_002_부정_프롬프트는_주요값_끝', () => {
+    const s = sectionsOf([
+      { ...opt('1', 'text', 'text'), negative: true },
+      opt('2', 'seed'),
+      opt('3', 'prompt', 'text'),
+    ]);
+    expect(s[0]?.nodes[0]?.options.map((o) => o.key)).toEqual(['3.prompt', '2.seed', '1.text']);
+  });
+  it('wf_002_묶음밖이_많으면_용도별_서브그래프_안쪽은_상자의_묶음', () => {
+    const s = sectionsOf(
+      [
+        opt('4:1', 'a'),
+        { ...opt('4:2', 'unet_name', 'text'), type: 'UNETLoader' },
+        ...['steps', 'cfg', 'denoise', 'scheduler'].map((x) => opt('4:3', x)),
+        ...['width', 'height', 'batch_size'].map((x) => opt('4:4', x)),
+        opt('2:1', 'b'),
+      ],
+      layout,
+    );
+    expect(s.map((x) => [x.title, x.nodes.map((n) => n.id)])).toEqual([
+      ['앞', ['2:1']],
+      ['모델', ['4:2']],
+      ['크기', ['4:4']],
+      ['샘플링', ['4:3']],
+      ['기타', ['4:1']],
+    ]);
   });
   it('wf_002_배치없으면_한칸', () => {
     expect(sectionsOf([opt('9', 'cfg'), opt('2', 'steps')]).map((x) => [x.title, x.nodes.map((n) => n.id)])).toEqual([

@@ -12,6 +12,8 @@ export const WorkflowOptionDto = v.object({
   type: v.string(),
   kind: v.picklist(OPTION_KINDS),
   value: v.unknown(),
+  /** 부정 프롬프트 쪽으로만 이어지는 글. */
+  negative: v.optional(v.boolean()),
   /** 콤보(모델 파일·샘플러 등)면 엔진이 아는 선택지. ComfyUI 드롭다운과 같은 목록이다. */
   choices: v.optional(v.array(v.string())),
 });

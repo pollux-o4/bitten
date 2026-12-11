@@ -13,6 +13,8 @@ export interface WorkflowOption {
   readonly input: string;
   readonly kind: OptionKind;
   readonly value: unknown;
+  /** 부정 프롬프트 쪽으로만 이어지는 글. */
+  readonly negative?: true;
 }
 
 const isLink = (v: unknown) =>
@@ -38,17 +40,42 @@ function kindOf(node: ApiNode, input: string, value: unknown): OptionKind | unde
   return undefined;
 }
 
+/** 출력이 모두 `negative…` 입력(또는 그런 노드)으로만 이어지는 노드. O(노드 + 연결). */
+function negativeNodes(graph: ApiGraph): ReadonlySet<string> {
+  const out = new Map<string, { to: string; input: string }[]>();
+  for (const [to, n] of Object.entries(graph))
+    for (const [input, value] of Object.entries(n.inputs))
+      if (isLink(value)) {
+        const from = (value as [string, number])[0];
+        out.set(from, [...(out.get(from) ?? []), { to, input }]);
+      }
+  const known = new Map<string, boolean>();
+  const check = (id: string): boolean => {
+    const hit = known.get(id);
+    if (hit !== undefined) return hit;
+    known.set(id, false); // 고리면 부정이 아닌 것으로 둔다.
+    const uses = out.get(id) ?? [];
+    const yes = uses.length > 0 && uses.every((u) => u.input.startsWith('negative') || check(u.to));
+    known.set(id, yes);
+    return yes;
+  };
+  return new Set(Object.keys(graph).filter(check));
+}
+
 const byId = (a: string, b: string) => Number(a) - Number(b) || a.localeCompare(b);
 
 /** 링크가 아닌 입력값마다 옵션 하나(키 `<노드>.<입력>`). 노드 id 순. */
 export function optionsOf(graph: ApiGraph): WorkflowOption[] {
   const out: WorkflowOption[] = [];
+  const negatives = negativeNodes(graph);
   for (const node of Object.keys(graph).sort(byId)) {
     const n = graph[node] as ApiNode;
     for (const [input, value] of Object.entries(n.inputs)) {
       if (isLink(value)) continue;
       const kind = kindOf(n, input, value);
-      if (kind) out.push({ key: `${node}.${input}`, node, input, kind, value });
+      if (!kind) continue;
+      const negative = kind === 'text' && (input.startsWith('negative') || negatives.has(node));
+      out.push({ key: `${node}.${input}`, node, input, kind, value, ...(negative ? { negative } : {}) });
     }
   }
   return out;

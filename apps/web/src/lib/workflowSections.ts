@@ -1,8 +1,9 @@
 import type { WorkflowLayoutDto, WorkflowOptionDto } from '@bitten/contracts';
+import { t } from '@bitten/ui';
 
 /**
  * WF-002 값 배치 규칙(순수 함수). 이번 실행 값을 그래프 지도와 같은 단위로 나눈다:
- * 주요 값(프롬프트·시드·이미지) → ComfyUI 묶음 → 노드. 그래프에서 노드를 고르면 같은 노드 칸으로 간다.
+ * 주요 값(이미지·프롬프트·시드·부정 프롬프트) → ComfyUI 묶음 → 노드. 그래프에서 노드를 고르면 같은 노드 칸으로 간다.
  */
 interface NodeValues {
   id: string;
@@ -20,6 +21,34 @@ const KEY_INPUTS = new Set(['text', 'prompt', 'negative_prompt', 'seed', 'noise_
 /** 자주 바꾸는 값: 입력 이미지·프롬프트·시드. 모델 파일·sigmas 같은 설정 값은 묶음에 둔다. */
 const isKeyOption = (o: Pick<WorkflowOptionDto, 'kind' | 'input' | 'choices'>) =>
   o.kind === 'image' || (!o.choices?.length && KEY_INPUTS.has(o.input));
+
+/** 주요 값 순서: 이미지 → 주 프롬프트 → 시드 → 부정 프롬프트(드물게 고친다). */
+function keyRank(o: WorkflowOptionDto): number {
+  if (o.kind === 'image') return 0;
+  if (o.negative) return 3;
+  return o.kind === 'text' ? 1 : 2;
+}
+
+const PURPOSES = {
+  model: 'workflow.section.model',
+  size: 'workflow.section.size',
+  sampling: 'workflow.section.sampling',
+  etc: 'workflow.section.etc',
+} as const;
+type Purpose = keyof typeof PURPOSES;
+const SIZE = new Set(['width', 'height', 'megapixels', 'aspect_ratio', 'resolution']);
+const SAMPLING = new Set(['steps', 'cfg', 'guidance', 'sampler_name', 'scheduler', 'denoise', 'sigmas']);
+/** 묶음이 없는 노드의 용도. 노드 종류 이름과 입력 이름으로 가린다. */
+function purposeOf(n: NodeValues): Purpose {
+  const type = n.options[0]?.type ?? '';
+  if (/loader/i.test(type) || n.options.some((o) => /\.(safetensors|gguf|ckpt|pth?|bin)$/i.test(String(o.value))))
+    return 'model';
+  if (n.options.some((o) => SAMPLING.has(o.input)) || /sampler|scheduler|guid|noise/i.test(type)) return 'sampling';
+  if (n.options.some((o) => SIZE.has(o.input))) return 'size';
+  return 'etc';
+}
+/** 묶음 밖 값이 이보다 많으면 용도별로 나눈다(적으면 한 칸이 더 빨리 읽힌다). */
+const SPLIT_AFTER = 8;
 
 type Box = { x: number; y: number; w: number; h: number };
 const inside = (b: Box, x: number, y: number) => x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h;
@@ -72,12 +101,15 @@ export function sectionsOf(
   const pos = (id: string): Box => meta.get(id) ?? { x: Number(id) || 0, y: 0, w: 0, h: 0 };
 
   const sections: Section[] = [];
-  if (key.length) sections.push({ key: 'key', title: '주요 값', nodes: [{ id: '', title: '', options: key }] });
+  key.sort((a, b) => keyRank(a) - keyRank(b));
+  if (key.length)
+    sections.push({ key: 'key', title: t('workflow.section.key'), nodes: [{ id: '', title: '', options: key }] });
 
   const groupIdx = layout ? groupOfNodes(layout) : new Map<string, number>();
   const buckets = new Map<number, NodeValues[]>();
   for (const [id, opts] of byNode) {
-    const g = groupIdx.get(id) ?? -1;
+    // 서브그래프 안쪽 노드(18:7)는 최상위 상자(18)의 묶음을 따른다.
+    const g = groupIdx.get(id) ?? groupIdx.get(id.split(':')[0] ?? '') ?? -1;
     const list = buckets.get(g);
     const node = nodeOf(id, opts);
     if (list) list.push(node);
@@ -91,9 +123,16 @@ export function sectionsOf(
   for (const g of order) {
     const nodes = (buckets.get(g) ?? []).sort((a, b) => reading(pos(a.id), pos(b.id)));
     const group = groups[g];
+    if (!group && nodes.reduce((n, x) => n + x.options.length, 0) > SPLIT_AFTER) {
+      for (const [p, title] of Object.entries(PURPOSES)) {
+        const of = nodes.filter((n) => purposeOf(n) === p);
+        if (of.length) sections.push({ key: `p-${p}`, title: t(title), nodes: of });
+      }
+      continue;
+    }
     sections.push({
       key: `g${g}`,
-      title: group?.title || (groups.length ? '묶음 밖' : '설정'),
+      title: group?.title || t(groups.length ? 'workflow.section.outside' : 'workflow.section.all'),
       color: group?.color,
       nodes,
     });
