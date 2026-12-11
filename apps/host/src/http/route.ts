@@ -6,7 +6,7 @@ import type { ComfyPort } from '@bitten/domain';
 import * as v from 'valibot';
 import type { AssetService } from '../assets.ts';
 import type { HostDeps } from '../deps.ts';
-import { HttpError } from '../jobs.ts';
+import { HttpError } from '../errors.ts';
 import type { Catalog } from '../model-catalog.ts';
 import type { Rendition } from '../renditions.ts';
 import type { VaultService } from '../vault.ts';

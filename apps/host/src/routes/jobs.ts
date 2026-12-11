@@ -2,9 +2,14 @@
 
 import { randomUUID } from 'node:crypto';
 import { API, CreateEditDto, CreateJobDto, type UploadDto } from '@bitten/contracts';
+import { HttpError } from '../errors.ts';
 import { MAX_UPLOAD, parseDto, type Route, readBytes, readJson, route } from '../http/route.ts';
 import { imageInfo } from '../image.ts';
-import { cancelJob, HttpError, submitEdits, submitJobs, toJobDto, UPLOAD_PREFIX } from '../jobs.ts';
+import { submitJobs } from '../jobs/dispatch.ts';
+import { submitEdits } from '../jobs/edits.ts';
+import { UPLOAD_PREFIX } from '../jobs/input.ts';
+import { cancelJob } from '../jobs/reconcile.ts';
+import { toJobDto } from '../jobs/record.ts';
 
 export const jobsRoutes: Route[] = [
   route('POST', API.jobs, async ({ deps, req }) => {

@@ -9,8 +9,8 @@ import {
   RunDto,
   SaveLayoutDto,
 } from '@bitten/contracts';
+import { HttpError } from '../errors.ts';
 import { MAX_WORKFLOW, parseDto, type Route, readBytes, readJson, route } from '../http/route.ts';
-import { HttpError } from '../jobs.ts';
 import {
   createWorkflowFolder,
   listWorkflows,

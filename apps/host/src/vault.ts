@@ -3,7 +3,7 @@ import { createCipheriv, createDecipheriv, randomBytes, scryptSync } from 'node:
 import type { IncomingMessage } from 'node:http';
 import type { VaultStatusDto } from '@bitten/contracts';
 import { type BlobStore, createMemoryBlobStore, encryptedBlobStore } from './blob-store.ts';
-import { HttpError } from './jobs.ts';
+import { HttpError } from './errors.ts';
 import type { Store } from './store.ts';
 
 const COOKIE_NAME = 'bitten-vault';

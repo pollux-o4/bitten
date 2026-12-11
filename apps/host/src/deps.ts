@@ -5,7 +5,7 @@ import type { ComfyPort } from '@bitten/domain';
 import type { EngineRegistry } from './engine-registry.ts';
 import type { LookupFn } from './engine-url.ts';
 import type { ModelDownloads } from './model-download.ts';
-import type { TemplateSource } from './official.ts';
+import type { TemplateSource } from './official-source.ts';
 import type { SpaceProbe } from './space.ts';
 import type { Store } from './store.ts';
 import type { VaultService } from './vault.ts';

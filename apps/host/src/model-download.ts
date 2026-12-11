@@ -6,7 +6,7 @@ import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import type { ModelDownloadCancelDto, ModelDownloadDto, ModelDownloadState } from '@bitten/contracts';
 import { isSafeRelativePath } from '@bitten/domain';
-import { HttpError } from './jobs.ts';
+import { HttpError } from './errors.ts';
 import { ensureSpace, type SpaceProbe } from './space.ts';
 
 export interface ModelDownloadDeps {

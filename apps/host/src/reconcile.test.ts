@@ -2,7 +2,8 @@ import { createFakeComfy } from '@bitten/comfy';
 import { type ComfyPort, LOST_ERROR, SILENCE_LIMIT_MS } from '@bitten/domain';
 import { describe, expect, it } from 'vitest';
 import { createEngineRegistry } from './engine-registry.ts';
-import { cancelJob, createReconciler, submitJobs } from './jobs.ts';
+import { submitJobs } from './jobs/dispatch.ts';
+import { cancelJob, createReconciler } from './jobs/reconcile.ts';
 import { createMemoryStore } from './store.ts';
 
 const req = { prompt: 'x', model: 'z-image-turbo', aspect: '1:1' } as const;

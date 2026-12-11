@@ -6,8 +6,8 @@ import type { ComfyPort } from '@bitten/domain';
 import type { HostDeps } from '../deps.ts';
 import { sameAddress, sameInstance } from '../engine-identity.ts';
 import { checkEngineUrl } from '../engine-url.ts';
+import { HttpError } from '../errors.ts';
 import { parseDto, type Route, readJson, route } from '../http/route.ts';
-import { HttpError } from '../jobs.ts';
 import type { EngineRecord, Store } from '../store.ts';
 
 function normalizeUrl(url: string): string {

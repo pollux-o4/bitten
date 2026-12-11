@@ -6,7 +6,7 @@ import * as v from 'valibot';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createApp } from './app.ts';
 import { createEngineRegistry } from './engine-registry.ts';
-import { createReconciler } from './jobs.ts';
+import { createReconciler } from './jobs/reconcile.ts';
 import { createMemoryStore } from './store.ts';
 
 const tick = (

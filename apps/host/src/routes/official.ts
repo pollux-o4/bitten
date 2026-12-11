@@ -1,9 +1,10 @@
 // 공식 템플릿 목록·썸네일·동기화 라우트.
 
 import { API, OfficialSyncDto } from '@bitten/contracts';
+import { HttpError } from '../errors.ts';
 import { parseDto, type Route, readJson, route } from '../http/route.ts';
-import { HttpError } from '../jobs.ts';
-import { createOfficialService, thumbType } from '../official.ts';
+import { createOfficialService } from '../official.ts';
+import { thumbType } from '../official-source.ts';
 
 export const officialRoutes: Route[] = [
   route('GET', API.official, async ({ deps, params }) => {

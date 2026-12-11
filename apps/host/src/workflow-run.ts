@@ -20,8 +20,10 @@ import {
 } from '@bitten/domain';
 import * as v from 'valibot';
 import type { EngineSource } from './engine-registry.ts';
+import { HttpError } from './errors.ts';
 import { createInputUploader } from './input-upload.ts';
-import { candidates, enqueue, HttpError, loadInput } from './jobs.ts';
+import { candidates, enqueue } from './jobs/dispatch.ts';
+import { loadInput } from './jobs/input.ts';
 import { linksOf } from './model-links.ts';
 import type { Store } from './store.ts';
 import { parseWorkflowId, readRaw } from './workflow-files.ts';

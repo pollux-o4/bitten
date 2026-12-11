@@ -1,6 +1,6 @@
 import { statfs } from 'node:fs/promises';
 import type { SpaceDto } from '@bitten/contracts';
-import { HttpError } from './jobs.ts';
+import { HttpError } from './errors.ts';
 import { type Catalog, summarize } from './model-catalog.ts';
 import type { Store } from './store.ts';
 

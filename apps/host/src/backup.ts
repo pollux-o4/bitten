@@ -3,7 +3,7 @@ import type { IncomingMessage } from 'node:http';
 import type { AssetLocation, BackupPreviewDto, BackupResultDto, CustomDto } from '@bitten/contracts';
 import { allOrNothing } from './all-or-nothing.ts';
 import type { AssetService } from './assets.ts';
-import { HttpError } from './jobs.ts';
+import { HttpError } from './errors.ts';
 import { embedPngTextChunks } from './png-text.ts';
 import { ensureSpace, type SpaceProbe } from './space.ts';
 import type { AssetRecord, Store } from './store.ts';

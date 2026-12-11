@@ -5,14 +5,8 @@ import { createFakeComfy } from '@bitten/comfy';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createApp } from './app.ts';
 import { createEngineRegistry } from './engine-registry.ts';
-import {
-  createHttpTemplateSource,
-  createOfficialService,
-  hashWorkflowData,
-  OFFICIAL_DIR,
-  type TemplateEntry,
-  type TemplateSource,
-} from './official.ts';
+import { createOfficialService, hashWorkflowData, OFFICIAL_DIR } from './official.ts';
+import { createHttpTemplateSource, type TemplateEntry, type TemplateSource } from './official-source.ts';
 import { createFileStore } from './store.ts';
 import { listWorkflows } from './workflow-files.ts';
 
@@ -504,5 +498,27 @@ describe('wf_002_official', () => {
     await link(null);
     expect(await models()).toEqual([{ name: 'ae.safetensors', directory: 'vae', present: false }]);
     expect((await fetch(`${base}/api/engines/nope/model-links`, { method: 'PUT', body: '{}' })).status).toBe(404);
+  });
+});
+
+describe('WF-002 공식 템플릿 조회 비용', () => {
+  it('wf_002_official_list_reads_only_saved_files', async () => {
+    const { engines, store } = setupEnv();
+    const comfy = engines.list()[0] as ReturnType<typeof createFakeComfy>;
+    await comfy.writeWorkflow('comfyui_official/t3.json', VALID_WORKFLOW_A, true);
+    const read: string[] = [];
+    const original = comfy.readWorkflow;
+    comfy.readWorkflow = (path) => {
+      read.push(path);
+      return original(path);
+    };
+    const items = Object.fromEntries(
+      Array.from({ length: 20 }, (_, i) => [`t${i}.json`, { title: `t${i}`, data: VALID_WORKFLOW_A }]),
+    );
+    const service = createOfficialService({ engines, store, sourceFor: () => makeFixtureSource(items) });
+    const list = await service.list('local');
+    expect(read).toEqual(['comfyui_official/t3.json']);
+    expect(list.map((x) => x.path)).toEqual(Object.keys(items)); // 동시에 읽어도 순서는 그대로
+    expect(list[3]?.state).toBe('current');
   });
 });

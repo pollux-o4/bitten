@@ -4,8 +4,8 @@ import { createApp } from './app.ts';
 import { createComfyImporter } from './comfy-import.ts';
 import { engineSpecs } from './config.ts';
 import { createEngineRegistry } from './engine-registry.ts';
-import { createReconciler } from './jobs.ts';
-import { createHttpTemplateSource } from './official.ts';
+import { createReconciler } from './jobs/reconcile.ts';
+import { createHttpTemplateSource } from './official-source.ts';
 import { parseDirs } from './storage.ts';
 import { createFileStore } from './store.ts';
 

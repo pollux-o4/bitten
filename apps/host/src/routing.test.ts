@@ -2,7 +2,8 @@ import { createFakeComfy } from '@bitten/comfy';
 import type { ComfyPort } from '@bitten/domain';
 import { describe, expect, it } from 'vitest';
 import { createEngineRegistry } from './engine-registry.ts';
-import { HttpError, submitJobs } from './jobs.ts';
+import { HttpError } from './errors.ts';
+import { submitJobs } from './jobs/dispatch.ts';
 import { createMemoryStore } from './store.ts';
 
 const deps = (engines: ComfyPort[]) => ({

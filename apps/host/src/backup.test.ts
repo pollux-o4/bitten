@@ -7,7 +7,7 @@ import { readWorkflowFile } from '@bitten/domain';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createAssetService } from './assets.ts';
 import { createBackup, exportAssets, previewBackup, readZip, restoreBackup } from './backup.ts';
-import { HttpError } from './jobs.ts';
+import { HttpError } from './errors.ts';
 import { createFileStore, type Store } from './store.ts';
 
 // 최소 1x1 PNG (IHDR + IDAT + IEND)

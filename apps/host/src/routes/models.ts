@@ -6,8 +6,9 @@ import {
   ModelLinkDto,
   parseModelFileQuery,
 } from '@bitten/contracts';
+import { HttpError } from '../errors.ts';
 import { parseDto, type Route, readJson, route } from '../http/route.ts';
-import { HttpError, MODEL_PRESETS } from '../jobs.ts';
+import { MODEL_PRESETS } from '../jobs/catalog.ts';
 import { kindsOf, pageOf } from '../model-catalog.ts';
 import { setLink } from '../model-links.ts';
 

@@ -2,7 +2,7 @@ import type { IncomingMessage } from 'node:http';
 import { type AssetDto, type AssetLocation, type PatchAssetDto, TRASH_RETENTION_DAYS } from '@bitten/contracts';
 import { sha256Hex } from './asset-table.ts';
 import type { BlobStore } from './blob-store.ts';
-import { HttpError } from './jobs.ts';
+import { HttpError } from './errors.ts';
 import { ensureSpace, type SpaceProbe } from './space.ts';
 import type { AssetRecord, Store } from './store.ts';
 import type { VaultService } from './vault.ts';

@@ -11,7 +11,7 @@ import { createAssetTable, type ImageIo, sha256Hex } from './asset-table.ts';
 import { createAssetService } from './assets.ts';
 import { createFileBlobStore } from './blob-store.ts';
 import { createEngineRegistry } from './engine-registry.ts';
-import type { HttpError } from './jobs.ts';
+import type { HttpError } from './errors.ts';
 import { ensureSpace, type SpaceProbe } from './space.ts';
 import { createFileStore } from './store.ts';
 

@@ -1,6 +1,6 @@
 // BAK-001: 백업 아카이브 코덱(zip 쓰기·읽기). 백업 서비스는 이 모듈의 ZipBuilder·readZip만 안다.
 import { crc32, deflateRawSync, inflateRawSync } from 'node:zlib';
-import { HttpError } from './jobs.ts';
+import { HttpError } from './errors.ts';
 
 /** 되살리기 한 번에 풀 수 있는 최대 바이트(메모리 상한). */
 const MAX_RESTORE_BYTES = 2 * 2 ** 30;

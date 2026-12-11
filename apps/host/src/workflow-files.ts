@@ -4,7 +4,7 @@ import type { CreateWorkflowFolderDto, PatchWorkflowDto, PatchWorkflowFolderDto,
 import type { ComfyPort } from '@bitten/domain';
 import { allOrNothing } from './all-or-nothing.ts';
 import type { EngineSource } from './engine-registry.ts';
-import { HttpError } from './jobs.ts';
+import { HttpError } from './errors.ts';
 import type { Store } from './store.ts';
 import { splitWorkflowId } from './workflow-id.ts';
 

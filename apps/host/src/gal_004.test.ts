@@ -5,7 +5,8 @@ import { createFakeComfy } from '@bitten/comfy';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createEngineRegistry } from './engine-registry.ts';
 import { createInputUploader } from './input-upload.ts';
-import { loadInput, submitEdits } from './jobs.ts';
+import { submitEdits } from './jobs/edits.ts';
+import { loadInput } from './jobs/input.ts';
 import { createFileStore } from './store.ts';
 
 const dirs: string[] = [];

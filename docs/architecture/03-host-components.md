@@ -4,13 +4,13 @@
 
 ```mermaid
 flowchart TB
-  subgraph gate[HTTP 경계 · app.ts]
+  subgraph gate[HTTP 경계 · app.ts · http/]
     guard[Host·Origin·CSRF 검사]
-    routes[라우트 표 /api/*]
+    routes[라우트 표 · routes/]
     mcp[MCP 핸들러 · mcp/]
   end
   engines[엔진 등록<br/>engine-url.ts · discover.ts · config.ts]
-  jobs[작업 · jobs.ts]
+  jobs[작업 · jobs/]
   wf[워크플로·커스텀 · workflows.ts]
   storage[저장소 현황 · storage.ts]
   store[(store.ts<br/>SQLite·파일)]

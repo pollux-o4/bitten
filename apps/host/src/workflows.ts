@@ -13,7 +13,7 @@ import {
   type WorkflowLayout,
 } from '@bitten/domain';
 import type { EngineSource } from './engine-registry.ts';
-import { HttpError } from './jobs.ts';
+import { HttpError } from './errors.ts';
 import { linksOf } from './model-links.ts';
 import type { Store } from './store.ts';
 import {

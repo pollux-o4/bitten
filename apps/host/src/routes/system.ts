@@ -4,7 +4,7 @@ import type { HealthDto } from '@bitten/contracts';
 import { API } from '@bitten/contracts';
 import { toGB } from '@bitten/domain';
 import { type Route, route } from '../http/route.ts';
-import { TASK_LIST } from '../jobs.ts';
+import { TASK_LIST } from '../jobs/catalog.ts';
 import { summarize } from '../model-catalog.ts';
 import { getSpace } from '../space.ts';
 

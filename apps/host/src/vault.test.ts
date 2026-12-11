@@ -255,7 +255,7 @@ describe('GAL-003 비밀 폴더', () => {
     const mcpView = (await (await fetch(`${base}/api/assets`)).json()) as Array<{ id: string }>;
     expect(mcpView.some((a) => a.id === 'img-4')).toBe(false);
     // 생성 입력으로도 못 쓴다(평문 파일 없음)
-    const { loadInput } = await import('./jobs.ts');
+    const { loadInput } = await import('./jobs/input.ts');
     await expect(loadInput(store, { asset: 'img-4' })).rejects.toThrow();
   });
 });
