@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { JobDto } from '@bitten/contracts';
+import { isActive, type JobDto } from '@bitten/contracts';
 import { BError, BMeter, BPressButton, t } from '@bitten/ui';
 import { computed } from 'vue';
 import { progressText, statusText } from '../lib/format';
@@ -7,7 +7,7 @@ import { progressText, statusText } from '../lib/format';
 /** WF-002 실행 상태 한 줄: 대기·진행(취소) → 완료(결과 보기) 또는 실패 까닭. 읽기 프로그램에는 단계가 바뀔 때만 알린다. */
 const props = defineProps<{ job: JobDto; engine: string }>();
 const emit = defineEmits<{ cancel: [id: string]; open: [asset: string] }>();
-const live = computed(() => props.job.status === 'queued' || props.job.status === 'running');
+const live = computed(() => isActive(props.job));
 const asset = computed(() => (props.job.status === 'done' ? props.job.assetIds[0] : undefined));
 </script>
 <template>
