@@ -21,6 +21,7 @@ import { createMcpHandler, isSupportedVersion } from './mcp/handler.ts';
 import { catalogFor } from './model-catalog.ts';
 import { createModelDownloads } from './model-download.ts';
 import { createHttpTemplateSource } from './official-source.ts';
+import { createTailscaleProbe } from './remote.ts';
 import { createRenditions } from './renditions.ts';
 import { routes } from './routes/index.ts';
 import { createNodeSpaceProbe, LOW_SPACE_BYTES } from './space.ts';
@@ -84,6 +85,7 @@ export function createApp(rawDeps: HostDeps): Server {
     vault: rawDeps.vault as VaultService,
     spaceProbe,
     lowSpaceBytes: rawDeps.lowSpaceBytes ?? LOW_SPACE_BYTES,
+    remote: rawDeps.remote ?? createTailscaleProbe(),
     modelDownloads:
       rawDeps.modelDownloads ??
       createModelDownloads({

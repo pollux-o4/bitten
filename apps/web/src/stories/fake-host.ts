@@ -393,6 +393,7 @@ export const ROUTES = {
         ? assets.slice(0, 3).map((a) => ({ ...a, location: 'vault' as const }))
         : library,
   [API.storage]: (s: Scenario) => storage(s),
+  [API.remote]: () => ({ tailscale: 'running', url: 'https://bitten.example.ts.net' }),
   [API.modelKinds]: (s: Scenario) => {
     const list = filesOf(s);
     return list && modelKinds(list);

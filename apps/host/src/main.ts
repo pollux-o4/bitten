@@ -59,6 +59,11 @@ createApp({
       engineSpecs(process.env).find((e) => e.id === id)?.baseUrl ?? store.engines.get(id)?.url ?? '',
     ),
   // 가짜 모드(e2e)는 실제 포트를 찌르지 않는다.
-  ...(process.env.BITTEN_FAKE === '1' ? { discover: async () => [] } : {}),
+  ...(process.env.BITTEN_FAKE === '1'
+    ? {
+        discover: async () => [],
+        remote: async () => ({ tailscale: 'running' as const, url: 'https://bitten.example.ts.net' }),
+      }
+    : {}),
   ...(process.env.BITTEN_MCP_TOKEN ? { mcpToken: process.env.BITTEN_MCP_TOKEN } : {}),
 }).listen(port, '127.0.0.1', () => console.log(`bitten host http://127.0.0.1:${port}`));

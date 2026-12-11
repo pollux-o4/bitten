@@ -7,6 +7,7 @@ export * from './jobs.ts';
 export * from './model-files.ts';
 export * from './official.ts';
 export * from './paths.ts';
+export * from './remote.ts';
 export * from './space.ts';
 export * from './vault.ts';
 export * from './workflows.ts';

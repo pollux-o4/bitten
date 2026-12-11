@@ -9,6 +9,7 @@ import {
   ModelDto,
   ModelFilePageDto,
   ModelKindDto,
+  RemoteDto,
   StorageDto,
   WorkflowDto,
 } from '@bitten/contracts';
@@ -25,6 +26,7 @@ const SCHEMAS: Record<keyof typeof ROUTES, v.GenericSchema> = {
   [API.jobs]: v.array(JobDto),
   [API.assets]: v.array(AssetDto),
   [API.storage]: StorageDto,
+  [API.remote]: RemoteDto,
   [API.modelKinds]: v.array(ModelKindDto),
   [API.modelFiles]: ModelFilePageDto,
 };

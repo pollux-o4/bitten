@@ -14,6 +14,7 @@
  * POST /api/assets/purge (AssetIdsDto) → 204 (휴지통 항목만 파일까지 영구 삭제)   POST /api/assets/empty-trash → 204
  * POST /api/assets/vault · /api/assets/unvault (AssetIdsDto) → 204 (잠금 해제 세션만, GAL-003)
  * GET /api/engines/:id/inputs → string[] (엔진 input/ 파일, goal-gallery/m4)
+ * GET /api/remote → RemoteDto (이 PC의 Tailscale 상태, UI-008)
  * GET /api/space → SpaceDto   GET /api/vault → VaultStatusDto (vault.ts 참고)
  * SSE `assets` 이벤트: 자산 위치·메타가 바뀌면 빈 본문으로 알림(다시 불러오기)
  * GET  /api/tasks → TaskDto[]   POST /api/uploads (이미지 바이트) → UploadDto
@@ -40,6 +41,7 @@ export const API = {
   tasks: '/api/tasks',
   storage: '/api/storage',
   space: '/api/space',
+  remote: '/api/remote',
   engines: '/api/engines',
   discover: '/api/engines/discover',
   engine: '/api/engines/:id',

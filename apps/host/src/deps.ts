@@ -6,6 +6,7 @@ import type { EngineRegistry } from './engine-registry.ts';
 import type { LookupFn } from './engine-url.ts';
 import type { ModelDownloads } from './model-download.ts';
 import type { TemplateSource } from './official-source.ts';
+import type { RemoteProbe } from './remote.ts';
 import type { SpaceProbe } from './space.ts';
 import type { Store } from './store.ts';
 import type { VaultService } from './vault.ts';
@@ -42,6 +43,8 @@ export interface HostDeps {
   spaceProbe?: SpaceProbe;
   /** HOST-003: 남은 공간 경고 기준(바이트). */
   lowSpaceBytes?: number;
+  /** UI-008: 이 PC의 Tailscale 상태. 테스트·가짜 모드가 바꿔 끼운다. */
+  remote?: RemoteProbe;
   /** WF-002: 공식 템플릿 원격 소스. 테스트가 로컬 픽스처로 바꾼다. */
   templateSourceFor?: (engineId: string) => TemplateSource;
   /** WF-002·goal-core/m2: 빠진 모델 받기. 테스트가 가짜 fetch·공간으로 바꿔 끼운다. */

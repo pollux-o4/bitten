@@ -1,0 +1,13 @@
+// UI-008 · 원격 접속: 이 PC의 Tailscale 상태. GET /api/remote → RemoteDto.
+import * as v from 'valibot';
+
+/** missing = 설치 안 됨 · stopped = 설치됐지만 꺼짐·로그인 전 · running = tailnet에 연결됨. */
+export const TailscaleState = v.picklist(['missing', 'stopped', 'running']);
+export type TailscaleState = v.InferOutput<typeof TailscaleState>;
+
+export const RemoteDto = v.object({
+  tailscale: TailscaleState,
+  /** `tailscale serve`로 tailnet에 연 HTTPS 주소. 열지 않았으면 없다. */
+  url: v.optional(v.string()),
+});
+export type RemoteDto = v.InferOutput<typeof RemoteDto>;
