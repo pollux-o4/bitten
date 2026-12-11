@@ -2,13 +2,14 @@
 import { BGlassBar, BIcon, BPressButton, BTile, BTooltip, type IconName, t } from '@bitten/ui';
 import { onMounted, ref, watch } from 'vue';
 import { useAssetFlow } from './lib/asset-flow';
-import { copyAddress, device, guide, install, installStatus, shareable } from './lib/install';
+import { copyText, device, guide, install, installStatus, steps } from './lib/install';
 import { useBitten } from './lib/store';
 import { useToast } from './lib/toast';
 import { parseRoute, VIEWS, type View } from './lib/views';
 import GalleryView from './views/GalleryView.vue';
 import HomeView, { type HomeIntent } from './views/HomeView.vue';
 import InstallGuide from './views/InstallGuide.vue';
+import InstallSheet from './views/InstallSheet.vue';
 import ModelsView from './views/ModelsView.vue';
 import SettingsView from './views/SettingsView.vue';
 import UndoToast from './views/UndoToast.vue';
@@ -109,7 +110,10 @@ onMounted(() => {
       <ViewerOverlay v-if="viewing" :id="viewing" :items="state[viewList]" @close="closeViewer" @select="open" @reuse="reuse" @edit="editFrom" />
     </Transition>
     <Transition name="v-drop">
-      <InstallGuide v-if="guide.opened.value" :status="installStatus" :device="device" :shareable="shareable" :auto="guide.opened.value === 'auto'" @install="install" @copy="copyAddress" @close="guide.dismiss" />
+      <InstallGuide v-if="guide.shown.value" :status="installStatus" :device="device" @install="install" @steps="steps.show" @close="guide.dismiss" />
+    </Transition>
+    <Transition name="v-sheet">
+      <InstallSheet v-if="steps.open.value" :steps="steps.list.value" :device="device" :checking="steps.checking.value" @close="steps.close" @install="install" @recheck="steps.recheck" @confirm="steps.confirm" @copy="copyText" />
     </Transition>
     <BTooltip />
   </main>

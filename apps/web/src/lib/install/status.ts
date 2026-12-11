@@ -40,20 +40,18 @@ export const LOOK: Record<InstallStatus, Look> = {
 interface GuideLook {
   title: string;
   note: string;
-  act?: 'install' | 'copy';
+  /** install = 바로 설치 · steps = 단계 안내 열기. */
+  act: 'install' | 'steps';
 }
-/** 저절로 안내할 만한가: 휴대폰은 바로 설치할 수 있을 때만, PC는 휴대폰 설치를 권하므로 설치 신호를 기다리지 않는다. */
-export const worthGuiding = (status: InstallStatus, device: Device) =>
-  status === 'ready' || (device === 'desktop' && status === 'manual');
+/** 저절로 안내할 만한가: 설치됐거나 업데이트를 기다리는 중이 아니면. 설치 조건은 단계 안내가 채운다. */
+export const worthGuiding = (status: InstallStatus) => status !== 'installed' && status !== 'update';
 
-/** 안내 알림의 글과 할 일. shareable: 지금 주소를 휴대폰에서도 열 수 있다. */
-export function guideLook(at: { status: InstallStatus; device: Device; shareable: boolean }): GuideLook {
+/** 상단 알림의 글과 할 일: 휴대폰에서 바로 설치할 수 있을 때만 설치, 그 밖에는 단계 안내로. */
+export function guideLook(at: { status: InstallStatus; device: Device }): GuideLook {
   if (at.device === 'desktop')
-    return at.shareable
-      ? { title: t('settings.install.phoneTitle'), note: t('settings.install.phoneNote'), act: 'copy' }
-      : { title: t('settings.install.phoneTitle'), note: t('settings.install.phoneLocalNote') };
+    return { title: t('settings.install.phoneTitle'), note: t('settings.install.phoneNote'), act: 'steps' };
   const title = t('settings.install.guideTitle');
   return at.status === 'ready'
     ? { title, note: t('settings.install.guideNote'), act: 'install' }
-    : { title, note: LOOK[at.status].note };
+    : { title, note: t('settings.install.tailnetNote'), act: 'steps' };
 }

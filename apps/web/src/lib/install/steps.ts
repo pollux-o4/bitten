@@ -1,0 +1,133 @@
+// UI-008 단계별 설치 안내의 정본(순수): 기기별 순서, 단계마다 끝남 판정·글·할 일. 단계를 더할 때 고치는 곳은 이 파일 하나다.
+import type { RemoteDto } from '@bitten/contracts';
+import { type CopyKey, t } from '@bitten/ui';
+import type { Device } from './browser';
+import { type InstallStatus, LOOK } from './status';
+
+export type StepId = 'pcTailscale' | 'pcServe' | 'phoneTailscale' | 'phoneOpen' | 'install';
+
+/** 판정에 필요한 사실. remote가 없으면 host가 답하지 않은 것(사람 확인으로 대신). */
+export interface StepCtx {
+  device: Device;
+  status: InstallStatus;
+  /** 지금 주소가 tailnet HTTPS인가(휴대폰에서 이미 Tailscale로 들어옴). */
+  onTailnet: boolean;
+  remote?: RemoteDto;
+  /** 휴대폰용 주소를 여는 명령의 포트(지금 주소의 포트). */
+  port: string;
+}
+
+export type Action =
+  | { kind: 'link'; label: string; href: string }
+  | { kind: 'copy'; label: string; value: string }
+  | { kind: 'confirm'; label: string }
+  | { kind: 'recheck' }
+  | { kind: 'install' };
+
+interface StepDef {
+  title: (c: StepCtx) => string;
+  note: (c: StepCtx) => string;
+  actions: (c: StepCtx) => Action[];
+  /** 기계 판정. undefined = 확인할 수 없음(사람의 confirm으로 끝낸다). */
+  auto?: (c: StepCtx) => boolean | undefined;
+  /** 사람이 끝냈다고 누르는 버튼 글. */
+  confirm?: CopyKey;
+}
+
+const DOWNLOAD = 'https://tailscale.com/download';
+const known = <T>(c: StepCtx, f: (r: RemoteDto) => T) => (c.remote ? f(c.remote) : undefined);
+const PC_NOTE = {
+  missing: 'install.step.pcMissing',
+  stopped: 'install.step.pcStopped',
+  running: 'install.step.pcRunning',
+} as const;
+
+const STEPS: Record<StepId, StepDef> = {
+  pcTailscale: {
+    title: () => t('install.step.pcTitle'),
+    note: (c) => t(c.remote ? PC_NOTE[c.remote.tailscale] : 'install.step.pcUnknown'),
+    actions: (c) => [
+      ...(c.remote?.tailscale === 'missing' || !c.remote
+        ? [{ kind: 'link' as const, label: t('install.step.download'), href: DOWNLOAD }]
+        : []),
+      { kind: 'recheck' },
+    ],
+    auto: (c) => known(c, (r) => r.tailscale === 'running'),
+    confirm: 'install.step.installed',
+  },
+  pcServe: {
+    title: () => t('install.step.serveTitle'),
+    note: (c) => c.remote?.url ?? t('install.step.serveNote'),
+    actions: (c) => [
+      { kind: 'copy', label: t('install.step.copyCommand'), value: `tailscale serve --bg ${c.port}` },
+      { kind: 'recheck' },
+    ],
+    auto: (c) => known(c, (r) => Boolean(r.url)),
+    confirm: 'install.step.opened',
+  },
+  phoneTailscale: {
+    title: () => t('install.step.phoneTitle'),
+    note: () => t('install.step.phoneNote'),
+    actions: () => [{ kind: 'link', label: t('install.step.download'), href: DOWNLOAD }],
+    auto: (c) => (c.onTailnet ? true : undefined),
+    confirm: 'install.step.installed',
+  },
+  phoneOpen: {
+    title: (c) => t(c.device === 'phone' ? 'install.step.reopenTitle' : 'install.step.openTitle'),
+    note: (c) => c.remote?.url ?? t('install.step.openUnknown'),
+    actions: (c) => {
+      const url = c.remote?.url;
+      if (!url) return [];
+      return c.device === 'phone'
+        ? [{ kind: 'link', label: t('install.step.openUrl'), href: url }]
+        : [{ kind: 'copy', label: t('install.step.copyUrl'), value: url }];
+    },
+    // 휴대폰은 지금 주소로 판정한다. PC에서는 휴대폰을 볼 수 없어 사람이 확인한다.
+    auto: (c) => (c.device === 'phone' ? c.onTailnet : undefined),
+    confirm: 'install.step.opened',
+  },
+  install: {
+    title: () => t('install.step.installTitle'),
+    note: (c) => (c.status === 'ready' ? t('settings.install.guideNote') : LOOK[c.status].note),
+    actions: (c) => (c.status === 'ready' ? [{ kind: 'install' }] : []),
+    auto: (c) => c.status === 'installed',
+  },
+};
+
+const FLOWS: Record<Device, readonly StepId[]> = {
+  desktop: ['pcTailscale', 'pcServe', 'phoneTailscale', 'phoneOpen'],
+  phone: ['phoneTailscale', 'phoneOpen', 'install'],
+};
+
+/** 끝남: 기계가 알면 그 판정, 모르면 사람의 확인. */
+const isDone = (id: StepId, c: StepCtx, confirmed: ReadonlySet<StepId>) => STEPS[id].auto?.(c) ?? confirmed.has(id);
+
+export interface StepView {
+  id: StepId;
+  title: string;
+  note: string;
+  state: 'done' | 'current' | 'next';
+  actions: Action[];
+  /** 사람이 끝낼 수 있으면 그 버튼 글. */
+  confirm?: string;
+}
+
+/** 기기의 단계를 화면 값으로(O(n), n ≤ 4): 지금 단계 = 끝나지 않은 첫 단계. 할 일은 지금 단계에만 만든다. */
+export function stepsFor(c: StepCtx, confirmed: ReadonlySet<StepId>): StepView[] {
+  let current = false;
+  return FLOWS[c.device].map((id) => {
+    const def = STEPS[id];
+    const done = isDone(id, c, confirmed);
+    const state = done ? 'done' : current ? 'next' : 'current';
+    if (state === 'current') current = true;
+    const manual = def.confirm && def.auto?.(c) === undefined;
+    return {
+      id,
+      title: def.title(c),
+      note: def.note(c),
+      state,
+      actions: state === 'current' ? def.actions(c) : [],
+      ...(state === 'current' && manual && def.confirm ? { confirm: t(def.confirm) } : {}),
+    };
+  });
+}

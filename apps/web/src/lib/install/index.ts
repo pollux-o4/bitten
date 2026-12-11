@@ -1,11 +1,14 @@
-// UI-002 앱 설치의 입구(Facade): 신호(browser·updates) → 상태(status) → 안내(guide)를 잇는다.
+// UI-002·UI-008 앱 설치의 입구(Facade): 신호(browser·updates) → 상태(status) → 알림(guide)·단계(steps)를 잇는다.
+import type { RemoteDto } from '@bitten/contracts';
 import { t } from '@bitten/ui';
-import { computed } from 'vue';
+import { computed, ref, shallowRef } from 'vue';
+import { api } from '../api';
 import { usePersisted } from '../persisted';
 import { notify } from '../toast';
 import { useInstallSignals } from './browser';
 import { createGuide } from './guide';
 import { statusOf, worthGuiding } from './status';
+import { type StepId, stepsFor } from './steps';
 import { useUpdates } from './updates';
 
 const signals = useInstallSignals();
@@ -15,21 +18,65 @@ export const installStatus = computed(() =>
   statusOf({ ...signals.env, update: Boolean(updates.waiting.value), prompt: Boolean(signals.prompt.value) }),
 );
 export const guide = createGuide({
-  auto: computed(() => signals.capable.value && worthGuiding(installStatus.value, signals.device.value)),
+  auto: computed(() => worthGuiding(installStatus.value)),
   rest: usePersisted('bitten-install-guide', ''),
   onDismiss: () => notify({ message: t('settings.install.againNote') }),
 });
-export const { device, shareable } = signals;
+export const { device } = signals;
 export const update = updates.apply;
+
+// UI-008 단계 안내: 사람이 끝낸 단계(기기에 저장) + host가 아는 이 PC 상태.
+const confirmedRaw = usePersisted('bitten-install-steps', '');
+const confirmed = computed(() => new Set(confirmedRaw.value.split(',').filter(Boolean) as StepId[]));
+const remote = shallowRef<RemoteDto>();
+const checking = ref(false);
+const stepsOpen = ref(false);
+const port = () => location.port || (location.protocol === 'https:' ? '443' : '80');
+const installSteps = computed(() =>
+  stepsFor(
+    {
+      device: signals.device.value,
+      status: installStatus.value,
+      onTailnet: signals.shareable.value,
+      port: port(),
+      ...(remote.value ? { remote: remote.value } : {}),
+    },
+    confirmed.value,
+  ),
+);
+async function recheck() {
+  checking.value = true;
+  try {
+    remote.value = await api.remote().catch(() => undefined); // 답이 없으면 사람 확인으로 대신한다
+  } finally {
+    checking.value = false;
+  }
+}
+export const steps = {
+  list: installSteps,
+  open: stepsOpen,
+  checking,
+  show() {
+    guide.close();
+    stepsOpen.value = true;
+    void recheck();
+  },
+  close: () => {
+    stepsOpen.value = false;
+  },
+  recheck,
+  confirm(id: StepId) {
+    confirmedRaw.value = [...new Set([...confirmed.value, id])].join(',');
+  },
+};
 
 export function install() {
   guide.close();
   return signals.ask();
 }
-/** 휴대폰에서 열 주소를 복사한다. */
-export async function copyAddress() {
+export async function copyText(value: string) {
   try {
-    await navigator.clipboard.writeText(location.origin);
+    await navigator.clipboard.writeText(value);
     notify({ message: t('settings.install.copied') });
   } catch {
     notify({ message: t('settings.install.copyFailed') });

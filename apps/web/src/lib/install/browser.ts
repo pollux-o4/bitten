@@ -25,8 +25,6 @@ export function useInstallSignals() {
   const env = reactive({ installed: false, secure: true, ios: false });
   const device = ref<Device>('desktop');
   const shareable = ref(false);
-  /** 설치 창을 지원하는 브라우저(Chromium 계열). */
-  const capable = ref(false);
   const prompt = shallowRef<InstallPrompt>();
 
   const setInstalled = (on: boolean) => {
@@ -35,7 +33,6 @@ export function useInstallSignals() {
   };
   return {
     env,
-    capable,
     prompt,
     device,
     shareable,
@@ -44,7 +41,6 @@ export function useInstallSignals() {
       env.ios = isIos(navigator);
       device.value = deviceOf();
       shareable.value = isShareable(location);
-      capable.value = 'onbeforeinstallprompt' in window;
       setInstalled(isStandalone() || done.value === 'yes');
       addEventListener('beforeinstallprompt', (e) => {
         e.preventDefault();

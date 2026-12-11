@@ -32,7 +32,7 @@ describe('UI-002 앱 설치 상태', () => {
     ['자동 끔', 'never', false],
     ['읽을 수 없는 값', 'x', true],
   ])('ui_002_install_guide_due: %s', (_, stored, want) => {
-    expect(guideWith(stored).g.opened.value === 'auto').toBe(want);
+    expect(guideWith(stored).g.shown.value).toBe(want);
   });
 
   it.each([
@@ -42,33 +42,25 @@ describe('UI-002 앱 설치 상태', () => {
   ] as const)('ui_002_install_guide_dismiss: %s', (choice, stored, toasts) => {
     const { g, rest, dismissed } = guideWith('');
     g.dismiss(choice);
-    expect([g.opened.value, rest.value, dismissed.value]).toEqual([undefined, stored, toasts]);
-  });
-
-  it('ui_002_install_guide_asked: 설정에서 연 안내는 닫아도 쉬는 기간을 바꾸지 않는다', () => {
-    const { g, rest, dismissed } = guideWith('never');
-    g.open();
-    expect(g.opened.value).toBe('asked');
-    g.dismiss();
-    expect([g.opened.value, rest.value, dismissed.value]).toEqual([undefined, 'never', 0]);
+    expect([g.shown.value, rest.value, dismissed.value]).toEqual([false, stored, toasts]);
   });
 
   it.each([
-    ['ready', 'phone', true],
-    ['manual', 'phone', false],
-    ['manual', 'desktop', true],
-    ['installed', 'desktop', false],
-  ] as const)('ui_002_install_guide_worth: %s · %s', (status, device, want) => {
-    expect(worthGuiding(status, device)).toBe(want);
+    ['ready', true],
+    ['manual', true],
+    ['insecure', true],
+    ['installed', false],
+    ['update', false],
+  ] as const)('ui_002_install_guide_worth: %s', (status, want) => {
+    expect(worthGuiding(status)).toBe(want);
   });
 
   it.each([
-    ['ready', 'phone', false, 'install'],
-    ['ios', 'phone', true, undefined],
-    ['ready', 'desktop', true, 'copy'],
-    ['ready', 'desktop', false, undefined],
-  ] as const)('ui_002_install_guide_act: %s · %s', (status, device, shareable, want) => {
-    expect(guideLook({ status, device, shareable }).act).toBe(want);
+    ['ready', 'phone', 'install'],
+    ['insecure', 'phone', 'steps'],
+    ['ready', 'desktop', 'steps'],
+  ] as const)('ui_002_install_guide_act: %s · %s', (status, device, want) => {
+    expect(guideLook({ status, device }).act).toBe(want);
   });
 
   it.each([
