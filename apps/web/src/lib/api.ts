@@ -80,7 +80,7 @@ async function call<S extends v.GenericSchema>(
     headers: { 'content-type': 'application/json', ...init?.headers },
   });
   if (!res.ok) {
-    throw new Error(await failure(res, `요청 실패 (${res.status})`));
+    throw new Error(await failure(res, t('error.request.failed', { status: res.status })));
   }
   // 204는 본문이 없다: 빈 본문을 JSON으로 읽지 않는다.
   return v.parse(schema, res.status === 204 ? undefined : await res.json());
@@ -94,6 +94,8 @@ async function remove(path: string): Promise<void> {
 }
 
 const json = (method: string, body: unknown): RequestInit => ({ method, body: JSON.stringify(body) });
+/** 엔진 하위 경로의 뿌리. */
+const eng = (id: string) => `${API.engines}/${encodeURIComponent(id)}`;
 /** 워크플로 id(`엔진:경로`)는 `/`를 담으므로 한 경로 조각으로 인코딩한다. */
 const wf = (id: string) => `${API.workflows}/${encodeURIComponent(id)}`;
 
@@ -103,13 +105,12 @@ export const api = {
   engines: () => call(v.array(EngineConfigDto), API.engines),
   discover: () => call(v.array(DiscoveredEngineDto), API.discover),
   createEngine: (req: CreateEngineDto) => call(EngineConfigDto, API.engines, json('POST', req)),
-  patchEngine: (id: string, req: PatchEngineDto) =>
-    call(EngineConfigDto, `${API.engines}/${encodeURIComponent(id)}`, json('PATCH', req)),
-  removeEngine: (id: string) => remove(`${API.engines}/${encodeURIComponent(id)}`),
+  patchEngine: (id: string, req: PatchEngineDto) => call(EngineConfigDto, eng(id), json('PATCH', req)),
+  removeEngine: (id: string) => remove(eng(id)),
   jobs: () => call(v.array(JobDto), API.jobs),
   create: (req: CreateJobDto) => call(v.array(JobDto), API.jobs, json('POST', req)),
   storage: () => call(StorageDto, API.storage),
-  space: () => call(SpaceDto, '/api/space'),
+  space: () => call(SpaceDto, API.space),
   modelKinds: () => call(v.array(ModelKindDto), API.modelKinds),
   /** HOST-003: 종류·검색어로 거른 모델 파일 한 쪽. 빈 값은 보내지 않는다. */
   modelFiles: (query: Partial<ModelFileQuery>) => {
@@ -158,48 +159,42 @@ export const api = {
     call(v.object({ count: v.number() }), `${API.assets}/children`, json('POST', { ids } satisfies AssetIdsDto)),
   vault: (ids: string[]) => call(v.unknown(), `${API.assets}/vault`, json('POST', { ids } satisfies AssetIdsDto)),
   unvault: (ids: string[]) => call(v.unknown(), `${API.assets}/unvault`, json('POST', { ids } satisfies AssetIdsDto)),
-  vaultStatus: () => call(VaultStatusDto, '/api/vault'),
-  vaultSetup: (dto: VaultSetupDto) => call(v.unknown(), '/api/vault/setup', json('POST', dto)),
-  vaultUnlock: (dto: VaultUnlockDto) => call(v.unknown(), '/api/vault/unlock', json('POST', dto)),
-  vaultLock: () => call(v.unknown(), '/api/vault/lock', { method: 'POST' }),
-  vaultResetPin: (dto: VaultResetPinDto) => call(v.unknown(), '/api/vault/reset-pin', json('POST', dto)),
+  vaultStatus: () => call(VaultStatusDto, API.vault),
+  vaultSetup: (dto: VaultSetupDto) => call(v.unknown(), `${API.vault}/setup`, json('POST', dto)),
+  vaultUnlock: (dto: VaultUnlockDto) => call(v.unknown(), `${API.vault}/unlock`, json('POST', dto)),
+  vaultLock: () => call(v.unknown(), `${API.vault}/lock`, { method: 'POST' }),
+  vaultResetPin: (dto: VaultResetPinDto) => call(v.unknown(), `${API.vault}/reset-pin`, json('POST', dto)),
   vaultCheckRecovery: (dto: VaultCheckRecoveryDto) =>
-    call(v.object({ ok: v.boolean() }), '/api/vault/check-recovery', json('POST', dto)),
-  officialList: (engineId: string) =>
-    call(v.array(OfficialWorkflowDto), `/api/engines/${encodeURIComponent(engineId)}/official`),
+    call(v.object({ ok: v.boolean() }), `${API.vault}/check-recovery`, json('POST', dto)),
+  officialList: (engineId: string) => call(v.array(OfficialWorkflowDto), `${eng(engineId)}/official`),
   officialSync: (engineId: string, paths: string[]) =>
-    call(
-      v.array(OfficialWorkflowDto),
-      `/api/engines/${encodeURIComponent(engineId)}/official/sync`,
-      json('POST', { paths }),
-    ),
+    call(v.array(OfficialWorkflowDto), `${eng(engineId)}/official/sync`, json('POST', { paths })),
   modelDownload: (engineId: string, dto: ModelDownloadDto) =>
-    call(v.unknown(), `/api/engines/${encodeURIComponent(engineId)}/models/download`, json('POST', dto)),
+    call(v.unknown(), `${eng(engineId)}/models/download`, json('POST', dto)),
   modelDownloadCancel: (engineId: string, dto: ModelDownloadCancelDto) =>
-    call(v.unknown(), `/api/engines/${encodeURIComponent(engineId)}/models/download/cancel`, json('POST', dto)),
-  modelDownloads: () => call(v.array(ModelDownloadState), '/api/model-downloads'),
+    call(v.unknown(), `${eng(engineId)}/models/download/cancel`, json('POST', dto)),
+  modelDownloads: () => call(v.array(ModelDownloadState), API.modelDownloads),
   /** WF-002: 원본 모델 이름을 내 파일에 잇는다(file=null이면 해제). 엔진의 모든 템플릿·실행에 적용. */
   modelLink: (engineId: string, dto: ModelLinkDto) =>
-    call(v.unknown(), `/api/engines/${encodeURIComponent(engineId)}/model-links`, json('PUT', dto)),
+    call(v.unknown(), `${eng(engineId)}/model-links`, json('PUT', dto)),
   eventsUrl: () => url(API.events),
   /** 공식 템플릿 썸네일(host가 엔진에서 대신 받아 준다). */
   officialThumbUrl: (engineId: string, file: string) =>
-    url(`/api/engines/${encodeURIComponent(engineId)}/official/thumb/${encodeURIComponent(file)}`),
+    url(`${eng(engineId)}/official/thumb/${encodeURIComponent(file)}`),
   /** 자산 파일. thumb = 격자·작은 미리보기, original = 뷰어·다운로드(크기 이름의 정본은 contracts AssetFileSize). */
   fileUrl: (id: string, size: AssetFileSize = 'original') =>
     url(`${API.assets}/${id}/file${size === 'original' ? '' : `?size=${size}`}`),
   /** 미리보기는 캐시하지 않으므로 단계마다 주소를 바꿔 새 프레임을 받는다. */
   previewUrl: (id: string, step = 0) => url(`${API.jobs}/${id}/preview?s=${step}`),
-  engineInputs: (engineId: string) =>
-    call(v.object({ inputs: v.array(v.string()) }), `/api/engines/${encodeURIComponent(engineId)}/inputs`),
+  engineInputs: (engineId: string) => call(v.object({ inputs: v.array(v.string()) }), `${eng(engineId)}/inputs`),
   createBackup: async (includeVault: boolean): Promise<Blob> => {
-    const res = await fetch(url(`/api/backup?vault=${includeVault ? '1' : '0'}`), { method: 'POST' });
+    const res = await fetch(url(`${API.backup}?vault=${includeVault ? '1' : '0'}`), { method: 'POST' });
     if (!res.ok) throw new Error(await res.text());
     return res.blob();
   },
   previewBackup: async (file: Blob) => {
     const buf = await file.arrayBuffer();
-    return call(BackupPreviewDto, '/api/backup/preview', {
+    return call(BackupPreviewDto, `${API.backup}/preview`, {
       method: 'POST',
       headers: { 'content-type': 'application/octet-stream' },
       body: buf,
@@ -207,14 +202,14 @@ export const api = {
   },
   restoreBackup: async (file: Blob, mode: 'merge' | 'replace') => {
     const buf = await file.arrayBuffer();
-    return call(BackupResultDto, `/api/backup/restore?mode=${mode}`, {
+    return call(BackupResultDto, `${API.backup}/restore?mode=${mode}`, {
       method: 'POST',
       headers: { 'content-type': 'application/octet-stream' },
       body: buf,
     });
   },
   exportAssets: async (ids: string[]): Promise<Blob> => {
-    const res = await fetch(url('/api/assets/export'), json('POST', { ids }));
+    const res = await fetch(url(`${API.assets}/export`), json('POST', { ids }));
     if (!res.ok) throw new Error(await res.text());
     return res.blob();
   },

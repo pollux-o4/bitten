@@ -420,6 +420,7 @@ export const API = {
   vault: '/api/vault',
   space: '/api/space',
   backup: '/api/backup',
+  modelDownloads: '/api/model-downloads',
   mcp: '/mcp',
 } as const;
 

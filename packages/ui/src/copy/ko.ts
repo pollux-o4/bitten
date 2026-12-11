@@ -370,6 +370,7 @@ export const ko = {
   'workflow.folder.renamed': "폴더 이름 변경: '{name}'",
   'workflow.folder.removed': "'{name}' 폴더 삭제됨",
   'queue.eta.soon': '곧 완료',
+  'error.request.failed': '요청 실패 ({status})',
   'error.delete.failed': '삭제 실패 ({status})',
   'models.list.failed': '모델 목록 불러오기 실패',
   'models.folder.empty': 'ComfyUI 모델 폴더 비어 있음',
