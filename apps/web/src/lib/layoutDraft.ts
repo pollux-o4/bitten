@@ -14,13 +14,13 @@ function placementOf(layout: WorkflowLayoutDto): PlacementDto {
   };
 }
 
-/** 배치를 얹은 지도용 배치. 배치에 없는 노드·묶음은 원래 자리. */
+/** 배치를 얹은 지도용 배치. 배치에 없는 노드·묶음은 원래 자리. 안 옮긴 노드는 같은 객체라 지도가 다시 그리지 않는다. */
 function withPlacement(layout: WorkflowLayoutDto, p: PlacementDto): WorkflowLayoutDto {
   return {
     ...layout,
     nodes: layout.nodes.map((n) => {
       const at = p.nodes[n.id];
-      return at ? { ...n, x: at[0], y: at[1] } : n;
+      return at && (at[0] !== n.x || at[1] !== n.y) ? { ...n, x: at[0], y: at[1] } : n;
     }),
     groups: layout.groups.map((g, k): Group => {
       const b = p.groups[k];
