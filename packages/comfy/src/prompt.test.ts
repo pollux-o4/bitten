@@ -5,6 +5,14 @@ import type { UiWorkflow } from './ui-workflow.ts';
 import { nodeWidgets } from './widgets.ts';
 
 const INFO: ObjectInfo = {
+  CreateBoundingBoxes: {
+    input: {
+      required: { width: ['INT', {}], height: ['INT', {}], editor_state: ['BOUNDING_BOXES', { default: [] }] },
+      optional: { bboxes: ['BOUNDING_BOX,ARRAY,STRING', {}] },
+    },
+    output: ['BOUNDING_BOX'],
+    output_name: ['bboxes'],
+  },
   CheckpointLoaderSimple: {
     input: { required: {} },
     output: ['MODEL'],
@@ -331,6 +339,20 @@ describe('toPrompt', () => {
     });
     expect(notes.some((n) => n.includes('IsolatedUnknown'))).toBe(true);
     expect(notes.some((n) => n.includes('ArrayNode'))).toBe(true);
+  });
+});
+
+// 프론트엔드 핵심 위젯 종류(BOUNDING_BOXES 등)도 칸이다: 저장 값이 프롬프트에 들어가야 엔진 검증을 통과한다.
+it('wf_002_프론트엔드_위젯_종류의_값도_프롬프트에_들어간다', () => {
+  const box = { x: 0, y: 0, width: 8, height: 8 };
+  const wf: UiWorkflow = {
+    nodes: [{ id: 25, type: 'CreateBoundingBoxes', widgets_values: [512, 256, [box], []] }],
+    links: [],
+  };
+  expect(toPrompt(wf, INFO).prompt['25']?.inputs).toEqual({
+    width: 512,
+    height: 256,
+    editor_state: { __value__: [box] },
   });
 });
 
