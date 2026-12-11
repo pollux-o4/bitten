@@ -335,6 +335,61 @@ describe('toPrompt', () => {
 });
 
 describe('nodeWidgets', () => {
+  // 실제 공식 템플릿(image_moss_image_t2i_bboxes) 모양: 저장된 컨테이너 inputs가 정의보다 짧고 낡았다.
+  // 프론트엔드는 정의 입력으로 컨테이너 위젯을 다시 만들므로 widgets_values는 정의 입력(위젯 달린 것) 순서다.
+  const STALE: UiWorkflow = {
+    nodes: [
+      {
+        id: 18,
+        type: 'sub-s',
+        inputs: [
+          { name: 'seed', widget: { name: 'seed' } },
+          { name: 'cfg', widget: { name: 'cfg' } },
+        ],
+        widgets_values: [42, 25, 'euler', 2.5],
+      },
+    ],
+    links: [],
+    definitions: {
+      subgraphs: [
+        {
+          id: 'sub-s',
+          nodes: [
+            {
+              id: 7,
+              type: 'KSampler',
+              inputs: ['seed', 'steps', 'sampler_name', 'cfg'].map((n, i) => ({
+                name: n,
+                widget: { name: n },
+                link: 10 + i,
+              })),
+              widgets_values: [1, 'fixed', 2, 3, 'ddim', 'normal', 1],
+            },
+          ],
+          links: [10, 11, 12, 13].map((id, i) => [id, -10, i, 7, i, 'INT'] as const),
+          inputs: ['seed', 'steps', 'sampler_name', 'cfg', 'image'].map((name, i) => ({
+            name,
+            linkIds: i < 4 ? [10 + i] : [],
+            ...(i === 3 ? { label: 'guidance' } : {}),
+          })),
+          outputs: [],
+        },
+      ],
+    },
+  };
+  // label: 정의 입력에 붙인 이름(프론트엔드가 상자 위젯에 보이는 이름). 같은 위젯 이름(switch 둘)을 구분한다.
+  it('wf_002_서브그래프_컨테이너_값은_정의_입력_순서로_읽고_안쪽_노드를_가리킨다', () => {
+    expect(nodeWidgets(STALE, INFO)['18']?.widgets).toEqual([
+      { name: 'seed', value: 42, from: '18:7' },
+      { name: 'steps', value: 25, from: '18:7' },
+      { name: 'sampler_name', value: 'euler', from: '18:7' },
+      { name: 'cfg', value: 2.5, from: '18:7', label: 'guidance' },
+    ]);
+  });
+  it('wf_002_서브그래프_컨테이너_값이_실행_프롬프트에_들어간다', () => {
+    const inputs = toPrompt(STALE, INFO).prompt['18:7']?.inputs ?? {};
+    expect([inputs.seed, inputs.steps, inputs.sampler_name, inputs.cfg]).toEqual([42, 25, 'euler', 2.5]);
+  });
   it('wf_002_위젯_이름은_변환과_같은_규칙_서브그래프는_입력이름_없는노드는_missing', () => {
     const wf: UiWorkflow = {
       nodes: [

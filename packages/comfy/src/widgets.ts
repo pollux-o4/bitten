@@ -1,6 +1,7 @@
 // WF-002: 저장된 위젯 값(widgets_values)을 이름과 잇는다. 이름·순서의 원본은 엔진의 /object_info다.
 import type { NodeWidgets } from '@bitten/domain';
 import { type ObjectInfo, type Spec, WIDGET_TYPES } from './object-info.ts';
+import { hostView } from './subgraph-host.ts';
 import { type SubgraphDef, type UiNode, type UiWorkflow, VIRTUAL } from './ui-workflow.ts';
 
 const DYNAMIC = 'COMFY_DYNAMICCOMBO_V3';
@@ -109,13 +110,13 @@ export function nodeWidgets(wf: UiWorkflow, info: ObjectInfo): Record<string, No
   return out;
 }
 
-/** 컨테이너 본문 위젯: proxyWidgets [[내부 노드 id, 위젯 이름], …] → 내부 노드의 값. 없으면 위젯 달린 입력(예전 형식). */
+/** 컨테이너 본문 위젯: proxyWidgets [[내부 노드 id, 위젯 이름], …] → 내부 노드의 값. 없으면 컨테이너 위젯 값(hostView). */
 function promoted(
   node: UiNode,
   def: SubgraphDef,
   named: (n: UiNode) => Map<string, unknown>,
   path: string,
-): { name: string; value: unknown; from?: string }[] {
+): NodeWidgets['widgets'][number][] {
   const proxy = node.properties?.proxyWidgets;
   if (Array.isArray(proxy) && proxy.length) {
     const inner = new Map(def.nodes.map((n) => [String(n.id), n]));
@@ -127,7 +128,9 @@ function promoted(
       return name && meaningful(value) ? [{ name, value, from: `${path}:${String(p[0])}` }] : [];
     });
   }
-  const names = (node.inputs ?? []).filter((i) => i.widget).map((i) => i.widget?.name ?? i.name);
-  const values = Array.isArray(node.widgets_values) ? node.widgets_values : [];
-  return names.map((name, i) => ({ name, value: values[i] })).filter((r) => meaningful(r.value));
+  return [...hostView(node, def).widgets.values()].flatMap(({ name, value, target, label }) =>
+    meaningful(value)
+      ? [{ name, value, ...(target ? { from: `${path}:${target}` } : {}), ...(label ? { label } : {}) }]
+      : [],
+  );
 }

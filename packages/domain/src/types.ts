@@ -72,8 +72,16 @@ export interface WorkflowFile {
 
 /** WF-002 그래프 지도: 최상위 노드 하나의 위젯 줄(ComfyUI 노드 본문과 같은 값). 이름 모르는 확장 위젯 값은 name ''. */
 export interface NodeWidgets {
-  /** from: 서브그래프 상자에 끌어올린 값이면 그 값의 원래 노드 경로('57:27'). 실행 값 키는 `${from}.${name}`. */
-  readonly widgets: readonly { readonly name: string; readonly value: unknown; readonly from?: string }[];
+  /**
+   * from: 서브그래프 상자에 끌어올린 값이면 그 값의 원래 노드 경로('57:27'). 실행 값 키는 `${from}.${name}`.
+   * label: 서브그래프 입력에 붙인 이름(ComfyUI 편집기가 상자에 보이는 이름). 같은 위젯 이름(switch 둘)을 구분한다.
+   */
+  readonly widgets: readonly {
+    readonly name: string;
+    readonly value: unknown;
+    readonly from?: string;
+    readonly label?: string;
+  }[];
   /** 엔진에 없는 노드(프론트엔드 전용 노드 제외). */
   readonly missing?: true;
 }
