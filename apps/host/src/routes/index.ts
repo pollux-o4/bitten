@@ -1,0 +1,24 @@
+// 라우트 등록부: 관심사별 모듈을 모은다. 새 관심사는 모듈 하나를 더하고 여기에 한 줄을 잇는다(OCP).
+
+import type { Route } from '../http/route.ts';
+import { assetsRoutes } from './assets.ts';
+import { backupRoutes } from './backup.ts';
+import { enginesRoutes } from './engines.ts';
+import { jobsRoutes } from './jobs.ts';
+import { modelsRoutes } from './models.ts';
+import { officialRoutes } from './official.ts';
+import { systemRoutes } from './system.ts';
+import { vaultRoutes } from './vault.ts';
+import { workflowsRoutes } from './workflows.ts';
+
+export const routes: readonly Route[] = [
+  ...enginesRoutes,
+  ...officialRoutes,
+  ...modelsRoutes,
+  ...systemRoutes,
+  ...jobsRoutes,
+  ...workflowsRoutes,
+  ...assetsRoutes,
+  ...vaultRoutes,
+  ...backupRoutes,
+];
