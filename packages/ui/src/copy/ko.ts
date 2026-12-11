@@ -30,7 +30,7 @@ export const ko = {
   'viewer.reuse.action': '이 프롬프트로',
   'viewer.prompt.more': '프롬프트 전체 보기',
   'viewer.prompt.less': '접기',
-  'well.expand': '크게 보기',
+  'well.expand': '펼치기',
   'well.collapse': '접기',
   'asset.alt.workflow': '워크플로로 만든 이미지',
   'viewer.download.label': '내려받기',
