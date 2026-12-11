@@ -10,5 +10,6 @@ export * from './official.ts';
 export * from './paths.ts';
 export * from './remote.ts';
 export * from './space.ts';
+export * from './sse.ts';
 export * from './vault.ts';
 export * from './workflows.ts';

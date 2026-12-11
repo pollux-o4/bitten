@@ -2,6 +2,7 @@
 
 import type { DiscoveredEngineDto } from '@bitten/contracts';
 import type { ComfyPort } from '@bitten/domain';
+import type { LlmFactory } from './assist-llm.ts';
 import type { EngineRegistry } from './engine-registry.ts';
 import type { LookupFn } from './engine-url.ts';
 import type { ModelDownloads } from './model-download.ts';
@@ -49,6 +50,6 @@ export interface HostDeps {
   templateSourceFor?: (engineId: string) => TemplateSource;
   /** WF-002·goal-core/m2: 빠진 모델 받기. 테스트가 가짜 fetch·공간으로 바꿔 끼운다. */
   modelDownloads?: ModelDownloads;
-  /** ASSIST-001: AI 도우미 LLM 호출용 fetch. 테스트가 가짜 fetch로 바꾼다. */
-  assistFetch?: typeof fetch;
+  /** ASSIST-001: 연결 → LLM 포트. 기본은 OpenAI 호환 어댑터, 테스트가 가짜 포트로 바꾼다. */
+  assistLlm?: LlmFactory;
 }

@@ -11,7 +11,18 @@ export const AssistSettingsDto = v.object({
 });
 export type AssistSettingsDto = v.InferOutput<typeof AssistSettingsDto>;
 
-const HttpUrl = v.pipe(v.string(), v.trim(), v.url(), v.regex(/^https?:\/\//i));
+/** LLM 서버 주소 규칙 한 곳: 스킴이 없으면 http://, 끝 / 제거, http(s)만. 아니면 undefined. */
+export function normalizeLlmUrl(raw: string): string | undefined {
+  const text = raw.trim().replace(/\/+$/, '');
+  const url = text && !/^[a-z][\w+.-]*:\/\//i.test(text) ? `http://${text}` : text;
+  return /^https?:\/\/[^\s/]+/i.test(url) ? url : undefined;
+}
+
+const HttpUrl = v.pipe(
+  v.string(),
+  v.check((raw) => normalizeLlmUrl(raw) !== undefined, 'invalid url'),
+  v.transform((raw) => normalizeLlmUrl(raw) as string),
+);
 
 /** POST /api/assist/probe · 저장 전 주소 확인. key가 없으면 저장된 키를 쓴다. */
 export const AssistProbeDto = v.object({

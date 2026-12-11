@@ -1,10 +1,11 @@
 // 라우트 계약과 요청 본문 도구: 라우트 모듈·라우터·조립이 함께 쓰는 HTTP 경계의 원본.
 
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import type { AssetFileSize } from '@bitten/contracts';
+import { type AssetFileSize, sseFrame } from '@bitten/contracts';
 import type { ComfyPort } from '@bitten/domain';
 import * as v from 'valibot';
 import type { AssetService } from '../assets.ts';
+import type { AssistService } from '../assist.ts';
 import type { HostDeps } from '../deps.ts';
 import { HttpError } from '../errors.ts';
 import type { Catalog } from '../model-catalog.ts';
@@ -16,7 +17,8 @@ export type RouteResult =
   | { status?: number; json: unknown; headers?: Record<string, string> }
   | { file: Uint8Array; type: string; cache: string; etag?: string; disposition?: string }
   | { status: 204 | 304; headers?: Record<string, string> }
-  | { sse: (send: (data: unknown) => void, signal: AbortSignal) => Promise<void> };
+  /** 끊기면 signal이 멈춘다. 흘린 값마다 SSE 한 덩어리. */
+  | { sse: (signal: AbortSignal) => AsyncIterable<unknown> };
 
 export interface Route {
   method: string;
@@ -28,6 +30,7 @@ export interface Route {
 interface RouteCtx {
   deps: Required<HostDeps>;
   assets: AssetService;
+  assist: AssistService;
   /** GAL-001: 파일 크기별 응답 규칙. */
   renditions: Record<AssetFileSize, Rendition>;
   vault: VaultService;
@@ -91,9 +94,10 @@ export async function writeResult(res: ServerResponse, result: RouteResult): Pro
       if (!res.writableEnded) ac.abort();
     });
     try {
-      await result.sse((data) => {
-        if (!res.writableEnded) res.write(`data: ${JSON.stringify(data)}\n\n`);
-      }, ac.signal);
+      for await (const data of result.sse(ac.signal)) {
+        if (res.writableEnded) break;
+        res.write(sseFrame(data));
+      }
     } finally {
       if (!res.writableEnded) res.end();
     }

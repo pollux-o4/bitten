@@ -6,6 +6,8 @@ import { freemem, totalmem } from 'node:os';
 import { createComfyHttp } from '@bitten/comfy';
 import { API } from '@bitten/contracts';
 import { type AssetService, createAssetService } from './assets.ts';
+import { createAssistService } from './assist.ts';
+import { openAiCompatible } from './assist-llm.ts';
 import { createFileBlobStore } from './blob-store.ts';
 import { removeEngineOutput } from './comfy-import.ts';
 import type { HostDeps } from './deps.ts';
@@ -92,7 +94,7 @@ export function createApp(rawDeps: HostDeps): Server {
         probe: spaceProbe,
         folderOf: async (id, dir) => (await rawDeps.engines.get(id)?.folderPaths())?.[dir]?.[0],
       }),
-    assistFetch: rawDeps.assistFetch ?? fetch,
+    assistLlm: rawDeps.assistLlm ?? ((conn) => openAiCompatible(conn, fetch)),
   };
 
   const fixedEngines = [...rawDeps.engines.list()];
@@ -111,6 +113,7 @@ export function createApp(rawDeps: HostDeps): Server {
     spaceProbe: deps.spaceProbe,
     removeOriginal: (asset) => removeEngineOutput(asset, deps.outputDirs),
   });
+  const assist = createAssistService({ store: deps.store, llm: deps.assistLlm, now: deps.now });
   const renditions = createRenditions();
   void assets.recoverPending().catch((err) => console.error('asset recover failed', err));
   const purgeExpired = () => assets.purgeExpired().catch((err) => console.error('trash purge failed', err));
@@ -187,6 +190,7 @@ export function createApp(rawDeps: HostDeps): Server {
       const result = await match.route.handler({
         deps,
         assets,
+        assist,
         renditions,
         vault,
         fixedEngines,
