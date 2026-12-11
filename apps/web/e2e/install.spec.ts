@@ -46,6 +46,12 @@ test('ui_008_steps_flow: 단계를 사람이 확인하며 끝까지 간다', { t
     await expect(now).toContainText('휴대폰에서 주소 열기');
     await now.getByRole('button', { name: '열었음' }).click();
     await expect(sheet.getByRole('status')).toContainText('준비 완료');
+    await sheet.getByRole('button', { name: '완료' }).click();
+    await expect(sheet).toHaveCount(0);
+    // 끝까지 마친 PC에는 다시 접속해도 알림이 뜨지 않는다.
+    await page.reload();
+    await expect(page.getByRole('region', { name: /앱으로 설치/ })).toHaveCount(0);
+    return;
   }
   // 사람 확인은 기기에 남는다.
   await page.reload();

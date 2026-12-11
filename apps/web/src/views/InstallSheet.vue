@@ -27,11 +27,15 @@ const main = (a: Action) => current.value?.actions.find((x) => x.kind !== 'reche
       </template>
     </BSteps>
     <Transition name="v-fold">
-      <p v-if="done" class="done" role="status">{{ t(device === 'phone' ? 'install.steps.donePhone' : 'install.steps.doneDesktop') }}</p>
+      <div v-if="done" class="done">
+        <p role="status">{{ t(device === 'phone' ? 'install.steps.donePhone' : 'install.steps.doneDesktop') }}</p>
+        <BPressButton variant="primary" @click="emit('close')">{{ t('install.steps.finish') }}</BPressButton>
+      </div>
     </Transition>
   </BModalSheet>
 </template>
 <style scoped>
 .acts{display:flex;flex-wrap:wrap;gap:8px}
-.done{margin:16px 0 0;padding-top:14px;border-top:1px solid color-mix(in srgb,var(--ink) 8%,transparent);font-size:var(--fs-body);font-weight:600;color:var(--tint-ink);word-break:keep-all}
+.done{margin-top:16px;padding-top:14px;border-top:1px solid color-mix(in srgb,var(--ink) 8%,transparent);display:grid;gap:12px;justify-items:start}
+.done p{margin:0;font-size:var(--fs-body);font-weight:600;color:var(--tint-ink);word-break:keep-all}
 </style>

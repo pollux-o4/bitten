@@ -285,6 +285,7 @@ export const ko = {
   'settings.install.copyFailed': '복사 실패',
   'install.steps.title': '앱 설치 안내',
   'install.steps.doneDesktop': '준비 완료 · 휴대폰 화면의 설치 버튼으로 설치',
+  'install.steps.finish': '완료',
   'install.steps.donePhone': '설치 완료 · 홈 화면에서 열기',
   'install.step.pcTitle': '이 PC에 Tailscale 연결',
   'install.step.pcMissing': 'Tailscale 설치 후 로그인 필요',

@@ -18,7 +18,8 @@ export const installStatus = computed(() =>
   statusOf({ ...signals.env, update: Boolean(updates.waiting.value), prompt: Boolean(signals.prompt.value) }),
 );
 export const guide = createGuide({
-  auto: computed(() => worthGuiding(installStatus.value)),
+  // 단계를 끝까지 마친 기기에는 다시 띄우지 않는다(마지막 단계가 끝남 = 할 일 없음).
+  auto: computed(() => worthGuiding(installStatus.value) && installSteps.value.at(-1)?.state !== 'done'),
   rest: usePersisted('bitten-install-guide', ''),
   onDismiss: () => notify({ message: t('settings.install.againNote') }),
 });

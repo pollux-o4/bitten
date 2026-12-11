@@ -1,6 +1,6 @@
 // UI-008 단계별 설치 안내의 정본(순수): 기기별 순서, 단계마다 끝남 판정·글·할 일. 단계를 더할 때 고치는 곳은 이 파일 하나다.
 import type { RemoteDto } from '@bitten/contracts';
-import { type CopyKey, t } from '@bitten/ui';
+import { t } from '@bitten/ui';
 import type { Device } from './browser';
 import { type InstallStatus, LOOK } from './status';
 
@@ -31,7 +31,7 @@ interface StepDef {
   /** 기계 판정. undefined = 확인할 수 없음(사람의 confirm으로 끝낸다). */
   auto?: (c: StepCtx) => boolean | undefined;
   /** 사람이 끝냈다고 누르는 버튼 글. */
-  confirm?: CopyKey;
+  confirm?: 'install.step.installed' | 'install.step.opened';
 }
 
 const DOWNLOAD = 'https://tailscale.com/download';
