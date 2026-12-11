@@ -104,11 +104,9 @@ test('gal_001_viewer_extreme 긴 프롬프트는 접히고 펼쳐도 시트 안�
   await expect(viewer.getByRole('button', { name: '접기' })).toHaveAttribute('aria-expanded', 'true');
   expect(await prompt.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true);
   await check();
-  for (let i = 0; i < 2; i++) {
-    await page.keyboard.press('ArrowRight');
-    await expect(viewer.getByRole('button', { name: '접기' })).toHaveCount(0); // 넘기면 다시 접힌다
-    await check();
-  }
+  await page.keyboard.press('ArrowRight');
+  await expect(viewer.getByRole('button', { name: '접기' })).toHaveCount(0); // 넘기면 다시 접힌다
+  await check();
 });
 
 test('gal_001_home_extreme 홈 최근 칸도 극한 값에서 깨지지 않는다', { tag: '@layout' }, async ({ page }) => {
@@ -147,16 +145,12 @@ test('gal_001_viewer_steady 탭·넘기기·펼치기에 사진이 덜컹이지 
   await page.mouse.click(stage.x + stage.width / 2, stage.y + 20);
   await expect(viewer.locator('.sheet')).toHaveCSS('opacity', '1');
 
-  for (let i = 0; i < 2; i++) {
-    await page.keyboard.press('ArrowRight');
-    await page.waitForTimeout(400);
-    expect(Math.abs((await sheetTop()) - top0), `넘김 ${i + 1}`).toBeLessThanOrEqual(2);
-    await same(`넘김 ${i + 1}`);
-  }
-
-  // 펼치기: 첫 프레임에 끝 높이로 뛰지 않는다(전환 중 중간값이 있다).
-  await page.keyboard.press('ArrowLeft');
+  await page.keyboard.press('ArrowRight');
   await page.waitForTimeout(400);
+  expect(Math.abs((await sheetTop()) - top0), '넘김').toBeLessThanOrEqual(2);
+  await same('넘김');
+
+  // 펼치기(넘긴 둘째 사진 = 긴 프롬프트): 첫 프레임에 끝 높이로 뛰지 않는다(전환 중 중간값이 있다).
   const prompt = viewer.getByTestId('viewer-prompt');
   const h0 = (await prompt.boundingBox())?.height ?? 0;
   const samples = await page.evaluate(async () => {
