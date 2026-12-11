@@ -141,7 +141,12 @@ describe('assist_002', () => {
       store,
       now: () => 0,
       readAsset: async () => undefined,
-      llm: () => ({ models: async () => [], chat: () => ((called = true), (async function* () {})()) }),
+      llm: () => ({
+        models: async () => [],
+        chat: async function* () {
+          called = true;
+        },
+      }),
     });
     for (const image of [
       { kind: 'data', url: 'data:image/png;base64,AAAA' },

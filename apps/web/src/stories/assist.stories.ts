@@ -19,7 +19,9 @@ export const Closed = { name: '닫힘(떠 있는 단추)', loaders: [async () =>
 export const Open = {
   name: '열림 · 첫 화면',
   loaders: [async () => (reset(), scenario('assist', 'home')())],
-  play: () => void (useAssist().state.open = true),
+  play: () => {
+    useAssist().state.open = true;
+  },
 };
 export const Answered = {
   name: '열림 · 답 받음',

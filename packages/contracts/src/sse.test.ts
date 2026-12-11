@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
 import * as v from 'valibot';
+import { describe, expect, it } from 'vitest';
 import { AssistChatDto, createSseDecoder, normalizeLlmUrl, sseFrame } from './index.ts';
 
 describe('assist_001_contract', () => {
@@ -19,7 +19,8 @@ describe('assist_001_contract', () => {
   });
 
   it('assist_002_images: 사진은 사용자 말에만, 갤러리 id 또는 PNG·JPEG·WebP data URL, 한 요청 합계 4장', () => {
-    const ok = (images: unknown[], role = 'user') => v.safeParse(AssistChatDto, { messages: [{ role, content: '', images }] }).success;
+    const ok = (images: unknown[], role = 'user') =>
+      v.safeParse(AssistChatDto, { messages: [{ role, content: '', images }] }).success;
     const data = { kind: 'data', url: 'data:image/webp;base64,AAAA' };
     expect(ok([data, { kind: 'asset', id: 'a1' }])).toBe(true);
     expect(ok([data], 'assistant')).toBe(false);
