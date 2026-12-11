@@ -7,8 +7,13 @@ export default meta;
 export const Prompt: StoryObj = {
   render: () => ({
     components: { BWell },
-    setup: () => ({ t: ref('') }),
-    template: `<div style="max-width:340px;padding:12px"><BWell v-model="t" label="프롬프트" placeholder="어떤 장면을 만들까요?" /></div>`,
+    setup: () => ({
+      t: ref(''),
+      long: ref(
+        'Dark fantasy editorial poster in a lush overgrown ruin: a knight in moss-covered plate armour, '.repeat(12),
+      ),
+    }),
+    template: `<div style="max-width:340px;padding:12px;display:grid;gap:12px"><BWell v-model="t" label="프롬프트" placeholder="어떤 장면을 만들까요?" /><BWell v-model="long" label="긴 프롬프트" data-testid="long-well" /></div>`,
   }),
 };
 export const Search: StoryObj = {
