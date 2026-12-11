@@ -41,7 +41,7 @@ export function history(turns: readonly Turn[]): AssistMessage[] {
   return out;
 }
 
-/** 기기 사진 → 긴 변 1024 WebP data URL. 올리는 양만 줄이고, 최종 규칙은 host가 다시 맞춘다. */
+/** 기기 사진 → 긴 변 1024 JPEG data URL. 올리는 양만 줄이고, 최종 규칙은 host가 다시 맞춘다. */
 async function shrink(file: File): Promise<string> {
   const bitmap = await createImageBitmap(file);
   const scale = Math.min(1, ASSIST_IMAGE.edge / Math.max(bitmap.width, bitmap.height));
@@ -50,7 +50,7 @@ async function shrink(file: File): Promise<string> {
   canvas.height = Math.round(bitmap.height * scale);
   canvas.getContext('2d')?.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
   bitmap.close();
-  return canvas.toDataURL('image/webp', 0.85);
+  return canvas.toDataURL('image/jpeg', 0.85);
 }
 
 const state = reactive({

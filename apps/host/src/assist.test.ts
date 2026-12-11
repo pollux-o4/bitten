@@ -97,7 +97,7 @@ describe('assist_002', () => {
       .png()
       .toBuffer();
 
-  it('assist_002_images: 갤러리 id·data URL을 긴 변 1024 WebP로 맞춰 글 뒤에 image_url로 보낸다', async () => {
+  it('assist_002_images: 갤러리 id·data URL을 긴 변 1024 JPEG로 맞춰(llama.cpp는 WebP를 못 읽음) 글 뒤에 image_url로 보낸다', async () => {
     const bodies: { messages: { content: unknown }[] }[] = [];
     const store = createMemoryStore();
     store.assist.save({ id: 'default', createdAt: 0, enabled: true, url: 'http://llm' });
@@ -129,7 +129,7 @@ describe('assist_002', () => {
     const parts = bodies[0]?.messages.at(-1)?.content as { type: string; text?: string; image_url?: { url: string } }[];
     expect(parts.map((p) => p.type)).toEqual(['text', 'image_url', 'image_url']);
     const meta = await sharp(Buffer.from(parts[1]?.image_url?.url.split(',')[1] ?? '', 'base64')).metadata();
-    expect([meta.format, meta.width, meta.height]).toEqual(['webp', 1024, 341]);
+    expect([meta.format, meta.width, meta.height]).toEqual(['jpeg', 1024, 341]);
     store.close();
   });
 
