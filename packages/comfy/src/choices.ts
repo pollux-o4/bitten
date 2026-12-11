@@ -1,6 +1,6 @@
 // WF-002: 콤보 위젯(모델 파일·샘플러 등)의 선택지. ComfyUI 프론트엔드가 드롭다운에 쓰는 /object_info 값 그대로다.
 import type { ApiGraph } from '@bitten/domain';
-import type { ObjectInfo } from './layout.ts';
+import type { ObjectInfo } from './object-info.ts';
 
 /** spec이 콤보면 문자열 선택지. 옛 형식 `[[...], {}]`과 V3 `['COMBO', { options: [...] }]` 둘 다. */
 function listOf(spec: unknown): string[] | undefined {

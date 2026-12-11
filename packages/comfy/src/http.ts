@@ -12,8 +12,8 @@ import {
   type WorkflowFile,
 } from '@bitten/domain';
 import { choicesOf } from './choices.ts';
-import type { ObjectInfo } from './layout.ts';
 import { createLiveFeed, type SocketFactory } from './live.ts';
+import type { ObjectInfo } from './object-info.ts';
 import { toPrompt as buildPrompt, nodeWidgets, type UiWorkflow } from './prompt.ts';
 import { TASKS } from './tasks.ts';
 import { MODEL_PRESETS, presetFiles } from './templates.ts';

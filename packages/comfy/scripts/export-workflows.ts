@@ -4,7 +4,8 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
-import { type ObjectInfo, toWorkflow } from '../src/layout.ts';
+import { toWorkflow } from '../src/layout.ts';
+import type { ObjectInfo } from '../src/object-info.ts';
 import { TASKS } from '../src/tasks.ts';
 import { MODEL_PRESETS } from '../src/templates.ts';
 

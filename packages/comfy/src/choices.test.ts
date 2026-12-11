@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { choicesOf } from './choices.ts';
-import type { ObjectInfo } from './layout.ts';
+import type { ObjectInfo } from './object-info.ts';
 
 const info = {
   UNETLoader: {

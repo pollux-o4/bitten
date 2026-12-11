@@ -2,7 +2,7 @@
 // ComfyUI 프론트엔드 graphToPrompt·ExecutableNodeDTO의 규칙을 따른다. 정답 대조: prompt.test.ts(실제 프론트엔드 출력).
 // 위젯 이름·순서의 원본은 엔진의 /object_info다.
 import type { ApiGraph, NodeWidgets } from '@bitten/domain';
-import type { ObjectInfo } from './layout.ts';
+import { type ObjectInfo, WIDGET_TYPES } from './object-info.ts';
 
 type Spec = readonly [unknown, Readonly<Record<string, unknown>>?];
 interface UiInput {
@@ -51,7 +51,6 @@ const VIRTUAL = new Set(['Reroute', 'PrimitiveNode', 'Note', 'MarkdownNote']);
 const NEVER = 2;
 const BYPASS = 4;
 const IO_INPUT = -10;
-const WIDGET_TYPES = new Set(['INT', 'FLOAT', 'STRING', 'BOOLEAN', 'COMBO']);
 const DYNAMIC = 'COMFY_DYNAMICCOMBO_V3';
 /** 프론트엔드가 업로드 버튼 위젯을 하나 더 붙이는 입력 옵션. 그 값은 프롬프트에 안 들어간다. */
 const UPLOADS = ['image_upload', 'video_upload', 'audio_upload'] as const;

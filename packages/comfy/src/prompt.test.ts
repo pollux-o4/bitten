@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { ObjectInfo } from './layout.ts';
+import type { ObjectInfo } from './object-info.ts';
 import { nodeWidgets, toPrompt, type UiWorkflow } from './prompt.ts';
 
 const INFO: ObjectInfo = {

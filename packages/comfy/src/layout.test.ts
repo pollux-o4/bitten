@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import info from './fixtures/object-info.json' with { type: 'json' };
-import { groupsOf, type ObjectInfo, SUBGRAPH_THRESHOLD, toWorkflow, type UiNode, type Workflow } from './layout.ts';
+import { SUBGRAPH_THRESHOLD } from './layout/stages.ts';
+import type { UiNode, Workflow } from './layout/ui.ts';
+import { groupsOf, toWorkflow } from './layout.ts';
+import type { ObjectInfo } from './object-info.ts';
 import { TASKS } from './tasks.ts';
 import { MODEL_PRESETS } from './templates.ts';
 
