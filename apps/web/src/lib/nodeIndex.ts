@@ -36,7 +36,9 @@ export function nodeIndex(workflow: Pick<WorkflowDetailDto, 'layout' | 'options'
       const o = w.from ? byKey.get(`${w.from}.${w.name}`) : undefined;
       if (!o) continue;
       e.options.push(o);
-      if (w.label) (e.labels ??= new Map()).set(o.key, w.label);
+      if (!w.label) continue;
+      e.labels ??= new Map();
+      e.labels.set(o.key, w.label);
     }
   }
   // 배치가 없는 노드(지도 밖)도 값은 고칠 수 있다: 이름은 노드 type.

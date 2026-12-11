@@ -2,7 +2,7 @@
 import { linkOf, type SubgraphDef, type UiNode } from './ui-workflow.ts';
 
 /** 컨테이너 위젯 하나: 정의 입력 자리 · 저장 값 · 값이 들어가는 안쪽 노드 id(예전 형식이면 없음) · 편집기에서 붙인 이름. */
-export interface HostWidget {
+interface HostWidget {
   readonly slot: number;
   readonly name: string;
   readonly value: unknown;
