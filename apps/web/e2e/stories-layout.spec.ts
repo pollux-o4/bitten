@@ -44,8 +44,11 @@ for (const data of ['normal', 'long'] as const)
       // 부품 스토리는 값이 고정이라 긴 값은 화면(App)에서만 달라진다.
       const all = (await stories(page)).filter((s) => data === 'normal' || s.title.startsWith('App'));
       expect(all.length).toBeGreaterThan(GROUPS);
+      const mine = all.filter((_, i) => i % GROUPS === g);
+      // 스토리가 늘어도 조각 수는 고정이라, 시간 예산을 맡은 스토리 수(× 폭 4개)에 비례시킨다.
+      test.setTimeout(Math.max(30_000, mine.length * WIDTHS.length * 1_500));
       const found: string[] = [];
-      for (const { id } of all.filter((_, i) => i % GROUPS === g)) {
+      for (const { id } of mine) {
         await page.setViewportSize({ width: WIDTHS[0] as number, height: 800 });
         await open(page, id);
         for (const width of WIDTHS) {
