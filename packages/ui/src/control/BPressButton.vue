@@ -10,13 +10,15 @@ withDefaults(
     label?: string;
     loading?: boolean;
     href?: string;
+    /** href가 있을 때 '_blank'면 새 탭(opener 끊음). */
+    target?: string;
     download?: string;
   }>(),
   { variant: 'secondary', shape: 'pill' },
 );
 </script>
 <template>
-  <a v-if="href" class="pb neu" :class="[variant, shape]" :href="href" :download="download" :aria-label="label"><slot /></a>
+  <a v-if="href" class="pb neu" :class="[variant, shape]" :href="href" :target="target" :rel="target === '_blank' ? 'noopener noreferrer' : undefined" :download="download" :aria-label="label"><slot /></a>
   <button v-else type="button" class="pb neu" :class="[variant, shape, { loading }]" :disabled="disabled || loading" :aria-label="label" :aria-busy="loading || undefined">
     <span v-if="loading" class="spin" aria-hidden="true" /><slot />
   </button>

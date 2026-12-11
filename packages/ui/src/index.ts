@@ -22,6 +22,7 @@ export { useSharedEnter } from './motion/shared';
 export { default as BActionRow } from './structure/BActionRow.vue';
 export { default as BAura } from './structure/BAura.vue';
 export { default as BBentoGrid } from './structure/BBentoGrid.vue';
+export { default as BClampText } from './structure/BClampText.vue';
 export { default as BDisclosure } from './structure/BDisclosure.vue';
 export { default as BEmpty } from './structure/BEmpty.vue';
 export { default as BError } from './structure/BError.vue';
@@ -37,8 +38,9 @@ export { default as BProgressiveImage } from './structure/BProgressiveImage.vue'
 export { default as BSkeleton } from './structure/BSkeleton.vue';
 export { default as BStackTile } from './structure/BStackTile.vue';
 export { default as BStatTile } from './structure/BStatTile.vue';
+export { default as BSteps, type Step } from './structure/BSteps.vue';
 export { default as BTile } from './structure/BTile.vue';
-export { useHeight } from './structure/size';
+export { useHeight, useOverflow } from './structure/size';
 export type { Stat, StatTone } from './structure/stat';
 export { default as BConfirm } from './surface/BConfirm.vue';
 export { type Detent, default as BDetentSheet } from './surface/BDetentSheet.vue';
