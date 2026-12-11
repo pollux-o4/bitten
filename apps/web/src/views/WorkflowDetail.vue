@@ -1,11 +1,10 @@
 <script setup lang="ts">
 import type { WorkflowDetailDto } from '@bitten/contracts';
-import { BConfirm, BIcon, BPressButton, t, useHeight } from '@bitten/ui';
+import { BConfirm, BIcon, BPressButton, t } from '@bitten/ui';
 import { type ComponentPublicInstance, computed, nextTick, ref, toRef, watch } from 'vue';
 import { useBusy } from '../lib/busy';
-import { useCoveredBottom } from '../lib/covered';
+import { useCanvasLayout } from '../lib/canvasLayout';
 import { useLayoutEditor } from '../lib/layoutEditor';
-import { useCanvasWide, useMedia } from '../lib/media';
 import { editableIds, nodeIndex } from '../lib/nodeIndex';
 import { changedValues, initialValues } from '../lib/options';
 import { useBitten } from '../lib/store';
@@ -69,55 +68,13 @@ function back() {
   if (editor.pending()) leaving.value = true;
   else emit('back');
 }
-const wide = useCanvasWide();
-/**
- * 탭 바는 데스크톱에서만 남긴다. 휴대폰·태블릿의 상세는 값을 고치고 실행하는 집중 화면이라 탭 바를 숨기고(돌아가기 = 머리의 뒤로 단추),
- * 시트·인스펙터가 화면 아래의 유일한 면이 된다(떠 있는 막대 두 개가 겹쳐 보이지 않게, 캔버스는 그만큼 넓게).
- */
-const keepDock = useMedia('(min-width: 1024px)');
-/** 확대 막대가 맞춤 단추 하나로 줄어드는 폭(MapZoomBar와 같은 경계). 왼쪽 위 막대가 그 앞에서 멈춘다. */
-const zoomCompact = useMedia('(max-width: 600px)');
-const ZOOM_COMPACT_PX = 72;
-/** 넓은 화면에서 캔버스 위에 뜨는 인스펙터 너비와 캔버스 가장자리와의 틈(px). 지도는 이 띠를 피해 맞춘다. */
-const PANEL_WIDE_PX = 360;
-/** 휴대폰 가로(높이가 낮은 넓은 배치): 패널을 줄여 지도 폭을 돌려준다. */
-const PANEL_SHORT_PX = 300;
-const short = useMedia('(max-height: 520px)');
-const PANEL_PX = computed(() => (short.value ? PANEL_SHORT_PX : PANEL_WIDE_PX));
-const PANEL_GAP_PX = 12;
-/** 넓은 화면 확대 막대(−·%·+·맞춤)가 차지하는 폭: 왼쪽 위 막대가 그 앞에서 멈춘다. */
-const ZOOM_BAR_PX = 240;
-/** 지도가 피할 오른쪽 띠: 넓은 화면에서 인스펙터가 떠 있을 때만(배치 편집 중엔 내린다). */
-/** 왼쪽 위에 뜬 경로·배치 편집 자리의 높이: 편집 막대가 줄바꿈되면 지도가 그만큼 아래에서 맞춘다. */
 const where = ref<HTMLElement>();
-const whereH = useHeight(where);
-const panelInset = computed(() => (wide.value && !editing.value ? PANEL_PX.value + PANEL_GAP_PX * 2 : 0));
-/** 넓은 화면: 캔버스는 화면 아래 끝까지 깔리고 탭 바가 그 위에 뜬다. 탭 바가 덮는 높이(--clear, 토큰 --dock에서 계산)를 재서 지도가 피해 맞춘다. */
 const gauge = ref<HTMLElement>();
-const clearH = useHeight(gauge);
-/**
- * 좁은 화면: 캔버스도 화면 아래 끝까지 깔리고 바텀시트·탭 바가 그 위에 뜬다. 시트가 실제로 덮는 높이를 재서
- * 지도는 멈춘 뒤 한 번만 다시 맞추고(settled), 범례는 시트에 붙어 함께 오르내린다(live).
- */
 const graphEl = ref<HTMLElement>();
-const graphH = useHeight(graphEl);
 const inspector = ref<ComponentPublicInstance>();
-const sheetEl = computed(() => (wide.value ? undefined : (inspector.value?.$el as Element | undefined)));
-const cover = useCoveredBottom(graphEl, sheetEl);
-const insetBottom = computed(() => (wide.value ? clearH.value : cover.settled.value));
-/**
- * 범례는 '점 찍힌 노드를 누르면 값으로 간다'는 첫 안내: 노드를 골라 값을 고치는 중(시트가 반 이상)에는 지도를 가리지 않게 숨기고,
- * 시트를 거의 끝까지 올려 캔버스 위로 밀려날 때도 숨긴다.
- */
-const legendShown = computed(() => wide.value || (!focus.value && cover.live.value < graphH.value * 0.7));
-const legendStyle = computed(() => (wide.value ? undefined : { bottom: `${cover.live.value + 8}px` }));
-const panelStyle = computed(() =>
-  wide.value
-    ? {
-        width: `${PANEL_PX.value}px`,
-        margin: `${PANEL_GAP_PX}px ${PANEL_GAP_PX}px calc(var(--clear) + ${PANEL_GAP_PX}px)`,
-      }
-    : undefined,
+const { wide, keepDock, inset, whereStyle, legendShown, legendStyle, panelStyle } = useCanvasLayout(
+  { where, gauge, graph: graphEl, sheet: () => inspector.value?.$el as Element | undefined },
+  { editing, picked: () => Boolean(focus.value) },
 );
 /** 노드 id → 이름·설명·고치는 값(서브그래프 안쪽·상자의 바깥 값 포함). 지도·값 목록·시트가 함께 읽는다. */
 const index = computed(() => nodeIndex(props.workflow));
@@ -193,11 +150,11 @@ async function promote() {
     <div class="stage">
       <div ref="graphEl" class="graph" :class="{ canvas: shown }" @keydown="editor.key">
         <Transition :name="dir" mode="out-in">
-          <WorkflowMap v-if="shown" :key="here" class="map-fill" :layout="shown" :rows="rows" :editable="editable" :enterable="subs" :labels="titles" :descs="descs" fill follow :inset-right="panelInset" :inset-top="whereH + 16" :inset-bottom="insetBottom" :focus="focus" :hover="hover"
+          <WorkflowMap v-if="shown" :key="here" class="map-fill" :layout="shown" :rows="rows" :editable="editable" :enterable="subs" :labels="titles" :descs="descs" fill follow :inset-right="inset.right" :inset-top="inset.top" :inset-bottom="inset.bottom" :focus="focus" :hover="hover"
             :editing="editing && !here" :fit-tick="editor.fitTick.value" @select="select" @blank="blank" @enter="nav.enter" @movestart="draft.begin" @move="draft.move" />
         </Transition>
         <!-- 왼쪽 위: 지금 어디·무슨 모드. 서브그래프 안이면 경로, 아니면 배치 편집 막대. -->
-        <div ref="where" class="chrome where" :style="{ right: `${panelInset + (zoomCompact ? ZOOM_COMPACT_PX : ZOOM_BAR_PX)}px` }">
+        <div ref="where" class="chrome where" :style="whereStyle">
           <nav v-if="here" class="crumbs glass thick" :aria-label="t('workflow.sub.where')">
             <BPressButton shape="round" class="exit" :label="t('workflow.sub.exit')" @click="goTo(inside.length - 1)"><BIcon name="chevron" class="back" :size="18" /></BPressButton>
             <ol>
