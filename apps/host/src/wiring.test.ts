@@ -180,7 +180,7 @@ describe('HOST-004 엔진 등록 확인', () => {
     const before = (await list()).length;
     const dead = await add('http://127.0.0.1:9');
     expect(dead.status).toBe(422);
-    expect((await dead.json()).error).toContain('연결할 수 없어요');
+    expect((await dead.json()).error).toContain('연결할 수 없음');
     expect((await add('http://169.254.169.254')).status).toBe(400);
     expect((await add(`http://127.0.0.1:${at(host)}`)).status).toBe(400);
     expect(await list()).toHaveLength(before);

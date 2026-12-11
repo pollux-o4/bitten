@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, useId, watch } from 'vue';
+import { t } from '../copy';
 import BIcon from '../icons/BIcon.vue';
 import './neu.css';
 import { splitPath, wordFilter } from './path';
@@ -76,7 +77,7 @@ function key(e: KeyboardEvent) {
       <BIcon name="chevron" :size="16" class="combo__chev" />
     </button>
     <p v-if="missing" class="combo__warn" role="note">
-      <BIcon name="alert" :size="16" />엔진 목록에 없는 값이에요. 그대로 실행하면 ComfyUI가 거절할 수 있어요.
+      <BIcon name="alert" :size="16" />{{ t('combo.value.unknown') }}
     </p>
     <Transition name="v-fold"><div v-if="open" class="combo__panel neu-well">
       <label class="combo__search">
@@ -91,7 +92,7 @@ function key(e: KeyboardEvent) {
           <span class="combo__text"><b>{{ o.name }}</b><small v-if="o.dir">{{ o.dir }}</small></span>
           <BIcon v-if="o.value === value" name="check" :size="16" />
         </li>
-        <li v-if="!shown.length" class="combo__none" role="presentation">'{{ query }}'와 맞는 항목이 없어요.</li>
+        <li v-if="!shown.length" class="combo__none" role="presentation">{{ t('combo.search.none', { query }) }}</li>
       </ul>
     </div></Transition>
   </div>

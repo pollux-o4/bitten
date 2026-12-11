@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { BIcon, BPressButton } from '@bitten/ui';
+import { BIcon, BPressButton, t } from '@bitten/ui';
 import type { useLayoutEditor } from '../lib/layoutEditor';
 
 /** WF-003 배치 편집 도구 막대 + 저장 실패 안내. 상태와 동작은 useLayoutEditor 하나가 원본. */
@@ -18,7 +18,7 @@ defineProps<{ editor: ReturnType<typeof useLayoutEditor>; error: string }>();
     <BPressButton v-else variant="on-glass" @click="editor.editing.value = true"><BIcon name="edit" :size="16" />배치 편집</BPressButton>
   </div>
   <p v-if="editor.failed.value" class="b-err glass thick failed" role="alert">
-    <BIcon name="alert" :size="16" />저장하지 못했어요: {{ error }}. 그 사이 ComfyUI에서 저장했다면 다시 열어 주세요.
+    <BIcon name="alert" :size="16" />{{ t('workflow.edit.saveFailed', { error }) }}
     <BPressButton variant="secondary" @click="editor.reopen">다시 열기</BPressButton>
   </p>
 </template>

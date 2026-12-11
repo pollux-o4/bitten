@@ -298,7 +298,7 @@ const summary = computed(
     <MapMinimap :style="miniAt" :layout="layout" :bounds="bounds" :view="view" :focus="focus" @center="pz.centerAt" />
     </div>
     <figcaption v-if="!fill" class="bar">
-      <span v-if="editing" class="b-meta">노드·묶음 머리를 끌어 옮겨요 · 다른 노드 선에 붙어요(Alt 누르면 안 붙음, Shift 한 축) · 휠·한 손가락으로 화면 이동</span>
+      <span v-if="editing" class="b-meta">{{ t('workflow.edit.gesture') }}</span>
       <span v-else-if="editable.size" class="b-meta hint"><i class="swatch" aria-hidden="true" />{{ t('workflow.map.hint') }}</span>
       <span v-else class="b-meta">{{ summary }}</span>
     </figcaption>

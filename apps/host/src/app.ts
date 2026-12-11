@@ -196,20 +196,20 @@ async function admitEngine(
   const reason = await checkEngineUrl(cfg.url, { lookup: deps.lookup, selfPort: deps.selfPort() });
   if (reason) throw new HttpError(400, reason);
   const urls = [...deps.fixedUrls, ...[...deps.store.engines.list()].filter((e) => e.id !== cfg.id).map((e) => e.url)];
-  if (sameAddress(cfg.url, urls)) throw new HttpError(409, '이미 연결된 ComfyUI예요.');
+  if (sameAddress(cfg.url, urls)) throw new HttpError(409, '이미 연결된 ComfyUI');
   const port = deps.createEngine(cfg);
   const health = await port.health().catch(() => undefined);
-  if (health?.state !== 'up') throw new HttpError(422, 'ComfyUI에 연결할 수 없어요. 주소와 실행 여부를 확인해 주세요.');
+  if (health?.state !== 'up') throw new HttpError(422, 'ComfyUI에 연결할 수 없음 · 주소와 실행 여부 확인 필요');
   if (health.instance && (await sameInstance(health.instance, deps.engines.list(), cfg.id))) {
-    throw new HttpError(409, '이미 연결된 ComfyUI예요(다른 주소로 등록돼 있어요).');
+    throw new HttpError(409, '이미 연결된 ComfyUI(다른 주소로 등록됨)');
   }
   return port;
 }
 
 function requireManagedEngine(store: Store, fixedIds: ReadonlySet<string>, id: string): EngineRecord {
-  if (fixedIds.has(id)) throw new HttpError(400, 'host에서 관리하는 엔진은 여기서 바꿀 수 없어요.');
+  if (fixedIds.has(id)) throw new HttpError(400, 'host가 관리하는 엔진이라 여기서 변경 불가');
   const existing = store.engines.get(id);
-  if (!existing) throw new HttpError(404, '이미 없는 엔진이에요. 화면을 새로 고쳐 주세요.');
+  if (!existing) throw new HttpError(404, '이미 없는 엔진 · 화면 새로 고침 필요');
   return existing;
 }
 

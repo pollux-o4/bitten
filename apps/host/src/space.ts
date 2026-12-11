@@ -29,7 +29,7 @@ export async function ensureSpace(probe: SpaceProbe, requiredBytes: number): Pro
   if (requiredBytes <= 0) return;
   const { free } = await probe.statfs();
   if (free < requiredBytes) {
-    throw new HttpError(507, '저장 공간이 부족해요.', 'space.insufficient');
+    throw new HttpError(507, '저장 공간 부족', 'space.insufficient');
   }
 }
 

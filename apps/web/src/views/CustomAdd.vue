@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { BChip, BPressButton, BWell } from '@bitten/ui';
+import { BChip, BPressButton, BWell, t } from '@bitten/ui';
 import { ref } from 'vue';
 import { useBitten } from '../lib/store';
 
@@ -25,7 +25,7 @@ async function add() {
     <div class="b-chips b-scroll-x" role="group" aria-label="워크플로">
       <BChip v-for="w in state.workflows" :key="w.id" :pressed="workflow === w.id" @toggle="choose(w.id, w.name)">{{ w.name }}</BChip>
     </div>
-    <p v-if="!state.workflows.length" class="b-meta">워크플로 탭에서 먼저 워크플로를 가져와 주세요.</p>
+    <p v-if="!state.workflows.length" class="b-meta">{{ t('custom.add.empty') }}</p>
     <BWell v-model="name" label="커스텀 이름" :rows="1" placeholder="이름" />
     <div class="b-row">
       <BPressButton variant="secondary" type="button" @click="emit('cancel')">취소</BPressButton>

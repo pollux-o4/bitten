@@ -1,5 +1,6 @@
 // 화면 표시용 순수 함수.
 import type { Aspect, JobDto } from '@bitten/contracts';
+import { t } from '@bitten/ui';
 
 export const ratioOf = (a: Aspect) => {
   const [w = 1, h = 1] = a.split(':').map(Number);
@@ -35,7 +36,7 @@ export function progressText(j: Pick<JobDto, 'status' | 'step' | 'steps' | 'eta'
   if (j.status === 'queued') return `${engine} 대기열`;
   const parts: string[] = [];
   if (j.step !== undefined && j.steps) parts.push(`${j.step}/${j.steps}단계`);
-  if (j.eta !== undefined) parts.push(j.eta <= 0 ? '곧 끝나요' : `약 ${duration(j.eta)}`);
+  if (j.eta !== undefined) parts.push(j.eta <= 0 ? t('queue.eta.soon') : `약 ${duration(j.eta)}`);
   return [...parts, engine].join(' · ');
 }
 

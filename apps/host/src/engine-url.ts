@@ -37,22 +37,22 @@ export async function checkEngineUrl(
   try {
     url = new URL(raw);
   } catch {
-    return '주소 형식이 올바르지 않아요.';
+    return '잘못된 주소 형식';
   }
-  if (url.protocol !== 'http:' && url.protocol !== 'https:') return 'http:// 또는 https:// 주소여야 해요.';
-  if (url.username || url.password) return '주소에 아이디·비밀번호를 넣을 수 없어요.';
+  if (url.protocol !== 'http:' && url.protocol !== 'https:') return 'http:// 또는 https:// 주소만 가능';
+  if (url.username || url.password) return '주소에 아이디·비밀번호 사용 불가';
   const host = url.hostname.replace(/^\[|\]$/g, '').toLowerCase();
-  if (BLOCKED_NAMES.has(host)) return '이 주소에는 연결할 수 없어요.';
+  if (BLOCKED_NAMES.has(host)) return '연결할 수 없는 주소';
   let addresses: readonly string[];
   try {
     addresses = isIP(host) ? [host] : await opts.lookup(host);
   } catch {
-    return '주소를 찾을 수 없어요.';
+    return '주소를 찾을 수 없음';
   }
-  if (!addresses.length || addresses.some(isBlockedAddress)) return '이 주소에는 연결할 수 없어요.';
+  if (!addresses.length || addresses.some(isBlockedAddress)) return '연결할 수 없는 주소';
   const port = Number(url.port || (url.protocol === 'https:' ? 443 : 80));
   if (opts.selfPort && port === opts.selfPort && addresses.some(isLoopback)) {
-    return 'bitten 자신의 주소예요. ComfyUI 주소를 넣어 주세요.';
+    return 'bitten 자신의 주소 · ComfyUI 주소 필요';
   }
   return undefined;
 }

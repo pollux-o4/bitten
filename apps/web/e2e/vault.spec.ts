@@ -8,7 +8,7 @@ test('gal_003_vault_setup_requires_acknowledgement_and_unlocks', async ({ page, 
   await page.goto('/#gallery');
   await page.getByRole('button', { name: '비밀 폴더' }).click();
 
-  const setupHeading = page.getByRole('heading', { name: '비밀 폴더를 열 PIN을 정하세요' });
+  const setupHeading = page.getByRole('heading', { name: '비밀 폴더 PIN 정하기' });
   const pinHeading = page.getByRole('heading', { name: 'PIN 입력' });
   const lockBtn = page.getByRole('button', { name: '잠그기' });
 
@@ -26,7 +26,7 @@ test('gal_003_vault_setup_requires_acknowledgement_and_unlocks', async ({ page, 
 
     const submit = page.getByRole('button', { name: '설정 완료' });
     await expect(submit).toBeDisabled();
-    await page.getByRole('switch', { name: '네, 둘 다 잊으면 복구할 수 없음을 확인했어요' }).click();
+    await page.getByRole('switch', { name: '둘 다 잊으면 복구할 수 없음을 확인함' }).click();
     await expect(submit).toBeEnabled();
     await submit.click();
   }
@@ -93,5 +93,5 @@ test('gal_003_vault_waits_for_status', async ({ page }) => {
 
   hold.release();
   await expect(page.getByRole('heading', { name: 'PIN 입력' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: '비밀 폴더를 열 PIN을 정하세요' })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: '비밀 폴더 PIN 정하기' })).toHaveCount(0);
 });

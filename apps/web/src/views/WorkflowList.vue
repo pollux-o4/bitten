@@ -70,7 +70,7 @@ function manage(e: MouseEvent, target: ManageTarget) {
 
 const fits = (f: File) => ACCEPT.split(',').some((x) => f.name.toLowerCase().endsWith(x));
 function reject(names: string[]) {
-  problem.value = `워크플로 파일이 아니에요: ${names.join(', ')} (${ACCEPT})`;
+  problem.value = `워크플로 파일 아님: ${names.join(', ')} (${ACCEPT})`;
 }
 async function take(files: File[]) {
   problem.value = '';
@@ -104,9 +104,9 @@ function drop(e: DragEvent) {
     </div>
 
     <BBentoGrid animate :still="searching">
-      <p v-if="searching && !folders.length" class="b-meta span none" role="status">'{{ query.trim() }}' 검색 결과가 없어요.</p>
+      <p v-if="searching && !folders.length" class="b-meta span none" role="status">{{ t('official.list.none', { query: query.trim() }) }}</p>
       <BSkeleton v-if="!state.libraryLoaded && !state.offline" class="span" :label="t('workflow.list.loading')" :rows="6" />
-      <BEmpty v-else-if="!state.workflows.length && !state.offline" class="span" icon="workflow" title="워크플로가 아직 없어요">ComfyUI에서 저장하면 여기에 자동으로 나타나요. JSON · PNG · WebP 파일을 올리거나 이 화면에 끌어 놓아도 돼요.</BEmpty>
+      <BEmpty v-else-if="!state.workflows.length && !state.offline" class="span" icon="workflow" :title="t('workflow.list.emptyTitle')">{{ t('workflow.list.emptyBody') }}</BEmpty>
       <BFolderShelf v-if="shelf.length" v-model="open" :folders="shelf">
         <template #default="{ dir }">
           <WorkflowFolder :dir="dir" :items="byDir.get(dir) ?? []" :meta="meta" @open="emit('open', $event)" @manage="manage" />
@@ -117,7 +117,7 @@ function drop(e: DragEvent) {
 
     <WorkflowManager v-model:target="managing" :anchor="anchor" />
     <Transition name="v-rise">
-      <div v-if="over" class="drop-hint" aria-hidden="true"><BIcon name="upload" :size="28" />놓으면 가져와요</div>
+      <div v-if="over" class="drop-hint" aria-hidden="true"><BIcon name="upload" :size="28" />{{ t('workflow.list.drop') }}</div>
     </Transition>
   </section>
 </template>

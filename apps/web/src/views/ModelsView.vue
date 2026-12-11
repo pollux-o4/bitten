@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { ModelFileSort, ModelKindDto } from '@bitten/contracts';
-import { BEmpty, BIcon, BListGroup, BListRow, BPressButton, BSearch } from '@bitten/ui';
+import { BEmpty, BIcon, BListGroup, BListRow, BPressButton, BSearch, t } from '@bitten/ui';
 import { computed, onMounted, ref } from 'vue';
 import { api } from '../lib/api';
 import { bytes } from '../lib/format';
@@ -66,13 +66,13 @@ onMounted(loadKinds);
 
     <BSearch v-model="query" label="모델 검색" :placeholder="kind ? `${title}에서 찾기` : '이름·폴더·종류로 찾기'" class="search" />
     <p v-if="failed" class="b-err msg" role="alert">
-      <BIcon name="alert" :size="16" />모델 목록을 불러오지 못했어요.
+      <BIcon name="alert" :size="16" />{{ t('models.list.failed') }}
       <BPressButton variant="secondary" type="button" @click="retry">다시 시도</BPressButton>
     </p>
 
     <template v-if="atKinds">
-      <p v-if="!kinds && !failed" class="b-meta msg" role="status">모델을 세고 있어요…</p>
-      <p v-else-if="kinds && !kinds.length" class="b-meta msg">ComfyUI 모델 폴더가 비어 있어요.</p>
+      <p v-if="!kinds && !failed" class="b-meta msg" role="status">모델 세는 중…</p>
+      <p v-else-if="kinds && !kinds.length" class="b-meta msg">{{ t('models.folder.empty') }}</p>
       <BListGroup v-else-if="kinds" title="종류" :count="kinds.length">
         <BListRow v-for="k in kinds" :key="k.kind" :title="kindLabel(k.kind)" :meta="kindMeta(k)" @select="setKind(k.kind)" />
       </BListGroup>
@@ -81,7 +81,7 @@ onMounted(loadKinds);
     <template v-else>
       <ModelFileFilters v-if="files.length || filtered" v-model:sort="sort" v-model:dir="dir" :total="total" :shown="files.length" :dirs="dirs" />
       <BEmpty v-if="!loading && !failed && !files.length" icon="search">
-        {{ q ? `'${q}'에 맞는 파일이 없어요.` : '이 종류에는 파일이 없어요.' }}
+        {{ q ? t('models.search.none', { query: q }) : t('models.kind.empty') }}
         <template v-if="filtered" #action><BPressButton variant="secondary" type="button" @click="clearFilters">검색·필터 지우기</BPressButton></template>
       </BEmpty>
       <ModelFileList v-if="files.length" :rows="rows" :total="total" :loading="loading" :dir="dir" @more="fileList.more" />

@@ -26,7 +26,7 @@ async function openFolder(page: Page, dir: string) {
 async function newFolder(page: Page, dir: string, name: string) {
   await page.getByRole('button', { name: '새 폴더' }).click();
   await page.getByRole('textbox', { name: '폴더 이름' }).fill(dir);
-  const create = page.getByRole('button', { name: /담아 만들기|담을 워크플로를/ });
+  const create = page.getByRole('button', { name: /담아 만들기|담을 워크플로 선택/ });
   await expect(create).toBeDisabled();
   await page.getByRole('checkbox', { name }).click();
   await create.click();
@@ -108,7 +108,7 @@ test('ui_006_skeleton 목록이 오기 전에는 자리를 보이고, 오면 사
     await r.continue();
   });
   await page.goto('/#workflow');
-  const wait = page.getByRole('status', { name: '워크플로를 불러오는 중이에요' });
+  const wait = page.getByRole('status', { name: '워크플로 불러오는 중' });
   await expect(wait).toBeVisible();
   go();
   await expect(wait).toBeHidden();
@@ -132,7 +132,7 @@ test('wf_002_e2e 다른 곳에서 지운 파일을 고치려 하면 까닭을 �
   const id = list.find((w) => w.name === name)?.id ?? '';
   await page.request.delete(`/api/workflows/${encodeURIComponent(id)}`);
   await page.getByRole('button', { name: '복제', exact: true }).click();
-  await expect(page.getByRole('alert')).toContainText('파일을 찾을 수 없어요');
+  await expect(page.getByRole('alert')).toContainText('파일 없음');
   await page.getByRole('dialog').getByRole('button', { name: '닫기' }).click();
   await expect(manage(page, name)).toBeHidden();
 });

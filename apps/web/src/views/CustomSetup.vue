@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { CustomDto } from '@bitten/contracts';
-import { BPressButton, BToggle, BWell } from '@bitten/ui';
+import { BPressButton, BToggle, BWell, t } from '@bitten/ui';
 import { computed, ref, watchEffect } from 'vue';
 import { optionLabel } from '../lib/options';
 import { useBitten } from '../lib/store';
@@ -35,7 +35,7 @@ async function remove() {
 <template>
   <form class="b-form" @submit.prevent="save">
     <BWell v-model="name" label="커스텀 이름" :rows="1" />
-    <p class="b-meta">홈에서 바꿀 옵션만 켜 주세요. 끈 옵션은 지금 값으로 고정돼요.</p>
+    <p class="b-meta">{{ t('custom.setup.hint') }}</p>
     <FoldList v-slot="{ item }" :items="options" noun="옵션">
       <div class="toggle">
         <span>{{ optionLabel(item) }}</span>

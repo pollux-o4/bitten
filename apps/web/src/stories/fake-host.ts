@@ -171,7 +171,7 @@ const longRows = Array.from({ length: 14 }, (_, i) => {
 });
 /** 이 엔진에 없는 노드가 있는 워크플로: 실행 대신 고칠 곳을 알린다. */
 const blocked = (s: Scenario): WorkflowDetailDto =>
-  s === 'workflow-blocked' ? { ...workflow, blocked: 'ReActorFaceSwap 노드가 없어요' } : workflow;
+  s === 'workflow-blocked' ? { ...workflow, blocked: 'ReActorFaceSwap 노드 없음' } : workflow;
 /** 공식 템플릿: 상태마다 하나(받을 것·수정됨·최신) + 모델 있음/받기/라이선스 미상. */
 const OFFICIAL: OfficialWorkflowDto[] = [
   {

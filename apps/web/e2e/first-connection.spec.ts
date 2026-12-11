@@ -24,9 +24,9 @@ const picker = (page: Page) => page.getByRole('radiogroup', { name: '기본 실�
 
 test('host_004_zero_engines_guides_first_connection', async ({ page }) => {
   await openSettings(page, []);
-  await expect(page.getByText('ComfyUI를 연결해 주세요')).toBeVisible();
+  await expect(page.getByText('ComfyUI 연결 필요')).toBeVisible();
   await expect(page.getByRole('button', { name: '주소로 연결' })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'ComfyUI가 처음이에요' })).toHaveAttribute('target', '_blank');
+  await expect(page.getByRole('link', { name: 'ComfyUI가 처음이라면' })).toHaveAttribute('target', '_blank');
   await expect(picker(page)).toHaveCount(0);
   await expect(page.getByText('모델', { exact: true })).toHaveCount(0);
 });
@@ -57,7 +57,7 @@ test('host_004_home_without_engines_points_to_settings', async ({ page }) => {
   await page.route('**/api/health', (r) => r.fulfill({ json: health([]) }));
   await page.route('**/api/models', (r) => r.fulfill({ json: [] }));
   await page.goto('/');
-  await expect(page.getByText('ComfyUI를 연결해 주세요')).toBeVisible();
+  await expect(page.getByText('ComfyUI 연결 필요')).toBeVisible();
   await expect(page.getByText('꺼짐', { exact: true })).toHaveCount(0); // 없는 것과 꺼진 것은 다르다
   await page.getByRole('link', { name: 'ComfyUI 연결' }).click();
   await expect(page.getByRole('heading', { name: '설정' })).toBeVisible();
@@ -79,11 +79,11 @@ test('host_004_found_server_connects_real_host', async ({ page, baseURL }) => {
     if (res.request().method() === 'POST' && res.url().endsWith('/api/engines')) status = res.status();
   });
   await page.goto('/#settings');
-  await expect(page.getByText('이 PC에서 ComfyUI를 찾았어요')).toBeVisible();
+  await expect(page.getByText('이 PC에서 ComfyUI 찾음')).toBeVisible();
   await page.locator('.found').getByRole('button').click();
   try {
     await expect.poll(() => status, { timeout: 10_000 }).toBe(201);
-    await expect(page.getByText('이 PC에서 ComfyUI를 찾았어요')).toHaveCount(0);
+    await expect(page.getByText('이 PC에서 ComfyUI 찾음')).toHaveCount(0);
     await expect(page.locator('.item-url', { hasText: live })).toBeVisible();
   } finally {
     // 공유 host에 엔진을 남기지 않는다.
@@ -101,8 +101,8 @@ test('host_004_found_server_shows_error_on_failure', async ({ page }) => {
   await page.goto('/#settings');
   await page.locator('.found').getByRole('button').click();
   const alert = page.locator('.found [role="alert"]');
-  await expect(alert).toContainText('연결할 수 없어요', { timeout: 10_000 });
-  await expect(page.getByText('이 PC에서 ComfyUI를 찾았어요')).toBeVisible();
+  await expect(alert).toContainText('연결할 수 없음', { timeout: 10_000 });
+  await expect(page.getByText('이 PC에서 ComfyUI 찾음')).toBeVisible();
   await page.unrouteAll();
   const saved = await (await page.request.get('/api/engines')).json();
   expect(saved.some((e: { url: string }) => e.url === dead)).toBe(false);
@@ -130,7 +130,7 @@ test('host_004_address_form_shows_host_error', async ({ page }) => {
   res = statusOf(422);
   await form.getByRole('button', { name: '연결', exact: true }).click();
   await res;
-  await expect(form.getByRole('alert')).toContainText('연결할 수 없어요', { timeout: 10_000 });
+  await expect(form.getByRole('alert')).toContainText('연결할 수 없음', { timeout: 10_000 });
   await expect(form).toBeVisible(); // 실패하면 폼과 입력이 그대로 남는다
   await expect(form.getByLabel('주소')).toHaveValue('http://127.0.0.1:9');
 });
@@ -200,7 +200,7 @@ test('host_003_library_search_asks_host', async ({ page }) => {
   await search.fill('detail');
   await expect(page.locator('[data-tip*="detail.safetensors"]')).toBeVisible();
   await search.fill('없는모델');
-  await expect(page.getByRole('status').filter({ hasText: '맞는 파일이 없어요' })).toBeVisible();
+  await expect(page.getByRole('status').filter({ hasText: '맞는 파일 없음' })).toBeVisible();
   await page.getByRole('button', { name: '설정으로' }).click(); // 바로 연 주소에서도 앱 안 위 화면으로
   await expect(page.getByRole('heading', { name: '설정' })).toBeVisible();
 });

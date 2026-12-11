@@ -47,6 +47,7 @@ import {
   WorkflowDetailDto,
   WorkflowDto,
 } from '@bitten/contracts';
+import { t } from '@bitten/ui';
 import * as v from 'valibot';
 import { tError } from './errors';
 import { activeBaseUrl } from './hosts';
@@ -88,7 +89,7 @@ async function call<S extends v.GenericSchema>(
 async function remove(path: string): Promise<void> {
   const res = await fetch(url(path), { method: 'DELETE' });
   if (!res.ok) {
-    throw new Error(await failure(res, `삭제하지 못했어요 (${res.status})`));
+    throw new Error(await failure(res, t('error.delete.failed', { status: res.status })));
   }
 }
 

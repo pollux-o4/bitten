@@ -77,7 +77,7 @@ export async function createBackup(
   opts: { includeVault: boolean; req?: IncomingMessage },
 ): Promise<{ bytes: Uint8Array; filename: string }> {
   if (opts.includeVault && deps.vault && !deps.vault.isUnlocked(opts.req)) {
-    throw new HttpError(403, '비밀 폴더가 잠겨 있어요.', 'vault.locked');
+    throw new HttpError(403, '비밀 폴더 잠김', 'vault.locked');
   }
 
   const locations: AssetLocation[] = opts.includeVault ? ['library', 'trash', 'vault'] : ['library', 'trash'];

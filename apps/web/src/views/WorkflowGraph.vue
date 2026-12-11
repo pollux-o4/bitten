@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { WorkflowGroupDto } from '@bitten/contracts';
-import { BChip } from '@bitten/ui';
+import { BChip, t } from '@bitten/ui';
 import { ref } from 'vue';
 
 /** WF-002 그래프 보기: 단계 묶음을 왼쪽→오른쪽으로. 노드가 많은 묶음(folded)은 접어 두고 누르면 펼친다. */
@@ -24,7 +24,7 @@ function toggle(stage: string) {
       </BChip>
     </div>
   </div>
-  <p class="b-meta">ComfyUI 그래프 그대로예요. 배선은 ComfyUI에서 고친 뒤 다시 가져와 주세요.</p>
+  <p class="b-meta">{{ t('workflow.graph.note') }}</p>
 </template>
 <style scoped>
 .flow{display:flex;gap:10px;align-items:flex-start;padding-bottom:4px}

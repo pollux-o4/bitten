@@ -87,17 +87,18 @@ watch(
     </form>
     <div ref="body" class="body b-scroll-y" tabindex="-1" :inert="folded && floating ? true : undefined">
       <p v-if="blocked" class="b-err" role="alert">
-        <BIcon name="alert" :size="16" />이 엔진에서는 실행할 수 없어요: {{ blocked }}. ComfyUI에서 노드를 설치하거나 고친 뒤 다시 열어 주세요.
+        <BIcon name="alert" :size="16" />{{ t('workflow.blocked.body', { reason: blocked }) }}
       </p>
       <BError :text="error" />
       <Transition name="v-fold" mode="out-in">
         <NodeFields v-if="node" :key="node.id" v-model="values" :options="node.options" :label-of="label" />
         <div v-else class="overview">
-          <p v-if="skipped.length" class="b-meta skipped" role="note">
-            <BIcon name="alert" :size="14" />ComfyUI 확장 값 {{ skipped.length }}개는 여기서 실행할 때 빠져요: {{ skipped.join(' · ') }}
-          </p>
           <WorkflowValues v-model="values" v-model:focus="focus" v-model:hover="hover" :sections="sections" :titles="titles" :descs="descs" />
           <BDisclosure v-if="notes.length" :title="t('workflow.tile.notes')" :count="notes.length"><WorkflowGuide :notes="notes" /></BDisclosure>
+          <!-- 실행을 막지 않는 참고라 접어 둔다: 값 고치기를 가리지 않고, 궁금할 때만 펼쳐 본다. -->
+          <BDisclosure v-if="skipped.length" class="skipped" :title="t('workflow.skipped.title', { count: skipped.length })">
+            <ul class="b-meta skipped-list"><li v-for="s in skipped" :key="s">{{ s }}</li></ul>
+          </BDisclosure>
         </div>
       </Transition>
     </div>
@@ -130,6 +131,5 @@ watch(
 .go :deep(.b-go){flex:1}
 .body{flex:1;min-height:0;display:grid;align-content:start;gap:12px;padding:12px var(--pad-tile) calc(var(--pad-tile) + env(safe-area-inset-bottom));outline:0;overscroll-behavior:contain}
 .overview{display:grid;gap:8px}
-.skipped{display:flex;gap:6px;align-items:flex-start;margin:0}
-.skipped :deep(svg){flex:none;margin-top:2px}
+.skipped-list{margin:0;padding-left:18px;display:grid;gap:4px;overflow-wrap:anywhere}
 </style>

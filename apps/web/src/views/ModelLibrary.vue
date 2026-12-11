@@ -29,10 +29,10 @@ const roots = computed(() => {
 <template>
   <BTile :span="4" label="모델" class="lib">
     <div v-if="failed" class="sum-line">
-      <p class="note danger" role="alert">모델 목록을 불러오지 못했어요.</p>
+      <p class="note danger" role="alert">{{ t('models.list.failed') }}</p>
       <BPressButton variant="secondary" type="button" @click="$emit('retry')">{{ t('settings.action.retry') }}</BPressButton>
     </div>
-    <p v-else-if="!storage" class="note" role="status">모델을 세고 있어요…</p>
+    <p v-else-if="!storage" class="note" role="status">모델 세는 중…</p>
     <template v-else>
       <div v-if="count" class="sum-line">
         <p class="model-sum">
@@ -43,12 +43,12 @@ const roots = computed(() => {
           모델 라이브러리<BIcon name="chevron" :size="16" />
         </BPressButton>
       </div>
-      <p v-else-if="!unreadable.length" class="note">ComfyUI 모델 폴더가 비어 있어요.</p>
-      <p v-if="sizeUnknown" class="note">ComfyUI가 다른 기기에 있어 파일 크기는 보이지 않아요.</p>
+      <p v-else-if="!unreadable.length" class="note">{{ t('models.folder.empty') }}</p>
+      <p v-if="sizeUnknown" class="note">{{ t('models.size.unknown') }}</p>
       <p v-if="unreadable.length" class="note danger" role="alert">
-        {{ unreadable.join(' · ') }}에서 모델 목록을 받지 못했어요.
+        {{ t('models.list.partial', { where: unreadable.join(' · ') }) }}
       </p>
-      <p v-if="storage.truncated" class="note">모델이 너무 많아 일부만 세었어요.</p>
+      <p v-if="storage.truncated" class="note">{{ t('models.count.truncated') }}</p>
 
       <section v-if="roots.length" class="block" aria-label="모델 위치">
         <h3 class="block-title">위치</h3>

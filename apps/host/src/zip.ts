@@ -108,7 +108,7 @@ export class ZipBuilder {
 }
 
 export function invalidBackup(): never {
-  throw new HttpError(400, '백업 파일이 손상되었어요.', 'backup.invalid');
+  throw new HttpError(400, '백업 파일 손상', 'backup.invalid');
 }
 
 /** zip 바이트를 읽어 파일명 → 압축 해제된 바이트 맵으로 반환. CRC·구조 불일치 시 backup.invalid. */

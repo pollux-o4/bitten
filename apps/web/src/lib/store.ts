@@ -21,6 +21,7 @@ import {
   type WorkflowDetailDto,
   type WorkflowDto,
 } from '@bitten/contracts';
+import { t } from '@bitten/ui';
 import * as v from 'valibot';
 import { computed, reactive } from 'vue';
 import { api } from './api';
@@ -142,9 +143,7 @@ async function syncOnce() {
     if (stale()) return;
     state.offline = true;
     state.offlineReason =
-      e instanceof DOMException && e.name === 'TimeoutError'
-        ? '응답 시간이 초과되었어요(4초).'
-        : '서버가 응답하지 않아요.';
+      e instanceof DOMException && e.name === 'TimeoutError' ? '응답 시간 초과(4초)' : t('settings.host.noResponse');
     offlineStreak = Math.min(offlineStreak + 1, 5);
     unlisten();
     return;

@@ -22,8 +22,16 @@ describe('copy SSoT', () => {
   it('gal_001_interpolates_placeholders_and_plain_keys', () => {
     expect(t('gallery.title.default')).toBe('갤러리');
     expect(t('gallery.count.label', { count: 12 })).toBe('12장');
-    expect(t('gallery.trash.retention', { days: 30 })).toBe('30일이 지나면 자동으로 지워져요');
+    expect(t('gallery.trash.retention', { days: 30 })).toBe('30일 지나면 자동 삭제');
     expect(t('gallery.select.count', { count: 3 })).toBe('3장 선택');
+  });
+
+  // UI-005 어조: 화면 문구는 명사형으로 끝낸다(번역체·서술 어미 없이). 묻는 확인 문구(물음표)만 예외.
+  it('ui_005_copy_ends_without_sentence_endings', () => {
+    // '필요'는 명사라 뺀다.
+    const ending = /((?<!필)요|니다|다|죠)[.!]?$|((?<!필)요|니다)[.!]?\s/;
+    const bad = Object.entries(ko).filter(([, v]) => !v.trimEnd().endsWith('?') && ending.test(v.trimEnd()));
+    expect(bad.map(([k]) => k)).toEqual([]);
   });
 
   it('gal_001_enforces_three_part_key_format', () => {

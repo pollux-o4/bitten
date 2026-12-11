@@ -25,7 +25,7 @@ describe('JOB-002 진행 문구', () => {
   it('job_002_progress_text_shows_steps_eta_and_engine', () => {
     const base = { status: 'running', engine: 'amd' } as const;
     expect(progressText({ ...base, step: 3, steps: 8, eta: 4 }, 'AMD')).toBe('3/8단계 · 약 4초 · AMD');
-    expect(progressText({ ...base, step: 8, steps: 8, eta: 0 }, 'AMD')).toBe('8/8단계 · 곧 끝나요 · AMD');
+    expect(progressText({ ...base, step: 8, steps: 8, eta: 0 }, 'AMD')).toBe('8/8단계 · 곧 완료 · AMD');
     expect(progressText({ ...base, eta: 75 }, 'AMD')).toBe('약 1분 15초 · AMD');
     expect(progressText({ ...base, status: 'queued' }, 'NVIDIA')).toBe('NVIDIA 대기열');
   });

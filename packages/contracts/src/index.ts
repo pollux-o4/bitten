@@ -337,7 +337,7 @@ export type PatchCustomDto = v.InferInput<typeof PatchCustomDto>;
 const EngineUrl = v.pipe(
   v.string(),
   v.trim(),
-  v.regex(/^https?:\/\/[^\s/$.?#].[^\s]*$/i, 'http:// 또는 https:// 주소여야 합니다'),
+  v.regex(/^https?:\/\/[^\s/$.?#].[^\s]*$/i, 'http:// 또는 https:// 주소만 가능'),
   v.maxLength(256),
 );
 

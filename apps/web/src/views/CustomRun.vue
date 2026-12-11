@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { CustomDto } from '@bitten/contracts';
-import { BDial, BPressButton } from '@bitten/ui';
+import { BDial, BPressButton, t } from '@bitten/ui';
 import { computed, ref, watchEffect } from 'vue';
 import { initialValues } from '../lib/options';
 import { useBitten } from '../lib/store';
@@ -35,7 +35,7 @@ async function submit() {
     <FoldList v-slot="{ item }" :items="exposed" noun="옵션">
       <OptionField v-model="values[item.key]" :option="item" />
     </FoldList>
-    <p v-if="!exposed.length" class="b-meta">노출한 옵션이 없어요. 지금 값 그대로 실행해요.</p>
+    <p v-if="!exposed.length" class="b-meta">{{ t('custom.run.none') }}</p>
     <div class="b-row">
       <BPressButton variant="secondary" type="button" @click="emit('setup')">옵션</BPressButton>
       <BDial v-model="count" label="장" :options="[1, 2, 3, 4]" />

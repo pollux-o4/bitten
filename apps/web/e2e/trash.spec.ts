@@ -26,7 +26,7 @@ test('gal_002_trash 삭제 후 휴지통에서 복구 및 영구 삭제 확인 �
   await page.getByRole('button', { name: '영구 삭제' }).click();
   const alert = page.getByRole('alertdialog', { name: '1장을 영구 삭제할까요?' });
   await expect(alert).toBeVisible();
-  await expect(alert).toContainText('ComfyUI 폴더의 원본까지 지워지고 되돌릴 수 없어요');
+  await expect(alert).toContainText('ComfyUI 폴더의 원본까지 삭제 · 되돌릴 수 없음');
   await alert.getByRole('button', { name: '취소' }).click();
   await expect(alert).toBeHidden();
 

@@ -53,7 +53,7 @@ test('ui_006_link_picker_push', async ({ page }) => {
 
   // 누른 뒤 새 목록이 오기 전: 지금 화면을 그대로 둔다(빈 상태가 비치지 않음)
   await sheet.getByRole('button', { name: /nvmes/ }).click();
-  await expect(sheet.getByText('이 폴더에 모델 파일이 없어요.')).toHaveCount(0);
+  await expect(sheet.getByText('이 폴더에 모델 파일 없음')).toHaveCount(0);
   await expect(sheet.getByRole('button', { name: /moss/ })).toBeVisible();
 
   held.release();

@@ -275,7 +275,7 @@ export function toPrompt(wf: UiWorkflow, info: ObjectInfo): Converted {
   const out: Record<string, { class_type: string; inputs: Record<string, unknown> }> = {};
   for (const [scope, node] of resolver.executable(top)) {
     if (!info[node.type]) {
-      if (isolated(node)) notes.push(`frontend-only node skipped: ${node.type} #${node.id}`);
+      if (isolated(node)) notes.push(`화면 전용 노드: ${node.type} #${node.id}`);
       else missing.add(node.type);
       continue;
     }
