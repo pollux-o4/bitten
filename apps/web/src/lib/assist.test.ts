@@ -1,50 +1,32 @@
-import { chatBlocks as blocks, chatSpans as spans } from '@bitten/ui';
+import { type ChatTurn, chatBlocks } from '@bitten/ui';
 import { describe, expect, it } from 'vitest';
-import { applyEvent, history, parseSse, type Turn } from './assist';
+import { applyEvent, history } from './assist';
 
 describe('assist_001_web', () => {
-  it('assist_001_sse_split_chunks: 반쪽 줄은 남겨 두었다가 이어서 해석한다', () => {
-    const a = parseSse('data: {"type":"delta","text":"안"}\n\ndata: {"type":"del');
-    expect(a.events).toEqual([{ type: 'delta', text: '안' }]);
-    const b = parseSse(`${a.rest}ta","text":"녕"}\n\ndata: {"type":"done"}\n\n`);
-    expect(b.events).toEqual([{ type: 'delta', text: '녕' }, { type: 'done' }]);
-    expect(b.rest).toBe('');
-  });
-
-  it('assist_001_sse_ignores_junk: 깨진 줄·모르는 이벤트는 버린다', () => {
-    expect(parseSse('data: {oops\n\ndata: {"type":"x"}\n\n: ping\n\n').events).toEqual([]);
-  });
-
-  it('assist_001_apply_events: 답과 생각을 따로 모으고 끝·실패를 알린다', () => {
-    const turn: Turn = { id: 1, role: 'assistant', content: '' };
-    expect(applyEvent(turn, { type: 'thinking', text: '음' })).toBe(false);
-    expect(applyEvent(turn, { type: 'delta', text: '네' })).toBe(false);
-    expect(turn).toMatchObject({ content: '네', thinking: '음' });
-    expect(applyEvent(turn, { type: 'error', code: 'assist.failed' })).toBe(true);
-    expect(turn.error).toBeTruthy();
-  });
-
-  it('assist_001_history_excludes_failures: 실패·빈 답과 생각은 다음 요청에 넣지 않는다', () => {
-    const turns: Turn[] = [
-      { id: 1, role: 'user', content: '가' },
-      { id: 2, role: 'assistant', content: '나', thinking: '비밀' },
-      { id: 3, role: 'assistant', content: '', error: 'x' },
-    ];
-    expect(history(turns)).toEqual([
+  it('assist_001_turns: 답·생각을 따로 모으고, 다음 요청엔 실패·생각을 넣지 않는다', () => {
+    const answer: ChatTurn = { id: 2, role: 'assistant', content: '' };
+    expect(
+      [{ type: 'thinking', text: '음' } as const, { type: 'delta', text: '네' } as const].map((e) =>
+        applyEvent(answer, e),
+      ),
+    ).toEqual([false, false]);
+    expect(applyEvent(answer, { type: 'done' })).toBe(true);
+    const failed: ChatTurn = { id: 3, role: 'assistant', content: '' };
+    expect(applyEvent(failed, { type: 'error', code: 'assist.failed' })).toBe(true);
+    expect(history([{ id: 1, role: 'user', content: '가' }, answer, failed])).toEqual([
       { role: 'user', content: '가' },
-      { role: 'assistant', content: '나' },
+      { role: 'assistant', content: '네' },
     ]);
   });
 
-  it('assist_001_text_blocks: 문단·목록·코드·굵게를 나누고 덜 온 코드 블록은 열린 채 둔다', () => {
-    const out = blocks('# 제목\n첫 줄\n이어짐\n\n- 하나\n- **둘**\n\n```text\nsunset, sea');
-    expect(out.map((b) => b.kind)).toEqual(['h', 'p', 'list', 'code']);
-    expect(out[3]).toEqual({ kind: 'code', lang: 'text', text: 'sunset, sea', open: true });
-    expect(spans('a `b` **c**')).toEqual([
-      { kind: 'text', text: 'a ' },
-      { kind: 'code', text: 'b' },
-      { kind: 'text', text: ' ' },
-      { kind: 'bold', text: 'c' },
+  it('assist_001_reply_blocks: 답 글을 문단·목록·코드로 나누고, 덜 온 코드 블록은 열린 채 둔다', () => {
+    expect(
+      chatBlocks('# 제목\n첫 **줄**\n\n- 하나\n\n```\nsea').map((b) => [b.kind, 'open' in b ? b.open : '']),
+    ).toEqual([
+      ['h', ''],
+      ['p', ''],
+      ['list', ''],
+      ['code', true],
     ]);
   });
 });

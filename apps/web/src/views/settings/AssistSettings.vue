@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { normalizeLlmUrl } from '@bitten/contracts';
 import { BActionRow, BCombo, BDisclosure, BError, BPressButton, BTile, BToggle, BWell, t } from '@bitten/ui';
 import { computed, onMounted, reactive, ref } from 'vue';
 import { useAssist } from '../../lib/assist';
@@ -30,25 +31,23 @@ function startEdit(open: boolean) {
   }
   showForm.value = open;
 }
-const validUrl = (raw: string) => /^https?:\/\/[^\s/]+/i.test(raw.trim());
 
 async function check() {
   error.value = '';
-  // 'localhost:11434'처럼 쓰면 http://를 붙여 준다
-  const raw = form.url.trim().replace(/\/+$/, '');
-  const url = raw && !/^[a-z]+:\/\//i.test(raw) ? `http://${raw}` : raw;
-  form.url = url;
-  if (!validUrl(url)) {
+  const url = normalizeLlmUrl(form.url); // 'localhost:11434'도 받는다
+  if (!url) {
     error.value = t('settings.assist.urlInvalid');
     return;
   }
   busy.value = true;
   try {
-    const found = (await probe(url, form.key.trim() || undefined)).models;
+    form.url = url;
+    const key = form.key.trim();
+    const found = (await probe(key ? { url, key } : { url })).models;
     models.value = found;
     const model = found.includes(form.model) ? form.model : (found[0] ?? '');
     form.model = model;
-    await patch({ url, model: model || null, ...(form.key.trim() ? { key: form.key.trim() } : {}) });
+    await patch({ url, model: model || null, ...(key ? { key } : {}) });
     verified.value = true;
     form.key = '';
   } catch (err) {

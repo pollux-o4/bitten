@@ -1,13 +1,13 @@
 // 채팅 답 글을 안전한 조각으로 나눈다(HTML 주입 없이 그린다). 지원 범위 = 문단 · 목록 · 코드 블록 · **굵게** · `코드`.
 
-export type Span = { kind: 'text' | 'bold' | 'code'; text: string };
+type Span = { kind: 'text' | 'bold' | 'code'; text: string };
 export type Block =
   | { kind: 'p'; spans: Span[] }
   | { kind: 'list'; ordered: boolean; items: Span[][] }
   | { kind: 'code'; lang: string; text: string; open: boolean }
   | { kind: 'h'; spans: Span[] };
 
-export function spans(line: string): Span[] {
+function spans(line: string): Span[] {
   const out: Span[] = [];
   const re = /(\*\*([^*]+)\*\*|`([^`]+)`)/g;
   let last = 0;

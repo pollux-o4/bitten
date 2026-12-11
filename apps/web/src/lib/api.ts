@@ -5,6 +5,11 @@ import {
   type AssetFileSize,
   type AssetIdsDto,
   type AssetLocation,
+  type AssistChatDto,
+  AssistEvent,
+  type AssistProbeDto,
+  AssistProbeResultDto,
+  AssistSettingsDto,
   apiPath,
   BackupPreviewDto,
   BackupResultDto,
@@ -13,6 +18,7 @@ import {
   type CreateJobDto,
   type CreateWorkflowFolderDto,
   CustomDto,
+  createSseDecoder,
   DiscoveredEngineDto,
   EngineConfigDto,
   ERROR_CODES,
@@ -30,6 +36,7 @@ import {
   type ModelLinkDto,
   OfficialWorkflowDto,
   type PatchAssetDto,
+  type PatchAssistDto,
   type PatchCustomDto,
   type PatchEngineDto,
   type PatchWorkflowDto,
@@ -102,9 +109,22 @@ const blob = async (path: string, init: RequestInit): Promise<Blob> => (await se
 
 const json = (method: string, body: unknown): RequestInit => ({ method, body: JSON.stringify(body) });
 
+/** SSE 응답 → 계약 이벤트(Iterator). 실패 응답은 send가 화면 문구로 던진다. */
+async function* events<S extends v.GenericSchema>(schema: S, path: string, init: RequestInit) {
+  const res = await send(path, { ...init, headers: { 'content-type': 'application/json' } });
+  if (!res.body) return;
+  const decoder = createSseDecoder();
+  const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
+  const parse = (payloads: string[]) =>
+    payloads.flatMap((p) => {
+      const r = v.safeParse(schema, JSON.parse(p));
+      return r.success ? [r.output as v.InferOutput<S>] : [];
+    });
+  for (let r = await reader.read(); !r.done; r = await reader.read()) yield* parse(decoder.push(r.value));
+  yield* parse(decoder.end());
+}
+
 export const api = {
-  /** 계약 스키마 하나로 부르는 일반 경로(새 관심사 모듈이 쓴다). */
-  call,
   health: () => call(HealthDto, API.health, undefined, HEALTH_TIMEOUT_MS),
   models: () => call(v.array(ModelDto), API.models),
   engines: () => call(v.array(EngineConfigDto), API.engines),
@@ -118,6 +138,12 @@ export const api = {
   storage: () => call(StorageDto, API.storage),
   space: () => call(SpaceDto, API.space),
   remote: () => call(RemoteDto, API.remote),
+  /** ASSIST-001 */
+  assist: () => call(AssistSettingsDto, API.assist),
+  patchAssist: (req: PatchAssistDto) => call(AssistSettingsDto, API.assist, json('PUT', req)),
+  probeAssist: (req: AssistProbeDto) => call(AssistProbeResultDto, API.assistProbe, json('POST', req), 6000),
+  assistChat: (req: AssistChatDto, signal: AbortSignal) =>
+    events(AssistEvent, API.assistChat, { ...json('POST', req), signal }),
   modelKinds: () => call(v.array(ModelKindDto), API.modelKinds),
   /** HOST-003: 종류·검색어로 거른 모델 파일 한 쪽. 빈 값은 보내지 않는다. */
   modelFiles: (query: Partial<ModelFileQuery>) => {
