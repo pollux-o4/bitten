@@ -5,6 +5,7 @@ import { ACT_LABEL } from '../lib/install/acts';
 import type { Here } from '../lib/install/browser';
 import { deviceCards, type Progress, settled } from '../lib/install/cards';
 import type { InstallAct, InstallStatus } from '../lib/install/status';
+import { SCREEN, useMedia } from '../lib/media';
 
 /**
  * UI-002 앱 설치: 서버 PC 칸 · 다른 기기 칸(벤토 두 칸). 기기 그림과 상태 색으로 어디까지 됐는지 한눈에.
@@ -16,6 +17,8 @@ const emit = defineEmits<{ act: [act: InstallAct]; fold: [folded: boolean]; chec
 onMounted(() => emit('check'));
 const cards = computed(() => deviceCards(props.here, props.status, props.progress));
 const phone = computed(() => props.here.device === 'phone');
+/** 쌓기는 화면 폭이 정한다(좁은 창의 노트북도 한 줄씩). 기기 종류는 순서·크기만 바꾼다. */
+const narrow = useMedia(SCREEN.compact);
 /** 넓은 화면은 두 칸 나란히, 휴대폰은 이 기기 칸을 위 한 줄 전체로, 다른 칸은 아래 낮은 줄로. */
 const shown = computed(() =>
   phone.value ? cards.value.toSorted((a, b) => Number(b.here) - Number(a.here)) : cards.value,
@@ -36,7 +39,7 @@ const done = computed(() => settled(cards.value));
     </div>
   </BTile>
   <template v-else>
-    <BTile v-for="c in shown" :key="`install-${c.role}`" :span="phone ? 4 : 2" :label="c.name">
+    <BTile v-for="c in shown" :key="`install-${c.role}`" :span="phone || narrow ? 4 : 2" :label="c.name">
       <div class="card" :class="{ slim: phone && !c.here }">
         <div class="top">
           <BDeviceMark :icons="[...c.icons]" :tone="c.tone" :size="phone && !c.here ? 'md' : 'lg'" />
@@ -56,7 +59,7 @@ const done = computed(() => settled(cards.value));
 <style scoped>
 .card{display:grid;gap:4px;align-content:start;height:100%}
 .top{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:8px}
-.here{padding:3px 8px;border-radius:var(--r-pill);font-size:var(--fs-caption);font-weight:700;color:var(--tint-ink);background:color-mix(in srgb,var(--tint) 12%,transparent)}
+.here{flex:none;white-space:nowrap;padding:3px 8px;border-radius:var(--r-pill);font-size:var(--fs-caption);font-weight:700;color:var(--tint-ink);background:color-mix(in srgb,var(--tint) 12%,transparent)}
 .title{margin:0;font-size:var(--fs-body);font-weight:700;word-break:keep-all}
 .note{margin:0;color:var(--ink-muted);font-size:var(--fs-footnote);line-height:1.45;word-break:keep-all}
 .acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
