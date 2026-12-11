@@ -11,5 +11,6 @@
     "packages/comfy": {
       "entry": ["scripts/*.ts"]
     }
-  }
+  },
+  "ignoreBinaries": ["tailscale"]
 }
