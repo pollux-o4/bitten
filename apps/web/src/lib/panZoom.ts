@@ -241,6 +241,8 @@ export function usePanZoom(svg: Ref<SVGSVGElement | undefined>, bounds: Ref<Box>
 
   return {
     view,
+    size,
+    visible,
     unit,
     percent,
     fit,

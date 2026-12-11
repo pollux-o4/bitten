@@ -116,6 +116,9 @@ const miniAt = computed(() => ({
   ...(props.insetBottom ? { bottom: `${props.insetBottom + 8}px` } : {}),
 }));
 
+/** 시트를 끝까지 올려 지도가 거의 덮이면 미니맵을 거둔다(머리 위로 밀려 올라가지 않게). */
+const roomy = computed(() => pz.size.h - (props.insetTop ?? 0) - (props.insetBottom ?? 0) > 160);
+
 function showFocus() {
   const n = props.focus ? byId.value.get(props.focus) : undefined;
   if (n) pz.show(nodeBox(n));
@@ -181,7 +184,7 @@ const summary = computed(
   <figure class="map" :class="{ fill }" @keydown="key">
     <div class="stage">
     <svg
-      ref="svg"
+      ref="svg" data-theme="dark"
       class="canvas"
       :class="{ fill, editing }"
       :style="{ background: NODE.canvas, aspectRatio: fill ? undefined : `${bounds.w} / ${bounds.h}` }"
@@ -239,7 +242,7 @@ const summary = computed(
       <line v-for="(l, i) in drag.guides.value" :key="`l${i}`" class="guide" v-bind="l" />
     </svg>
     <MapZoomBar :style="tools" :percent="pz.percent.value" @zoom-in="pz.zoomIn" @zoom-out="pz.zoomOut" @actual="pz.actual" @fit="pz.fitAll" />
-    <MapMinimap :style="miniAt" :layout="layout" :bounds="bounds" :view="view" :focus="focus" @center="pz.centerAt" />
+    <MapMinimap v-if="roomy" :style="miniAt" :layout="layout" :bounds="bounds" :view="pz.visible()" :editable="editable" :focus="focus" @center="pz.centerAt" />
     </div>
     <figcaption v-if="!fill" class="bar">
       <span v-if="editing" class="b-meta">{{ t('workflow.edit.gesture') }}</span>
@@ -249,7 +252,7 @@ const summary = computed(
   </figure>
 </template>
 <style scoped>
-/* 노드 편집기 영역은 ComfyUI 원본 색을 쓰며 테마와 무관하다(DESIGN.md 머리말). */
+/* 노드 편집기 영역은 ComfyUI 원본 색(늘 어두움)이라 강조색도 다크 값(data-theme)을 쓴다: 라이트의 짙은 와인은 묻힌다(DESIGN.md 머리말). */
 .map{margin:0;display:grid;gap:8px}
 .stage{position:relative}
 svg.canvas{display:block;width:100%;min-height:180px;max-height:min(50vh,440px);border-radius:var(--r-control);touch-action:pan-y;cursor:grab;user-select:none}
@@ -277,8 +280,8 @@ svg.canvas.fill{height:100%;min-height:200px;max-height:none;touch-action:none;o
 .ring{stroke:var(--tint);pointer-events:none}
 .ring.soft{stroke-opacity:.55}
 .group-title{font-weight:700;font-family:var(--font-sans)}
-.editable{fill:var(--tint)}
-.row-on{stroke:var(--tint);stroke-opacity:.7;stroke-width:1.5}
+.editable{fill:var(--tint-ink)}
+.row-on{stroke:var(--tint-ink);stroke-opacity:.7;stroke-width:1.5}
 .note-body{font:13px/1.5 var(--font-sans);overflow:hidden;height:100%;word-break:keep-all;overflow-wrap:anywhere}
 .note-body p{margin:0 0 6px;white-space:pre-wrap}
 .enter rect{fill:var(--tint);fill-opacity:.9}

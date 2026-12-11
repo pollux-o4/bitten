@@ -59,7 +59,7 @@ token-format: W3C DTCG 2025.10 개념(타입·별칭·테마) · 파일 형식 =
 - `light`·`dark` · `<html data-theme>` 강제, 없으면 `prefers-color-scheme`
 - 테마 = semantic·layer 토큰 값만 교체 · 컴포넌트 테마 분기 ✕
 - 다크 바탕 = 짙은 회색(검정 위 그림자 소실) + 옅은 테두리
-- 뷰어 = 항상 다크
+- 뷰어·그래프 캔버스 = 항상 다크
 
 ## 모션·아이콘
 
