@@ -28,7 +28,7 @@ function fit() {
   const prev = now.style.height;
   now.style.transition = 'none';
   now.style.height = 'auto';
-  const full = now.scrollHeight;
+  const full = now.scrollHeight + now.offsetHeight - now.clientHeight; // 테두리까지(border-box)
   now.style.height = prev;
   void now.offsetHeight;
   now.style.transition = '';
@@ -49,7 +49,7 @@ function key(e: KeyboardEvent) {
 <template>
   <div class="box" :class="{ multi, open, toggle }" :style="{ '--rows': rows }">
     <textarea ref="el" v-model="text" class="well neu-well" :class="{ 'b-scroll-y': multi }" :aria-label="label" :rows="rows" :placeholder="placeholder" :spellcheck="multi" @keydown.enter="key" />
-    <BPressButton v-if="toggle" shape="round" variant="plain" class="fold" :label="t(open ? 'well.collapse' : 'well.expand')" :aria-expanded="open" @click="open = !open">
+    <BPressButton v-if="toggle" shape="round" variant="secondary" class="fold" :label="t(open ? 'well.collapse' : 'well.expand')" :aria-expanded="open" @click="open = !open">
       <BIcon name="chevron" :size="16" class="chev" />
     </BPressButton>
   </div>
@@ -59,9 +59,9 @@ function key(e: KeyboardEvent) {
 .well{display:block;width:100%;box-sizing:border-box;resize:none;border-radius:var(--r-control);padding:14px;font:var(--fs-body)/1.4 var(--font-sans)}
 .well::placeholder{color:var(--ink-muted)}
 /* 여러 줄: 내용만큼 자라고 8줄에서 멈춤. 펼치면 화면 높이의 60%까지. 높이 변화는 제자리 재배치 곡선. */
-.multi .well{transition:height var(--dur-slow) var(--ease-in-out);overscroll-behavior:contain}
+.multi .well{scrollbar-gutter:stable;transition:height var(--dur-slow) var(--ease-in-out);overscroll-behavior:contain}
 .toggle .well{padding-right:44px}
-.fold{position:absolute;right:4px;bottom:4px;color:var(--ink-muted)}
+.fold{position:absolute;right:16px;bottom:8px}
 .chev{transform:rotate(90deg);transition:transform var(--dur-slow) var(--ease-in-out)}
 .open .chev{transform:rotate(-90deg)}
 </style>
