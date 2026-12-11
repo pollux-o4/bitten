@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ago, bytes, dayGroups, gpuName, progressText, ratioOf } from './format';
+import { ago, altText, bytes, dayGroups, gpuName, looksStructured, progressText, ratioOf } from './format';
 
 describe('format', () => {
   it('host_003 bytes는 GB(2^30 단위) 한 자리, 1GB 미만은 MB', () => {
@@ -42,5 +42,17 @@ describe('dayGroups', () => {
       ['이번 주', 1],
       ['2026년 11월', 2],
     ]);
+  });
+});
+
+describe('altText', () => {
+  it('짧은 프롬프트는 그대로, 긴 값은 첫 줄을 120자로 줄인다', () => {
+    expect(altText('고양이')).toBe('고양이');
+    expect(altText('x'.repeat(3000))).toHaveLength(120);
+    expect(altText('첫 줄\n둘째 줄')).toBe('첫 줄');
+  });
+  it('JSON처럼 시작하는 프롬프트를 구조 값으로 본다', () => {
+    expect(looksStructured(' {"9":{}}')).toBe(true);
+    expect(looksStructured('안개 낀 숲')).toBe(false);
   });
 });

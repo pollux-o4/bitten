@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { ref } from 'vue';
-import { isIos } from './browser';
+import { isIos, isShareable } from './browser';
 import { createGuide } from './guide';
-import { statusOf } from './status';
+import { guideLook, statusOf, worthGuiding } from './status';
 
 const base = { update: false, installed: false, secure: true, prompt: false, ios: false };
 
@@ -51,6 +51,33 @@ describe('UI-002 앱 설치 상태', () => {
     expect(g.opened.value).toBe('asked');
     g.dismiss();
     expect([g.opened.value, rest.value, dismissed.value]).toEqual([undefined, 'never', 0]);
+  });
+
+  it.each([
+    ['ready', 'phone', true],
+    ['manual', 'phone', false],
+    ['manual', 'desktop', true],
+    ['installed', 'desktop', false],
+  ] as const)('ui_002_install_guide_worth: %s · %s', (status, device, want) => {
+    expect(worthGuiding(status, device)).toBe(want);
+  });
+
+  it.each([
+    ['ready', 'phone', false, 'install'],
+    ['ios', 'phone', true, undefined],
+    ['ready', 'desktop', true, 'copy'],
+    ['ready', 'desktop', false, undefined],
+  ] as const)('ui_002_install_guide_act: %s · %s', (status, device, shareable, want) => {
+    expect(guideLook({ status, device, shareable }).act).toBe(want);
+  });
+
+  it.each([
+    ['https:', 'pc.example.ts.net', true],
+    ['http:', 'pc.example.ts.net', false],
+    ['https:', 'localhost', false],
+    ['https:', '127.0.0.1', false],
+  ])('ui_002_install_shareable: %s//%s', (protocol, hostname, want) => {
+    expect(isShareable({ protocol, hostname })).toBe(want);
   });
 
   it('ui_002_install_ipad: Mac으로 알리는 iPad를 가려낸다', () => {

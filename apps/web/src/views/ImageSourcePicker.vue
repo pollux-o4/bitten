@@ -3,6 +3,7 @@ import type { ImageInput } from '@bitten/contracts';
 import { BBentoGrid, BIcon, BImagePick, BListRow, BMediaTile, BModalSheet, BPressButton, t } from '@bitten/ui';
 import { computed, ref } from 'vue';
 import { api } from '../lib/api.ts';
+import { altText } from '../lib/format';
 
 /**
  * EDIT-002 입력 이미지 칸: 칸 하나가 입력 자리이고, 누르면 출처 시트(넓은 화면은 칸 옆 팝오버)에서 셋 중 하나를 고른다.
@@ -79,7 +80,7 @@ function choose(input: ImageInput) {
             <template v-if="step === 'gallery'">
               <p v-if="!galleryAssets.length" class="empty">{{ t('inputSource.list.empty') }}</p>
               <BBentoGrid v-else photos class="grid">
-                <BMediaTile v-for="item in galleryAssets" :key="item.id" :span="1" :ratio="1" :src="api.fileUrl(item.id, 'thumb')" :alt="item.prompt"
+                <BMediaTile v-for="item in galleryAssets" :key="item.id" :span="1" :ratio="1" :src="api.fileUrl(item.id, 'thumb')" :alt="altText(item.prompt)"
                   @select="choose({ asset: item.id })" />
               </BBentoGrid>
             </template>

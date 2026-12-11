@@ -73,3 +73,47 @@ test('gal_001_window 많은 목록도 화면 근처 칸만 그리고 밀도 변�
   );
   expect(Math.abs((after ?? 1e9) - (before?.top ?? 0))).toBeLessThan(2 * 140); // 한 줄 안에 남는다
 });
+
+// GAL-001 · UI-007: 워크플로 JSON 통째 프롬프트·극단 비율도 뷰어 시트가 사진과 버튼을 덮지 않는다.
+test('gal_001_viewer_extreme 긴 프롬프트는 접히고 펼쳐도 시트 안에서만 스크롤한다', { tag: '@layout' }, async ({
+  page,
+}) => {
+  await seedGallery(page, 'workflowPrompt');
+  await page.goto('/#gallery');
+  await page.waitForLoadState('networkidle');
+  await page.locator('.pflow img').first().click();
+  const viewer = page.getByRole('dialog', { name: '이미지 보기' });
+  const vh = page.viewportSize()?.height ?? 800;
+  const sheet = viewer.locator('.sheet');
+  const prompt = viewer.getByTestId('viewer-prompt');
+  const check = async () => {
+    expect(await layoutFaults(page)).toEqual([]);
+    expect((await sheet.boundingBox())?.height ?? vh).toBeLessThan(vh * 0.75);
+    await expect(viewer.locator('.reuse')).toBeInViewport({ ratio: 1 });
+    // 사진은 시트에 밀려 사라지지 않는다: 긴 변이 무대를 채운다(화면 높이의 30% 이상, 16:1 파노라마는 짧은 변이 작은 게 맞다).
+    const side = async () => {
+      const b = await viewer.getByTestId('viewer-pic').boundingBox(); // 날아오는 전환이 끝날 때까지 기다린다
+      return Math.max(b?.width ?? 0, b?.height ?? 0);
+    };
+    await expect.poll(side).toBeGreaterThan(vh * 0.3);
+  };
+  await check();
+  const more = viewer.getByRole('button', { name: '프롬프트 전체 보기' });
+  await more.click();
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur()); // 눌러 둔 초점 테두리는 검사 대상 밖
+  await expect(viewer.getByRole('button', { name: '접기' })).toHaveAttribute('aria-expanded', 'true');
+  expect(await prompt.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true);
+  await check();
+  for (let i = 0; i < 2; i++) {
+    await page.keyboard.press('ArrowRight');
+    await expect(viewer.getByRole('button', { name: '접기' })).toHaveCount(0); // 넘기면 다시 접힌다
+    await check();
+  }
+});
+
+test('gal_001_home_extreme 홈 최근 칸도 극한 값에서 깨지지 않는다', { tag: '@layout' }, async ({ page }) => {
+  await seedGallery(page, 'workflowPrompt');
+  await page.goto('/#home');
+  await page.waitForLoadState('networkidle');
+  expect(await layoutFaults(page)).toEqual([]);
+});

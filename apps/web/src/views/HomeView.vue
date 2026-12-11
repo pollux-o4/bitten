@@ -10,7 +10,7 @@ import type { JobDto } from '@bitten/contracts';
 import { BAura, BBentoGrid, BHud, BIcon, BMediaTile, BPressButton, BSegmented, BStatTile, BTile, type Stat, t } from '@bitten/ui';
 import { computed, onMounted, ref } from 'vue';
 import { api } from '../lib/api';
-import { progressText, ratioOf, statusText, bytes } from '../lib/format';
+import { altText, bytes, progressText, ratioOf, statusText } from '../lib/format';
 import { engineMetric, ramMetric } from '../lib/metrics';
 import { useBitten } from '../lib/store';
 import CustomTile from './CustomTile.vue';
@@ -80,17 +80,17 @@ onMounted(async () => {
       </BTile>
       <GenerateTile v-else-if="mode === 'gen'" :seed-prompt="seedPrompt" />
       <CustomTile v-else :source-asset="sourceAsset" :focus="focusCustom" />
-      <BMediaTile v-if="now" :rows="2" :ratio="ratioOf(now.aspect)" :alt="now.prompt" loading v-bind="preview(now)">
+      <BMediaTile v-if="now" :rows="2" :ratio="ratioOf(now.aspect)" :alt="altText(now.prompt)" loading v-bind="preview(now)">
         <BHud :title="statusText[now.status]" :detail="progressText(now, engineLabel(now.engine))" :progress="now.progress" />
       </BMediaTile>
-      <BMediaTile v-else-if="latest" :rows="2" :src="api.fileUrl(latest.id)" :placeholder="api.fileUrl(latest.id, 'thumb')" :alt="latest.prompt" :share-id="latest.id" @select="emit('open', latest.id)" />
+      <BMediaTile v-else-if="latest" :rows="2" :src="api.fileUrl(latest.id)" :placeholder="api.fileUrl(latest.id, 'thumb')" :alt="altText(latest.prompt)" :share-id="latest.id" @select="emit('open', latest.id)" />
       <BStatTile :stats="stats" :span="hero ? 2 : 4" :rows="hero ? 2 : 1" />
       <BTile v-for="j in failed" :key="j.id" :span="4" class="failed">
         <BIcon name="alert" />
         <p><b>{{ statusText[j.status] }}</b> {{ j.error ?? '' }}</p>
       </BTile>
       <h2 v-if="recent.length" class="section">{{ t('home.recent.title') }}</h2>
-      <BMediaTile v-for="a in recent" :key="a.id" :span="1" :ratio="1" :src="api.fileUrl(a.id, 'thumb')" :alt="a.prompt" :share-id="a.id" @select="emit('open', a.id)" />
+      <BMediaTile v-for="a in recent" :key="a.id" :span="1" :ratio="1" :src="api.fileUrl(a.id, 'thumb')" :alt="altText(a.prompt)" :share-id="a.id" @select="emit('open', a.id)" />
     </BBentoGrid>
   </section>
 </template>

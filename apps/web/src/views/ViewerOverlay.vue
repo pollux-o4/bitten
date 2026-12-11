@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import type { AssetDto } from '@bitten/contracts';
 import { BIcon, BPressButton, BProgressiveImage, BSheet, t, useModal, useSharedEnter } from '@bitten/ui';
-import { computed, onUnmounted, ref, watch } from 'vue';
+import { computed, nextTick, onUnmounted, ref, watch } from 'vue';
 import { api } from '../lib/api';
 import { ACTIONS_AT, type AssetActionId, assetAction } from '../lib/asset-actions';
 import { useAssetFlow } from '../lib/asset-flow';
-import { ago } from '../lib/format';
+import { ago, altText, looksStructured } from '../lib/format';
 import { useListCursor } from '../lib/listCursor';
 import { canShareFiles, shareAssets } from '../lib/share';
 import { useBitten } from '../lib/store';
@@ -35,10 +35,30 @@ const share = () => {
   const a = asset.value;
   if (a) void shareAssets([a.id]).then((r) => r === 'failed' && notify({ message: t('asset.fail.share') }));
 };
+/** 긴 프롬프트(워크플로 JSON 등)는 2줄로 접고, 펼치면 시트 안에서만 스크롤한다. 사진·버튼을 밀어내지 않는다. */
+const promptEl = ref<HTMLElement>();
+const expanded = ref(false);
+const clamped = ref(false);
+const measure = () => {
+  const el = promptEl.value;
+  clamped.value = !!el && (expanded.value || el.scrollHeight > el.clientHeight + 1);
+};
 watch(
   () => props.id,
-  () => (failed.value = false),
+  () => {
+    failed.value = false;
+    expanded.value = false;
+    void nextTick(measure);
+  },
+  { immediate: true },
 );
+// 폭이 바뀌면(회전·창 크기) 접힘 여부를 다시 잰다.
+const promptSize = new ResizeObserver(measure);
+watch(promptEl, (el, old) => {
+  if (old) promptSize.unobserve(old);
+  if (el) promptSize.observe(el);
+});
+onUnmounted(() => promptSize.disconnect());
 const cursor = useListCursor(
   () => props.items,
   () => props.id,
@@ -130,7 +150,7 @@ const act = (id: AssetActionId) =>
         :style="{ ...imgStyle, '--r': `${asset.width} / ${asset.height}` }"
         :src="api.fileUrl(asset.id)"
         :placeholder="api.fileUrl(asset.id, 'thumb')"
-        :alt="asset.prompt"
+        :alt="altText(asset.prompt)"
         @shown="fly"
         @error="failed = true"
       />
@@ -139,7 +159,10 @@ const act = (id: AssetActionId) =>
       <BSheet v-show="chrome" :label="t('viewer.info.label')" class="sheet">
         <!-- 제목 줄: 프롬프트가 주인공, 고치기(연필)는 오른쪽 끝의 작은 보조 동작. -->
         <div class="title-row">
-          <p class="prompt">{{ asset.prompt }}</p>
+          <div class="prompt-wrap">
+            <p :id="`prompt-${asset.id}`" ref="promptEl" class="prompt" :class="{ open: expanded, 'b-scroll-y': expanded, code: looksStructured(asset.prompt) }" data-testid="viewer-prompt" :tabindex="expanded ? 0 : undefined">{{ asset.prompt }}</p>
+            <BPressButton v-if="clamped" variant="plain" class="more" :aria-expanded="expanded" :aria-controls="`prompt-${asset.id}`" @click="expanded = !expanded">{{ t(expanded ? 'viewer.prompt.less' : 'viewer.prompt.more') }}</BPressButton>
+          </div>
           <AssetInfoEdit :asset="asset" />
         </div>
         <p class="meta">{{ asset.model }} · {{ asset.width }}×{{ asset.height }} · seed {{ asset.seed }} · {{ ago(asset.createdAt) }}</p>
@@ -175,8 +198,16 @@ const act = (id: AssetActionId) =>
 .pic[data-flying]{transition:none}
 .sheet{position:relative;margin:0 12px calc(12px + env(safe-area-inset-bottom));max-width:560px;width:calc(100% - 24px);align-self:center;box-sizing:border-box}
 .title-row{display:flex;flex-wrap:wrap;align-items:flex-start;gap:8px}
-.prompt{flex:1 1 0;min-width:0;margin:0 0 4px;font-weight:600;line-height:1.35}
-.meta{margin:0 0 14px;color:var(--ink-muted);font-size:var(--fs-footnote)}
+.prompt-wrap{flex:1 1 0;min-width:0;margin:0 0 4px}
+.prompt{margin:0;font-weight:600;line-height:1.35;overflow-wrap:anywhere;white-space:pre-line}
+.prompt:not(.open){display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden}
+/* 펼침: 시트가 화면을 덮지 않게 높이 상한, 안에서만 스크롤(사진 넘김 제스처와 분리). */
+/* 워크플로 JSON 등 구조 값은 고정폭·작은 글자로(문장이 아닌 데이터). */
+.prompt.code{font-family:var(--font-mono);font-weight:500;font-size:var(--fs-footnote);line-height:1.45}
+/* 펼침 끝을 옅게 지워 아래에 더 있다는 걸 알린다(끝까지 내리면 스크롤 막대가 남는다). */
+.prompt.open{mask-image:linear-gradient(to bottom,black calc(100% - 24px),transparent);padding-bottom:16px;max-height:min(24dvh,240px);touch-action:pan-y;font-weight:500;font-size:var(--fs-footnote)}
+.more{margin:4px 0 0 -10px;padding-inline:10px;color:var(--ink-muted);font-size:var(--fs-footnote)}
+.meta{margin:0 0 14px;color:var(--ink-muted);font-size:var(--fs-footnote);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .continue{display:flex;gap:10px;margin-bottom:12px}
 .continue>*{flex:1;white-space:nowrap}
 @media (max-width:380px){.continue{gap:8px}.continue>.pb{padding-inline:8px}}

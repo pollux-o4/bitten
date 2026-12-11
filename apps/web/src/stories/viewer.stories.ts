@@ -27,8 +27,36 @@ export const Viewer = {
       const { state } = useBitten();
       return { state };
     },
-    template: '<ViewerOverlay v-if="state.assets[1]" :id="state.assets[1].id" :items="state.assets" />',
+    template: '<ViewerOverlay v-if="state.assets[0]" :id="state.assets[0].id" :items="state.assets" />',
   }),
+};
+
+/** 극한 값(CDD): 워크플로 JSON을 통째 붙인 프롬프트·극단 비율. 시드는 e2e와 같은 원본을 쓴다. */
+const WORKFLOW_PROMPT = JSON.stringify(
+  Object.fromEntries(
+    Array.from({ length: 24 }, (_, i) => [
+      String(i),
+      {
+        class_type: 'CreateBoundingBoxes',
+        inputs: { desc: `A knight in moss-covered armour, line ${i}\n"ALL THAT FADES"` },
+      },
+    ]),
+  ),
+);
+export const ViewerExtreme = {
+  name: '뷰어 · 극한 프롬프트·비율',
+  loaders: [
+    async () => {
+      await scenario('idle', 'gallery')();
+      const EXTREME = [
+        { prompt: WORKFLOW_PROMPT, model: 'very-long-model-name-without-any-breaks-'.repeat(4) },
+        { prompt: 'x'.repeat(3000), width: 4096, height: 256 },
+        { width: 256, height: 4096 },
+      ];
+      useBitten().state.assets = (await api.assets()).slice(0, 3).map((a, i) => ({ ...a, ...EXTREME[i] }));
+    },
+  ],
+  render: Viewer.render.bind(null),
 };
 
 const OPTIONS: WorkflowOptionDto[] = [];

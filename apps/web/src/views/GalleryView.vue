@@ -16,6 +16,7 @@ import {
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { api } from '../lib/api';
 import { useDensity } from '../lib/density';
+import { altText } from '../lib/format';
 import { useGalleryBulk } from '../lib/galleryBulk';
 import { type Cell, galleryCells } from '../lib/galleryCells';
 import { useGalleryGestures } from '../lib/galleryGestures';
@@ -62,7 +63,7 @@ const gestures = useGalleryGestures(flowEl, {
 const PEEK_MAX = 6;
 const peek = ref<{ cell: Cell; anchor: { x: number; y: number; w: number; h: number } } | null>(null);
 const peekItems = computed(() =>
-  (peek.value?.cell.stack.items ?? []).slice(0, PEEK_MAX).map((a) => ({ src: thumb(a.id), alt: a.prompt })),
+  (peek.value?.cell.stack.items ?? []).slice(0, PEEK_MAX).map((a) => ({ src: thumb(a.id), alt: altText(a.prompt) })),
 );
 function openPeek(c: Cell) {
   const r = flowEl.value?.querySelector<HTMLElement>(`[data-idx="${c.i}"]`)?.getBoundingClientRect();

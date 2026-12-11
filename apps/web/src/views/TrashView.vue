@@ -7,6 +7,7 @@ import { computed, onMounted, ref } from 'vue';
 import { api } from '../lib/api';
 import { assetAction, PURGE_CONFIRM } from '../lib/asset-actions';
 import { useAssetFlow } from '../lib/asset-flow';
+import { altText } from '../lib/format';
 import { useBitten } from '../lib/store';
 import { useTask } from '../lib/task';
 
@@ -82,7 +83,7 @@ const body = computed(() =>
           :span="1"
           :ratio="1"
           :src="api.fileUrl(a.id, 'thumb')"
-          :alt="a.prompt"
+          :alt="altText(a.prompt)"
           :selection="picked.has(a.id) ? 'on' : 'off'"
           @select="toggle(a.id)"
         />

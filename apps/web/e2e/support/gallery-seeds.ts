@@ -25,6 +25,18 @@ const asset = (s: Seed, i: number) => ({
   location: 'library',
 });
 const seeds = (list: Seed[]) => list.map(asset);
+/** 워크플로 JSON을 통째로 프롬프트에 붙여 넣은 경우: 수천 자, 줄바꿈·따옴표·긴 무공백 토큰. */
+export const WORKFLOW_PROMPT = JSON.stringify(
+  Object.fromEntries(
+    Array.from({ length: 24 }, (_, i) => [
+      String(i),
+      {
+        class_type: 'CreateBoundingBoxes',
+        inputs: { desc: `A knight in moss-covered armour, line ${i}\n"ALL THAT FADES"`, palette: [] },
+      },
+    ]),
+  ),
+);
 const at = (i: number) => P[i % P.length] as string;
 
 export const SCENARIOS = {
@@ -42,6 +54,12 @@ export const SCENARIOS = {
         model: 'very-long-model-name-without-any-breaks-'.repeat(4),
       })),
     ),
+  workflowPrompt: () =>
+    seeds([
+      { prompt: WORKFLOW_PROMPT, t: NOW, model: 'very-long-model-name-without-any-breaks-'.repeat(4) },
+      { prompt: 'x'.repeat(3000), t: NOW - 1, width: 4096, height: 256 },
+      { prompt: at(0), t: NOW - 2, width: 256, height: 4096 },
+    ]),
   aspect: () =>
     seeds([
       { prompt: at(0), t: NOW, width: 512, height: 2048 },

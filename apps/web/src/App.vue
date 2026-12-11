@@ -2,7 +2,7 @@
 import { BGlassBar, BIcon, BPressButton, BTile, BTooltip, type IconName, t } from '@bitten/ui';
 import { onMounted, ref, watch } from 'vue';
 import { useAssetFlow } from './lib/asset-flow';
-import { guide, install, installStatus } from './lib/install';
+import { copyAddress, device, guide, install, installStatus, shareable } from './lib/install';
 import { useBitten } from './lib/store';
 import { useToast } from './lib/toast';
 import { parseRoute, VIEWS, type View } from './lib/views';
@@ -108,14 +108,14 @@ onMounted(() => {
     <Transition name="v-zoom">
       <ViewerOverlay v-if="viewing" :id="viewing" :items="state[viewList]" @close="closeViewer" @select="open" @reuse="reuse" @edit="editFrom" />
     </Transition>
-    <Transition name="v-sheet">
-      <InstallGuide v-if="guide.opened.value" :status="installStatus" :auto="guide.opened.value === 'auto'" @install="install" @close="guide.dismiss" />
+    <Transition name="v-drop">
+      <InstallGuide v-if="guide.opened.value" :status="installStatus" :device="device" :shareable="shareable" :auto="guide.opened.value === 'auto'" @install="install" @copy="copyAddress" @close="guide.dismiss" />
     </Transition>
     <BTooltip />
   </main>
 </template>
 <style scoped>
-.shell{min-height:100dvh;padding:var(--shell-top) var(--pad-screen) var(--shell-bottom);max-width:1120px;margin:0 auto;box-sizing:border-box}
+.shell{min-height:100dvh;padding:calc(var(--shell-top) + var(--notice-h)) var(--pad-screen) var(--shell-bottom);max-width:1120px;margin:0 auto;box-sizing:border-box}
 .tab{position:fixed;left:16px;right:16px;bottom:calc(14px + env(safe-area-inset-bottom));max-width:480px;margin:0 auto;z-index:5}
 /* 고르기 작업 바가 탭 바 자리를 대신하는 동안 탭 바는 물러난다. */
 .tab{transition:opacity var(--dur-fade) var(--ease-out),transform var(--dur-base) var(--ease-out)}

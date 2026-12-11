@@ -43,9 +43,11 @@ describe('ui_001_cdd_coverage', () => {
   });
 
   it('ui_001_every_overlay_has_story: 겹침 화면(Overlay·Sheet·Panel·Toast)은 스토리에서 직접 띄운다', () => {
+    // 이름과 무관하게, 앱 셸이 화면(*View) 말고 띄우는 것은 모두 겹침 화면이다.
+    const shell = readFileSync(join(WEB, 'App.vue'), 'utf8').replace(/<\w+View /g, '');
     const overlays = walk(join(WEB, 'views'), '.vue')
       .map(name)
-      .filter((n) => /(Overlay|Sheet|Panel|Toast)$/.test(n));
+      .filter((n) => /(Overlay|Sheet|Panel|Toast)$/.test(n) || shell.includes(`<${n} `));
     expect(overlays.filter((n) => !new RegExp(`from '\\.\\./views/${n}\\.vue'`).test(webStories))).toEqual([]);
   });
 

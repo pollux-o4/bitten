@@ -74,3 +74,11 @@ export function dayGroups<T extends { createdAt: number }>(items: readonly T[], 
   }
   return groups;
 }
+
+/** 사진 대체 글: 프롬프트 첫 줄을 짧게(수천 자 JSON을 스크린리더가 다 읽지 않게). 전체는 뷰어 시트가 보인다. */
+export const altText = (prompt: string, max = 120) => {
+  const line = prompt.trim().split('\n')[0] ?? '';
+  return line.length > max ? `${line.slice(0, max - 1)}…` : line;
+};
+/** 구조화된 값(워크플로 JSON 등)을 붙여 넣은 프롬프트: 고정폭으로 보여 구조를 읽게 한다. */
+export const looksStructured = (prompt: string) => /^\s*[[{]/.test(prompt);

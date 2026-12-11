@@ -8,6 +8,14 @@ type InstallPrompt = Event & { prompt(): Promise<unknown>; userChoice: Promise<{
 export const isIos = (n: Pick<Navigator, 'userAgent' | 'maxTouchPoints'>) =>
   /iPhone|iPad|iPod/.test(n.userAgent) || (/Macintosh/.test(n.userAgent) && n.maxTouchPoints > 1);
 
+export type Device = 'phone' | 'desktop';
+/** 폭이 아니라 손가락이 주 입력인지로 가른다: 가로로 든 휴대폰도 휴대폰이다. */
+const deviceOf = (): Device => (matchMedia('(hover: none) and (pointer: coarse)').matches ? 'phone' : 'desktop');
+const LOCAL = /^(localhost|127\.\d+\.\d+\.\d+|\[::1\]|.+\.localhost)$/;
+/** 다른 기기에서도 열고 설치할 수 있는 주소인가. */
+export const isShareable = (l: Pick<Location, 'protocol' | 'hostname'>) =>
+  l.protocol === 'https:' && !LOCAL.test(l.hostname);
+
 const isStandalone = () =>
   matchMedia('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true;
 
@@ -15,6 +23,8 @@ export function useInstallSignals() {
   /** 설치를 마친 기기를 기억한다: 브라우저 탭으로 다시 와도 권하지 않는다. */
   const done = usePersisted('bitten-installed', '');
   const env = reactive({ installed: false, secure: true, ios: false });
+  const device = ref<Device>('desktop');
+  const shareable = ref(false);
   /** 설치 창을 지원하는 브라우저(Chromium 계열). */
   const capable = ref(false);
   const prompt = shallowRef<InstallPrompt>();
@@ -27,9 +37,13 @@ export function useInstallSignals() {
     env,
     capable,
     prompt,
+    device,
+    shareable,
     start(onInstalled: () => void) {
       env.secure = window.isSecureContext;
       env.ios = isIos(navigator);
+      device.value = deviceOf();
+      shareable.value = isShareable(location);
       capable.value = 'onbeforeinstallprompt' in window;
       setInstalled(isStandalone() || done.value === 'yes');
       addEventListener('beforeinstallprompt', (e) => {
