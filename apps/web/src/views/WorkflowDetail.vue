@@ -7,6 +7,7 @@ import { useCanvasLayout } from '../lib/canvasLayout';
 import { useReturn } from '../lib/comfySync';
 import { useLayoutEditor } from '../lib/layoutEditor';
 import { editableIds, nodeIndex } from '../lib/nodeIndex';
+import { useRunJob } from '../lib/runJob';
 import { useRunValues } from '../lib/runValues';
 import { useBitten } from '../lib/store';
 import { useSubgraphNav } from '../lib/subgraphNav';
@@ -31,7 +32,8 @@ const emit = defineEmits<{
   back: [];
   opened: [id: string];
   removed: [];
-  promoted: [customId: string]
+  promoted: [customId: string];
+  open: [asset: string];
 }>();
 const bitten = useBitten();
 const busy = useBusy<'run'>();
@@ -45,6 +47,13 @@ function blank() {
   focus.value = '';
   folded.value = true;
 }
+const { job, follow } = useRunJob(
+  () => bitten.state.jobs,
+  toRef(() => props.workflow.id),
+);
+const engineName = computed(
+  () => bitten.state.health?.engines.find((e) => e.id === props.workflow.engine)?.label ?? props.workflow.engine,
+);
 const focus = ref('');
 const hover = ref('');
 const { values, view, changes } = useRunValues(
@@ -137,7 +146,7 @@ const breakable = (s: string) => s.replace(/([_\-.])/g, '$1\u200b');
 /** 머리 보조 줄: 파일이 든 폴더 이름만(전체 경로는 도움말 풍선으로). */
 const folderOf = (path: string) => path.split('/').slice(-2, -1)[0] ?? 'workflows';
 const run = () =>
-  busy.during('run', () => bitten.runWorkflow(props.workflow.id, { values: changes() }));
+  busy.during('run', async () => follow(await bitten.runWorkflow(props.workflow.id, { values: changes() })));
 async function promote() {
   const c = await bitten.createCustom({ workflow: props.workflow.id, name: props.workflow.name });
   if (c) emit('promoted', c.id);
@@ -185,8 +194,8 @@ async function promote() {
       </div>
       <Transition name="v-view">
         <WorkflowInspector v-if="!editing" ref="inspector" v-model="values" v-model:focus="focus" v-model:hover="hover" v-model:folded="folded" :sections="sections" :titles="titles" :descs="descs" :notes="notes"
-          :node="node" :total="order.length" :editor="workflow.editor" :path="workflow.path" :blocked="view.blocked" :skipped="workflow.notes" :running="busy.is('run')" :error="bitten.state.error" :floating="wide" :style="panelStyle"
-          @run="run" @promote="promote" @step="step" @close="focus = ''" />
+          :node="node" :total="order.length" :editor="workflow.editor" :path="workflow.path" :blocked="view.blocked" :skipped="workflow.notes" :running="busy.is('run')" :job="job" :engine="engineName" :error="bitten.state.error" :floating="wide" :style="panelStyle"
+          @run="run" @promote="promote" @step="step" @close="focus = ''" @cancel="bitten.cancel" @open="emit('open', $event)" />
       </Transition>
     </div>
     <Transition name="v-sheet">

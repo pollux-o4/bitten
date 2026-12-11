@@ -90,6 +90,18 @@ test('wf_003_e2e 노드를 끌면 옮겨지고, 저장 안 하고 나가려면 �
   await expect(page.getByLabel('워크플로 파일 고르기')).toBeAttached();
 });
 
+test('wf_002_e2e ComfyUI에서 저장하고 이 창으로 돌아오면 새 내용을 보인다', async ({ page }) => {
+  const id = await open(page);
+  await expect(page.locator('[data-node="3"]')).toBeVisible();
+  const d = await detail(page, id);
+  const changed = await page.request.put(`/api/workflows/${encodeURIComponent(id)}/layout`, {
+    data: { modified: d.modified, placement: { nodes: { '3': [520, 520] }, groups: [] } },
+  });
+  expect(changed.ok()).toBe(true);
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await expect.poll(() => nodeX(page, '3')).toBe(520);
+});
+
 test('wf_003_e2e 그 사이 파일이 바뀌면 저장을 멈추고 다시 열면 이어 간다', async ({ page }) => {
   const id = await open(page);
   await page.getByRole('button', { name: '배치 편집' }).click();
@@ -266,4 +278,14 @@ test('wf_002_e2e_sheet_canvas 좁은 화면은 탭 바를 숨겨 시트가 캔�
   // 뒤로 가면(목록) 탭 바가 돌아온다.
   await page.getByRole('button', { name: '목록으로' }).click();
   await expect(page.locator('.tab')).toBeVisible();
+});
+
+test('wf_002_e2e_run_status 실행하면 그 자리에서 끝남을 알리고 결과를 연다', async ({ page }) => {
+  await open(page, {
+    '1': { class_type: 'SaveImage', inputs: { filename_prefix: 'run', images: ['2', 0] } },
+    '2': { class_type: 'KSampler', inputs: { seed: 1, steps: 8 } },
+  });
+  await page.getByRole('button', { name: '실행', exact: true }).click();
+  await page.getByRole('button', { name: '결과 보기' }).click();
+  await expect(page.getByRole('dialog', { name: '이미지 보기' })).toBeVisible();
 });

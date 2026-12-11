@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { WorkflowOptionDto } from '@bitten/contracts';
+import type { JobDto, WorkflowOptionDto } from '@bitten/contracts';
 import { BDetentSheet, BDisclosure, BError, BIcon, BInfo, BPressButton, type Detent, t, useHeight } from '@bitten/ui';
 import { computed, nextTick, ref, watch } from 'vue';
 import { inputName } from '../lib/options';
@@ -8,6 +8,7 @@ import type { Section } from '../lib/workflowSections';
 import ComfyEdit from './ComfyEdit.vue';
 import NodeFields from './NodeFields.vue';
 import WorkflowGuide from './WorkflowGuide.vue';
+import WorkflowRunStatus from './WorkflowRunStatus.vue';
 import WorkflowValues from './WorkflowValues.vue';
 
 /**
@@ -41,6 +42,9 @@ const props = defineProps<{
   /** 실행할 때 빠지는 노드(설치 안 됨·연결 없음). */
   skipped: readonly string[];
   running: boolean;
+  /** 이 워크플로의 지금 작업(도는 중·막 끝남)과 엔진 표시 이름. */
+  job?: JobDto | undefined;
+  engine?: string | undefined;
   error?: string | undefined;
   /** 넓은 화면: 떠 있는 패널(멈춤 없음). */
   floating: boolean;
@@ -49,7 +53,10 @@ const emit = defineEmits<{
   run: [];
   promote: [];
   step: [delta: 1 | -1];
-  close: [] }>();
+  close: [];
+  cancel: [job: string];
+  open: [asset: string];
+}>();
 const values = defineModel<Record<string, unknown>>({ required: true });
 const focus = defineModel<string>('focus', { required: true });
 const hover = defineModel<string>('hover', { required: true });
@@ -95,6 +102,7 @@ watch(
       </Transition>
       <BPressButton v-if="floating" shape="round" class="fold-btn" :label="t(folded ? 'workflow.panel.unfold' : 'workflow.panel.fold')" :aria-expanded="!folded"
         @click="folded = !folded"><BIcon name="chevron" :class="folded ? 'down' : 'up'" :size="18" /></BPressButton>
+      <WorkflowRunStatus v-if="job" class="status" :job="job" :engine="engine ?? ''" @cancel="emit('cancel', $event)" @open="emit('open', $event)" />
       <div class="go">
         <BPressButton variant="secondary" type="button" @click="emit('promote')">커스텀으로</BPressButton>
         <BPressButton variant="primary" type="submit" class="b-go" :loading="running" :disabled="!!blocked">실행</BPressButton>
@@ -108,7 +116,7 @@ watch(
       <Transition name="v-fold" mode="out-in">
         <div v-if="node" :key="node.id" class="overview">
           <NodeFields v-model="values" :options="node.options" :label-of="label" />
-          <ComfyEdit v-if="editor && node.special?.length" :editor="editor" :path="path ?? ''" :inputs="node.special" />
+          <ComfyEdit v-if="editor && node.special?.length" :editor="editor" :path="path ?? ''" special />
         </div>
         <div v-else class="overview">
           <WorkflowValues v-model="values" v-model:focus="focus" v-model:hover="hover" :sections="sections" :titles="titles" :descs="descs" />
@@ -138,6 +146,7 @@ watch(
 .down{transform:rotate(90deg)}
 .head>.title{grid-column:1}
 .fold-btn{grid-column:2;grid-row:1;align-self:center}
+.status{grid-column:1/-1}
 .go{grid-column:1/-1;display:flex;gap:10px}
 /* 접기: 떠 있는 카드는 머리 높이로 줄고(높이만 움직여 지도는 그대로), 시트는 살짝 멈춤이 손잡이+머리 높이가 된다. */
 /* 펼친 높이는 칸을 채우는 auto라 키워드 보간을 켠다(지원 안 하는 브라우저는 바로 바뀜). */

@@ -95,7 +95,7 @@ onMounted(() => {
       <HomeView v-if="cur === 'home'" :key="JSON.stringify(intent ?? {})" :intent="intent" @open="open" />
       <GalleryView v-else-if="cur === 'gallery'" @open="open" @go="go" />
       <VaultView v-else-if="cur === 'vault'" @back="go('gallery')" @open="(a) => open(a.id, 'vault')" @unlocked="flow.resume" />
-      <WorkflowView v-else-if="cur === 'workflow'" @promoted="promoted" />
+      <WorkflowView v-else-if="cur === 'workflow'" @promoted="promoted" @open="open($event)" />
       <ModelsView v-else-if="cur === 'models'" />
       <SettingsView v-else />
     </Transition>

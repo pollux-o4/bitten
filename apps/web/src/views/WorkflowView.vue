@@ -17,7 +17,7 @@ import WorkflowList from './WorkflowList.vue';
  * 이 화면은 목록 ↔ 상세 전환과 동기화만 맡는다. 연 워크플로는 주소(#workflow/<id>)가 원본이라
  * 새로 고침·폰의 뒤로 가기·다른 기기로 보낸 주소가 같은 자리로 온다.
  */
-const emit = defineEmits<{ promoted: [customId: string] }>();
+const emit = defineEmits<{ promoted: [customId: string]; open: [asset: string] }>();
 const { state, details, detail, loadLibrary } = useBitten();
 /** 공식 템플릿 흐름 하나를 입구·찾기 화면이 함께 본다(탭에 있는 동안 한 번 불러온다). */
 const engine = computed(() => state.health?.engines[0]?.id ?? '');
@@ -85,7 +85,7 @@ useReturn(() => {
           @back="route.close" @open="void show($event)" />
         <template v-else-if="place === 'item'">
           <WorkflowDetail v-if="current" :workflow="current"
-            @back="route.close" @opened="void show($event)" @removed="route.close" @promoted="emit('promoted', $event)" />
+            @back="route.close" @opened="void show($event)" @removed="route.close" @promoted="emit('promoted', $event)" @open="emit('open', $event)" />
           <BSkeleton v-else :label="t('workflow.list.loading')" />
         </template>
         <template v-else>
