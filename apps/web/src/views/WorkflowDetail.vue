@@ -72,9 +72,9 @@ const where = ref<HTMLElement>();
 const gauge = ref<HTMLElement>();
 const graphEl = ref<HTMLElement>();
 const inspector = ref<ComponentPublicInstance>();
-const { wide, keepDock, inset, whereStyle, legendShown, legendStyle, panelStyle } = useCanvasLayout(
+const { wide, keepDock, inset, whereStyle, panelStyle } = useCanvasLayout(
   { where, gauge, graph: graphEl, sheet: () => inspector.value?.$el as Element | undefined },
-  { editing, picked: () => Boolean(focus.value) },
+  editing,
 );
 /** 노드 id → 이름·설명·고치는 값(서브그래프 안쪽·상자의 바깥 값 포함). 지도·값 목록·시트가 함께 읽는다. */
 const index = computed(() => nodeIndex(props.workflow));
@@ -111,6 +111,11 @@ const node = computed(() => {
   const e = id ? index.value.get(id) : undefined;
   if (editing.value || !e?.options.length) return undefined;
   return { id, title: e.label, desc: e.desc, options: e.options, index: order.value.indexOf(id) };
+});
+/** 처음 보일 노드: 값 목록의 첫 노드(지도와 값 패널이 같은 곳에서 시작한다). 작성자 노트는 패널의 안내에서 읽는다. */
+const start = computed(() => {
+  const ids = new Set(shown.value?.nodes.map((n) => n.id));
+  return order.value.find((id) => ids.has(id)) ?? [...editable.value].find((id) => ids.has(id));
 });
 function step(delta: 1 | -1) {
   const n = order.value.length;
@@ -150,7 +155,7 @@ async function promote() {
     <div class="stage">
       <div ref="graphEl" class="graph" :class="{ canvas: shown }" @keydown="editor.key">
         <Transition :name="dir" mode="out-in">
-          <WorkflowMap v-if="shown" :key="here" class="map-fill" :layout="shown" :rows="rows" :editable="editable" :enterable="subs" :labels="titles" :descs="descs" fill follow :inset-right="inset.right" :inset-top="inset.top" :inset-bottom="inset.bottom" :focus="focus" :hover="hover"
+          <WorkflowMap v-if="shown" :key="here" class="map-fill" :layout="shown" :rows="rows" :editable="editable" :enterable="subs" :labels="titles" :descs="descs" fill follow :inset-right="inset.right" :inset-top="inset.top" :inset-bottom="inset.bottom" :start="start" :focus="focus" :hover="hover"
             :editing="editing && !here" :fit-tick="editor.fitTick.value" @select="select" @blank="blank" @enter="nav.enter" @movestart="draft.begin" @move="draft.move" />
         </Transition>
         <!-- 왼쪽 위: 지금 어디·무슨 모드. 서브그래프 안이면 경로, 아니면 배치 편집 막대. -->
@@ -167,11 +172,8 @@ async function promote() {
           </nav>
           <MapEditBar v-else-if="draft.layout.value" :editor="editor" :error="bitten.state.error" />
         </div>
-        <!-- 왼쪽 아래: 범례(평소) · 조작 도움말(배치 편집 중). -->
-        <p v-if="shown && legendShown && (editing || editable.size)" class="chrome legend glass thick" :style="legendStyle">
-          <template v-if="editing">{{ t('workflow.edit.hint') }}</template>
-          <template v-else><i class="swatch" aria-hidden="true" />{{ t('workflow.map.hint') }}</template>
-        </p>
+        <!-- 왼쪽 아래: 배치 편집 도움말. 평소에는 비운다(값은 인스펙터에, 누를 수 있음은 노드 자체에 보인다). -->
+        <p v-if="shown && editing" class="chrome legend glass thick">{{ t('workflow.edit.hint') }}</p>
         <WorkflowGraph v-if="!draft.layout.value" :groups="workflow.groups" />
         <i v-if="wide" ref="gauge" class="dock-gauge" aria-hidden="true" />
       </div>
@@ -209,8 +211,7 @@ async function promote() {
 .chrome{position:absolute;z-index:1;margin:0}
 .where{top:8px;left:8px;right:72px;display:grid;justify-items:start;gap:8px;pointer-events:none}
 .where>*{pointer-events:auto}
-.legend{left:8px;bottom:8px;display:inline-flex;align-items:center;gap:8px;max-width:min(70%,520px);padding:8px 14px;border-radius:var(--r-pill);font-size:var(--fs-footnote);color:var(--ink-muted)}
-.swatch{flex:none;width:10px;height:10px;border-radius:50%;background:var(--tint)}
+.legend{left:8px;bottom:8px;max-width:min(70%,520px);padding:8px 14px;border-radius:var(--r-pill);font-size:var(--fs-footnote);color:var(--ink-muted)}
 .crumbs{display:flex;align-items:center;gap:10px;min-width:0;max-width:100%;padding:4px 14px 4px 4px;border-radius:var(--r-pill)}
 .exit{flex:none}
 .crumbs ol{display:flex;align-items:center;gap:6px;margin:0;padding:0;list-style:none;min-width:0;overflow:hidden}
@@ -220,7 +221,7 @@ async function promote() {
 .crumb.now{color:var(--ink);font-weight:600}
 /*
  * 넓은 배치(useCanvasWide): 캔버스가 창 폭과 아래 끝(작은 여백)까지 채우고, 인스펙터는 캔버스 오른쪽 위에 뜬다(지도는 inset-right로 그 띠를 피해 맞춘다).
- * 탭 바는 캔버스 위에 뜨고, 떠 있는 면(범례·미니맵·인스펙터)은 그 위(--clear)에서 멈춘다.
+ * 탭 바는 캔버스 위에 뜨고, 떠 있는 면(도움말·미니맵·인스펙터)은 그 위(--clear)에서 멈춘다.
  */
 .wide .legend{bottom:calc(var(--clear) + 8px)}
 .dock-gauge{position:absolute;left:0;bottom:0;width:0;height:var(--clear);visibility:hidden;pointer-events:none}

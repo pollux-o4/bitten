@@ -31,6 +31,8 @@ const props = defineProps<{
   editable: ReadonlySet<string>;
   /** 부모 높이를 채운다(상세 화면의 캔버스). 아니면 그래프 비율·50vh까지. */
   fill?: boolean;
+  /** 다 담기지 않는 그래프에서 먼저 보일 노드(값 목록의 첫 노드). */
+  start?: string | undefined;
   /** 고른 노드(값 칸에서 보고 있는 노드). */
   focus?: string;
   /** 값 칸에서 가리키는 노드. */
@@ -100,6 +102,7 @@ const pz = usePanZoom(svg, bounds, {
   insetBottom: () => props.insetBottom ?? 0,
   // 화면을 채운 지도(상세)는 들어가자마자 100%: 매번 확대하지 않아도 노드 글자를 읽고 누를 수 있게.
   minScale: () => (props.fill ? 1 : 0),
+  start: () => boxOf(props.start),
 });
 const { view, unit, on } = pz;
 watch(
@@ -120,22 +123,19 @@ const miniAt = computed(() => ({
 const roomy = computed(() => pz.size.h - (props.insetTop ?? 0) - (props.insetBottom ?? 0) > 160);
 
 function showFocus() {
-  const n = props.focus ? byId.value.get(props.focus) : undefined;
-  if (n) pz.show(nodeBox(n));
+  const box = boxOf(props.focus);
+  if (box) pz.show(box);
 }
 watch(
   () => props.focus,
-  (id) => {
-    if (!id || !props.follow) return;
-    showFocus();
-  },
+  (id) => id && props.follow && showFocus(),
 );
 /** 덮는 면(시트)이 커져 고른 노드를 가리면 그때만 보이는 곳으로 옮긴다(이미 보이면 지도는 그대로). */
 watch(
   () => props.insetBottom,
   () => {
-    const n = props.follow && props.focus ? byId.value.get(props.focus) : undefined;
-    if (n) pz.reveal(nodeBox(n));
+    const box = props.follow ? boxOf(props.focus) : undefined;
+    if (box) pz.reveal(box);
   },
 );
 const key = mapKeys(pz, showFocus);
@@ -145,6 +145,10 @@ const POINTER_FOCUS: FocusOptions & { focusVisible?: boolean } = { preventScroll
 const focusCanvas = () => svg.value?.focus(POINTER_FOCUS);
 
 const byId = computed(() => new Map(props.layout.nodes.map((n) => [n.id, n])));
+function boxOf(id = '') {
+  const n = byId.value.get(id);
+  return n && nodeBox(n);
+}
 const canEnter = (id: string) => !props.editing && Boolean(props.enterable && id in props.enterable);
 const canPick = (id: string) => props.editable.has(id) || Boolean(props.editing) || canEnter(id);
 /** 경계 노드(서브그래프 바깥 인터페이스 자리). */
@@ -246,7 +250,6 @@ const summary = computed(
     </div>
     <figcaption v-if="!fill" class="bar">
       <span v-if="editing" class="b-meta">{{ t('workflow.edit.gesture') }}</span>
-      <span v-else-if="editable.size" class="b-meta hint"><i class="swatch" aria-hidden="true" />{{ t('workflow.map.hint') }}</span>
       <span v-else class="b-meta">{{ summary }}</span>
     </figcaption>
   </figure>
@@ -276,6 +279,7 @@ svg.canvas.fill{height:100%;min-height:200px;max-height:none;touch-action:none;o
 .halo{paint-order:stroke;stroke-linejoin:round}
 @media (prefers-reduced-motion: reduce){.node,.wire{transition:none}}
 .pick:focus{outline:none}
+@media (hover:hover){.pick:hover>rect:first-of-type{stroke:var(--tint);stroke-width:2px;vector-effect:non-scaling-stroke}}
 .pick:focus-visible>rect:first-of-type{stroke:var(--tint);stroke-width:3px;vector-effect:non-scaling-stroke}
 .ring{stroke:var(--tint);pointer-events:none}
 .ring.soft{stroke-opacity:.55}
@@ -292,6 +296,4 @@ svg.canvas.fill{height:100%;min-height:200px;max-height:none;touch-action:none;o
 .missing{font-weight:700;font-family:var(--font-sans)}
 .bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .bar .b-meta{margin:0;margin-right:auto}
-.hint{display:inline-flex;align-items:center;gap:8px}
-.swatch{flex:none;width:10px;height:10px;border-radius:50%;background:var(--tint)}
 </style>

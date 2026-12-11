@@ -16,12 +16,12 @@ type Layout = { nodes: { id: string; x: number; y: number }[] };
 type Detail = { id: string; modified: number; layout: Layout };
 
 /** 이름이 겹치지 않는 워크플로를 올리고 상세로 들어간다. 상세의 API id를 돌려준다. */
-async function open(page: Page): Promise<string> {
+async function open(page: Page, graph: unknown = UI): Promise<string> {
   const name = `canvas-${test.info().project.name}-${Date.now()}-${test.info().title.length}`;
   await page.goto('/#workflow');
   await page
     .getByLabel('워크플로 파일 고르기')
-    .setInputFiles({ name: `${name}.json`, mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(UI)) });
+    .setInputFiles({ name: `${name}.json`, mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(graph)) });
   await expect(page.getByRole('heading', { name })).toBeVisible();
   const list = (await (await page.request.get('/api/workflows')).json()) as { id: string; name: string }[];
   const id = list.find((w) => w.name === name)?.id;
@@ -144,6 +144,43 @@ test('wf_002_e2e_entry_scale 휴대폰 가로는 들어가자마자 100% 이상(
   await expect(page.locator('.head .meta')).toBeHidden();
 });
 
+test('wf_002_e2e_entry_start 노트가 앞에 있는 큰 그래프도 값이 있는 첫 노드가 덮이지 않고 보이며 시작한다', {
+  tag: '@layout',
+}, async ({ page }) => {
+  const noted = {
+    ...UI,
+    nodes: [
+      { id: 9, type: 'MarkdownNote', pos: [-3000, -1500], size: [600, 900], widgets_values: ['# 안내'] },
+      ...UI.nodes,
+    ],
+  };
+  for (const [width, height] of [
+    [360, 640],
+    [735, 684],
+    [812, 375],
+    [1440, 900],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await open(page, noted);
+    // 점 가운데를 눌렀을 때 노드가 잡히면(떠 있는 면에 가리지 않으면) 보이는 것이다.
+    await expect
+      .poll(
+        () =>
+          page.evaluate(() => {
+            const dot = document.querySelector('circle.editable');
+            const r = dot?.getBoundingClientRect();
+            if (!dot || !r) return false;
+            const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+            return Boolean(hit && dot.closest('[data-node]')?.contains(hit));
+          }),
+        { message: `${width}x${height}` },
+      )
+      .toBe(true);
+    const minimapNode = page.locator('.mini rect.value').first();
+    if (width > 600) expect((await minimapNode.boundingBox())?.width).toBeGreaterThan(0);
+  }
+});
+
 // 넓은 화면과 높이가 낮은 가로 화면(휴대폰 가로)은 같은 배치: 캔버스가 창을 채우고 인스펙터가 옆에 뜬다.
 // 데스크톱은 탭 바를 남기고 떠 있는 면이 그 위에서 멈추며, 휴대폰 가로는 탭 바를 숨긴다.
 for (const [width, height, minCanvas, dock] of [
@@ -175,18 +212,12 @@ for (const [width, height, minCanvas, dock] of [
       if (!b) throw new Error(`${sel} not drawn`);
       return b;
     };
-    const [graph, tab, legend, panel] = await Promise.all([
-      box('.graph.canvas'),
-      box('.tab'),
-      box('.graph .legend'),
-      box('.stage > .graph ~ *'),
-    ]);
+    const [graph, tab, panel] = await Promise.all([box('.graph.canvas'), box('.tab'), box('.stage > .graph ~ *')]);
     // 셸의 읽기 폭(1120px)에 묶이지 않는다.
     expect(graph.width).toBeGreaterThan(minCanvas);
     if (dock) {
       // 탭 바는 캔버스 안(아래 끝 위)에 뜨고, 떠 있는 면은 탭 바 위에서 멈춘다.
       expect(graph.y + graph.height).toBeGreaterThanOrEqual(tab.y + tab.height);
-      expect(legend.y + legend.height).toBeLessThanOrEqual(tab.y);
       expect(panel.y + panel.height).toBeLessThanOrEqual(tab.y);
     } else {
       // 탭 바를 숨기고, 떠 있는 면은 캔버스 안에 머문다.
@@ -218,14 +249,13 @@ test('wf_002_e2e_sheet_canvas 좁은 화면은 탭 바를 숨겨 시트가 캔�
     .toBeLessThanOrEqual(1);
   expect(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight)).toBeLessThanOrEqual(0);
 
-  // 값이 있는 노드를 고르면 시트가 반으로 올라오고, 그 노드는 시트에 가리지 않는다. 범례는 지도를 가리지 않게 물러난다.
+  // 값이 있는 노드를 고르면 시트가 반으로 올라오고, 그 노드는 시트에 가리지 않는다.
   const id = await page.evaluate(() =>
     document.querySelector('circle.editable')?.closest('[data-node]')?.getAttribute('data-node'),
   );
   if (!id) throw new Error('no editable node');
   await page.mouse.click(...(await grab(page, id)));
   await expect(page.getByRole('button', { name: /값 높이: 반/ })).toBeVisible();
-  await expect(page.locator('.graph .legend')).toBeHidden();
   await expect
     .poll(async () => {
       const [node, sheet] = await Promise.all([box(`[data-node="${id}"] > rect`), box('.dsheet')]);

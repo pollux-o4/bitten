@@ -325,7 +325,6 @@ export const ko = {
   'workflow.sub.enter': '안으로 →',
   'workflow.node.enter': '{name} 안으로 들어가기',
   'workflow.node.values': '{name} 값 보기',
-  'workflow.map.hint': '점 표시 노드를 눌러 값 편집',
   'workflow.skipped.title': 'ComfyUI 확장 값 {count}개 · 실행 시 제외',
   'workflow.blocked.body': '이 엔진에서 실행 불가: {reason} · ComfyUI에서 노드를 설치하거나 고친 뒤 다시 열기',
   'workflow.note.title': '안내',

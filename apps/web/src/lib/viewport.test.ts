@@ -47,6 +47,15 @@ describe('viewport', () => {
     const small = fitInset({ x: 0, y: 0, w: 50, h: 50 }, 200, 100, 0, 0, 0, 1);
     expect(small.w).toBeLessThan(200);
   });
+  it('wf_002_다_담지_못하면_먼저_보일_상자에서_시작하고_그래프_밖으로_나가지_않는다', () => {
+    const at = (x: number, w = 100) =>
+      fitInset({ x: 0, y: 0, w: 1000, h: 50 }, 200, 100, 0, 0, 0, 1, { x, y: 0, w, h: 50 }).x;
+    expect(at(500)).toBe(450);
+    expect(at(0)).toBe(0);
+    expect(at(900)).toBe(800);
+    // 창보다 긴 상자는 가운데가 아니라 시작부터.
+    expect(at(300, 400)).toBe(300);
+  });
 
   it('wf_003_칸_크기가_바뀌어도_배율과_보던_가운데를_지킨다', () => {
     const v = resizeKeep({ x: 0, y: 0, w: 200, h: 100 }, 200, 100, 80);

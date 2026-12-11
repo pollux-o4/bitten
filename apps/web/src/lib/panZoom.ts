@@ -30,6 +30,8 @@ export interface PanZoomOptions {
   insetBottom?: () => number;
   /** 처음·자동 맞춤의 최소 배율(1 = 100%). 큰 그래프도 들어가자마자 읽고 누를 수 있게 그 배율에서 멈춘다. 맞춤 단추는 전체를 보여 준다. */
   minScale?: () => number;
+  /** 그 배율에 걸려 다 담지 못할 때 먼저 보일 상자(그래프 좌표). */
+  start?: () => Box | undefined;
 }
 
 /**
@@ -72,6 +74,7 @@ export function usePanZoom(svg: Ref<SVGSVGElement | undefined>, bounds: Ref<Box>
         opts.insetRight?.() ?? 0,
         opts.insetBottom?.() ?? 0,
         floor ? 1 / floor : undefined,
+        opts.start?.(),
       ),
     );
     fitted = true;

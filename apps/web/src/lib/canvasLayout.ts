@@ -1,4 +1,4 @@
-// WF-002 상세의 화면 배치: 캔버스 위에 뜬 면(경로 막대·범례·인스펙터·탭 바)이 덮는 자리를 재서, 지도가 피할 여백과 각 면의 자리를 정한다.
+// WF-002 상세의 화면 배치: 캔버스 위에 뜬 면(경로 막대·인스펙터·탭 바)이 덮는 자리를 재서, 지도가 피할 여백과 각 면의 자리를 정한다.
 import { useHeight } from '@bitten/ui';
 import { computed, type Ref } from 'vue';
 import { useCoveredBottom } from './covered';
@@ -25,7 +25,7 @@ export function useCanvasLayout(
     /** 값 인스펙터(좁은 화면에서는 바텀시트). */
     sheet: () => Element | undefined;
   },
-  on: { editing: Readonly<Ref<boolean>>; picked: () => boolean },
+  editing: Readonly<Ref<boolean>>,
 ) {
   const wide = useCanvasWide();
   /**
@@ -38,8 +38,7 @@ export function useCanvasLayout(
 
   const whereH = useHeight(els.where);
   const clearH = useHeight(els.gauge);
-  const graphH = useHeight(els.graph);
-  /** 좁은 화면: 시트가 실제로 덮는 높이. 지도는 멈춘 뒤 한 번만 다시 맞추고(settled), 범례는 시트에 붙어 오르내린다(live). */
+  /** 좁은 화면: 시트가 실제로 덮는 높이. 지도는 멈춘 뒤 한 번만 다시 맞춘다. */
   const cover = useCoveredBottom(
     els.graph,
     computed(() => (wide.value ? undefined : els.sheet())),
@@ -49,15 +48,12 @@ export function useCanvasLayout(
   /** 지도가 피할 여백. 오른쪽 띠는 인스펙터가 떠 있을 때만(배치 편집 중엔 내린다). */
   const inset = computed(() => ({
     top: whereH.value + WHERE_GAP_PX,
-    right: wide.value && !on.editing.value ? panelW.value + PANEL_GAP_PX * 2 : 0,
-    bottom: wide.value ? clearH.value : cover.settled.value,
+    right: wide.value && !editing.value ? panelW.value + PANEL_GAP_PX * 2 : 0,
+    bottom: wide.value ? clearH.value : cover.value,
   }));
   const whereStyle = computed(() => ({
     right: `${inset.value.right + (zoomCompact.value ? ZOOM_COMPACT_PX : ZOOM_BAR_PX)}px`,
   }));
-  /** 범례는 첫 안내: 노드를 골라 값을 고치는 중이거나 시트를 거의 끝까지 올리면 지도를 가리지 않게 숨긴다. */
-  const legendShown = computed(() => wide.value || (!on.picked() && cover.live.value < graphH.value * 0.7));
-  const legendStyle = computed(() => (wide.value ? undefined : { bottom: `${cover.live.value + 8}px` }));
   const panelStyle = computed(() =>
     wide.value
       ? {
@@ -66,5 +62,5 @@ export function useCanvasLayout(
         }
       : undefined,
   );
-  return { wide, keepDock, inset, whereStyle, legendShown, legendStyle, panelStyle };
+  return { wide, keepDock, inset, whereStyle, panelStyle };
 }

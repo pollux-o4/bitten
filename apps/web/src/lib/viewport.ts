@@ -41,6 +41,7 @@ export const BOTTOM_MAX = 0.7;
  * 화면(wPx × hPx) 위쪽 topPx·오른쪽 rightPx·아래쪽 bottomPx를 비우고 b를 남은 영역에 맞춘 보기 상자. 비운 띠도 보기 상자에 들어가 화면 비율은 그대로다.
  * 지도 위에 뜬 도구 막대(위)·떠 있는 인스펙터(오른쪽)·캔버스 위에 뜬 탭 바(아래)가 노드를 가리지 않게 한다.
  * maxUnit: 화면 1px당 그래프 단위의 상한(1 = 100%보다 작게 줄이지 않음). 큰 그래프가 읽을 수 없게 줄어드는 것을 막는다.
+ * start: 그 상한에 걸려 다 담지 못할 때 먼저 보일 상자. 없으면 그래프 시작(왼쪽·위).
  */
 export function fitInset(
   b: Box,
@@ -50,6 +51,7 @@ export function fitInset(
   rightPx = 0,
   bottomPx = 0,
   maxUnit = Number.POSITIVE_INFINITY,
+  start?: Box,
 ): Box {
   const top = Math.min(topPx, hPx / 3);
   const bottom = Math.min(bottomPx, hPx * BOTTOM_MAX);
@@ -58,11 +60,17 @@ export function fitInset(
   const f = fitBox(b, ah / aw);
   const k = f.w / aw;
   if (k <= maxUnit) return { x: f.x, y: f.y - top * k, w: wPx * k, h: hPx * k };
-  // 다 담으면 maxUnit보다 작아질 때: 그 배율에 멈추고, 넘치는 축은 그래프 시작(왼쪽·위)에 붙인다(입력 → 출력 순으로 읽게).
+  // 다 담으면 maxUnit보다 작아질 때: 그 배율에 멈추고, 넘치는 축은 먼저 보일 상자(start)로 간다.
   const m = maxUnit;
-  const x = b.w <= aw * m ? b.x - (aw * m - b.w) / 2 : b.x;
-  const y = b.h <= ah * m ? b.y - (ah * m - b.h) / 2 : b.y;
+  const x = b.w <= aw * m ? b.x - (aw * m - b.w) / 2 : startAt(b.x, b.w, aw * m, start?.x, start?.w);
+  const y = b.h <= ah * m ? b.y - (ah * m - b.h) / 2 : startAt(b.y, b.h, ah * m, start?.y, start?.h);
   return { x, y: y - top * m, w: wPx * m, h: hPx * m };
+}
+
+/** 한 축: 길이 room인 창을 [from, from + len] 안에서 start 가운데에 둔다(창보다 길면 start의 시작부터). */
+function startAt(from: number, len: number, room: number, start = from, size = 0): number {
+  const at = size > room ? start : start + size / 2 - room / 2;
+  return Math.min(from + len - room, Math.max(from, at));
 }
 
 /** (cx, cy)를 고정점으로 factor배 확대·축소. 너비는 [min, max]로 묶는다. */
