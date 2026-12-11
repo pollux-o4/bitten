@@ -36,7 +36,7 @@ test('ui_008_steps_flow: 단계를 사람이 확인하며 끝까지 간다', { t
   const sheet = page.locator('section.install');
   await expect(page).toHaveURL(/#install$/);
   await expect(page.getByRole('heading', { level: 1, name: '앱 설치 안내' })).toBeVisible();
-  const now = sheet.locator('[aria-current="step"]');
+  const now = sheet.locator('article'); // 한 번에 한 단계 패널
   await expect(now).toContainText('휴대폰에 Tailscale 설치'); // PC 단계는 가짜 host가 연결됨으로 답한다
   await now.getByRole('button', { name: '설치함' }).click();
   if (hasTouch) {
@@ -50,7 +50,8 @@ test('ui_008_steps_flow: 단계를 사람이 확인하며 끝까지 간다', { t
   } else {
     await expect(now).toContainText('휴대폰에서 주소 열기');
     await now.getByRole('button', { name: '열었음' }).click();
-    await expect(sheet.getByRole('status')).toContainText('준비 완료');
+    await expect(sheet.getByRole('status')).toContainText('휴대폰 준비 완료');
+    await expect(sheet.locator('[aria-current="step"]')).toHaveCount(0); // 단계 표시가 모두 끝남
     await sheet.getByRole('button', { name: '완료' }).click();
     await expect(page).toHaveURL(/#settings$/);
     // 끝까지 마친 PC에는 다시 접속해도 알림이 뜨지 않는다.
@@ -61,5 +62,5 @@ test('ui_008_steps_flow: 단계를 사람이 확인하며 끝까지 간다', { t
   // 사람 확인은 기기에 남는다.
   // 사람 확인은 기기에 남고, #install 주소로 바로 열어도 같은 단계에서 이어진다.
   await page.reload();
-  await expect(page.locator('[aria-current="step"]')).not.toContainText('휴대폰에 Tailscale 설치');
+  await expect(page.locator('section.install article h2')).not.toHaveText('휴대폰에 Tailscale 설치');
 });

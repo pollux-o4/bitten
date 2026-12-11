@@ -11,7 +11,8 @@
 | PC     | 이 PC Tailscale 연결 → 휴대폰용 주소 열기 → 휴대폰 Tailscale → 휴대폰에서 주소 열기 |
 | 휴대폰 | 휴대폰 Tailscale → Tailscale 주소로 열기 → 앱 설치                                  |
 
-- 지금 단계 = 끝나지 않은 첫 단계. 지금 단계만 펼치고, 끝난 단계는 체크, 뒤 단계는 흐리게 접는다(점진적 공개).
+- 지금 단계 = 끝나지 않은 첫 단계. 화면은 마법사 문법: 위 가로 단계 표시(`BStepper`, 끝남 체크·지금 강조·뒤 흐림) → 연결 지도(`BLinkMap`) → 한 번에 한 단계 패널(제목·설명·할 일). 단계가 바뀌면 패널이 `v-push-fwd`로 바뀐다. 넓은 화면(≥720px)은 지도와 패널을 나란히 둔다.
+- 연결 지도: PC · Tailscale 선 · 휴대폰 · 휴대폰의 앱. 끝난 부분은 강조색, 지금 부분은 숨 쉬는 후광(선은 흐르는 점선), 뒤 부분은 흐린 점선. 동작 줄이기에서는 반복을 멈추고 색만 남는다.
 - 끝남 판정: 기계가 확인할 수 있으면 그 결과(사람이 덮어쓰지 못함), 확인할 수 없으면 사람이 누른 `설치함`·`열었음`. 사람의 확인은 기기에 저장한다(localStorage `bitten-install-steps`).
   - PC Tailscale·주소: host의 `GET /api/remote`(`tailscale status`·`serve status` 읽기 전용). 응답이 없으면 사람 확인으로 대신한다.
   - 휴대폰: 지금 주소가 HTTPS이고 로컬 주소가 아니면 Tailscale·주소 단계를 끝난 것으로 본다. 설치는 설치 상태(`UI-002`)가 `installed`.
@@ -22,4 +23,5 @@
 
 - 단위: `ui_008_*`(단계 판정, 사람 확인이 기계 판정을 덮지 않음, Tailscale 상태 읽기).
 - e2e: `ui_008_steps_*`(PC에서 단계 진행, 휴대폰 폭).
-- Storybook: `App/설정/설치 안내/단계`.
+- Storybook: `App/설정/설치 안내/단계`, 부품 `Components/Structure/Visual`(Stepper·LinkMap).
+- 단위: `ui_008_map_follows_steps`(단계 → 지도 상태).

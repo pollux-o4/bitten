@@ -1,6 +1,6 @@
 // UI-008 단계별 설치 안내의 정본(순수): 기기별 순서, 단계마다 끝남 판정·글·할 일. 단계를 더할 때 고치는 곳은 이 파일 하나다.
 import type { RemoteDto } from '@bitten/contracts';
-import { t } from '@bitten/ui';
+import { type LinkMapParts, t } from '@bitten/ui';
 import type { Device } from './browser';
 import { type InstallStatus, LOOK } from './status';
 
@@ -25,6 +25,8 @@ export type Action =
   | { kind: 'install' };
 
 interface StepDef {
+  /** 단계 표시 알약의 짧은 이름. */
+  short: (c: StepCtx) => string;
   title: (c: StepCtx) => string;
   note: (c: StepCtx) => string;
   actions: (c: StepCtx) => Action[];
@@ -46,6 +48,7 @@ const PC_NOTE = {
 
 const STEPS: Record<StepId, StepDef> = {
   pcTailscale: {
+    short: () => t('install.short.pc'),
     title: () => t('install.step.pcTitle'),
     note: (c) => t(c.remote ? PC_NOTE[c.remote.tailscale] : 'install.step.pcUnknown'),
     actions: (c) => [
@@ -58,6 +61,7 @@ const STEPS: Record<StepId, StepDef> = {
     confirm: 'install.step.installed',
   },
   pcServe: {
+    short: () => t('install.short.serve'),
     title: () => t('install.step.serveTitle'),
     note: (c) => c.remote?.url ?? t('install.step.serveNote'),
     actions: (c) => [
@@ -68,6 +72,7 @@ const STEPS: Record<StepId, StepDef> = {
     confirm: 'install.step.opened',
   },
   phoneTailscale: {
+    short: (c) => t(c.device === 'phone' ? 'install.short.tailscale' : 'install.short.phone'),
     title: () => t('install.step.phoneTitle'),
     note: () => t('install.step.phoneNote'),
     actions: () => [{ kind: 'link', label: t('install.step.download'), href: DOWNLOAD }],
@@ -75,6 +80,7 @@ const STEPS: Record<StepId, StepDef> = {
     confirm: 'install.step.installed',
   },
   phoneOpen: {
+    short: () => t('install.short.open'),
     title: (c) => t(c.device === 'phone' ? 'install.step.reopenTitle' : 'install.step.openTitle'),
     note: (c) => c.remote?.url ?? t('install.step.openUnknown'),
     actions: (c) => {
@@ -89,6 +95,7 @@ const STEPS: Record<StepId, StepDef> = {
     confirm: 'install.step.opened',
   },
   install: {
+    short: () => t('install.short.install'),
     title: () => t('install.step.installTitle'),
     note: (c) => (c.status === 'ready' ? t('settings.install.guideNote') : LOOK[c.status].note),
     actions: (c) => (c.status === 'ready' ? [{ kind: 'install' }] : []),
@@ -106,6 +113,7 @@ const isDone = (id: StepId, c: StepCtx, confirmed: ReadonlySet<StepId>) => STEPS
 
 export interface StepView {
   id: StepId;
+  label: string;
   title: string;
   note: string;
   state: 'done' | 'current' | 'next';
@@ -125,6 +133,7 @@ export function stepsFor(c: StepCtx, confirmed: ReadonlySet<StepId>): StepView[]
     const manual = def.confirm && def.auto?.(c) === undefined;
     return {
       id,
+      label: def.short(c),
       title: def.title(c),
       note: def.note(c),
       state,
@@ -132,4 +141,26 @@ export function stepsFor(c: StepCtx, confirmed: ReadonlySet<StepId>): StepView[]
       ...(state === 'current' && manual && def.confirm ? { confirm: t(def.confirm) } : {}),
     };
   });
+}
+
+/** 단계 → 연결 지도의 부분(UI-008). 한 부분에 여러 단계가 있으면 모두 끝나야 끝남. */
+const PART: Record<StepId, keyof LinkMapParts> = {
+  pcTailscale: 'pc',
+  pcServe: 'link',
+  phoneTailscale: 'phone',
+  phoneOpen: 'link',
+  install: 'app',
+};
+/** 단계 화면 값 → 지도 상태(O(n)): 지금 단계가 든 부분은 active, 모든 단계가 끝난 부분은 done. 흐름에 없는 부분은 휴대폰 흐름의 PC처럼 앞선 조건이라 done. */
+export function mapOf(views: readonly StepView[], device: Device): LinkMapParts {
+  const parts: LinkMapParts = { pc: 'done', link: 'done', phone: 'done', app: device === 'desktop' ? 'off' : 'done' };
+  const seen = new Set<keyof LinkMapParts>();
+  for (const v of views) {
+    const p = PART[v.id];
+    const prev = seen.has(p) ? parts[p] : 'done';
+    seen.add(p);
+    parts[p] =
+      prev === 'active' || v.state === 'current' ? 'active' : prev === 'off' || v.state === 'next' ? 'off' : 'done';
+  }
+  return parts;
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { type StepCtx, type StepId, stepsFor } from './steps';
+import { mapOf, type StepCtx, type StepId, stepsFor } from './steps';
 
 const url = 'https://pc.example.ts.net';
 const pc: StepCtx = { device: 'desktop', status: 'manual', onTailnet: false, port: '5310' };
@@ -53,5 +53,24 @@ describe('UI-008 단계별 설치 안내', () => {
 
   it('ui_008_all_done: 모두 끝나면 지금 단계가 없다', () => {
     expect(current({ ...phone, onTailnet: true, status: 'installed' })).toBeUndefined();
+  });
+});
+
+describe('UI-008 연결 지도', () => {
+  it('ui_008_map_follows_steps: 지금 단계의 부분만 active, 앞은 done, 뒤는 off', () => {
+    const c = { ...pc, remote: { tailscale: 'running' as const } };
+    expect(mapOf(stepsFor(c, new Set()), 'desktop')).toEqual({ pc: 'done', link: 'active', phone: 'off', app: 'off' });
+    expect(mapOf(stepsFor({ ...c, remote: { tailscale: 'running', url } }, new Set()), 'desktop')).toEqual({
+      pc: 'done',
+      link: 'off', // 주소는 열렸지만 휴대폰에서 열기(같은 선)가 남음
+      phone: 'active',
+      app: 'off',
+    });
+    expect(mapOf(stepsFor({ ...phone, onTailnet: true, status: 'ready' }, new Set()), 'phone')).toEqual({
+      pc: 'done',
+      link: 'done',
+      phone: 'done',
+      app: 'active',
+    });
   });
 });
