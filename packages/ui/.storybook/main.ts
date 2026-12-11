@@ -6,6 +6,8 @@ const config: StorybookConfig = {
   framework: '@storybook/vue3-vite',
   stories: ['../src/**/*.stories.ts', '../../../apps/web/src/stories/*.stories.ts'],
   addons: ['@storybook/addon-themes'],
+  // 화면 스토리가 쓰는 앱 아이콘 등 웹의 정적 파일.
+  staticDirs: ['../../../apps/web/public'],
   core: { disableTelemetry: true },
   viteFinal: (c) => ({ ...c, plugins: [...(c.plugins ?? []), fakeHost()] }),
 };

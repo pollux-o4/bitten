@@ -63,6 +63,24 @@
   transform: translateY(16px) scale(0.98);
 }
 
+/* 위에서 내려오는 알림: 온 쪽으로 빨리 나간다 */
+.v-drop-enter-active {
+  transition:
+    opacity var(--dur-fade) var(--ease-out),
+    transform var(--dur-base) var(--ease-out);
+}
+.v-drop-leave-active {
+  transition:
+    opacity var(--dur-fast) var(--ease-out),
+    transform var(--dur-fast) var(--ease-out);
+  pointer-events: none;
+}
+.v-drop-enter-from,
+.v-drop-leave-to {
+  opacity: 0;
+  transform: translateY(-16px);
+}
+
 /* 겹침 시트: 바탕은 페이드, 시트는 제 키만큼(넓은 화면은 누른 버튼 쪽에서 커지며). 전환은 시트에 늘 걸려 있어 끌다 놓아도 이어진다. */
 .v-sheet-enter-active,
 .v-sheet-leave-active {

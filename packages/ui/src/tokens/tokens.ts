@@ -54,6 +54,8 @@ export const scale = {
   'sheet-floor': 'calc(var(--dock) + 6px)',
   /** 앱 셸 위아래 여백. 셸 패딩과 한 화면 높이에 맞추는 화면이 함께 읽는다. */
   'shell-top': 'calc(20px + env(safe-area-inset-top))',
+  /** 화면 위 알림(BNotice)이 떠 있는 동안 그 키 + 간격. 알림이 실행 중에 바꾼다. */
+  'notice-h': '0px',
   'shell-bottom': 'calc(120px + env(safe-area-inset-bottom))',
   'dur-fast': '120ms',
   'dur-base': '280ms',

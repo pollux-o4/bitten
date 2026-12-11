@@ -47,6 +47,7 @@ export { default as BGlassTag } from './surface/BGlassTag.vue';
 export { default as BHud } from './surface/BHud.vue';
 export { default as BInfo } from './surface/BInfo.vue';
 export { default as BModalSheet } from './surface/BModalSheet.vue';
+export { default as BNotice } from './surface/BNotice.vue';
 export { default as BSelectionBar } from './surface/BSelectionBar.vue';
 export { default as BSheet } from './surface/BSheet.vue';
 export { default as BStackPeek } from './surface/BStackPeek.vue';

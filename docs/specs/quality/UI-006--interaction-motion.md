@@ -27,6 +27,7 @@
 | 뷰어 끌기(넘김·닫기)          | 끌기      | 수십/일  | 손가락 따라감   | 끄는 동안 1:1, 놓으면 복귀                                      | `--spring` · `--dur-base` · 빠르게 튕기면 거리와 무관하게 넘김   | 예                | `ViewerOverlay`                              | `ui_006_far_drag` · `ui_006_quick_flick`                                 |
 | 폴더·워크플로 들어가기·나오기 | 탭        | 수십/일  | 공간 일관성     | `v-push-fwd`·`v-push-back` 가는 방향에서 16px · 시트 키 고정    | `--ease-out` · `--dur-base` · 나감 `--dur-fast`                  | 예                | `ModelLinkPicker`·`WorkflowView`             | `ui_006_link_picker_push`                                                |
 | 옆 시트·토스트                | 탭        | 가끔     | 겹침 화면       | `v-rise` 16px 위로                                              | 들어옴 `--spring` `--dur-base` · 나감 `--dur-fast`               | 예                | `BSheet`·`BToast`                            | 미검증                                                                   |
+| 상단 알림                     | 접속·탭   | 가끔     | 갑작스러움 방지 | `v-drop` 16px 아래로                                            | `--ease-out` · 들어옴 `--dur-base` · 나감 `--dur-fast`           | 예                | `BNotice`                                    | `ui_006_notice_drop`                                                     |
 | 겹침 시트·확인 시트           | 탭·끌기   | 가끔     | 겹침 화면       | `v-sheet` 제 키만큼 위로 · 넓은 화면은 버튼 쪽에서 `scale(.96)` | `--spring` `--dur-base` · 나감 `--dur-fade` · 끄는 동안 1:1      | 예                | `BModalSheet`·`BConfirm`                     | `ui_006_sheet_close` · `ui_006_popover` · `wf_002_template_filter_sheet` |
 | 세그먼트·탭 바 표시줄         | 탭·←→     | 수십/일  | 상태 표시       | 표시줄 이동                                                     | `--ease-in-out` · `--dur-base`                                   | 예                | `BSegmented`·`BGlassBar`                     | 미검증                                                                   |
 | 팔레트 고르기(분류)           | 탭        | 수십/일  | 상태 표시       | 돌 이동 · 고른 아이콘 선을 다시 그음(24px, 레이아웃 없음)       | 이동 `--ease-in-out` `--dur-base` · 선 `--ease-out` `--dur-slow` | 예                | `BPalette`                                   | 미검증                                                                   |
@@ -42,7 +43,7 @@
 
 ## 공용 전환 이름
 
-`v-view` · `v-fold` · `v-rise` · `v-sheet` · `v-zoom` · `v-tile` · `v-push-fwd` · `v-push-back` — 정의는 `tokens/motion.css` 하나.
+`v-view` · `v-fold` · `v-rise` · `v-drop` · `v-sheet` · `v-zoom` · `v-tile` · `v-push-fwd` · `v-push-back` — 정의는 `tokens/motion.css` 하나.
 
 ## 검증
 
