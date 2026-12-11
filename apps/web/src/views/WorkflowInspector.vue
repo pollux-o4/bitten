@@ -22,7 +22,14 @@ const props = defineProps<{
   notes: readonly WorkflowNote[];
   /** 고른 노드(없으면 개요). */
   node?:
-    | { id: string; title: string; desc?: string | undefined; options: readonly WorkflowOptionDto[]; index: number }
+    | {
+        id: string;
+        title: string;
+        desc?: string | undefined;
+        options: readonly WorkflowOptionDto[];
+        labels?: ReadonlyMap<string, string> | undefined;
+        index: number;
+      }
     | undefined;
   total: number;
   /** 실행할 수 없는 이유(엔진에 없는 노드). */
@@ -52,7 +59,7 @@ watch(detent, (d) => {
   if (d > 0) folded.value = false;
 });
 const foldStyle = computed(() => ({ '--head-h': `${headH.value}px` }));
-const label = (o: WorkflowOptionDto) => inputName(o.input);
+const label = (o: WorkflowOptionDto) => props.node?.labels?.get(o.key) ?? inputName(o.input);
 
 /** 노드를 고르면 그 값이 보이도록 살짝에서 반으로 올리고, 맨 위에서 시작한다. */
 watch(
