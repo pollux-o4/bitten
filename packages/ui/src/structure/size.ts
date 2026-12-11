@@ -29,7 +29,7 @@ function observeSize(el: Element, fn: Listener): () => void {
 }
 
 /** 반응형 요소 참조를 따라 관찰을 옮기고, 범위가 끝나면 푼다. */
-function useObserved(el: Ref<Element | null | undefined>, fn: (el: Element, e?: ResizeObserverEntry) => void) {
+export function useObserved(el: Ref<Element | null | undefined>, fn: (el: Element, e?: ResizeObserverEntry) => void) {
   let stop = () => {};
   watch(
     el,

@@ -3,6 +3,7 @@ import './neu.css';
 import { computed, nextTick, onMounted, ref, watch } from 'vue';
 import { t } from '../copy';
 import BIcon from '../icons/BIcon.vue';
+import { useObserved } from '../structure/size';
 import BPressButton from './BPressButton.vue';
 
 /**
@@ -15,6 +16,7 @@ const props = withDefaults(defineProps<{ placeholder?: string; label: string; ro
 const emit = defineEmits<{ enter: [] }>();
 const text = defineModel<string>({ required: true });
 const el = ref<HTMLTextAreaElement | null>(null);
+const field = ref<HTMLElement | null>(null);
 const open = ref(false);
 const multi = computed(() => props.rows > 1);
 const over = ref(false);
@@ -38,6 +40,15 @@ function fit() {
   now.style.height = `${Math.max(min, Math.min(full, cap))}px`;
 }
 onMounted(fit);
+// 접힌 시트 안에서 처음 그려지면 폭이 0이라 잘못 잰다: 칸의 폭이 바뀔 때마다 다시 잰다(높이 변화는 무시해 자기 순환 없음).
+let width = 0;
+useObserved(field, (box) => {
+  const w = box.clientWidth;
+  if (w !== width) {
+    width = w;
+    fit();
+  }
+});
 watch([text, open], () => nextTick(fit));
 const toggle = computed(() => multi.value && (over.value || open.value));
 function key(e: KeyboardEvent) {
@@ -48,8 +59,8 @@ function key(e: KeyboardEvent) {
 </script>
 <template>
   <div class="box" :class="{ multi, open, toggle }">
-    <div class="field">
-      <textarea ref="el" v-model="text" class="well neu-well" :class="{ 'b-scroll-y': multi }" :aria-label="label" :rows="rows" :placeholder="placeholder" :spellcheck="multi" @keydown.enter="key" />
+    <div ref="field" class="field">
+      <textarea ref="el" v-model="text" class="well neu-well" :class="{ 'b-scroll-y': multi && (open || !toggle) }" @focus="toggle && (open = true)" :aria-label="label" :rows="rows" :placeholder="placeholder" :spellcheck="multi" @keydown.enter="key" />
     </div>
     <BPressButton v-if="toggle" variant="plain" class="fold" :aria-expanded="open" @click="open = !open">
       {{ t(open ? 'well.collapse' : 'well.expand') }}<BIcon name="chevron" :size="14" class="chev" />
@@ -62,9 +73,9 @@ function key(e: KeyboardEvent) {
 .well{display:block;width:100%;box-sizing:border-box;resize:none;border-radius:var(--r-control);padding:14px;font:var(--fs-body)/1.4 var(--font-sans)}
 .well::placeholder{color:var(--ink-muted)}
 /* 여러 줄: 내용만큼 자라고 8줄에서 멈춤. 펼치면 화면 높이의 60%까지. 높이 변화는 제자리 재배치 곡선. */
-.multi .well{scrollbar-gutter:stable;transition:height var(--dur-slow) var(--ease-in-out);overscroll-behavior:contain}
+.multi .well{overflow:hidden;scrollbar-gutter:stable;transition:height var(--dur-slow) var(--ease-in-out);overscroll-behavior:contain}
 /* 접힌 긴 글: 아래 끝을 칸 바탕색으로 흐려 "더 있음"을 알린다. 편집(포커스) 중에는 걷는다. */
-.toggle:not(.open) .field::after{content:'';position:absolute;inset:auto 1px 1px;height:40px;border-radius:0 0 var(--r-control) var(--r-control);background:linear-gradient(transparent,var(--neu-well));pointer-events:none;transition:opacity var(--dur-fade) var(--ease-out)}
+.toggle:not(.open) .field::after{content:'';position:absolute;inset:auto 1px 1px;height:40px;border-bottom-left-radius:var(--r-control);border-bottom-right-radius:var(--r-control);background:linear-gradient(transparent,var(--neu-well));pointer-events:none;transition:opacity var(--dur-fade) var(--ease-out)}
 .toggle:not(.open) .field:focus-within::after{opacity:0}
 .fold{display:flex;align-items:center;gap:4px;margin:2px -10px 0 auto;padding-inline:10px;color:var(--ink-muted);font-size:var(--fs-footnote)}
 .chev{transform:rotate(90deg);transition:transform var(--dur-slow) var(--ease-in-out)}
