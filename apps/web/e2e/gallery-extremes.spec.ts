@@ -117,3 +117,59 @@ test('gal_001_home_extreme 홈 최근 칸도 극한 값에서 깨지지 않는�
   await page.waitForLoadState('networkidle');
   expect(await layoutFaults(page)).toEqual([]);
 });
+
+// GAL-001 · UI-006: 탭(정보 숨김)·넘기기는 사진 자리를 바꾸지 않고, 펼치기는 높이를 점진적으로 바꾼다(뚝 바뀌지 않음).
+test('gal_001_viewer_steady 탭·넘기기·펼치기에 사진이 덜컹이지 않는다', { tag: '@layout' }, async ({ page }) => {
+  await seedGallery(page, 'mixedPrompt');
+  await page.goto('/#gallery');
+  await page.waitForLoadState('networkidle');
+  await page.locator('.pflow img').first().click();
+  const viewer = page.getByRole('dialog', { name: '이미지 보기' });
+  const pic = viewer.getByTestId('viewer-pic');
+  const rect = async () => {
+    const b = await pic.boundingBox();
+    return [b?.x ?? 0, b?.y ?? 0, b?.width ?? 0, b?.height ?? 0];
+  };
+  /** 반올림 차이(1px)는 흔들림이 아니다. */
+  const same = async (label: string) => {
+    for (const [i, v] of (await rect()).entries()) expect(Math.abs(v - (home[i] ?? 0)), label).toBeLessThanOrEqual(2);
+  };
+  await page.waitForTimeout(600); // 날아오는 첫 전환이 끝난 자리에서 잰다
+  const home = await rect();
+  const sheetTop = async () => Math.round((await viewer.locator('.sheet').boundingBox())?.y ?? 0);
+  const top0 = await sheetTop();
+
+  const stage = await viewer.locator('.stage').boundingBox();
+  if (!stage) throw new Error('stage 없음');
+  await page.mouse.click(stage.x + stage.width / 2, stage.y + 20); // 탭 = 정보 숨김
+  await expect(viewer.locator('.sheet')).toHaveCSS('opacity', '0');
+  await same('탭');
+  await page.mouse.click(stage.x + stage.width / 2, stage.y + 20);
+  await expect(viewer.locator('.sheet')).toHaveCSS('opacity', '1');
+
+  for (let i = 0; i < 2; i++) {
+    await page.keyboard.press('ArrowRight');
+    await page.waitForTimeout(400);
+    expect(Math.abs((await sheetTop()) - top0), `넘김 ${i + 1}`).toBeLessThanOrEqual(2);
+    await same(`넘김 ${i + 1}`);
+  }
+
+  // 펼치기: 첫 프레임에 끝 높이로 뛰지 않는다(전환 중 중간값이 있다).
+  await page.keyboard.press('ArrowLeft');
+  await page.waitForTimeout(400);
+  const prompt = viewer.getByTestId('viewer-prompt');
+  const h0 = (await prompt.boundingBox())?.height ?? 0;
+  const samples = await page.evaluate(async () => {
+    const el = document.querySelector('[data-testid="viewer-prompt"]') as HTMLElement;
+    (document.querySelector('.more') as HTMLElement).click();
+    const out: number[] = [];
+    for (let i = 0; i < 30; i++) {
+      await new Promise((r) => requestAnimationFrame(r));
+      out.push(el.getBoundingClientRect().height);
+    }
+    return out;
+  });
+  const end = samples.at(-1) ?? 0;
+  expect(end).toBeGreaterThan(h0 + 20);
+  expect(samples.some((h) => h > h0 + 2 && h < end - 2)).toBe(true);
+});
