@@ -122,4 +122,6 @@ main:has([data-covers-dock]) .tab{opacity:0;transform:translateY(16px);pointer-e
 :deep(.view > .head){display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin:8px 4px 16px;min-height:var(--touch)}
 :deep(.view h1){font-size:var(--fs-display);font-weight:800;letter-spacing:var(--track-display);line-height:1.05;margin:0}
 @media (min-width:768px){.shell{padding-left:32px;padding-right:32px}}
+/* 캔버스 화면(data-full-bleed)은 폭 제한 없이 화면 아래 끝까지 채우고, 탭 바 자리는 그 화면이 스스로 피한다. */
+.shell:has([data-full-bleed]){max-width:none;padding-bottom:0}
 </style>

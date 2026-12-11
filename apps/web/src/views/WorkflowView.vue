@@ -86,7 +86,8 @@ onUnmounted(() => {
   <!-- 화면 전환(App의 v-view)이 움직일 수 있게 뿌리는 요소 하나. -->
   <div>
     <Transition :name="dir" mode="out-in" @enter="settleScroll">
-      <div :key="place">
+      <!-- 상세 자리는 캔버스 화면: 불러오는 동안(뼈대)부터 셸 폭 제한·아래 여백을 풀어, 다 불러온 뒤 화면이 밀리지 않게 한다(App.vue). -->
+      <div :key="place" :data-full-bleed="place === 'item' ? '' : undefined">
         <OfficialTemplates v-if="place === 'catalog'" :official="official" :engine="engine" v-model:find="find"
           @back="route.close" @open="void show($event)" />
         <template v-else-if="place === 'item'">

@@ -34,16 +34,35 @@ export function fitBox(b: Box, aspect: number): Box {
   return { x: b.x - (w - b.w) / 2, y: b.y - (h - b.h) / 2, w, h };
 }
 
+/** 아래 띠(시트)가 덮을 수 있다고 보는 최대 비율: 시트를 반 넘게 올려도 그 위 남은 칸 기준으로 맞추고, 그 이상은 아주 작은 칸에 몰아넣지 않는다. */
+export const BOTTOM_MAX = 0.7;
+
 /**
- * 화면(wPx × hPx) 위쪽 topPx·오른쪽 rightPx를 비우고 b를 남은 영역에 맞춘 보기 상자. 비운 띠도 보기 상자에 들어가 화면 비율은 그대로다.
- * 지도 위에 뜬 도구 막대(위)와 떠 있는 인스펙터(오른쪽)가 노드를 가리지 않게 한다.
+ * 화면(wPx × hPx) 위쪽 topPx·오른쪽 rightPx·아래쪽 bottomPx를 비우고 b를 남은 영역에 맞춘 보기 상자. 비운 띠도 보기 상자에 들어가 화면 비율은 그대로다.
+ * 지도 위에 뜬 도구 막대(위)·떠 있는 인스펙터(오른쪽)·캔버스 위에 뜬 탭 바(아래)가 노드를 가리지 않게 한다.
+ * maxUnit: 화면 1px당 그래프 단위의 상한(1 = 100%보다 작게 줄이지 않음). 큰 그래프가 읽을 수 없게 줄어드는 것을 막는다.
  */
-export function fitInset(b: Box, wPx: number, hPx: number, topPx: number, rightPx = 0): Box {
+export function fitInset(
+  b: Box,
+  wPx: number,
+  hPx: number,
+  topPx: number,
+  rightPx = 0,
+  bottomPx = 0,
+  maxUnit = Number.POSITIVE_INFINITY,
+): Box {
   const top = Math.min(topPx, hPx / 3);
+  const bottom = Math.min(bottomPx, hPx * BOTTOM_MAX);
   const right = Math.min(rightPx, wPx / 2);
-  const f = fitBox(b, (hPx - top) / (wPx - right || 1));
-  const k = f.w / (wPx - right || 1);
-  return { x: f.x, y: f.y - top * k, w: wPx * k, h: hPx * k };
+  const [aw, ah] = [wPx - right || 1, hPx - top - bottom];
+  const f = fitBox(b, ah / aw);
+  const k = f.w / aw;
+  if (k <= maxUnit) return { x: f.x, y: f.y - top * k, w: wPx * k, h: hPx * k };
+  // 다 담으면 maxUnit보다 작아질 때: 그 배율에 멈추고, 넘치는 축은 그래프 시작(왼쪽·위)에 붙인다(입력 → 출력 순으로 읽게).
+  const m = maxUnit;
+  const x = b.w <= aw * m ? b.x - (aw * m - b.w) / 2 : b.x;
+  const y = b.h <= ah * m ? b.y - (ah * m - b.h) / 2 : b.y;
+  return { x, y: y - top * m, w: wPx * m, h: hPx * m };
 }
 
 /** (cx, cy)를 고정점으로 factor배 확대·축소. 너비는 [min, max]로 묶는다. */

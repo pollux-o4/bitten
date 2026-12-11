@@ -41,6 +41,7 @@
   --r-pill: 9999px;
   --touch: 44px;
   --dock: calc(92px + env(safe-area-inset-bottom));
+  --sheet-floor: calc(var(--dock) + 6px);
   --shell-top: calc(20px + env(safe-area-inset-top));
   --shell-bottom: calc(120px + env(safe-area-inset-bottom));
   --dur-fast: 120ms;

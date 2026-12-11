@@ -42,12 +42,14 @@ const props = defineProps<{
   descs?: ReadonlyMap<string, string>;
   /** 들어갈 수 있는 서브그래프 컨테이너(키 = 노드 id). 누르면 select로 알린다. */
   enterable?: Readonly<Record<string, unknown>>;
-  /** 고른 노드로 화면을 옮긴다. 값은 캔버스 아래쪽이 다른 면(바텀시트)에 가리는 비율(0~1): 그만큼 위쪽 가운데에 둔다. */
-  follow?: number | undefined;
+  /** 고른 노드를 보이는 영역(덮인 띠를 뺀 칸) 가운데로 데려간다. */
+  follow?: boolean;
   /** 지도 오른쪽을 덮는 떠 있는 패널 너비(px). 맞추기·따라가기·도구가 그 띠를 피한다. */
   insetRight?: number | undefined;
   /** 지도 위쪽을 덮는 떠 있는 도구 높이(px). 없으면 확대 막대 한 줄만큼. */
   insetTop?: number | undefined;
+  /** 지도 아래쪽을 덮는 떠 있는 면 높이(px, 넓은 화면의 탭 바). 맞추기와 미니맵이 그 띠를 피한다. */
+  insetBottom?: number | undefined;
   /** 바뀔 때마다 화면에 맞춘다(자동 정리 뒤). */
   fitTick?: number;
 }>();
@@ -104,13 +106,24 @@ const pz = usePanZoom(svg, bounds, {
   free: toRef(() => Boolean(props.editing || props.fill)),
   insetTop: () => Math.max(TOOLBAR_PX, props.insetTop ?? 0),
   insetRight: () => props.insetRight ?? 0,
+  insetBottom: () => props.insetBottom ?? 0,
+  // 화면을 채운 지도(상세)는 들어가자마자 100%: 매번 확대하지 않아도 노드 글자를 읽고 누를 수 있게.
+  minScale: () => (props.fill ? 1 : 0),
 });
 const { view, unit, on } = pz;
-watch(() => props.fitTick, pz.fit);
+watch(
+  () => props.fitTick,
+  () => pz.fit(),
+);
 // 덮는 도구가 커지고 작아질 때(편집 막대 줄바꿈·패널 열고 닫기): 맞춘 그대로일 때만 다시 맞춘다.
-watch(() => [props.insetTop, props.insetRight], pz.refit);
+watch(() => [props.insetTop, props.insetRight, props.insetBottom], pz.refit);
 /** 확대 막대·미니맵은 떠 있는 패널 왼쪽으로 비켜 선다. */
 const tools = computed(() => (props.insetRight ? { right: `${props.insetRight + 8}px` } : undefined));
+/** 미니맵은 아래쪽 띠(탭 바) 위로도 비켜 선다. */
+const miniAt = computed(() => ({
+  ...tools.value,
+  ...(props.insetBottom ? { bottom: `${props.insetBottom + 8}px` } : {}),
+}));
 
 function showFocus() {
   const n = props.focus ? byId.value.get(props.focus) : undefined;
@@ -119,9 +132,16 @@ function showFocus() {
 watch(
   () => props.focus,
   (id) => {
-    if (!id || props.follow === undefined) return;
+    if (!id || !props.follow) return;
     showFocus();
-    view.y += (view.h * props.follow) / 2;
+  },
+);
+/** 덮는 면(시트)이 커져 고른 노드를 가리면 그때만 보이는 곳으로 옮긴다(이미 보이면 지도는 그대로). */
+watch(
+  () => props.insetBottom,
+  () => {
+    const n = props.follow && props.focus ? byId.value.get(props.focus) : undefined;
+    if (n) pz.reveal(nodeBox(n));
   },
 );
 /** 확대 단축키(Command 표). 수정 키와 함께면 브라우저·편집 단축키에 맡긴다. */
@@ -130,7 +150,7 @@ const KEYS: Record<string, () => void> = {
   '=': pz.zoomIn,
   '-': pz.zoomOut,
   _: pz.zoomOut,
-  'Shift+Digit1': pz.fit,
+  'Shift+Digit1': pz.fitAll,
   'Shift+Digit0': pz.actual,
   'Shift+Digit2': showFocus,
 };
@@ -141,8 +161,10 @@ function key(e: KeyboardEvent) {
   e.preventDefault();
   act();
 }
-/** 캔버스를 누르면 포커스를 받아 단축키가 바로 듣는다. */
-const focusCanvas = () => svg.value?.focus({ preventScroll: true });
+/** 캔버스를 누르면 포커스를 받아 단축키가 바로 듣는다. 손으로 누른 것이니 키보드 포커스 고리는 그리지 않는다(Tab으로 오면 그대로 보인다). */
+// focusVisible: Chrome·Firefox·Safari가 지원하지만 TypeScript DOM 타입에 아직 없다.
+const POINTER_FOCUS: FocusOptions & { focusVisible?: boolean } = { preventScroll: true, focusVisible: false };
+const focusCanvas = () => svg.value?.focus(POINTER_FOCUS);
 
 const byId = computed(() => new Map(props.layout.nodes.map((n) => [n.id, n])));
 const canEnter = (id: string) => !props.editing && Boolean(props.enterable && id in props.enterable);
@@ -272,8 +294,8 @@ const summary = computed(
       </g>
       <line v-for="(l, i) in drag.guides.value" :key="`l${i}`" class="guide" v-bind="l" />
     </svg>
-    <MapZoomBar :style="tools" :percent="pz.percent.value" @zoom-in="pz.zoomIn" @zoom-out="pz.zoomOut" @actual="pz.actual" @fit="pz.fit" />
-    <MapMinimap :style="tools" :layout="layout" :bounds="bounds" :view="view" :focus="focus" @center="pz.centerAt" />
+    <MapZoomBar :style="tools" :percent="pz.percent.value" @zoom-in="pz.zoomIn" @zoom-out="pz.zoomOut" @actual="pz.actual" @fit="pz.fitAll" />
+    <MapMinimap :style="miniAt" :layout="layout" :bounds="bounds" :view="view" :focus="focus" @center="pz.centerAt" />
     </div>
     <figcaption v-if="!fill" class="bar">
       <span v-if="editing" class="b-meta">노드·묶음 머리를 끌어 옮겨요 · 다른 노드 선에 붙어요(Alt 누르면 안 붙음, Shift 한 축) · 휠·한 손가락으로 화면 이동</span>

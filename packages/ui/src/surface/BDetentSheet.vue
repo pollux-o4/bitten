@@ -89,12 +89,12 @@ const cls = computed(() => (props.floating ? 'float' : `dock d${detent.value}`))
 <style scoped>
 .dsheet{display:flex;flex-direction:column;min-height:0;border-radius:var(--r-sheet);overflow:hidden}
 .float{height:100%}
-/* 탭 막대(--dock) 위에 뜬다. */
-.dock{position:fixed;left:8px;right:8px;bottom:calc(var(--dock) + 6px);z-index:20;max-width:640px;margin:0 auto;
+/* 바닥(--sheet-floor, 기본은 탭 막대 위)에 붙어 뜬다. */
+.dock{position:fixed;left:8px;right:8px;bottom:var(--sheet-floor);z-index:20;max-width:640px;margin:0 auto;
   transition:height var(--dur-slow) var(--ease-out);contain:layout paint}
 .d0{height:30dvh}
 .d1{height:48dvh}
-.d2{height:calc(100dvh - var(--shell-top) - var(--dock) - 6px)}
+.d2{height:calc(100dvh - var(--shell-top) - var(--sheet-floor))}
 .grab{flex:none;display:grid;justify-items:center;align-items:start;height:var(--touch);margin-bottom:-18px;position:relative;z-index:1;width:100%;padding:9px 0 0;border:0;background:none;cursor:grab;touch-action:none}
 .grab i{width:36px;height:5px;border-radius:var(--r-pill);background:var(--ink-muted);opacity:.45;transition:opacity var(--dur-fast)}
 .grab:focus-visible i{opacity:.8}

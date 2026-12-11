@@ -120,8 +120,120 @@ test('wf_003_e2e 확대 도구와 단축키', async ({ page }) => {
   await page.getByRole('button', { name: '확대 (+)' }).click();
   await expect(pct).not.toHaveText(start ?? '');
   await page.getByRole('group', { name: /ComfyUI 그래프 지도/ }).focus();
+  // 맞춤(Shift+1)은 배율 하한 없이 전체: 들어갈 때(100% 하한)보다 크게 보이지 않는다.
   await page.keyboard.press('Shift+Digit1');
-  await expect(pct).toHaveText(start ?? '');
+  await expect
+    .poll(async () => Number.parseInt((await pct.textContent()) ?? '0', 10))
+    .toBeLessThanOrEqual(Number.parseInt(start ?? '0', 10));
   await page.keyboard.press('Shift+Digit0');
   await expect(pct).toHaveText('100%');
+});
+
+test('wf_002_e2e_entry_scale 휴대폰 가로는 들어가자마자 100% 이상(확대 없이 읽고 누름), 맞춤 단추는 전체', {
+  tag: '@layout',
+}, async ({ page }) => {
+  await page.setViewportSize({ width: 812, height: 375 });
+  await open(page);
+  const pct = page.getByRole('button', { name: '100%로 (Shift+0)' });
+  const read = async () => Number.parseInt((await pct.textContent()) ?? '0', 10);
+  await expect.poll(read).toBeGreaterThanOrEqual(100);
+  const entry = await read();
+  await page.getByRole('button', { name: '화면에 맞추기 (Shift+1)' }).click();
+  expect(await read()).toBeLessThanOrEqual(entry);
+  // 휴대폰 가로는 경로 줄을 숨겨 높이를 패널에 돌려준다.
+  await expect(page.locator('.head .meta')).toBeHidden();
+});
+
+// 넓은 화면과 높이가 낮은 가로 화면(휴대폰 가로)은 같은 배치: 캔버스가 창을 채우고 인스펙터가 옆에 뜬다.
+// 데스크톱은 탭 바를 남기고 떠 있는 면이 그 위에서 멈추며, 휴대폰 가로는 탭 바를 숨긴다.
+for (const [width, height, minCanvas, dock] of [
+  [1680, 900, 1500, true],
+  [812, 375, 700, false],
+] as const) {
+  test(`wf_002_e2e_wide_canvas ${width}x${height} 캔버스가 창 폭을 채우고 떠 있는 면은 탭 바 위에서 멈추며 열 때 밀리지 않는다`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    const id = await open(page);
+    // 주소로 바로 열어도(불러오는 뼈대 → 상세) 셸 폭이 바뀌며 화면이 밀리지 않는다.
+    await page.addInitScript(() => {
+      const w = window as unknown as { shift: number };
+      w.shift = 0;
+      new PerformanceObserver((l) => {
+        for (const e of l.getEntries() as (PerformanceEntry & { value: number; hadRecentInput: boolean })[])
+          if (!e.hadRecentInput) w.shift += e.value;
+      }).observe({ type: 'layout-shift', buffered: true });
+    });
+    await page.goto('about:blank');
+    await page.goto(`/#workflow/${encodeURIComponent(id)}`);
+    await expect(page.locator('.graph.canvas')).toBeVisible();
+    await page.waitForTimeout(500);
+    expect(await page.evaluate(() => (window as unknown as { shift: number }).shift)).toBeLessThan(0.01);
+
+    const box = async (sel: string) => {
+      const b = await page.locator(sel).first().boundingBox();
+      if (!b) throw new Error(`${sel} not drawn`);
+      return b;
+    };
+    const [graph, tab, legend, panel] = await Promise.all([
+      box('.graph.canvas'),
+      box('.tab'),
+      box('.graph .legend'),
+      box('.stage > .graph ~ *'),
+    ]);
+    // 셸의 읽기 폭(1120px)에 묶이지 않는다.
+    expect(graph.width).toBeGreaterThan(minCanvas);
+    if (dock) {
+      // 탭 바는 캔버스 안(아래 끝 위)에 뜨고, 떠 있는 면은 탭 바 위에서 멈춘다.
+      expect(graph.y + graph.height).toBeGreaterThanOrEqual(tab.y + tab.height);
+      expect(legend.y + legend.height).toBeLessThanOrEqual(tab.y);
+      expect(panel.y + panel.height).toBeLessThanOrEqual(tab.y);
+    } else {
+      // 탭 바를 숨기고, 떠 있는 면은 캔버스 안에 머문다.
+      await expect(page.locator('.tab')).toBeHidden();
+      expect(panel.y + panel.height).toBeLessThanOrEqual(graph.y + graph.height);
+    }
+    // 페이지는 스크롤되지 않는다.
+    expect(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight)).toBeLessThanOrEqual(0);
+  });
+}
+
+test('wf_002_e2e_sheet_canvas 좁은 화면은 탭 바를 숨겨 시트가 캔버스 아래 끝에 붙고, 고른 노드는 올라온 시트 위에 보인다', {
+  tag: '@layout',
+}, async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await open(page);
+  const box = async (sel: string) => {
+    const b = await page.locator(sel).first().boundingBox();
+    if (!b) throw new Error(`${sel} not drawn`);
+    return b;
+  };
+  // 상세에서는 탭 바를 숨긴다. 캔버스는 시트 뒤로 화면 아래 끝까지 깔리고, 시트는 캔버스 아래 끝에 맞춰 붙는다. 페이지는 스크롤되지 않는다.
+  await expect(page.locator('.tab')).toBeHidden();
+  await expect
+    .poll(async () => {
+      const [graph, sheet] = await Promise.all([box('.graph.canvas'), box('.dsheet')]);
+      return Math.abs(graph.y + graph.height - (sheet.y + sheet.height));
+    })
+    .toBeLessThanOrEqual(1);
+  expect(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight)).toBeLessThanOrEqual(0);
+
+  // 값이 있는 노드를 고르면 시트가 반으로 올라오고, 그 노드는 시트에 가리지 않는다. 범례는 지도를 가리지 않게 물러난다.
+  const id = await page.evaluate(() =>
+    document.querySelector('circle.editable')?.closest('[data-node]')?.getAttribute('data-node'),
+  );
+  if (!id) throw new Error('no editable node');
+  await page.mouse.click(...(await grab(page, id)));
+  await expect(page.getByRole('button', { name: /값 높이: 반/ })).toBeVisible();
+  await expect(page.locator('.graph .legend')).toBeHidden();
+  await expect
+    .poll(async () => {
+      const [node, sheet] = await Promise.all([box(`[data-node="${id}"] > rect`), box('.dsheet')]);
+      return node.y + node.height <= sheet.y;
+    })
+    .toBe(true);
+
+  // 뒤로 가면(목록) 탭 바가 돌아온다.
+  await page.getByRole('button', { name: '목록으로' }).click();
+  await expect(page.locator('.tab')).toBeVisible();
 });

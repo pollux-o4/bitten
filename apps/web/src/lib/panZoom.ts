@@ -1,6 +1,6 @@
 import { computed, onMounted, onUnmounted, type Ref, reactive, watch } from 'vue';
 import { type Pt, useMotion, Velocity } from './canvasMotion';
-import { type Box, fitInset, isWheelNotch, resizeKeep, wheelPan, zoomAt } from './viewport';
+import { BOTTOM_MAX, type Box, fitInset, isWheelNotch, resizeKeep, wheelPan, zoomAt } from './viewport';
 
 export type { Pt };
 
@@ -26,6 +26,10 @@ export interface PanZoomOptions {
   insetTop?: () => number;
   /** 맞추기·보여 주기에서 오른쪽에 비울 화면 px(지도 위에 뜬 인스펙터). */
   insetRight?: () => number;
+  /** 맞출 때 아래쪽에 비울 화면 px(캔버스 위에 뜬 탭 바). */
+  insetBottom?: () => number;
+  /** 처음·자동 맞춤의 최소 배율(1 = 100%). 큰 그래프도 들어가자마자 읽고 누를 수 있게 그 배율에서 멈춘다. 맞춤 단추는 전체를 보여 준다. */
+  minScale?: () => number;
 }
 
 /**
@@ -52,19 +56,46 @@ export function usePanZoom(svg: Ref<SVGSVGElement | undefined>, bounds: Ref<Box>
     if (dz) zoom(Math.exp(dz), c);
   });
   const stop = motion.stop;
-  const fit = () => {
+  /** 맞춤 단추로 전체를 본 상태(자동 다시 맞춤도 전체로). */
+  let whole = false;
+  const fit = (all = false) => {
     stop();
-    Object.assign(view, fitInset(bounds.value, size.w, size.h, opts.insetTop?.() ?? 0, opts.insetRight?.() ?? 0));
+    whole = all === true;
+    const floor = whole ? 0 : (opts.minScale?.() ?? 0);
+    Object.assign(
+      view,
+      fitInset(
+        bounds.value,
+        size.w,
+        size.h,
+        opts.insetTop?.() ?? 0,
+        opts.insetRight?.() ?? 0,
+        opts.insetBottom?.() ?? 0,
+        floor ? 1 / floor : undefined,
+      ),
+    );
     fitted = true;
   };
+  /** 맞춤 단추·단축키: 배율 상한 없이 전체. */
+  const fitAll = () => fit(true);
   const zoom = (factor: number, c: Pt) => {
     Object.assign(view, zoomAt(view, factor, c.x, c.y, minW(), Math.max(bounds.value.w, view.w) * 3));
     fitted = false;
   };
   /** 가려지지 않은 영역의 비율(오른쪽에 뜬 패널 띠를 뺀 너비 / 전체). */
   const free = () => 1 - Math.min(opts.insetRight?.() ?? 0, size.w / 2) / (size.w || 1);
-  /** 보이는 영역의 가운데(확대 단추의 고정점). */
-  const middle = (): Pt => ({ x: view.x + (view.w * free()) / 2, y: view.y + view.h / 2 });
+  /** 가려지지 않은 영역(그래프 좌표): 위 도구·오른쪽 패널·아래 시트가 덮은 띠를 뺀 칸. */
+  const visible = (): Box => {
+    const k = unit.value;
+    const top = Math.min(opts.insetTop?.() ?? 0, size.h / 3);
+    const bottom = Math.min(opts.insetBottom?.() ?? 0, size.h * BOTTOM_MAX);
+    return { x: view.x, y: view.y + top * k, w: view.w * free(), h: Math.max(1, size.h - top - bottom) * k };
+  };
+  /** 보이는 영역의 가운데(확대 단추·따라가기의 고정점). */
+  const middle = (): Pt => {
+    const v = visible();
+    return { x: v.x + v.w / 2, y: v.y + v.h / 2 };
+  };
   /** 단추·단축키: 가운데 기준 한 단계 확대·축소 · 100% · 그래프 점을 가운데로. */
   const zoomIn = () => zoom(1 / STEP, middle());
   const zoomOut = () => zoom(STEP, middle());
@@ -78,20 +109,26 @@ export function usePanZoom(svg: Ref<SVGSVGElement | undefined>, bounds: Ref<Box>
     fitted = false;
   };
   /** 가리는 도구 크기가 바뀌었을 때: 사람이 아직 손대지 않았으면 다시 맞추고, 아니면 보던 자리를 그대로 둔다. */
-  const refit = () => fitted && fit();
+  const refit = () => fitted && fit(whole);
   /** 새 칸 크기(px)에 보기 상자를 맞춘다: 맞춘 상태면 다시 맞추고, 아니면 배율·가운데를 지킨다. */
   function resize(w: number, h: number) {
     if (w === size.w && h === size.h) return;
     const [w0, f0, first] = [size.w, free(), !size.w];
     Object.assign(size, { w, h });
-    if (fitted || first) return fit();
+    if (fitted || first) return fit(whole);
     Object.assign(view, resizeKeep(view, w0, w, h, f0, free()));
   }
   /** 상자가 다 보이게(선택 노드로 확대). 지금보다 크게 확대하지는 않는다. */
   const show = (b: Box) => {
-    const f = free();
-    if (b.w > view.w * f * 0.8 || b.h > view.h * 0.8) zoom(Math.max(b.w / (view.w * f), b.h / view.h) / 0.8, middle());
+    const v = visible();
+    if (b.w > v.w * 0.8 || b.h > v.h * 0.8) zoom(Math.max(b.w / v.w, b.h / v.h) / 0.8, middle());
     centerAt({ x: b.x + b.w / 2, y: b.y + b.h / 2 });
+  };
+  /** 상자가 이미 보이는 영역 안이면 그대로 두고, 가려졌을 때만 보여 준다(시트가 올라와 고른 노드를 덮을 때). */
+  const reveal = (b: Box) => {
+    const v = visible();
+    if (b.x >= v.x && b.y >= v.y && b.x + b.w <= v.x + v.w && b.y + b.h <= v.y + v.h) return;
+    show(b);
   };
 
   let ro: ResizeObserver | undefined;
@@ -103,7 +140,7 @@ export function usePanZoom(svg: Ref<SVGSVGElement | undefined>, bounds: Ref<Box>
     if (svg.value) ro.observe(svg.value);
   });
   onUnmounted(() => ro?.disconnect());
-  watch(bounds, () => opts.free?.value || fit(), { immediate: true });
+  watch(bounds, () => opts.free?.value || fit(whole), { immediate: true });
 
   /** 화면 좌표 → 그래프 좌표. */
   function at(p: { clientX: number; clientY: number }): Pt {
@@ -207,12 +244,14 @@ export function usePanZoom(svg: Ref<SVGSVGElement | undefined>, bounds: Ref<Box>
     unit,
     percent,
     fit,
+    fitAll,
     refit,
     zoomIn,
     zoomOut,
     actual,
     centerAt,
     show,
+    reveal,
     on: { wheel, pointerdown: down, pointermove: move, pointerup: up, pointercancel: up, lostpointercapture: up },
   };
 }

@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import type { WorkflowDetailDto } from '@bitten/contracts';
 import { BConfirm, BIcon, BPressButton, t, useHeight } from '@bitten/ui';
-import { computed, nextTick, ref, toRef, watch } from 'vue';
+import { type ComponentPublicInstance, computed, nextTick, ref, toRef, watch } from 'vue';
 import { useBusy } from '../lib/busy';
+import { useCoveredBottom } from '../lib/covered';
 import { useLayoutEditor } from '../lib/layoutEditor';
-import { useMedia } from '../lib/media';
+import { useCanvasWide, useMedia } from '../lib/media';
 import { editableIds, nodeIndex } from '../lib/nodeIndex';
 import { changedValues, initialValues } from '../lib/options';
 import { useBitten } from '../lib/store';
@@ -68,9 +69,21 @@ function back() {
   if (editor.pending()) leaving.value = true;
   else emit('back');
 }
-const wide = useMedia('(min-width: 1024px)');
+const wide = useCanvasWide();
+/**
+ * 탭 바는 데스크톱에서만 남긴다. 휴대폰·태블릿의 상세는 값을 고치고 실행하는 집중 화면이라 탭 바를 숨기고(돌아가기 = 머리의 뒤로 단추),
+ * 시트·인스펙터가 화면 아래의 유일한 면이 된다(떠 있는 막대 두 개가 겹쳐 보이지 않게, 캔버스는 그만큼 넓게).
+ */
+const keepDock = useMedia('(min-width: 1024px)');
+/** 확대 막대가 맞춤 단추 하나로 줄어드는 폭(MapZoomBar와 같은 경계). 왼쪽 위 막대가 그 앞에서 멈춘다. */
+const zoomCompact = useMedia('(max-width: 600px)');
+const ZOOM_COMPACT_PX = 72;
 /** 넓은 화면에서 캔버스 위에 뜨는 인스펙터 너비와 캔버스 가장자리와의 틈(px). 지도는 이 띠를 피해 맞춘다. */
-const PANEL_PX = 360;
+const PANEL_WIDE_PX = 360;
+/** 휴대폰 가로(높이가 낮은 넓은 배치): 패널을 줄여 지도 폭을 돌려준다. */
+const PANEL_SHORT_PX = 300;
+const short = useMedia('(max-height: 520px)');
+const PANEL_PX = computed(() => (short.value ? PANEL_SHORT_PX : PANEL_WIDE_PX));
 const PANEL_GAP_PX = 12;
 /** 넓은 화면 확대 막대(−·%·+·맞춤)가 차지하는 폭: 왼쪽 위 막대가 그 앞에서 멈춘다. */
 const ZOOM_BAR_PX = 240;
@@ -78,7 +91,34 @@ const ZOOM_BAR_PX = 240;
 /** 왼쪽 위에 뜬 경로·배치 편집 자리의 높이: 편집 막대가 줄바꿈되면 지도가 그만큼 아래에서 맞춘다. */
 const where = ref<HTMLElement>();
 const whereH = useHeight(where);
-const panelInset = computed(() => (wide.value && !editing.value ? PANEL_PX + PANEL_GAP_PX * 2 : 0));
+const panelInset = computed(() => (wide.value && !editing.value ? PANEL_PX.value + PANEL_GAP_PX * 2 : 0));
+/** 넓은 화면: 캔버스는 화면 아래 끝까지 깔리고 탭 바가 그 위에 뜬다. 탭 바가 덮는 높이(--clear, 토큰 --dock에서 계산)를 재서 지도가 피해 맞춘다. */
+const gauge = ref<HTMLElement>();
+const clearH = useHeight(gauge);
+/**
+ * 좁은 화면: 캔버스도 화면 아래 끝까지 깔리고 바텀시트·탭 바가 그 위에 뜬다. 시트가 실제로 덮는 높이를 재서
+ * 지도는 멈춘 뒤 한 번만 다시 맞추고(settled), 범례는 시트에 붙어 함께 오르내린다(live).
+ */
+const graphEl = ref<HTMLElement>();
+const graphH = useHeight(graphEl);
+const inspector = ref<ComponentPublicInstance>();
+const sheetEl = computed(() => (wide.value ? undefined : (inspector.value?.$el as Element | undefined)));
+const cover = useCoveredBottom(graphEl, sheetEl);
+const insetBottom = computed(() => (wide.value ? clearH.value : cover.settled.value));
+/**
+ * 범례는 '점 찍힌 노드를 누르면 값으로 간다'는 첫 안내: 노드를 골라 값을 고치는 중(시트가 반 이상)에는 지도를 가리지 않게 숨기고,
+ * 시트를 거의 끝까지 올려 캔버스 위로 밀려날 때도 숨긴다.
+ */
+const legendShown = computed(() => wide.value || (!focus.value && cover.live.value < graphH.value * 0.7));
+const legendStyle = computed(() => (wide.value ? undefined : { bottom: `${cover.live.value + 8}px` }));
+const panelStyle = computed(() =>
+  wide.value
+    ? {
+        width: `${PANEL_PX.value}px`,
+        margin: `${PANEL_GAP_PX}px ${PANEL_GAP_PX}px calc(var(--clear) + ${PANEL_GAP_PX}px)`,
+      }
+    : undefined,
+);
 /** 노드 id → 이름·설명·고치는 값(서브그래프 안쪽·상자의 바깥 값 포함). 지도·값 목록·시트가 함께 읽는다. */
 const index = computed(() => nodeIndex(props.workflow));
 const editable = computed(() => editableIds(index.value));
@@ -136,7 +176,8 @@ async function promote() {
 }
 </script>
 <template>
-  <section class="wf">
+  <!-- 셸의 폭 제한·아래 여백은 WorkflowView가 data-full-bleed로 푼다. 탭 바·시트가 덮는 자리는 이 화면이 피한다(넓은 배치 = --clear, 좁은 화면 = 시트 덮임 높이). -->
+  <section class="wf" :class="{ wide, 'no-dock': !keepDock }" :data-covers-dock="keepDock ? undefined : ''">
     <header class="head">
       <BPressButton shape="round" label="목록으로" @click="back"><BIcon name="chevron" class="back" :size="20" /></BPressButton>
       <div class="title">
@@ -150,13 +191,13 @@ async function promote() {
     </Transition>
 
     <div class="stage">
-      <div class="graph" :class="{ canvas: shown }" @keydown="editor.key">
+      <div ref="graphEl" class="graph" :class="{ canvas: shown }" @keydown="editor.key">
         <Transition :name="dir" mode="out-in">
-          <WorkflowMap v-if="shown" :key="here" class="map-fill" :layout="shown" :rows="rows" :editable="editable" :enterable="subs" :labels="titles" :descs="descs" fill :follow="wide ? 0 : 0.3" :inset-right="panelInset" :inset-top="whereH + 16" :focus="focus" :hover="hover"
+          <WorkflowMap v-if="shown" :key="here" class="map-fill" :layout="shown" :rows="rows" :editable="editable" :enterable="subs" :labels="titles" :descs="descs" fill follow :inset-right="panelInset" :inset-top="whereH + 16" :inset-bottom="insetBottom" :focus="focus" :hover="hover"
             :editing="editing && !here" :fit-tick="editor.fitTick.value" @select="select" @blank="blank" @enter="nav.enter" @movestart="draft.begin" @move="draft.move" />
         </Transition>
         <!-- 왼쪽 위: 지금 어디·무슨 모드. 서브그래프 안이면 경로, 아니면 배치 편집 막대. -->
-        <div ref="where" class="chrome where" :style="wide ? { right: `${panelInset + ZOOM_BAR_PX}px` } : undefined">
+        <div ref="where" class="chrome where" :style="{ right: `${panelInset + (zoomCompact ? ZOOM_COMPACT_PX : ZOOM_BAR_PX)}px` }">
           <nav v-if="here" class="crumbs glass thick" :aria-label="t('workflow.sub.where')">
             <BPressButton shape="round" class="exit" :label="t('workflow.sub.exit')" @click="goTo(inside.length - 1)"><BIcon name="chevron" class="back" :size="18" /></BPressButton>
             <ol>
@@ -170,15 +211,16 @@ async function promote() {
           <MapEditBar v-else-if="draft.layout.value" :editor="editor" :error="bitten.state.error" />
         </div>
         <!-- 왼쪽 아래: 범례(평소) · 조작 도움말(배치 편집 중). -->
-        <p v-if="shown && (editing || editable.size)" class="chrome legend glass thick">
+        <p v-if="shown && legendShown && (editing || editable.size)" class="chrome legend glass thick" :style="legendStyle">
           <template v-if="editing">{{ t('workflow.edit.hint') }}</template>
           <template v-else><i class="swatch" aria-hidden="true" />{{ t('workflow.map.hint') }}</template>
         </p>
         <WorkflowGraph v-if="!draft.layout.value" :groups="workflow.groups" />
+        <i v-if="wide" ref="gauge" class="dock-gauge" aria-hidden="true" />
       </div>
       <Transition name="v-view">
-        <WorkflowInspector v-if="!editing" v-model="values" v-model:focus="focus" v-model:hover="hover" v-model:folded="folded" :sections="sections" :titles="titles" :descs="descs" :notes="notes"
-          :node="node" :total="order.length" :blocked="workflow.blocked" :skipped="workflow.notes" :running="busy.is('run')" :error="bitten.state.error" :floating="wide" :style="wide ? { width: `${PANEL_PX}px`, margin: `${PANEL_GAP_PX}px` } : undefined"
+        <WorkflowInspector v-if="!editing" ref="inspector" v-model="values" v-model:focus="focus" v-model:hover="hover" v-model:folded="folded" :sections="sections" :titles="titles" :descs="descs" :notes="notes"
+          :node="node" :total="order.length" :blocked="workflow.blocked" :skipped="workflow.notes" :running="busy.is('run')" :error="bitten.state.error" :floating="wide" :style="panelStyle"
           @run="run" @promote="promote" @step="step" @close="focus = ''" />
       </Transition>
     </div>
@@ -195,9 +237,13 @@ async function promote() {
 .title h1{margin:0;font-size:var(--fs-headline);line-height:1.12;letter-spacing:-.02em;overflow-wrap:break-word;text-wrap:balance}
 .meta{margin:0;font-size:var(--fs-footnote);color:var(--ink-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media (min-width: 768px){.title h1{font-size:var(--fs-large)}}
+/* 휴대폰 가로: 높이가 귀해 경로 줄을 숨기고 제목을 한 줄로 줄인다(값 칸이 패널 안에 보이게). */
+@media (max-height: 520px) and (orientation: landscape){.meta{display:none}.title h1{font-size:var(--fs-title);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
 .back{transform:rotate(180deg)}
-/* 캔버스가 남은 높이를 채운다. 좁은 화면은 바텀시트의 살짝 높이만큼 비워 지도가 시트에 덜 가린다. */
-.wf{height:calc(100dvh - var(--shell-top) - var(--dock) - 6px - 30dvh - var(--gap-tile));grid-template-rows:auto minmax(0,1fr)}
+/* 캔버스가 머리 아래부터 화면 아래 끝(작은 여백)까지 채운다. 탭 바·바텀시트(좁은 화면)·인스펙터(넓은 배치)는 그 위에 뜬다. */
+.wf{--wf-bottom:calc(8px + env(safe-area-inset-bottom));--clear:calc(var(--dock) - var(--wf-bottom));height:calc(100dvh - var(--shell-top) - var(--wf-bottom));grid-template-rows:auto minmax(0,1fr)}
+/* 탭 바를 숨긴 화면: 덮는 띠가 없고(--clear 0), 바텀시트는 캔버스 아래 끝에 맞춰 붙는다. */
+.wf.no-dock{--clear:0px;--sheet-floor:var(--wf-bottom)}
 .stage{display:grid;grid-template-columns:minmax(0,1fr);min-height:0}
 .graph{display:flex;flex-direction:column;gap:8px;min-height:0}
 /* 캔버스가 칸 전체, 나머지는 그 위에 뜬다(자리는 역할로 고정: WF-002 상세 화면 구조). */
@@ -215,11 +261,13 @@ async function promote() {
 .crumbs li+li::before{content:'›';color:var(--ink-muted)}
 .crumb{font-size:var(--fs-footnote);color:var(--ink-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .crumb.now{color:var(--ink);font-weight:600}
-/* 넓은 화면: 인스펙터는 캔버스 오른쪽 위에 떠 있다(지도는 inset-right로 그 띠를 피해 맞춘다). */
-@media (min-width: 1024px){
-  .wf{height:calc(100dvh - var(--shell-top) - var(--shell-bottom))}
-  .stage>*{grid-area:1/1}
-  .stage>.graph{min-width:0}
-  .stage>:not(.graph){justify-self:end;align-self:stretch;z-index:2;min-height:0;height:auto}
-}
+/*
+ * 넓은 배치(useCanvasWide): 캔버스가 창 폭과 아래 끝(작은 여백)까지 채우고, 인스펙터는 캔버스 오른쪽 위에 뜬다(지도는 inset-right로 그 띠를 피해 맞춘다).
+ * 탭 바는 캔버스 위에 뜨고, 떠 있는 면(범례·미니맵·인스펙터)은 그 위(--clear)에서 멈춘다.
+ */
+.wide .legend{bottom:calc(var(--clear) + 8px)}
+.dock-gauge{position:absolute;left:0;bottom:0;width:0;height:var(--clear);visibility:hidden;pointer-events:none}
+.wide .stage>*{grid-area:1/1}
+.wide .stage>.graph{min-width:0}
+.wide .stage>:not(.graph){justify-self:end;align-self:stretch;z-index:2;min-height:0;height:auto}
 </style>
