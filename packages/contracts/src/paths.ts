@@ -1,5 +1,35 @@
 // HTTP 경로의 유일한 원본. host 라우트·web 클라이언트·MCP 도구·가짜 host가 모두 여기서 읽는다.
 
+/**
+ * 엔드포인트 표(SSoT). web 클라이언트와 host 라우트가 같은 키를 쓴다.
+ * GET  /api/engines/discover → DiscoveredEngineDto[] (HOST-004)   POST /mcp → JSON-RPC (MCP-001)
+ * GET  /api/health → HealthDto        GET  /api/models → ModelDto[]
+ * POST /api/jobs  (CreateJobDto) → JobDto[]   GET /api/jobs → JobDto[] (최신 순)
+ * POST /api/jobs/:id/cancel → JobDto      GET /api/jobs/:id/preview → image/jpeg (JOB-002)
+ * GET  /api/events → SSE `jobs` 이벤트(JobDto[], 바뀔 때마다)
+ * GET  /api/assets?location=library|trash → AssetDto[] (최신 순, 기본 library)
+ * PATCH /api/assets/:id (PatchAssetDto) → AssetDto   DELETE /api/assets/:id → 204 (휴지통으로)
+ * POST /api/assets/:id/restore → AssetDto     GET /api/assets/:id/file?size=original|thumb → image/png|image/webp (no-cache + ETag)
+ * POST /api/assets/trash (AssetIdsDto) → 204   POST /api/assets/restore (AssetIdsDto) → AssetDto[]
+ * POST /api/assets/purge (AssetIdsDto) → 204 (휴지통 항목만 파일까지 영구 삭제)   POST /api/assets/empty-trash → 204
+ * POST /api/assets/vault · /api/assets/unvault (AssetIdsDto) → 204 (잠금 해제 세션만, GAL-003)
+ * GET /api/engines/:id/inputs → string[] (엔진 input/ 파일, goal-gallery/m4)
+ * GET /api/space → SpaceDto   GET /api/vault → VaultStatusDto (vault.ts 참고)
+ * SSE `assets` 이벤트: 자산 위치·메타가 바뀌면 빈 본문으로 알림(다시 불러오기)
+ * GET  /api/tasks → TaskDto[]   POST /api/uploads (이미지 바이트) → UploadDto
+ * POST /api/edits (CreateEditDto) → JobDto[]
+ * GET  /api/workflows → WorkflowDto[] (모든 엔진의 workflows/ 폴더, WF-002)
+ * POST /api/workflows/import?name=<파일 이름>&engine=<id?> (파일 바이트: .json·.png·.webp) → WorkflowDetailDto, 같은 이름 있으면 409
+ * GET  /api/workflows/:id → WorkflowDetailDto   PATCH (PatchWorkflowDto) → WorkflowDetailDto   DELETE → 204
+ * POST /api/workflow-folders (CreateWorkflowFolderDto) → 204, 겹치면 409(아무것도 안 옮김)
+ * PATCH /api/workflow-folders (PatchWorkflowFolderDto) → 204, 같은 이름 파일 있으면 409(아무것도 안 바꿈)   DELETE /api/workflow-folders?path=<폴더> → 204 (하위 폴더까지 .json 삭제)
+ * POST /api/workflows/:id/duplicate → WorkflowDetailDto (같은 폴더에 '<이름> 복사본[ n]')
+ * POST /api/workflows/:id/run (RunDto) → JobDto[]
+ * GET  /api/workflows/:id/arrange → PlacementDto (자동 정리 제안, 저장 안 함)   PUT /api/workflows/:id/layout (SaveLayoutDto) → WorkflowDetailDto (원본은 <경로>.bak, 409 = 그 사이 바뀜) (WF-003)
+ * GET  /api/storage → StorageDto(요약)   GET /api/model-kinds → ModelKindDto[]   GET /api/model-files?kind&q&dir&sort&offset&limit → ModelFilePageDto (HOST-003)
+ * GET  /api/customs → CustomDto[]   POST /api/customs (CreateCustomDto) → CustomDto (CUS-001)
+ * PATCH /api/customs/:id (PatchCustomDto) → CustomDto   DELETE → 204   POST /api/customs/:id/run (RunDto) → JobDto[]
+ */
 export const API = {
   health: '/api/health',
   events: '/api/events',
