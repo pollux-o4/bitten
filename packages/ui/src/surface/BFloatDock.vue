@@ -49,13 +49,13 @@ function onKey(e: KeyboardEvent) {
 .launch{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:calc(14px + 64px + 12px + env(safe-area-inset-bottom));
   width:56px;height:56px;border-radius:50%;display:grid;place-items:center;padding:0;cursor:pointer;color:var(--tint-ink);overflow:hidden;
   transition:transform var(--dur-base) var(--spring),opacity var(--dur-fade) var(--ease-out)}
-.launch:hover{transform:translateY(-2px) scale(1.04)}
-.launch:active{transform:scale(.94);transition-duration:var(--dur-fast)}
+@media (hover:hover) and (pointer:fine){.launch:hover{transform:translateY(-2px) scale(1.04)}}
+.launch:active{transform:scale(.96);transition-duration:var(--dur-fast)}
 .launch:focus-visible{outline:2px solid var(--tint);outline-offset:3px}
 .halo{position:absolute;inset:-30%;background:radial-gradient(circle at 35% 30%,color-mix(in srgb,var(--tint) 34%,transparent),transparent 62%);opacity:.9}
 .launch .b-icon{position:relative}
 .launch.busy .halo{animation:fd-breathe var(--dur-loop) ease-in-out infinite}
-.fd.open .launch{opacity:0;transform:scale(.6);pointer-events:none}
+.fd.open .launch{opacity:0;transform:scale(.85);pointer-events:none}
 @keyframes fd-breathe{50%{opacity:.35;transform:scale(1.15)}}
 
 /* 패널: 좁은 화면은 시트, 넓은 화면은 단추 자리에서 자라는 카드. */
@@ -65,15 +65,20 @@ function onKey(e: KeyboardEvent) {
 .scrim{position:fixed;inset:0;background:var(--scrim)}
 @media (min-width:768px){
   .launch{right:28px;bottom:calc(20px + env(safe-area-inset-bottom))}
-  .panel{left:auto;right:24px;bottom:24px;width:420px;height:min(680px,calc(100dvh - 48px));border-radius:var(--r-sheet);transform-origin:calc(100% - 28px) calc(100% - 28px)}
+  /* 아래 = 탭 바 위로(가운데 바와 겹치지 않게), 위 = 알림 띠 아래로. 어떤 높이에서도 두 막대를 가리지 않는다. */
+  .panel{--below:calc(14px + 64px + 12px + env(safe-area-inset-bottom));left:auto;right:24px;bottom:var(--below);width:min(420px,calc(100vw - 48px));height:min(640px,calc(100dvh - var(--below) - 72px));border-radius:var(--r-sheet);transform-origin:calc(100% - 28px) calc(100% - 28px)}
   .grab{display:none}
   .scrim{background:transparent}
 }
 
+/* 시트: 자기 높이만큼 아래에서(서랍 곡선), 들어올 때보다 나갈 때 빠르게. 카드: 단추 쪽 모서리에서 0.92 → 1, 0에서 자라지 않는다. */
 .fd-panel-enter-active{transition:transform var(--dur-slow) var(--spring),opacity var(--dur-fade) var(--ease-out)}
-.fd-panel-leave-active{transition:transform var(--dur-base) var(--ease-out),opacity var(--dur-fade) var(--ease-out)}
-.fd-panel-enter-from,.fd-panel-leave-to{opacity:0;transform:translateY(40%)}
-@media (min-width:768px){.fd-panel-enter-from,.fd-panel-leave-to{transform:scale(.4)}}
+.fd-panel-leave-active{transition:transform var(--dur-fade) var(--ease-out),opacity 160ms var(--ease-out)}
+.fd-panel-enter-from,.fd-panel-leave-to{transform:translateY(100%)}
+@media (min-width:768px){
+  .fd-panel-enter-active{transition:transform var(--dur-base) var(--ease-out),opacity var(--dur-fade) var(--ease-out),filter var(--dur-fade) var(--ease-out)}
+  .fd-panel-enter-from,.fd-panel-leave-to{opacity:0;transform:translateY(8px) scale(.92);filter:blur(4px)}
+}
 .fd-scrim-enter-active,.fd-scrim-leave-active{transition:opacity var(--dur-fade) var(--ease-out)}
 .fd-scrim-enter-from,.fd-scrim-leave-to{opacity:0}
 </style>

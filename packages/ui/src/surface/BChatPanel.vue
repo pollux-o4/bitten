@@ -174,7 +174,9 @@ watch(
 .who h2{margin:0;font-size:var(--fs-headline);font-weight:700;letter-spacing:var(--track-tight);line-height:1.2}
 .who p{margin:1px 0 0;font-size:var(--fs-caption);color:var(--ink-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .icon{width:var(--touch);height:var(--touch);display:grid;place-items:center;border:0;border-radius:50%;background:none;color:var(--ink-muted);cursor:pointer;transition:background-color var(--dur-fast) ease,color var(--dur-fast) ease}
-.icon:hover{background:color-mix(in srgb,var(--ink) 7%,transparent);color:var(--ink)}
+.icon:active{transform:scale(.94)}
+.icon{transition:background-color var(--dur-fast) ease,color var(--dur-fast) ease,transform var(--dur-fast) var(--ease-out)}
+@media (hover:hover) and (pointer:fine){.icon:hover{background:color-mix(in srgb,var(--ink) 7%,transparent);color:var(--ink)}}
 .icon:focus-visible,.go:focus-visible,.starters button:focus-visible,.err button:focus-visible,.thought summary:focus-visible{outline:2px solid var(--tint);outline-offset:2px}
 
 .feed{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:4px 18px 12px;scrollbar-width:thin;
@@ -194,10 +196,10 @@ watch(
 .starters button{width:100%;min-height:48px;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px 10px 16px;text-align:left;
   border:1px solid color-mix(in srgb,var(--ink) 9%,transparent);border-radius:var(--r-control);background:color-mix(in srgb,var(--tile) 60%,transparent);color:var(--ink);font:inherit;font-size:var(--fs-footnote);cursor:pointer;
   transition:transform var(--dur-fast) var(--ease-out),background-color var(--dur-fast) ease,border-color var(--dur-fast) ease}
-.starters button:hover{background:var(--tile);border-color:color-mix(in srgb,var(--tint) 35%,transparent)}
+@media (hover:hover) and (pointer:fine){.starters button:hover{background:var(--tile);border-color:color-mix(in srgb,var(--tint) 35%,transparent)}}
 .starters button:active{transform:scale(.98)}
 .starters .b-icon{color:var(--ink-muted);transition:transform var(--dur-fast) var(--ease-out)}
-.starters button:hover .b-icon{transform:translateX(2px);color:var(--tint-ink)}
+@media (hover:hover) and (pointer:fine){.starters button:hover .b-icon{transform:translateX(2px);color:var(--tint-ink)}}
 @keyframes rise{from{opacity:0;transform:translateY(8px)}}
 
 .turns{list-style:none;margin:0;padding:8px 0 0;display:flex;flex-direction:column;gap:18px}
@@ -232,7 +234,7 @@ watch(
 /* 사진 붙이기는 왼쪽 끝 둥근 칸: 있으면 글 시작을 칸 너비만큼 민다. */
 .field:has(.clip){padding-left:4px}
 .clip{flex:none;width:var(--touch);height:var(--touch);border:0;border-radius:50%;display:grid;place-items:center;background:none;color:var(--ink-muted);cursor:pointer;transition:color var(--dur-fast) ease,background-color var(--dur-fast) ease}
-.clip:hover:not(:disabled){color:var(--ink);background:color-mix(in srgb,var(--ink) 7%,transparent)}
+@media (hover:hover) and (pointer:fine){.clip:hover:not(:disabled){color:var(--ink);background:color-mix(in srgb,var(--ink) 7%,transparent)}}
 .clip:disabled{opacity:.35;cursor:default}
 .clip:focus-visible,.x:focus-visible{outline:2px solid var(--tint);outline-offset:2px}
 .tray{list-style:none;margin:0 0 8px;padding:0 2px;display:flex;gap:8px;flex-wrap:wrap}
@@ -243,7 +245,7 @@ watch(
 .x::before{content:"";position:absolute;width:22px;height:22px;border-radius:50%;background:var(--ink);box-shadow:0 0 0 2px var(--canvas)}
 .x .b-icon{position:relative}
 .chip-enter-active,.chip-leave-active{transition:transform var(--dur-fast) var(--spring),opacity var(--dur-fast) ease}
-.chip-enter-from,.chip-leave-to{transform:scale(.7);opacity:0}
+.chip-enter-from,.chip-leave-to{transform:scale(.85);opacity:0}
 .notice{margin:0 0 6px;padding:0 4px;font-size:var(--fs-caption);color:var(--ink-muted)}
 .shots{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;max-width:82%;margin-left:auto}
 .shots img{width:120px;height:120px;object-fit:cover;border-radius:var(--r-tile);box-shadow:0 0 0 1px color-mix(in srgb,var(--ink) 8%,transparent)}
@@ -252,12 +254,12 @@ textarea{flex:1;box-sizing:border-box;min-height:var(--touch);max-height:160px;p
 textarea::placeholder{color:var(--ink-muted)}
 .go{flex:none;width:var(--touch);height:var(--touch);border:0;border-radius:50%;display:grid;place-items:center;background:var(--tint);color:var(--on-tint);cursor:pointer;
   transition:transform var(--dur-fast) var(--ease-out),background-color var(--dur-fast) ease,color var(--dur-fast) ease}
-.go:active{transform:scale(.9)}
+.go:active:not(:disabled){transform:scale(.94)}
 .go:disabled{background:transparent;color:var(--ink-muted);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--ink-muted) 45%,transparent);cursor:default}
 .go.stop{background:var(--ink);color:var(--canvas)}
 .sq{width:12px;height:12px;border-radius:var(--r-photo);background:currentColor}
-.swap-enter-active,.swap-leave-active{transition:transform var(--dur-fast) var(--ease-out),opacity var(--dur-fast) var(--ease-out)}
-.swap-enter-from,.swap-leave-to{transform:scale(.6);opacity:0}
+.swap-enter-active,.swap-leave-active{transition:transform var(--dur-fast) var(--ease-out),opacity var(--dur-fast) var(--ease-out),filter var(--dur-fast) var(--ease-out)}
+.swap-enter-from,.swap-leave-to{transform:scale(.8);opacity:0;filter:blur(2px)}
 .fine{margin:7px 0 0;text-align:center;font-size:var(--fs-caption);color:var(--ink-muted)}
 @media (prefers-reduced-motion:reduce){.orb,.starters li,.dot.on,.wait i{animation:none}}
 </style>
