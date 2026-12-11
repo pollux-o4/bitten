@@ -1,7 +1,10 @@
 // ASSIST-001 · AI 도우미 라우트: 본문 검증 → 서비스 한 줄.
 
 import { API, AssistChatDto, AssistProbeDto, PatchAssistDto } from '@bitten/contracts';
-import { parseDto, type Route, readJson, route } from '../http/route.ts';
+import { MAX_WORKFLOW, parseDto, type Route, readJson, route } from '../http/route.ts';
+
+/** 사진 4장(각 1MiB → base64) + 대화 40개가 들어가는 크기. */
+const MAX_CHAT = MAX_WORKFLOW;
 
 export const assistRoutes: Route[] = [
   route('GET', API.assist, ({ assist }) => ({ json: assist.get() })),
@@ -12,6 +15,6 @@ export const assistRoutes: Route[] = [
     json: await assist.probe(parseDto(AssistProbeDto, await readJson(req))),
   })),
   route('POST', API.assistChat, async ({ assist, req }) => ({
-    sse: assist.chat(parseDto(AssistChatDto, await readJson(req))),
+    sse: await assist.chat(parseDto(AssistChatDto, await readJson(req, MAX_CHAT))),
   })),
 ];

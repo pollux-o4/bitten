@@ -113,7 +113,12 @@ export function createApp(rawDeps: HostDeps): Server {
     spaceProbe: deps.spaceProbe,
     removeOriginal: (asset) => removeEngineOutput(asset, deps.outputDirs),
   });
-  const assist = createAssistService({ store: deps.store, llm: deps.assistLlm, now: deps.now });
+  const assist = createAssistService({
+    store: deps.store,
+    llm: deps.assistLlm,
+    now: deps.now,
+    readAsset: async (id) => (await assets.open(id)).read(),
+  });
   const renditions = createRenditions();
   void assets.recoverPending().catch((err) => console.error('asset recover failed', err));
   const purgeExpired = () => assets.purgeExpired().catch((err) => console.error('trash purge failed', err));

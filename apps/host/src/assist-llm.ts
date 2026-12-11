@@ -1,6 +1,6 @@
 // ASSIST-001 · LLM 포트와 OpenAI 호환 어댑터(Adapter). 서버 종류는 이 파일 밖으로 새지 않는다.
 
-import { type AssistEvent, type AssistMessage, createSseDecoder } from '@bitten/contracts';
+import { type AssistEvent, createSseDecoder } from '@bitten/contracts';
 
 export interface LlmConnection {
   url: string;
@@ -8,12 +8,19 @@ export interface LlmConnection {
   model?: string | undefined;
 }
 
+/** LLM에 보낼 말 한 개. images는 이미 정규화된 data URL(ASSIST-002). */
+export interface LlmMessage {
+  role: 'user' | 'assistant';
+  content: string;
+  images?: readonly string[] | undefined;
+}
+
 /** 도우미가 LLM에게 바라는 두 가지: 모델 목록(연결 확인)과 대화 스트림. */
 export interface LlmPort {
   /** 실패하면 던진다. */
   models(): Promise<string[]>;
   /** 끝은 늘 done 또는 error 하나. 신호가 끊기면 조용히 멈춘다. */
-  chat(messages: readonly AssistMessage[], signal: AbortSignal): AsyncIterable<AssistEvent>;
+  chat(messages: readonly LlmMessage[], signal: AbortSignal): AsyncIterable<AssistEvent>;
 }
 export type LlmFactory = (conn: LlmConnection) => LlmPort;
 
@@ -37,6 +44,14 @@ function* eventsOf(chunk: Chunk): Generator<AssistEvent> {
   if (typeof thinking === 'string' && thinking) yield { type: 'thinking', text: thinking };
   if (typeof d?.content === 'string' && d.content) yield { type: 'delta', text: d.content };
 }
+
+/** 사진이 있으면 OpenAI 부분 배열(글 먼저, 사진은 순서대로), 없으면 기존 문자열. */
+const toOpenAi = ({ role, content, images }: LlmMessage) => ({
+  role,
+  content: images?.length
+    ? [{ type: 'text', text: content }, ...images.map((url) => ({ type: 'image_url', image_url: { url } }))]
+    : content,
+});
 
 /** 응답 본문 → OpenAI 조각들. 스트림(SSE)과 스트림을 무시한 JSON 둘 다 받는다(Strategy). */
 async function* chunksOf(res: Response): AsyncGenerator<Chunk> {
@@ -79,7 +94,7 @@ export function openAiCompatible(conn: LlmConnection, fetchFn: typeof fetch): Ll
           signal,
           body: JSON.stringify({
             ...(conn.model ? { model: conn.model } : {}),
-            messages: [{ role: 'system', content: SYSTEM_PROMPT }, ...messages],
+            messages: [{ role: 'system', content: SYSTEM_PROMPT }, ...messages.map(toOpenAi)],
             stream: true,
             temperature: 0.7,
           }),
