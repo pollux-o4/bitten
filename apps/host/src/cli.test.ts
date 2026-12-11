@@ -51,7 +51,7 @@ function fakeEngine(id = 'a'): ComfyPort {
     removeWorkflow: async (path) => {
       if (!files.delete(path)) throw new Error(`not found: ${path}`);
     },
-    toPrompt: async (wf) => ({ prompt: wf as never, notes: [] }),
+    interpret: async (wf) => ({ prompt: wf as never, notes: [], widgets: {}, shape: [], special: [] }),
   };
 }
 

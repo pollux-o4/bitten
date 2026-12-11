@@ -20,6 +20,7 @@ export {
   relinkGraph,
 } from './model-link.ts';
 export { progressOf } from './progress.ts';
+export { PromptRejected } from './rejection.ts';
 export { isSafeRelativePath } from './rel-path.ts';
 export { editSize, fitArea, frameIn, nearestAspect, sizeFor } from './size.ts';
 export type * from './types.ts';
@@ -31,6 +32,8 @@ export {
   checkGraph,
   type OptionKind,
   optionsOf,
+  type SpecialInput,
+  specialsOf,
   type WorkflowOption,
 } from './workflow.ts';
 export { applyPlacement, arrange, type Placement } from './workflow-arrange.ts';

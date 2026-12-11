@@ -1,5 +1,5 @@
 import { fileURLToPath } from 'node:url';
-import { createComfyHttp, createFakeComfy } from '@bitten/comfy';
+import { createComfyHttp, createFakeComfy, createFrontendReader } from '@bitten/comfy';
 import { createApp } from './app.ts';
 import { createComfyImporter } from './comfy-import.ts';
 import { engineSpecs } from './config.ts';
@@ -8,9 +8,21 @@ import { createReconciler } from './jobs/reconcile.ts';
 import { createHttpTemplateSource } from './official-source.ts';
 import { parseDirs } from './storage.ts';
 import { createFileStore } from './store.ts';
+import { cachedReader } from './workflow-reading.ts';
 
 // tailnet 노출은 `tailscale serve`가 맡는다. 데몬 자체는 루프백에만 바인딩한다.
 const port = Number(process.env.BITTEN_PORT ?? 7860);
+const store = createFileStore(process.env.BITTEN_DATA_DIR ?? fileURLToPath(new URL('../../../data', import.meta.url)));
+// ADR-0009: 워크플로를 읽는 숨은 브라우저 하나를 모든 엔진이 함께 쓴다.
+const reader = cachedReader(createFrontendReader(), store);
+const createEngine = (cfg: { id: string; label: string; url: string }) =>
+  createComfyHttp({ id: cfg.id, label: cfg.label, baseUrl: cfg.url, reader });
+for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP'] as const)
+  process.once(signal, async () => {
+    await reader.close();
+    store.close();
+    process.exit(0);
+  });
 // 조정 루프와 HTTP 라우트가 같은 등록부를 본다(동적 엔진 추가·삭제가 양쪽에 바로 보인다).
 const engines = createEngineRegistry(
   process.env.BITTEN_FAKE === '1'
@@ -24,14 +36,9 @@ const engines = createEngineRegistry(
           ],
         }),
       ]
-    : engineSpecs(process.env).map(({ id, baseUrl }) => createComfyHttp({ id, label: id.toUpperCase(), baseUrl })),
+    : engineSpecs(process.env).map(({ id, baseUrl }) => createEngine({ id, label: id.toUpperCase(), url: baseUrl })),
 );
 
-const store = createFileStore(process.env.BITTEN_DATA_DIR ?? fileURLToPath(new URL('../../../data', import.meta.url)));
-process.on('SIGINT', () => {
-  store.close();
-  process.exit(0);
-});
 // 폴링은 겹치지 않게 직렬로 돈다(겹치면 같은 결과를 두 번 저장할 수 있다).
 const reconciler = createReconciler(store, engines);
 const importer = createComfyImporter(store, engines);
@@ -50,6 +57,7 @@ void loop();
 createApp({
   engines,
   store,
+  createEngine,
   modelDirs: parseDirs(process.env.BITTEN_MODEL_DIRS),
   outputDirs: Object.values(parseDirs(process.env.BITTEN_OUTPUT_DIRS)),
   fixedUrls: engineSpecs(process.env).map((e) => e.baseUrl),

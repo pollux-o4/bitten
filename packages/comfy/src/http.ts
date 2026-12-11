@@ -1,5 +1,6 @@
 // ComfyUI HTTP API 어댑터(Adapter). 관심사별 모듈(http/*)을 ComfyPort 하나로 묶는다.
 import type { ComfyPort } from '@bitten/domain';
+import type { FrontendReader } from './frontend/reader.ts';
 import { createClient } from './http/client.ts';
 import { createFiles } from './http/files.ts';
 import { createJobs } from './http/jobs.ts';
@@ -17,6 +18,8 @@ export interface ComfyHttpOptions {
   readonly fetch?: typeof fetch;
   /** 진행 웹소켓 생성기(JOB-002). 기본은 전역 WebSocket. */
   readonly socket?: SocketFactory;
+  /** UI 형식 워크플로를 읽는 쪽(ADR-0009). 엔진들이 하나를 함께 쓴다. 없으면 API 형식만 읽는다. */
+  readonly reader?: FrontendReader;
 }
 
 export function createComfyHttp(opts: ComfyHttpOptions): ComfyPort {
@@ -24,10 +27,11 @@ export function createComfyHttp(opts: ComfyHttpOptions): ComfyPort {
   return {
     id: opts.id,
     label: opts.label,
+    url: opts.baseUrl,
     health: () => readHealth(client),
     ...createJobs(client, opts.id, opts.socket),
     ...createFiles(client),
     ...createModels(client),
-    ...createWorkflows(client),
+    ...createWorkflows(client, opts.baseUrl.replace(/\/+$/, ''), opts.reader),
   };
 }

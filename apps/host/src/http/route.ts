@@ -100,9 +100,13 @@ export function writeResult(res: ServerResponse, result: RouteResult): void {
 /** 처리 중 오류를 응답으로: HttpError는 상태·메시지·코드, 나머지는 500(내용은 로그에만). */
 export function writeError(res: ServerResponse, err: unknown): void {
   if (err instanceof HttpError) {
-    res
-      .writeHead(err.status, { 'content-type': 'application/json' })
-      .end(JSON.stringify({ error: err.message, ...(err.code ? { code: err.code } : {}) }));
+    res.writeHead(err.status, { 'content-type': 'application/json' }).end(
+      JSON.stringify({
+        error: err.message,
+        ...(err.code ? { code: err.code } : {}),
+        ...(err.params ? { params: err.params } : {}),
+      }),
+    );
     return;
   }
   console.error(err);

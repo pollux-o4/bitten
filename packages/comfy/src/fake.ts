@@ -1,10 +1,5 @@
-import { type ApiGraph, type ComfyPort, type HistoryItem, isApiGraph, type RunState } from '@bitten/domain';
-import { choicesOf } from './choices.ts';
-import objectInfo from './fixtures/object-info.json' with { type: 'json' };
-import type { ObjectInfo } from './object-info.ts';
-import { toPrompt as buildPrompt } from './prompt.ts';
-import type { UiWorkflow } from './ui-workflow.ts';
-import { nodeWidgets } from './widgets.ts';
+import type { ComfyPort, HistoryItem, RunState } from '@bitten/domain';
+import { fakeReading } from './fake-reading.ts';
 
 /** GPU 없이 쓰는 가짜 엔진. submit 후 observe()할 때마다 진행하고 3번째에 done. 테스트·E2E 전용. */
 const FAKE_PNG =
@@ -114,16 +109,7 @@ export function createFakeComfy(
       files.delete(path);
       mtimes.delete(path);
     },
-    toPrompt: async (wf) => {
-      if (isApiGraph(wf)) return { prompt: wf as ApiGraph, notes: [] };
-      const info = objectInfo as unknown as ObjectInfo;
-      const res = buildPrompt(wf as UiWorkflow, info);
-      return { ...res, choices: choicesOf(res.prompt, info) };
-    },
-    describe: async (wf) =>
-      typeof wf === 'object' && wf !== null && Array.isArray((wf as { nodes?: unknown }).nodes)
-        ? nodeWidgets(wf as UiWorkflow, objectInfo as unknown as ObjectInfo)
-        : {},
+    interpret: async (wf) => fakeReading(wf),
     history: async (sinceCursor?: string) => {
       const all = opts.history ?? [];
       const start = sinceCursor ? all.findIndex((item) => item.promptId === sinceCursor) + 1 : 0;

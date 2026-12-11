@@ -85,11 +85,21 @@ export const WorkflowDetailDto = v.object({
   terms: v.optional(v.record(v.string(), v.object({ name: v.string(), desc: v.string() }))),
   groups: v.array(WorkflowGroupDto),
   options: v.array(WorkflowOptionDto),
+  /** 값을 바꾸면 입력 칸 구성이 바뀌는 옵션 키. 바꾼 뒤 `POST …/options`로 다시 받는다. */
+  shape: v.optional(v.array(v.string())),
+  /** ComfyUI에서만 고칠 수 있는 칸(그리기·좌표 등 전용 편집기). */
+  special: v.optional(v.array(v.object({ key: v.string(), node: v.string(), input: v.string(), type: v.string() }))),
+  /** 이 워크플로가 있는 ComfyUI 주소. */
+  editor: v.optional(v.string()),
   graph: v.record(v.string(), v.unknown()),
 });
 export type WorkflowDetailDto = v.InferOutput<typeof WorkflowDetailDto>;
 
 const Values = v.record(v.string(), v.unknown());
+
+/** WF-002: 고른 값으로 입력 칸 구성을 다시 받는다(파일은 그대로). */
+export const WorkflowOptionsDto = v.object({ values: Values });
+export type WorkflowOptionsDto = v.InferOutput<typeof WorkflowOptionsDto>;
 
 const Folder = v.pipe(
   v.string(),

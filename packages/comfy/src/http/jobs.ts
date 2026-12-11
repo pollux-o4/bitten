@@ -4,13 +4,15 @@ import {
   type EditRequest,
   type GenParams,
   type ImageRef,
+  PromptRejected,
   progressOf,
   type RunState,
 } from '@bitten/domain';
 import { createLiveFeed, type SocketFactory } from '../live.ts';
 import { TASKS } from '../tasks.ts';
 import { MODEL_PRESETS } from '../templates.ts';
-import type { ComfyClient } from './client.ts';
+import { type ComfyClient, httpError, jsonBody } from './client.ts';
+import { rejectionMessage } from './rejection.ts';
 
 export interface QueueResponse {
   readonly queue_running?: ReadonlyArray<readonly unknown[]>;
@@ -52,11 +54,19 @@ export function createJobs(client: ComfyClient, id: string, socket?: SocketFacto
 
   async function queue(graph: unknown): Promise<string> {
     live.connect();
-    const res = await client.post('/prompt', { prompt: graph, client_id: clientId });
+    const res = await client.request('/prompt', jsonBody({ prompt: graph, client_id: clientId }));
+    if (res.status === 400) {
+      const body = await res.json().catch(() => undefined);
+      throw new PromptRejected(rejectionMessage(body) ?? 'HTTP 400 /prompt');
+    }
+    if (!res.ok) throw httpError(res, '/prompt');
     const data = (await res.json()) as PromptResponse;
     const hasNodeErrors = data.node_errors !== undefined && Object.keys(data.node_errors).length > 0;
     if (data.error || hasNodeErrors) {
-      const msg = typeof data.error === 'string' ? data.error : JSON.stringify(data.error ?? data.node_errors);
+      const msg =
+        rejectionMessage(data) ??
+        (typeof data.error === 'string' ? data.error : JSON.stringify(data.error ?? data.node_errors));
+      if (!data.prompt_id) throw new PromptRejected(msg);
       throw new Error(msg);
     }
     if (!data.prompt_id) throw new Error('Missing prompt_id from /prompt');

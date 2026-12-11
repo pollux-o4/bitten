@@ -10,10 +10,12 @@ import {
   optionsOf,
   readWorkflowFile,
   relinkGraph,
+  specialsOf,
   type WorkflowLayout,
+  type WorkflowReading,
 } from '@bitten/domain';
 import type { EngineSource } from './engine-registry.ts';
-import { HttpError } from './errors.ts';
+import { HttpError, messageOf } from './errors.ts';
 import { linksOf } from './model-links.ts';
 import type { Store } from './store.ts';
 import {
@@ -26,25 +28,28 @@ import {
   readRaw,
   rethrowIfExists,
 } from './workflow-files.ts';
+import { readWith } from './workflow-reading.ts';
 
 interface Deps {
   engines: EngineSource;
   store: Store;
 }
 
+/** 엔진·브라우저에 닿지 못해 읽지 못한 워크플로. */
+const UNREAD = { notes: [], widgets: {}, shape: [], special: [] };
+
+/** values: 이번에 고른 값. 입력 칸 구성이 바뀌는 값이 있으면 그 모양으로 보인다(WF-002). */
 export async function getWorkflowDetail(
   deps: Pick<Deps, 'engines'> & Partial<Pick<Deps, 'store'>>,
   id: string,
+  values: Readonly<Record<string, unknown>> = {},
 ): Promise<WorkflowDetailDto> {
   const { engine, path, raw, modified } = await openWorkflowFile(deps.engines, id);
-  const [converted, widgets] = await Promise.all([
-    engine.toPrompt(raw).then(
-      (r) => ({ ok: true as const, ...r }),
-      (err: unknown) => ({ ok: false as const, reason: err instanceof Error ? err.message : String(err) }),
-    ),
-    engine.describe(raw).catch(() => ({})),
-  ]);
-  const layout = layoutOf(raw, widgets);
+  const read = await readWith(engine, raw, values).then(
+    (r) => r.reading,
+    (err: unknown): WorkflowReading => ({ ...UNREAD, blocked: messageOf(err) }),
+  );
+  const layout = layoutOf(raw, read.widgets);
   const terms = termsOf(layout);
   const base = {
     id,
@@ -54,29 +59,36 @@ export async function getWorkflowDetail(
     modified,
     ...(layout ? { layout } : {}),
     ...(terms ? { terms } : {}),
+    ...(engine.url ? { editor: engine.url } : {}),
   };
   // 실행 변환이 막혀도(엔진에 없는 노드 등) 지도는 보여 주고 까닭을 알린다.
-  if (!converted.ok)
+  if (!read.prompt)
     return {
       ...base,
-      blocked: converted.reason,
+      blocked: read.blocked ?? '실행 형식으로 읽을 수 없는 워크플로',
       nodes: layout?.nodes.length ?? 0,
       notes: [],
       groups: [],
       options: [],
       graph: {},
     };
-  const { notes, choices = {} } = converted;
-  const prompt = relinkGraph(converted.prompt, deps.store ? linksOf(deps.store, engine.id) : {}, choices);
+  const { notes, choices = {}, shape } = read;
+  const prompt = relinkGraph(read.prompt, deps.store ? linksOf(deps.store, engine.id) : {}, choices);
+  const special = specialsOf(prompt, read.special);
+  const only = new Set(special.map((x) => x.key));
   return {
     ...base,
     nodes: Object.keys(prompt).length,
     notes: [...notes],
     groups: groupsOf(prompt),
-    options: optionsOf(prompt).map((o) => {
-      const list = choices[o.key];
-      return { ...o, type: prompt[o.node]?.class_type ?? '', ...(list ? { choices: [...list] } : {}) };
-    }),
+    ...(shape.length ? { shape: [...shape] } : {}),
+    ...(special.length ? { special } : {}),
+    options: optionsOf(prompt)
+      .filter((o) => !only.has(o.key))
+      .map((o) => {
+        const list = choices[o.key];
+        return { ...o, type: prompt[o.node]?.class_type ?? '', ...(list ? { choices: [...list] } : {}) };
+      }),
     graph: prompt as Record<string, unknown>,
   };
 }

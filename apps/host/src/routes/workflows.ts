@@ -8,6 +8,7 @@ import {
   RemoveWorkflowFolderDto,
   RunDto,
   SaveLayoutDto,
+  WorkflowOptionsDto,
 } from '@bitten/contracts';
 import { HttpError } from '../errors.ts';
 import { MAX_WORKFLOW, parseDto, type Route, readBytes, readJson, route } from '../http/route.ts';
@@ -68,6 +69,13 @@ export const workflowsRoutes: Route[] = [
   })),
   route('PUT', API.workflowLayout, async ({ deps, params, req }) => ({
     json: await saveWorkflowLayout(deps, params.workflowId ?? '', parseDto(SaveLayoutDto, await readJson(req))),
+  })),
+  route('POST', API.workflowOptions, async ({ deps, params, req }) => ({
+    json: await getWorkflowDetail(
+      deps,
+      params.workflowId ?? '',
+      parseDto(WorkflowOptionsDto, await readJson(req)).values,
+    ),
   })),
   route('POST', API.workflowRun, async ({ deps, params, req }) => ({
     json: await runWorkflow(deps, params.workflowId ?? '', parseDto(RunDto, await readJson(req))),

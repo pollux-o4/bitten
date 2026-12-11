@@ -25,6 +25,7 @@
  * PATCH /api/workflow-folders (PatchWorkflowFolderDto) → 204, 같은 이름 파일 있으면 409(아무것도 안 바꿈)   DELETE /api/workflow-folders?path=<폴더> → 204 (하위 폴더까지 .json 삭제)
  * POST /api/workflows/:id/duplicate → WorkflowDetailDto (같은 폴더에 '<이름> 복사본[ n]')
  * POST /api/workflows/:id/run (RunDto) → JobDto[]
+ * POST /api/workflows/:id/options (WorkflowOptionsDto) → WorkflowDetailDto (고른 값대로 입력 칸 구성, 저장 안 함)
  * GET  /api/workflows/:id/arrange → PlacementDto (자동 정리 제안, 저장 안 함)   PUT /api/workflows/:id/layout (SaveLayoutDto) → WorkflowDetailDto (원본은 <경로>.bak, 409 = 그 사이 바뀜) (WF-003)
  * GET  /api/storage → StorageDto(요약)   GET /api/model-kinds → ModelKindDto[]   GET /api/model-files?kind&q&dir&sort&offset&limit → ModelFilePageDto (HOST-003)
  * GET  /api/customs → CustomDto[]   POST /api/customs (CreateCustomDto) → CustomDto (CUS-001)
@@ -59,6 +60,7 @@ export const API = {
   workflowImport: '/api/workflows/import',
   workflow: '/api/workflows/:workflowId',
   workflowDuplicate: '/api/workflows/:workflowId/duplicate',
+  workflowOptions: '/api/workflows/:workflowId/options',
   workflowArrange: '/api/workflows/:workflowId/arrange',
   workflowLayout: '/api/workflows/:workflowId/layout',
   workflowRun: '/api/workflows/:workflowId/run',

@@ -54,6 +54,27 @@ export function optionsOf(graph: ApiGraph): WorkflowOption[] {
   return out;
 }
 
+export interface SpecialInput {
+  readonly key: string;
+  readonly node: string;
+  readonly input: string;
+  readonly type: string;
+}
+
+/** ComfyUI 전용 편집 칸: 화면이 알려 준 칸(marked) + 글·숫자·참거짓이 아닌 값(좌표 목록 등). */
+export function specialsOf(graph: ApiGraph, marked: readonly string[]): SpecialInput[] {
+  const known = new Set(marked);
+  return Object.entries(graph).flatMap(([node, n]) =>
+    Object.entries(n.inputs).flatMap(([input, value]) => {
+      const key = `${node}.${input}`;
+      if (isLink(value)) return [];
+      return known.has(key) || (typeof value === 'object' && value !== null)
+        ? [{ key, node, input, type: n.class_type }]
+        : [];
+    }),
+  );
+}
+
 /** 값을 덮어쓴 새 그래프. 없는 키는 이름을 담아 던진다. */
 export function applyValues(graph: ApiGraph, values: Readonly<Record<string, unknown>>): ApiGraph {
   const next: Record<string, ApiNode> = {};

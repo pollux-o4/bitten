@@ -20,19 +20,27 @@ import {
 } from '@bitten/domain';
 import * as v from 'valibot';
 import type { EngineSource } from './engine-registry.ts';
-import { HttpError } from './errors.ts';
+import { HttpError, messageOf } from './errors.ts';
 import { createInputUploader } from './input-upload.ts';
 import { candidates, enqueue } from './jobs/dispatch.ts';
 import { loadInput } from './jobs/input.ts';
 import { linksOf } from './model-links.ts';
 import type { Store } from './store.ts';
 import { parseWorkflowId, readRaw } from './workflow-files.ts';
+import { readWith } from './workflow-reading.ts';
 
 interface Deps {
   engines: EngineSource;
   store: Store;
   now: () => number;
   random: () => number;
+}
+
+interface Loaded {
+  prompt: ApiGraph;
+  special: readonly string[];
+  /** 입력 칸이 사라져 쓸 곳이 없는 값은 뺐다. */
+  values: Record<string, unknown>;
 }
 
 const SEED_INPUTS = new Set(['seed', 'noise_seed']);
@@ -46,44 +54,40 @@ function apply(graph: ApiGraph, values: Record<string, unknown>): ApiGraph {
   }
 }
 
-/** 실행 변환 + 모델 연결 치환(WF-002). 실행·커스텀이 같은 길로 지나 연결이 빠지지 않는다. */
+const unreadable = (reason = 'unknown') => new HttpError(422, reason, 'workflow.unreadable', { reason });
+
+/** 실행 형식(WF-002). 실행·커스텀이 같은 길로 지나 모델 연결이 빠지지 않는다. */
 async function loadPrompt(
   store: Pick<Store, 'modelLinks'>,
   engine: ComfyPort,
   path: string,
   id: string,
-): Promise<{
-  prompt: ApiGraph;
-  notes: readonly string[];
-  raw: unknown;
-  choices: Readonly<Record<string, readonly string[]>>;
-}> {
+  values: Record<string, unknown> = {},
+): Promise<Loaded> {
   const raw = await readRaw(engine, path, id);
-  try {
-    const res = await engine.toPrompt(raw);
-    return {
-      prompt: relinkGraph(res.prompt, linksOf(store, engine.id), res.choices),
-      notes: res.notes,
-      raw,
-      choices: res.choices ?? {},
-    };
-  } catch (err) {
-    throw new HttpError(422, err instanceof Error ? err.message : String(err));
-  }
+  const { reading, dropped } = await readWith(engine, raw, values).catch((err: unknown) => {
+    throw unreadable(messageOf(err));
+  });
+  if (!reading.prompt) throw unreadable(reading.blocked);
+  return {
+    prompt: relinkGraph(reading.prompt, linksOf(store, engine.id), reading.choices),
+    special: reading.special,
+    values: Object.fromEntries(Object.entries(values).filter(([k]) => !dropped(k))),
+  };
 }
 
 /** 키가 그래프 옵션인지 확인한다(CUS-001: 없는 키는 저장 전에 막는다). */
-function checkKeys(prompt: ApiGraph, keys: readonly string[]): void {
+function checkKeys({ prompt, special }: Loaded, keys: readonly string[]): void {
   const known = new Set(optionsOf(prompt).map((o) => o.key));
-  const bad = keys.filter((k) => !known.has(k));
+  const bad = keys.filter((k) => !known.has(k) || special.includes(k));
   if (bad.length) throw new HttpError(400, `unknown option: ${bad.join(', ')}`);
 }
 
 export async function createCustom(deps: Deps, dto: CreateCustomDto): Promise<CustomDto> {
   const { engine, path } = parseWorkflowId(deps.engines, dto.workflow);
-  const { prompt } = await loadPrompt(deps.store, engine, path, dto.workflow);
+  const loaded = await loadPrompt(deps.store, engine, path, dto.workflow);
   const exposed = dto.exposed ?? [];
-  checkKeys(prompt, exposed);
+  checkKeys(loaded, exposed);
   const c: CustomDto = {
     id: randomUUID(),
     name: dto.name,
@@ -109,9 +113,13 @@ export async function patchCustom(
 ): Promise<CustomDto> {
   const c = getCustom(deps.store, id);
   const { engine, path } = parseWorkflowId(deps.engines, c.workflow);
-  const { prompt } = await loadPrompt(deps.store, engine, path, c.workflow);
-  if (dto.exposed) checkKeys(prompt, dto.exposed);
-  if (dto.values) checkKeys(prompt, Object.keys(dto.values));
+  const loaded = await loadPrompt(deps.store, engine, path, c.workflow, { ...c.values, ...dto.values });
+  if (dto.exposed) checkKeys(loaded, dto.exposed);
+  if (dto.values)
+    checkKeys(
+      loaded,
+      Object.keys(dto.values).filter((k) => k in loaded.values),
+    );
   const next: CustomDto = {
     ...c,
     ...(dto.name ? { name: dto.name } : {}),
@@ -129,19 +137,19 @@ export function removeCustom(store: Store, id: string): void {
 
 export async function runWorkflow(deps: Deps, id: string, dto: RunDto): Promise<JobDto[]> {
   const { engine, path } = parseWorkflowId(deps.engines, id);
-  const { prompt } = await loadPrompt(deps.store, engine, path, id);
+  const loaded = await loadPrompt(deps.store, engine, path, id, dto.values);
   const label = basename(path, extname(path));
-  return run(deps, engine, prompt, dto.values ?? {}, dto, { workflow: id, label });
+  return run(deps, engine, loaded, dto, { workflow: id, label });
 }
 
 export async function runCustom(deps: Deps, id: string, dto: RunDto): Promise<JobDto[]> {
   const c = getCustom(deps.store, id);
   const { engine, path } = parseWorkflowId(deps.engines, c.workflow);
-  const { prompt } = await loadPrompt(deps.store, engine, path, c.workflow);
   const values = dto.values ?? {};
   const hidden = Object.keys(values).filter((k) => !c.exposed.includes(k));
   if (hidden.length) throw new HttpError(400, `not exposed: ${hidden.join(', ')}`);
-  return run(deps, engine, prompt, { ...c.values, ...values }, dto, {
+  const loaded = await loadPrompt(deps.store, engine, path, c.workflow, { ...c.values, ...values });
+  return run(deps, engine, loaded, dto, {
     workflow: c.workflow,
     custom: c.id,
     label: c.name,
@@ -152,8 +160,7 @@ export async function runCustom(deps: Deps, id: string, dto: RunDto): Promise<Jo
 async function run(
   deps: Deps,
   engine: ComfyPort,
-  prompt: ApiGraph,
-  values: Record<string, unknown>,
+  { prompt, values }: Loaded,
   dto: RunDto,
   origin: { workflow: string; custom?: string; label: string },
 ): Promise<JobDto[]> {
