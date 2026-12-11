@@ -1,6 +1,16 @@
 <script setup lang="ts">
 import type { AssetDto } from '@bitten/contracts';
-import { BClampText, BIcon, BPressButton, BProgressiveImage, BSheet, t, useModal, useSharedEnter } from '@bitten/ui';
+import {
+  BClampText,
+  BFoldToggle,
+  BIcon,
+  BPressButton,
+  BProgressiveImage,
+  BSheet,
+  t,
+  useModal,
+  useSharedEnter,
+} from '@bitten/ui';
 import { computed, onUnmounted, ref, watch } from 'vue';
 import { api } from '../lib/api';
 import { ACTIONS_AT, type AssetActionId, assetAction } from '../lib/asset-actions';
@@ -153,7 +163,7 @@ const act = (id: AssetActionId) =>
         <!-- 정보 줄 끝에 펼치기: 버튼이 생기고 사라져도 시트 높이가 변하지 않는다(넘길 때 덜컹임 없음). -->
         <div class="meta-row">
           <p class="meta">{{ asset.model }} · {{ asset.width }}×{{ asset.height }} · seed {{ asset.seed }} · {{ ago(asset.createdAt) }}</p>
-          <BPressButton v-if="clamped" variant="plain" class="more" :aria-expanded="expanded" :aria-controls="`prompt-${asset.id}`" @click="expanded = !expanded">{{ t(expanded ? 'viewer.prompt.less' : 'viewer.prompt.more') }}</BPressButton>
+          <BFoldToggle v-if="clamped" v-model="expanded" class="more" :controls="`prompt-${asset.id}`" />
         </div>
         <!-- 이어 만들기(이 사진에서 다음 작업으로): 글자 버튼, 주 동작 하나만 채운다. -->
         <div class="continue">
@@ -191,7 +201,7 @@ const act = (id: AssetActionId) =>
 /* 펼침: 시트가 화면을 덮지 않게 높이 상한, 안에서만 스크롤(사진 넘김 제스처와 분리). */
 .strong{font-weight:600}
 .meta-row{display:flex;align-items:center;gap:8px;min-height:var(--touch);margin:0 0 6px}
-.more{flex:none;margin-right:-10px;padding-inline:10px;color:var(--ink-muted);font-size:var(--fs-footnote)}
+.more{flex:none;margin-right:-10px}
 .meta{flex:1;min-width:0;margin:0;color:var(--ink-muted);font-size:var(--fs-footnote);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .continue{display:flex;gap:10px;margin-bottom:12px}
 .continue>*{flex:1;white-space:nowrap}

@@ -98,7 +98,7 @@ test('gal_001_viewer_extreme 긴 프롬프트는 접히고 펼쳐도 시트 안�
     await expect.poll(side).toBeGreaterThan(vh * 0.3);
   };
   await check();
-  const more = viewer.getByRole('button', { name: '프롬프트 전체 보기' });
+  const more = viewer.getByRole('button', { name: '펼치기' });
   await more.click();
   await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur()); // 눌러 둔 초점 테두리는 검사 대상 밖
   await expect(viewer.getByRole('button', { name: '접기' })).toHaveAttribute('aria-expanded', 'true');
