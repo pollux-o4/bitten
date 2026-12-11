@@ -86,8 +86,10 @@ function key(e: KeyboardEvent) {
 .field{position:relative}
 .well{display:block;width:100%;box-sizing:border-box;resize:none;border-radius:var(--r-control);padding:14px;font:var(--fs-body)/1.4 var(--font-sans)}
 .well::placeholder{color:var(--ink-muted)}
+/* 접힌 칸은 안쪽 스크롤이 없다(휠은 바깥 칸으로). 펼치면 b-scroll-y가 안쪽 스크롤을 연다. */
+.multi .well:not(.b-scroll-y){overflow:hidden}
 /* 여러 줄: 내용만큼 자라고 8줄에서 멈춤. 펼치면 화면 높이의 60%까지. 높이 변화는 제자리 재배치 곡선. */
-.multi .well{overflow:hidden;scrollbar-gutter:stable;transition:height var(--dur-slow) var(--ease-in-out);overscroll-behavior:contain}
+.multi .well{scrollbar-gutter:stable;transition:height var(--dur-slow) var(--ease-in-out)}
 /* 접힌 긴 글: 아래 끝을 칸 바탕색으로 흐려 "더 있음"을 알린다. 편집(포커스) 중에는 걷는다. */
 .toggle .field::after{content:'';opacity:0;position:absolute;inset:auto 1px 1px;height:40px;border-bottom-left-radius:var(--r-control);border-bottom-right-radius:var(--r-control);background:linear-gradient(transparent,var(--neu-well));pointer-events:none;transition:opacity var(--dur-fade) var(--ease-out)}
 .toggle:not(.open) .field::after{opacity:1}

@@ -29,6 +29,10 @@ html {
   overscroll-behavior-y: contain;
   scrollbar-width: thin;
 }
+/* 스크롤 사슬(UI-003): 막는 건 가장 바깥 칸뿐. 안쪽 칸은 끝에서 바깥 칸으로 넘겨 포인터 자리와 무관하게 내려간다. */
+.b-scroll-y .b-scroll-y {
+  overscroll-behavior-y: auto;
+}
 
 /* 타일 안 조작 폼의 유일한 원본: 세로 쌓기 · 버튼 줄(주 버튼은 오른쪽 끝) · 칩 줄 · 보조 글 · 오류 줄. */
 .b-form {
