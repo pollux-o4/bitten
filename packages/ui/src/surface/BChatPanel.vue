@@ -173,9 +173,8 @@ watch(
 .who{flex:1;min-width:0}
 .who h2{margin:0;font-size:var(--fs-headline);font-weight:700;letter-spacing:var(--track-tight);line-height:1.2}
 .who p{margin:1px 0 0;font-size:var(--fs-caption);color:var(--ink-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.icon{width:var(--touch);height:var(--touch);display:grid;place-items:center;border:0;border-radius:50%;background:none;color:var(--ink-muted);cursor:pointer;transition:background-color var(--dur-fast) ease,color var(--dur-fast) ease}
+.icon{width:var(--touch);height:var(--touch);display:grid;place-items:center;border:0;border-radius:50%;background:none;color:var(--ink-muted);cursor:pointer;transition:background-color var(--dur-fast) ease,color var(--dur-fast) ease,transform var(--dur-fast) var(--ease-out)}
 .icon:active{transform:scale(.94)}
-.icon{transition:background-color var(--dur-fast) ease,color var(--dur-fast) ease,transform var(--dur-fast) var(--ease-out)}
 @media (hover:hover) and (pointer:fine){.icon:hover{background:color-mix(in srgb,var(--ink) 7%,transparent);color:var(--ink)}}
 .icon:focus-visible,.go:focus-visible,.starters button:focus-visible,.err button:focus-visible,.thought summary:focus-visible{outline:2px solid var(--tint);outline-offset:2px}
 
