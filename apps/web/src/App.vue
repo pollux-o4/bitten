@@ -2,11 +2,13 @@
 import { BGlassBar, BIcon, BPressButton, BTile, BTooltip, type IconName, t } from '@bitten/ui';
 import { onMounted, ref, watch } from 'vue';
 import { useAssetFlow } from './lib/asset-flow';
+import { guide, install, installStatus } from './lib/install';
 import { useBitten } from './lib/store';
 import { useToast } from './lib/toast';
 import { parseRoute, VIEWS, type View } from './lib/views';
 import GalleryView from './views/GalleryView.vue';
 import HomeView, { type HomeIntent } from './views/HomeView.vue';
+import InstallGuide from './views/InstallGuide.vue';
 import ModelsView from './views/ModelsView.vue';
 import SettingsView from './views/SettingsView.vue';
 import UndoToast from './views/UndoToast.vue';
@@ -105,6 +107,9 @@ onMounted(() => {
     <BGlassBar class="tab" :items="nav" :current="PARENT[cur] ?? cur" icon-only @select="go" />
     <Transition name="v-zoom">
       <ViewerOverlay v-if="viewing" :id="viewing" :items="state[viewList]" @close="closeViewer" @select="open" @reuse="reuse" @edit="editFrom" />
+    </Transition>
+    <Transition name="v-sheet">
+      <InstallGuide v-if="guide.opened.value" :status="installStatus" :auto="guide.opened.value === 'auto'" @install="install" @close="guide.dismiss" />
     </Transition>
     <BTooltip />
   </main>

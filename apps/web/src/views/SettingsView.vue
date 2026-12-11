@@ -1,16 +1,18 @@
 <script setup lang="ts">
 import { BBentoGrid, BMetricTile, BSegmented, BTile, t } from '@bitten/ui';
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
+import { guide, installStatus, update } from '../lib/install';
 import { diskMetric, engineMetric } from '../lib/metrics';
 import { useBitten } from '../lib/store';
 import { loadTheme, saveTheme, switchTheme, type Theme } from '../lib/theme';
 import BackupPanel from './BackupPanel.vue';
+import InstallPanel from './InstallPanel.vue';
 import ModelLibrary from './ModelLibrary.vue';
 import SpaceBar from './SpaceBar.vue';
 import EngineSettings from './settings/EngineSettings.vue';
 import HostSettings from './settings/HostSettings.vue';
 
-/** 설정(UI-002): 화면 테마 · 엔진 · 저장 공간 · 모델 크기 · host 프로필. */
+/** 설정(UI-002): 화면 테마 · 앱 설치 · 엔진 · 저장 공간 · 모델 크기 · host 프로필. */
 const { state, loadStorage, loadEngines } = useBitten();
 
 const theme = ref<Theme>(loadTheme());
@@ -52,6 +54,7 @@ const tiles = computed(() => [
       <BTile :span="4" :label="t('settings.theme.label')">
         <BSegmented v-model="theme" :label="t('settings.theme.label')" :options="themes" class="seg" />
       </BTile>
+      <InstallPanel :status="installStatus" @guide="guide.open" @update="update" />
       <template v-if="!state.offline">
         <EngineSettings @reload="loadAll" />
         <BMetricTile v-for="(tile, i) in tiles" :key="tile.key" v-bind="tile.metric" :span="tiles.length % 2 && i === tiles.length - 1 ? 4 : 2" />

@@ -20,7 +20,15 @@ export default defineConfig({
   timeout: 30_000,
   globalTimeout: 180_000,
   reporter: process.env.CI ? 'github' : 'list',
-  use: { baseURL: url, trace: 'retain-on-failure' },
+  use: {
+    baseURL: url,
+    trace: 'retain-on-failure',
+    // UI-002: 접속 직후 뜨는 설치 안내는 다른 화면 검사를 가리므로 끈다.
+    storageState: {
+      cookies: [],
+      origins: [{ origin: url, localStorage: [{ name: 'bitten-install-guide', value: 'never' }] }],
+    },
+  },
   projects: [
     // 가장 긴 UI-007 스토리 검사를 먼저 배정한다(설정 순서 = 배정 순서): 끝에 몰려 꼬리 시간을 늘리지 않게.
     { name: 'stories', use: { ...devices['Desktop Chrome'] }, testMatch: /stories-layout\.spec/ },
