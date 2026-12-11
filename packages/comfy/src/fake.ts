@@ -2,7 +2,9 @@ import { type ApiGraph, type ComfyPort, type HistoryItem, isApiGraph, type RunSt
 import { choicesOf } from './choices.ts';
 import objectInfo from './fixtures/object-info.json' with { type: 'json' };
 import type { ObjectInfo } from './object-info.ts';
-import { toPrompt as buildPrompt, nodeWidgets, type UiWorkflow } from './prompt.ts';
+import { toPrompt as buildPrompt } from './prompt.ts';
+import type { UiWorkflow } from './ui-workflow.ts';
+import { nodeWidgets } from './widgets.ts';
 
 /** GPU 없이 쓰는 가짜 엔진. submit 후 observe()할 때마다 진행하고 3번째에 done. 테스트·E2E 전용. */
 const FAKE_PNG =

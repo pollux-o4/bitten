@@ -595,3 +595,20 @@ describe('host_004 인스턴스 지문', () => {
     expect(instanceOf({})).toBeUndefined();
   });
 });
+
+it('wf_002_node_info_is_retried_after_failure', async () => {
+  let up = false;
+  const engine = createComfyHttp({
+    id: 'a',
+    label: 'A',
+    baseUrl: 'http://127.0.0.1:18188',
+    fetch: (async () => {
+      if (!up) throw new Error('ECONNREFUSED');
+      return new Response('{}');
+    }) as typeof fetch,
+  });
+  const wf = { nodes: [], links: [] };
+  await expect(engine.describe(wf)).rejects.toThrow('ECONNREFUSED');
+  up = true;
+  await expect(engine.describe(wf)).resolves.toEqual({});
+});

@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { ObjectInfo } from './object-info.ts';
-import { nodeWidgets, toPrompt, type UiWorkflow } from './prompt.ts';
+import { toPrompt } from './prompt.ts';
+import type { UiWorkflow } from './ui-workflow.ts';
+import { nodeWidgets } from './widgets.ts';
 
 const INFO: ObjectInfo = {
   CheckpointLoaderSimple: {
