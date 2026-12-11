@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { BChatPanel, BFloatDock, t } from '@bitten/ui';
+import { BChatPanel, BFloatDock, BGrub, t } from '@bitten/ui';
 import { computed, onMounted } from 'vue';
 import { toView, useAssist } from '../lib/assist';
 
-/** ASSIST-001: 어느 화면에서나 오른쪽 아래에서 여는 채팅. 설정에서 켠 동안만 보인다. 코드 블록은 홈 프롬프트로 보낸다. */
+/** ASSIST-001: 캐릭터 Grub이 어느 화면에서나 오른쪽 아래에서 여는 채팅. 설정에서 켠 동안만 보인다. 코드 블록은 홈 프롬프트로 보낸다. */
 const emit = defineEmits<{ use: [prompt: string] }>();
 const { state, enabled, canAttach, load, ask, stop, reset, retry, attachFiles, detach } = useAssist();
 const shots = computed(() => state.pending.map((p) => p.src));
@@ -21,6 +21,9 @@ function use(prompt: string) {
   <BFloatDock v-if="enabled" v-model:open="state.open" :label="t('assist.panel.title')" :open-label="t('assist.panel.open')" icon="sparkles" :busy="state.streaming">
     <BChatPanel :title="t('assist.panel.title')" :subtitle="model" :turns="turns" :streaming="state.streaming" :starters="starters"
       :attachments="shots" :attachable="canAttach" :notice="state.notice"
-      @attach="attachFiles" @detach="detach" @send="ask" @stop="stop" @reset="reset" @retry="retry" @close="state.open = false" @use="use" />
+      @attach="attachFiles" @detach="detach" @send="ask" @stop="stop" @reset="reset" @retry="retry" @close="state.open = false" @use="use">
+      <template #avatar="{ mood, size }"><BGrub :mood="mood" :size="size" /></template>
+    </BChatPanel>
+    <template #launcher><BGrub :mood="state.streaming ? 'chew' : 'idle'" :size="40" /></template>
   </BFloatDock>
 </template>

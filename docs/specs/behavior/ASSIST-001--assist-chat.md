@@ -2,6 +2,8 @@
 
 사용자가 가진 OpenAI 호환 LLM 서버 하나에 붙는 채팅. 프롬프트 쓰기·다듬기와 문제 해결을 돕는다. LLM 실행·설치는 범위 밖이며 bitten은 주소만 연결한다(OS 무관). 결정 이유는 `ADR-0009`.
 
+- 화면 이름은 **Grub**(bitten을 한 입 뜯어먹은 애벌레). 캐릭터 `BGrub`이 떠 있는 단추·머리·첫 화면·기다림에 나오고, 기분은 쉼(idle)·생각(think, 첫 글자 전)·받는 중(chew) 셋이다. 코드·API 이름은 `assist`를 유지한다.
+
 ## 연결
 
 - 서버 종류에 묶이지 않도록 LLM은 포트(`LlmPort`) 뒤에 두고, 어댑터는 `GET /v1/models`(확인)와 `POST /v1/chat/completions`(대화) 두 경로만 쓴다. Ollama·LM Studio·llama.cpp·vLLM·클라우드가 같은 코드로 붙는다.
