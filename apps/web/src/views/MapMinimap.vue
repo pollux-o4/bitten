@@ -3,7 +3,7 @@ import type { WorkflowLayoutDto } from '@bitten/contracts';
 import { computed } from 'vue';
 import { NODE } from '../lib/comfyLook';
 import { nodeBox } from '../lib/layoutGrab';
-import { useMedia } from '../lib/media';
+import { SCREEN, useMedia } from '../lib/media';
 import type { Pt } from '../lib/panZoom';
 import type { Box } from '../lib/viewport';
 
@@ -20,7 +20,8 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{ center: [p: Pt] }>();
 /** 높이가 낮은 화면(휴대폰 가로)은 노드를 덜 가리게 작게. */
-const short = useMedia('(max-height: 520px)');
+const short = useMedia(SCREEN.short);
+const compact = useMedia(SCREEN.compact);
 const maxW = computed(() => (short.value ? 120 : 200));
 const MAX_H = 110;
 const size = computed(() => {
@@ -55,7 +56,7 @@ function down(e: PointerEvent) {
 const move = (e: PointerEvent) => (e.buttons ? at(e) : undefined);
 </script>
 <template>
-  <svg v-if="!hidden" class="mini" data-theme="dark" :width="size.w" :height="size.h" :viewBox="`${bounds.x} ${bounds.y} ${bounds.w} ${bounds.h}`"
+  <svg v-if="!compact && !hidden" class="mini" data-theme="dark" :width="size.w" :height="size.h" :viewBox="`${bounds.x} ${bounds.y} ${bounds.w} ${bounds.h}`"
     role="img" aria-label="미니맵" @pointerdown="down" @pointermove="move">
     <rect v-bind="rect(bounds)" :fill="NODE.canvas" />
     <rect v-for="(g, i) in layout.groups" :key="`g${i}`" :x="g.x" :y="g.y" :width="g.w" :height="g.h" :fill="g.color ?? NODE.group" fill-opacity=".35" />
@@ -68,5 +69,4 @@ const move = (e: PointerEvent) => (e.buttons ? at(e) : undefined);
 .view{stroke-width:2px;vector-effect:non-scaling-stroke}
 .value{fill:var(--tint-ink)}
 .on{stroke:var(--tint-ink);stroke-width:4px;vector-effect:non-scaling-stroke}
-@media (max-width:600px){.mini{display:none}}
 </style>

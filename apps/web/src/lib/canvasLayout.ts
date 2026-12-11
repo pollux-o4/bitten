@@ -2,7 +2,7 @@
 import { useHeight } from '@bitten/ui';
 import { computed, type Ref } from 'vue';
 import { useCoveredBottom } from './covered';
-import { useCanvasWide, useMedia } from './media';
+import { SCREEN, useCanvasWide, useMedia } from './media';
 
 /** 확대 막대 폭(MapZoomBar): 왼쪽 위 막대가 그 앞에서 멈춘다. 좁은 화면에서는 맞춤 단추 하나로 준다. */
 const ZOOM_BAR_PX = 240;
@@ -32,9 +32,9 @@ export function useCanvasLayout(
    * 탭 바는 데스크톱에서만 남긴다. 휴대폰·태블릿의 상세는 집중 화면이라 탭 바를 숨기고(돌아가기 = 머리의 뒤로 단추),
    * 시트·인스펙터가 화면 아래의 유일한 면이 된다.
    */
-  const keepDock = useMedia('(min-width: 1024px)');
-  const zoomCompact = useMedia('(max-width: 600px)');
-  const short = useMedia('(max-height: 520px)');
+  const keepDock = useMedia(SCREEN.desktop);
+  const zoomCompact = useMedia(SCREEN.compact);
+  const short = useMedia(SCREEN.short);
 
   const whereH = useHeight(els.where);
   const clearH = useHeight(els.gauge);
