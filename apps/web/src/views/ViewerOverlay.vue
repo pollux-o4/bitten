@@ -15,6 +15,7 @@ import { computed, onUnmounted, ref, watch } from 'vue';
 import { api } from '../lib/api';
 import { ACTIONS_AT, type AssetActionId, assetAction } from '../lib/asset-actions';
 import { useAssetFlow } from '../lib/asset-flow';
+import { useAssist } from '../lib/assist';
 import { ago, altText, looksStructured } from '../lib/format';
 import { useListCursor } from '../lib/listCursor';
 import { canShareFiles, shareAssets } from '../lib/share';
@@ -34,6 +35,15 @@ const emit = defineEmits<{
 }>();
 const { state, favorite } = useBitten();
 const flow = useAssetFlow();
+/** ASSIST-002: 켜져 있으면 이 사진을 도우미에 붙이고 채팅을 연다. 비밀 폴더 사진은 밖(LLM)으로 보내지 않는다. */
+const assist = useAssist();
+const askable = computed(() => assist.enabled.value && asset.value?.location === 'library');
+function askAbout() {
+  if (!asset.value) return;
+  assist.attachAsset(asset.value.id);
+  assist.state.open = true;
+  emit('close');
+}
 /** 사진을 다루는 아이콘 줄: 표(ASSET_ACTIONS)에서 그린다. 위험 동작은 끝에(iOS 사진 앱 배치). */
 const TOOLS = computed(() =>
   ACTIONS_AT[asset.value?.location === 'vault' ? 'vault' : 'assets'].map((id) => ({ id, ...assetAction(id) })),
@@ -177,6 +187,7 @@ const act = (id: AssetActionId) =>
           </BPressButton>
           <BPressButton v-if="shareable" variant="on-glass" shape="round" :label="t('asset.action.share')" @click="share"><BIcon name="share" /></BPressButton>
           <BPressButton variant="on-glass" shape="round" :label="t('viewer.download.label')" :href="api.fileUrl(asset.id)" :download="`bitten-${asset.id}.png`"><BIcon name="download" /></BPressButton>
+          <BPressButton v-if="askable" variant="on-glass" shape="round" :label="t('assist.image.ask')" @click="askAbout"><BIcon name="sparkles" /></BPressButton>
           <BPressButton v-for="tool in TOOLS" :key="tool.id" variant="on-glass" shape="round" :label="t(tool.label)" :class="{ danger: tool.tone === 'danger' }" @click="act(tool.id)"><BIcon :name="tool.icon" /></BPressButton>
         </div>
     </BSheet>

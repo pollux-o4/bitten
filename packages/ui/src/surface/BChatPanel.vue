@@ -10,6 +10,8 @@ export interface ChatTurn {
   content: string;
   thinking?: string;
   error?: string;
+  /** 사용자 말에 붙인 사진(미리보기 주소). */
+  images?: readonly string[];
 }
 
 /**
@@ -22,8 +24,38 @@ const props = defineProps<{
   turns: readonly ChatTurn[];
   streaming?: boolean;
   starters?: readonly string[];
+  /** 보낼 사진 미리보기. 있으면 글 없이도 보낼 수 있다. */
+  attachments?: readonly string[];
+  /** 사진 붙이기 칸을 보일지(최대치면 막는다). */
+  attachable?: boolean;
+  /** 입력 줄 위 안내(장수 초과 등). */
+  notice?: string;
 }>();
-const emit = defineEmits<{ send: [text: string]; stop: []; reset: []; close: []; retry: []; use: [text: string] }>();
+const emit = defineEmits<{
+  send: [text: string];
+  stop: [];
+  reset: [];
+  close: [];
+  retry: [];
+  use: [text: string];
+  attach: [files: File[]];
+  detach: [index: number];
+}>();
+const ACCEPT = ['image/png', 'image/jpeg', 'image/webp'];
+const picker = ref<HTMLInputElement>();
+const images = (list: Iterable<File> | ArrayLike<File> | null | undefined) =>
+  Array.from(list ?? []).filter((f) => ACCEPT.includes(f.type));
+function attach(list: Iterable<File> | ArrayLike<File> | null | undefined) {
+  const files = images(list);
+  if (files.length) emit('attach', files);
+}
+function picked() {
+  attach(picker.value?.files);
+  if (picker.value) picker.value.value = ''; // 같은 파일을 다시 골라도 change가 오게
+}
+/** 붙여넣기에 사진이 있으면 사진으로 받는다(글은 그대로 붙는다). */
+const onPaste = (e: ClipboardEvent) => attach(Array.from(e.clipboardData?.files ?? []));
+const canSend = computed(() => Boolean(draft.value.trim() || props.attachments?.length));
 
 const draft = ref('');
 const input = ref<HTMLTextAreaElement>();
@@ -38,7 +70,7 @@ function grow() {
   el.style.height = `${Math.min(el.scrollHeight, 160)}px`;
 }
 function send(text = draft.value) {
-  if (!text.trim() || props.streaming) return;
+  if ((!text.trim() && !props.attachments?.length) || props.streaming) return;
   draft.value = '';
   void nextTick(grow);
   emit('send', text);
@@ -90,7 +122,10 @@ watch(
       </div>
       <TransitionGroup v-else name="turn" tag="ol" class="turns" aria-live="polite">
         <li v-for="turn in turns" :key="turn.id" :class="turn.role">
-          <p v-if="turn.role === 'user'" class="bubble">{{ turn.content }}</p>
+          <template v-if="turn.role === 'user'">
+            <div v-if="turn.images?.length" class="shots"><img v-for="src in turn.images" :key="src" :src="src" alt="" /></div>
+            <p v-if="turn.content" class="bubble">{{ turn.content }}</p>
+          </template>
           <template v-else>
             <details v-if="turn.thinking" class="thought">
               <summary><span class="dot" :class="{ on: pending(turn) }" />{{ pending(turn) ? t('assist.thought.live') : t('assist.thought.label') }}<BIcon name="chevron" :size="14" /></summary>
@@ -107,12 +142,23 @@ watch(
       </TransitionGroup>
     </div>
 
-    <form class="compose" @submit.prevent="send()">
+    <form class="compose" @submit.prevent="send()" @dragover.prevent @drop.prevent="attach(Array.from($event.dataTransfer?.files ?? []))">
+      <p v-if="notice" class="notice" role="status">{{ notice }}</p>
+      <TransitionGroup v-if="attachments?.length" name="chip" tag="ul" class="tray">
+        <li v-for="(src, i) in attachments" :key="src">
+          <img :src="src" alt="" />
+          <button type="button" class="x" :aria-label="t('assist.image.remove')" @click="emit('detach', i)"><BIcon name="close" :size="14" /></button>
+        </li>
+      </TransitionGroup>
       <div class="field">
-        <textarea ref="input" v-model="draft" data-autofocus rows="1" :aria-label="t('assist.input.label')" :placeholder="t('assist.input.placeholder')" enterkeyhint="send" @input="grow" @keydown="onKey" />
+        <template v-if="attachable !== undefined">
+          <button type="button" class="clip" :disabled="!attachable" :aria-label="t('assist.image.attach')" :data-tip="t('assist.image.attach')" @click="picker?.click()"><BIcon name="photos" :size="20" /></button>
+          <input ref="picker" type="file" :accept="ACCEPT.join(',')" multiple hidden @change="picked" />
+        </template>
+        <textarea ref="input" v-model="draft" data-autofocus rows="1" :aria-label="t('assist.input.label')" :placeholder="t('assist.input.placeholder')" enterkeyhint="send" @input="grow" @keydown="onKey" @paste="onPaste" />
         <Transition name="swap" mode="out-in">
           <button v-if="streaming" key="stop" type="button" class="go stop" :aria-label="t('assist.action.stop')" @click="emit('stop')"><span class="sq" /></button>
-          <button v-else key="send" type="submit" class="go" :disabled="!draft.trim()" :aria-label="t('assist.action.send')"><BIcon name="arrowUp" :size="20" /></button>
+          <button v-else key="send" type="submit" class="go" :disabled="!canSend" :aria-label="t('assist.action.send')"><BIcon name="arrowUp" :size="20" /></button>
         </Transition>
       </div>
       <p class="fine">{{ t('assist.panel.disclaimer') }}</p>
@@ -183,7 +229,26 @@ watch(
 .field{display:flex;align-items:flex-end;gap:6px;padding:4px 4px 4px 16px;border-radius:var(--r-tile);background:color-mix(in srgb,var(--ink) 5%,transparent);border:1px solid color-mix(in srgb,var(--ink) 10%,transparent);transition:border-color var(--dur-fast) ease,background-color var(--dur-fast) ease}
 /* 시트 위 = 잉크(DESIGN.md §2): 그림자 대신 선 한 줄과 한 톤 바탕, 포커스는 강조색 선. */
 .field:focus-within{border-color:color-mix(in srgb,var(--tint) 60%,transparent);background:color-mix(in srgb,var(--ink) 3%,transparent)}
-textarea{flex:1;min-height:44px;max-height:160px;padding:12px 0;border:0;outline:0;resize:none;background:none;color:var(--ink);font:inherit;font-size:var(--fs-body);line-height:1.4}
+/* 사진 붙이기는 왼쪽 끝 둥근 칸: 있으면 글 시작을 칸 너비만큼 민다. */
+.field:has(.clip){padding-left:4px}
+.clip{flex:none;width:var(--touch);height:var(--touch);border:0;border-radius:50%;display:grid;place-items:center;background:none;color:var(--ink-muted);cursor:pointer;transition:color var(--dur-fast) ease,background-color var(--dur-fast) ease}
+.clip:hover:not(:disabled){color:var(--ink);background:color-mix(in srgb,var(--ink) 7%,transparent)}
+.clip:disabled{opacity:.35;cursor:default}
+.clip:focus-visible,.x:focus-visible{outline:2px solid var(--tint);outline-offset:2px}
+.tray{list-style:none;margin:0 0 8px;padding:0 2px;display:flex;gap:8px;flex-wrap:wrap}
+.tray li{position:relative;width:64px;height:64px}
+.tray img{width:100%;height:100%;object-fit:cover;border-radius:var(--r-control);box-shadow:0 0 0 1px color-mix(in srgb,var(--ink) 10%,transparent)}
+/* 빼기: 눈에 보이는 점은 작게, 누르는 자리는 44px(DESIGN.md 터치). */
+.x{position:absolute;top:-14px;right:-14px;width:var(--touch);height:var(--touch);border:0;padding:0;background:none;display:grid;place-items:center;cursor:pointer;color:var(--canvas)}
+.x::before{content:"";position:absolute;width:22px;height:22px;border-radius:50%;background:var(--ink);box-shadow:0 0 0 2px var(--canvas)}
+.x .b-icon{position:relative}
+.chip-enter-active,.chip-leave-active{transition:transform var(--dur-fast) var(--spring),opacity var(--dur-fast) ease}
+.chip-enter-from,.chip-leave-to{transform:scale(.7);opacity:0}
+.notice{margin:0 0 6px;padding:0 4px;font-size:var(--fs-caption);color:var(--ink-muted)}
+.shots{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;max-width:82%;margin-left:auto}
+.shots img{width:120px;height:120px;object-fit:cover;border-radius:var(--r-tile);box-shadow:0 0 0 1px color-mix(in srgb,var(--ink) 8%,transparent)}
+.turns .user{flex-direction:column;align-items:flex-end;gap:6px}
+textarea{flex:1;box-sizing:border-box;min-height:var(--touch);max-height:160px;padding:12px 0;border:0;outline:0;resize:none;background:none;color:var(--ink);font:inherit;font-size:var(--fs-body);line-height:1.4}
 textarea::placeholder{color:var(--ink-muted)}
 .go{flex:none;width:var(--touch);height:var(--touch);border:0;border-radius:50%;display:grid;place-items:center;background:var(--tint);color:var(--on-tint);cursor:pointer;
   transition:transform var(--dur-fast) var(--ease-out),background-color var(--dur-fast) ease,color var(--dur-fast) ease}

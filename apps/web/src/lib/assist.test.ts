@@ -1,6 +1,6 @@
 import { type ChatTurn, chatBlocks } from '@bitten/ui';
 import { describe, expect, it } from 'vitest';
-import { applyEvent, history } from './assist';
+import { applyEvent, history, type Turn } from './assist';
 
 describe('assist_001_web', () => {
   it('assist_001_turns: 답·생각을 따로 모으고, 다음 요청엔 실패·생각을 넣지 않는다', () => {
@@ -28,5 +28,21 @@ describe('assist_001_web', () => {
       ['list', ''],
       ['code', true],
     ]);
+  });
+
+  it('assist_002_image_budget: 사진은 최근 것부터 합계 4장까지만 다시 보내고, 사진만 있는 말도 보낸다', () => {
+    const shot = (id: string) => ({ kind: 'asset', id }) as const;
+    const turns: Turn[] = [
+      { id: 1, role: 'user', content: '', attached: [shot('a'), shot('b'), shot('c')] },
+      { id: 2, role: 'assistant', content: '네' },
+      { id: 3, role: 'user', content: '이건?', attached: [shot('d'), shot('e')] },
+    ];
+    const sent = history(turns);
+    expect(sent.map((m) => m.images?.map((i) => (i.kind === 'asset' ? i.id : '')))).toEqual([
+      ['b', 'c'],
+      undefined,
+      ['d', 'e'],
+    ]);
+    expect(sent[0]?.content).toBe('');
   });
 });

@@ -28,7 +28,19 @@ export const Empty: StoryObj = {
     panel({ title: '도우미', subtitle: 'qwen3:8b', turns: [], starters: ['프롬프트 써 줘', '다듬어 줘', '실패하면?'] }),
 };
 // 대화(답 글 = BChatReply): 사용자 말풍선 · 생각 접힘 · 답 글 · 코드 블록(복사·홈에서 쓰기).
-export const Conversation: StoryObj = { render: () => panel({ title: '도우미', subtitle: 'qwen3:8b', turns }) };
+// 사진: 말풍선 위 사진 · 입력 줄 위 보낼 사진(빼기 단추) · 왼쪽 사진 붙이기(ASSIST-002).
+const shot = (hue: number) =>
+  `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 4 3"><defs><linearGradient id="g" x2="1" y2="1"><stop stop-color="hsl(${hue} 80% 70%)"/><stop offset="1" stop-color="hsl(${hue + 50} 70% 40%)"/></linearGradient></defs><rect width="4" height="3" fill="url(#g)"/></svg>`)}`;
+export const Conversation: StoryObj = {
+  render: () =>
+    panel({
+      title: '도우미',
+      subtitle: 'qwen3:8b',
+      turns: [{ ...turns[0], images: [shot(20)] }, ...turns.slice(1)],
+      attachments: [shot(200), shot(280)],
+      attachable: true,
+    }),
+};
 // 기다림: 답 첫 글자 전 점 셋, 보내기 자리가 멈추기로.
 export const Waiting: StoryObj = {
   render: () =>
