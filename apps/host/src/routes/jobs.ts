@@ -1,18 +1,18 @@
 // 생성·편집 작업과 입력 업로드(JOB-·EDIT-) 라우트.
 
 import { randomUUID } from 'node:crypto';
-import { CreateEditDto, CreateJobDto, type UploadDto } from '@bitten/contracts';
+import { API, CreateEditDto, CreateJobDto, type UploadDto } from '@bitten/contracts';
 import { MAX_UPLOAD, parseDto, type Route, readBytes, readJson, route } from '../http/route.ts';
 import { imageInfo } from '../image.ts';
 import { cancelJob, HttpError, submitEdits, submitJobs, toJobDto, UPLOAD_PREFIX } from '../jobs.ts';
 
 export const jobsRoutes: Route[] = [
-  route('POST', '/api/jobs', async ({ deps, req }) => {
+  route('POST', API.jobs, async ({ deps, req }) => {
     const dto = parseDto(CreateJobDto, await readJson(req));
     return { json: await submitJobs(deps, dto) };
   }),
 
-  route('POST', '/api/uploads', async ({ deps, req }) => {
+  route('POST', API.uploads, async ({ deps, req }) => {
     const bytes = await readBytes(req, MAX_UPLOAD);
     const info = imageInfo(bytes);
     if (!info) throw new HttpError(415, 'PNG·JPEG·WebP만 올릴 수 있다');
@@ -22,18 +22,18 @@ export const jobsRoutes: Route[] = [
     return { json: body };
   }),
 
-  route('POST', '/api/edits', async ({ deps, req }) => {
+  route('POST', API.edits, async ({ deps, req }) => {
     const dto = parseDto(CreateEditDto, await readJson(req));
     return { json: await submitEdits(deps, dto) };
   }),
 
-  route('GET', '/api/jobs', ({ deps }) => ({ json: deps.store.listJobs().map(toJobDto) })),
+  route('GET', API.jobs, ({ deps }) => ({ json: deps.store.listJobs().map(toJobDto) })),
 
-  route('POST', '/api/jobs/:id/cancel', async ({ deps, params }) => ({
+  route('POST', API.jobCancel, async ({ deps, params }) => ({
     json: await cancelJob(deps.store, deps.engines, params.id ?? ''),
   })),
 
-  route('GET', '/api/jobs/:id/preview', ({ deps, params }) => {
+  route('GET', API.jobPreview, ({ deps, params }) => {
     const job = deps.store.getJob(params.id ?? '');
     const bytes = job && deps.engines.get(job.engine)?.preview(job.promptId);
     if (!job?.preview || !bytes) throw new HttpError(404, 'no preview');

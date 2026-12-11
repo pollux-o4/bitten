@@ -1,6 +1,5 @@
 // 앱 상태 단일 원본. 작업 목록은 SSE로 받고(JOB-002), 끊기면 적응형 폴링으로 돌아간다.
 import {
-  API,
   type AssetDto,
   type CreateCustomDto,
   type CreateEngineDto,
@@ -350,7 +349,7 @@ export function useBitten() {
       }),
     removeCustom: (id: string) =>
       run(async () => {
-        await api.remove(`${API.customs}/${id}`);
+        await api.removeCustom(id);
         state.customs = state.customs.filter((c) => c.id !== id);
       }),
     /** HOST-004: 엔진 동작은 결과를 돌려주고, 화면이 그 동작 자리에 문구를 보인다. */

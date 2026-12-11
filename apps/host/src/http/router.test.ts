@@ -22,6 +22,7 @@ describe('HOST 라우터', () => {
       workflowId: 'e:a/b.json',
     });
     expect(r.match('GET', `/api/workflows/${encodeURIComponent('e:a/../x')}`)).toBeNull();
+    expect(r.match('GET', `/api/workflows/${encodeURIComponent('e:../x')}`)).toBeNull();
     expect(r.match('GET', '/api/engines/e1/official/thumb/a.webp')?.params).toEqual({ id: 'e1', file: 'a.webp' });
     expect(r.match('GET', '/api/engines/e.1/official/thumb/a.webp')).toBeNull();
     expect(r.match('DELETE', '/api/workflows/x')).toBeNull();

@@ -400,33 +400,10 @@ export type PatchEngineDto = v.InferInput<typeof PatchEngineDto>;
  * GET  /api/customs → CustomDto[]   POST /api/customs (CreateCustomDto) → CustomDto (CUS-001)
  * PATCH /api/customs/:id (PatchCustomDto) → CustomDto   DELETE → 204   POST /api/customs/:id/run (RunDto) → JobDto[]
  */
-export const API = {
-  health: '/api/health',
-  models: '/api/models',
-  jobs: '/api/jobs',
-  events: '/api/events',
-  assets: '/api/assets',
-  tasks: '/api/tasks',
-  uploads: '/api/uploads',
-  edits: '/api/edits',
-  storage: '/api/storage',
-  modelKinds: '/api/model-kinds',
-  modelFiles: '/api/model-files',
-  workflows: '/api/workflows',
-  workflowFolders: '/api/workflow-folders',
-  customs: '/api/customs',
-  engines: '/api/engines',
-  discover: '/api/engines/discover',
-  vault: '/api/vault',
-  space: '/api/space',
-  backup: '/api/backup',
-  modelDownloads: '/api/model-downloads',
-  mcp: '/mcp',
-} as const;
-
 export * from './backup.ts';
 export * from './errors.ts';
 export * from './model-files.ts';
 export * from './official.ts';
+export * from './paths.ts';
 export * from './space.ts';
 export * from './vault.ts';

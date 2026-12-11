@@ -1,3 +1,4 @@
+import { API, apiPath } from '@bitten/contracts';
 import { computed, ref } from 'vue';
 import App from '../App.vue';
 import { CATALOG_ITEM, useOfficialTemplates } from '../lib/officialTemplates';
@@ -62,10 +63,10 @@ export const TemplateDetail = {
     setup() {
       const official = useOfficialTemplates(ref('local'), async () => {});
       const item = computed(() => official.items.value.find((i) => i.path === 'image/flux_dev.json'));
-      return { official, item };
+      const thumb = apiPath(API.officialThumb, { id: 'local', file: 'flux_dev-1.webp' });
+      return { official, item, thumb };
     },
-    template:
-      '<TemplateSheet v-if="item" :item="item" :official="official" thumb="/api/engines/local/official/thumb/flux_dev-1.webp" />',
+    template: '<TemplateSheet v-if="item" :item="item" :official="official" :thumb="thumb" />',
   }),
 };
 /** 내 파일 연결: 종류 폴더 맨 위(하위 폴더 줄 → 맨 위 파일). 폴더 줄을 누르면 그 안으로(폴더 안 상태·흔들림은 e2e ui_006_link_picker_push). */

@@ -6,6 +6,7 @@ import { allOrNothing } from './all-or-nothing.ts';
 import type { EngineSource } from './engine-registry.ts';
 import { HttpError } from './jobs.ts';
 import type { Store } from './store.ts';
+import { splitWorkflowId } from './workflow-id.ts';
 
 interface Deps {
   engines: EngineSource;
@@ -16,15 +17,10 @@ const isJson = (path: string) => path.toLowerCase().endsWith('.json');
 
 /** `<engine>:<path>` 형식의 워크플로 id를 분해한다. */
 export function parseWorkflowId(engines: EngineSource, id: string): { engine: ComfyPort; path: string } {
-  const sep = id.indexOf(':');
-  if (sep <= 0) throw notFound(id);
-  const engineId = id.slice(0, sep);
-  const path = id.slice(sep + 1);
-  const engine = engines.get(engineId);
-  if (!engine || !path || path.startsWith('/') || path.includes('\\') || path.split('/').includes('..')) {
-    throw notFound(id);
-  }
-  return { engine, path };
+  const parts = splitWorkflowId(id);
+  const engine = parts && engines.get(parts.engineId);
+  if (!engine) throw notFound(id);
+  return { engine, path: parts.path };
 }
 
 const notFound = (what: string) => new HttpError(404, `workflow not found: ${what}`, 'workflow.notFound');

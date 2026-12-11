@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { authorizeMcp, createMcpHandler, type McpCallFn } from './mcp.ts';
+import { authorizeMcp } from './auth.ts';
+import { createMcpHandler, type McpCallFn } from './handler.ts';
 
 const EXPECTED_TOOLS = [
   'health_get',

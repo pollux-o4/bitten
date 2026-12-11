@@ -1,12 +1,12 @@
 // 공식 템플릿 목록·썸네일·동기화 라우트.
 
-import { OfficialSyncDto } from '@bitten/contracts';
+import { API, OfficialSyncDto } from '@bitten/contracts';
 import { parseDto, type Route, readJson, route } from '../http/route.ts';
 import { HttpError } from '../jobs.ts';
 import { createOfficialService, thumbType } from '../official.ts';
 
 export const officialRoutes: Route[] = [
-  route('GET', '/api/engines/:id/official', async ({ deps, params }) => {
+  route('GET', API.official, async ({ deps, params }) => {
     const official = createOfficialService({
       engines: deps.engines,
       store: deps.store,
@@ -16,7 +16,7 @@ export const officialRoutes: Route[] = [
   }),
 
   // 공식 템플릿 썸네일: 엔진 /templates/<file>을 대신 받아 준다(휴대폰은 엔진에 직접 닿지 않는다). 그림 파일만.
-  route('GET', '/api/engines/:id/official/thumb/:file', async ({ deps, params }) => {
+  route('GET', API.officialThumb, async ({ deps, params }) => {
     const id = params.id ?? '';
     const file = params.file ?? '';
     const type = thumbType(file);
@@ -26,7 +26,7 @@ export const officialRoutes: Route[] = [
     return { file: bytes, type, cache: 'public, max-age=86400' };
   }),
 
-  route('POST', '/api/engines/:id/official/sync', async ({ deps, params, req }) => {
+  route('POST', API.officialSync, async ({ deps, params, req }) => {
     const dto = parseDto(OfficialSyncDto, await readJson(req));
     const official = createOfficialService({
       engines: deps.engines,

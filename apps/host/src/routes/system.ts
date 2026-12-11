@@ -1,6 +1,7 @@
 // 상태·저장 공간·작업 목록 라우트.
 
 import type { HealthDto } from '@bitten/contracts';
+import { API } from '@bitten/contracts';
 import { toGB } from '@bitten/domain';
 import { type Route, route } from '../http/route.ts';
 import { TASK_LIST } from '../jobs.ts';
@@ -8,7 +9,7 @@ import { summarize } from '../model-catalog.ts';
 import { getSpace } from '../space.ts';
 
 export const systemRoutes: Route[] = [
-  route('GET', '/api/health', async ({ deps }) => {
+  route('GET', API.health, async ({ deps }) => {
     const engines = await Promise.all(
       deps.engines.list().map(async (e) => {
         try {
@@ -26,8 +27,8 @@ export const systemRoutes: Route[] = [
   }),
 
   // HOST-003: 같은 스냅숏에서 요약 → 종류별 합 → 파일 쪽으로 내려간다(top-down).
-  route('GET', '/api/storage', async ({ catalog }) => ({ json: summarize(await catalog()) })),
-  route('GET', '/api/space', async ({ deps, catalog }) => ({
+  route('GET', API.storage, async ({ catalog }) => ({ json: summarize(await catalog()) })),
+  route('GET', API.space, async ({ deps, catalog }) => ({
     json: await getSpace({
       probe: deps.spaceProbe,
       store: deps.store,
@@ -35,7 +36,7 @@ export const systemRoutes: Route[] = [
       lowThresholdBytes: deps.lowSpaceBytes,
     }),
   })),
-  route('GET', '/api/tasks', async ({ deps }) => {
+  route('GET', API.tasks, async ({ deps }) => {
     const lists = await Promise.all(deps.engines.list().map((e) => e.tasks().catch(() => [] as readonly string[])));
     const ids = new Set(lists.flat());
     return { json: TASK_LIST.filter((t) => ids.has(t.id)) };

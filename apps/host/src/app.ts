@@ -4,6 +4,7 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { freemem, totalmem } from 'node:os';
 import { createComfyHttp } from '@bitten/comfy';
+import { API } from '@bitten/contracts';
 import { type AssetService, createAssetService } from './assets.ts';
 import { createFileBlobStore } from './blob-store.ts';
 import { removeEngineOutput } from './comfy-import.ts';
@@ -14,7 +15,8 @@ import { ALLOWED_HOST, applyCors, isAllowedOrigin, isDirectLoopback, SAFE_METHOD
 import { readJson, writeError, writeResult } from './http/route.ts';
 import { createRouter } from './http/router.ts';
 import { HttpError, toJobDto } from './jobs.ts';
-import { authorizeMcp, createMcpHandler, isSupportedVersion } from './mcp.ts';
+import { authorizeMcp } from './mcp/auth.ts';
+import { createMcpHandler, isSupportedVersion } from './mcp/handler.ts';
 import { catalogFor } from './model-catalog.ts';
 import { createModelDownloads } from './model-download.ts';
 import { createHttpTemplateSource } from './official.ts';
@@ -157,7 +159,7 @@ export function createApp(rawDeps: HostDeps): Server {
       res.writeHead(421).end();
       return;
     }
-    if (reqPath === '/mcp') return serveMcp(req, res);
+    if (reqPath === API.mcp) return serveMcp(req, res);
     applyCors(req, res);
     // CSRF: 상태를 바꾸는 요청은 허용 목록 밖 Origin을 거부한다.
     const origin = req.headers.origin;
@@ -171,7 +173,7 @@ export function createApp(rawDeps: HostDeps): Server {
     }
     const url = new URL(req.url ?? '/', 'http://localhost');
     const path = url.pathname;
-    if (req.method === 'GET' && path === '/api/events') return streamJobs(deps.store, assets, res);
+    if (req.method === 'GET' && path === API.events) return streamJobs(deps.store, assets, res);
     const match = router.match(req.method ?? 'GET', path);
     if (!match) {
       res.writeHead(404).end();

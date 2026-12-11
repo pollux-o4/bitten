@@ -3,6 +3,7 @@
 import {
   API,
   type AssetDto,
+  apiPath,
   type CustomDto,
   type EngineConfigDto,
   type HealthDto,
@@ -400,26 +401,24 @@ export const ROUTES = {
 } satisfies Partial<Record<(typeof API)[keyof typeof API], (s: Scenario, qs?: URLSearchParams) => unknown>>;
 
 /** 비밀 폴더 상태: 시나리오 이름이 곧 상태(설정 전·잠김·열림). 다른 시나리오는 설정 전. */
-const VAULT_PATH = '/api/vault';
+const VAULT_PATH = API.vault;
 const vault = (s: Scenario) => ({
   configured: s === 'vault-locked' || s === 'vault-open',
   unlocked: s === 'vault-open',
 });
 
 /** api.ts가 원본인 경로(엔진 id는 위 health의 'local'). */
-const OFFICIAL_PATH = '/api/engines/local/official';
-const DOWNLOADS_PATH = '/api/model-downloads';
-const LINKS_PATH = '/api/engines/local/model-links';
+const OFFICIAL_PATH = apiPath(API.official, { id: 'local' });
+const DOWNLOADS_PATH = API.modelDownloads;
+const LINKS_PATH = apiPath(API.modelLinks, { id: 'local' });
 
-const FILE = new RegExp(
-  `^(${API.assets}/[\\w-]+/file|${API.jobs}/[\\w-]+/preview|/api/engines/local/official/thumb/[\\w.-]+)`,
-);
+const FILE = new RegExp(`^(${API.assets}/[\\w-]+/file|${API.jobs}/[\\w-]+/preview|${OFFICIAL_PATH}/thumb/[\\w.-]+)`);
 
 function respond(s: Scenario, path: string, qs: URLSearchParams): { type: string; body: string } | undefined {
   if (FILE.test(path)) return { type: 'image/svg+xml', body: art(path) };
-  if (path === `${API.assets}/children`) return { type: 'application/json', body: JSON.stringify({ count: 1 }) };
+  if (path === API.assetsChildren) return { type: 'application/json', body: JSON.stringify({ count: 1 }) };
   if (path === VAULT_PATH) return { type: 'application/json', body: JSON.stringify(vault(s)) };
-  if (path === `${API.workflows}/${encodeURIComponent(workflow.id)}`)
+  if (path === apiPath(API.workflow, { workflowId: workflow.id }))
     return { type: 'application/json', body: JSON.stringify(blocked(s)) };
   if (path === OFFICIAL_PATH) return { type: 'application/json', body: JSON.stringify(OFFICIAL) };
   if (path === DOWNLOADS_PATH) return { type: 'application/json', body: '[]' };

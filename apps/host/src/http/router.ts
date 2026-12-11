@@ -2,6 +2,7 @@
 // 색인 `메서드 + 세그먼트 수`로 후보를 좁히고(요청마다 전체 표를 훑지 않음), 후보 안에서는 리터럴 세그먼트가 많은 쪽이 먼저다.
 // 파라미터 검증은 이름별 규칙 표(Strategy): 규칙이 거절하면 그 라우트는 맞지 않는다.
 
+import { splitWorkflowId } from '../workflow-id.ts';
 import type { Params, Route } from './route.ts';
 
 /** 세그먼트를 검증·복원한다. 맞지 않으면 null. */
@@ -15,9 +16,7 @@ function decodeWorkflowId(seg: string): string | null {
   } catch {
     return null;
   }
-  if (!decoded || decoded.length > 512 || decoded.includes('\0') || decoded.includes('\\')) return null;
-  if (decoded.split('/').some((s) => s === '..' || s === '.')) return null;
-  return decoded;
+  return splitWorkflowId(decoded) ? decoded : null;
 }
 const matching =
   (re: RegExp): ParamRule =>

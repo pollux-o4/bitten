@@ -7,7 +7,7 @@ flowchart TB
   subgraph gate[HTTP 경계 · app.ts]
     guard[Host·Origin·CSRF 검사]
     routes[라우트 표 /api/*]
-    mcp[MCP 핸들러 · mcp.ts]
+    mcp[MCP 핸들러 · mcp/]
   end
   engines[엔진 등록<br/>engine-url.ts · discover.ts · config.ts]
   jobs[작업 · jobs.ts]

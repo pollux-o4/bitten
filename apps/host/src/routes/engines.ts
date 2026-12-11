@@ -1,7 +1,7 @@
 // HOST-004 엔진 등록·수정·삭제·찾기 라우트.
 
 import { randomUUID } from 'node:crypto';
-import { CreateEngineDto, type EngineConfigDto, PatchEngineDto } from '@bitten/contracts';
+import { API, CreateEngineDto, type EngineConfigDto, PatchEngineDto } from '@bitten/contracts';
 import type { ComfyPort } from '@bitten/domain';
 import type { HostDeps } from '../deps.ts';
 import { sameAddress, sameInstance } from '../engine-identity.ts';
@@ -39,7 +39,7 @@ function requireManagedEngine(store: Store, fixedIds: ReadonlySet<string>, id: s
 }
 
 export const enginesRoutes: Route[] = [
-  route('GET', '/api/engines', ({ deps, fixedEngines, fixedIds }) => {
+  route('GET', API.engines, ({ deps, fixedEngines, fixedIds }) => {
     const fixed: EngineConfigDto[] = fixedEngines.map((e) => ({
       id: e.id,
       label: e.label,
@@ -53,12 +53,12 @@ export const enginesRoutes: Route[] = [
     return { json: [...fixed, ...managed] };
   }),
 
-  route('GET', '/api/engines/discover', async ({ deps }) => {
+  route('GET', API.discover, async ({ deps }) => {
     const known = [...deps.fixedUrls, ...[...deps.store.engines.list()].map((e) => e.url)];
     return { json: await deps.discover(known) };
   }),
 
-  route('POST', '/api/engines', async ({ deps, req }) => {
+  route('POST', API.engines, async ({ deps, req }) => {
     const dto = parseDto(CreateEngineDto, await readJson(req));
     const url = normalizeUrl(dto.url);
     const id = `eng-${randomUUID().slice(0, 8)}`;
@@ -70,7 +70,7 @@ export const enginesRoutes: Route[] = [
     return { status: 201, json: body };
   }),
 
-  route('PATCH', '/api/engines/:id', async ({ deps, fixedIds, params, req }) => {
+  route('PATCH', API.engine, async ({ deps, fixedIds, params, req }) => {
     const id = params.id ?? '';
     const existing = requireManagedEngine(deps.store, fixedIds, id);
     const dto = parseDto(PatchEngineDto, await readJson(req));
@@ -85,14 +85,14 @@ export const enginesRoutes: Route[] = [
     return { json: body };
   }),
 
-  route('DELETE', '/api/engines/:id', ({ deps, fixedIds, params }) => {
+  route('DELETE', API.engine, ({ deps, fixedIds, params }) => {
     const id = params.id ?? '';
     requireManagedEngine(deps.store, fixedIds, id);
     deps.store.engines.remove(id);
     deps.engines.remove(id);
     return { status: 204 };
   }),
-  route('GET', '/api/engines/:id/inputs', async ({ deps, params }) => {
+  route('GET', API.engineInputs, async ({ deps, params }) => {
     const id = params.id ?? '';
     const engine = deps.engines.get(id);
     if (!engine) throw new HttpError(404, `engine not found: ${id}`, 'request.invalid');
