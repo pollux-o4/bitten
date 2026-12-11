@@ -59,10 +59,9 @@ function key(e: KeyboardEvent) {
 .well{display:block;width:100%;box-sizing:border-box;resize:none;border-radius:var(--r-control);padding:14px;font:var(--fs-body)/1.4 var(--font-sans)}
 .well::placeholder{color:var(--ink-muted)}
 /* 여러 줄: 내용만큼 자라고 8줄에서 멈춤. 펼치면 화면 높이의 60%까지. 높이 변화는 제자리 재배치 곡선. */
-.multi .well{transition:height var(--dur-base) var(--ease-in-out);overscroll-behavior:contain}
+.multi .well{transition:height var(--dur-slow) var(--ease-in-out);overscroll-behavior:contain}
 .toggle .well{padding-right:44px}
-@media (pointer:fine){.multi .well{resize:vertical}}
 .fold{position:absolute;right:4px;bottom:4px;color:var(--ink-muted)}
-.chev{transform:rotate(90deg);transition:transform var(--dur-base) var(--ease-in-out)}
+.chev{transform:rotate(90deg);transition:transform var(--dur-slow) var(--ease-in-out)}
 .open .chev{transform:rotate(-90deg)}
 </style>
