@@ -1,18 +1,20 @@
 import type { IncomingMessage } from 'node:http';
 import { type AssetDto, type AssetLocation, type PatchAssetDto, TRASH_RETENTION_DAYS } from '@bitten/contracts';
+import {
+  createAssetBlobs,
+  createRelocator,
+  assetNotFound as notFound,
+  type RelocateOptions,
+  toDto,
+} from './asset-relocate.ts';
 import { sha256Hex } from './asset-table.ts';
 import type { BlobStore } from './blob-store.ts';
 import { HttpError } from './errors.ts';
-import { ensureSpace, type SpaceProbe } from './space.ts';
+import type { SpaceProbe } from './space.ts';
 import type { AssetRecord, Store } from './store.ts';
 import type { VaultService } from './vault.ts';
 
 const DAY_MS = 86_400_000;
-
-function toDto(a: AssetRecord): AssetDto {
-  const { sha256: _sha256, ...dto } = a;
-  return dto;
-}
 
 export interface AssetServiceDeps {
   store: Store;
@@ -23,14 +25,6 @@ export interface AssetServiceDeps {
   spaceProbe?: SpaceProbe;
   /** GAL-005: 영구 삭제·비밀 폴더 이동 시 ComfyUI `output/` 원본 제거. */
   removeOriginal?: (asset: AssetRecord) => Promise<unknown>;
-}
-
-interface RelocateOptions {
-  /** 위치 기본 저장소 대신 읽을 저장소(예: 해제된 비밀 폴더의 평문 시점). */
-  sourceStore?: BlobStore;
-  targetStore?: BlobStore;
-  /** 테스트용 크래시 주입 훅: 대상 쓰기 완료 후, DB location 확정 직전에 호출된다. */
-  onBeforeCommit?: (id: string) => void;
 }
 
 export interface AssetService {
@@ -71,7 +65,6 @@ export function createAssetService({
   const listeners = new Set<() => void>();
   // 잠금 거부 정본: 잠긴 비밀 폴더는 '없음'(404)과 구별되지 않게 답한다.
   const locked = () => new HttpError(404, 'vault locked', 'vault.locked');
-  const notFound = (): HttpError => new HttpError(404, 'asset not found', 'asset.notFound');
   const assertOpen = (location: AssetLocation | undefined, req?: IncomingMessage) => {
     if (location === 'vault' && !vault?.isUnlocked(req)) throw locked();
   };
@@ -83,25 +76,8 @@ export function createAssetService({
   const notify = () => {
     for (const fn of listeners) fn();
   };
-
-  // 비밀 폴더 행의 원본은 암호문 저장소: 영구 삭제·복구가 같은 길로 지운다.
-  const storeFor = (location: AssetLocation): BlobStore | undefined =>
-    stores[location] ?? (location === 'vault' ? vault?.blobs : undefined);
-
-  const readFromStore = async (asset: AssetRecord): Promise<Uint8Array | null> => {
-    const blobStore = storeFor(asset.location);
-    if (blobStore) return blobStore.get(asset.id);
-    return store.readImage(asset.id);
-  };
-
-  const removeFromStore = async (location: AssetLocation, id: string): Promise<void> => {
-    const blobStore = storeFor(location);
-    if (blobStore) {
-      await blobStore.remove(id);
-    } else {
-      await store.assets.removeImage(id);
-    }
-  };
+  const blobs = createAssetBlobs(store, stores, vault);
+  const { relocate, recoverPending } = createRelocator({ store, blobs, now, spaceProbe, notify });
 
   const purge = async (ids: readonly string[]): Promise<void> => {
     const targets: AssetRecord[] = [];
@@ -116,108 +92,13 @@ export function createAssetService({
 
     for (const asset of targets) {
       await removeOriginal(asset);
-      await removeFromStore(asset.location, asset.id);
+      await blobs.remove(asset.location, asset.id);
       store.transaction(() => {
         store.assets.delete(asset.id);
         store.assets.clearSourceId(asset.id);
       });
     }
     if (targets.length > 0) notify();
-  };
-
-  const relocate = async (
-    ids: readonly string[],
-    to: AssetLocation,
-    options: RelocateOptions = {},
-  ): Promise<AssetDto[]> => {
-    const targets = store.assets.listByIds(ids).filter((a) => a.location !== to);
-    if (targets.length === 0) return [];
-
-    if (spaceProbe) {
-      let requiredBytes = 0;
-      for (const asset of targets) {
-        const srcStore = storeFor(asset.location);
-        const dstStore = options.targetStore ?? storeFor(to);
-        if (dstStore && dstStore !== srcStore) {
-          const bytes = options.sourceStore ? await options.sourceStore.get(asset.id) : await readFromStore(asset);
-          requiredBytes += bytes?.length ?? 0;
-        }
-      }
-      await ensureSpace(spaceProbe, requiredBytes);
-    }
-
-    const targetIds = targets.map((a) => a.id);
-    const trashedAt = to === 'trash' ? now() : undefined;
-
-    // ① 행에 pending_location 기록
-    store.assets.setPendingLocation(targetIds, to);
-
-    // ② Composite 일괄: 모든 대상에 쓰기(원본 유지). 쓰기 중 실패하면 기록과 쓴 것을 되돌린다.
-    const written: Array<{ asset: AssetRecord; srcStore: BlobStore | undefined; dstStore: BlobStore | undefined }> = [];
-    try {
-      for (const asset of targets) {
-        const srcStore = storeFor(asset.location);
-        const dstStore = options.targetStore ?? storeFor(to);
-        if (dstStore && dstStore !== srcStore) {
-          const bytes = options.sourceStore ? await options.sourceStore.get(asset.id) : await readFromStore(asset);
-          if (!bytes) throw notFound();
-          await dstStore.put(asset.id, bytes);
-        }
-        written.push({ asset, srcStore, dstStore });
-      }
-    } catch (err) {
-      for (const { asset, srcStore, dstStore } of written) {
-        if (dstStore && dstStore !== srcStore) await dstStore.remove(asset.id);
-      }
-      store.assets.setPendingLocation(targetIds, null);
-      throw err;
-    }
-
-    for (const { asset } of written) {
-      options.onBeforeCommit?.(asset.id);
-    }
-
-    // ③ DB location 확정 및 pending_location 해제
-    store.transaction(() => {
-      for (const { asset } of written) {
-        store.assets.commitLocation(asset.id, to, trashedAt);
-      }
-    });
-
-    // ④ 원본 일괄 삭제
-    for (const { asset, srcStore, dstStore } of written) {
-      if (dstStore && dstStore !== srcStore) {
-        await removeFromStore(asset.location, asset.id);
-      }
-    }
-
-    notify();
-    return store.assets.listByIds(targetIds).map(toDto);
-  };
-
-  const recoverPending = async (): Promise<void> => {
-    const pending = store.assets.listPending();
-    if (pending.length === 0) return;
-
-    let changed = false;
-    for (const { record, pendingLocation } of pending) {
-      const srcStore = storeFor(record.location);
-      const dstStore = storeFor(pendingLocation);
-      const targetHasBlob = dstStore ? await dstStore.exists(record.id) : false;
-
-      if (targetHasBlob || dstStore === srcStore) {
-        const trashedAt = pendingLocation === 'trash' ? (record.trashedAt ?? now()) : undefined;
-        store.assets.commitLocation(record.id, pendingLocation, trashedAt);
-        if (dstStore && dstStore !== srcStore) {
-          await removeFromStore(record.location, record.id);
-        }
-        changed = true;
-      } else {
-        store.assets.setPendingLocation([record.id], null);
-        changed = true;
-      }
-    }
-    if (changed) notify();
   };
 
   const service: AssetService = {
@@ -241,7 +122,7 @@ export function createAssetService({
       const source = asset.location === 'vault' ? vault?.plain(req) : undefined;
       let bytes: Uint8Array | undefined;
       const read = async () => {
-        bytes ??= (await (source ? source.get(id) : readFromStore(asset))) ?? undefined;
+        bytes ??= (await (source ? source.get(id) : blobs.read(asset))) ?? undefined;
         if (!bytes) throw notFound();
         return bytes;
       };
