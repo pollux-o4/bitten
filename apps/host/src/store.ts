@@ -39,6 +39,8 @@ interface Collection<T extends { id: string; createdAt: number }> {
   get(id: string): T | undefined;
   save(doc: T): void;
   remove(id: string): void;
+  /** 최근 count개만 남긴다. */
+  keep(count: number): void;
 }
 
 interface VaultDoc {
@@ -110,6 +112,9 @@ function createSqliteStore(path: string, images: ImageIo): Store {
     get: db.prepare('SELECT data FROM docs WHERE kind = ? AND id = ?'),
     put: db.prepare('INSERT OR REPLACE INTO docs (kind, id, created_at, data) VALUES (?, ?, ?, ?)'),
     del: db.prepare('DELETE FROM docs WHERE kind = ? AND id = ?'),
+    keep: db.prepare(
+      'DELETE FROM docs WHERE kind = ?1 AND id NOT IN (SELECT id FROM docs WHERE kind = ?1 ORDER BY created_at DESC LIMIT ?2)',
+    ),
   };
   const collection = <T extends { id: string; createdAt: number }>(kind: string): Collection<T> => ({
     list: () => d.list.all(kind).map(parse<T>),
@@ -120,6 +125,7 @@ function createSqliteStore(path: string, images: ImageIo): Store {
     },
     save: (doc) => void d.put.run(kind, doc.id, doc.createdAt, JSON.stringify(doc)),
     remove: (id) => void d.del.run(kind, id),
+    keep: (count) => void d.keep.run(kind, count),
   });
   const parse = <T>(row: unknown): T => JSON.parse((row as { data: string }).data) as T;
   const listeners = new Set<() => void>();

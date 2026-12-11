@@ -1,16 +1,10 @@
 // ADR-0009: 워크플로 읽기 — 입력 칸 구성을 바꾸는 값 반영, 읽은 결과 저장.
 import { createHash } from 'node:crypto';
 import type { FrontendReader } from '@bitten/comfy';
-import type { ComfyPort, WorkflowReading } from '@bitten/domain';
+import { type ComfyPort, inputAt, type WorkflowReading } from '@bitten/domain';
 import type { Store } from './store.ts';
 
 type Values = Readonly<Record<string, unknown>>;
-
-const valueIn = (r: WorkflowReading, key: string) => {
-  const dot = key.indexOf('.');
-  return r.prompt?.[key.slice(0, dot)]?.inputs[key.slice(dot + 1)];
-};
-const hasInput = (r: WorkflowReading, key: string) => valueIn(r, key) !== undefined;
 
 /**
  * 값을 얹어 읽는다. 입력 칸 구성이 바뀌는 값(shape)이 저장된 값과 다를 때만 다시 읽는다.
@@ -25,14 +19,17 @@ export async function readWith(
   const applied: Record<string, unknown> = {};
   for (;;) {
     const now = reading;
-    const changed = now.shape.filter((k) => k in values && !(k in applied) && valueIn(now, k) !== values[k]);
+    const changed = now.shape.filter((k) => k in values && !(k in applied) && inputAt(now.prompt, k) !== values[k]);
     if (!changed.length) break;
     for (const k of changed) applied[k] = values[k];
     reading = await engine.interpret(raw, applied);
   }
   const last = reading;
   const parents = Object.keys(applied).map((k) => `${k}.`);
-  return { reading, dropped: (key) => parents.some((p) => key.startsWith(p)) && !hasInput(last, key) };
+  return {
+    reading,
+    dropped: (key) => parents.some((p) => key.startsWith(p)) && inputAt(last.prompt, key) === undefined,
+  };
 }
 
 /** 저장해 두는 읽기 결과 수(워크플로 수백 개를 덮고 DB가 끝없이 커지지 않을 만큼). */
@@ -53,7 +50,7 @@ export function cachedReader(inner: FrontendReader, store: Pick<Store, 'readings
         .read(req)
         .then((r) => {
           store.readings.save({ id, createdAt: now(), reading: r });
-          for (const old of store.readings.ids().slice(KEEP)) store.readings.remove(old);
+          store.readings.keep(KEEP);
           return r;
         })
         .finally(() => running.delete(id));
