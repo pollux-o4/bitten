@@ -24,23 +24,28 @@ const none = new Set<never>();
 
 export const PcMissing = {
   name: '서버 PC · Tailscale 없음',
-  args: { role: 'server', device: 'desktop', steps: stepsFor({ ...pc, remote: { tailscale: 'missing' } }, none) },
+  args: {
+    here: { role: 'server', device: 'desktop' },
+    steps: stepsFor({ ...pc, remote: { tailscale: 'missing' } }, none),
+  },
 };
 export const PcPhone = {
   name: '서버 PC · 다른 기기 단계',
   args: {
-    role: 'server',
-    device: 'desktop',
+    here: { role: 'server', device: 'desktop' },
     steps: stepsFor({ ...pc, remote: { tailscale: 'running', url } }, new Set(['phoneTailscale'] as const)),
   },
 };
 export const PhoneReopen = {
   name: '휴대폰 · 주소 다시 열기',
-  args: { role: 'remote', device: 'phone', steps: stepsFor(phone, new Set(['phoneTailscale'] as const)) },
+  args: { here: { role: 'remote', device: 'phone' }, steps: stepsFor(phone, new Set(['phoneTailscale'] as const)) },
 };
 export const LaptopInstall = {
   name: '노트북 · 설치',
-  args: { role: 'remote', device: 'desktop', steps: stepsFor({ ...phone, status: 'ready', onTailnet: true }, none) },
+  args: {
+    here: { role: 'remote', device: 'desktop' },
+    steps: stepsFor({ ...phone, status: 'ready', onTailnet: true }, none),
+  },
 };
 /** 실제 앱 안의 전용 화면(#install): 탭 바가 물러나고 단계만 남는다. */
 export const InApp = {

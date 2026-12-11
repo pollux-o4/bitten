@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { BBentoGrid, BMetricTile, BSegmented, BTile, t } from '@bitten/ui';
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
-import { device, install, installStatus, role, steps, update } from '../lib/install';
+import { here, installStatus, run, steps } from '../lib/install';
 import { diskMetric, engineMetric } from '../lib/metrics';
 import { useBitten } from '../lib/store';
 import { loadTheme, saveTheme, switchTheme, type Theme } from '../lib/theme';
@@ -54,7 +54,7 @@ const tiles = computed(() => [
       <BTile :span="4" :label="t('settings.theme.label')">
         <BSegmented v-model="theme" :label="t('settings.theme.label')" :options="themes" class="seg" />
       </BTile>
-      <InstallPanel :status="installStatus" :role="role" :device="device" :progress="steps.progress.value" :folded="steps.folded.value" @install="install" @steps="steps.show" @update="update" @fold="steps.fold" @check="steps.recheck" />
+      <InstallPanel :status="installStatus" :here="here" :progress="steps.progress.value" :folded="steps.folded.value" @act="run" @fold="steps.fold" @check="steps.recheck" />
       <template v-if="!state.offline">
         <EngineSettings @reload="loadAll" />
         <BMetricTile v-for="(tile, i) in tiles" :key="tile.key" v-bind="tile.metric" :span="tiles.length % 2 && i === tiles.length - 1 ? 4 : 2" />

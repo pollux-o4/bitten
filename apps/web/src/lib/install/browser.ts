@@ -17,6 +17,11 @@ const LOCAL = /^(localhost|127\.\d+\.\d+\.\d+|\[::1\]|.+\.localhost)$/;
  * 노트북도 휴대폰도 다른 기기다. 배치(휴대폰/넓은 화면)는 Device가 따로 정한다.
  */
 export type Role = 'server' | 'remote';
+/** 이 기기: 흐름의 역할 + 화면 배치(Parameter Object). */
+export interface Here {
+  role: Role;
+  device: Device;
+}
 export const roleOf = (l: Pick<Location, 'hostname'>): Role => (LOCAL.test(l.hostname) ? 'server' : 'remote');
 /** 다른 기기에서도 열고 설치할 수 있는 주소인가. */
 export const isShareable = (l: Pick<Location, 'protocol' | 'hostname'>) =>

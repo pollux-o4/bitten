@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { ref } from 'vue';
 import { isIos, isShareable, roleOf } from './browser';
 import { createGuide } from './guide';
-import { guideLook, statusOf, worthGuiding } from './status';
+import { guideLook, LOOK, statusOf, worthGuiding } from './status';
 
 const base = { update: false, installed: false, secure: true, prompt: false, ios: false };
 
@@ -85,5 +85,17 @@ describe('UI-002 앱 설치 상태', () => {
     const userAgent = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)';
     expect(isIos({ userAgent, maxTouchPoints: 5 })).toBe(true);
     expect(isIos({ userAgent, maxTouchPoints: 0 })).toBe(false);
+  });
+
+  it.each([
+    ['ready', 'ready', 'install'],
+    ['update', 'ready', 'update'],
+    ['installed', 'done', undefined],
+    ['ios', 'todo', 'steps'],
+    ['manual', 'todo', 'steps'],
+    ['insecure', 'todo', 'steps'],
+  ] as const)('ui_002_look_table: %s → %s · %s (상태 표 하나가 색과 할 일을 정한다)', (status, tone, act) => {
+    expect(LOOK[status].tone).toBe(tone);
+    expect(LOOK[status].act).toBe(act);
   });
 });

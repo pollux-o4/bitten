@@ -15,7 +15,8 @@ const live = (args: Record<string, unknown>) => () => ({
   template:
     '<BBentoGrid style="max-width:720px"><InstallPanel v-bind="args" :folded="folded" @fold="folded = $event" /></BBentoGrid>',
 });
-const pcDone = { status: 'installed', device: 'desktop', progress: { done: 4, total: 4 } };
+const server = { role: 'server', device: 'desktop' } as const;
+const pcDone = { status: 'installed', here: server, progress: { done: 4, total: 4 } };
 
 export const Folded = {
   name: '모두 끝남 · 접힘',
@@ -24,10 +25,15 @@ export const Folded = {
 };
 export const Unfolded = { name: '모두 끝남 · 펼침', render: live({ ...pcDone, folded: false }) };
 export const PhoneLeft = {
-  name: 'PC 설치 · 휴대폰 남음',
-  render: live({ status: 'installed', device: 'desktop', progress: { done: 2, total: 4 }, folded: true }),
+  name: '서버 PC 설치 · 다른 기기 남음',
+  render: live({ status: 'installed', here: server, progress: { done: 2, total: 4 }, folded: true }),
 };
 export const Update = {
   name: '새 버전 있음',
-  render: live({ status: 'update', device: 'phone', progress: { done: 3, total: 3 }, folded: true }),
+  render: live({
+    status: 'update',
+    here: { role: 'remote', device: 'phone' },
+    progress: { done: 3, total: 3 },
+    folded: true,
+  }),
 };

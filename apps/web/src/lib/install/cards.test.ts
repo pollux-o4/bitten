@@ -1,8 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { deviceCards, settled } from './cards';
 
-type At = Parameters<typeof deviceCards>[0];
-const brief = (at: At) => deviceCards(at).map((c) => `${c.role}${c.here ? '*' : ''}:${c.tone}:${c.act ?? '-'}`);
+type At = {
+  role: 'server' | 'remote';
+  device: 'phone' | 'desktop';
+  status: Parameters<typeof deviceCards>[1];
+  progress: { done: number; total: number };
+};
+const cards = (at: At) => deviceCards({ role: at.role, device: at.device }, at.status, at.progress);
+const brief = (at: At) => cards(at).map((c) => `${c.role}${c.here ? '*' : ''}:${c.tone}:${c.act ?? '-'}`);
 const server = (status: At['status'], done: number): At => ({
   role: 'server',
   device: 'desktop',
@@ -28,8 +34,8 @@ describe('UI-002 설치 칸(서버 PC · 다른 기기)', () => {
 
   it('ui_002_cards_remote_laptop: 노트북도 다른 기기 — 서버 PC는 연결됨, 이 기기 칸에서 바로 설치', () => {
     expect(brief(remote('ready', 'desktop'))).toEqual(['server:done:-', 'remote*:ready:install']);
-    expect(deviceCards(remote('ready', 'desktop'))[1]?.icons).toEqual(['monitor']);
-    expect(deviceCards(remote('ready', 'phone'))[1]?.icons).toEqual(['phone']);
+    expect(cards(remote('ready', 'desktop'))[1]?.icons).toEqual(['monitor']);
+    expect(cards(remote('ready', 'phone'))[1]?.icons).toEqual(['phone']);
   });
 
   it.each([
@@ -39,6 +45,6 @@ describe('UI-002 설치 칸(서버 PC · 다른 기기)', () => {
     [remote('installed'), true],
     [remote('update'), false],
   ])('ui_002_cards_settled: %# → %s', (at, want) => {
-    expect(settled(deviceCards(at))).toBe(want);
+    expect(settled(cards(at))).toBe(want);
   });
 });

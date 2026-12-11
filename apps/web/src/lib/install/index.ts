@@ -6,9 +6,9 @@ import { api } from '../api';
 import { backTo, drillInto } from '../nav';
 import { usePersisted } from '../persisted';
 import { notify } from '../toast';
-import { useInstallSignals } from './browser';
+import { type Here, useInstallSignals } from './browser';
 import { createGuide } from './guide';
-import { statusOf, worthGuiding } from './status';
+import { type InstallAct, statusOf, worthGuiding } from './status';
 import { type StepId, stepsFor } from './steps';
 import { useUpdates } from './updates';
 
@@ -24,8 +24,9 @@ export const guide = createGuide({
   rest: usePersisted('bitten-install-guide', ''),
   onDismiss: () => notify({ message: t('settings.install.againNote') }),
 });
-export const { device, role } = signals;
-export const update = updates.apply;
+/** 이 기기(역할·배치). */
+export const here = computed<Here>(() => ({ role: signals.role.value, device: signals.device.value }));
+const update = updates.apply;
 
 // UI-008 단계 안내: 사람이 끝낸 단계(기기에 저장) + host가 아는 이 PC 상태.
 const confirmedRaw = usePersisted('bitten-install-steps', '');
@@ -83,6 +84,9 @@ export function install() {
   guide.close();
   return signals.ask();
 }
+/** 할 일 이름 → 실행(Command 표): 화면은 이름만 내보낸다. */
+const ACTS: Record<InstallAct, () => unknown> = { install, update: () => update(), steps: () => steps.show() };
+export const run = (act: InstallAct) => void ACTS[act]();
 export async function copyText(value: string) {
   try {
     await navigator.clipboard.writeText(value);

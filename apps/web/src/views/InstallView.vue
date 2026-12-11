@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { BIcon, BLinkMap, BPressButton, BStepper, t } from '@bitten/ui';
 import { computed } from 'vue';
-import type { Device, Role } from '../lib/install/browser';
+import type { Here } from '../lib/install/browser';
 import { type Action, mapOf, type StepId, type StepView } from '../lib/install/steps';
 
 /**
@@ -9,13 +9,13 @@ import { type Action, mapOf, type StepId, type StepView } from '../lib/install/s
  * 위 단계 표시(어디쯤인가) → 연결 지도(무엇을 잇는가) → 한 번에 한 단계 패널(지금 할 일 하나).
  * 단계가 바뀌면 패널이 앞으로 밀려 바뀐다(v-push-fwd). 넓은 화면은 지도와 패널을 나란히 둔다.
  */
-const props = defineProps<{ steps: readonly StepView[]; role: Role; device: Device; checking?: boolean }>();
+const props = defineProps<{ steps: readonly StepView[]; here: Here; checking?: boolean }>();
 const emit = defineEmits<{ back: []; install: []; recheck: []; confirm: [id: StepId]; copy: [value: string] }>();
 const index = computed(() => props.steps.findIndex((s) => s.state === 'current'));
 const current = computed(() => props.steps[index.value]);
-const map = computed(() => mapOf(props.steps, props.role));
+const map = computed(() => mapOf(props.steps, props.here.role));
 const main = (a: Action) => current.value?.actions.find((x) => x.kind !== 'recheck') === a;
-const phone = computed(() => props.role === 'remote');
+const phone = computed(() => props.here.role === 'remote');
 </script>
 <template>
   <section class="view install" data-covers-dock>
@@ -26,7 +26,7 @@ const phone = computed(() => props.role === 'remote');
     <BStepper class="stepper" :steps="steps" :label="t('install.steps.title')" />
     <div class="stage">
       <figure class="figure">
-        <BLinkMap :parts="map" :label="t('install.map.label')" :pc-label="t('install.map.pc')" :link-label="t('install.map.link')" :phone-label="t(role === 'remote' ? 'install.map.here' : 'install.map.phone')" :other="role === 'remote' && device === 'desktop' ? 'laptop' : 'phone'" />
+        <BLinkMap :parts="map" :label="t('install.map.label')" :pc-label="t('install.map.pc')" :link-label="t('install.map.link')" :phone-label="t(phone ? 'install.map.here' : 'install.map.phone')" :other="phone && here.device === 'desktop' ? 'laptop' : 'phone'" />
       </figure>
       <div class="panel">
         <Transition name="v-push-fwd" mode="out-in">
