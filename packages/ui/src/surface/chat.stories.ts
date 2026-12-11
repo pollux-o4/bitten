@@ -5,7 +5,7 @@ const meta: Meta = { title: 'Components/Surface/Sheet/Chat' };
 export default meta;
 
 const frame =
-  'display:flex;flex-direction:column;width:420px;height:640px;margin:24px;border-radius:var(--r-sheet);background:var(--canvas);box-shadow:0 20px 60px color-mix(in srgb,var(--ink) 18%,transparent);overflow:hidden';
+  'display:flex;flex-direction:column;width:min(420px,calc(100vw - 32px));height:640px;margin:16px;border-radius:var(--r-sheet);background:var(--canvas);box-shadow:0 20px 60px color-mix(in srgb,var(--ink) 18%,transparent);overflow:hidden';
 const turns: ChatTurn[] = [
   { id: 1, role: 'user', content: '노을 진 바닷가 풍경 프롬프트 써 줘' },
   {

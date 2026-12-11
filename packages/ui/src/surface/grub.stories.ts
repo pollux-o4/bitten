@@ -9,8 +9,8 @@ export const Moods: StoryObj = {
   render: () => ({
     components: { BGrub },
     setup: () => ({ moods: ['idle', 'think', 'chew'] as const, sizes: [28, 40, 76, 160] }),
-    template: `<div style="display:grid;gap:28px;padding:32px">
-      <div v-for="m in moods" :key="m" style="display:flex;align-items:end;gap:28px">
+    template: `<div style="display:grid;gap:28px;padding:16px">
+      <div v-for="m in moods" :key="m" style="display:flex;flex-wrap:wrap;align-items:end;gap:20px 28px">
         <code style="width:48px;color:var(--ink-muted)">{{ m }}</code>
         <BGrub v-for="s in sizes" :key="s" :mood="m" :size="s" />
       </div></div>`,

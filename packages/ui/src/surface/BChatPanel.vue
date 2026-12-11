@@ -170,8 +170,8 @@ watch(
   </div>
 </template>
 <style scoped>
-.chat{flex:1;min-height:0;display:flex;flex-direction:column}
-.top{flex:none;display:flex;align-items:center;gap:10px;padding:12px 8px 8px 18px}
+.chat{--gutter:16px;flex:1;min-height:0;display:flex;flex-direction:column}
+.top{flex:none;display:flex;align-items:center;gap:10px;padding:12px 8px 8px var(--gutter)}
 .mark{width:34px;height:34px;border-radius:var(--r-control);display:grid;place-items:center;color:var(--on-tint);
   background:linear-gradient(145deg,color-mix(in srgb,var(--tint) 70%,var(--on-tint)),var(--tint));box-shadow:0 4px 14px color-mix(in srgb,var(--tint) 35%,transparent)}
 .who{flex:1;min-width:0}
@@ -182,10 +182,10 @@ watch(
 @media (hover:hover) and (pointer:fine){.icon:hover{background:color-mix(in srgb,var(--ink) 7%,transparent);color:var(--ink)}}
 .icon:focus-visible,.go:focus-visible,.starters button:focus-visible,.err button:focus-visible,.thought summary:focus-visible{outline:2px solid var(--tint);outline-offset:2px}
 
-.feed{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:4px 18px 12px;scrollbar-width:thin;
+.feed{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:4px var(--gutter) 12px;scrollbar-width:thin;
   mask-image:linear-gradient(transparent,var(--ink) 14px,var(--ink) calc(100% - 14px),transparent)}
 
-.hello{min-height:100%;box-sizing:border-box;display:flex;flex-direction:column;justify-content:flex-end;padding:24px 2px 4px}
+.hello{min-height:100%;box-sizing:border-box;display:flex;flex-direction:column;justify-content:flex-end;padding:24px 0 4px}
 .art{margin-bottom:18px;animation:float 6s ease-in-out infinite}
 .orb{position:relative;width:56px;height:56px;border-radius:50%;
   background:radial-gradient(circle at 30% 26%,color-mix(in srgb,var(--on-tint) 85%,var(--tint)) 0,color-mix(in srgb,var(--tint) 55%,var(--on-tint)) 34%,var(--tint) 72%);
@@ -210,7 +210,7 @@ watch(
 .turns .user{display:flex;justify-content:flex-end}
 .bubble{margin:0;max-width:82%;padding:10px 15px;border-radius:var(--r-tile) var(--r-tile) var(--r-photo) var(--r-tile);background:var(--tint);color:var(--on-tint);
   font-size:var(--fs-body);line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere;box-shadow:0 2px 10px color-mix(in srgb,var(--tint) 22%,transparent)}
-.turn-enter-active{transition:opacity var(--dur-base) var(--ease-out),transform var(--dur-base) var(--spring)}
+.turn-enter-active{transition:opacity var(--dur-base) var(--ease-out),transform var(--dur-base) var(--ease-out)}
 .turn-enter-from{opacity:0;transform:translateY(10px)}
 .user.turn-enter-from{transform:translateY(10px) scale(.96);transform-origin:right bottom}
 
@@ -232,7 +232,7 @@ watch(
 .err{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:6px 0 0;color:var(--danger);font-size:var(--fs-footnote)}
 .err button{min-height:var(--touch);padding:0 12px;border:0;border-radius:var(--r-pill);background:color-mix(in srgb,var(--danger) 12%,transparent);color:var(--danger);font:inherit;font-weight:600;cursor:pointer}
 
-.compose{flex:none;padding:8px 12px 12px}
+.compose{flex:none;padding:8px var(--gutter) 12px}
 .field{display:flex;align-items:flex-end;gap:6px;padding:4px 4px 4px 16px;border-radius:var(--r-tile);background:color-mix(in srgb,var(--ink) 5%,transparent);border:1px solid color-mix(in srgb,var(--ink) 10%,transparent);transition:border-color var(--dur-fast) ease,background-color var(--dur-fast) ease}
 /* 시트 위 = 잉크(DESIGN.md §2): 그림자 대신 선 한 줄과 한 톤 바탕, 포커스는 강조색 선. */
 .field:focus-within{border-color:color-mix(in srgb,var(--tint) 60%,transparent);background:color-mix(in srgb,var(--ink) 3%,transparent)}
@@ -249,7 +249,7 @@ watch(
 .x{position:absolute;top:-14px;right:-14px;width:var(--touch);height:var(--touch);border:0;padding:0;background:none;display:grid;place-items:center;cursor:pointer;color:var(--canvas)}
 .x::before{content:"";position:absolute;width:22px;height:22px;border-radius:50%;background:var(--ink);box-shadow:0 0 0 2px var(--canvas)}
 .x .b-icon{position:relative}
-.chip-enter-active,.chip-leave-active{transition:transform var(--dur-fast) var(--spring),opacity var(--dur-fast) ease}
+.chip-enter-active,.chip-leave-active{transition:transform var(--dur-fast) var(--ease-out),opacity var(--dur-fast) ease}
 .chip-enter-from,.chip-leave-to{transform:scale(.85);opacity:0}
 .notice{margin:0 0 6px;padding:0 4px;font-size:var(--fs-caption);color:var(--ink-muted)}
 .shots{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;max-width:82%;margin-left:auto}

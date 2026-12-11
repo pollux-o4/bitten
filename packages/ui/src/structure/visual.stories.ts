@@ -54,7 +54,7 @@ export const DeviceMark: StoryObj = {
       sizes: ['sm', 'md', 'lg'] as const,
     }),
     template: `<div style="display:grid;gap:16px">
-      <div v-for="size in sizes" :key="size" style="display:flex;align-items:center;gap:16px">
+      <div v-for="size in sizes" :key="size" style="display:flex;flex-wrap:wrap;align-items:center;gap:16px">
         <BDeviceMark v-for="tone in tones" :key="tone" :icons="['monitor']" :tone="tone" :size="size" />
         <BDeviceMark v-for="tone in tones" :key="tone + '-m'" :icons="['phone', 'monitor']" :tone="tone" :size="size" />
       </div>

@@ -51,7 +51,7 @@ async function copy(i: number, text: string) {
 .snip pre{margin:0;padding:12px 14px;font-family:var(--font-mono);font-size:var(--fs-footnote);line-height:1.55;white-space:pre-wrap;word-break:break-word}
 .snip figcaption{display:flex;justify-content:flex-end;gap:4px;padding:4px 6px 6px;border-top:1px solid color-mix(in srgb,var(--ink) 7%,transparent)}
 .chip{display:inline-flex;align-items:center;gap:6px;min-height:var(--touch);padding:0 12px;border:0;border-radius:var(--r-pill);background:none;color:var(--ink-muted);font:inherit;font-size:var(--fs-footnote);font-weight:600;cursor:pointer;transition:background-color var(--dur-fast) ease,color var(--dur-fast) ease}
-.chip:hover{background:color-mix(in srgb,var(--ink) 7%,transparent);color:var(--ink)}
+@media (hover:hover) and (pointer:fine){.chip:hover{background:color-mix(in srgb,var(--ink) 7%,transparent);color:var(--ink)}}
 .chip.use{color:var(--tint-ink)}
 .chip:focus-visible{outline:2px solid var(--tint);outline-offset:1px}
 @media (prefers-reduced-motion:reduce){.reply.live > :last-child::after{animation:none}}

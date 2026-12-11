@@ -55,8 +55,8 @@ withDefaults(defineProps<{ mood?: GrubMood; size?: number }>(), { mood: 'idle', 
 .body,.head,.eye,.eyes,.mouth,.crumbs rect,.seg{transform-box:fill-box}
 .body{transform-origin:50% 100%;animation:g-breathe 3.2s ease-in-out infinite}
 .eye{transform-origin:50% 50%;animation:g-blink 4.4s infinite}
-.head{transform-origin:30% 90%;transition:transform var(--dur-base,240ms) var(--ease-out,ease-out)}
-.eyes{transition:transform var(--dur-fast,160ms) var(--ease-out,ease-out)}
+.head{transform-origin:30% 90%;transition:transform var(--dur-base) var(--ease-out)}
+.eyes{transition:transform var(--dur-fast) var(--ease-out)}
 
 .think .head{animation:g-tilt 1.6s ease-in-out infinite}
 .think .eyes{transform:translate(1px,-1.3px)}
