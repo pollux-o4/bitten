@@ -72,6 +72,8 @@ export const library = {
   removeWorkflowFolder: (path: string) => changeFiles(() => api.removeWorkflowFolder(path)),
   /** 파일에서 다시 읽는다(ComfyUI에서 바뀐 것을 받기). */
   reloadWorkflow: (id: string) => detail(id, true),
+  /** 고른 값대로의 입력 칸(파일·캐시는 그대로). */
+  workflowOptions: (id: string, values: Record<string, unknown>) => run(() => api.workflowOptions(id, values)),
   arrangeWorkflow: (id: string) => run(() => api.arrangeWorkflow(id)),
   saveLayout: (id: string, req: SaveLayoutDto) => run(() => keep(api.saveLayout(id, req))),
   createCustom: (req: CreateCustomDto) =>

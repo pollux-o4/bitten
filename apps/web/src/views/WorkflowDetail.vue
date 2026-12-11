@@ -4,9 +4,10 @@ import { BConfirm, BIcon, BPressButton, t } from '@bitten/ui';
 import { type ComponentPublicInstance, computed, nextTick, ref, toRef, watch } from 'vue';
 import { useBusy } from '../lib/busy';
 import { useCanvasLayout } from '../lib/canvasLayout';
+import { useReturn } from '../lib/comfySync';
 import { useLayoutEditor } from '../lib/layoutEditor';
 import { editableIds, nodeIndex } from '../lib/nodeIndex';
-import { changedValues, initialValues } from '../lib/options';
+import { useRunValues } from '../lib/runValues';
 import { useBitten } from '../lib/store';
 import { useSubgraphNav } from '../lib/subgraphNav';
 import { workflowKind } from '../lib/workflowKind';
@@ -26,13 +27,17 @@ import WorkflowMap from './WorkflowMap.vue';
  * 편집 단축키: ⌘/Ctrl+Z 되돌리기 · ⇧⌘Z/Ctrl+Y 다시 · 화살표 1px(Shift 10px) 고른 노드 옮기기 · Esc 끝내기.
  */
 const props = defineProps<{ workflow: WorkflowDetailDto }>();
-const emit = defineEmits<{ back: []; opened: [id: string]; removed: []; promoted: [customId: string] }>();
+const emit = defineEmits<{
+  back: [];
+  opened: [id: string];
+  removed: [];
+  promoted: [customId: string]
+}>();
 const bitten = useBitten();
 const busy = useBusy<'run'>();
 /** 파일(이름·폴더·복제·삭제)은 실행마다 쓰지 않아 머리의 ⋯ 시트로 접는다(목록의 ⋯와 같은 시트). */
 const filing = ref<HTMLElement>();
 
-const values = ref<Record<string, unknown>>({});
 /** 값 패널을 머리만 남기고 접었나(캔버스 빈 곳 누르기·접기 단추). 노드를 고르면 펴진다. */
 const folded = ref(false);
 /** 캔버스 빈 곳: 고른 노드를 풀고 값 패널을 접어 지도를 넓게 본다(지도 앱 관례). */
@@ -42,14 +47,10 @@ function blank() {
 }
 const focus = ref('');
 const hover = ref('');
-// 같은 워크플로를 다시 받아도(배치 저장 뒤) 옵션이 같으면 이번 실행 값은 지킨다.
-watch(
-  () => `${props.workflow.id}|${props.workflow.options.map((o) => o.key).join()}`,
-  () => {
-    values.value = initialValues(props.workflow.options);
-    focus.value = '';
-  },
-  { immediate: true },
+const { values, view, changes } = useRunValues(
+  toRef(() => props.workflow),
+  bitten.workflowOptions,
+  () => (focus.value = ''),
 );
 
 const editor = useLayoutEditor(
@@ -62,6 +63,13 @@ const editor = useLayoutEditor(
   },
 );
 const { draft, editing } = editor;
+/** ComfyUI에서 저장하고 돌아오면 새 내용을 받는다. 배치 편집 중에는 초안을 지키고 저장할 때 알린다(409). */
+useReturn(async () => {
+  await bitten.loadLibrary();
+  const { id, modified } = props.workflow;
+  const file = bitten.state.workflows.find((w) => w.id === id);
+  if (file && file.modified !== modified && !editing.value) await bitten.reloadWorkflow(id);
+});
 /** 저장 안 한 배치가 있으면 나가기 전에 묻는다. */
 const leaving = ref(false);
 function back() {
@@ -77,12 +85,12 @@ const { wide, keepDock, inset, whereStyle, panelStyle } = useCanvasLayout(
   editing,
 );
 /** 노드 id → 이름·설명·고치는 값(서브그래프 안쪽·상자의 바깥 값 포함). 지도·값 목록·시트가 함께 읽는다. */
-const index = computed(() => nodeIndex(props.workflow));
+const index = computed(() => nodeIndex(view.value));
 const editable = computed(() => editableIds(index.value));
 const titles = computed(() => new Map([...index.value].map(([id, e]) => [id, e.label])));
 const descs = computed(() => new Map([...index.value].flatMap(([id, e]) => (e.desc ? [[id, e.desc] as const] : []))));
 /** 값 칸 배치(옵션·배치가 바뀔 때만 다시 계산). 지도의 노드 고르기 ↔ 값 칸 강조는 focus·hover 둘로 잇는다. */
-const sections = computed(() => sectionsOf(props.workflow.options, props.workflow.layout, titles.value));
+const sections = computed(() => sectionsOf(view.value.options, props.workflow.layout, titles.value));
 /** 작성자 노트(사용법·모델 링크). 지도에서는 잘리므로 값 옆에서 글로 읽는다. */
 const notes = computed(() => workflowNotes(props.workflow.layout));
 
@@ -94,7 +102,7 @@ const shown = computed(() => {
   const s = here.value ? subs.value[here.value] : undefined;
   return s ? { nodes: s.nodes, links: s.links, groups: s.groups } : draft.layout.value;
 });
-const rows = computed(() => (shown.value ? mapRows(shown.value, props.workflow.options, values.value) : new Map()));
+const rows = computed(() => (shown.value ? mapRows(shown.value, view.value.options, values.value) : new Map()));
 watch(focus, (id) => id && nav.reveal(id));
 /** 배치 편집은 최상위 지도에서만. */
 watch(editing, (on) => on && goTo(0));
@@ -109,8 +117,8 @@ const order = computed(() => nodeOrder(sections.value));
 const node = computed(() => {
   const id = focus.value;
   const e = id ? index.value.get(id) : undefined;
-  if (editing.value || !e?.options.length) return undefined;
-  return { id, title: e.label, desc: e.desc, options: e.options, index: order.value.indexOf(id) };
+  if (editing.value || !(e?.options.length || e?.special.length)) return undefined;
+  return { id, title: e.label, desc: e.desc, options: e.options, special: e.special, index: order.value.indexOf(id) };
 });
 /** 처음 보일 노드: 값 목록의 첫 노드(지도와 값 패널이 같은 곳에서 시작한다). 작성자 노트는 패널의 안내에서 읽는다. */
 const start = computed(() => {
@@ -129,9 +137,7 @@ const breakable = (s: string) => s.replace(/([_\-.])/g, '$1\u200b');
 /** 머리 보조 줄: 파일이 든 폴더 이름만(전체 경로는 도움말 풍선으로). */
 const folderOf = (path: string) => path.split('/').slice(-2, -1)[0] ?? 'workflows';
 const run = () =>
-  busy.during('run', () =>
-    bitten.runWorkflow(props.workflow.id, { values: changedValues(values.value, props.workflow.options) }),
-  );
+  busy.during('run', () => bitten.runWorkflow(props.workflow.id, { values: changes() }));
 async function promote() {
   const c = await bitten.createCustom({ workflow: props.workflow.id, name: props.workflow.name });
   if (c) emit('promoted', c.id);
@@ -179,7 +185,7 @@ async function promote() {
       </div>
       <Transition name="v-view">
         <WorkflowInspector v-if="!editing" ref="inspector" v-model="values" v-model:focus="focus" v-model:hover="hover" v-model:folded="folded" :sections="sections" :titles="titles" :descs="descs" :notes="notes"
-          :node="node" :total="order.length" :blocked="workflow.blocked" :skipped="workflow.notes" :running="busy.is('run')" :error="bitten.state.error" :floating="wide" :style="panelStyle"
+          :node="node" :total="order.length" :editor="workflow.editor" :path="workflow.path" :blocked="view.blocked" :skipped="workflow.notes" :running="busy.is('run')" :error="bitten.state.error" :floating="wide" :style="panelStyle"
           @run="run" @promote="promote" @step="step" @close="focus = ''" />
       </Transition>
     </div>

@@ -5,6 +5,7 @@ import { computed, nextTick, ref, watch } from 'vue';
 import { inputName } from '../lib/options';
 import type { WorkflowNote } from '../lib/workflowNotes';
 import type { Section } from '../lib/workflowSections';
+import ComfyEdit from './ComfyEdit.vue';
 import NodeFields from './NodeFields.vue';
 import WorkflowGuide from './WorkflowGuide.vue';
 import WorkflowValues from './WorkflowValues.vue';
@@ -22,19 +23,33 @@ const props = defineProps<{
   notes: readonly WorkflowNote[];
   /** 고른 노드(없으면 개요). */
   node?:
-    | { id: string; title: string; desc?: string | undefined; options: readonly WorkflowOptionDto[]; index: number }
+    | {
+        id: string;
+        title: string;
+        desc?: string | undefined;
+        options: readonly WorkflowOptionDto[];
+        special?: readonly string[];
+        index: number;
+      }
     | undefined;
   total: number;
+  /** 이 워크플로가 있는 ComfyUI 주소와 파일 경로. */
+  editor?: string | undefined;
+  path?: string | undefined;
   /** 실행할 수 없는 이유(엔진에 없는 노드). */
   blocked?: string | undefined;
-  /** 실행할 때 빠지는 ComfyUI 확장 값. */
+  /** 실행할 때 빠지는 노드(설치 안 됨·연결 없음). */
   skipped: readonly string[];
   running: boolean;
   error?: string | undefined;
   /** 넓은 화면: 떠 있는 패널(멈춤 없음). */
   floating: boolean;
 }>();
-const emit = defineEmits<{ run: []; promote: []; step: [delta: 1 | -1]; close: [] }>();
+const emit = defineEmits<{
+  run: [];
+  promote: [];
+  step: [delta: 1 | -1];
+  close: [] }>();
 const values = defineModel<Record<string, unknown>>({ required: true });
 const focus = defineModel<string>('focus', { required: true });
 const hover = defineModel<string>('hover', { required: true });
@@ -91,10 +106,14 @@ watch(
       </p>
       <BError :text="error" />
       <Transition name="v-fold" mode="out-in">
-        <NodeFields v-if="node" :key="node.id" v-model="values" :options="node.options" :label-of="label" />
+        <div v-if="node" :key="node.id" class="overview">
+          <NodeFields v-model="values" :options="node.options" :label-of="label" />
+          <ComfyEdit v-if="editor && node.special?.length" :editor="editor" :path="path ?? ''" :inputs="node.special" />
+        </div>
         <div v-else class="overview">
           <WorkflowValues v-model="values" v-model:focus="focus" v-model:hover="hover" :sections="sections" :titles="titles" :descs="descs" />
           <BDisclosure v-if="notes.length" :title="t('workflow.tile.notes')" :count="notes.length"><WorkflowGuide :notes="notes" /></BDisclosure>
+          <ComfyEdit v-if="editor" :editor="editor" :path="path ?? ''" />
           <!-- 실행을 막지 않는 참고라 접어 둔다: 값 고치기를 가리지 않고, 궁금할 때만 펼쳐 본다. -->
           <BDisclosure v-if="skipped.length" class="skipped" :title="t('workflow.skipped.title', { count: skipped.length })">
             <ul class="b-meta skipped-list"><li v-for="s in skipped" :key="s">{{ s }}</li></ul>
