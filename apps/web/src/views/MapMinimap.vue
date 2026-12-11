@@ -6,13 +6,13 @@ import { NODE, nodeBox } from '../lib/comfyLook';
 import { SCREEN, useMedia } from '../lib/media';
 
 /**
- * WF-003 미니맵: 전체 배치·보이는 영역(view)·고른 노드. 강조색 = 값이 있는 노드, 밝은 테두리 = 지금 보이는 자리. 지도가 거의 다 보이면 숨긴다(좁은 화면도 숨김).
+ * WF-003 미니맵: 전체 배치·덮이지 않고 보이는 자리(seen)·고른 노드. 강조색 = 값이 있는 노드, 밝은 테두리 = 지금 보이는 자리. 지도가 거의 다 보이면 숨긴다(좁은 화면도 숨김).
  * 누르거나 끌면 그 그래프 좌표를 center로 알린다.
  */
 const props = defineProps<{
   layout: WorkflowLayoutDto;
   bounds: Box;
-  view: Box;
+  seen: Box;
   editable: ReadonlySet<string>;
   focus?: string | undefined;
 }>();
@@ -28,8 +28,9 @@ const size = computed(() => {
   return { w: (h * b.w) / b.h, h };
 });
 /** 그래프 밖을 보고 있어도 보이는 자리 테두리가 잘리지 않게 지도 안으로 자른다. */
-const seen = computed(() => svgRect(clipTo(props.view, props.bounds)));
-const hidden = computed(() => props.view.w >= props.bounds.w * 0.95 && props.view.h >= props.bounds.h * 0.95);
+const frame = computed(() => clipTo(props.seen, props.bounds));
+/** 지도가 거의 다 보인다. */
+const whole = computed(() => props.seen.w >= props.bounds.w * 0.95 && props.seen.h >= props.bounds.h * 0.95);
 
 function at(e: PointerEvent) {
   const r = (e.currentTarget as SVGSVGElement).getBoundingClientRect();
@@ -43,12 +44,15 @@ function down(e: PointerEvent) {
 const move = (e: PointerEvent) => (e.buttons ? at(e) : undefined);
 </script>
 <template>
-  <svg v-if="!compact && !hidden" class="mini" data-theme="dark" :width="size.w" :height="size.h" :viewBox="`${bounds.x} ${bounds.y} ${bounds.w} ${bounds.h}`"
+  <svg v-if="!compact && !whole" class="mini" data-theme="dark" :width="size.w" :height="size.h" :viewBox="`${bounds.x} ${bounds.y} ${bounds.w} ${bounds.h}`"
     role="img" aria-label="미니맵" @pointerdown="down" @pointermove="move">
     <rect v-bind="svgRect(bounds)" :fill="NODE.canvas" />
-    <rect v-for="(g, i) in layout.groups" :key="`g${i}`" :x="g.x" :y="g.y" :width="g.w" :height="g.h" :fill="g.color ?? NODE.group" fill-opacity=".35" />
-    <rect v-for="n in layout.nodes" :key="n.id" v-bind="svgRect(nodeBox(n))" :fill="NODE.dim" :class="{ value: editable.has(n.id), on: n.id === focus }" />
-    <rect class="view" v-bind="seen" :stroke="NODE.text" fill="none" />
+    <!-- 지도를 옮기는 동안에는 보이는 자리 테두리만 바뀐다. -->
+    <g v-memo="[layout, editable, focus]">
+      <rect v-for="(g, i) in layout.groups" :key="`g${i}`" v-bind="svgRect(g)" :fill="g.color ?? NODE.group" fill-opacity=".35" />
+      <rect v-for="n in layout.nodes" :key="n.id" v-bind="svgRect(nodeBox(n))" :fill="NODE.dim" :class="{ value: editable.has(n.id), on: n.id === focus }" />
+    </g>
+    <rect class="view" v-bind="svgRect(frame)" :stroke="NODE.text" fill="none" />
   </svg>
 </template>
 <style scoped>

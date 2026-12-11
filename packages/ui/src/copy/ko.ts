@@ -388,8 +388,6 @@ export const ko = {
   'custom.setup.hint': '홈에서 바꿀 옵션만 켜기 · 끈 옵션은 지금 값으로 고정',
   'custom.add.empty': '워크플로 탭에서 먼저 워크플로 가져오기',
   'custom.tile.empty': '아직 커스텀 없음 · 워크플로에서 자주 쓰는 것 추가',
-  'workflow.edit.gesture':
-    '노드·묶음 머리를 끌어 이동 · 다른 노드 선에 맞춤(Alt: 맞춤 끔, Shift: 한 축) · 휠·한 손가락으로 화면 이동',
   'workflow.edit.saveFailed': '저장 실패: {error} · 그 사이 ComfyUI에서 저장했다면 다시 열기',
   'combo.value.unknown': '엔진 목록에 없는 값 · 그대로 실행하면 ComfyUI가 거절할 수 있음',
   'combo.search.none': "'{query}'와 맞는 항목 없음",
