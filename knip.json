@@ -6,7 +6,8 @@
       "entry": ["e2e/**/*.spec.ts", "e2e/support/*.ts", "pwa/sw.js", "scripts/*.ts"]
     },
     "packages/ui": {
-      "entry": ["src/**/*.stories.ts"]
+      "entry": ["src/**/*.stories.ts"],
+      "ignoreDependencies": ["pretendard"]
     }
   },
   "ignoreBinaries": ["tailscale"]

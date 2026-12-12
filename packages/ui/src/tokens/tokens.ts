@@ -35,7 +35,8 @@ const p = (name: Primitive) => `var(--p-${name})`;
 
 /** 테마와 무관한 값: 서체·크기·간격·모서리·모션. */
 export const scale = {
-  'font-sans': `-apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, "Apple SD Gothic Neo", "Pretendard", sans-serif`,
+  // UI-007: 기기마다 글자 폭이 달라 레이아웃이 갈리지 않게 동봉 서체(Pretendard, OFL)를 맨 앞에 둔다.
+  'font-sans': `"Pretendard Variable", -apple-system, BlinkMacSystemFont, system-ui, sans-serif`,
   'font-mono': `"SF Mono", ui-monospace, Menlo, monospace`,
   'fs-caption': '12px',
   'fs-footnote': '13px',

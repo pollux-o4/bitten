@@ -1,3 +1,4 @@
+@import "pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css";
 @import "./tokens/tokens.css";
 @import "./tokens/base.css";
 @import "./tokens/motion.css";
