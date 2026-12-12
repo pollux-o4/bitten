@@ -1,7 +1,8 @@
 //! DESK-002: 로컬 가짜 릴리스 서버·임시 폴더로 업데이트를 검증한다. 키쌍은 테스트마다 새로 만든다(비밀 아님).
 use base64::{engine::general_purpose::STANDARD, Engine};
 use bitten_desktop::supervisor::HostCommand;
-use bitten_desktop::updater::{update, Outcome, Slots};
+use bitten_desktop::updater::{on_launch, update, LaunchCheck, Outcome, Slots};
+use std::cell::Cell;
 use std::collections::HashMap;
 use std::io::{Cursor, Read, Write};
 use std::net::TcpListener;
@@ -167,4 +168,69 @@ fn desk_002_keeps_user_data() {
             "업데이트·되돌리기가 앱 데이터를 건드리지 않는다"
         );
     }
+}
+
+#[test]
+fn desk_002_checks_on_launch() {
+    // 가짜 서버의 latest.json은 1.0.0. 현재가 같거나 더 새면 묻지 않는다.
+    let url = format!("{}/latest.json", serve(GOOD, None));
+    for current in ["1.0.0", "1.2.0"] {
+        let asked = Cell::new(false);
+        let r = on_launch(
+            &url,
+            current,
+            |_| {
+                asked.set(true);
+                true
+            },
+            |_| unreachable!(),
+        );
+        assert_eq!(r, Ok(LaunchCheck::UpToDate));
+        assert!(!asked.get(), "최신이면 묻지 않는다");
+    }
+    let asked = Cell::new(None);
+    let r = on_launch(
+        &url,
+        "0.9.0",
+        |m| {
+            asked.set(Some(m.version.clone()));
+            false
+        },
+        |_| unreachable!(),
+    );
+    assert_eq!(
+        asked.take().as_deref(),
+        Some("1.0.0"),
+        "새 버전이면 시작 시 확인해 묻는다"
+    );
+    assert!(matches!(r, Ok(LaunchCheck::Declined { .. })));
+}
+
+#[test]
+fn desk_002_asks_before_install() {
+    let k = keys();
+    let root = temp("ask");
+    let slots = Slots::new(root.join("slots"));
+    old_version(&slots);
+    let origin = serve(GOOD, Some(sign(&k, GOOD)));
+    let url = format!("{origin}/latest.json");
+    let install = |_: &_| update(&url, &k.pk_b64, &slots, &root, launch, LIMIT);
+    // 거절하면 설치하지 않는다.
+    let r = on_launch(&url, "0.9.0", |_| false, install).unwrap();
+    assert_eq!(
+        r,
+        LaunchCheck::Declined {
+            version: "1.0.0".into()
+        }
+    );
+    assert_eq!(slots.current_version().as_deref(), Some("0.9.0"));
+    // 동의하면 설치한다.
+    let r = on_launch(&url, "0.9.0", |_| true, install).unwrap();
+    assert_eq!(
+        r,
+        LaunchCheck::Done(Outcome::Installed {
+            version: "1.0.0".into()
+        })
+    );
+    assert_eq!(slots.current_version().as_deref(), Some("1.0.0"));
 }

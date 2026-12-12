@@ -95,6 +95,45 @@ impl Slots {
     }
 }
 
+/// `a`가 `b`보다 새 버전인가. 점으로 나눈 숫자 비교, 숫자 아닌 꼬리(-rc 등)는 무시.
+pub fn is_newer(a: &str, b: &str) -> bool {
+    let parts = |v: &str| -> Vec<u64> {
+        v.trim_start_matches('v')
+            .split(['.', '-', '+'])
+            .take(3)
+            .map(|x| x.parse().unwrap_or(0))
+            .collect()
+    };
+    parts(a) > parts(b)
+}
+
+/// 시작 시 확인 결과.
+#[derive(Debug, PartialEq, Eq)]
+pub enum LaunchCheck {
+    UpToDate,
+    Declined { version: String },
+    Done(Outcome),
+}
+
+/// 앱 시작 시 한 번(ADR-0020): 새 버전이 있으면 `ask`로 묻고, 동의할 때만 `install`을 부른다.
+pub fn on_launch(
+    manifest_url: &str,
+    current: &str,
+    ask: impl FnOnce(&Manifest) -> bool,
+    install: impl FnOnce(&Manifest) -> Result<Outcome, String>,
+) -> Result<LaunchCheck, String> {
+    let manifest = parse_manifest(&http::get(manifest_url, FETCH_LIMIT)?)?;
+    if !is_newer(&manifest.version, current) {
+        return Ok(LaunchCheck::UpToDate);
+    }
+    if !ask(&manifest) {
+        return Ok(LaunchCheck::Declined {
+            version: manifest.version,
+        });
+    }
+    install(&manifest).map(LaunchCheck::Done)
+}
+
 /// 업데이트 한 번. `data_dir`(사용자 데이터)는 `launch`에 넘기기만 하고 쓰지 않는다.
 pub fn update(
     manifest_url: &str,
