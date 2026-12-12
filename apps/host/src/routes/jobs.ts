@@ -20,7 +20,7 @@ export const jobsRoutes: Route[] = [
   route('POST', API.uploads, async ({ deps, req }) => {
     const bytes = await readBytes(req, MAX_UPLOAD);
     const info = imageInfo(bytes);
-    if (!info) throw new HttpError(415, 'PNG·JPEG·WebP만 올릴 수 있다');
+    if (!info) throw new HttpError(415, 'unsupported image type', 'upload.type');
     const id = `${UPLOAD_PREFIX}${randomUUID()}`;
     await deps.store.saveImage(id, bytes);
     const body: UploadDto = { id, width: info.width, height: info.height };

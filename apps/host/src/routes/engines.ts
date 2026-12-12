@@ -24,19 +24,19 @@ async function admitEngine(
     .list()
     .filter((e) => e.id !== cfg.id)
     .map((e) => e.url);
-  if (sameAddress(cfg.url, urls)) throw new HttpError(409, '이미 연결된 ComfyUI');
+  if (sameAddress(cfg.url, urls)) throw new HttpError(409, 'engine already connected', 'engine.duplicate');
   const port = deps.createEngine(cfg);
   const health = await port.health().catch(() => undefined);
-  if (health?.state !== 'up') throw new HttpError(422, 'ComfyUI에 연결할 수 없음 · 주소와 실행 여부 확인 필요');
+  if (health?.state !== 'up') throw new HttpError(422, 'engine unreachable', 'engine.unreachable');
   if (health.instance && (await sameInstance(health.instance, deps.engines.list(), cfg.id))) {
-    throw new HttpError(409, '이미 연결된 ComfyUI(다른 주소로 등록됨)');
+    throw new HttpError(409, 'engine already connected at another address', 'engine.duplicateInstance');
   }
   return port;
 }
 
 function requireEngine(store: Store, id: string): EngineRecord {
   const existing = store.engines.get(id);
-  if (!existing) throw new HttpError(404, '이미 없는 엔진 · 화면 새로 고침 필요');
+  if (!existing) throw new HttpError(404, 'engine gone', 'engine.gone');
   return existing;
 }
 

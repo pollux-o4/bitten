@@ -1,7 +1,7 @@
 {
   "copy": {
     "hangulLiterals": 158,
-    "hostPlainHttpErrors": 34
+    "hostPlainHttpErrors": 29
   },
   "motion": {
     "rawDuration": 1,
