@@ -10,6 +10,9 @@ export const ko = {
   'app.offline.message': 'bitten host 연결 안 됨',
   'app.offline.retry': '다시 연결',
   'app.offline.settings': '설정',
+  'app.offline.restart': '다시 시작',
+  'app.offline.restartHint': '다시 시작하거나 다시 연결',
+  'app.offline.openApp': 'PC에서 bitten 앱 열기',
   'app.toast.undone': '되돌림',
   'app.toast.undo': '되돌리기',
   'home.title.default': '홈',
@@ -486,7 +489,7 @@ export const ko = {
   'settings.host.offlineStatus': 'bitten host 연결 안 됨',
   'settings.host.noResponse': '서버 응답 없음',
   'settings.host.timeout': '응답 시간 초과(4초)',
-  'settings.host.offlineHint': '{reason} · 로컬에서 데몬 실행 후 다시 연결',
+  'settings.host.offlineHint': '{reason} · {action}',
 
   // ux-a11y
   'pin.pad.backspace': '지우기',
