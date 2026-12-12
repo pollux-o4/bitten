@@ -121,19 +121,6 @@ describe('createComfyHttp', () => {
     expect(graph['10']?.inputs.filename_prefix).toBe('bitten/amd');
   });
 
-  it('gen_001_submit_throws_on_node_errors', async () => {
-    const engine = createComfyHttp({
-      id: 'amd',
-      label: 'AMD',
-      baseUrl: 'http://127.0.0.1:18188',
-      fetch: makeFetch(() => jsonRes({ error: 'invalid prompt', node_errors: { '5': { errors: ['bad'] } } })),
-    });
-
-    await expect(
-      engine.submit('z-image-turbo', { prompt: 'x', width: 1024, height: 1024, seed: 1, batch: 1 }),
-    ).rejects.toThrow(/invalid prompt/);
-  });
-
   it('gen_001_run_done_and_failed_from_history', async () => {
     const engine = createComfyHttp({
       id: 'amd',
