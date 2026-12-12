@@ -95,16 +95,19 @@ impl Slots {
     }
 }
 
-/// `a`가 `b`보다 새 버전인가. 점으로 나눈 숫자 비교, 숫자 아닌 꼬리(-rc 등)는 무시.
+/// `a`가 `b`보다 새 버전인가. 앞 세 자리 숫자 비교(할당 없음), 숫자 아닌 꼬리(-rc 등)는 0.
 pub fn is_newer(a: &str, b: &str) -> bool {
-    let parts = |v: &str| -> Vec<u64> {
-        v.trim_start_matches('v')
-            .split(['.', '-', '+'])
-            .take(3)
-            .map(|x| x.parse().unwrap_or(0))
-            .collect()
+    let key = |v: &str| {
+        let mut k = [0u64; 3];
+        for (slot, x) in k
+            .iter_mut()
+            .zip(v.trim_start_matches('v').split(['.', '-', '+']))
+        {
+            *slot = x.parse().unwrap_or(0);
+        }
+        k
     };
-    parts(a) > parts(b)
+    key(a) > key(b)
 }
 
 /// 시작 시 확인 결과.
@@ -115,35 +118,39 @@ pub enum LaunchCheck {
     Done(Outcome),
 }
 
-/// 앱 시작 시 한 번(ADR-0020): 새 버전이 있으면 `ask`로 묻고, 동의할 때만 `install`을 부른다.
+pub fn fetch_manifest(url: &str) -> Result<Manifest, String> {
+    parse_manifest(&http::get(url, FETCH_LIMIT)?)
+}
+
+/// 시작 시 판단(ADR-0020, 순수): 새 버전일 때만 `ask`(동의 전략)로 묻고, 동의하면 같은 manifest로 `install`.
+/// 받기는 호출자가 한 번만 한다. 물은 버전과 설치 버전이 어긋나지 않는다.
 pub fn on_launch(
-    manifest_url: &str,
+    manifest: &Manifest,
     current: &str,
     ask: impl FnOnce(&Manifest) -> bool,
     install: impl FnOnce(&Manifest) -> Result<Outcome, String>,
 ) -> Result<LaunchCheck, String> {
-    let manifest = parse_manifest(&http::get(manifest_url, FETCH_LIMIT)?)?;
     if !is_newer(&manifest.version, current) {
         return Ok(LaunchCheck::UpToDate);
     }
-    if !ask(&manifest) {
+    if !ask(manifest) {
         return Ok(LaunchCheck::Declined {
-            version: manifest.version,
+            version: manifest.version.clone(),
         });
     }
-    install(&manifest).map(LaunchCheck::Done)
+    install(manifest).map(LaunchCheck::Done)
 }
 
-/// 업데이트 한 번. `data_dir`(사용자 데이터)는 `launch`에 넘기기만 하고 쓰지 않는다.
-pub fn update(
-    manifest_url: &str,
+/// 설치 한 번: 받기 → 서명 검증 → 슬롯 교체 → 시작 확인 → 실패 시 되돌리기.
+/// `data_dir`(사용자 데이터)는 `launch`에 넘기기만 하고 쓰지 않는다.
+pub fn install(
+    manifest: &Manifest,
     pubkey_b64: &str,
     slots: &Slots,
     data_dir: &Path,
     launch: impl Fn(&Path, &Path) -> HostCommand,
     limit: Duration,
 ) -> Result<Outcome, String> {
-    let manifest = parse_manifest(&http::get(manifest_url, FETCH_LIMIT)?)?;
     let payload = http::get(&manifest.url, FETCH_LIMIT)?;
     verify(pubkey_b64, &payload, manifest.signature.as_deref())?;
     slots.install(&manifest.version, &payload)?;
@@ -152,7 +159,7 @@ pub fn update(
         Ok(()) => {
             sup.stop();
             Ok(Outcome::Installed {
-                version: manifest.version,
+                version: manifest.version.clone(),
             })
         }
         Err(reason) => {

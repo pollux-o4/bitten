@@ -1,7 +1,9 @@
 //! DESK-002: 로컬 가짜 릴리스 서버·임시 폴더로 업데이트를 검증한다. 키쌍은 테스트마다 새로 만든다(비밀 아님).
 use base64::{engine::general_purpose::STANDARD, Engine};
 use bitten_desktop::supervisor::HostCommand;
-use bitten_desktop::updater::{on_launch, update, LaunchCheck, Outcome, Slots};
+use bitten_desktop::updater::{
+    fetch_manifest, install, on_launch, LaunchCheck, Manifest, Outcome, Slots,
+};
 use std::cell::Cell;
 use std::collections::HashMap;
 use std::io::{Cursor, Read, Write};
@@ -89,6 +91,11 @@ fn temp(name: &str) -> PathBuf {
     d
 }
 
+/// 받기 + 설치 한 번.
+fn update(url: &str, k: &Keys, slots: &Slots, data: &Path) -> Result<Outcome, String> {
+    install(&fetch_manifest(url)?, &k.pk_b64, slots, data, launch, LIMIT)
+}
+
 fn old_version(slots: &Slots) {
     slots.install("0.9.0", GOOD.as_bytes()).unwrap();
 }
@@ -101,36 +108,20 @@ fn desk_002_rejects_unsigned_update() {
     old_version(&slots);
     // 서명 없음
     let url = format!("{}/latest.json", serve(GOOD, None));
-    assert!(update(&url, &k.pk_b64, &slots, &root, launch, LIMIT)
+    assert!(update(&url, &k, &slots, &root)
         .unwrap_err()
         .contains("서명 없음"));
     // 다른 키로 서명
     let other = keys();
     let url = format!("{}/latest.json", serve(GOOD, Some(sign(&other, GOOD))));
-    assert!(update(&url, &k.pk_b64, &slots, &root, launch, LIMIT).is_err());
+    assert!(update(&url, &k, &slots, &root).is_err());
     // 내용 바꿔치기
     let url = format!("{}/latest.json", serve(BAD, Some(sign(&k, GOOD))));
-    assert!(update(&url, &k.pk_b64, &slots, &root, launch, LIMIT).is_err());
+    assert!(update(&url, &k, &slots, &root).is_err());
     assert_eq!(
         slots.current_version().as_deref(),
         Some("0.9.0"),
         "설치하지 않는다"
-    );
-}
-
-#[test]
-fn desk_002_rolls_back_on_failed_start() {
-    let k = keys();
-    let root = temp("rollback");
-    let slots = Slots::new(root.join("slots"));
-    old_version(&slots);
-    let url = format!("{}/latest.json", serve(BAD, Some(sign(&k, BAD))));
-    let out = update(&url, &k.pk_b64, &slots, &root, launch, LIMIT).unwrap();
-    assert!(matches!(out, Outcome::RolledBack { .. }), "{out:?}");
-    assert_eq!(slots.current_version().as_deref(), Some("0.9.0"));
-    assert_eq!(
-        std::fs::read_to_string(slots.current().join("app")).unwrap(),
-        GOOD
     );
 }
 
@@ -156,7 +147,7 @@ fn desk_002_keeps_user_data() {
     // 올바른 서명은 설치되고(GOOD), 시작 실패는 되돌린다(BAD). 어느 쪽도 앱 데이터는 그대로.
     for (payload, installed) in [(GOOD, true), (BAD, false)] {
         let url = format!("{}/latest.json", serve(payload, Some(sign(&k, payload))));
-        let out = update(&url, &k.pk_b64, &slots, &data, launch, LIMIT).unwrap();
+        let out = update(&url, &k, &slots, &data).unwrap();
         assert_eq!(
             matches!(out, Outcome::Installed { .. }),
             installed,
@@ -167,70 +158,68 @@ fn desk_002_keeps_user_data() {
             before,
             "업데이트·되돌리기가 앱 데이터를 건드리지 않는다"
         );
+        assert_eq!(
+            slots.current_version().as_deref(),
+            Some("1.0.0"),
+            "실패한 시작은 직전 버전으로 되돌린다"
+        );
     }
 }
 
+/// `.feature`의 Examples 표(정본)를 행마다 열 이름 → 값으로 읽는다.
+fn examples(feature: &str) -> Vec<HashMap<String, String>> {
+    let cells = |l: &str| -> Vec<String> {
+        l.trim()
+            .trim_matches('|')
+            .split('|')
+            .map(|c| c.trim().to_string())
+            .collect()
+    };
+    let mut rows = feature
+        .lines()
+        .skip_while(|l| !l.trim().starts_with("Examples:"))
+        .skip(1)
+        .filter(|l| l.trim().starts_with('|'));
+    let head = rows.next().map(cells).unwrap_or_default();
+    rows.map(|l| head.iter().cloned().zip(cells(l)).collect())
+        .collect()
+}
+
 #[test]
-fn desk_002_checks_on_launch() {
-    // 가짜 서버의 latest.json은 1.0.0. 현재가 같거나 더 새면 묻지 않는다.
-    let url = format!("{}/latest.json", serve(GOOD, None));
-    for current in ["1.0.0", "1.2.0"] {
+fn desk_002_launch_decision() {
+    let feature = include_str!("../../features/DESK-002.feature");
+    let rows = examples(feature);
+    assert!(!rows.is_empty());
+    for ex in rows {
+        let m = Manifest {
+            version: ex["배포"].clone(),
+            url: String::new(),
+            signature: None,
+        };
         let asked = Cell::new(false);
         let r = on_launch(
-            &url,
-            current,
+            &m,
+            &ex["현재"],
             |_| {
                 asked.set(true);
-                true
+                ex["답"] == "동의"
             },
-            |_| unreachable!(),
+            |m| {
+                Ok(Outcome::Installed {
+                    version: m.version.clone(),
+                })
+            },
+        )
+        .unwrap();
+        let got = match r {
+            LaunchCheck::UpToDate => "최신",
+            LaunchCheck::Declined { .. } => "거절",
+            LaunchCheck::Done(_) => "설치",
+        };
+        assert_eq!(
+            (if asked.get() { "함" } else { "안 함" }, got),
+            (ex["묻기"].as_str(), ex["결과"].as_str()),
+            "{ex:?}"
         );
-        assert_eq!(r, Ok(LaunchCheck::UpToDate));
-        assert!(!asked.get(), "최신이면 묻지 않는다");
     }
-    let asked = Cell::new(None);
-    let r = on_launch(
-        &url,
-        "0.9.0",
-        |m| {
-            asked.set(Some(m.version.clone()));
-            false
-        },
-        |_| unreachable!(),
-    );
-    assert_eq!(
-        asked.take().as_deref(),
-        Some("1.0.0"),
-        "새 버전이면 시작 시 확인해 묻는다"
-    );
-    assert!(matches!(r, Ok(LaunchCheck::Declined { .. })));
-}
-
-#[test]
-fn desk_002_asks_before_install() {
-    let k = keys();
-    let root = temp("ask");
-    let slots = Slots::new(root.join("slots"));
-    old_version(&slots);
-    let origin = serve(GOOD, Some(sign(&k, GOOD)));
-    let url = format!("{origin}/latest.json");
-    let install = |_: &_| update(&url, &k.pk_b64, &slots, &root, launch, LIMIT);
-    // 거절하면 설치하지 않는다.
-    let r = on_launch(&url, "0.9.0", |_| false, install).unwrap();
-    assert_eq!(
-        r,
-        LaunchCheck::Declined {
-            version: "1.0.0".into()
-        }
-    );
-    assert_eq!(slots.current_version().as_deref(), Some("0.9.0"));
-    // 동의하면 설치한다.
-    let r = on_launch(&url, "0.9.0", |_| true, install).unwrap();
-    assert_eq!(
-        r,
-        LaunchCheck::Done(Outcome::Installed {
-            version: "1.0.0".into()
-        })
-    );
-    assert_eq!(slots.current_version().as_deref(), Some("1.0.0"));
 }
