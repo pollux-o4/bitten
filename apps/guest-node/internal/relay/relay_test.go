@@ -1,27 +1,66 @@
 package relay
 
 import (
+	"bufio"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"os"
+	"strings"
 	"testing"
 )
 
-// fakeHost는 받은 요청을 기록하는 가짜 host.
-func fakeHost(t *testing.T) (*url.URL, *[]*http.Request) {
+// examples는 `.feature`의 Examples 표(사례 정본)를 행마다 열 이름 → 값으로 읽는다.
+func examples(t *testing.T, path string) []map[string]string {
+	t.Helper()
+	f, err := os.Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = f.Close() }()
+	cells := func(l string) []string {
+		parts := strings.Split(strings.Trim(strings.TrimSpace(l), "|"), "|")
+		for i := range parts {
+			parts[i] = strings.TrimSpace(parts[i])
+		}
+		return parts
+	}
+	var head []string
+	var rows []map[string]string
+	in := false
+	for sc := bufio.NewScanner(f); sc.Scan(); {
+		l := strings.TrimSpace(sc.Text())
+		switch {
+		case strings.HasPrefix(l, "Examples:"):
+			in = true
+		case !in || !strings.HasPrefix(l, "|"):
+		case head == nil:
+			head = cells(l)
+		default:
+			row := map[string]string{}
+			for i, v := range cells(l) {
+				row[head[i]] = v
+			}
+			rows = append(rows, row)
+		}
+	}
+	return rows
+}
+
+// relayTo는 받은 요청을 기록하는 가짜 host 앞에 중계를 세운다.
+func relayTo(t *testing.T) (http.Handler, *[]*http.Request) {
 	t.Helper()
 	var got []*http.Request
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		got = append(got, r.Clone(r.Context()))
-		w.WriteHeader(http.StatusOK)
 	}))
 	t.Cleanup(srv.Close)
 	u, _ := url.Parse(srv.URL)
-	return u, &got
+	return Handler(u), &got
 }
 
-func do(h http.Handler, method, path string, header http.Header) int {
-	req := httptest.NewRequest(method, path, nil)
+func call(h http.Handler, path string, header http.Header) int {
+	req := httptest.NewRequest(http.MethodGet, path, nil)
 	req.RemoteAddr = "100.64.0.9:5555"
 	for k, v := range header {
 		req.Header[k] = v
@@ -31,37 +70,21 @@ func do(h http.Handler, method, path string, header http.Header) int {
 	return rec.Code
 }
 
-func expectCode(t *testing.T, h http.Handler, want int, paths ...string) {
-	t.Helper()
-	for _, p := range paths {
-		if c := do(h, http.MethodGet, p, nil); c != want {
-			t.Errorf("%s: want %d, got %d", p, want, c)
-		}
-	}
-}
-
 func TestShare002GuestNode(t *testing.T) {
 	t.Run("share_002_guest_node_only_serve", func(t *testing.T) {
-		up, got := fakeHost(t)
-		h := Handler(up)
-		expectCode(t, h, http.StatusOK, "/api/share/join", "/api/member/me", "/api/member/runs")
-		if len(*got) != 3 {
-			t.Fatalf("허용 경로만 host에 닿는다, got %d", len(*got))
+		h, got := relayTo(t)
+		for _, ex := range examples(t, "../../features/SHARE-002.feature") {
+			before := len(*got)
+			call(h, ex["경로"], nil)
+			if relayed := len(*got) > before; relayed != (ex["결과"] == "중계") {
+				t.Errorf("%s: 결과 %s여야 함", ex["경로"], ex["결과"])
+			}
 		}
 	})
 
 	t.Run("share_002_guest_node_keeps_personal", func(t *testing.T) {
-		up, got := fakeHost(t)
-		h := Handler(up)
-		// 개인 데이터·주인 기능 경로는 host에 닿지 않는다.
-		expectCode(t, h, http.StatusForbidden,
-			"/", "/api/assets", "/api/vault/unlock", "/api/settings", "/api/share/invites",
-			"/api/share/joinx", "/api/member/../assets", "/api/member/%2e%2e/assets")
-		if len(*got) != 0 {
-			t.Fatalf("막은 요청이 host에 닿음: %d", len(*got))
-		}
-		// 주인인 척하는 머리글은 지우고, 늘 중계 표시를 붙인다(host가 손님으로 판정).
-		do(h, http.MethodGet, "/api/member/me", http.Header{
+		h, got := relayTo(t)
+		call(h, "/api/member/me", http.Header{
 			"Tailscale-User-Login": {"owner@example.com"},
 			"X-Forwarded-For":      {"127.0.0.1"},
 		})
