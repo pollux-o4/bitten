@@ -20,8 +20,7 @@ describe('gal_001_window', () => {
     expect(rowWindow(-5000, 10, P, H)).toBe(EMPTY);
     expect(rowWindow(0, 10, 0, H)).toBe(EMPTY);
     expect(rowWindow(0, 0, P, H)).toBe(EMPTY);
-  });
-  it('끝 줄을 넘지 않는다', () => {
+    // 끝 줄을 넘지 않는다
     expect(rowWindow(-100, 3, P, H)).toEqual([0, 3]);
   });
   it('칸 폭·한 줄 칸 수는 CSS 식과 같다', () => {
@@ -33,21 +32,23 @@ describe('gal_001_window', () => {
 });
 
 describe('gal_001_time_slice', () => {
-  it('보이는 칸(core)은 예산과 무관하게 곧바로, 여유분은 예산만큼만', () => {
-    expect(stepRange([0, 0], [0, 60], [12, 24], 0)).toEqual({ next: [12, 24], used: 12 });
-    expect(stepRange([12, 24], [0, 60], [12, 24], 6)).toEqual({ next: [12, 30], used: 6 });
-  });
-  it('아래를 다 채우면 위로 늘린다', () => {
-    expect(stepRange([10, 60], [0, 60], [20, 30], 4)).toEqual({ next: [6, 60], used: 4 });
-  });
-  it('목표 밖 칸은 곧바로 뺀다(예산을 쓰지 않는다)', () => {
-    expect(stepRange([0, 60], [30, 90], [40, 50], 0)).toEqual({ next: [30, 60], used: 0 });
-  });
-  it('목표와 겹치지 않으면(멀리 뛰기) 보이는 칸에서 다시 시작한다', () => {
-    expect(stepRange([0, 30], [500, 560], [520, 530], 2)).toEqual({ next: [520, 532], used: 12 });
-  });
-  it('목표가 비면 모두 뺀다', () => {
-    expect(stepRange([0, 30], EMPTY, EMPTY, 10)).toEqual({ next: EMPTY, used: 0 });
+  type R = readonly [number, number];
+  it.each<[string, R, R, R, number, { next: R; used: number }]>([
+    ['보이는 칸(core)은 예산과 무관하게 곧바로', [0, 0], [0, 60], [12, 24], 0, { next: [12, 24], used: 12 }],
+    ['여유분은 예산만큼만', [12, 24], [0, 60], [12, 24], 6, { next: [12, 30], used: 6 }],
+    ['아래를 다 채우면 위로 늘린다', [10, 60], [0, 60], [20, 30], 4, { next: [6, 60], used: 4 }],
+    ['목표 밖 칸은 곧바로 뺀다(예산을 쓰지 않는다)', [0, 60], [30, 90], [40, 50], 0, { next: [30, 60], used: 0 }],
+    [
+      '목표와 겹치지 않으면(멀리 뛰기) 보이는 칸에서 다시 시작한다',
+      [0, 30],
+      [500, 560],
+      [520, 530],
+      2,
+      { next: [520, 532], used: 12 },
+    ],
+    ['목표가 비면 모두 뺀다', [0, 30], EMPTY, EMPTY, 10, { next: EMPTY, used: 0 }],
+  ])('%s', (_, cur, goal, core, budget, want) => {
+    expect(stepRange(cur, goal, core, budget)).toEqual(want);
   });
   it('여러 번 밟으면 목표에 닿는다', () => {
     let r: readonly [number, number] = [0, 0];
