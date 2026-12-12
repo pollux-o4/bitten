@@ -1,12 +1,14 @@
-import { mkdirSync, mkdtempSync, readdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describeFeature, loadFeature } from '@amiceli/vitest-cucumber';
 import { type DiskUsage, diskUsage } from '@bitten/contracts';
 import { expect } from 'vitest';
+import { createAssetService } from './assets.ts';
+import { createFileBlobStore } from './blob-store.ts';
 import { type Disk, readDisk } from './disk.ts';
-import { ensureSpace } from './space.ts';
 import { readStorage, type StorageScan } from './storage.ts';
+import { createFileStore } from './store.ts';
 
 // HOST-003 동작 사례의 정본은 features/HOST-003.feature. 시나리오·단계가 어긋나면 이 파일이 실패한다.
 const feature = await loadFeature('apps/host/features/HOST-003.feature');
@@ -55,19 +57,43 @@ describeFeature(feature, ({ Scenario }) => {
   });
 
   Scenario('공간이 모자라면 쓰기 전에 거부', ({ Given, When, Then }) => {
-    const dir = tmp('bitten-space-');
-    const probe = { statfs: async () => ({ total: 1000, free: 500 }) };
-    let write: Promise<void>;
-    Given('남은 공간이 쓰려는 크기보다 작다', () => {
-      expect(probe).toBeDefined();
+    // 실제 경로: 보관함으로 옮기기(relocate)가 공간 관문을 거친다.
+    const store = createFileStore(tmp('bitten-space-'));
+    const vaultDir = tmp('bitten-vault-');
+    const assets = createAssetService({
+      store,
+      stores: { vault: createFileBlobStore(vaultDir) },
+      spaceProbe: { statfs: async () => ({ total: 1000, free: 500 }) },
+    });
+    let move: Promise<unknown>;
+    Given('남은 공간이 쓰려는 크기보다 작다', async () => {
+      await store.assets.put(
+        {
+          id: 'a1',
+          jobId: 'j1',
+          name: 'a1.png',
+          prompt: 'p',
+          model: 'm',
+          width: 64,
+          height: 64,
+          seed: 1,
+          createdAt: 1,
+          location: 'library',
+          favorite: false,
+          tags: [],
+        },
+        new Uint8Array(600),
+      );
     });
     When('큰 작업을 시작하면', () => {
-      const bytes = new Uint8Array(600);
-      write = ensureSpace(probe, bytes.length).then(() => writeFileSync(join(dir, 'out.bin'), bytes));
+      move = assets.relocate(['a1'], 'vault');
     });
     Then('507 space.insufficient로 거부하고 파일은 하나도 생기지 않는다', async () => {
-      await expect(write).rejects.toMatchObject({ status: 507, code: 'space.insufficient' });
-      expect(readdirSync(dir)).toEqual([]);
+      await expect(move).rejects.toMatchObject({ status: 507, code: 'space.insufficient' });
+      expect(readdirSync(vaultDir)).toEqual([]);
+      expect(store.assets.get('a1')?.location).toBe('library');
+      expect(store.assets.listPending()).toEqual([]);
+      store.close();
     });
   });
 

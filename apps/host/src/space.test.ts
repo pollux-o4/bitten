@@ -1,4 +1,4 @@
-import { mkdtempSync, readdirSync, rmSync } from 'node:fs';
+import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
@@ -8,10 +8,7 @@ import * as v from 'valibot';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createApp } from './app.ts';
 import { createAssetTable, type ImageIo, sha256Hex } from './asset-table.ts';
-import { createAssetService } from './assets.ts';
-import { createFileBlobStore } from './blob-store.ts';
 import { createEngineRegistry } from './engine-registry.ts';
-import type { HttpError } from './errors.ts';
 import type { SpaceProbe } from './space.ts';
 import { createFileStore } from './store.ts';
 
@@ -121,52 +118,5 @@ describe('host_003_space', () => {
     });
     // 같은 한 번의 읽기로 sha256도 채운다(ETag 정본).
     expect(assets.get('legacy')?.sha256).toBe(sha256Hex(new Uint8Array(780)));
-  });
-});
-
-describe('core_m2_space_gate', () => {
-  it('core_m2_relocate_space_insufficient: rejects relocate to another volume with 507 and 0 file changes', async () => {
-    const dir = tmpDir();
-    const vaultDir = tmpDir();
-    const store = createFileStore(dir);
-    cleanups.push(() => store.close());
-    const vaultStore = createFileBlobStore(vaultDir);
-
-    const payload = new Uint8Array(600);
-    await store.assets.put(
-      {
-        id: 'a1',
-        jobId: 'j1',
-        name: 'a1.png',
-        prompt: 'test',
-        model: 'm1',
-        width: 64,
-        height: 64,
-        seed: 1,
-        createdAt: 1,
-        location: 'library',
-        favorite: false,
-        tags: [],
-      },
-      payload,
-    );
-
-    const spaceProbe: SpaceProbe = {
-      statfs: async () => ({ total: 1000, free: 500 }),
-    };
-    const assets = createAssetService({
-      store,
-      stores: { vault: vaultStore },
-      spaceProbe,
-    });
-
-    await expect(assets.relocate(['a1'], 'vault')).rejects.toMatchObject({
-      status: 507,
-      code: 'space.insufficient',
-    } satisfies Partial<HttpError>);
-
-    expect(readdirSync(vaultDir)).toEqual([]);
-    expect(store.assets.get('a1')?.location).toBe('library');
-    expect(store.assets.listPending()).toEqual([]);
   });
 });
