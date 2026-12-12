@@ -49,26 +49,25 @@ watch(() => state.offline, loadAll);
   <section class="view">
     <header class="head"><h1>{{ t('settings.title.default') }}</h1></header>
 
-    <SettingsGroup :title="t('settings.section.look')" :order="0">
-      <BTile :span="4" class="theme">
-        <span class="theme__label" aria-hidden="true">{{ t('settings.theme.label') }}</span>
-        <BSegmented v-model="theme" :label="t('settings.theme.label')" :options="themes" class="theme__seg" />
-      </BTile>
-    </SettingsGroup>
-    <SettingsGroup :title="t('settings.section.device')" :order="1">
-      <InstallPanel :status="installStatus" :here="here" :progress="steps.progress.value" :folded="steps.folded.value" @act="run" @fold="steps.fold" @check="steps.recheck" />
-      <HostSettings @connected="loadAll" />
-    </SettingsGroup>
-    <template v-if="!state.offline">
-      <SettingsGroup :title="t('settings.section.engine')" :order="2">
+    <!-- HOST-004: 연결이 첫 할 일이라 엔진 칸을 맨 위에 둔다. -->
+    <SettingsGroup v-if="!state.offline" :title="t('settings.section.engine')" :order="0">
         <EngineSettings @reload="loadAll" />
         <template v-if="state.engines.length">
           <StorageCard :storage="state.storage" :failed="!!state.storageError" :engines="state.engines" @retry="loadAll" />
           <BackupPanel />
         </template>
-      </SettingsGroup>
-      <SettingsGroup :title="t('settings.section.assist')" :order="3"><AssistSettings /></SettingsGroup>
-    </template>
+    </SettingsGroup>
+    <SettingsGroup :title="t('settings.section.look')" :order="1">
+      <BTile :span="4" class="theme">
+        <span class="theme__label" aria-hidden="true">{{ t('settings.theme.label') }}</span>
+        <BSegmented v-model="theme" :label="t('settings.theme.label')" :options="themes" class="theme__seg" />
+      </BTile>
+    </SettingsGroup>
+    <SettingsGroup :title="t('settings.section.device')" :order="2">
+      <InstallPanel :status="installStatus" :here="here" :progress="steps.progress.value" :folded="steps.folded.value" @act="run" @fold="steps.fold" @check="steps.recheck" />
+      <HostSettings @connected="loadAll" />
+    </SettingsGroup>
+    <SettingsGroup v-if="!state.offline" :title="t('settings.section.assist')" :order="3"><AssistSettings /></SettingsGroup>
   </section>
 </template>
 <style scoped>

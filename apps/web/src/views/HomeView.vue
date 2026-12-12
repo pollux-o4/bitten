@@ -75,7 +75,7 @@ onMounted(async () => {
       <BTile v-if="unconnected" :span="4" class="connect">
         <p class="connect-title">{{ t('home.connect.title') }}</p>
         <p class="connect-note">{{ t('home.connect.note') }}</p>
-        <BPressButton href="#settings">{{ t('home.connect.cta') }}</BPressButton>
+        <BPressButton variant="primary" href="#settings">{{ t('home.connect.cta') }}</BPressButton>
       </BTile>
       <GenerateTile v-else-if="mode === 'gen'" :seed-prompt="seedPrompt" />
       <CustomTile v-else :source-asset="sourceAsset" :focus="focusCustom" />

@@ -3,7 +3,7 @@ import { scenario } from './scenario';
 
 // 검수용(App): 실제 웹 화면(App.vue)을 가짜 host 위에서 띄운다. 웹과 Storybook이 같은 코드를 본다.
 export default {
-  title: 'App/화면',
+  title: 'App/홈/생성',
   tags: ['review'],
   parameters: { layout: 'fullscreen', spec: 'GEN-001' },
   render: () => ({ components: { App }, template: '<App />' }),

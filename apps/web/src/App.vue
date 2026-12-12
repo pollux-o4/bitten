@@ -124,7 +124,7 @@ onMounted(() => {
       <ViewerOverlay v-if="viewing" :id="viewing" :items="state[viewList]" @close="closeViewer" @select="open" @reuse="reuse" @edit="editFrom" />
     </Transition>
     <Transition name="v-drop">
-      <InstallGuide v-if="guide.shown.value && cur !== 'install'" :status="installStatus" :role="here.role" @act="run" @close="guide.dismiss" />
+      <InstallGuide v-if="guide.shown.value && cur !== 'install' && !!state.health?.engines.length" :status="installStatus" :role="here.role" @act="run" @close="guide.dismiss" />
     </Transition>
     <AssistDock v-if="!state.offline && !viewing" @use="reuse" />
     <BTooltip />

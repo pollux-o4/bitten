@@ -36,6 +36,9 @@ export const SCENARIOS = [
   'workflows-empty',
   'workflows-long',
   'workflow-blocked',
+  'engines-none',
+  'engines-found',
+  'engines-one',
 ] as const;
 type Scenario = (typeof SCENARIOS)[number];
 
@@ -286,11 +289,22 @@ const engines: EngineConfigDto[] = [
   { id: 'eng-sub', label: '서브 GPU', url: 'http://100.64.0.2:8188' },
 ];
 
-const health = (busy: boolean): HealthDto => ({
+/** HOST-004: 엔진 수별 첫 연결 상태. 0대 시나리오는 등록 엔진이 없다. */
+const NO_ENGINE: readonly Scenario[] = ['engines-none', 'engines-found'];
+const enginesOf = (s: Scenario) => (NO_ENGINE.includes(s) ? [] : s === 'engines-one' ? engines.slice(0, 1) : engines);
+const health = (busy: boolean, none = false): HealthDto => ({
   ok: true,
-  engines: [
-    { id: 'local', label: 'RTX 4090', state: 'up', queue: busy ? 1 : 0, vram: { used: busy ? 18.4 : 6.1, total: 24 } },
-  ],
+  engines: none
+    ? []
+    : [
+        {
+          id: 'local',
+          label: 'RTX 4090',
+          state: 'up',
+          queue: busy ? 1 : 0,
+          vram: { used: busy ? 18.4 : 6.1, total: 24 },
+        },
+      ],
   ram: { used: busy ? 21.7 : 12.3, total: 31.3 },
 });
 const running: JobDto = {
@@ -411,9 +425,10 @@ const modelFiles = (s: Scenario, qs: URLSearchParams): ModelFilePageDto | undefi
 
 /** 경로는 contracts의 API 표가 원본. 시나리오별 응답만 여기서 정한다(표 기반, 분기 없음). */
 export const ROUTES = {
-  [API.health]: (s: Scenario) => health(s === 'generating'),
+  [API.health]: (s: Scenario) => health(s === 'generating', NO_ENGINE.includes(s)),
   [API.models]: () => models,
-  [API.engines]: () => engines,
+  [API.engines]: (s: Scenario) => enginesOf(s),
+  [API.discover]: (s: Scenario) => (s === 'engines-found' ? [{ url: 'http://127.0.0.1:8188', version: '0.3.60' }] : []),
   [API.workflows]: (s: Scenario) => (s === 'workflows-empty' ? [] : s === 'workflows-long' ? longRows : [workflowRow]),
   [API.customs]: () => customs,
   [API.jobs]: (s: Scenario) => (s === 'generating' ? [running] : []),
