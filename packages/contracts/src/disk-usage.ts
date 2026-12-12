@@ -22,7 +22,8 @@ export interface LibraryDisk {
 /** 모델 폴더는 자기 디스크에, 보관함은 그 디스크에만 더한다. 보관함 디스크가 모델 디스크 밖이면 한 칸을 더한다. */
 export function diskUsage(storage: Pick<StorageDto, 'disks' | 'roots'>, library?: LibraryDisk): DiskUsage[] {
   const acc = new Map<string, { ref: DiskRefDto; total: number; free: number; roots: StorageDto['roots'][number][] }>();
-  for (const d of storage.disks) acc.set(d.id, { ref: { id: d.id, name: d.name }, total: d.total, free: d.free, roots: [] });
+  for (const d of storage.disks)
+    acc.set(d.id, { ref: { id: d.id, name: d.name }, total: d.total, free: d.free, roots: [] });
   if (library && !acc.has(library.disk.id)) {
     acc.set(library.disk.id, { ref: library.disk, total: library.total, free: library.free, roots: [] });
   }
