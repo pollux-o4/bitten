@@ -31,12 +31,12 @@ const METHOD_NOT_FOUND = -32601;
 const INVALID_PARAMS = -32602;
 
 class RpcFailure extends Error {
-  constructor(
-    readonly code: number,
-    message: string,
-    readonly id: JsonRpcId = null,
-  ) {
+  readonly code: number;
+  readonly id: JsonRpcId;
+  constructor(code: number, message: string, id: JsonRpcId = null) {
     super(message);
+    this.code = code;
+    this.id = id;
   }
 }
 /** 조건이 거짓이면 -32602로 끊는다. */
