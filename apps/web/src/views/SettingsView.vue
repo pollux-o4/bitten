@@ -6,8 +6,7 @@ import { useBitten } from '../lib/store';
 import { loadTheme, saveTheme, switchTheme, type Theme } from '../lib/theme';
 import BackupPanel from './BackupPanel.vue';
 import InstallPanel from './InstallPanel.vue';
-import ModelLibrary from './ModelLibrary.vue';
-import SpaceBar from './SpaceBar.vue';
+import StorageCard from './StorageCard.vue';
 import AssistSettings from './settings/AssistSettings.vue';
 import EngineSettings from './settings/EngineSettings.vue';
 import HostSettings from './settings/HostSettings.vue';
@@ -64,8 +63,7 @@ watch(() => state.offline, loadAll);
       <SettingsGroup :title="t('settings.section.engine')" :order="2">
         <EngineSettings @reload="loadAll" />
         <template v-if="state.engines.length">
-          <ModelLibrary :storage="state.storage" :failed="!!state.storageError" :engines="state.engines" @retry="loadAll" />
-          <SpaceBar />
+          <StorageCard :storage="state.storage" :failed="!!state.storageError" :engines="state.engines" @retry="loadAll" />
           <BackupPanel />
         </template>
       </SettingsGroup>

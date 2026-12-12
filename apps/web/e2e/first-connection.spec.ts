@@ -170,7 +170,7 @@ test('host_003_summary_drills_into_library', { tag: '@layout' }, async ({ page }
     r.fulfill({ json: { items: [grain], dirs: [], total: 1, offset: 0, limit: 50 } });
   });
   await openSettings(page, [{ id: 'desk', label: '책상 PC' }]);
-  await expect(page.getByText('2개', { exact: true })).toBeVisible();
+  await expect(page.getByText(/^모델 2개 ·/)).toBeVisible();
   await expect(page.locator('[data-tip*="grain.safetensors"]')).toHaveCount(0); // 설정에는 파일 목록이 없다
   await page.getByRole('button', { name: /모델 라이브러리/ }).click();
   await expect(page.getByRole('heading', { name: '모델 라이브러리' })).toBeVisible();
