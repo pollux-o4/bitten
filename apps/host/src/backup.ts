@@ -137,6 +137,64 @@ export function previewBackup(zipBytes: Uint8Array): BackupPreviewDto {
   };
 }
 
+type Asset = BackupManifestV1['assets'][number];
+type OnUndo = (undo: () => unknown) => void;
+
+interface RestoreContext {
+  deps: BackupDeps;
+  files: Map<string, Uint8Array>;
+  replacedIds: Set<string>;
+  existingBySha: Set<string>;
+  onUndo: OnUndo;
+}
+
+// 같은 내용(sha256)이나 남아 있는 같은 id면 건너뛴다.
+function isDuplicate(ctx: RestoreContext, record: Asset): boolean {
+  if (record.sha256 && ctx.existingBySha.has(record.sha256)) return true;
+  return Boolean(ctx.deps.store.assets.get(record.id)) && !ctx.replacedIds.has(record.id);
+}
+
+async function restoreAsset(ctx: RestoreContext, record: Asset): Promise<void> {
+  const { deps, onUndo } = ctx;
+  const imgBytes = ctx.files.get(`images/${record.id}.png`);
+  if (!imgBytes) invalidBackup();
+  // replace 대상과 id가 겹치면 새 id로 들여 기존 행을 지우기 전까지 둘 다 유지한다.
+  const id = ctx.replacedIds.has(record.id) ? `${record.id}-r${(deps.now ?? Date.now)()}` : record.id;
+  const row = { ...record, id };
+  if (record.location === 'vault') {
+    // 비밀 폴더 항목은 암호문 그대로 암호문 저장소로(평문 저장소에 쓰지 않는다).
+    if (!deps.vault) invalidBackup();
+    await deps.vault.blobs.put(id, imgBytes);
+    await deps.store.assets.put(row);
+    onUndo(async () => {
+      deps.store.assets.delete(id);
+      await deps.vault?.blobs.remove(id);
+    });
+  } else {
+    await deps.store.assets.put(row, imgBytes);
+    onUndo(() => discard(deps.assets, [id]));
+  }
+  if (record.sha256) ctx.existingBySha.add(record.sha256);
+}
+
+function restoreCustoms(
+  deps: BackupDeps,
+  customs: BackupManifestV1['customs'],
+  mode: 'merge' | 'replace',
+  onUndo: OnUndo,
+): number {
+  const existingCustoms = new Map(deps.store.customs.list().map((c) => [c.id, c] as const));
+  let count = 0;
+  for (const custom of customs) {
+    const prev = existingCustoms.get(custom.id);
+    if (mode === 'merge' && prev) continue;
+    deps.store.customs.save(custom);
+    onUndo(() => (prev ? deps.store.customs.save(prev) : deps.store.customs.remove(custom.id)));
+    count++;
+  }
+  return count;
+}
+
 export async function restoreBackup(
   deps: BackupDeps,
   zipBytes: Uint8Array,
@@ -165,44 +223,16 @@ export async function restoreBackup(
   let customsCount = 0;
 
   await allOrNothing(async (onUndo) => {
+    const ctx: RestoreContext = { deps, files, replacedIds, existingBySha, onUndo };
     for (const record of manifest.assets) {
-      if (
-        (record.sha256 && existingBySha.has(record.sha256)) ||
-        (deps.store.assets.get(record.id) && !replacedIds.has(record.id))
-      ) {
+      if (isDuplicate(ctx, record)) {
         skipped++;
         continue;
       }
-      const imgBytes = files.get(`images/${record.id}.png`);
-      if (!imgBytes) invalidBackup();
-      // replace 대상과 id가 겹치면 새 id로 들여 기존 행을 지우기 전까지 둘 다 유지한다.
-      const id = replacedIds.has(record.id) ? `${record.id}-r${(deps.now ?? Date.now)()}` : record.id;
-      const row = { ...record, id };
-      if (record.location === 'vault') {
-        // 비밀 폴더 항목은 암호문 그대로 암호문 저장소로(평문 저장소에 쓰지 않는다).
-        if (!deps.vault) invalidBackup();
-        await deps.vault.blobs.put(id, imgBytes);
-        await deps.store.assets.put(row);
-        onUndo(async () => {
-          deps.store.assets.delete(id);
-          await deps.vault?.blobs.remove(id);
-        });
-      } else {
-        await deps.store.assets.put(row, imgBytes);
-        onUndo(() => discard(deps.assets, [id]));
-      }
-      if (record.sha256) existingBySha.add(record.sha256);
+      await restoreAsset(ctx, record);
       added++;
     }
-
-    const existingCustoms = new Map(deps.store.customs.list().map((c) => [c.id, c] as const));
-    for (const custom of manifest.customs) {
-      const prev = existingCustoms.get(custom.id);
-      if (mode === 'merge' && prev) continue;
-      deps.store.customs.save(custom);
-      onUndo(() => (prev ? deps.store.customs.save(prev) : deps.store.customs.remove(custom.id)));
-      customsCount++;
-    }
+    customsCount = restoreCustoms(deps, manifest.customs, mode, onUndo);
   });
   if (replaced.length > 0)
     await discard(

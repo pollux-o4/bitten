@@ -1,7 +1,7 @@
 // 로컬 데몬 조립(composition root): 기본값(defaults.ts) → 서비스 → 요청 관문(http/guard.ts) → 라우터·SSE·MCP.
 // 라우트는 routes/, 매칭은 http/router.ts가 맡는다.
 
-import { createServer, type Server } from 'node:http';
+import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { API } from '@bitten/contracts';
 import { createAssetService } from './assets.ts';
 import { createAssistService } from './assist.ts';
@@ -83,34 +83,37 @@ export function createApp(rawDeps: HostDeps): Server {
 
   const serveMcp = createMcpTransport({ token: deps.mcpToken, selfBase: () => `http://127.0.0.1:${port() ?? 0}` });
 
-  const server = createServer(async (req, res) => {
-    const url = admitHost(req, res);
-    if (!url) return;
-    if (url.pathname === API.mcp) {
-      if (plan.get().locked.includes('mcp')) {
-        res.writeHead(402, { 'content-type': 'application/json' }).end(JSON.stringify({ code: 'plan.proRequired' }));
-        return;
-      }
-      return serveMcp(req, res);
+  type Who = Awaited<ReturnType<typeof share.identify>>;
+
+  // MCP는 브라우저 검사 대신 토큰으로 막고, Pro 잠금이면 402.
+  const serveMcpGated = (req: IncomingMessage, res: ServerResponse) => {
+    if (plan.get().locked.includes('mcp')) {
+      res.writeHead(402, { 'content-type': 'application/json' }).end(JSON.stringify({ code: 'plan.proRequired' }));
+      return;
     }
-    if (!admitBrowser(req, res)) return;
-    const path = url.pathname;
-    let who: Awaited<ReturnType<typeof share.identify>>;
+    return serveMcp(req, res);
+  };
+
+  // SHARE-001 8: 라우트보다 먼저, 참여자는 허용 목록 안에서만. 거절이면 응답을 쓰고 undefined.
+  const identify = async (req: IncomingMessage, res: ServerResponse, path: string): Promise<Who | undefined> => {
     try {
-      // SHARE-001 8: 라우트보다 먼저, 참여자는 허용 목록 안에서만.
-      who = await share.identify(req);
+      const who = await share.identify(req);
       share.admit(who, req.method ?? 'GET', path);
+      return who;
     } catch (err) {
-      return writeError(res, err);
+      writeError(res, err);
+      return undefined;
     }
-    if (req.method === 'GET' && path === API.events) return streamEvents(deps.store, assets, res);
-    const match = router.match(req.method ?? 'GET', path);
+  };
+
+  const dispatch = async (req: IncomingMessage, res: ServerResponse, url: URL, who: Who) => {
+    const match = router.match(req.method ?? 'GET', url.pathname);
     if (!match) {
       res.writeHead(404).end();
       return;
     }
     try {
-      const result = await match.route.handler({
+      const ctx = {
         deps,
         assets,
         assist,
@@ -123,11 +126,22 @@ export function createApp(rawDeps: HostDeps): Server {
         url,
         params: match.params,
         req,
-      });
-      await writeResult(res, result);
+      };
+      await writeResult(res, await match.route.handler(ctx));
     } catch (err) {
       if (!res.headersSent) writeError(res, err);
     }
+  };
+
+  const server = createServer(async (req, res) => {
+    const url = admitHost(req, res);
+    if (!url) return;
+    if (url.pathname === API.mcp) return serveMcpGated(req, res);
+    if (!admitBrowser(req, res)) return;
+    const who = await identify(req, res, url.pathname);
+    if (who === undefined) return;
+    if (req.method === 'GET' && url.pathname === API.events) return streamEvents(deps.store, assets, res);
+    return dispatch(req, res, url, who);
   });
   server.on('close', () => clearInterval(purgeTimer));
 

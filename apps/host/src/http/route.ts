@@ -85,28 +85,30 @@ export function parseDto<TSchema extends v.GenericSchema>(schema: TSchema, data:
   return res.output;
 }
 
+// SSE: 연결이 닫히면 생성기를 멈추고, 끝나면 응답을 닫는다.
+async function writeSse(res: ServerResponse, sse: Extract<RouteResult, { sse: unknown }>['sse']): Promise<void> {
+  res.writeHead(200, {
+    'content-type': 'text/event-stream',
+    'cache-control': 'no-store',
+    connection: 'keep-alive',
+  });
+  const ac = new AbortController();
+  res.on('close', () => {
+    if (!res.writableEnded) ac.abort();
+  });
+  try {
+    for await (const data of sse(ac.signal)) {
+      if (res.writableEnded) break;
+      res.write(sseFrame(data));
+    }
+  } finally {
+    if (!res.writableEnded) res.end();
+  }
+}
+
 /** 라우트 결과를 응답으로 쓴다(JSON · 파일 · 빈 응답 · SSE). */
 export async function writeResult(res: ServerResponse, result: RouteResult): Promise<void> {
-  if ('sse' in result) {
-    res.writeHead(200, {
-      'content-type': 'text/event-stream',
-      'cache-control': 'no-store',
-      connection: 'keep-alive',
-    });
-    const ac = new AbortController();
-    res.on('close', () => {
-      if (!res.writableEnded) ac.abort();
-    });
-    try {
-      for await (const data of result.sse(ac.signal)) {
-        if (res.writableEnded) break;
-        res.write(sseFrame(data));
-      }
-    } finally {
-      if (!res.writableEnded) res.end();
-    }
-    return;
-  }
+  if ('sse' in result) return writeSse(res, result.sse);
   if ('json' in result) {
     res
       .writeHead(result.status ?? 200, { 'content-type': 'application/json', ...result.headers })

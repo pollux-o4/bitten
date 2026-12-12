@@ -55,6 +55,75 @@ function parseAsset(row: unknown): AssetRecord {
   return asset;
 }
 
+// 옛 스키마에 빠진 열을 추가한다(열 이름 → ALTER 문).
+const ADDED_COLUMNS: ReadonlyArray<readonly [string, string]> = [
+  ['location', "ALTER TABLE assets ADD COLUMN location TEXT NOT NULL DEFAULT 'library'"],
+  ['trashed_at', 'ALTER TABLE assets ADD COLUMN trashed_at INTEGER'],
+  ['sha256', 'ALTER TABLE assets ADD COLUMN sha256 TEXT'],
+  ['source_id', 'ALTER TABLE assets ADD COLUMN source_id TEXT'],
+  ['pending_location', 'ALTER TABLE assets ADD COLUMN pending_location TEXT'],
+  ['size', 'ALTER TABLE assets ADD COLUMN size INTEGER NOT NULL DEFAULT 0'],
+];
+
+function migrateAssetColumns(db: DatabaseSync): void {
+  const cols = new Set((db.prepare('PRAGMA table_info(assets)').all() as Array<{ name: string }>).map((c) => c.name));
+  for (const [name, sql] of ADDED_COLUMNS) if (!cols.has(name)) db.exec(sql);
+  if (cols.has('hidden')) migrateHiddenColumn(db);
+}
+
+// hidden 행 하나를 location·trashedAt으로 옮긴다.
+function migrateHiddenRow(row: { hidden: number; trashed_at: number | null; data: string }, now: number) {
+  const parsed = JSON.parse(row.data) as Record<string, unknown>;
+  const isTrash = row.hidden === 1 || parsed.hidden === true || parsed.location === 'trash';
+  const location: AssetLocation = isTrash ? 'trash' : 'library';
+  const trashedAt = isTrash
+    ? typeof parsed.trashedAt === 'number'
+      ? parsed.trashedAt
+      : (row.trashed_at ?? now)
+    : undefined;
+  delete parsed.hidden;
+  parsed.location = location;
+  if (trashedAt !== undefined) parsed.trashedAt = trashedAt;
+  else delete parsed.trashedAt;
+  const sourceId = typeof parsed.sourceId === 'string' ? parsed.sourceId : null;
+  return { location, trashedAt: trashedAt ?? null, sourceId, data: JSON.stringify(parsed) };
+}
+
+function migrateHiddenColumn(db: DatabaseSync): void {
+  const now = Date.now();
+  const rows = db.prepare('SELECT id, hidden, trashed_at, data FROM assets').all() as Array<{
+    id: string;
+    hidden: number;
+    trashed_at: number | null;
+    data: string;
+  }>;
+  const migrate = db.prepare('UPDATE assets SET location = ?, trashed_at = ?, source_id = ?, data = ? WHERE id = ?');
+  for (const row of rows) {
+    const m = migrateHiddenRow(row, now);
+    migrate.run(m.location, m.trashedAt, m.sourceId, m.data, row.id);
+  }
+  // 옛 hidden 열은 NOT NULL·기본값 없음이라 남겨 두면 새 행 INSERT가 실패한다.
+  db.exec('ALTER TABLE assets DROP COLUMN hidden');
+}
+
+// 지정된 키만 덮어쓰고, 값이 undefined로 명시된 선택 키는 지운다.
+function setOrDelete<K extends 'trashedAt' | 'sourceId'>(target: AssetRecord, fields: AssetPatch, key: K): void {
+  if (!(key in fields)) return;
+  if (fields[key] === undefined) delete target[key];
+  else target[key] = fields[key] as AssetRecord[K];
+}
+
+function applyPatch(existing: AssetRecord, fields: AssetPatch): AssetRecord {
+  const updated: AssetRecord = { ...existing };
+  if (fields.favorite !== undefined) updated.favorite = fields.favorite;
+  if (fields.name !== undefined) updated.name = fields.name;
+  if (fields.tags !== undefined) updated.tags = fields.tags;
+  if (fields.location !== undefined) updated.location = fields.location;
+  setOrDelete(updated, fields, 'trashedAt');
+  setOrDelete(updated, fields, 'sourceId');
+  return updated;
+}
+
 export function createAssetTable(db: DatabaseSync, images: ImageIo): AssetTable {
   db.exec(`
     CREATE TABLE IF NOT EXISTS assets (
@@ -70,43 +139,7 @@ export function createAssetTable(db: DatabaseSync, images: ImageIo): AssetTable 
     );
   `);
 
-  const cols = new Set((db.prepare('PRAGMA table_info(assets)').all() as Array<{ name: string }>).map((c) => c.name));
-  const hadHidden = cols.has('hidden');
-  if (!cols.has('location')) db.exec("ALTER TABLE assets ADD COLUMN location TEXT NOT NULL DEFAULT 'library'");
-  if (!cols.has('trashed_at')) db.exec('ALTER TABLE assets ADD COLUMN trashed_at INTEGER');
-  if (!cols.has('sha256')) db.exec('ALTER TABLE assets ADD COLUMN sha256 TEXT');
-  if (!cols.has('source_id')) db.exec('ALTER TABLE assets ADD COLUMN source_id TEXT');
-  if (!cols.has('pending_location')) db.exec('ALTER TABLE assets ADD COLUMN pending_location TEXT');
-  if (!cols.has('size')) db.exec('ALTER TABLE assets ADD COLUMN size INTEGER NOT NULL DEFAULT 0');
-
-  if (hadHidden) {
-    const now = Date.now();
-    const rows = db.prepare('SELECT id, hidden, trashed_at, data FROM assets').all() as Array<{
-      id: string;
-      hidden: number;
-      trashed_at: number | null;
-      data: string;
-    }>;
-    const migrate = db.prepare('UPDATE assets SET location = ?, trashed_at = ?, source_id = ?, data = ? WHERE id = ?');
-    for (const row of rows) {
-      const parsed = JSON.parse(row.data) as Record<string, unknown>;
-      const isTrash = row.hidden === 1 || parsed.hidden === true || parsed.location === 'trash';
-      const location: AssetLocation = isTrash ? 'trash' : 'library';
-      const trashedAt = isTrash
-        ? typeof parsed.trashedAt === 'number'
-          ? parsed.trashedAt
-          : (row.trashed_at ?? now)
-        : undefined;
-      delete parsed.hidden;
-      parsed.location = location;
-      if (trashedAt !== undefined) parsed.trashedAt = trashedAt;
-      else delete parsed.trashedAt;
-      const sourceId = typeof parsed.sourceId === 'string' ? parsed.sourceId : null;
-      migrate.run(location, trashedAt ?? null, sourceId, JSON.stringify(parsed), row.id);
-    }
-    // 옛 hidden 열은 NOT NULL·기본값 없음이라 남겨 두면 새 행 INSERT가 실패한다.
-    db.exec('ALTER TABLE assets DROP COLUMN hidden');
-  }
+  migrateAssetColumns(db);
 
   db.exec(`
     CREATE INDEX IF NOT EXISTS idx_assets_location_created ON assets (location, created_at DESC);
@@ -207,19 +240,7 @@ export function createAssetTable(db: DatabaseSync, images: ImageIo): AssetTable 
     patch: (id, fields) => {
       const existing = get(id);
       if (!existing) return undefined;
-      const updated: AssetRecord = { ...existing };
-      if (fields.favorite !== undefined) updated.favorite = fields.favorite;
-      if (fields.name !== undefined) updated.name = fields.name;
-      if (fields.tags !== undefined) updated.tags = fields.tags;
-      if (fields.location !== undefined) updated.location = fields.location;
-      if ('trashedAt' in fields) {
-        if (fields.trashedAt === undefined) delete updated.trashedAt;
-        else updated.trashedAt = fields.trashedAt;
-      }
-      if ('sourceId' in fields) {
-        if (fields.sourceId === undefined) delete updated.sourceId;
-        else updated.sourceId = fields.sourceId;
-      }
+      const updated = applyPatch(existing, fields);
       const clean = { ...updated };
       delete clean.sha256;
       q.patch.run(updated.location, updated.trashedAt ?? null, updated.sourceId ?? null, JSON.stringify(clean), id);
