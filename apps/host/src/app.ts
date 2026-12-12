@@ -9,6 +9,7 @@ import { createFileBlobStore } from './blob-store.ts';
 import { removeEngineOutput } from './comfy-import.ts';
 import { withDefaults } from './defaults.ts';
 import type { HostDeps } from './deps.ts';
+import { createGuestNode } from './guest-node.ts';
 import { streamEvents } from './http/events.ts';
 import { admitBrowser, admitHost } from './http/guard.ts';
 import { writeError, writeResult } from './http/route.ts';
@@ -68,6 +69,7 @@ export function createApp(rawDeps: HostDeps): Server {
     ownerLogin: deps.ownerLogin,
     cancel: (id) => cancelJob(deps.store, deps.engines, id),
   });
+  const guestNode = createGuestNode(rawDeps.guestNode);
   void assets.recoverPending().catch((err) => console.error('asset recover failed', err));
   const purgeExpired = () => assets.purgeExpired().catch((err) => console.error('trash purge failed', err));
   void purgeExpired();
@@ -122,6 +124,7 @@ export function createApp(rawDeps: HostDeps): Server {
         plan,
         catalog,
         share,
+        guestNode,
         who,
         url,
         params: match.params,

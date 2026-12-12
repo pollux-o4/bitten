@@ -173,6 +173,7 @@ export const ko = {
   'error.share.notPublished': '공개되지 않은 워크플로',
   'error.share.queueFull': '기다리는 그림이 많음',
   'error.share.memberNotFound': '없는 참여자',
+  'error.share.guestNodeUnavailable': '보호 모드 준비 안 됨 · 설정 안내 확인',
   'error.internal.default': '일시적인 문제 · 다시 시도',
   'gallery.input.use': '입력으로 쓰기',
   'inputSource.device.title': '이 기기에서',

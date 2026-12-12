@@ -174,6 +174,7 @@ const dict = {
   'error.share.notPublished': "This workflow isn't shared",
   'error.share.queueFull': 'Too many pictures waiting',
   'error.share.memberNotFound': 'Member not found',
+  'error.share.guestNodeUnavailable': 'Protected mode is not set up · see the setup guide',
   'error.internal.default': 'Temporary problem · Try again',
   'gallery.input.use': 'Use as input',
   'inputSource.device.title': 'From this device',

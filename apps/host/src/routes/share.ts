@@ -2,6 +2,7 @@
 
 import {
   API,
+  GuestNodeSetDto,
   MEMBER_BODY_MAX,
   MemberRunDto,
   ShareEnabledDto,
@@ -27,6 +28,11 @@ export const shareRoutes: Route[] = [
   route('POST', API.shareInvites, async ({ share }) => ({ json: await share.invite() })),
   route('PUT', API.shareEnabled, async ({ share, req }) => {
     share.setEnabled(parseDto(ShareEnabledDto, await readJson(req)).enabled);
+    return { status: 204 };
+  }),
+  route('GET', API.shareGuestNode, ({ guestNode }) => ({ json: { state: guestNode.state() } })),
+  route('PUT', API.shareGuestNode, async ({ guestNode, req }) => {
+    guestNode.set(parseDto(GuestNodeSetDto, await readJson(req)).on);
     return { status: 204 };
   }),
   route('POST', API.sharePause, async ({ share, params, req }) => {

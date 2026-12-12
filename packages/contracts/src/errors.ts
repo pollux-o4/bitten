@@ -42,6 +42,7 @@ export const ERROR_CODES = [
   'share.notPublished',
   'share.queueFull',
   'share.memberNotFound',
+  'share.guestNodeUnavailable',
   'internal',
 ] as const;
 export type ErrorCode = (typeof ERROR_CODES)[number];

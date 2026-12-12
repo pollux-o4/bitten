@@ -5,6 +5,7 @@ import { createComfyImporter } from './comfy-import.ts';
 import { engineSpecs } from './config.ts';
 import { createEngineRegistry } from './engine-registry.ts';
 import { seedEngines } from './engine-seed.ts';
+import { guestLauncherFromEnv } from './guest-node.ts';
 import { createReconciler } from './jobs/reconcile.ts';
 import { createHttpTemplateSource } from './official-source.ts';
 import { devPlanFromEnv } from './plan.ts';
@@ -14,7 +15,8 @@ import { cachedReader } from './workflow-reading.ts';
 
 // tailnet 노출은 `tailscale serve`가 맡는다. 데몬 자체는 루프백에만 바인딩한다.
 const port = Number(process.env.BITTEN_PORT ?? 7860);
-const store = createFileStore(process.env.BITTEN_DATA_DIR ?? fileURLToPath(new URL('../../../data', import.meta.url)));
+const dataDir = process.env.BITTEN_DATA_DIR ?? fileURLToPath(new URL('../../../data', import.meta.url));
+const store = createFileStore(dataDir);
 if (process.env.BITTEN_FAKE !== '1') seedEngines(store, engineSpecs(process.env), Date.now);
 // ADR-0009: 워크플로를 읽는 숨은 브라우저 하나를 모든 엔진이 함께 쓴다.
 const reader = cachedReader(createFrontendReader(), store);
@@ -57,6 +59,7 @@ const loop = async (): Promise<void> => {
 };
 void loop();
 
+const guestNode = guestLauncherFromEnv(process.env, dataDir, () => `http://127.0.0.1:${port}`);
 createApp({
   engines,
   store,
@@ -74,4 +77,5 @@ createApp({
   ...(process.env.BITTEN_MCP_TOKEN ? { mcpToken: process.env.BITTEN_MCP_TOKEN } : {}),
   ...(process.env.BITTEN_LICENSE_KEY ? { licenseKey: process.env.BITTEN_LICENSE_KEY } : {}),
   devPlan: devPlanFromEnv(process.env),
+  ...(guestNode ? { guestNode } : {}),
 }).listen(port, '127.0.0.1', () => console.log(`bitten host http://127.0.0.1:${port}`));

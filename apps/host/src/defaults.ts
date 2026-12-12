@@ -5,6 +5,7 @@ import { openAiCompatible } from './assist-llm.ts';
 import type { HostDeps } from './deps.ts';
 import { discoverEngines } from './discover.ts';
 import { defaultLookup } from './engine-url.ts';
+import type { GuestLauncher } from './guest-node.ts';
 import { createModelDownloads } from './model-download.ts';
 import { createHttpTemplateSource } from './official-source.ts';
 import { createTailscaleOwner, createTailscaleProbe } from './remote.ts';
@@ -41,6 +42,8 @@ function runtimeDefaults(rawDeps: HostDeps): Omit<Required<HostDeps>, ServiceKey
     devPlan: rawDeps.devPlan ?? {},
     vaultDir: rawDeps.vaultDir ?? '',
     vault: rawDeps.vault as VaultService,
+    // 없으면 보호 모드 unavailable: app은 rawDeps 값을 그대로 쓴다(vault와 같은 방식).
+    guestNode: rawDeps.guestNode as GuestLauncher,
     lowSpaceBytes: rawDeps.lowSpaceBytes ?? LOW_SPACE_BYTES,
   };
 }

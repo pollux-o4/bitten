@@ -103,6 +103,8 @@ export const API = {
   shareKick: '/api/share/members/:id/kick',
   sharePause: '/api/share/members/:id/pause',
   shareEnabled: '/api/share/enabled',
+  // SHARE-002 보호 모드: 게스트 노드 켜기·끄기.
+  shareGuestNode: '/api/share/guest-node',
   // SHARE-001: 참여자 쪽(참여자 세션의 허용 목록은 host 참여자 정책이 정한다).
   shareJoin: '/api/share/join',
   memberMe: '/api/member/me',

@@ -20,11 +20,12 @@
 
 4. 게스트 전용 tailnet에 bitten 노드(`apps/guest-node`) 하나만 붙인다. 노드는 `443` 하나만 열고, 참여자 경로(`API.shareJoin`·`MEMBER_API_PREFIX`)만 이 PC의 host로 중계한다. 그 밖은 host에 닿지 않고 `403`.
 5. 노드는 손님이 보낸 주인 판정 머리글(`Tailscale-User-*`·`X-Forwarded-*`·`Forwarded`)을 버리고, 늘 실제 출발지로 `X-Forwarded-For`를 붙인다. host는 이 요청을 주인으로 보지 않는다(`SHARE-001` 13).
-6. 인증 키·상태 폴더·host 주소는 환경 변수(`CFG-001`). 노드 상태 폴더는 사용자 데이터와 분리한다.
+6. 인증 키(`BITTEN_GUEST_AUTHKEY`)·실행 파일(`BITTEN_GUEST_NODE_BIN`)은 환경 변수(`CFG-001`). 둘 중 하나라도 없으면 `unavailable`. 노드 상태 폴더는 데이터 폴더의 `guest-node/`.
+7. 주인만 `API.shareGuestNode`로 켜고 끈다. 상태(`on`·`off`·`stopped`·`unavailable`) 사례 정본: `apps/host/features/SHARE-002.feature`.
 
 ## 범위 밖
 
-- 게스트 노드 실행·끄기 화면, Tailscale 관리 화면 자동 조작(OAuth)은 후속.
+- Tailscale 관리 화면 자동 조작(OAuth)은 후속.
 
 ## 검증
 
