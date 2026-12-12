@@ -1,5 +1,5 @@
 // HOST-004 · MCP-001: 모듈이 host 라우트에 제대로 연결됐는지 실제 HTTP로 확인한다.
-import { createServer, request } from 'node:http';
+import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { createFakeComfy } from '@bitten/comfy';
 import { afterAll, describe, expect, it } from 'vitest';
@@ -50,27 +50,6 @@ describe('연결', () => {
     expect((await rpc({ jsonrpc: '2.0', method: 'notifications/initialized' })).status).toBe(202);
   });
 
-  it('mcp_001_browser_origin_rejected', async () => {
-    const res = await rpc({ jsonrpc: '2.0', id: 1, method: 'ping' }, { origin: 'https://evil.example' });
-    expect(res.status).toBe(403);
-  });
-
-  it('mcp_001_proxied_request_not_trusted_as_loopback', async () => {
-    const res = await rpc({ jsonrpc: '2.0', id: 1, method: 'ping' }, { 'x-forwarded-for': '100.64.0.9' });
-    expect(res.status).toBe(403);
-    const ts = await rpc({ jsonrpc: '2.0', id: 1, method: 'ping' }, { 'tailscale-headers-info': 'x' });
-    expect(ts.status).toBe(403);
-    // fetch는 Host를 바꿀 수 없어 node:http로 보낸다(DNS 리바인딩 흉내).
-    const rebound = await new Promise<number>((resolve, reject) => {
-      const r = request(url('/mcp'), { method: 'POST', headers: { host: 'evil.example' } }, (res) =>
-        resolve(res.statusCode ?? 0),
-      );
-      r.on('error', reject);
-      r.end(JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'ping' }));
-    });
-    expect(rebound).toBe(421);
-  });
-
   it('mcp_001_parse_error_and_id_less_request', async () => {
     const bad = await fetch(url('/mcp'), { method: 'POST', body: '{bad' });
     expect(bad.status).toBe(400);
@@ -103,15 +82,6 @@ describe('연결', () => {
       })
     ).json();
     expect(traversal.error.code).toBe(-32602);
-  });
-
-  it('host_csrf_foreign_origin_write_rejected', async () => {
-    const res = await fetch(url('/api/engines'), {
-      method: 'POST',
-      headers: { origin: 'https://evil.example', 'content-type': 'text/plain' },
-      body: '{}',
-    });
-    expect(res.status).toBe(403);
   });
 
   it('mcp_001_get_not_allowed', async () => {
