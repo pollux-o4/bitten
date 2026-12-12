@@ -50,6 +50,7 @@ export { default as BStatTile } from './structure/BStatTile.vue';
 export { default as BStepper, type Step } from './structure/BStepper.vue';
 export { default as BTile } from './structure/BTile.vue';
 export { blocks as chatBlocks } from './structure/chat-text';
+export { type ChatMoodInput, chatMood, linkMood } from './structure/grub/mood';
 export type { Stat, StatTone } from './structure/stat';
 export { type ChatTurn, default as BChatPanel } from './surface/BChatPanel.vue';
 export { default as BConfirm } from './surface/BConfirm.vue';

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { BChatPanel, BFloatDock, BGrub, t } from '@bitten/ui';
+import { BChatPanel, BFloatDock, BGrub, chatMood, t } from '@bitten/ui';
 import { computed, onMounted } from 'vue';
 import { toView, useAssist } from '../lib/assist';
 
@@ -8,6 +8,14 @@ const emit = defineEmits<{ use: [prompt: string] }>();
 const { state, enabled, canAttach, load, ask, stop, reset, retry, attachFiles, detach } = useAssist();
 const shots = computed(() => state.pending.map((p) => p.src));
 const turns = computed(() => state.turns.map(toView));
+const launcherMood = computed(() => {
+  const last = turns.value.at(-1);
+  return chatMood({
+    streaming: state.streaming,
+    asked: turns.value.findLast((t) => t.role === 'user'),
+    answer: last?.role === 'assistant' ? last : undefined,
+  });
+});
 onMounted(load);
 
 const starters = [t('assist.starter.prompt'), t('assist.starter.polish'), t('assist.starter.fix')];
@@ -24,6 +32,6 @@ function use(prompt: string) {
       @attach="attachFiles" @detach="detach" @send="ask" @stop="stop" @reset="reset" @retry="retry" @close="state.open = false" @use="use">
       <template #avatar="{ mood, size }"><BGrub :mood="mood" :size="size" /></template>
     </BChatPanel>
-    <template #launcher><BGrub :mood="state.streaming ? 'chew' : 'idle'" :size="40" /></template>
+    <template #launcher><BGrub :mood="launcherMood" :size="40" /></template>
   </BFloatDock>
 </template>

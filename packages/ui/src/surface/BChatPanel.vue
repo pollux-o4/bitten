@@ -4,6 +4,7 @@ import { t } from '../copy';
 import BIcon from '../icons/BIcon.vue';
 import BChatReply from '../structure/BChatReply.vue';
 import type { GrubMood } from '../structure/BGrub.vue';
+import { chatMood } from '../structure/grub/mood';
 
 export interface ChatTurn {
   id: number;
@@ -63,8 +64,15 @@ const input = ref<HTMLTextAreaElement>();
 const scroller = ref<HTMLElement>();
 const last = computed(() => props.turns[props.turns.length - 1]);
 const pending = (turn: ChatTurn) => Boolean(props.streaming) && turn === last.value && !turn.content;
-/** 캐릭터 슬롯(avatar)에 넘기는 기분: 쉼 · 생각(첫 글자 전) · 받는 중. */
-const mood = computed<GrubMood>(() => (!props.streaming ? 'idle' : last.value?.content ? 'chew' : 'think'));
+/** 캐릭터 슬롯(avatar)에 넘기는 표정(ASSIST-001 · chatMood). */
+const asked = computed(() => props.turns.findLast((t) => t.role === 'user'));
+const mood = computed<GrubMood>(() =>
+  chatMood({
+    streaming: Boolean(props.streaming),
+    asked: asked.value,
+    answer: last.value?.role === 'assistant' ? last.value : undefined,
+  }),
+);
 defineSlots<{ avatar?: (p: { mood: GrubMood; size: number }) => unknown }>();
 
 function grow() {

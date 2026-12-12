@@ -12,3 +12,27 @@ Feature: AI 도우미 설정 카드
     Then 스위치는 없다
     When 연결이 확인되면
     Then 스위치가 나타난다
+
+  Scenario Outline: 채팅 중 Grub은 대화 상태를 표정으로 알린다
+    Given 대화가 <상태>이다
+    Then Grub 표정은 <표정>이다
+
+    Examples:
+      | 상태                         | 표정  |
+      | 쉬는 중                      | idle  |
+      | 첫 글자를 기다리는 중        | think |
+      | 사진을 붙인 말에 답을 기다림 | read  |
+      | 답을 받는 중                 | chew  |
+      | 마지막 답이 실패             | oops  |
+
+  Scenario Outline: 설정 카드의 Grub은 연결 단계를 표정으로 알린다
+    Given 연결 단계가 <단계>이다
+    Then Grub 표정은 <표정>이다
+
+    Examples:
+      | 단계     | 표정    |
+      | idle     | sleep   |
+      | checking | connect |
+      | ok       | yay     |
+      | live     | idle    |
+      | error    | oops    |
