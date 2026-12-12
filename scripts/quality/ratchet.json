@@ -23,7 +23,6 @@
     "apps/host/src/http/route.ts": 2,
     "apps/host/src/jobs/input.ts": 4,
     "apps/host/src/jobs/reconcile.ts": 3,
-    "apps/host/src/mcp/handler.ts": 80,
     "apps/host/src/mcp/transport.ts": 5,
     "apps/host/src/model-cleanup.ts": 10,
     "apps/host/src/model-download.ts": 2,
