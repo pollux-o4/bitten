@@ -23,45 +23,68 @@ function spans(line: string): Span[] {
 const BULLET = /^\s*[-*•]\s+/;
 const NUMBER = /^\s*\d+[.)]\s+/;
 
+type Parse = { lines: string[]; out: Block[]; para: string[] };
+
+const flush = (st: Parse): void => {
+  if (st.para.length) st.out.push({ kind: 'p', spans: spans(st.para.join(' ')) });
+  st.para = [];
+};
+
+/** 줄 i가 자기 종류면 블록을 넣고 다음 줄 번호를, 아니면 null을 낸다(Strategy). */
+type LineRule = (st: Parse, i: number) => number | null;
+
+const fenceRule: LineRule = (st, i) => {
+  const fence = /^\s*```(\S*)/.exec(st.lines[i] as string);
+  if (!fence) return null;
+  flush(st);
+  const body: string[] = [];
+  let j = i + 1;
+  while (j < st.lines.length && !/^\s*```/.test(st.lines[j] as string)) body.push(st.lines[j++] as string);
+  st.out.push({ kind: 'code', lang: fence[1] ?? '', text: body.join('\n'), open: j >= st.lines.length });
+  return j + 1;
+};
+
+const headingRule: LineRule = (st, i) => {
+  const heading = /^\s*#{1,4}\s+(.*)/.exec(st.lines[i] as string);
+  if (!heading) return null;
+  flush(st);
+  st.out.push({ kind: 'h', spans: spans(heading[1] ?? '') });
+  return i + 1;
+};
+
+const listRule: LineRule = (st, i) => {
+  const line = st.lines[i] as string;
+  const ordered = NUMBER.test(line);
+  if (!(ordered || BULLET.test(line))) return null;
+  flush(st);
+  const item = spans(line.replace(ordered ? NUMBER : BULLET, ''));
+  const prev = st.out[st.out.length - 1];
+  if (prev?.kind === 'list' && prev.ordered === ordered) prev.items.push(item);
+  else st.out.push({ kind: 'list', ordered, items: [item] });
+  return i + 1;
+};
+
+const paraRule: LineRule = (st, i) => {
+  const line = (st.lines[i] as string).trim();
+  if (!line) flush(st);
+  else st.para.push(line);
+  return i + 1;
+};
+
+const RULES: readonly LineRule[] = [fenceRule, headingRule, listRule, paraRule];
+
 /** 스트리밍 중 반쯤 온 코드 블록도 open=true 코드로 보인다(글자가 튀지 않게). */
 export function blocks(text: string): Block[] {
-  const out: Block[] = [];
-  const lines = text.replace(/\r\n/g, '\n').split('\n');
-  let para: string[] = [];
-  const flush = () => {
-    if (para.length) out.push({ kind: 'p', spans: spans(para.join(' ')) });
-    para = [];
-  };
-  for (let i = 0; i < lines.length; i++) {
-    const line = lines[i] as string;
-    const fence = /^\s*```(\S*)/.exec(line);
-    if (fence) {
-      flush();
-      const body: string[] = [];
-      let j = i + 1;
-      while (j < lines.length && !/^\s*```/.test(lines[j] as string)) body.push(lines[j++] as string);
-      out.push({ kind: 'code', lang: fence[1] ?? '', text: body.join('\n'), open: j >= lines.length });
-      i = j;
-      continue;
+  const st: Parse = { lines: text.replace(/\r\n/g, '\n').split('\n'), out: [], para: [] };
+  for (let i = 0; i < st.lines.length; ) {
+    for (const rule of RULES) {
+      const next = rule(st, i);
+      if (next !== null) {
+        i = next;
+        break;
+      }
     }
-    const heading = /^\s*#{1,4}\s+(.*)/.exec(line);
-    if (heading) {
-      flush();
-      out.push({ kind: 'h', spans: spans(heading[1] ?? '') });
-      continue;
-    }
-    const ordered = NUMBER.test(line);
-    if (ordered || BULLET.test(line)) {
-      flush();
-      const item = spans(line.replace(ordered ? NUMBER : BULLET, ''));
-      const prev = out[out.length - 1];
-      if (prev?.kind === 'list' && prev.ordered === ordered) prev.items.push(item);
-      else out.push({ kind: 'list', ordered, items: [item] });
-      continue;
-    }
-    if (!line.trim()) flush();
-    else para.push(line.trim());
   }
-  flush();
-  return out;
+  flush(st);
+  return st.out;
 }

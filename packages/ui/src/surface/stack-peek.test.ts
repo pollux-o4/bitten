@@ -7,26 +7,30 @@ const SCREENS = [
   [1280, 800],
   [1920, 1080],
 ] as const;
+/** 화면 × 장 수 × 가로 3곳 × 세로 3곳 조합을 펼친다. */
+const insideCases = () =>
+  SCREENS.flatMap(([vw, vh]) =>
+    [2, 3, 4, 5, 6].flatMap((n) =>
+      [0, vw / 2 - 62, vw - 124].flatMap((ax) => [16, vh / 2, vh - 140].map((ay) => [vw, vh, n, ax, ay] as const)),
+    ),
+  );
 const extent = (size: number, s: number, rot: number) => size * halfExtent(s, rot);
 
 describe('peekLayout scatter', () => {
   it('gal_001_peek_inside_screen', () => {
-    for (const [vw, vh] of SCREENS)
-      for (const n of [2, 3, 4, 5, 6])
-        for (const ax of [0, vw / 2 - 62, vw - 124])
-          for (const ay of [16, vh / 2, vh - 140]) {
-            const l = peekLayout({ x: ax, y: ay, w: 124, h: 124 }, n, vw, vh, `k${n}${ax}${ay}`);
-            for (const c of l.cards) {
-              const e = extent(l.size, c.s, c.rot);
-              const mx = c.x + l.size / 2;
-              const my = c.y + l.size / 2;
-              expect(mx - e).toBeGreaterThanOrEqual(15.5);
-              expect(mx + e).toBeLessThanOrEqual(vw - 15.5);
-              expect(my - e).toBeGreaterThanOrEqual(15.5);
-            }
-            expect(l.actionX - l.actionW / 2).toBeGreaterThanOrEqual(15.99);
-            expect(l.actionX + l.actionW / 2).toBeLessThanOrEqual(vw - 15.99);
-          }
+    for (const [vw, vh, n, ax, ay] of insideCases()) {
+      const l = peekLayout({ x: ax, y: ay, w: 124, h: 124 }, n, vw, vh, `k${n}${ax}${ay}`);
+      for (const c of l.cards) {
+        const e = extent(l.size, c.s, c.rot);
+        const mx = c.x + l.size / 2;
+        const my = c.y + l.size / 2;
+        expect(mx - e).toBeGreaterThanOrEqual(15.5);
+        expect(mx + e).toBeLessThanOrEqual(vw - 15.5);
+        expect(my - e).toBeGreaterThanOrEqual(15.5);
+      }
+      expect(l.actionX - l.actionW / 2).toBeGreaterThanOrEqual(15.99);
+      expect(l.actionX + l.actionW / 2).toBeLessThanOrEqual(vw - 15.99);
+    }
   });
 
   it('gal_001_peek_overlap_bounded', () => {

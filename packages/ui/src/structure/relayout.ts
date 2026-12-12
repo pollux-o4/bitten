@@ -36,6 +36,18 @@ function anchorTop(root: HTMLElement, a: Anchor, pitch: number): number | null {
   return a.box.getBoundingClientRect().top + Math.floor(a.i / k) * pitch;
 }
 
+/** 읽기를 모두 끝낸 뒤 쓴다: 읽기·쓰기를 번갈면 칸마다 레이아웃을 다시 계산한다(O(n) → 1회). */
+function play(cells: HTMLElement[], before: Snapshot, t: ReturnType<typeof motionTokens>) {
+  const plan = cells.map((el) => {
+    const from = before.rects.get(el.dataset.cell ?? '');
+    return { el, v: from ? invert(from, el.getBoundingClientRect()) : undefined };
+  });
+  for (const { el, v } of plan) {
+    if (v === undefined) playEnter(el, t);
+    else if (v) playMove(el, v, t);
+  }
+}
+
 /**
  * root 아래 칸들의 재배치를 잇는다. begin()은 바뀌기 직전(DOM이 옛 모습일 때) 부르고, 같은 틱 안의 여러 번은 한 번으로 묶인다.
  * measureAll: 창 렌더링을 다시 고르게 하는 콜백(보정한 스크롤 기준). pitch: 줄 간격(px).
@@ -56,22 +68,18 @@ export function createRelayout(opts: {
     if (!root || !before) return;
     const cells = () => [...root.querySelectorAll<HTMLElement>(CELL)];
     for (const el of cells()) cancelFlip(el);
-    const a = before.anchor;
-    const top = a && anchorTop(root, a, opts.pitch());
-    if (a && top !== null && Math.abs(top - a.top) > 0.5) scrollBy({ top: top - a.top, behavior: 'instant' });
+    restoreAnchor(root, before.anchor);
     opts.measureAll();
     await nextTick();
     const t = motionTokens(root);
-    if (!t.move) return;
-    // 읽기를 모두 끝낸 뒤 쓴다: 읽기·쓰기를 번갈면 칸마다 레이아웃을 다시 계산한다(O(n) → 1회).
-    const plan = cells().map((el) => {
-      const from = before.rects.get(el.dataset.cell ?? '');
-      return { el, v: from ? invert(from, el.getBoundingClientRect()) : undefined };
-    });
-    for (const { el, v } of plan) {
-      if (v === undefined) playEnter(el, t);
-      else if (v) playMove(el, v, t);
-    }
+    if (t.move) play(cells(), before, t);
+  }
+
+  /** 보던 칸이 같은 화면 자리에 남도록 스크롤을 보정한다. */
+  function restoreAnchor(root: HTMLElement, a: Snapshot['anchor']) {
+    if (!a) return;
+    const top = anchorTop(root, a, opts.pitch());
+    if (top !== null && Math.abs(top - a.top) > 0.5) scrollBy({ top: top - a.top, behavior: 'instant' });
   }
 
   return {

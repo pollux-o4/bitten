@@ -79,8 +79,8 @@ const N4 = [
   [0, -1],
 ] as const;
 
-/** 얼굴 한 장을 칸 목록으로(16×11 격자 한 번 훑기, O(격자)). */
-function face(f: Face): Pixel[] {
+/** 기본 몸 격자에 눈·입을 찍은 사본. */
+function draw(f: Face): string[][] {
   const g = BASE.map((r) => [...r]);
   const put = (x: number, y: number, ch: string) => {
     const row = g[y];
@@ -96,14 +96,25 @@ function face(f: Face): Pixel[] {
   eye(EYES[f.eyes ?? 'open'], true);
   eye(EYES[f.eyesR ?? f.eyes ?? 'open'], false);
   stamp(MOUTH[f.mouth ?? 'smile'], 7, 6);
+  return g;
+}
+
+/** 몸 바깥이면서 몸에 4방향으로 닿은 칸 = 외곽선. */
+function outline(g: string[][], out: Pixel[]): void {
   const at = (x: number, y: number) => g[y]?.[x] ?? '.';
-  const out: Pixel[] = [];
   for (let y = -1; y <= g.length; y++)
     for (let x = -1; x <= 16; x++) {
       const c = at(x, y);
       if (BODY.has(c) || c === 'g' || c === 'G') continue;
       if (N4.some(([dx, dy]) => BODY.has(at(x + dx, y + dy)))) out.push({ x, y, c: 'ln' });
     }
+}
+
+/** 얼굴 한 장을 칸 목록으로(16×11 격자 한 번 훑기, O(격자)). */
+function face(f: Face): Pixel[] {
+  const g = draw(f);
+  const out: Pixel[] = [];
+  outline(g, out);
   for (const [y, row] of g.entries())
     for (const [x, c] of row.entries()) if (c !== '.') out.push({ x, y, c: CLS[c] ?? c });
   if (f.book) out.push(...grid(BOOK));
