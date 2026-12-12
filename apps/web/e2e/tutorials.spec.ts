@@ -20,6 +20,10 @@ const tutorials = readdirSync(DIR)
 
 for (const t of tutorials) {
   test(`tutorial_matches_screen: ${t.file}`, async ({ page }) => {
+    // 튜토리얼은 처음 쓰는 사람 기준: 같은 host를 쓰는 다른 테스트가 만든 커스텀이 홈 시작 상태를 바꾸지 않게 비운다.
+    await page.route('**/api/customs', (r) =>
+      r.request().method() === 'GET' ? r.fulfill({ json: [] }) : r.continue(),
+    );
     await page.goto(`/#${t.screen}`);
     for (const name of t.names) {
       const el = page
