@@ -13,11 +13,13 @@ import { streamEvents } from './http/events.ts';
 import { admitBrowser, admitHost } from './http/guard.ts';
 import { writeError, writeResult } from './http/route.ts';
 import { createRouter } from './http/router.ts';
+import { cancelJob } from './jobs/reconcile.ts';
 import { createMcpTransport } from './mcp/transport.ts';
 import { catalogFor } from './model-catalog.ts';
 import { createPlanService } from './plan.ts';
 import { createRenditions } from './renditions.ts';
 import { routes } from './routes/index.ts';
+import { createSharePolicy } from './share.ts';
 import { createVaultService } from './vault.ts';
 
 export type { HostDeps } from './deps.ts';
@@ -59,6 +61,12 @@ export function createApp(rawDeps: HostDeps): Server {
     dev: deps.devPlan,
   });
   const renditions = createRenditions();
+  const share = createSharePolicy({
+    store: deps.store,
+    now: deps.now,
+    remote: deps.remote,
+    cancel: (id) => cancelJob(deps.store, deps.engines, id),
+  });
   void assets.recoverPending().catch((err) => console.error('asset recover failed', err));
   const purgeExpired = () => assets.purgeExpired().catch((err) => console.error('trash purge failed', err));
   void purgeExpired();
@@ -86,6 +94,14 @@ export function createApp(rawDeps: HostDeps): Server {
     }
     if (!admitBrowser(req, res)) return;
     const path = url.pathname;
+    let who: ReturnType<typeof share.identify>;
+    try {
+      // SHARE-001 8: 라우트보다 먼저, 참여자는 허용 목록 안에서만.
+      who = share.identify(req);
+      share.admit(who, req.method ?? 'GET', path);
+    } catch (err) {
+      return writeError(res, err);
+    }
     if (req.method === 'GET' && path === API.events) return streamEvents(deps.store, assets, res);
     const match = router.match(req.method ?? 'GET', path);
     if (!match) {
@@ -101,6 +117,8 @@ export function createApp(rawDeps: HostDeps): Server {
         vault,
         plan,
         catalog,
+        share,
+        who,
         url,
         params: match.params,
         req,

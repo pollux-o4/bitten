@@ -6,6 +6,7 @@ import { DatabaseSync } from 'node:sqlite';
 import type { AssetLocation, CustomDto, JobDto } from '@bitten/contracts';
 import type { WorkflowReading } from '@bitten/domain';
 import { type AssetRecord, type AssetTable, createAssetTable, type ImageIo } from './asset-table.ts';
+import type { AuditRecord, InviteRecord, MemberRecord, ShareConfig } from './share.ts';
 
 export { sha256Hex } from './asset-table.ts';
 
@@ -114,6 +115,11 @@ export interface Store {
   plan: Collection<PlanRecord>;
   /** ADR-0009: 워크플로 읽기 결과. 언제든 다시 만들 수 있다. */
   readings: Collection<{ id: string; createdAt: number; reading: WorkflowReading }>;
+  /** SHARE-001: 초대(해시)·참여자·감사 기록·설정. */
+  shareInvites: Collection<InviteRecord>;
+  shareMembers: Collection<MemberRecord>;
+  shareAudit: Collection<AuditRecord>;
+  shareConfig: Collection<ShareConfig>;
   assets: AssetTable;
   saveImage(id: string, bytes: Uint8Array): Promise<void>;
   readImage(id: string): Promise<Uint8Array | null>;
@@ -183,6 +189,10 @@ function createSqliteStore(path: string, images: ImageIo): Store {
     assistLinks: collection<AssistLinkRecord>('assist-link'),
     plan: collection<PlanRecord>('plan'),
     readings: collection<{ id: string; createdAt: number; reading: WorkflowReading }>('reading'),
+    shareInvites: collection<InviteRecord>('share-invite'),
+    shareMembers: collection<MemberRecord>('share-member'),
+    shareAudit: collection<AuditRecord>('share-audit'),
+    shareConfig: collection<ShareConfig>('share-config'),
     assets,
     saveImage: async (id, bytes) => {
       await images.save(id, bytes);

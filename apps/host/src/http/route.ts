@@ -10,6 +10,7 @@ import { HttpError } from '../errors.ts';
 import type { Catalog } from '../model-catalog.ts';
 import type { PlanService } from '../plan.ts';
 import type { Rendition } from '../renditions.ts';
+import type { SharePolicy, Who } from '../share.ts';
 import type { VaultService } from '../vault.ts';
 
 export type Params = Record<string, string>;
@@ -38,6 +39,9 @@ interface RouteCtx {
   plan: PlanService;
   /** HOST-003: 저장소 스냅숏(짧게 기억, 동시 요청은 한 번 읽기). */
   catalog: () => Promise<Catalog>;
+  /** SHARE-001: 참여자 정책과 이 요청의 주체(제공자·참여자). */
+  share: SharePolicy;
+  who: Who;
   url: URL;
   params: Params;
   req: IncomingMessage;

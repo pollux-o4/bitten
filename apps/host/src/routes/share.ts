@@ -1,0 +1,87 @@
+// SHARE-001: 함께 쓰기 라우트. 판정은 참여자 정책(share.ts)이, 실행은 커스텀 실행(CUS-001)이 맡는다.
+
+import {
+  API,
+  MEMBER_BODY_MAX,
+  MemberRunDto,
+  ShareEnabledDto,
+  ShareJoinDto,
+  SharePauseDto,
+  SharePublishedDto,
+} from '@bitten/contracts';
+import { HttpError } from '../errors.ts';
+import { parseDto, type Route, readJson, route } from '../http/route.ts';
+import { toJobDto } from '../jobs/record.ts';
+import { MEMBER_COOKIE, type MemberRecord, originOf, type Who } from '../share.ts';
+import { runCustom } from '../workflow-run.ts';
+
+const memberOf = (who: Who): MemberRecord => {
+  if (who.kind !== 'member') throw new HttpError(401, 'member session required');
+  return who.member;
+};
+
+export const shareRoutes: Route[] = [
+  // 제공자
+  route('GET', API.share, async ({ share }) => ({ json: await share.state() })),
+  route('POST', API.shareInvites, async ({ share }) => ({ json: await share.invite() })),
+  route('PUT', API.shareEnabled, async ({ share, req }) => {
+    share.setEnabled(parseDto(ShareEnabledDto, await readJson(req)).enabled);
+    return { status: 204 };
+  }),
+  route('POST', API.sharePause, async ({ share, params, req }) => {
+    share.setPaused(params.id ?? '', parseDto(SharePauseDto, await readJson(req)).paused);
+    return { status: 204 };
+  }),
+  route('PUT', API.sharePublished, async ({ share, req }) => {
+    share.setPublished(parseDto(SharePublishedDto, await readJson(req)).customIds);
+    return { status: 204 };
+  }),
+  route('POST', API.shareKick, async ({ share, params }) => {
+    await share.kick(params.id ?? '');
+    return { status: 204 };
+  }),
+
+  // 참여자
+  route('POST', API.shareJoin, async ({ share, req }) => {
+    const { member, session } = await share.join(parseDto(ShareJoinDto, await readJson(req, 4096)), originOf(req));
+    return {
+      json: { name: member.name },
+      headers: { 'set-cookie': `${MEMBER_COOKIE}=${session}; HttpOnly; Secure; SameSite=Strict; Path=/` },
+    };
+  }),
+  route('GET', API.memberMe, ({ who }) => ({ json: { name: memberOf(who).name } })),
+  route('GET', API.memberWorkflows, ({ share, who }) => {
+    memberOf(who);
+    return { json: share.workflows() };
+  }),
+  route('POST', API.memberRuns, async ({ deps, share, who, req }) => {
+    const member = memberOf(who);
+    const dto = parseDto(MemberRunDto, await readJson(req, MEMBER_BODY_MAX));
+    await share.checkRun(member, dto, (id) => deps.store.getJob(id)?.status);
+    const jobs = await runCustom(deps, dto.workflowId, { values: dto.values });
+    share.recordRun(
+      member,
+      dto.workflowId,
+      jobs.map((j) => j.id),
+    );
+    return { json: jobs };
+  }),
+  // 8: 참여자 범위 조회. 남의 작업·결과는 없는 것처럼(404).
+  route('GET', API.memberJobs, ({ deps, who }) => {
+    const mine = new Set(memberOf(who).jobs);
+    return {
+      json: deps.store
+        .listJobs()
+        .filter((j) => mine.has(j.id))
+        .map(toJobDto),
+    };
+  }),
+  route('GET', API.memberAssetFile, async ({ deps, assets, renditions, who, params }) => {
+    const mine = memberOf(who).jobs.some((id) => deps.store.getJob(id)?.assetIds.includes(params.id ?? ''));
+    if (!mine) throw new HttpError(404, 'asset not found');
+    // 요청을 넘기지 않는다: 비밀 폴더 잠금 해제는 제공자 세션 것이라 참여자에게 이어지지 않는다.
+    const { etag, read } = await assets.open(params.id ?? '');
+    const { bytes: file, type } = await renditions.original.render(read, etag);
+    return { file, type, cache: 'private, no-store' };
+  }),
+];

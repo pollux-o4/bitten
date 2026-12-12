@@ -10,6 +10,7 @@ interface Status {
 }
 interface Serve {
   Web?: Record<string, unknown>;
+  AllowFunnel?: Record<string, boolean>;
 }
 
 /** 두 명령의 결과 → 상태(순수). status가 없으면 설치 안 됨, Running이 아니면 꺼짐, 연 HTTPS 주소는 serve 설정의 첫 :443, ip는 첫 IPv4. */
@@ -18,7 +19,13 @@ export function remoteFrom(status: Status | undefined, serve: Serve | undefined)
   if (status.BackendState !== 'Running') return { tailscale: 'stopped' };
   const web = Object.keys(serve?.Web ?? {}).find((k) => k.endsWith(':443'));
   const ip = status.Self?.TailscaleIPs?.find((a) => !a.includes(':'));
-  return { tailscale: 'running', ...(web ? { url: `https://${web.slice(0, -4)}` } : {}), ...(ip ? { ip } : {}) };
+  const funnel = Object.values(serve?.AllowFunnel ?? {}).some(Boolean);
+  return {
+    tailscale: 'running',
+    ...(web ? { url: `https://${web.slice(0, -4)}` } : {}),
+    ...(ip ? { ip } : {}),
+    ...(funnel ? { funnel } : {}),
+  };
 }
 
 const TIMEOUT_MS = 2000;

@@ -1,9 +1,13 @@
+import type { IncomingMessage } from 'node:http';
 import { describeFeature, loadFeature } from '@amiceli/vitest-cucumber';
 import { memberName } from '@bitten/contracts';
 import { type MemberValues, memberValues } from '@bitten/domain';
 import { expect } from 'vitest';
+import { HttpError } from './errors.ts';
+import { createSharePolicy, MEMBER_COOKIE } from './share.ts';
+import { createMemoryStore } from './store.ts';
 
-// SHARE-001 사례의 정본은 features/SHARE-001.feature. HTTP 항목은 host 구현 때 이 파일에 사례를 더한다.
+// SHARE-001 사례의 정본은 features/SHARE-001.feature. HTTP 경계 전체는 share.test.ts(ADR-0016 위협 표).
 const feature = await loadFeature('apps/host/features/SHARE-001.feature');
 const published = { exposed: ['6.text', '3.seed'], values: { '3.steps': 20 } };
 const input: Record<string, string> = {
@@ -47,5 +51,51 @@ describeFeature(feature, ({ Scenario, ScenarioOutline }) => {
             : { ok: ex.결과 };
       expect(name).toEqual(want);
     });
+  });
+
+  const policy = () => {
+    const p = createSharePolicy({
+      store: createMemoryStore(),
+      now: () => 1,
+      remote: async () => ({ tailscale: 'running' }),
+      cancel: async () => undefined,
+    });
+    p.setEnabled(true);
+    return p;
+  };
+  const statusOf = async (p: Promise<unknown> | (() => unknown)) => {
+    try {
+      await (typeof p === 'function' ? p() : p);
+      return 200;
+    } catch (e) {
+      return e instanceof HttpError ? e.status : 500;
+    }
+  };
+
+  Scenario('초대 링크는 한 번만 쓸 수 있다', ({ Given, When, Then }) => {
+    const share = policy();
+    let code = '';
+    let got: number[] = [];
+    Given('제공자가 초대 링크를 하나 만들었다', async () => {
+      code = (await share.invite()).code;
+    });
+    When('두 사람이 같은 링크로 들어오면', async () => {
+      got = await Promise.all(['가', '나'].map((name, i) => statusOf(share.join({ code, name }, `o${i}`))));
+    });
+    Then('먼저 온 사람만 들어가고 다른 사람은 "409"를 받는다', () => expect(got).toEqual([200, 409]));
+  });
+
+  Scenario('내보낸 참여자의 세션은 더 이상 쓸 수 없다', ({ Given, When, Then }) => {
+    const share = policy();
+    let req = {} as IncomingMessage;
+    let id = '';
+    Given('참여자 한 명이 들어와 있다', async () => {
+      const { member, session } = await share.join({ code: (await share.invite()).code, name: '민지' }, 'o');
+      id = member.id;
+      req = { headers: { cookie: `${MEMBER_COOKIE}=${session}` } } as IncomingMessage;
+      expect(share.identify(req).kind).toBe('member');
+    });
+    When('제공자가 그 사람을 내보내면', () => share.kick(id));
+    Then('그 세션의 다음 요청은 "401"이다', async () => expect(await statusOf(() => share.identify(req))).toBe(401));
   });
 });

@@ -96,6 +96,20 @@ export const API = {
   backupPreview: '/api/backup/preview',
   backupRestore: '/api/backup/restore',
   mcp: '/mcp',
+  // SHARE-001: 제공자(이 PC 주인) 쪽.
+  share: '/api/share',
+  shareInvites: '/api/share/invites',
+  sharePublished: '/api/share/published',
+  shareKick: '/api/share/members/:id/kick',
+  sharePause: '/api/share/members/:id/pause',
+  shareEnabled: '/api/share/enabled',
+  // SHARE-001: 참여자 쪽(참여자 세션의 허용 목록은 host 참여자 정책이 정한다).
+  shareJoin: '/api/share/join',
+  memberMe: '/api/member/me',
+  memberWorkflows: '/api/member/workflows',
+  memberRuns: '/api/member/runs',
+  memberJobs: '/api/member/jobs',
+  memberAssetFile: '/api/member/assets/:id/file',
 } as const;
 
 /** 경로 패턴 속 파라미터 이름(`/api/jobs/:id/cancel` → `id`). */

@@ -1,3 +1,5 @@
+import * as v from 'valibot';
+
 // SHARE-001 4: 참여 이름 규칙. web(입력 중 단추 막기)과 host(400 판정)가 같은 함수를 쓴다.
 
 export const MEMBER_NAME_MAX = 20;
@@ -8,4 +10,50 @@ export function memberName(raw: string): MemberName {
   const name = raw.trim();
   if (!name) return { rejected: 'empty' };
   return [...name].length > MEMBER_NAME_MAX ? { rejected: 'long' } : { ok: name };
+}
+
+// SHARE-001: 함께 쓰기 HTTP 계약. 엄격 스키마(모르는 필드는 400).
+
+/** 7: 참여자 문자열 값 상한(바이트). 본문 상한은 MEMBER_BODY_MAX. */
+export const MEMBER_STRING_MAX = 4 * 1024;
+export const MEMBER_BODY_MAX = 32 * 1024;
+
+export const ShareJoinDto = v.strictObject({ code: v.pipe(v.string(), v.maxLength(128)), name: v.string() });
+export type ShareJoinDto = v.InferOutput<typeof ShareJoinDto>;
+export const MemberRunDto = v.strictObject({
+  workflowId: v.pipe(v.string(), v.maxLength(64)),
+  values: v.record(v.string(), v.union([v.string(), v.number(), v.boolean()])),
+});
+export type MemberRunDto = v.InferOutput<typeof MemberRunDto>;
+export const SharePauseDto = v.strictObject({ paused: v.boolean() });
+export const ShareEnabledDto = v.strictObject({ enabled: v.boolean() });
+export const SharePublishedDto = v.strictObject({ customIds: v.pipe(v.array(v.string()), v.maxLength(100)) });
+
+export interface ShareInviteDto {
+  /** 평문 코드는 이 응답에서 한 번만 보인다(host는 해시만 저장). */
+  code: string;
+  expiresAt: number;
+}
+export interface ShareMemberDto {
+  id: string;
+  name: string;
+  joinedAt: number;
+  paused: boolean;
+}
+/** 제공자 화면 상태. off = funnel이 켜져 있어 함께 쓰기를 막음(3). */
+export interface ShareStateDto {
+  off?: 'funnel';
+  /** 제공자가 함께 쓰기를 켰는가. 끄면 초대·참여·생성이 모두 503. */
+  enabled: boolean;
+  published: string[];
+  members: ShareMemberDto[];
+}
+export interface MemberMeDto {
+  name: string;
+}
+/** 참여자에게 보이는 공개 워크플로: 이름과 바꿀 값 키만. */
+export interface MemberWorkflowDto {
+  id: string;
+  name: string;
+  exposed: string[];
 }
