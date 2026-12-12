@@ -14,7 +14,7 @@
     "depcruise": "depcruise apps packages --config .dependency-cruiser.cjs",
     "test": "vitest run",
     "e2e": "playwright test",
-    "check": "pnpm lint && pnpm typecheck && pnpm knip && pnpm depcruise && pnpm quality && pnpm test",
+    "check": "pnpm lint && pnpm typecheck && pnpm knip && pnpm depcruise && pnpm quality && pnpm test:coverage",
     "quality": "node scripts/quality/check.ts",
     "workflows:export": "pnpm --filter @bitten/comfy workflows:export",
     "check:changed": "biome check --changed --since=main --no-errors-on-unmatched && pnpm typecheck && vitest run",
@@ -22,13 +22,18 @@
     "check:conversion": "node --env-file-if-exists=.env apps/host/scripts/check-conversion.ts",
     "device-neutral": "node scripts/quality/check.ts device-neutral",
     "copy": "node scripts/quality/check.ts copy",
-    "motion": "node scripts/quality/check.ts motion"
+    "motion": "node scripts/quality/check.ts motion",
+    "test:coverage": "vitest run --coverage",
+    "mutation": "stryker run"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.10",
     "@playwright/test": "^1.65.2",
+    "@stryker-mutator/core": "^10.1.1",
+    "@stryker-mutator/vitest-runner": "^10.1.1",
     "@types/node": "^26.6.11",
     "@vitejs/plugin-vue": "^6.1.1",
+    "@vitest/coverage-v8": "^5.1.2",
     "dependency-cruiser": "^18.9.0",
     "knip": "^6.52.0",
     "typescript": "^5.9.3",

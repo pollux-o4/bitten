@@ -9,5 +9,13 @@ export default defineConfig({
     environment: 'node',
     restoreMocks: true,
     testTimeout: 5_000, // TEST-001
+    // ADR-0011 1단계 커버리지 래칫: `pnpm test:coverage`(check·verify)에서만 잰다. 하한은 오르기만 한다(autoUpdate).
+    coverage: {
+      provider: 'v8',
+      include: ['{apps,packages}/*/src/**/*.ts'],
+      exclude: ['**/*.test.ts', '**/stories/**', '**/*.d.ts'],
+      reporter: ['text-summary'],
+      thresholds: { autoUpdate: (n: number) => Math.floor(n), lines: 73, functions: 66, branches: 68, statements: 72 },
+    },
   },
 });

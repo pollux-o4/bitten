@@ -1,0 +1,30 @@
+{
+  "$schema": "./node_modules/@stryker-mutator/core/schema/stryker-schema.json",
+  "_comment": "ADR-0011 2단계 변이 테스트: 순수 규칙(packages/domain)과 그 단위 테스트만, 증분(바뀐 곳만 다시). check·verify에 넣지 않고 `pnpm mutation`으로 따로. break는 현재 점수 하한(올리기만).",
+  "testRunner": "vitest",
+  "vitest": {
+    "configFile": "vitest.config.ts",
+    "related": true
+  },
+  "mutate": ["packages/domain/src/**/*.ts", "!packages/domain/src/**/*.test.ts"],
+  "incremental": true,
+  "incrementalFile": "node_modules/.cache/stryker/incremental.json",
+  "reporters": ["clear-text", "progress"],
+  "thresholds": {
+    "high": 80,
+    "low": 60,
+    "break": 68
+  },
+  "concurrency": 4,
+  "timeoutMS": 10000,
+  "ignorePatterns": [
+    "/*",
+    "!/packages",
+    "/packages/*",
+    "!/packages/domain",
+    "!/vitest.config.ts",
+    "!/package.json",
+    "!/tsconfig*.json"
+  ],
+  "plugins": ["@stryker-mutator/vitest-runner"]
+}
