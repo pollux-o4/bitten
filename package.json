@@ -14,16 +14,15 @@
     "depcruise": "depcruise apps packages --config .dependency-cruiser.cjs",
     "test": "vitest run",
     "e2e": "playwright test",
-    "check": "pnpm lint && pnpm typecheck && pnpm knip && pnpm depcruise && pnpm ratchet && pnpm file-size && pnpm copy && pnpm motion && pnpm device-neutral && pnpm test",
-    "ratchet": "node scripts/ratchet-shortcuts.ts",
-    "file-size": "node scripts/check-file-size.ts",
+    "check": "pnpm lint && pnpm typecheck && pnpm knip && pnpm depcruise && pnpm quality && pnpm test",
+    "quality": "node scripts/quality/check.ts",
     "workflows:export": "pnpm --filter @bitten/comfy workflows:export",
     "check:changed": "biome check --changed --since=main --no-errors-on-unmatched && pnpm typecheck && vitest run",
     "bitten": "node apps/host/src/cli.ts",
     "check:conversion": "node --env-file-if-exists=.env apps/host/scripts/check-conversion.ts",
-    "device-neutral": "node scripts/check-device-neutral.ts",
-    "copy": "node scripts/check-copy-ratchet.mjs",
-    "motion": "node scripts/check-motion.mjs"
+    "device-neutral": "node scripts/quality/check.ts device-neutral",
+    "copy": "node scripts/quality/check.ts copy",
+    "motion": "node scripts/quality/check.ts motion"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.10",

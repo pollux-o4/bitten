@@ -1,0 +1,11 @@
+{
+  "copy": {
+    "hangulLiterals": 166,
+    "hostPlainHttpErrors": 35
+  },
+  "motion": {
+    "rawDuration": 1,
+    "spring": 3,
+    "unverified": 13
+  }
+}

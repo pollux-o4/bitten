@@ -49,5 +49,5 @@
 
 ## 검증
 
-- 정적: `pnpm motion`(`scripts/check-motion.mjs`) — `transition: all`·`ease-in` 0건, 토큰 밖 길이·`--spring` 사용 수 상한(래칫), 코드의 `v-*` 이름이 이 표와 `motion.css`에 모두 있음, 마우스 올림 효과는 `hover` 미디어 쿼리 안, 표의 `검증` 이름이 실제 테스트에 있음, `미검증` 줄 수 상한(래칫·올리려면 사용자 승인).
+- 정적: `pnpm motion`(`scripts/quality/rules/motion.ts`) — `transition: all`·`ease-in` 0건, 토큰 밖 길이·`--spring` 사용 수 상한(래칫), 코드의 `v-*` 이름이 이 표와 `motion.css`에 모두 있음, 마우스 올림 효과는 `hover` 미디어 쿼리 안, 표의 `검증` 이름이 실제 테스트에 있음, `미검증` 줄 수 상한(래칫·올리려면 사용자 승인).
 - 단위: `ui_006_*`(뷰어 빠른 튕김 넘김, 동작 줄이기에서 투명도 길이 유지).

@@ -26,7 +26,7 @@
 
 ## 정적 검사·래칫
 
-- `scripts/check-copy-ratchet.mjs` (`scripts/copy-ratchet.json`):
+- `pnpm copy`(`scripts/quality/rules/copy.ts`, 상한 `scripts/quality/ratchet.json`):
   - `maxHangulLiterals`: `apps/web/src`, `packages/ui/src`(단 `copy/`·테스트·스토리 제외)의 하드코딩 한글 문구 상한. 보이스카우트로 점진 축소하고 `--update`로 기록한다.
   - `maxHostPlainHttpErrors`: `apps/host/src`의 `code` 없는 `new HttpError(...)` 호출 수 상한.
 - Vitest(`packages/ui/src/copy/copy.test.ts`): 사전의 모든 키가 `apps/web/src`·`packages/ui/src`에서 참조되는지 검사한다.

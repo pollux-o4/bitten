@@ -1,0 +1,73 @@
+// 검사 규칙이 공유하는 저장소 읽기. 파일 목록은 git 한 번, 내용은 파일당 한 번만 읽는다.
+import { execFileSync } from 'node:child_process';
+import { existsSync, readFileSync } from 'node:fs';
+
+const TEST = /\.(test|spec)\.ts$/;
+const STORY = /\.stories\.ts$|\/stories\//;
+
+let listed: string[] | undefined;
+/** 추적·새 파일(무시 규칙 적용) 전체. 지운 파일은 뺀다. */
+const all = (): string[] => {
+  listed ??= execFileSync('git', ['ls-files', '-co', '--exclude-standard', '--', 'apps', 'packages', 'docs'], {
+    encoding: 'utf8',
+  })
+    .split('\n')
+    .filter((f) => f && existsSync(f));
+  return listed;
+};
+
+const cache = new Map<string, string>();
+export const read = (file: string): string => {
+  let text = cache.get(file);
+  if (text === undefined) {
+    text = readFileSync(file, 'utf8');
+    cache.set(file, text);
+  }
+  return text;
+};
+
+export type Filter = { under: readonly string[]; ext: RegExp; skip?: RegExp };
+/** 제품 소스: 테스트·스토리 제외. */
+export const sources = ({ under, ext, skip }: Filter): string[] =>
+  all().filter(
+    (f) => under.some((d) => f.startsWith(d)) && ext.test(f) && !TEST.test(f) && !STORY.test(f) && !skip?.test(f),
+  );
+const tests = (): string[] =>
+  all()
+    .filter((f) => f.startsWith('apps/') || f.startsWith('packages/'))
+    .filter((f) => TEST.test(f));
+export const specs = (): string[] => all().filter((f) => /^docs\/specs\/.+\.md$/.test(f));
+
+let text: string | undefined;
+/** 테스트 소스 전체를 이은 문자열(테스트 이름 존재 확인용). */
+export const testText = (): string => {
+  text ??= tests().map(read).join('\n');
+  return text;
+};
+
+let ids: Set<string> | undefined;
+/** 테스트에 나온 명세 ID(`gen_001` 접두 → `GEN-001`). 조회 O(1). */
+export const testedSpecIds = (): Set<string> => {
+  ids ??= new Set([...testText().matchAll(/\b([a-z]+)_(\d{3})/g)].map(([, a, n]) => `${a?.toUpperCase()}-${n}`));
+  return ids;
+};
+
+/** 블록 주석과 줄 전체 주석만 지운다(문자열 안 `//`은 남김). */
+export const stripComments = (s: string): string =>
+  s
+    .replace(/<!--[\s\S]*?-->/g, '')
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/^\s*\/\/.*$/gm, '');
+
+/** git grep. 일치 없음(종료 코드 1)은 빈 목록. */
+export const gitGrep = (args: readonly string[]): string[] => {
+  try {
+    return execFileSync('git', ['grep', ...args], { encoding: 'utf8' })
+      .trim()
+      .split('\n')
+      .filter(Boolean);
+  } catch (err) {
+    if ((err as { status?: number }).status === 1) return [];
+    throw err;
+  }
+};
