@@ -42,9 +42,11 @@ import {
   type PatchAssistLinkDto,
   type PatchCustomDto,
   type PatchEngineDto,
+  type PatchPlanDto,
   type PatchWorkflowDto,
   type PatchWorkflowFolderDto,
   PlacementDto,
+  PlanDto,
   RemoteDto,
   type RunDto,
   type SaveLayoutDto,
@@ -140,6 +142,9 @@ export const api = {
   storage: () => call(StorageDto, API.storage),
   space: () => call(SpaceDto, API.space),
   remote: () => call(RemoteDto, API.remote),
+  /** LIC-001·REP-001 */
+  plan: () => call(PlanDto, API.plan),
+  patchPlan: (req: PatchPlanDto) => call(PlanDto, API.plan, json('PUT', req)),
   /** ASSIST-001 */
   assist: () => call(AssistSettingsDto, API.assist),
   patchAssist: (req: PatchAssistDto) => call(AssistSettingsDto, API.assist, json('PUT', req), 6000),

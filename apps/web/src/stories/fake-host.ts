@@ -449,6 +449,10 @@ export const ROUTES = {
       low: free < 5 * GB,
     };
   },
+  [API.plan]: (s: Scenario) =>
+    s === 'idle'
+      ? { tier: 'free', reportConsent: 'unasked' }
+      : { tier: 'trial', trialEndsAt: Date.now() + 9 * 86_400_000, reportConsent: 'unasked' },
   [API.remote]: () => ({ tailscale: 'running', url: 'https://bitten.example.ts.net' }),
   [API.assist]: (s: Scenario) =>
     s === 'assist'
