@@ -46,7 +46,6 @@
     "packages/comfy/src/frontend/reader.ts": 3,
     "packages/comfy/src/http.test.ts": 7,
     "packages/comfy/src/http/jobs.ts": 4,
-    "packages/comfy/src/layout/node.ts": 48,
     "packages/comfy/src/layout/place.ts": 4,
     "packages/comfy/src/live.ts": 2,
     "packages/domain/src/model-link.ts": 2,
