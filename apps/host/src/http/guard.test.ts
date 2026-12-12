@@ -4,7 +4,12 @@ import { admitHost } from './guard.ts';
 
 const status = (host: string) => {
   let code = 200;
-  const res = { writeHead: (c: number) => ((code = c), { end: () => {} }) } as unknown as ServerResponse;
+  const res = {
+    writeHead: (c: number) => {
+      code = c;
+      return { end: () => {} };
+    },
+  } as unknown as ServerResponse;
   admitHost({ url: '/api/health', headers: { host } } as IncomingMessage, res);
   return code;
 };
