@@ -4,7 +4,8 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./styles.css": "./src/styles.css"
+    "./styles.css": "./src/styles.css",
+    "./tokens": "./src/tokens/tokens.ts"
   },
   "scripts": {
     "storybook": "storybook dev -p 6312 --host 127.0.0.1 --no-open --ci",

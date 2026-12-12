@@ -3,7 +3,7 @@
   "ignore": ["prototype/**"],
   "workspaces": {
     "apps/web": {
-      "entry": ["e2e/**/*.spec.ts", "e2e/support/*.ts", "pwa/sw.js"]
+      "entry": ["e2e/**/*.spec.ts", "e2e/support/*.ts", "pwa/sw.js", "scripts/*.ts"]
     },
     "packages/ui": {
       "entry": ["src/**/*.stories.ts"]

@@ -4,6 +4,7 @@
 export const primitive = {
   'wine-300': '#e3899a',
   'wine-500': '#cc4466',
+  'wine-600': '#b8325a',
   'wine-700': '#7a2338',
   'green-500': '#30d158',
   'green-700': '#248a3d',
@@ -23,6 +24,13 @@ export const primitive = {
 } as const;
 
 type Primitive = keyof typeof primitive;
+/** 브랜드 색(UI-010): CSS 변수를 못 쓰는 manifest·PNG 아이콘용이라 hex 그대로. mark=마크 · chrome=브라우저 줄 · splash=시작 화면. */
+export const brand = {
+  mark: primitive['wine-600'],
+  chrome: primitive['wine-700'],
+  splash: primitive['sand-850'],
+} as const;
+
 const p = (name: Primitive) => `var(--p-${name})`;
 
 /** 테마와 무관한 값: 서체·크기·간격·모서리·모션. */
