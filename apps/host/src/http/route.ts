@@ -2,7 +2,6 @@
 
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { type AssetFileSize, sseFrame } from '@bitten/contracts';
-import type { ComfyPort } from '@bitten/domain';
 import * as v from 'valibot';
 import type { AssetService } from '../assets.ts';
 import type { AssistService } from '../assist.ts';

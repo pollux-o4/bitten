@@ -4,7 +4,7 @@ import { t } from '@bitten/ui';
 import * as v from 'valibot';
 import { api } from '../api';
 import { loadLibrary } from './library';
-import { active, currentEpoch, land, resetHostState, sameEpoch, state } from './state';
+import { active, currentEpoch, land, sameEpoch, state } from './state';
 
 const POLL_ACTIVE_MS = 700;
 const POLL_IDLE_MS = 4000;

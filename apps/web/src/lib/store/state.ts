@@ -77,9 +77,3 @@ export async function land<T>(load: Promise<T>, apply: (value: T) => void): Prom
   if (fresh()) apply(value);
   return value;
 }
-
-export function resetHostState() {
-  nextEpoch();
-  details.clear();
-  Object.assign(state, hostState());
-}
