@@ -27,7 +27,7 @@ describeFeature(feature, ({ Scenario }) => {
       needs = Object.fromEntries(PIPELINE.map((j) => [j.id, j.needs]));
     });
     Then('static은 앞선 작업이 없고 나머지는 모두 static을 기다린다', () => {
-      expect(needs).toEqual({ static: [], unit: ['static'], e2e: ['static'] });
+      expect(needs).toEqual({ static: [], unit: ['static'], desktop: ['static'], e2e: ['static'] });
     });
   });
 

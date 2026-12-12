@@ -2,6 +2,7 @@
 import { BGlassBar, BIcon, BPressButton, BSideBar, BTile, BTooltip, type NavItem, navMode, t } from '@bitten/ui';
 import { computed, onMounted, ref, watch, watchEffect } from 'vue';
 import { useAssetFlow } from './lib/asset-flow';
+import { useHostRecovery } from './lib/desktop';
 import { copyText, guide, here, install, installStatus, run, steps } from './lib/install';
 import { SCREEN, useMedia } from './lib/media';
 import { usePersisted } from './lib/persisted';
@@ -53,13 +54,8 @@ const viewing = ref<string>();
 const viewList = ref<'assets' | 'vault'>('assets');
 /** 홈을 여는 이유(SSoT, 하나만): 프롬프트 다시 쓰기 · 결과를 이미지로 편집 · 막 승격한 커스텀 설정. */
 const intent = ref<HomeIntent>();
-const retrying = ref(false);
 const { state, start, reconnect } = useBitten();
-async function retry() {
-  retrying.value = true;
-  await reconnect();
-  retrying.value = false;
-}
+const { inApp, busy: retrying, recover } = useHostRecovery(reconnect);
 
 const go = (v: string) => {
   const next = (views as readonly string[]).includes(v) ? (v as View) : 'home';
@@ -105,9 +101,10 @@ onMounted(() => {
     <Transition name="v-rise">
       <BTile v-if="state.offline && cur !== 'settings' && cur !== 'models'" class="offline" role="alert">
         <BIcon name="alert" />
-        <p>{{ t('app.offline.message') }}</p>
+        <p>{{ t('app.offline.message') }}<template v-if="!inApp"> · {{ t('app.offline.openApp') }}</template></p>
         <div class="offline-actions">
-          <BPressButton variant="secondary" :loading="retrying" @click="retry">{{ t('app.offline.retry') }}</BPressButton>
+          <BPressButton v-if="inApp" variant="secondary" :loading="retrying" @click="recover(true)">{{ t('app.offline.restart') }}</BPressButton>
+          <BPressButton variant="secondary" :loading="retrying" @click="recover()">{{ t('app.offline.retry') }}</BPressButton>
           <BPressButton variant="secondary" @click="go('settings')">{{ t('app.offline.settings') }}</BPressButton>
         </div>
       </BTile>
