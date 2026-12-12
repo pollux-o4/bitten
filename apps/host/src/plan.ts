@@ -1,15 +1,43 @@
-// LIC-001·REP-001 · 이용 등급과 오류 보고 동의. 판정은 domain tierOf, 토큰 확인은 license.ts — 여기는 저장과 조립만.
+// LIC-001·LIC-002·REP-001 · 이용 등급·Pro 잠금·오류 보고 동의. 판정은 domain(tierOf·lockedFeatures) — 여기는 저장과 조립만.
 import type { PatchPlanDto, PlanDto } from '@bitten/contracts';
 import { createLicenseVerifier } from '@bitten/contracts/license-token';
-import { TRIAL_MS, tierOf } from '@bitten/domain';
+import { lockedFeatures, PAYWALL, type Paywall, type ProFeature, type Tier, TRIAL_MS, tierOf } from '@bitten/domain';
 import { HttpError } from './errors.ts';
 import type { PlanRecord, Store } from './store.ts';
 
 const ID = 'default';
 
-export function createPlanService({ store, now, licenseKey }: { store: Store; now: () => number; licenseKey: string }) {
+/** LIC-002 개발자 스위치 값. 개발 빌드에서만 쓰이고 메모리에만 둔다(재시작하면 .env 값으로). */
+export interface DevPlan {
+  readonly tier?: Tier | undefined;
+  readonly paywall?: Paywall | undefined;
+}
+
+const TIERS = ['free', 'trial', 'pro'] as const;
+/** LIC-002: .env의 개발자 값. 모르는 값은 버린다(오타로 판매 동작이 바뀌지 않게). */
+export const devPlanFromEnv = (env: Record<string, string | undefined>): DevPlan => {
+  const tier = TIERS.find((x) => x === env.BITTEN_DEV_TIER);
+  const paywall =
+    env.BITTEN_DEV_PAYWALL === 'on' || env.BITTEN_DEV_PAYWALL === 'off' ? env.BITTEN_DEV_PAYWALL : undefined;
+  return { ...(tier ? { tier } : {}), ...(paywall ? { paywall } : {}) };
+};
+
+export function createPlanService({
+  store,
+  now,
+  licenseKey,
+  dev: devInit = {},
+}: {
+  store: Store;
+  now: () => number;
+  licenseKey: string;
+  dev?: DevPlan;
+}) {
   // 공개키가 없는 빌드(개발·CFG-001 기본)는 어떤 토큰도 pro로 보지 않는다.
   const verify = licenseKey ? createLicenseVerifier(licenseKey) : () => ({ rejected: 'signature' as const });
+  // 판매 빌드(공개키 있음)는 개발자 스위치를 통째로 무시한다 — .env를 고쳐도 Pro가 되지 않는다.
+  const devBuild = !licenseKey;
+  let dev: DevPlan = devBuild ? devInit : {};
 
   /** firstImageAt을 처음 한 번만 자산에서 찾아 저장한다 — 이후 GET은 O(1). */
   const record = (): PlanRecord => {
@@ -27,18 +55,34 @@ export function createPlanService({ store, now, licenseKey }: { store: Store; no
   const view = (r: PlanRecord): PlanDto => {
     const check = r.license ? verify(r.license) : undefined;
     const license = check && 'ok' in check ? check.ok : undefined;
-    const tier = tierOf({ license, firstImageAt: r.firstImageAt, now: now() });
+    const tier = dev.tier ?? tierOf({ license, firstImageAt: r.firstImageAt, now: now() });
+    const paywall = dev.paywall ?? PAYWALL;
     return {
       tier,
       ...(tier === 'trial' && r.firstImageAt !== undefined ? { trialEndsAt: r.firstImageAt + TRIAL_MS } : {}),
       reportConsent: r.reportConsent,
+      locked: lockedFeatures(tier, paywall),
+      ...(devBuild ? { dev: { ...(dev.tier ? { tier: dev.tier } : {}), paywall } } : {}),
     };
   };
 
   return {
     get: () => view(record()),
+    /** LIC-002: 잠긴 기능이면 402 `plan.proRequired`. 기능을 처음 쓰는 순간에 부른다. */
+    require(feature: ProFeature): void {
+      if (view(record()).locked.includes(feature))
+        throw new HttpError(402, `pro required: ${feature}`, 'plan.proRequired');
+    },
     consent: () => record().reportConsent,
     update(patch: PatchPlanDto): PlanDto {
+      if (patch.dev) {
+        if (!devBuild) throw new HttpError(403, 'dev switch disabled in release build', 'plan.devOnly');
+        const { tier, paywall } = patch.dev;
+        dev = {
+          tier: tier === undefined ? dev.tier : tier === 'auto' ? undefined : tier,
+          paywall: paywall ?? dev.paywall,
+        };
+      }
       const r = record();
       if (patch.license !== undefined && 'rejected' in verify(patch.license))
         throw new HttpError(400, 'license token rejected', 'license.invalid');

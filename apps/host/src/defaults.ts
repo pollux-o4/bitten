@@ -26,6 +26,7 @@ export function withDefaults(rawDeps: HostDeps, selfPort: () => number | undefin
     discover: rawDeps.discover ?? ((known) => discoverEngines({ fetch, known })),
     mcpToken: rawDeps.mcpToken ?? '',
     licenseKey: rawDeps.licenseKey ?? '',
+    devPlan: rawDeps.devPlan ?? {},
     lookup: rawDeps.lookup ?? defaultLookup,
     templateSourceFor:
       rawDeps.templateSourceFor ?? ((id) => createHttpTemplateSource(rawDeps.store.engines.get(id)?.url ?? '')),

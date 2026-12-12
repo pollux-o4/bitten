@@ -7,6 +7,7 @@ import type { EngineRegistry } from './engine-registry.ts';
 import type { LookupFn } from './engine-url.ts';
 import type { ModelDownloads } from './model-download.ts';
 import type { TemplateSource } from './official-source.ts';
+import type { DevPlan } from './plan.ts';
 import type { RemoteProbe } from './remote.ts';
 import type { SpaceProbe } from './space.ts';
 import type { Store } from './store.ts';
@@ -32,6 +33,8 @@ export interface HostDeps {
   mcpToken?: string;
   /** LIC-001: 라이선스 서명 공개키(PEM). 없으면 pro 없음(체험·무료만). */
   licenseKey?: string;
+  /** LIC-002: 개발 빌드 전용 등급·페이월 덮어쓰기(.env BITTEN_DEV_TIER·BITTEN_DEV_PAYWALL). 판매 빌드는 무시. */
+  devPlan?: DevPlan;
   /** HOST-004: 엔진 주소의 이름 풀이(주소 정책 검사용). 테스트가 바꿔 끼운다. */
   lookup?: LookupFn;
   /** host 자신의 포트(자기 자신을 엔진으로 등록하지 않게). createApp이 채운다. */

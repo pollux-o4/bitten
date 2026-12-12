@@ -7,6 +7,7 @@ import { createEngineRegistry } from './engine-registry.ts';
 import { seedEngines } from './engine-seed.ts';
 import { createReconciler } from './jobs/reconcile.ts';
 import { createHttpTemplateSource } from './official-source.ts';
+import { devPlanFromEnv } from './plan.ts';
 import { parseDirs } from './storage.ts';
 import { createFileStore } from './store.ts';
 import { cachedReader } from './workflow-reading.ts';
@@ -72,4 +73,5 @@ createApp({
     : {}),
   ...(process.env.BITTEN_MCP_TOKEN ? { mcpToken: process.env.BITTEN_MCP_TOKEN } : {}),
   ...(process.env.BITTEN_LICENSE_KEY ? { licenseKey: process.env.BITTEN_LICENSE_KEY } : {}),
+  devPlan: devPlanFromEnv(process.env),
 }).listen(port, '127.0.0.1', () => console.log(`bitten host http://127.0.0.1:${port}`));

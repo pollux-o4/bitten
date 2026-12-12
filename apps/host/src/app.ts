@@ -52,7 +52,12 @@ export function createApp(rawDeps: HostDeps): Server {
     now: deps.now,
     readAsset: async (id) => (await assets.open(id)).read(),
   });
-  const plan = createPlanService({ store: deps.store, now: deps.now, licenseKey: deps.licenseKey });
+  const plan = createPlanService({
+    store: deps.store,
+    now: deps.now,
+    licenseKey: deps.licenseKey,
+    dev: deps.devPlan,
+  });
   const renditions = createRenditions();
   void assets.recoverPending().catch((err) => console.error('asset recover failed', err));
   const purgeExpired = () => assets.purgeExpired().catch((err) => console.error('trash purge failed', err));
@@ -72,7 +77,13 @@ export function createApp(rawDeps: HostDeps): Server {
   const server = createServer(async (req, res) => {
     const url = admitHost(req, res);
     if (!url) return;
-    if (url.pathname === API.mcp) return serveMcp(req, res);
+    if (url.pathname === API.mcp) {
+      if (plan.get().locked.includes('mcp')) {
+        res.writeHead(402, { 'content-type': 'application/json' }).end(JSON.stringify({ code: 'plan.proRequired' }));
+        return;
+      }
+      return serveMcp(req, res);
+    }
     if (!admitBrowser(req, res)) return;
     const path = url.pathname;
     if (req.method === 'GET' && path === API.events) return streamEvents(deps.store, assets, res);

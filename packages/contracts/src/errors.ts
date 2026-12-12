@@ -22,6 +22,8 @@ export const ERROR_CODES = [
   'assist.image',
   'assist.failed',
   'license.invalid',
+  'plan.proRequired',
+  'plan.devOnly',
   'request.invalid',
   'internal',
 ] as const;

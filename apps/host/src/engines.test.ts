@@ -9,6 +9,7 @@ import * as v from 'valibot';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createApp } from './app.ts';
 import { createEngineRegistry } from './engine-registry.ts';
+import type { DevPlan } from './plan.ts';
 import { createFileStore, createMemoryStore, type Store } from './store.ts';
 
 const fakePort = (cfg: { id: string; label: string; url: string }): ComfyPort => ({
@@ -24,13 +25,14 @@ afterEach(async () => {
   }
 });
 
-async function startHost(opts: { engines?: ComfyPort[]; store?: Store } = {}) {
+async function startHost(opts: { engines?: ComfyPort[]; store?: Store; devPlan?: DevPlan } = {}) {
   const store = opts.store ?? createMemoryStore();
   const engines = createEngineRegistry(opts.engines ?? [createFakeComfy('amd')]);
   const createdUrls = new Map<string, string>();
   const server = createApp({
     engines,
     store,
+    ...(opts.devPlan ? { devPlan: opts.devPlan } : {}),
     createEngine: (cfg) => {
       createdUrls.set(cfg.id, cfg.url);
       return fakePort(cfg);
@@ -97,6 +99,20 @@ describe('host_001_cors', () => {
     const res = await call(API.engines, { headers: { Origin: origin } });
     expect(res.status).toBe(200);
     expect(res.headers.get('access-control-allow-origin')).toBeNull();
+  });
+});
+
+describe('lic_002_wiring', () => {
+  it('lic_002_wiring: 페이월·무료면 두 번째 엔진 추가와 MCP가 402, 첫 엔진은 그대로', async () => {
+    const { call } = await startHost({ devPlan: { tier: 'free', paywall: 'on' } });
+    const add = await call(API.engines, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ label: 'B', url: 'http://100.64.1.5:8188' }),
+    });
+    expect(add.status).toBe(402);
+    expect(await add.json()).toMatchObject({ code: 'plan.proRequired' });
+    expect((await call(API.mcp, { method: 'POST' })).status).toBe(402);
   });
 });
 

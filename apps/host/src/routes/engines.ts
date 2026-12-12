@@ -54,7 +54,8 @@ export const enginesRoutes: Route[] = [
     return { json: await deps.discover(known) };
   }),
 
-  route('POST', API.engines, async ({ deps, req }) => {
+  route('POST', API.engines, async ({ deps, plan, req }) => {
+    if (deps.engines.list().length > 0) plan.require('multiEngine');
     const dto = parseDto(CreateEngineDto, await readJson(req));
     const url = normalizeUrl(dto.url);
     const id = `eng-${randomUUID().slice(0, 8)}`;

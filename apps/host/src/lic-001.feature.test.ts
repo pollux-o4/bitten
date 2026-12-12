@@ -84,7 +84,7 @@ describeFeature(feature, ({ Scenario, ScenarioOutline }) => {
     When('그림을 모두 지우고 등급을 물으면', () => {
       store.assets.delete('a1');
     });
-    Then('등급은 free다', () => expect(plan.get()).toEqual({ tier: 'free', reportConsent: 'unasked' }));
+    Then('등급은 free다', () => expect(plan.get()).toMatchObject({ tier: 'free', reportConsent: 'unasked' }));
   });
 
   ScenarioOutline('등급은 라이선스와 첫 이미지 시각으로 정한다', ({ Given, When, Then }, ex) => {
