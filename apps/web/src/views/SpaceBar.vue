@@ -23,10 +23,12 @@ const rows = computed(() => {
     { key: 'library', title: t('space.category.library'), n: s.parts.library },
     { key: 'trash', title: t('space.category.trash'), n: s.parts.trash },
     { key: 'vault', title: t('space.category.vault'), n: s.parts.vault },
-    { key: 'models', title: t('space.category.models'), n: s.parts.models },
-    { key: 'free', title: t('space.category.free'), n: s.free },
   ].map((r) => ({ ...r, meta: bytes(r.n) }));
 });
+/** 막대는 보관함이 있는 디스크 한 장 기준. 모델은 다른 디스크에도 있어 여기 섞으면 수치가 틀린다(모델 위치별 막대가 맡음). */
+const caption = computed(() =>
+  space.value ? t('space.disk.caption', { total: bytes(space.value.total), free: bytes(space.value.free) }) : '',
+);
 
 async function emptyTrash() {
   await run(async () => {
@@ -38,6 +40,7 @@ async function emptyTrash() {
 <template>
   <BTile v-if="space" :span="4" :label="t('space.section.title')" data-testid="space-bar">
     <BMeter :progress="used" :label="t('space.section.title')" :tone="space.low ? 'warning' : undefined" />
+    <p class="caption">{{ caption }}</p>
     <dl class="parts">
       <div v-for="r in rows" :key="r.key" class="part"><dt>{{ r.title }}</dt><dd>{{ r.meta }}</dd></div>
     </dl>
@@ -48,6 +51,7 @@ async function emptyTrash() {
 </template>
 <style scoped>
 .parts{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;margin:12px 0}
+.caption{margin:8px 0 0;font-size:var(--fs-caption);color:var(--ink-muted)}
 .part dt{font-size:var(--fs-caption);color:var(--ink-muted)}
 .part dd{margin:0;font-weight:600;color:var(--ink)}
 </style>
