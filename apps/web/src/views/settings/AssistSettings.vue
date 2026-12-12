@@ -16,6 +16,7 @@ import {
 } from '@bitten/ui';
 import { computed, onMounted, reactive, ref } from 'vue';
 import { useAssist } from '../../lib/assist';
+import { assistFormView } from '../../lib/assist-form';
 
 /**
  * ASSIST-001: AI 도우미 켜기. 주소를 넣고 '연결 확인'이 성공해야 스위치가 살아난다(기본 꺼짐).
@@ -101,16 +102,17 @@ const note = computed(() => {
       return t('settings.assist.offNote');
   }
 });
-/** 자주 쓰는 OpenAI 호환 서버의 기본 주소: 누르면 주소 칸을 채운다. */
-const PRESETS = [
-  { name: 'Ollama', url: 'http://localhost:11434' },
-  { name: 'LM Studio', url: 'http://localhost:1234' },
-  { name: 'llama.cpp', url: 'http://localhost:8080' },
-] as const;
-function preset(url: string) {
-  form.url = url;
-  error.value = '';
-}
+/** 무엇을 보일지는 assistFormView(ASSIST-001)가 정한다. */
+const keyOpen = ref(false);
+const view = computed(() =>
+  assistFormView({
+    keyOpened: keyOpen.value,
+    hasKey: Boolean(s.value?.hasKey),
+    keyDraft: form.key,
+    canToggle: canToggle.value,
+    on: on.value,
+  }),
+);
 const phase = computed<LinkPhase>(() => {
   if (busy.value && !s.value?.enabled) return 'checking';
   if (error.value) return 'error';
@@ -131,31 +133,30 @@ async function forget() {
     <div class="head">
       <BLinkState :phase="phase" />
       <BActionRow class="row" :title="t('settings.assist.title')" :note="note">
-        <BToggle v-model="on" :label="t('settings.assist.toggle')" :disabled="!canToggle" />
+        <Transition name="pop">
+          <BToggle v-if="view.toggle" v-model="on" :label="t('settings.assist.toggle')" :disabled="!canToggle" />
+        </Transition>
       </BActionRow>
     </div>
 
     <BDisclosure :open="showForm" class="fold" :title="s.url ?? t('settings.assist.connect')" @update:open="startEdit">
       <form class="b-form subform" :aria-busy="busy" @submit.prevent="check">
-        <label class="field">
+        <label class="group">
           <span class="field-label" aria-hidden="true">{{ t('settings.assist.urlLabel') }}</span>
           <BWell v-model="form.url" :label="t('settings.assist.urlLabel')" :rows="1" placeholder="http://localhost:11434" inputmode="url" autocapitalize="off" autocomplete="off" spellcheck="false" @enter="check" />
           <span class="hint">{{ t('settings.assist.urlHint') }}</span>
         </label>
-        <p class="quick">
-          <span>{{ t('settings.assist.presets') }}</span>
-          <BPressButton v-for="p in PRESETS" :key="p.url" variant="plain" type="button" class="quick-btn" @click="preset(p.url)">{{ p.name }}</BPressButton>
-        </p>
 
-        <label class="field">
+        <label v-if="view.keyField" class="group reveal">
           <span class="field-label" aria-hidden="true">{{ t('settings.assist.keyLabel') }}</span>
           <BWell v-model="form.key" :label="t('settings.assist.keyLabel')" :rows="1" :placeholder="s.hasKey ? t('settings.assist.keySaved') : 'sk-…'" secret @enter="check" />
         </label>
-        <div v-if="models?.length" class="field">
+        <BPressButton v-else variant="plain" type="button" class="add-key" @click="keyOpen = true">+ {{ t('settings.assist.keyAdd') }}</BPressButton>
+        <div v-if="models?.length" class="group">
           <span class="field-label" aria-hidden="true">{{ t('settings.assist.modelLabel') }}</span>
           <BCombo :model-value="form.model" :label="t('settings.assist.modelLabel')" :options="models" @update:model-value="pickModel" />
         </div>
-        <p v-if="verified && models" class="ok" role="status">{{ t('settings.assist.checked', { count: models.length }) }}</p>
+        <p v-if="verified && models" class="ok reveal" role="status">{{ t('settings.assist.checked', { count: models.length }) }}</p>
         <BError :text="error" />
         <div class="b-row">
           <BPressButton :variant="verified ? 'secondary' : 'primary'" type="submit" :loading="busy">{{ t('settings.assist.check') }}</BPressButton>
@@ -166,15 +167,21 @@ async function forget() {
   </BTile>
 </template>
 <style scoped>
-/* 문법: 머리 행 → 선 → 폼. 폼 안 간격 16 · 라벨과 칸 6 · 칸 안에 칸 없음. */
+/* 문법: 머리 행 → 선 → 폼(주소 → 키 → 확인). 폼 안 간격 16 · 라벨과 칸 6 · 칸 안에 칸 없음. */
 .head{display:flex;align-items:center;gap:14px}
 .row{flex:1;min-width:0}
 .fold{margin:16px -4px 0;padding-top:4px;border-top:1px solid color-mix(in srgb,var(--ink) 10%,transparent)}
 .subform{margin-top:12px;display:grid;gap:16px}
-.field{display:grid;gap:6px}
+.group{display:grid;gap:6px}
 .field-label{font-size:var(--fs-footnote);font-weight:600;color:var(--ink-muted)}
 .hint{display:block;margin:0 4px;font-size:var(--fs-caption);color:var(--ink-muted)}
-.quick{display:flex;flex-wrap:wrap;align-items:center;gap:0 2px;margin:-14px 0 -10px 4px;font-size:var(--fs-caption);color:var(--ink-muted)}
-.quick-btn{padding-inline:6px;color:var(--tint-ink);font-size:var(--fs-footnote)}
+.add-key{justify-self:start;margin:-8px 0 -4px;padding-inline:4px;color:var(--tint-ink);font-size:var(--fs-footnote)}
 .ok{margin:0;font-size:var(--fs-footnote);color:var(--success);font-weight:600}
+/* 새로 드러나는 칸: 아래에서 6px 떠오르며 나타남(드물게 보는 전환 → 짧은 ease-out). */
+.reveal{transition:opacity var(--dur-fade) var(--ease-out),transform var(--dur-fade) var(--ease-out)}
+@starting-style{.reveal{opacity:0;transform:translateY(6px)}}
+/* 스위치는 연결이 확인된 순간 생긴다: 작게 시작해 제자리로(scale 0에서 시작하지 않음). */
+.pop-enter-active{transition:opacity var(--dur-fade) var(--ease-out),transform var(--dur-fade) var(--ease-out)}
+.pop-enter-from{opacity:0;transform:scale(.9)}
+@media (prefers-reduced-motion:reduce){@starting-style{.reveal{transform:none}}.pop-enter-from{transform:none}}
 </style>
