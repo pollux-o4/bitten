@@ -15,7 +15,7 @@
     "test": "vitest run",
     "e2e": "playwright test",
     "static": "pnpm lint && pnpm typecheck && pnpm knip && pnpm depcruise && pnpm quality",
-    "check": "pnpm static && pnpm test:coverage",
+    "check": "pnpm static && pnpm test:coverage && pnpm test:desktop",
     "ci:render": "node scripts/ci/render.ts",
     "quality": "node scripts/quality/check.ts",
     "check:changed": "biome check --changed --since=main --no-errors-on-unmatched && pnpm typecheck && vitest run",
@@ -24,6 +24,7 @@
     "device-neutral": "node scripts/quality/check.ts device-neutral",
     "copy": "node scripts/quality/check.ts copy",
     "motion": "node scripts/quality/check.ts motion",
+    "test:desktop": "pnpm --filter @bitten/desktop test",
     "test:coverage": "vitest run --coverage",
     "mutation": "stryker run",
     "plan": "node scripts/quality/plan-status.ts"
