@@ -72,6 +72,28 @@ function readJsonWorkflow(bytes: Uint8Array): WorkflowFileData | undefined {
   return undefined;
 }
 
+type PngText = (bytes: Uint8Array, start: number, end: number) => readonly [string, string] | undefined;
+
+/** tEXt: 키 \0 값. */
+const readTExt: PngText = (bytes, start, end) => {
+  const zero = bytes.indexOf(0, start);
+  if (zero === -1 || zero >= end) return undefined;
+  return [UTF8.decode(bytes.subarray(start, zero)), UTF8.decode(bytes.subarray(zero + 1, end))];
+};
+
+/** iTXt(압축 없음만): 키 \0 압축표시 방식 언어 \0 번역키 \0 값. */
+const readITxt: PngText = (bytes, start, end) => {
+  const kZero = bytes.indexOf(0, start);
+  if (kZero === -1 || kZero + 3 > end || bytes[kZero + 1] !== 0) return undefined;
+  const langZero = bytes.indexOf(0, kZero + 3);
+  const transZero = langZero !== -1 ? bytes.indexOf(0, langZero + 1) : -1;
+  if (transZero === -1 || transZero >= end) return undefined;
+  return [UTF8.decode(bytes.subarray(start, kZero)), UTF8.decode(bytes.subarray(transZero + 1, end))];
+};
+
+/** 글 조각 종류별 해석(Strategy). */
+const PNG_TEXT: Record<string, PngText> = { tEXt: readTExt, iTXt: readITxt };
+
 function readPngWorkflow(bytes: Uint8Array): WorkflowFileData | undefined {
   if (bytes.length < 8 || PNG_SIG.some((b, i) => bytes[i] !== b)) return undefined;
 
@@ -86,21 +108,8 @@ function readPngWorkflow(bytes: Uint8Array): WorkflowFileData | undefined {
     const dataEnd = dataStart + len;
     if (dataEnd + 4 > bytes.length) break;
 
-    if (type === 'tEXt') {
-      const zero = bytes.indexOf(0, dataStart);
-      if (zero !== -1 && zero < dataEnd) {
-        bag.put(UTF8.decode(bytes.subarray(dataStart, zero)), UTF8.decode(bytes.subarray(zero + 1, dataEnd)));
-      }
-    } else if (type === 'iTXt') {
-      const kZero = bytes.indexOf(0, dataStart);
-      if (kZero !== -1 && kZero + 3 <= dataEnd && bytes[kZero + 1] === 0) {
-        const langZero = bytes.indexOf(0, kZero + 3);
-        const transZero = langZero !== -1 ? bytes.indexOf(0, langZero + 1) : -1;
-        if (transZero !== -1 && transZero < dataEnd) {
-          bag.put(UTF8.decode(bytes.subarray(dataStart, kZero)), UTF8.decode(bytes.subarray(transZero + 1, dataEnd)));
-        }
-      }
-    }
+    const entry = PNG_TEXT[type]?.(bytes, dataStart, dataEnd);
+    if (entry) bag.put(entry[0], entry[1]);
 
     pos = dataEnd + 4;
   }
@@ -125,43 +134,54 @@ function readWebpWorkflow(bytes: Uint8Array): WorkflowFileData | undefined {
   return undefined;
 }
 
-function parseExifTiff(exif: Uint8Array): WorkflowFileData | undefined {
+interface Tiff {
+  tiff: Uint8Array;
+  dv: DataView;
+  little: boolean;
+  ifd: number;
+}
+
+/** Exif 머리(선택)를 건너뛰고 TIFF 머리를 확인한다. 첫 IFD가 범위 밖이면 undefined. */
+function openTiff(exif: Uint8Array): Tiff | undefined {
   const start = exif.length >= 6 && ascii(exif, 0, 4) === 'Exif' && exif[4] === 0 && exif[5] === 0 ? 6 : 0;
   const tiff = exif.subarray(start);
   if (tiff.length < 8) return undefined;
-
   const little = tiff[0] === 0x49 && tiff[1] === 0x49;
   const big = tiff[0] === 0x4d && tiff[1] === 0x4d;
   if (!little && !big) return undefined;
-
   const dv = new DataView(tiff.buffer, tiff.byteOffset, tiff.byteLength);
   if (dv.getUint16(2, little) !== 42) return undefined;
+  const ifd = dv.getUint32(4, little);
+  if (ifd + 2 > tiff.length) return undefined;
+  return { tiff, dv, little, ifd };
+}
 
-  const ifdOffset = dv.getUint32(4, little);
-  if (ifdOffset + 2 > tiff.length) return undefined;
+/** IFD 항목 하나: ASCII 값 '키:값'이면 [키, 값]. */
+function exifText({ tiff, dv, little }: Tiff, entry: number): readonly [string, string] | undefined {
+  const type = dv.getUint16(entry + 2, little);
+  const len = dv.getUint32(entry + 4, little);
+  if (type !== 2 || len === 0) return undefined;
+  const valOffset = len <= 4 ? entry + 8 : dv.getUint32(entry + 8, little);
+  if (valOffset + len > tiff.length) return undefined;
+  const raw = tiff.subarray(valOffset, valOffset + len);
+  const end = raw[raw.length - 1] === 0 ? raw.length - 1 : raw.length;
+  const text = UTF8.decode(raw.subarray(0, end));
+  const colon = text.indexOf(':');
+  if (colon === -1) return undefined;
+  return [text.slice(0, colon), text.slice(colon + 1)];
+}
 
-  const count = dv.getUint16(ifdOffset, little);
+function parseExifTiff(exif: Uint8Array): WorkflowFileData | undefined {
+  const t = openTiff(exif);
+  if (!t) return undefined;
+  const count = t.dv.getUint16(t.ifd, t.little);
   const bag = createMetaBag();
-
   for (let i = 0; i < count; i++) {
-    const entry = ifdOffset + 2 + i * 12;
-    if (entry + 12 > tiff.length) break;
-    const type = dv.getUint16(entry + 2, little);
-    const len = dv.getUint32(entry + 4, little);
-    if (type !== 2 || len === 0) continue;
-
-    const valOffset = len <= 4 ? entry + 8 : dv.getUint32(entry + 8, little);
-    if (valOffset + len > tiff.length) continue;
-
-    const raw = tiff.subarray(valOffset, valOffset + len);
-    const end = raw[raw.length - 1] === 0 ? raw.length - 1 : raw.length;
-    const text = UTF8.decode(raw.subarray(0, end));
-    const colon = text.indexOf(':');
-    if (colon === -1) continue;
-
-    bag.put(text.slice(0, colon), text.slice(colon + 1));
+    const entry = t.ifd + 2 + i * 12;
+    if (entry + 12 > t.tiff.length) break;
+    const kv = exifText(t, entry);
+    if (kv) bag.put(kv[0], kv[1]);
   }
-
   return bag.finish();
 }
 

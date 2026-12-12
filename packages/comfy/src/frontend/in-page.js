@@ -18,19 +18,28 @@ const bittenPage = (() => {
   ]);
   const DYNAMIC = 'COMFY_DYNAMICCOMBO_V3';
 
+  /** 확장까지 실렸는지 볼 노드 등록 수. 화면이 아직이면 0. */
+  function registeredCount() {
+    const types = window.LiteGraph?.registered_node_types ?? {};
+    return window.app?.extensionManager && window.app.graph ? Object.keys(types).length : 0;
+  }
+
+  // 무작위 문구({a|b})는 실행 때마다 뽑는 값이라 저장된 글 그대로 읽는다(변환을 기억해 두므로).
+  function freezeDynamicPrompts() {
+    for (const e of window.app.extensions ?? []) if (e.name === 'Comfy.DynamicPrompts') e.nodeCreated = undefined;
+  }
+
   /** 노드 등록이 1초 동안 늘지 않으면 확장까지 다 실린 것으로 본다. */
   async function ready(deadline) {
     let count = 0;
     let since = Date.now();
     while (Date.now() < deadline) {
-      const types = window.LiteGraph?.registered_node_types ?? {};
-      const n = window.app?.extensionManager && window.app.graph ? Object.keys(types).length : 0;
+      const n = registeredCount();
       if (n !== count) {
         count = n;
         since = Date.now();
-      } else if (types.KSampler && Date.now() - since > 1000) {
-        // 무작위 문구({a|b})는 실행 때마다 뽑는 값이라 저장된 글 그대로 읽는다(변환을 기억해 두므로).
-        for (const e of window.app.extensions ?? []) if (e.name === 'Comfy.DynamicPrompts') e.nodeCreated = undefined;
+      } else if (window.LiteGraph?.registered_node_types?.KSampler && Date.now() - since > 1000) {
+        freezeDynamicPrompts();
         return true;
       }
       await new Promise((r) => setTimeout(r, 100));
@@ -74,59 +83,79 @@ const bittenPage = (() => {
     return input?.required?.[name] ?? input?.optional?.[name];
   };
 
-  function survey() {
-    const widgets = {};
-    const slots = new Map();
-    const shape = [];
-    const special = [];
-    const missing = new Set();
-    const notes = [];
-    for (const { id, node } of walk(app.rootGraph ?? app.graph)) {
-      if (!known(node)) {
-        widgets[id] = { widgets: [], missing: true };
-        if (node.mode === 2 || node.mode === 4) continue;
-        if (wired(node)) missing.add(node.type);
-        else notes.push(`${node.type} #${node.id}`);
-        continue;
-      }
-      const rows = [];
-      for (const w of node.widgets ?? []) {
-        if (w.hidden && !node.subgraph) {
-          if (!slots.has(`${id}.${w.name}`)) slots.set(`${id}.${w.name}`, w);
-          if (specOf(node, w.name)?.[0] === DYNAMIC) shape.push(`${id}.${w.name}`);
-          continue;
-        }
-        const origin = node.subgraph ? originOf(id, node, w) : undefined;
-        // 상자가 먼저 나오므로 안쪽 위젯이 값의 주인(상자)을 덮지 않는다.
-        const key = origin ? `${origin.from}.${origin.name}` : `${id}.${w.name}`;
-        if (!slots.has(key)) slots.set(key, w);
-        if (specOf(node, w.name)?.[0] === DYNAMIC) shape.push(key);
-        if (w.type === 'button' || w.serialize === false || w.options?.serialize === false) continue;
-        if (w.type !== 'imagecompare' && !BASIC.has(String(w.type).toLowerCase())) special.push(key);
-        const value = plain(w.value);
-        if (value === null || value === '') continue;
-        // 상자 위젯의 label = 서브그래프 입력에 붙인 이름(같은 위젯 이름 switch 둘을 구분, WF-002).
-        const label = origin && typeof w.label === 'string' && w.label !== origin.name ? w.label : undefined;
-        rows.push({
-          name: origin?.name ?? w.name,
-          value,
-          ...(origin ? { from: origin.from } : {}),
-          ...(label ? { label } : {}),
-        });
-      }
-      if (rows.length) widgets[id] = { widgets: rows };
+  const isDynamic = (node, name) => specOf(node, name)?.[0] === DYNAMIC;
+  const skipped = (w) => w.type === 'button' || w.serialize === false || w.options?.serialize === false;
+  const isSpecial = (w) => w.type !== 'imagecompare' && !BASIC.has(String(w.type).toLowerCase());
+
+  /** 설치 안 된 노드: 꺼진 노드는 무시, 연결됐으면 막힘, 아니면 메모. */
+  function noteUnknown(acc, id, node) {
+    acc.widgets[id] = { widgets: [], missing: true };
+    if (node.mode === 2 || node.mode === 4) return;
+    if (wired(node)) acc.missing.add(node.type);
+    else acc.notes.push(`${node.type} #${node.id}`);
+  }
+
+  /** 칸 등록: 먼저 나온 위젯이 주인. 입력 구성이 바뀌는 칸은 shape에도. */
+  function register(acc, key, node, w) {
+    if (!acc.slots.has(key)) acc.slots.set(key, w);
+    if (isDynamic(node, w.name)) acc.shape.push(key);
+  }
+
+  /** 위젯 하나를 칸(slots)·shape·special에 올리고, 보일 값이면 행을 돌려준다. */
+  function visitWidget(acc, id, node, w) {
+    if (w.hidden && !node.subgraph) {
+      register(acc, `${id}.${w.name}`, node, w);
+      return undefined;
     }
+    const origin = node.subgraph ? originOf(id, node, w) : undefined;
+    // 상자가 먼저 나오므로 안쪽 위젯이 값의 주인(상자)을 덮지 않는다.
+    const key = origin ? `${origin.from}.${origin.name}` : `${id}.${w.name}`;
+    register(acc, key, node, w);
+    if (skipped(w)) return undefined;
+    if (isSpecial(w)) acc.special.push(key);
+    const value = plain(w.value);
+    if (value === null || value === '') return undefined;
+    return rowOf(w, origin, value);
+  }
+
+  function visitNode(acc, id, node) {
+    if (!known(node)) return noteUnknown(acc, id, node);
+    const rows = [];
+    for (const w of node.widgets ?? []) {
+      const row = visitWidget(acc, id, node, w);
+      if (row) rows.push(row);
+    }
+    if (rows.length) acc.widgets[id] = { widgets: rows };
+  }
+
+  // 상자 위젯의 label = 서브그래프 입력에 붙인 이름(같은 위젯 이름 switch 둘을 구분, WF-002).
+  function rowOf(w, origin, value) {
+    const label = origin && typeof w.label === 'string' && w.label !== origin.name ? w.label : undefined;
+    return {
+      name: origin?.name ?? w.name,
+      value,
+      ...(origin ? { from: origin.from } : {}),
+      ...(label ? { label } : {}),
+    };
+  }
+
+  function survey() {
+    const acc = { widgets: {}, slots: new Map(), shape: [], special: [], missing: new Set(), notes: [] };
+    for (const { id, node } of walk(app.rootGraph ?? app.graph)) visitNode(acc, id, node);
+    const { widgets, slots, shape, special, missing, notes } = acc;
     return { widgets, slots, shape, special, missing: [...missing].sort(), notes };
   }
 
-  /** 워크플로를 열어 실행 형식과 화면 값을 읽는다. values는 입력 칸 구성이 바뀌는 값(shape)만 온다. */
-  async function read(workflow, values) {
+  async function load(workflow) {
     try {
       await app.loadGraphData(workflow, true, false, null);
     } catch (err) {
       // 그래프를 다 편 뒤 탭을 만들다 실패하는 수가 있다(1.57 곡선 위젯). 노드가 모두 섰으면 읽을 수 있다.
       if (app.graph.nodes.length !== workflow.nodes.length) throw err;
     }
+  }
+
+  async function applyShape(values) {
     for (const [key, value] of Object.entries(values)) {
       const w = survey().slots.get(key);
       if (!w) continue;
@@ -134,18 +163,29 @@ const bittenPage = (() => {
       w.callback?.(value);
       await new Promise((r) => setTimeout(r, 0));
     }
-    const { slots: _, missing, notes, ...seen } = survey();
-    if (missing.length) return JSON.stringify({ ...seen, notes, blocked: `missing node types: ${missing.join(', ')}` });
+  }
+
+  /** 실행 형식 → { prompt } 또는 { blocked }. */
+  async function toPrompt() {
     let output;
     try {
       ({ output } = await app.graphToPrompt());
     } catch (err) {
-      return JSON.stringify({ ...seen, notes, blocked: String(err?.message ?? err) });
+      return { blocked: String(err?.message ?? err) };
     }
     const prompt = {};
     for (const [id, n] of Object.entries(output))
       if (n.class_type) prompt[id] = { class_type: n.class_type, inputs: n.inputs };
-    return JSON.stringify({ ...seen, notes, prompt });
+    return { prompt };
+  }
+
+  /** 워크플로를 열어 실행 형식과 화면 값을 읽는다. values는 입력 칸 구성이 바뀌는 값(shape)만 온다. */
+  async function read(workflow, values) {
+    await load(workflow);
+    await applyShape(values);
+    const { slots: _, missing, notes, ...seen } = survey();
+    if (missing.length) return JSON.stringify({ ...seen, notes, blocked: `missing node types: ${missing.join(', ')}` });
+    return JSON.stringify({ ...seen, notes, ...(await toPrompt()) });
   }
   return { ready, read };
 })();

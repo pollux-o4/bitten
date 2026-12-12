@@ -36,6 +36,20 @@ interface Item {
  * O(n log n + m) 시간 · O(n + m) 공간.
  */
 export function layered(items: readonly Item[], edges: readonly (readonly [string, string])[]) {
+  const g = adjacency(items, edges);
+  const cols = columns(items, longestPathLayers(items, g));
+  orderColumns(cols, g.preds);
+  return positionColumns(cols);
+}
+
+interface Adjacency {
+  preds: Map<string, string[]>;
+  succs: Map<string, string[]>;
+  indeg: Map<string, number>;
+}
+
+/** 자기 연결·모르는 끝은 버린 인접 목록. */
+function adjacency(items: readonly Item[], edges: readonly (readonly [string, string])[]): Adjacency {
   const ids = new Set(items.map((i) => i.id));
   const preds = new Map<string, string[]>();
   const succs = new Map<string, string[]>();
@@ -51,7 +65,11 @@ export function layered(items: readonly Item[], edges: readonly (readonly [strin
     preds.get(b)?.push(a);
     indeg.set(b, (indeg.get(b) ?? 0) + 1);
   }
-  // 가장 긴 경로 층: Kahn 위상 정렬.
+  return { preds, succs, indeg };
+}
+
+/** 가장 긴 경로 층: Kahn 위상 정렬. 순환에 남은 항목은 마지막 층 뒤에 하나씩. indeg를 소비한다. */
+function longestPathLayers(items: readonly Item[], { succs, indeg }: Adjacency): Map<string, number> {
   const layer = new Map<string, number>();
   const queue = items.filter((i) => indeg.get(i.id) === 0).map((i) => i.id);
   for (const id of queue) layer.set(id, 0);
@@ -67,7 +85,11 @@ export function layered(items: readonly Item[], edges: readonly (readonly [strin
   const placed = new Set(queue);
   let top = Math.max(0, ...layer.values());
   for (const i of items) if (!placed.has(i.id)) layer.set(i.id, ++top);
+  return layer;
+}
 
+/** 층 번호 → 열(빈 층은 구멍). */
+function columns(items: readonly Item[], layer: ReadonlyMap<string, number>): Item[][] {
   const cols: Item[][] = [];
   for (const i of items) {
     const k = layer.get(i.id) ?? 0;
@@ -75,21 +97,27 @@ export function layered(items: readonly Item[], edges: readonly (readonly [strin
     col.push(i);
     cols[k] = col;
   }
+  return cols;
+}
+
+/** 열 안 순서: 위아래 순 → 앞 층 이웃의 평균 순서(barycenter)로 한 번 다듬기. 이웃이 없으면 원래 순서 자리. */
+function orderColumns(cols: Item[][], preds: ReadonlyMap<string, string[]>): void {
   const rank = new Map<string, number>();
+  const barycenter = (it: Item, k: number): number => {
+    const ps = (preds.get(it.id) ?? []).map((p) => rank.get(p)).filter((r): r is number => r !== undefined);
+    return ps.length ? ps.reduce((s, r) => s + r, 0) / ps.length : k;
+  };
   for (const col of cols) {
     if (!col) continue;
     col.sort((a, b) => a.y - b.y);
-    // 앞 층 이웃의 평균 순서(barycenter). 이웃이 없으면 원래 순서 자리.
-    const key = new Map(
-      col.map((it, k) => {
-        const ps = (preds.get(it.id) ?? []).map((p) => rank.get(p)).filter((r): r is number => r !== undefined);
-        return [it.id, ps.length ? ps.reduce((s, r) => s + r, 0) / ps.length : k] as const;
-      }),
-    );
+    const key = new Map(col.map((it, k) => [it.id, barycenter(it, k)] as const));
     col.sort((a, b) => (key.get(a.id) ?? 0) - (key.get(b.id) ?? 0) || a.y - b.y);
     for (const [k, it] of col.entries()) rank.set(it.id, k);
   }
+}
 
+/** 열을 왼쪽부터 놓고 각 열은 가장 높은 열 기준 세로 가운데. */
+function positionColumns(cols: Item[][]): LayerResult {
   const heights = cols.map((c) => (c ?? []).reduce((s, it) => s + it.h, 0) + GAP_Y * Math.max(0, (c?.length ?? 1) - 1));
   const tallest = Math.max(0, ...heights);
   const at = new Map<string, { x: number; y: number }>();
@@ -184,6 +212,21 @@ function arrangeOuter(
   return layered(units, outerLinks);
 }
 
+/** 노드(제목 포함)·묶음 전체의 왼쪽 위. */
+function topLeft(nodes: readonly LayoutNode[], groups: readonly LayoutGroup[]): [number, number] {
+  let x0 = Number.POSITIVE_INFINITY;
+  let y0 = Number.POSITIVE_INFINITY;
+  for (const n of nodes) {
+    x0 = Math.min(x0, n.x);
+    y0 = Math.min(y0, n.y - NODE_TITLE_H);
+  }
+  for (const g of groups) {
+    x0 = Math.min(x0, g.x);
+    y0 = Math.min(y0, g.y);
+  }
+  return [x0, y0];
+}
+
 /** 계산된 상대 좌표를 원래 전체 왼쪽 위(x0, y0) 기준의 Placement로 조립한다. */
 function buildPlacement(
   nodes: readonly LayoutNode[],
@@ -192,29 +235,20 @@ function buildPlacement(
   inner: readonly LayerResult[],
   outer: LayerResult,
 ): Placement {
-  let x0 = Number.POSITIVE_INFINITY;
-  let y0 = Number.POSITIVE_INFINITY;
-  for (const n of nodes) {
-    if (n.x < x0) x0 = n.x;
-    if (n.y - NODE_TITLE_H < y0) y0 = n.y - NODE_TITLE_H;
-  }
-  for (const g of groups) {
-    if (g.x < x0) x0 = g.x;
-    if (g.y < y0) y0 = g.y;
-  }
-
+  const [x0, y0] = topLeft(nodes, groups);
   const out: Placement = { nodes: {}, groups: [] };
   groups.forEach((g, k) => {
     const o = outer.at.get(`g${k}`) ?? { x: 0, y: 0 };
     out.groups.push([x0 + o.x, y0 + o.y, inner[k]?.w ?? g.w, inner[k]?.h ?? g.h]);
   });
+  const zero = { x: 0, y: 0 };
   for (const n of nodes) {
     const g = home.get(n.id) ?? -1;
-    const baseX = g < 0 ? 0 : PAD;
-    const baseY = g < 0 ? 0 : HEAD;
-    const o = outer.at.get(unitId(n.id, home)) ?? { x: 0, y: 0 };
-    const p = g < 0 ? { x: 0, y: 0 } : (inner[g]?.at.get(n.id) ?? { x: 0, y: 0 });
-    out.nodes[n.id] = [Math.round(x0 + o.x + baseX + p.x), Math.round(y0 + o.y + baseY + p.y + NODE_TITLE_H)];
+    const o = outer.at.get(unitId(n.id, home)) ?? zero;
+    // 묶음 안 노드: 묶음 여백(PAD·HEAD) + 묶음 안 상대 좌표.
+    const p = g < 0 ? zero : (inner[g]?.at.get(n.id) ?? zero);
+    const [bx, by] = g < 0 ? [0, 0] : [PAD, HEAD];
+    out.nodes[n.id] = [Math.round(x0 + o.x + bx + p.x), Math.round(y0 + o.y + by + p.y + NODE_TITLE_H)];
   }
   return out;
 }

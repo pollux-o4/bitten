@@ -34,14 +34,30 @@ export function createLiveFeed(url: string, make: SocketFactory = defaultSocket)
     return e;
   };
 
+  type Msg = { pid: string | null; d: Record<string, unknown> };
+  const clear = () => {
+    executing = null;
+  };
+  // 메시지 종류별 처리 표(Command). 모르는 종류는 무시.
+  const textHandlers: Record<string, (m: Msg) => void> = {
+    execution_start: ({ pid }) => {
+      executing = pid;
+    },
+    executing: ({ pid, d }) => {
+      executing = d.node === null ? null : (pid ?? executing);
+    },
+    progress: ({ pid, d }) => {
+      if (pid) Object.assign(entry(pid), { step: Number(d.value), steps: Number(d.max) });
+    },
+    execution_error: clear,
+    execution_interrupted: clear,
+  };
+
   function onText(raw: string) {
     const msg = JSON.parse(raw) as { type?: string; data?: Record<string, unknown> };
     const d = msg.data ?? {};
     const pid = typeof d.prompt_id === 'string' ? d.prompt_id : null;
-    if (msg.type === 'execution_start') executing = pid;
-    else if (msg.type === 'executing') executing = d.node === null ? null : (pid ?? executing);
-    else if (msg.type === 'progress' && pid) Object.assign(entry(pid), { step: Number(d.value), steps: Number(d.max) });
-    else if (msg.type === 'execution_error' || msg.type === 'execution_interrupted') executing = null;
+    if (msg.type && Object.hasOwn(textHandlers, msg.type)) textHandlers[msg.type]?.({ pid, d });
   }
 
   function onBinary(buf: ArrayBuffer) {

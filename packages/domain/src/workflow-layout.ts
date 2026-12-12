@@ -82,32 +82,48 @@ const key = (prefix: string, id: unknown) => (prefix ? `${prefix}:${String(id)}`
 function nodesOf(items: unknown, prefix: string, defs: Map<string, Def>, widgets: Widgets): LayoutNode[] {
   const nodes: LayoutNode[] = [];
   for (const item of Array.isArray(items) ? items : []) {
-    const n = rec(item);
-    const pos = pair(n?.pos);
-    if (!n || !pos || n.id === undefined) continue;
-    const size = pair(n.size) ?? [200, 80];
-    const type = str(n.type) ?? 'Node';
-    const id = key(prefix, n.id);
-    const sub = defs.get(type);
-    const facts = widgets?.[id];
-    nodes.push({
-      id,
-      type,
-      title: str(n.title) ?? sub?.name ?? type,
-      ...(facts?.widgets.length ? { widgets: [...facts.widgets] } : {}),
-      ...(facts?.missing ? { missing: true } : {}),
-      ...(sub ? { subgraph: true } : {}),
-      x: pos[0],
-      y: pos[1],
-      w: size[0],
-      h: size[1],
-      mode: num(n.mode) ?? 0,
-      color: str(n.color),
-      bgcolor: str(n.bgcolor),
-    });
+    const node = nodeOf(rec(item), prefix, defs, widgets);
+    if (node) nodes.push(node);
   }
   return nodes;
 }
+
+/** UI JSON 노드 하나. 자리·id가 없으면 undefined. */
+function nodeOf(
+  n: Record<string, unknown> | undefined,
+  prefix: string,
+  defs: Map<string, Def>,
+  widgets: Widgets,
+): LayoutNode | undefined {
+  const pos = pair(n?.pos);
+  if (!n || !pos || n.id === undefined) return undefined;
+  const size = pair(n.size) ?? [200, 80];
+  const type = str(n.type) ?? 'Node';
+  const id = key(prefix, n.id);
+  const sub = defs.get(type);
+  const facts = widgets?.[id];
+  return {
+    id,
+    type,
+    title: str(n.title) ?? sub?.name ?? type,
+    ...(facts?.widgets.length ? { widgets: [...facts.widgets] } : {}),
+    ...(facts?.missing ? { missing: true } : {}),
+    ...(sub ? { subgraph: true } : {}),
+    x: pos[0],
+    y: pos[1],
+    w: size[0],
+    h: size[1],
+    mode: num(n.mode) ?? 0,
+    color: str(n.color),
+    bgcolor: str(n.bgcolor),
+  };
+}
+
+const linkEnds = (item: unknown): { from: unknown; to: unknown; type: unknown } => {
+  if (Array.isArray(item)) return { from: item[1], to: item[3], type: item[5] };
+  const r = rec(item);
+  return { from: r?.origin_id, to: r?.target_id, type: r?.type };
+};
 
 /** 배열 [id, from, fromSlot, to, toSlot, type] 또는 객체 {origin_id, target_id, type}. alias는 경계 노드 id(-10·-20)를 바꾼다. */
 function linksOf(
@@ -118,9 +134,7 @@ function linksOf(
 ): LayoutLink[] {
   const links: LayoutLink[] = [];
   for (const item of Array.isArray(items) ? items : []) {
-    const l = Array.isArray(item)
-      ? { from: item[1], to: item[3], type: item[5] }
-      : { from: rec(item)?.origin_id, to: rec(item)?.target_id, type: rec(item)?.type };
+    const l = linkEnds(item);
     if (l.from === undefined || l.to === undefined) continue;
     const from = alias.get(String(l.from)) ?? key(prefix, l.from);
     const to = alias.get(String(l.to)) ?? key(prefix, l.to);
