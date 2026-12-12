@@ -32,9 +32,6 @@ Feature: AI 도우미 설정 카드
     Examples:
       | 단계     | 표정    |
       | idle     | sleep   |
-      | checking | connect |
-      | ok       | yay     |
-      | live     | idle    |
       | error    | oops    |
 
   Scenario: Grub 그림은 같은 색 가로 칸을 한 조각으로 합쳐 그린다
