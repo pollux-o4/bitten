@@ -5,14 +5,14 @@
 
 ## 정본(SSoT)
 
-| 규칙 | 정본 | 쓰는 곳 |
-| --- | --- | --- |
-| 참여 이름 1~20자 | contracts `memberName` | web 참여 화면(입력 막기) · host(400) |
-| 공개 키만 통과 | domain `memberValues` | host 참여 요청 |
-| 등급 판정 pro>trial>free | domain `tierOf` | host `plan` 서비스 |
-| 오류 코드 | contracts `ERROR_CODES` | host 응답 · web 문구 표(빠지면 컴파일 실패) |
-| 화면 문구 | ui `ko` 사전(3단 키, 정적 참조) | 모든 화면 |
-| 명세 검증 존재 | 테스트 이름 `gen_001` 또는 `loadFeature('…/ID.feature')` | 품질 검사 spec-coverage |
+| 규칙                     | 정본                                                     | 쓰는 곳                                     |
+| ------------------------ | -------------------------------------------------------- | ------------------------------------------- |
+| 참여 이름 1~20자         | contracts `memberName`                                   | web 참여 화면(입력 막기) · host(400)        |
+| 공개 키만 통과           | domain `memberValues`                                    | host 참여 요청                              |
+| 등급 판정 pro>trial>free | domain `tierOf`                                          | host `plan` 서비스                          |
+| 오류 코드                | contracts `ERROR_CODES`                                  | host 응답 · web 문구 표(빠지면 컴파일 실패) |
+| 화면 문구                | ui `ko` 사전(3단 키, 정적 참조)                          | 모든 화면                                   |
+| 명세 검증 존재           | 테스트 이름 `gen_001` 또는 `loadFeature('…/ID.feature')` | 품질 검사 spec-coverage                     |
 
 ## 책임 분리(SOLID)
 
@@ -28,11 +28,11 @@
 
 ## 복잡도
 
-| 지점 | 전 | 후 |
-| --- | --- | --- |
-| 공개 키 판정 | O(n·m) `includes` | O(n+m) `Set` |
-| PRD 연결표 화면 조회 | 행마다 제목 전체 훑기 | 상위 경로 Set, O(1) |
-| 첫 이미지 시각 | 요청마다 자산 전체 | 처음 1회 저장 후 O(1) |
+| 지점                 | 전                    | 후                    |
+| -------------------- | --------------------- | --------------------- |
+| 공개 키 판정         | O(n·m) `includes`     | O(n+m) `Set`          |
+| PRD 연결표 화면 조회 | 행마다 제목 전체 훑기 | 상위 경로 Set, O(1)   |
+| 첫 이미지 시각       | 요청마다 자산 전체    | 처음 1회 저장 후 O(1) |
 
 ## 남은 위험
 
