@@ -11,6 +11,7 @@ export {
   SILENCE_LIMIT_MS,
   type Verdict,
 } from './job.ts';
+export * from './license.ts';
 export {
   indexModelFiles,
   isUsable,
@@ -49,4 +50,3 @@ export {
   type SubLayout,
   type WorkflowLayout,
 } from './workflow-layout.ts';
-export * from './license.ts';
