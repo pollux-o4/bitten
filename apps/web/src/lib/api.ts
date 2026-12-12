@@ -67,22 +67,43 @@ const url = (path: string) => path; // host = 화면을 보낸 곳(origin)
 
 const HEALTH_TIMEOUT_MS = 4000;
 
-/** 오류 본문 → 화면 문구. 코드가 있으면 문구 사전, 없으면 host 메시지, 그것도 없으면 기본값. */
-async function failure(res: Response, fallback: string): Promise<string> {
-  const body = (await res.json().catch(() => ({}))) as Partial<ErrorBody> & { error?: string; code?: string };
-  if (body.code && (ERROR_CODES as readonly string[]).includes(body.code))
-    return tError({ code: body.code as ErrorCode, ...(body.params ? { params: body.params } : {}) });
-  return body.error ?? fallback;
+/** host 실패 응답. message는 화면 문구, status·code는 화면 갈래를 고르는 데 쓴다(code 정본은 contracts). */
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+    readonly code?: ErrorCode,
+  ) {
+    super(message);
+  }
 }
 
-/** 모든 요청의 한 길: 주소 붙이기 → 보내기 → 실패를 화면 문구로. */
+/** 오류 본문 → ApiError. 코드가 있으면 문구 사전, 없으면 host 메시지, 그것도 없으면 기본값. */
+async function failure(res: Response, fallback: string): Promise<ApiError> {
+  const body = (await res.json().catch(() => ({}))) as Partial<ErrorBody> & { error?: string; code?: string };
+  if (body.code && (ERROR_CODES as readonly string[]).includes(body.code)) {
+    const code = body.code as ErrorCode;
+    return new ApiError(tError({ code, ...(body.params ? { params: body.params } : {}) }), res.status, code);
+  }
+  return new ApiError(body.error ?? fallback, res.status);
+}
+
+/** 모든 요청의 한 길: 주소 붙이기 → 보내기 → 실패를 ApiError로(본문은 여기서 한 번 다 읽는다). */
 async function send(path: string, init: RequestInit = {}, fallback?: (status: number) => string): Promise<Response> {
   const res = await fetch(url(path), init);
-  if (!res.ok) {
-    const { status } = res;
-    throw new Error(await failure(res, fallback?.(status) ?? t('error.request.failed', { status })));
-  }
+  if (!res.ok) throw await failure(res, fallback?.(res.status) ?? t('error.request.failed', { status: res.status }));
   return res;
+}
+
+/** 스키마가 없는 응답(인터페이스 DTO)용 JSON 요청. 쿠키 세션(함께 쓰기)도 같은 길로 보낸다. */
+export async function request<T>(path: string, method = 'GET', body?: unknown): Promise<T> {
+  const res = await send(path, {
+    method,
+    credentials: 'same-origin',
+    headers: { 'content-type': 'application/json' },
+    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+  });
+  return (res.status === 204 ? undefined : await res.json()) as T;
 }
 
 async function call<S extends v.GenericSchema>(

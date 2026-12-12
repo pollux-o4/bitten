@@ -1,4 +1,4 @@
-// SHARE-001: 함께 쓰기 host 클라이언트. 참여자 화면은 상태 코드(401·409·410·503)로 갈래가 나뉘어 코드를 그대로 돌려준다.
+// SHARE-001: 함께 쓰기 host 클라이언트. 전송·오류는 api.ts 한 길(ApiError), 여기는 경로와 DTO만.
 import {
   API,
   apiPath,
@@ -9,44 +9,25 @@ import {
   type ShareInviteDto,
   type ShareStateDto,
 } from '@bitten/contracts';
-
-export class ShareError extends Error {
-  constructor(readonly status: number) {
-    super(`share ${status}`);
-  }
-}
-
-async function req<T>(method: string, path: string, body?: unknown): Promise<T> {
-  const res = await fetch(path, {
-    method,
-    credentials: 'same-origin',
-    headers: { 'content-type': 'application/json' },
-    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
-  });
-  if (!res.ok) {
-    await res.body?.cancel(); // 읽지 않은 오류 본문이 요청을 열어 두지 않게
-    throw new ShareError(res.status);
-  }
-  return (res.status === 204 ? undefined : await res.json()) as T;
-}
+import { request } from './api';
 
 /** 제공자(이 PC 주인) 쪽. */
 export const shareApi = {
-  state: () => req<ShareStateDto>('GET', API.share),
-  enable: (enabled: boolean) => req<void>('PUT', API.shareEnabled, { enabled }),
-  publish: (customIds: string[]) => req<void>('PUT', API.sharePublished, { customIds }),
-  invite: () => req<ShareInviteDto>('POST', API.shareInvites),
-  pause: (id: string, paused: boolean) => req<void>('POST', apiPath(API.sharePause, { id }), { paused }),
-  kick: (id: string) => req<void>('POST', apiPath(API.shareKick, { id })),
+  state: () => request<ShareStateDto>(API.share),
+  enable: (enabled: boolean) => request<void>(API.shareEnabled, 'PUT', { enabled }),
+  publish: (customIds: string[]) => request<void>(API.sharePublished, 'PUT', { customIds }),
+  invite: () => request<ShareInviteDto>(API.shareInvites, 'POST'),
+  pause: (id: string, paused: boolean) => request<void>(apiPath(API.sharePause, { id }), 'POST', { paused }),
+  kick: (id: string) => request<void>(apiPath(API.shareKick, { id }), 'POST'),
 };
 
 /** 참여자 쪽. 세션은 HttpOnly 쿠키라 화면은 들어왔다는 표시만 기억한다. */
 export const memberApi = {
-  join: (code: string, name: string) => req<MemberMeDto>('POST', API.shareJoin, { code, name }),
-  me: () => req<MemberMeDto>('GET', API.memberMe),
-  workflows: () => req<MemberWorkflowDto[]>('GET', API.memberWorkflows),
-  run: (dto: MemberRunDto) => req<JobDto[]>('POST', API.memberRuns, dto),
-  jobs: () => req<JobDto[]>('GET', API.memberJobs),
+  join: (code: string, name: string) => request<MemberMeDto>(API.shareJoin, 'POST', { code, name }),
+  me: () => request<MemberMeDto>(API.memberMe),
+  workflows: () => request<MemberWorkflowDto[]>(API.memberWorkflows),
+  run: (dto: MemberRunDto) => request<JobDto[]>(API.memberRuns, 'POST', dto),
+  jobs: () => request<JobDto[]>(API.memberJobs),
   fileUrl: (id: string) => apiPath(API.memberAssetFile, { id }),
 };
 
@@ -54,16 +35,21 @@ export const memberApi = {
 export const inviteUrl = (code: string, origin = location.origin) => `${origin}/#join/${code}`;
 
 const JOINED = 'bitten-member';
-/** 이 브라우저가 참여자로 열리는가: 초대 링크로 왔거나 이미 들어온 적이 있다. */
-export function memberEntry(hash = location.hash): { code?: string } | undefined {
-  const m = /^#join\/([\w-]{16,128})$/.exec(hash);
-  if (m?.[1]) return { code: m[1] };
+const INVITE = /^#join\/([\w-]{16,128})$/;
+/** 주소의 1회용 초대 코드(없으면 undefined). */
+export const inviteCode = (hash: string): string | undefined => INVITE.exec(hash)?.[1];
+
+/** 이 기기가 참여자로 들어온 적이 있는가. */
+export function joinedBefore(): boolean {
   try {
-    return localStorage.getItem(JOINED) ? {} : undefined;
+    return !!localStorage.getItem(JOINED);
   } catch {
-    return undefined;
+    return false;
   }
 }
+/** 이 브라우저가 참여자로 열리는가: 초대 링크로 왔거나 이미 들어온 적이 있다. */
+export const isMemberEntry = (hash = location.hash): boolean => !!inviteCode(hash) || joinedBefore();
+
 export function markJoined(joined: boolean): void {
   try {
     if (joined) localStorage.setItem(JOINED, '1');
