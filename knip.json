@@ -13,5 +13,5 @@
       "ignoreDependencies": ["pretendard"]
     }
   },
-  "ignoreBinaries": ["tailscale"]
+  "ignoreBinaries": ["tailscale", "go", "golangci-lint"]
 }
