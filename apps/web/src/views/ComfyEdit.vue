@@ -3,7 +3,6 @@ import { BPressButton, t } from '@bitten/ui';
 import { computed } from 'vue';
 import { copyText } from '../lib/clipboard';
 import { editorHref } from '../lib/comfyEditor';
-import { activeBaseUrl } from '../lib/hosts';
 import { notify } from '../lib/toast';
 
 /** WF-002: bitten에서 고칠 수 없는 칸을 ComfyUI에서 고치러 간다. 저장하고 돌아오면 이 화면이 새 값을 받는다. */
@@ -13,7 +12,7 @@ const props = defineProps<{
   /** 고른 노드에 여기서 못 고치는 값이 있다(아니면 워크플로 전체). */
   special?: boolean;
 }>();
-const href = computed(() => editorHref(props.editor, activeBaseUrl() || window.location.href));
+const href = computed(() => editorHref(props.editor, window.location.href));
 /** ComfyUI 워크플로 목록에서 찾을 이름(폴더·확장자 없이). */
 const name = computed(
   () =>

@@ -3,7 +3,6 @@ import { JobDto } from '@bitten/contracts';
 import { t } from '@bitten/ui';
 import * as v from 'valibot';
 import { api } from '../api';
-import { setActiveHostId } from '../hosts';
 import { loadLibrary } from './library';
 import { active, currentEpoch, land, resetHostState, sameEpoch, state } from './state';
 
@@ -133,12 +132,4 @@ export function loop() {
 export async function start() {
   await refresh();
   loop();
-}
-
-export async function selectHost(id: string) {
-  setActiveHostId(id);
-  unlisten();
-  resetHostState();
-  offlineStreak = 0;
-  await refresh();
 }

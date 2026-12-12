@@ -59,9 +59,8 @@ import {
 import { t } from '@bitten/ui';
 import * as v from 'valibot';
 import { tError } from './errors';
-import { activeBaseUrl } from './hosts';
 
-const url = (path: string) => `${activeBaseUrl()}${path}`;
+const url = (path: string) => path; // host = 화면을 보낸 곳(origin)
 
 const HEALTH_TIMEOUT_MS = 4000;
 

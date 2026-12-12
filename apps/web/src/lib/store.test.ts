@@ -34,25 +34,6 @@ vi.mock('./hosts', () => ({
 
 const health = (label: string) => ({ ok: true, engines: [{ id: label, label, state: 'up', queue: 0 }] });
 
-describe('HOST-004 상태 경합', () => {
-  beforeEach(() => {
-    pendingHealth.length = 0;
-  });
-
-  it('host_switch_discards_stale_refresh', async () => {
-    const { useBitten } = await import('./store');
-    const b = useBitten();
-    const first = b.selectHost('a'); // host A 응답이 늦게 온다
-    const second = b.selectHost('b');
-    expect(pendingHealth).toHaveLength(2);
-    pendingHealth[1]?.(health('B'));
-    await second;
-    pendingHealth[0]?.(health('A')); // 늦게 도착한 이전 host 응답
-    await first;
-    expect(b.state.health?.engines[0]?.label).toBe('B');
-  });
-});
-
 describe('WF-002 파일 동작', () => {
   it('wf_002_files_성공하든_실패하든_목록을_맞추고_사라진_상세를_버린다', async () => {
     const { useBitten } = await import('./store');
@@ -72,15 +53,6 @@ describe('WF-002 파일 동작', () => {
 });
 
 describe('ASSET 상태', () => {
-  it('vault_is_cleared_when_host_changes', async () => {
-    const { useBitten } = await import('./store');
-    const b = useBitten();
-    b.state.vault = [{ id: 'secret' } as never];
-    void b.selectHost('other');
-    expect(b.state.vault).toEqual([]); // 이전 host의 비밀 사진이 새 host 화면에 남지 않는다
-    expect(b.state.libraryLoaded).toBe(false);
-  });
-
   it('gal_favorite_rolls_back_when_request_fails', async () => {
     const { useBitten } = await import('./store');
     const b = useBitten();
