@@ -39,6 +39,7 @@
 
 - 환경·실행: mise + pnpm 워크스페이스 · 1회 세팅: `mise install && pnpm install` (스캐폴딩은 `goal-foundation/m1`)
 - 작업 중 검사: `pnpm check:changed` · 완료 전 검사: `mise run verify` · 선택·시간 기준: `TEST-001`
+- 빌드 산출물 TTL: 7일(`mise run clean:build`, verify 끝에 자동, `RULE-BUILD`)
 - GPU 실행 규칙: `GPU-001`(승인·최소 단위·사이 정리·실패 시 중단). (Biome · tsc · knip · depcruise · Vitest · Playwright)
 - 기법 사슬(SDD·TDD·BDD·DDD·EDD) 진행표: `ADR-0011`. BDD 사례는 `apps/*/features/<ID>.feature`.
 - 명세 ID ↔ 테스트 이름: `GEN-001` → `gen_001` 접두
