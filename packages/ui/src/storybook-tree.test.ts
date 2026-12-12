@@ -91,6 +91,20 @@ describe('UI-001 Storybook 사이드바 트리', () => {
     expect(bad.map((s) => `${s.file} (tags=${s.tags.join(',')}, spec=${s.spec ?? '-'})`)).toEqual([]);
   });
 
+  it('ui_001_every_app_group_has_error_story: App 기능 그룹마다 오류·빈 상태 스토리가 1개 이상', () => {
+    const ROUGH = /실패|오류|비어|빈 |없음|없는|끊김|만료|부족|꺼짐|거부/;
+    const groups = new Map<string, boolean>();
+    for (const f of storyFiles(WEB_STORIES)) {
+      const src = readFileSync(f, 'utf8');
+      const group = src.match(/title:\s*'App\/([^/']+)/)?.[1];
+      if (!group) continue;
+      const names = [...src.matchAll(/^export const \w+ = \{\s*name:\s*'([^']+)'/gm)].map((m) => m[1] ?? '');
+      groups.set(group, (groups.get(group) ?? false) || names.some((n) => ROUGH.test(n)));
+    }
+    expect(groups.size).toBeGreaterThanOrEqual(5);
+    expect([...groups].filter(([, ok]) => !ok).map(([g]) => g)).toEqual([]);
+  });
+
   it('ui_001_app_real_screen: App 스토리는 실제 web 화면 코드를 렌더한다', () => {
     const bad = storyFiles(WEB_STORIES).filter(
       (f) => !/from '\.\.\/(App|views\/\w+)\.vue'/.test(readFileSync(f, 'utf8')),
