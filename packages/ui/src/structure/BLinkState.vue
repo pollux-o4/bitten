@@ -24,7 +24,7 @@ const badge = computed(() =>
       <circle class="base" cx="24" cy="24" r="22" />
       <circle class="arc" cx="24" cy="24" r="22" pathLength="1" />
     </svg>
-    <span class="face"><BGrub :mood="mood" :size="60" /></span>
+    <span class="face"><BGrub :mood="mood" :size="46" /></span>
     <span v-if="badge" :key="badge" class="badge"><BIcon :name="badge" :size="11" /></span>
   </span>
 </template>
@@ -40,7 +40,7 @@ const badge = computed(() =>
   transition:stroke-dashoffset var(--dur-slow) var(--ease-out),stroke var(--dur-base) ease}
 .checking .arc{stroke-dashoffset:.75;animation:r-spin .9s linear infinite}
 .ok .arc,.live .arc,.error .arc{stroke-dashoffset:0}
-.face{display:grid;place-items:center;width:56px;height:56px;overflow:hidden;border-radius:50%}
+.face{display:grid;place-items:center;width:52px;height:52px;overflow:hidden;border-radius:50%}
 .live .ring{animation:r-glow var(--dur-loop) ease-in-out infinite}
 .badge{position:absolute;right:-4px;bottom:-4px;display:grid;place-items:center;width:18px;height:18px;border-radius:50%;background:var(--c);color:var(--on-tint);box-shadow:0 0 0 3px var(--tile);animation:r-pop var(--dur-base) var(--ease-out)}
 @keyframes r-spin{to{transform:rotate(270deg)}}
