@@ -1,17 +1,17 @@
 <script setup lang="ts">
-import { BActionRow, BEmpty, BListGroup, BListRow, BPressButton, BTile, BToggle, t } from '@bitten/ui';
+import { BActionRow, BEmpty, BIcon, BListGroup, BListRow, BPressButton, BTile, BToggle, t } from '@bitten/ui';
 import { computed } from 'vue';
 
 /**
  * SHARE-001 제공자 칸: 켜기 → 워크플로 공개 → 초대 링크 → 사람 관리. 위에서 아래로 한 방향.
  * 공개한 워크플로가 없으면 초대 단추를 막아, 들어와도 할 일이 없는 초대를 만들지 않는다.
  */
-export interface ShareWorkflow {
+interface ShareWorkflow {
   id: string;
   name: string;
   shared: boolean;
 }
-export interface ShareMember {
+interface ShareMember {
   id: string;
   name: string;
   paused: boolean;
@@ -59,13 +59,16 @@ const anyShared = computed(() => props.workflows.some((w) => w.shared));
           v-for="m in members"
           :key="m.id"
           :title="m.name"
-          :meta="t(m.paused ? 'share.member.paused' : 'share.member.active')"
+          :meta="m.paused ? t('share.member.paused') : ''"
         >
           <template #actions>
-            <BPressButton variant="plain" @click="emit('pause', m.id, !m.paused)">
-              {{ t(m.paused ? 'share.member.resume' : 'share.member.pause') }}
-            </BPressButton>
-            <BPressButton variant="plain" @click="emit('remove', m.id)">{{ t('share.member.remove') }}</BPressButton>
+            <BPressButton
+              shape="round"
+              variant="plain"
+              :label="t(m.paused ? 'share.member.resume' : 'share.member.pause')"
+              @click="emit('pause', m.id, !m.paused)"
+            ><BIcon :name="m.paused ? 'eye' : 'hide'" /></BPressButton>
+            <BPressButton shape="round" variant="plain" :label="t('share.member.remove')" @click="emit('remove', m.id)"><BIcon name="close" /></BPressButton>
           </template>
         </BListRow>
       </BListGroup>

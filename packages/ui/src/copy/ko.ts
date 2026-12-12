@@ -554,7 +554,6 @@ export const ko = {
   'share.member.title': '함께 쓰는 사람',
   'share.member.none': '아직 들어온 사람 없음 · 초대 링크를 보내면 여기에 표시',
   'share.member.paused': '잠시 멈춤',
-  'share.member.active': '사용 중',
   'share.member.pause': '잠시 멈추기',
   'share.member.resume': '다시 허용',
   'share.member.remove': '내보내기',

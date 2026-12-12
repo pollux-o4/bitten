@@ -6,7 +6,7 @@ import { computed, ref } from 'vue';
  * SHARE-001 4 참여자 첫 화면: 링크를 열면 이름 하나만 묻는다(계정·설치·로그인 없음).
  * 이름 규칙의 정본은 domain `memberName`(host가 다시 검사), 여기는 입력 중 단추 막기만 한다.
  */
-export type JoinState = 'invite' | 'expired' | 'offline';
+type JoinState = 'invite' | 'expired' | 'offline';
 const props = defineProps<{ state: JoinState; host: string; busy?: boolean }>();
 const emit = defineEmits<{ join: [name: string]; retry: [] }>();
 const name = ref('');
