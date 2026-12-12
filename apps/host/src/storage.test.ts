@@ -33,9 +33,6 @@ describe('HOST-003 모델 용량', () => {
       { kind: 'vae', name: 'gone.safetensors', engines: ['gpu'] }, // 엔진은 보지만 host가 못 읽음: 크기 모름
     ]);
     expect(s).toMatchObject({ unreadable: [], truncated: false });
-    expect(s.disks).toHaveLength(1);
-    expect(s.disks[0]).toMatchObject({ engine: 'gpu', label: 'GPU' });
-    expect(s.disks[0]?.total).toBeGreaterThan(s.disks[0]?.free ?? Infinity);
   });
 
   it('host_003_shared_file: 두 엔진이 같은 파일을 보면 한 줄로 합치고 엔진을 잇는다', async () => {

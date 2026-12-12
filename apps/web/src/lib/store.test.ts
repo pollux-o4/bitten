@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 // 가짜 api: health 응답을 테스트가 직접 풀어 준다.
 /** 가짜 서버의 파일 목록. */
