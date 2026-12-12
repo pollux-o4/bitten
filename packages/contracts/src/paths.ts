@@ -125,3 +125,6 @@ export function apiPath<P extends string>(pattern: P, params: Record<ParamsOf<P>
     encodeURIComponent((params as Record<string, string>)[name] ?? ''),
   );
 }
+
+/** 참여자 세션이 있어야 하는 경로 묶음의 접두(SHARE-001). */
+export const MEMBER_API_PREFIX = `${API.memberMe.slice(0, API.memberMe.lastIndexOf('/'))}/`;

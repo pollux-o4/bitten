@@ -5,6 +5,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import type { IncomingMessage } from 'node:http';
 import {
   API,
+  MEMBER_API_PREFIX,
   MEMBER_STRING_MAX,
   type MemberRunDto,
   type MemberWorkflowDto,
@@ -160,7 +161,7 @@ export function createSharePolicy({ store, now, remote, cancel }: Deps) {
     /** 8: 허용 목록 판정. 업로드는 1차에서 받지 않는다(415). 참여자 경로는 참여자만. */
     admit(who: Who, method: string, path: string): void {
       if (who.kind === 'owner') {
-        if (path.startsWith('/api/member/')) throw new HttpError(401, 'member session required');
+        if (path.startsWith(MEMBER_API_PREFIX)) throw new HttpError(401, 'member session required');
         return;
       }
       if (path === API.uploads) throw new HttpError(415, 'uploads are not accepted from members');
