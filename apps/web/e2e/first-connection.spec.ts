@@ -55,7 +55,6 @@ test('host_004_no_invented_engine_names', async ({ page }) => {
 
 test('host_004_home_without_engines_points_to_settings', async ({ page }) => {
   await page.route('**/api/health', (r) => r.fulfill({ json: health([]) }));
-  await page.route('**/api/models', (r) => r.fulfill({ json: [] }));
   await page.goto('/');
   await expect(page.getByText('ComfyUI 연결 필요')).toBeVisible();
   await expect(page.getByText('꺼짐', { exact: true })).toHaveCount(0); // 없는 것과 꺼진 것은 다르다

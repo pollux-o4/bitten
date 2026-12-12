@@ -1,10 +1,10 @@
 import { expect, test } from '@playwright/test';
+import { seedJob } from './support/seed-job';
 
 // gal_001 뷰어: 포커스 이동·가두기, ←/→ 넘기기, 끌어서 넘기기, Esc 닫기(IX-03,04,19)
 test('gal_001_viewer 키보드·끌기로 넘기고 Esc로 닫는다', { tag: '@layout' }, async ({ page, request }) => {
   const tag = `${test.info().project.name}-${Date.now()}`;
-  for (const n of [1, 2])
-    await request.post('/api/jobs', { data: { prompt: `뷰어 ${tag} ${n}`, model: 'z-image-turbo', aspect: '1:1' } });
+  for (const n of [1, 2]) await seedJob(request, `뷰어 ${tag} ${n}`);
   await page.goto('/#gallery');
   await expect(page.locator(`img[alt="뷰어 ${tag} 1"]`)).toBeVisible({ timeout: 15_000 });
   await expect(page.locator(`img[alt="뷰어 ${tag} 2"]`)).toBeVisible({ timeout: 15_000 });

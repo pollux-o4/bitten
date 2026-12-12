@@ -9,7 +9,6 @@ import {
   type HealthDto,
   type JobDto,
   MODEL_FILE_ORDER,
-  type ModelDto,
   type ModelFileDto,
   type ModelFilePageDto,
   modelKinds,
@@ -73,10 +72,6 @@ const variants = (base: AssetDto, n: number) =>
     createdAt: base.createdAt - (k + 1) * 1000,
   }));
 const library: AssetDto[] = assets.flatMap((a, i) => [a, ...variants(a, i === 0 ? 3 : i === 2 ? 1 : 0)]);
-const models: ModelDto[] = [
-  { id: 'flux', label: 'Flux dev', steps: 28 },
-  { id: 'sdxl', label: 'SDXL base', steps: 30 },
-];
 const workflow: WorkflowDetailDto = {
   id: 'local:edit/head-swap.json',
   name: 'head-swap',
@@ -426,7 +421,6 @@ const modelFiles = (s: Scenario, qs: URLSearchParams): ModelFilePageDto | undefi
 /** 경로는 contracts의 API 표가 원본. 시나리오별 응답만 여기서 정한다(표 기반, 분기 없음). */
 export const ROUTES = {
   [API.health]: (s: Scenario) => health(s === 'generating', NO_ENGINE.includes(s)),
-  [API.models]: () => models,
   [API.engines]: (s: Scenario) => enginesOf(s),
   [API.discover]: (s: Scenario) => (s === 'engines-found' ? [{ url: 'http://127.0.0.1:8188', version: '0.3.60' }] : []),
   [API.workflows]: (s: Scenario) => (s === 'workflows-empty' ? [] : s === 'workflows-long' ? longRows : [workflowRow]),

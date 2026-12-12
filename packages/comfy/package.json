@@ -6,8 +6,7 @@
     ".": "./src/index.ts"
   },
   "scripts": {
-    "typecheck": "tsc -p .",
-    "workflows:export": "node scripts/export-workflows.ts"
+    "typecheck": "tsc -p ."
   },
   "dependencies": {
     "@bitten/domain": "workspace:*"

@@ -52,7 +52,7 @@ function listen() {
 
 /**
  * 연결 상태(Liveness)의 단일 원본은 api.health()뿐이다.
- * 하위 리소스(jobs·assets·models·workflows)의 부분 실패(404 등)로 앱 전체를 오프라인 오진하지 않는다.
+ * 하위 리소스(jobs·assets·workflows)의 부분 실패(404 등)로 앱 전체를 오프라인 오진하지 않는다.
  */
 async function syncOnce() {
   const fresh = sameEpoch();
@@ -83,16 +83,6 @@ async function syncOnce() {
   if (jobsRes.status === 'fulfilled' && jobsRes.value) applyJobs(jobsRes.value);
   if (assetsRes.status === 'fulfilled') state.assets = assetsRes.value;
 
-  if (!state.models.length) {
-    try {
-      await land(api.models(), (models) => {
-        state.models = models;
-      });
-      if (!fresh()) return;
-    } catch {
-      // 모델 목록은 선택적 초기화; 실패해도 연결 상태를 깨지 않는다.
-    }
-  }
   if (!state.workflows.length && !state.customs.length) {
     try {
       await loadLibrary();

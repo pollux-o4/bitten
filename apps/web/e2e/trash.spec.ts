@@ -1,10 +1,11 @@
 import { expect, test } from '@playwright/test';
 import { holdRoute } from './support/hold-route';
+import { seedJob } from './support/seed-job';
 
 // gal_002 휴지통: 삭제 → 휴지통 탭 → 복구, 영구 삭제 확인 문구
 test('gal_002_trash 삭제 후 휴지통에서 복구 및 영구 삭제 확인 문구 표시', async ({ page, request }) => {
   const tag = `${test.info().project.name}-${Date.now()}`;
-  await request.post('/api/jobs', { data: { prompt: `휴지통 ${tag}`, model: 'z-image-turbo', aspect: '1:1' } });
+  await seedJob(request, `휴지통 ${tag}`);
   await page.goto('/#gallery');
 
   const img = page.locator(`img[alt="휴지통 ${tag}"]`);
@@ -37,7 +38,7 @@ test('gal_002_trash 삭제 후 휴지통에서 복구 및 영구 삭제 확인 �
 
 test('gal_002_trash 삭제 후 되돌리기 토스트로 원복', async ({ page, request }) => {
   const tag = `${test.info().project.name}-undo-${Date.now()}`;
-  await request.post('/api/jobs', { data: { prompt: `원복 ${tag}`, model: 'z-image-turbo', aspect: '1:1' } });
+  await seedJob(request, `원복 ${tag}`);
   await page.goto('/#gallery');
 
   const img = page.locator(`img[alt="원복 ${tag}"]`);
@@ -60,8 +61,8 @@ test('gal_002_trash 삭제 후 되돌리기 토스트로 원복', async ({ page,
 
 test('gal_002_trash_keeps_viewer_while_moving', async ({ page, request }) => {
   const tag = `${test.info().project.name}-hold-${Date.now()}`;
-  await request.post('/api/jobs', { data: { prompt: `유지1 ${tag}`, model: 'z-image-turbo', aspect: '1:1' } });
-  await request.post('/api/jobs', { data: { prompt: `유지2 ${tag}`, model: 'z-image-turbo', aspect: '1:1' } });
+  await seedJob(request, `유지1 ${tag}`);
+  await seedJob(request, `유지2 ${tag}`);
 
   const hold = await holdRoute(page, '**/api/assets/trash', { method: 'POST' });
 

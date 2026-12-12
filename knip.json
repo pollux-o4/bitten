@@ -7,9 +7,6 @@
     },
     "packages/ui": {
       "entry": ["src/**/*.stories.ts"]
-    },
-    "packages/comfy": {
-      "entry": ["scripts/*.ts"]
     }
   },
   "ignoreBinaries": ["tailscale"]

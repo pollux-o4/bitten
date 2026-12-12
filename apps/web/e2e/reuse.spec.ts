@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { seedJob } from './support/seed-job';
 
 const GRAPH = {
   '1': { class_type: 'LoadImage', inputs: { image: 'source.png' } },
@@ -29,7 +30,7 @@ test('gal_004_e2e 갤러리 상세에서 입력으로 쓰기를 누르면 편집
   await page.getByRole('button', { name: '저장' }).click();
 
   // 2. 갤러리에 표시할 이미지 생성
-  await request.post('/api/jobs', { data: { prompt, model: 'z-image-turbo', aspect: '1:1' } });
+  await seedJob(request, prompt);
   await page.goto('/#gallery');
   const thumb = page.locator(`img[alt="${prompt}"]`).first();
   await expect(thumb).toBeVisible({ timeout: 15_000 });

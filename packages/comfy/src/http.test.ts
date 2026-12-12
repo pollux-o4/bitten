@@ -3,11 +3,7 @@ import type { FrontendReader } from './frontend/reader.ts';
 import { instanceOf } from './http.ts';
 import { createComfyHttp } from './index.ts';
 import { runOf } from './run-of.test-support.ts';
-import { TASKS } from './tasks.ts';
-import { MODEL_PRESETS } from './templates.ts';
 
-const ZI = MODEL_PRESETS['z-image-turbo'] ?? never();
-const KR = MODEL_PRESETS['krea2-turbo'] ?? never();
 function never(): never {
   throw new Error('preset');
 }
@@ -90,7 +86,7 @@ describe('createComfyHttp', () => {
     expect(await engine.health()).toEqual({ state: 'down', queue: 0 });
   });
 
-  it('gen_001_submit_builds_graph_and_returns_prompt_id', async () => {
+  it('wf_002_submit_graph_posts_graph_as_is_and_returns_prompt_id', async () => {
     let postedBody: Record<string, unknown> | undefined;
     const engine = createComfyHttp({
       id: 'amd',
@@ -104,21 +100,12 @@ describe('createComfyHttp', () => {
       }),
     });
 
-    const pid = await engine.submit('z-image-turbo', {
-      prompt: 'a cat',
-      width: 1344,
-      height: 768,
-      seed: 42,
-      batch: 1,
-    });
+    const graph = { '10': { class_type: 'SaveImage', inputs: { filename_prefix: 'mine' } } };
+    const pid = await engine.submitGraph(graph);
 
     expect(pid).toBe('pid-123');
     expect(postedBody?.client_id).toMatch(/^bitten-amd-/);
-    const graph = postedBody?.prompt as Record<string, { inputs: Record<string, unknown> }>;
-    expect(graph['5']?.inputs.text).toBe('a cat');
-    expect(graph['7']?.inputs).toEqual({ width: 1344, height: 768, batch_size: 1 });
-    expect(graph['8']?.inputs.seed).toBe(42);
-    expect(graph['10']?.inputs.filename_prefix).toBe('bitten/amd');
+    expect(postedBody?.prompt).toEqual(graph); // WF-002: 사용자 그래프를 그대로 넣는다
   });
 
   it('gen_001_run_done_and_failed_from_history', async () => {
@@ -181,7 +168,7 @@ describe('createComfyHttp', () => {
     expect(await runOf(engine, 'p-run')).toEqual({ status: 'running', progress: 0, images: [] });
   });
 
-  it('gen_001_cancel_and_image_and_models', async () => {
+  it('gen_001_cancel_and_image', async () => {
     const calls: string[] = [];
     const pngBytes = new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]);
     const engine = createComfyHttp({
@@ -191,13 +178,6 @@ describe('createComfyHttp', () => {
       fetch: makeFetch((url, init) => {
         calls.push(`${init?.method ?? 'GET'} ${url}`);
         if (url.includes('/view?')) return new Response(pngBytes, { status: 200 });
-        if (url.endsWith('/object_info/UNETLoader'))
-          return jsonRes({ UNETLoader: { input: { required: { unet_name: [[ZI.unet, KR.unet]] } } } });
-        if (url.endsWith('/object_info/CLIPLoader'))
-          return jsonRes({ CLIPLoader: { input: { required: { clip_name: [[ZI.clip, KR.clip]] } } } });
-        // Krea2 VAE가 없으므로 Krea2는 쓸 수 없다(GEN-002).
-        if (url.endsWith('/object_info/VAELoader'))
-          return jsonRes({ VAELoader: { input: { required: { vae_name: [[ZI.vae]] } } } });
         if (url.endsWith('/queue') && !init?.method) return jsonRes({ queue_running: [[0, 'p-1']], queue_pending: [] });
         return jsonRes({});
       }),
@@ -211,8 +191,6 @@ describe('createComfyHttp', () => {
 
     const img = await engine.image({ filename: 'a.png', subfolder: 'b', type: 'output' });
     expect(img).toEqual(pngBytes);
-
-    expect(await engine.models()).toEqual(['z-image-turbo']); // gen_002: 파일 셋 다 있어야 함
   });
 
   it('job_002_socket_progress_and_preview_follow_executing_prompt', async () => {
@@ -228,7 +206,7 @@ describe('createComfyHttp', () => {
         return jsonRes({});
       }),
     });
-    await engine.submit('z-image-turbo', { prompt: 'x', width: 1024, height: 1024, seed: 1, batch: 1 });
+    await engine.submitGraph({});
     const ws = FakeSocket.last ?? never();
     expect(ws.url).toMatch(/^ws:\/\/127\.0\.0\.1:18188\/ws\?clientId=bitten-amd-/);
 
@@ -245,26 +223,7 @@ describe('createComfyHttp', () => {
   });
 });
 
-describe('EDIT-001·002 편집 경로', () => {
-  const QW = MODEL_PRESETS['qwen-image-turbo'] ?? never();
-  const head = TASKS['head-swap'] ?? never();
-  const loaders = (url: string) => {
-    const one = (node: string, input: string, files: string[]) =>
-      jsonRes({ [node]: { input: { required: { [input]: [files] } } } });
-    if (url.endsWith('/object_info/UNETLoader')) return one('UNETLoader', 'unet_name', [QW.unet]);
-    if (url.endsWith('/object_info/CLIPLoader')) return one('CLIPLoader', 'clip_name', [QW.clip]);
-    if (url.endsWith('/object_info/VAELoader')) return one('VAELoader', 'vae_name', [QW.vae]);
-    if (url.endsWith('/object_info/LoraLoaderModelOnly')) return one('LoraLoaderModelOnly', 'lora_name', [head.lora]);
-    for (const n of head.nodes) if (url.endsWith(`/object_info/${n}`)) return jsonRes({ [n]: { input: {} } });
-    return jsonRes({});
-  };
-
-  it('edit_001_tasks_need_model_lora_and_nodes', async () => {
-    const engine = createComfyHttp({ id: 'amd', label: 'AMD', baseUrl: 'http://e', fetch: makeFetch(loaders) });
-    // 머리 교체 LoRA만 있다. 지시 편집은 Krea2 모델이 없다.
-    expect(await engine.tasks()).toEqual(['head-swap']);
-  });
-
+describe('EDIT-002 입력 이미지', () => {
   it('edit_002_upload_posts_multipart_into_bitten_subfolder', async () => {
     let form: FormData | undefined;
     const engine = createComfyHttp({
@@ -282,39 +241,6 @@ describe('EDIT-001·002 편집 경로', () => {
     expect(await engine.upload(new Uint8Array([1, 2]), 'u1.png')).toBe('bitten/u1.png');
     expect(form?.get('subfolder')).toBe('bitten');
     expect((form?.get('image') as File | undefined)?.name).toBe('u1.png');
-  });
-
-  it('edit_001_submit_edit_posts_task_graph', async () => {
-    let body: { prompt: Record<string, { class_type: string; inputs: Record<string, unknown> }> } | undefined;
-    const engine = createComfyHttp({
-      id: 'amd',
-      label: 'AMD',
-      baseUrl: 'http://e',
-      socket: (u) => new FakeSocket(u),
-      fetch: makeFetch((url, init) => {
-        if (url.endsWith('/prompt')) {
-          body = JSON.parse(String(init?.body));
-          return jsonRes({ prompt_id: 'p9' });
-        }
-        return jsonRes({});
-      }),
-    });
-    const img = (name: string) => ({ name, width: 800, height: 1200 });
-    const pid = await engine.submitEdit({
-      task: 'head-swap',
-      prompt: '',
-      seed: 5,
-      width: 832,
-      height: 1248,
-      source: img('bitten/s.png'),
-      reference: img('bitten/r.png'),
-    });
-    expect(pid).toBe('p9');
-    expect(body?.prompt.source?.inputs.image).toBe('bitten/s.png');
-    expect(body?.prompt.save?.inputs.filename_prefix).toBe('bitten/amd');
-    await expect(
-      engine.submitEdit({ task: 'nope', prompt: '', seed: 1, width: 8, height: 8, source: img('x') }),
-    ).rejects.toThrow();
   });
 
   it('wf_002_userdata_workflow_crud_and_409_exists', async () => {
@@ -464,29 +390,18 @@ describe('HOST-003 모델 폴더 및 경로 정규화', () => {
     expect(Object.values(out).flat().length).toBeLessThanOrEqual(128);
   });
 
-  it('host_003_models_and_tasks_normalize_windows_separators', async () => {
-    const QW = MODEL_PRESETS['qwen-image-turbo'] ?? never();
-    const head = TASKS['head-swap'] ?? never();
-    const toWin = (p: string) => p.replaceAll('/', '\\');
+  it('host_003_list_inputs_normalizes_windows_separators', async () => {
     const engine = createComfyHttp({
       id: 'win',
       label: 'Win',
       baseUrl: 'http://e',
-      fetch: makeFetch((url) => {
-        const one = (node: string, input: string, files: string[]) =>
-          jsonRes({ [node]: { input: { required: { [input]: [files] } } } });
-        if (url.endsWith('/object_info/UNETLoader')) return one('UNETLoader', 'unet_name', [toWin(QW.unet)]);
-        if (url.endsWith('/object_info/CLIPLoader')) return one('CLIPLoader', 'clip_name', [toWin(QW.clip)]);
-        if (url.endsWith('/object_info/VAELoader')) return one('VAELoader', 'vae_name', [toWin(QW.vae)]);
-        if (url.endsWith('/object_info/LoraLoaderModelOnly')) {
-          return one('LoraLoaderModelOnly', 'lora_name', [toWin(head.lora)]);
-        }
-        for (const n of head.nodes) if (url.endsWith(`/object_info/${n}`)) return jsonRes({ [n]: { input: {} } });
-        return jsonRes({});
-      }),
+      fetch: makeFetch((url) =>
+        url.endsWith('/object_info/LoadImage')
+          ? jsonRes({ LoadImage: { input: { required: { image: [['bitten\\a.png']] } } } })
+          : jsonRes({}),
+      ),
     });
-    expect(await engine.models()).toEqual(['qwen-image-turbo']);
-    expect(await engine.tasks()).toEqual(['head-swap']);
+    expect(await engine.listInputs()).toEqual(['bitten/a.png']);
   });
 
   it('folderPaths_passes_abort_signal_timeout', async () => {
@@ -505,25 +420,17 @@ describe('HOST-003 모델 폴더 및 경로 정규화', () => {
   });
 
   it('loaderFiles_handles_comfyui_v3_combo_format', async () => {
-    const QW = MODEL_PRESETS['qwen-image-turbo'] ?? never();
     const engine = createComfyHttp({
       id: 'v3',
       label: 'V3',
       baseUrl: 'http://e',
-      fetch: makeFetch((url) => {
-        if (url.endsWith('/object_info/UNETLoader')) {
-          return jsonRes({ UNETLoader: { input: { required: { unet_name: ['COMBO', { options: [QW.unet] }] } } } });
-        }
-        if (url.endsWith('/object_info/CLIPLoader')) {
-          return jsonRes({ CLIPLoader: { input: { required: { clip_name: ['COMBO', { options: [QW.clip] }] } } } });
-        }
-        if (url.endsWith('/object_info/VAELoader')) {
-          return jsonRes({ VAELoader: { input: { required: { vae_name: ['COMBO', { options: [QW.vae] }] } } } });
-        }
-        return jsonRes({});
-      }),
+      fetch: makeFetch((url) =>
+        url.endsWith('/object_info/LoadImage')
+          ? jsonRes({ LoadImage: { input: { required: { image: ['COMBO', { options: ['a.png'] }] } } } })
+          : jsonRes({}),
+      ),
     });
-    expect(await engine.models()).toEqual(['qwen-image-turbo']);
+    expect(await engine.listInputs()).toEqual(['a.png']);
   });
 });
 

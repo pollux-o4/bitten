@@ -17,7 +17,6 @@ import {
   type CreateAssistLinkDto,
   type CreateCustomDto,
   type CreateEngineDto,
-  type CreateJobDto,
   type CreateWorkflowFolderDto,
   CustomDto,
   createSseDecoder,
@@ -31,7 +30,6 @@ import {
   type ModelDownloadCancelDto,
   type ModelDownloadDto,
   ModelDownloadState,
-  ModelDto,
   ModelFilePageDto,
   type ModelFileQuery,
   ModelKindDto,
@@ -130,7 +128,6 @@ async function* events<S extends v.GenericSchema>(schema: S, path: string, init:
 
 export const api = {
   health: () => call(HealthDto, API.health, undefined, HEALTH_TIMEOUT_MS),
-  models: () => call(v.array(ModelDto), API.models),
   engines: () => call(v.array(EngineConfigDto), API.engines),
   discover: () => call(v.array(DiscoveredEngineDto), API.discover),
   createEngine: (req: CreateEngineDto) => call(EngineConfigDto, API.engines, json('POST', req)),
@@ -138,7 +135,6 @@ export const api = {
     call(EngineConfigDto, apiPath(API.engine, { id }), json('PATCH', req)),
   removeEngine: (id: string) => remove(apiPath(API.engine, { id })),
   jobs: () => call(v.array(JobDto), API.jobs),
-  create: (req: CreateJobDto) => call(v.array(JobDto), API.jobs, json('POST', req)),
   storage: () => call(StorageDto, API.storage),
   space: () => call(SpaceDto, API.space),
   remote: () => call(RemoteDto, API.remote),

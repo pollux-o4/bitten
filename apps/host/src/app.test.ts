@@ -1,6 +1,6 @@
 import type { AddressInfo } from 'node:net';
 import { createFakeComfy } from '@bitten/comfy';
-import { HealthDto, ModelDto, ModelFilePageDto, ModelKindDto, StorageDto } from '@bitten/contracts';
+import { HealthDto, ModelFilePageDto, ModelKindDto, StorageDto } from '@bitten/contracts';
 import * as v from 'valibot';
 import { afterAll, describe, expect, it } from 'vitest';
 import { createApp } from './app.ts';
@@ -32,12 +32,6 @@ describe('host_001_routes', () => {
     expect(v.parse(v.array(ModelKindDto), await (await fetch(url('/api/model-kinds'))).json())).toEqual([]);
     const page = v.parse(ModelFilePageDto, await (await fetch(url('/api/model-files?limit=999&offset=-3'))).json());
     expect(page).toEqual({ items: [], dirs: [], total: 0, offset: 0, limit: 200 });
-  });
-
-  it('host_001_models: GET /api/models는 엔진 모델 합집합을 준다', async () => {
-    const body = await (await fetch(url('/api/models'))).json();
-    const parsed = v.parse(v.array(ModelDto), body);
-    expect(parsed).toEqual([{ id: 'z-image-turbo', label: 'Z-Image Turbo', steps: 8 }]);
   });
 
   it('gal_001_path: 경로 조작 id는 라우트에 매칭되지 않는다', async () => {

@@ -7,10 +7,9 @@ import { loadLibrary } from './library';
 import { attempt } from './outcome';
 import { nextEpoch, sameEpoch, state } from './state';
 
-/** 엔진 구성이 바뀌면 엔진에서 온 목록(모델·워크플로·저장소)을 다시 받는다. */
+/** 엔진 구성이 바뀌면 엔진에서 온 목록(워크플로·저장소)을 다시 받는다. */
 async function reloadAfterEngineChange(): Promise<void> {
   nextEpoch(); // 변경 전에 떠난 새로고침이 새 엔진 구성을 덮지 않게 한다
-  state.models = [];
   await refresh();
   await loadLibrary().catch(() => undefined);
   await loadStorage();

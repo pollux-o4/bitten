@@ -8,7 +8,6 @@ import {
   EngineConfigDto,
   HealthDto,
   JobDto,
-  ModelDto,
   ModelFilePageDto,
   ModelKindDto,
   PlanDto,
@@ -23,7 +22,6 @@ import { ROUTES, SCENARIOS } from './fake-host';
 
 const SCHEMAS: Record<keyof typeof ROUTES, v.GenericSchema> = {
   [API.health]: HealthDto,
-  [API.models]: v.array(ModelDto),
   [API.engines]: v.array(EngineConfigDto),
   [API.discover]: v.array(DiscoveredEngineDto),
   [API.workflows]: v.array(WorkflowDto),

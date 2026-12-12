@@ -7,5 +7,5 @@
   - 연결은 왼쪽→오른쪽만 흐른다(되돌아가는 링크 없음).
   - 한 단계의 노드가 `SUBGRAPH_THRESHOLD`(5)개를 넘으면 그 단계를 서브그래프 하나로 접는다(ComfyUI `definitions.subgraphs`).
   - 노드 제목은 역할을 말한다(예: "모델", "프롬프트", "샘플러").
-- 내보내기: `pnpm workflows:export` → `packages/comfy/workflows/ui/<id>.json`. `--install <ComfyUI URL>`이면 사용자 워크플로 `bitten/` 폴더에 넣는다.
-- 검증: `wf_001_*` 단위(겹침·흐름·서브그래프 경계), 화면 검사는 ComfyUI 프런트엔드에 불러와 오류 없이 그려지는지 확인.
+- 내보내기 명령: 없음. 내장 레시피를 지우며 함께 뺐다(`ADR-0005`). 배치 함수(`toWorkflow`)와 단위 검사만 남는다.
+- 검증: `wf_001_*` 단위(겹침·흐름·서브그래프 경계, 고정 그래프 `fixtures/layout-graphs.json`).

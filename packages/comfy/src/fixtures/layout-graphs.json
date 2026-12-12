@@ -1,0 +1,504 @@
+{
+  "t2i": {
+    "1": {
+      "class_type": "UNETLoader",
+      "inputs": {
+        "unet_name": "model.safetensors",
+        "weight_dtype": "default"
+      }
+    },
+    "2": {
+      "class_type": "CLIPLoader",
+      "inputs": {
+        "clip_name": "model.safetensors",
+        "type": "qwen_image"
+      }
+    },
+    "3": {
+      "class_type": "VAELoader",
+      "inputs": {
+        "vae_name": "model.safetensors"
+      }
+    },
+    "5": {
+      "class_type": "TextEncodeQwenImage21",
+      "inputs": {
+        "clip": ["2", 0],
+        "prompt": "make it night",
+        "negative_prompt": "",
+        "resolution": 1024
+      }
+    },
+    "7": {
+      "class_type": "EmptyLatentImage",
+      "inputs": {
+        "width": 832,
+        "height": 1216,
+        "batch_size": 1
+      }
+    },
+    "8": {
+      "class_type": "KSampler",
+      "inputs": {
+        "model": ["1", 0],
+        "positive": ["5", 0],
+        "negative": ["5", 1],
+        "latent_image": ["7", 0],
+        "seed": 3,
+        "steps": 6,
+        "cfg": 1,
+        "sampler_name": "euler",
+        "scheduler": "simple",
+        "denoise": 1
+      }
+    },
+    "9": {
+      "class_type": "VAEDecode",
+      "inputs": {
+        "samples": ["8", 0],
+        "vae": ["3", 0]
+      }
+    },
+    "10": {
+      "class_type": "SaveImage",
+      "inputs": {
+        "images": ["9", 0],
+        "filename_prefix": "bitten"
+      }
+    }
+  },
+  "pose": {
+    "model": {
+      "class_type": "UNETLoader",
+      "inputs": {
+        "unet_name": "model.safetensors",
+        "weight_dtype": "default"
+      }
+    },
+    "lora": {
+      "class_type": "LoraLoaderModelOnly",
+      "inputs": {
+        "model": ["model", 0],
+        "lora_name": "model.safetensors",
+        "strength_model": 1
+      }
+    },
+    "clip": {
+      "class_type": "CLIPLoader",
+      "inputs": {
+        "clip_name": "model.safetensors",
+        "type": "qwen_image"
+      }
+    },
+    "vae": {
+      "class_type": "VAELoader",
+      "inputs": {
+        "vae_name": "model.safetensors"
+      }
+    },
+    "cache": {
+      "class_type": "QwenImage21Cache",
+      "inputs": {
+        "model": ["lora", 0],
+        "device": "auto",
+        "dtype": "default"
+      }
+    },
+    "source": {
+      "class_type": "LoadImage",
+      "inputs": {
+        "image": "src.png"
+      }
+    },
+    "source_scale": {
+      "class_type": "ImageScale",
+      "inputs": {
+        "image": ["source", 0],
+        "upscale_method": "lanczos",
+        "width": 832,
+        "height": 1216,
+        "crop": "disabled"
+      }
+    },
+    "reference": {
+      "class_type": "LoadImage",
+      "inputs": {
+        "image": "ref.png"
+      }
+    },
+    "reference_scale": {
+      "class_type": "ImageScale",
+      "inputs": {
+        "image": ["reference", 0],
+        "upscale_method": "lanczos",
+        "width": 832,
+        "height": 624,
+        "crop": "disabled"
+      }
+    },
+    "reference_frame": {
+      "class_type": "ImagePadForOutpaint",
+      "inputs": {
+        "image": ["reference_scale", 0],
+        "left": 0,
+        "right": 0,
+        "top": 296,
+        "bottom": 296,
+        "feathering": 0
+      }
+    },
+    "encode": {
+      "class_type": "TextEncodeQwenImage21",
+      "inputs": {
+        "clip": ["clip", 0],
+        "prompt": "replace the pose of <image 2> with the pose of <image 1>. keep the character of <image 2>. Additional instruction: make it night",
+        "negative_prompt": "",
+        "resolution": 0,
+        "images.image_1": ["reference_frame", 0],
+        "images.image_2": ["source_scale", 0],
+        "vae": ["vae", 0]
+      }
+    },
+    "latent": {
+      "class_type": "EmptySD3LatentImage",
+      "inputs": {
+        "width": 832,
+        "height": 1216,
+        "batch_size": 1
+      }
+    },
+    "noise": {
+      "class_type": "RandomNoise",
+      "inputs": {
+        "noise_seed": 3
+      }
+    },
+    "guider": {
+      "class_type": "BasicGuider",
+      "inputs": {
+        "model": ["cache", 0],
+        "conditioning": ["encode", 0]
+      }
+    },
+    "sigmas": {
+      "class_type": "ManualSigmas",
+      "inputs": {
+        "sigmas": "1,0.9675271937578753,0.932905414591852,0.856301184023134,0.6651411830885741,0.39835548814665145,0"
+      }
+    },
+    "sampler_select": {
+      "class_type": "KSamplerSelect",
+      "inputs": {
+        "sampler_name": "euler"
+      }
+    },
+    "sampler": {
+      "class_type": "SamplerCustomAdvanced",
+      "inputs": {
+        "noise": ["noise", 0],
+        "guider": ["guider", 0],
+        "sampler": ["sampler_select", 0],
+        "sigmas": ["sigmas", 0],
+        "latent_image": ["latent", 0]
+      }
+    },
+    "decode": {
+      "class_type": "VAEDecode",
+      "inputs": {
+        "samples": ["sampler", 0],
+        "vae": ["vae", 0]
+      }
+    },
+    "save": {
+      "class_type": "SaveImage",
+      "inputs": {
+        "images": ["decode", 0],
+        "filename_prefix": "bitten"
+      }
+    }
+  },
+  "krea": {
+    "model": {
+      "class_type": "UNETLoader",
+      "inputs": {
+        "unet_name": "model.safetensors",
+        "weight_dtype": "default"
+      }
+    },
+    "lora": {
+      "class_type": "LoraLoaderModelOnly",
+      "inputs": {
+        "model": ["model", 0],
+        "lora_name": "model.safetensors",
+        "strength_model": 1
+      }
+    },
+    "clip": {
+      "class_type": "CLIPLoader",
+      "inputs": {
+        "clip_name": "model.safetensors",
+        "type": "krea2"
+      }
+    },
+    "vae": {
+      "class_type": "VAELoader",
+      "inputs": {
+        "vae_name": "model.safetensors"
+      }
+    },
+    "source": {
+      "class_type": "LoadImage",
+      "inputs": {
+        "image": "src.png"
+      }
+    },
+    "source_scale": {
+      "class_type": "ImageScale",
+      "inputs": {
+        "image": ["source", 0],
+        "upscale_method": "lanczos",
+        "width": 832,
+        "height": 1216,
+        "crop": "disabled"
+      }
+    },
+    "source_latent": {
+      "class_type": "VAEEncode",
+      "inputs": {
+        "pixels": ["source_scale", 0],
+        "vae": ["vae", 0]
+      }
+    },
+    "latent": {
+      "class_type": "EmptySD3LatentImage",
+      "inputs": {
+        "width": 832,
+        "height": 1216,
+        "batch_size": 1
+      }
+    },
+    "patch": {
+      "class_type": "Krea2EditModelPatch",
+      "inputs": {
+        "model": ["lora", 0],
+        "source_latent": ["source_latent", 0],
+        "vae": ["vae", 0],
+        "source_image": ["source_scale", 0],
+        "target_latent": ["latent", 0],
+        "fit_mode": "fit",
+        "ref_boost": 4,
+        "ref_boost_a": 1,
+        "source_latent_b": ["reference_latent", 0],
+        "source_image_b": ["reference_scale", 0]
+      }
+    },
+    "encode": {
+      "class_type": "Krea2EditGroundedEncode",
+      "inputs": {
+        "clip": ["clip", 0],
+        "prompt": "make it night",
+        "image": ["source_scale", 0],
+        "grounding_px": 768,
+        "system_prompt": "",
+        "image_b": ["reference_scale", 0]
+      }
+    },
+    "reference": {
+      "class_type": "LoadImage",
+      "inputs": {
+        "image": "ref.png"
+      }
+    },
+    "reference_scale": {
+      "class_type": "ImageScale",
+      "inputs": {
+        "image": ["reference", 0],
+        "upscale_method": "lanczos",
+        "width": 1182,
+        "height": 887,
+        "crop": "disabled"
+      }
+    },
+    "reference_latent": {
+      "class_type": "VAEEncode",
+      "inputs": {
+        "pixels": ["reference_scale", 0],
+        "vae": ["vae", 0]
+      }
+    },
+    "negative": {
+      "class_type": "ConditioningZeroOut",
+      "inputs": {
+        "conditioning": ["encode", 0]
+      }
+    },
+    "sampler": {
+      "class_type": "KSampler",
+      "inputs": {
+        "model": ["patch", 0],
+        "seed": 3,
+        "steps": 10,
+        "cfg": 1,
+        "sampler_name": "euler",
+        "scheduler": "simple",
+        "positive": ["encode", 0],
+        "negative": ["negative", 0],
+        "latent_image": ["latent", 0],
+        "denoise": 1
+      }
+    },
+    "decode": {
+      "class_type": "VAEDecode",
+      "inputs": {
+        "samples": ["sampler", 0],
+        "vae": ["vae", 0]
+      }
+    },
+    "save": {
+      "class_type": "SaveImage",
+      "inputs": {
+        "images": ["decode", 0],
+        "filename_prefix": "bitten"
+      }
+    }
+  },
+  "head": {
+    "model": {
+      "class_type": "UNETLoader",
+      "inputs": {
+        "unet_name": "model.safetensors",
+        "weight_dtype": "default"
+      }
+    },
+    "lora": {
+      "class_type": "LoraLoaderModelOnly",
+      "inputs": {
+        "model": ["model", 0],
+        "lora_name": "model.safetensors",
+        "strength_model": 1
+      }
+    },
+    "clip": {
+      "class_type": "CLIPLoader",
+      "inputs": {
+        "clip_name": "model.safetensors",
+        "type": "qwen_image"
+      }
+    },
+    "vae": {
+      "class_type": "VAELoader",
+      "inputs": {
+        "vae_name": "model.safetensors"
+      }
+    },
+    "cache": {
+      "class_type": "QwenImage21Cache",
+      "inputs": {
+        "model": ["lora", 0],
+        "device": "auto",
+        "dtype": "default"
+      }
+    },
+    "source": {
+      "class_type": "LoadImage",
+      "inputs": {
+        "image": "src.png"
+      }
+    },
+    "source_scale": {
+      "class_type": "ImageScale",
+      "inputs": {
+        "image": ["source", 0],
+        "upscale_method": "lanczos",
+        "width": 832,
+        "height": 1216,
+        "crop": "disabled"
+      }
+    },
+    "reference": {
+      "class_type": "LoadImage",
+      "inputs": {
+        "image": "ref.png"
+      }
+    },
+    "reference_scale": {
+      "class_type": "ImageScale",
+      "inputs": {
+        "image": ["reference", 0],
+        "upscale_method": "lanczos",
+        "width": 1182,
+        "height": 887,
+        "crop": "disabled"
+      }
+    },
+    "encode": {
+      "class_type": "TextEncodeQwenImage21",
+      "inputs": {
+        "clip": ["clip", 0],
+        "prompt": "head_swap: start with <image1> as the base image, keeping its lighting, environment, and background. remove the head from <image1> completely and replace it with the head from <image2>, strictly preserving the hair, eye color, nose structure from <image2>. copy the direction of the eye, head rotation, micro expressions from <image1>, high quality, sharp details, 4k\nAdditional instruction: make it night",
+        "negative_prompt": "",
+        "resolution": 0,
+        "images.image_1": ["source_scale", 0],
+        "images.image_2": ["reference_scale", 0],
+        "vae": ["vae", 0]
+      }
+    },
+    "latent": {
+      "class_type": "EmptySD3LatentImage",
+      "inputs": {
+        "width": 832,
+        "height": 1216,
+        "batch_size": 1
+      }
+    },
+    "noise": {
+      "class_type": "RandomNoise",
+      "inputs": {
+        "noise_seed": 3
+      }
+    },
+    "guider": {
+      "class_type": "BasicGuider",
+      "inputs": {
+        "model": ["cache", 0],
+        "conditioning": ["encode", 0]
+      }
+    },
+    "sigmas": {
+      "class_type": "ManualSigmas",
+      "inputs": {
+        "sigmas": "1,0.9675271937578753,0.932905414591852,0.856301184023134,0.6651411830885741,0.39835548814665145,0"
+      }
+    },
+    "sampler_select": {
+      "class_type": "KSamplerSelect",
+      "inputs": {
+        "sampler_name": "euler"
+      }
+    },
+    "sampler": {
+      "class_type": "SamplerCustomAdvanced",
+      "inputs": {
+        "noise": ["noise", 0],
+        "guider": ["guider", 0],
+        "sampler": ["sampler_select", 0],
+        "sigmas": ["sigmas", 0],
+        "latent_image": ["latent", 0]
+      }
+    },
+    "decode": {
+      "class_type": "VAEDecode",
+      "inputs": {
+        "samples": ["sampler", 0],
+        "vae": ["vae", 0]
+      }
+    },
+    "save": {
+      "class_type": "SaveImage",
+      "inputs": {
+        "images": ["decode", 0],
+        "filename_prefix": "bitten"
+      }
+    }
+  }
+}

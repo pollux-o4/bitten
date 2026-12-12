@@ -7,7 +7,6 @@ import type {
   EngineConfigDto,
   HealthDto,
   JobDto,
-  ModelDto,
   StorageDto,
   WorkflowDetailDto,
   WorkflowDto,
@@ -19,7 +18,6 @@ import { getPrimaryEngine } from '../engine-prefs';
 /** host 하나에 딸린 상태의 처음 값. host를 바꾸면 통째로 이 값으로 돌아간다. */
 const hostState = () => ({
   health: null as HealthDto | null,
-  models: [] as ModelDto[],
   engines: [] as EngineConfigDto[],
   /** HOST-004: 엔진이 없을 때 같은 PC 기본 포트에서 찾은 ComfyUI. */
   discovered: [] as DiscoveredEngineDto[],

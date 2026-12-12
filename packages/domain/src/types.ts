@@ -36,31 +36,11 @@ export interface RunState {
   readonly error?: string;
 }
 
-/** 생성 요청을 엔진 그래프로 바꾸는 데 필요한 값(GEN-001). */
-export interface GenParams {
-  readonly prompt: string;
-  readonly width: number;
-  readonly height: number;
-  readonly seed: number;
-  readonly batch: number;
-}
-
 /** 엔진에 올라간 입력 이미지(EDIT-002). name은 엔진의 LoadImage 값. */
 export interface EngineImage {
   readonly name: string;
   readonly width: number;
   readonly height: number;
-}
-
-/** 편집 작업 요청(EDIT-001). 크기는 editSize로 정한 출력 크기. */
-export interface EditRequest {
-  readonly task: string;
-  readonly prompt: string;
-  readonly seed: number;
-  readonly width: number;
-  readonly height: number;
-  readonly source: EngineImage;
-  readonly reference?: EngineImage;
 }
 
 /** 생성 엔진 포트. ComfyUI HTTP 어댑터(@bitten/comfy)와 테스트용 가짜가 구현한다. */
@@ -117,8 +97,6 @@ export interface ComfyPort {
   /** ComfyUI 주소('ComfyUI에서 편집'). 가짜 엔진에는 없다. */
   readonly url?: string;
   health(): Promise<EngineHealth>;
-  /** 모델 프리셋 id로 워크플로를 만들어 큐에 넣고 엔진 쪽 prompt id를 돌려준다. */
-  submit(model: string, params: GenParams): Promise<string>;
   /**
    * 여러 작업을 한 번에 관측한다(JOB-001 조정 루프). 엔진이 모르는 id는 결과에 없다.
    * 엔진에 닿지 못하면 던진다.
@@ -129,8 +107,6 @@ export interface ComfyPort {
   image(ref: ImageRef): Promise<Uint8Array>;
   /** 실행 중 최신 잠재 미리보기(JOB-002). 없으면 undefined. */
   preview(promptId: string): Uint8Array | undefined;
-  /** 이 엔진에서 쓸 수 있는 모델 프리셋 id. */
-  models(): Promise<readonly string[]>;
   /** HOST-003: 엔진이 보고한 모델 폴더(종류 → 절대 경로들). 엔진이 알려 주지 않으면 던진다. */
   folderPaths(): Promise<Readonly<Record<string, readonly string[]>>>;
   /** HOST-003: 종류 폴더(loras 등) 안의 모델 파일 이름(그 폴더 기준 상대 경로). 엔진이 알려 주지 않으면 던진다. */
@@ -141,8 +117,6 @@ export interface ComfyPort {
   inputExists(name: string): Promise<boolean>;
   /** 엔진 input/의 파일 이름 목록(EDIT-002). */
   listInputs(): Promise<readonly string[]>;
-  /** 편집 작업 그래프를 큐에 넣는다(EDIT-001). */
-  submitEdit(req: EditRequest): Promise<string>;
   /** 사용자 워크플로(API 그래프)를 그대로 큐에 넣는다(WF-002). 엔진이 거절하면 던진다. */
   submitGraph(graph: ApiGraph): Promise<string>;
   /** WF-002: 엔진 userdata `workflows/` 아래 파일 목록(폴더 없으면 빈 목록). path는 `workflows/` 기준. */
@@ -159,8 +133,6 @@ export interface ComfyPort {
    * values는 입력 칸 구성을 바꾸는 값(shape)만 쓴다. 엔진·브라우저에 닿지 못하면 던진다.
    */
   interpret(workflow: unknown, values?: Readonly<Record<string, unknown>>): Promise<WorkflowReading>;
-  /** 모델·LoRA·전용 노드가 모두 있는 작업 id. */
-  tasks(): Promise<readonly string[]>;
   /** GAL-005: 엔진 /history에서 완료된 출력 목록을 가져온다. sinceCursor 이후 항목만 돌려준다. */
   history?(sinceCursor?: string): Promise<HistoryPage>;
 }

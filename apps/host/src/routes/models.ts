@@ -1,14 +1,6 @@
-import {
-  API,
-  ModelDownloadCancelDto,
-  ModelDownloadDto,
-  type ModelDto,
-  ModelLinkDto,
-  parseModelFileQuery,
-} from '@bitten/contracts';
+import { API, ModelDownloadCancelDto, ModelDownloadDto, ModelLinkDto, parseModelFileQuery } from '@bitten/contracts';
 import { HttpError } from '../errors.ts';
 import { parseDto, type Route, readJson, route } from '../http/route.ts';
-import { MODEL_PRESETS } from '../jobs/catalog.ts';
 import { kindsOf, pageOf } from '../model-catalog.ts';
 import { setLink } from '../model-links.ts';
 
@@ -30,13 +22,6 @@ export const modelsRoutes: Route[] = [
     return { status: 204 };
   }),
   route('GET', API.modelDownloads, async ({ deps }) => ({ json: deps.modelDownloads.list() })),
-
-  route('GET', API.models, async ({ deps }) => {
-    const lists = await Promise.all(deps.engines.list().map((e) => e.models().catch(() => [] as readonly string[])));
-    const ids = [...new Set(lists.flat())];
-    const models: ModelDto[] = ids.map((id) => MODEL_PRESETS[id] ?? { id, label: id, steps: 8 });
-    return { json: models };
-  }),
 
   route('GET', API.modelKinds, async ({ catalog }) => ({ json: kindsOf(await catalog()) })),
   route('GET', API.modelFiles, async ({ catalog, url }) => ({

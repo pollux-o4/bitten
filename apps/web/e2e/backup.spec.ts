@@ -1,9 +1,10 @@
 import { expect, test } from '@playwright/test';
+import { seedJob } from './support/seed-job';
 
 // bak_001: 설정에서 백업 → 같은 파일로 되살리기 미리보기 요약 → 완료 요약. 화면에 JSON·경로 노출 0.
 test('bak_001_settings_backup_restore_summary', async ({ page, request }) => {
   const tag = `${test.info().project.name}-${Date.now()}`;
-  await request.post('/api/jobs', { data: { prompt: `백업 ${tag}`, model: 'z-image-turbo', aspect: '1:1' } });
+  await seedJob(request, `백업 ${tag}`);
   await expect
     .poll(async () =>
       (await (await request.get('/api/assets')).json()).some((a: { prompt: string }) => a.prompt === `백업 ${tag}`),

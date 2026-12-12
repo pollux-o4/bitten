@@ -1,5 +1,7 @@
 # EDIT-001 · 작업별 편집 워크플로
 
+- 상태: superseded · 대체: `ADR-0005`(내장 레시피 없음, 생성·편집은 사용자 워크플로 실행 `WF-002`·`CUS-001`). 아래는 기록용이며 코드에 없다.
+
 - 출처: Lumen `image_edit` 레지스트리. 작업 정의(모델·LoRA·프롬프트 틀·입력 배선)는 `packages/comfy/src/tasks.ts`가 원본.
 - 작업
 

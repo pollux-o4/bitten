@@ -5,8 +5,8 @@ import * as v from 'valibot';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createApp } from './app.ts';
 import { createEngineRegistry } from './engine-registry.ts';
-import { submitJobs } from './jobs/dispatch.ts';
 import { createReconciler } from './jobs/reconcile.ts';
+import { runGraph } from './jobs/run.test-support.ts';
 import { createMemoryStore } from './store.ts';
 
 const tick = (
@@ -32,10 +32,7 @@ async function setup() {
   await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
   servers.push(server);
   const url = (p: string) => `http://127.0.0.1:${(server.address() as AddressInfo).port}${p}`;
-  const [job] = await submitJobs(
-    { engines: createEngineRegistry([engine]), store, now, random: () => 0.5 },
-    { prompt: 'p', model: 'z-image-turbo', aspect: '1:1' },
-  );
+  const [job] = await runGraph({ engines: createEngineRegistry([engine]), store, now, random: () => 0.5 });
   if (!job) throw new Error('no job');
   return { engine, store, now, url, job };
 }

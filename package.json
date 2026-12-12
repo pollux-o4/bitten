@@ -16,7 +16,6 @@
     "e2e": "playwright test",
     "check": "pnpm lint && pnpm typecheck && pnpm knip && pnpm depcruise && pnpm quality && pnpm test:coverage",
     "quality": "node scripts/quality/check.ts",
-    "workflows:export": "pnpm --filter @bitten/comfy workflows:export",
     "check:changed": "biome check --changed --since=main --no-errors-on-unmatched && pnpm typecheck && vitest run",
     "bitten": "node apps/host/src/cli.ts",
     "check:conversion": "node --env-file-if-exists=.env apps/host/scripts/check-conversion.ts",

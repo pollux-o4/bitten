@@ -1,9 +1,10 @@
 import { expect, test } from '@playwright/test';
 import { holdRoute } from './support/hold-route';
+import { seedJob } from './support/seed-job';
 
 test('gal_003_vault_setup_requires_acknowledgement_and_unlocks', async ({ page, request }) => {
   const tag = `${test.info().project.name}-vault-${Date.now()}`;
-  await request.post('/api/jobs', { data: { prompt: `비밀 ${tag}`, model: 'z-image-turbo', aspect: '1:1' } });
+  await seedJob(request, `비밀 ${tag}`);
 
   await page.goto('/#gallery');
   await page.getByRole('button', { name: '비밀 폴더' }).click();
