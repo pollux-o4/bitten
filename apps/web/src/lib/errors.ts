@@ -10,6 +10,8 @@ export const errorCopy: Record<ErrorCode, CopyKey> = {
   'vault.notConfigured': 'error.vault.notConfigured',
   'vault.wrongPin': 'error.vault.wrongPin',
   'license.invalid': 'error.license.invalid',
+  'plan.proRequired': 'error.plan.proRequired',
+  'plan.devOnly': 'error.plan.devOnly',
   'assist.disabled': 'assist.error.disabled',
   'assist.linkNotFound': 'assist.error.linkNotFound',
   'assist.unreachable': 'assist.error.unreachable',

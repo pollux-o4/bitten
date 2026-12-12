@@ -451,8 +451,8 @@ export const ROUTES = {
   },
   [API.plan]: (s: Scenario) =>
     s === 'idle'
-      ? { tier: 'free', reportConsent: 'unasked' }
-      : { tier: 'trial', trialEndsAt: Date.now() + 9 * 86_400_000, reportConsent: 'unasked' },
+      ? { tier: 'free', reportConsent: 'unasked', locked: [], dev: { paywall: 'off' } }
+      : { tier: 'trial', trialEndsAt: Date.now() + 9 * 86_400_000, reportConsent: 'unasked', locked: [] },
   [API.remote]: () => ({ tailscale: 'running', url: 'https://bitten.example.ts.net' }),
   [API.assist]: (s: Scenario) =>
     s === 'assist'
