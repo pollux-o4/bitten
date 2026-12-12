@@ -30,6 +30,8 @@ fn host_restart(host: tauri::State<'_, Host>) -> Result<(), String> {
 
 fn main() {
     let app = tauri::Builder::default()
+        // DESK-002: 공개키·엔드포인트는 tauri.conf.json plugins.updater, 서명 개인키는 .env(TAURI_SIGNING_PRIVATE_KEY)만.
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .invoke_handler(tauri::generate_handler![host_restart])
         .setup(|app| {
             let mut sup = Supervisor::new(host_command(app.handle()));

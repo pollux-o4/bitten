@@ -4,6 +4,19 @@
   "identifier": "app.bitten.desktop",
   "version": "0.0.0",
   "build": {},
-  "app": { "windows": [], "security": { "csp": null } },
-  "bundle": { "active": false }
+  "app": {
+    "windows": [],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": false
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "",
+      "endpoints": ["https://github.com/pollux-o4/bitten/releases/latest/download/latest.json"]
+    }
+  }
 }
