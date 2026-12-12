@@ -11,3 +11,12 @@ export function memberValues(pub: Published, sent: Readonly<Record<string, unkno
   const rejected = Object.keys(sent).filter((k) => !pub.exposed.includes(k));
   return rejected.length ? { rejected } : { ok: { ...pub.values, ...sent } };
 }
+
+export type MemberName = { ok: string } | { rejected: 'empty' | 'long' };
+
+/** 참여자 표시 이름(신원 아님). 글자 수는 사람이 보는 글자(코드 포인트) 기준. */
+export function memberName(raw: string): MemberName {
+  const name = raw.trim();
+  if (!name) return { rejected: 'empty' };
+  return [...name].length > 20 ? { rejected: 'long' } : { ok: name };
+}
