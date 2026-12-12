@@ -115,8 +115,8 @@ test('host_004_address_form_shows_host_error', async ({ page }) => {
   await page.route('**/api/engines', (r) => (r.request().method() === 'GET' ? r.fulfill({ json: [] }) : r.fallback()));
   await page.goto('/#settings');
   await page.getByRole('button', { name: '주소로 연결' }).click();
-  // 설정에는 주소 폼이 여럿(엔진·도우미)이라 '이름' 칸이 있는 엔진 폼으로 좁힌다.
-  const form = page.locator('form.subform').filter({ has: page.getByLabel('이름', { exact: true }) });
+  // 설정에는 주소 폼이 여럿(엔진·도우미)이라 엔진 이름 예시가 있는 폼으로 좁힌다.
+  const form = page.locator('form.subform').filter({ has: page.getByPlaceholder('예: 작업실 PC') });
   await form.getByLabel('이름').fill('메타데이터');
   await form.getByLabel('주소').fill('http://169.254.169.254');
   const statusOf = (code: number) =>
