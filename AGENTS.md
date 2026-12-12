@@ -13,6 +13,7 @@
 | 관심사    | 위치                                     | 원본 범위               | 탐색 키                                            |
 | --------- | ---------------------------------------- | ----------------------- | -------------------------------------------------- |
 | 제품      | `docs/product/PRD.md`                    | 정의·사용자·범위·성공   | `PRD`                                              |
+| 용어      | `docs/product/GLOSSARY.md`               | 도메인 용어·코드 이름   | `GLOSSARY`                                         |
 | 구조      | `docs/architecture/`                     | C1~C3                   | `C1` · `C2` · `C3`                                 |
 | 계약      | `docs/specs/{behavior,data,quality}/`    | 동작·데이터·품질        | `GEN-` `EDIT-` `GAL-` `HOST-` `MCP-` `CFG-` `BAK-` |
 | 선택 이유 | `docs/decisions/<관심사>/`               | ADR                     | `--current.md`                                     |
@@ -21,6 +22,7 @@
 | 계획      | `plan/goal-<관심사>/m<번호>-<관심사>.md` | 목표·마일스톤·완료 조건 | `goal-` · `m1-`                                    |
 | 화면 규칙 | Storybook `Foundations/DESIGN.md`        | 디자인 규칙·토큰 시연   | `DESIGN.md §`                                      |
 | 작업 기억 | `MEMORY.md`                              | 현재 초점·미결 질문     | `Now`                                              |
+| AI 팀     | `.claude/agents/bitten-*.md`             | 역할 에이전트 정의      | `goal-launch/m1`                                   |
 
 - 원본: 구현 값은 코드, 계약은 명세, 선택 이유는 ADR. 상위 문서가 바뀌면 하위 문서의 정합성을 확인한다.
 - 계획 문서는 완료 조건을 실행 가능한 검사로 적고, 끝난 마일스톤은 상태만 `done`으로 바꾼다.
@@ -37,6 +39,7 @@
 - 환경·실행: mise + pnpm 워크스페이스 · 1회 세팅: `mise install && pnpm install` (스캐폴딩은 `goal-foundation/m1`)
 - 작업 중 검사: `pnpm check:changed` · 완료 전 검사: `mise run verify` · 선택·시간 기준: `TEST-001`
 - GPU 실행 규칙: `GPU-001`(승인·최소 단위·사이 정리·실패 시 중단). (Biome · tsc · knip · depcruise · Vitest · Playwright)
+- 기법 사슬(SDD·TDD·BDD·DDD·EDD) 진행표: `ADR-0011`. BDD 사례는 `apps/*/features/<ID>.feature`.
 - 명세 ID ↔ 테스트 이름: `GEN-001` → `gen_001` 접두
 - 테스트 격리: 가짜 ComfyPort(GPU 불필요) · 임시 SQLite · 격리 브라우저 · 운영 데이터 사용 금지
 - UI 검증: Storybook(컴포넌트 상태) · Playwright 데스크톱 전체 + 모바일은 화면 폭·터치에 따라 달라지는 `@layout` 태그만
