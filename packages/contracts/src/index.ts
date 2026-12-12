@@ -10,6 +10,7 @@ export * from './model-files.ts';
 export * from './official.ts';
 export * from './paths.ts';
 export * from './remote.ts';
+export * from './share.ts';
 export * from './space.ts';
 export * from './sse.ts';
 export * from './vault.ts';

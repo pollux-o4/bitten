@@ -1,21 +1,20 @@
 <script setup lang="ts">
+import { memberName } from '@bitten/contracts';
 import { BEmpty, BPressButton, BTile, BWell, t } from '@bitten/ui';
 import { computed, ref } from 'vue';
 
 /**
  * SHARE-001 4 참여자 첫 화면: 링크를 열면 이름 하나만 묻는다(계정·설치·로그인 없음).
- * 이름 규칙의 정본은 domain `memberName`(host가 다시 검사), 여기는 입력 중 단추 막기만 한다.
+ * 이름 규칙의 정본은 contracts `memberName`(host도 같은 함수로 다시 검사).
  */
 type JoinState = 'invite' | 'expired' | 'offline';
 const props = defineProps<{ state: JoinState; host: string; busy?: boolean }>();
 const emit = defineEmits<{ join: [name: string]; retry: [] }>();
 const name = ref('');
-const ready = computed(() => {
-  const n = [...name.value.trim()].length;
-  return n > 0 && n <= 20;
-});
+const checked = computed(() => memberName(name.value));
+const ready = computed(() => 'ok' in checked.value);
 function join() {
-  if (ready.value && !props.busy) emit('join', name.value.trim());
+  if ('ok' in checked.value && !props.busy) emit('join', checked.value.ok);
 }
 </script>
 <template>
