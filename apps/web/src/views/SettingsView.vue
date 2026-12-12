@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { BPressButton, BSegmented, BTile, t } from '@bitten/ui';
+import { BIcon, BPressButton, BSegmented, BTile, t } from '@bitten/ui';
 import { onMounted, onUnmounted, ref, watch } from 'vue';
 import { here, installStatus, run, steps } from '../lib/install';
 import { useBitten } from '../lib/store';
@@ -14,7 +14,7 @@ import PlanSettings from './settings/PlanSettings.vue';
 import SettingsGroup from './settings/SettingsGroup.vue';
 
 /**
- * 설정(UI-002). 과업 순서로 묶음: 생성 엔진 · 화면 · 기기 · AI 도우미 · 이용 · 도움말.
+ * 설정(UI-002). 과업 순서로 묶음: 생성 엔진 · 화면 · 기기 · AI 도우미 · 이용. 도움말은 머리글 ? 버튼.
  * 묶음 = 제목 + 칸들. 칸 안에 칸을 넣지 않는다. 실시간 사용량(VRAM·디스크 수치)은 홈이 맡는다.
  */
 const { state, loadStorage, loadEngines } = useBitten();
@@ -48,7 +48,11 @@ watch(() => state.offline, loadAll);
 </script>
 <template>
   <section class="view">
-    <header class="head"><h1>{{ t('settings.title.default') }}</h1></header>
+    <header class="head">
+      <h1>{{ t('settings.title.default') }}</h1>
+      <!-- HELP-001: 도움말 진입점은 이 버튼 하나(연결 없이도 열림). -->
+      <BPressButton shape="round" href="#help" :label="t('settings.help.open')"><BIcon name="help" :size="20" /></BPressButton>
+    </header>
 
     <!-- HOST-004: 연결이 첫 할 일이라 엔진 칸을 맨 위에 둔다. -->
     <SettingsGroup v-if="!state.offline" :title="t('settings.section.engine')" :order="0">
@@ -70,16 +74,12 @@ watch(() => state.offline, loadAll);
     </SettingsGroup>
     <SettingsGroup v-if="!state.offline" :title="t('settings.section.assist')" :order="3"><AssistSettings /></SettingsGroup>
     <SettingsGroup v-if="!state.offline" :title="t('settings.section.plan')" :order="4"><PlanSettings /></SettingsGroup>
-    <!-- HELP-001: 도움말은 연결 없이도 열린다. -->
-    <SettingsGroup :title="t('settings.section.help')" :order="5">
-      <BTile :span="4" class="theme"><span class="theme__label">{{ t('settings.section.help') }}</span><BPressButton variant="secondary" href="#help">{{ t('settings.help.open') }}</BPressButton></BTile>
-    </SettingsGroup>
   </section>
 </template>
 <style scoped>
 /* 설정은 폼: 넓은 화면에서도 라벨과 값이 멀어지지 않게 읽기 폭으로 묶는다. */
 .view{max-width:720px;margin-inline:auto}
-.head{margin-bottom:8px}
+.head{margin-bottom:8px;display:flex;align-items:center;justify-content:space-between;gap:12px}
 .theme{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
 .theme__label{font-size:var(--fs-body);font-weight:650}
 .theme__seg{flex:0 1 320px;min-width:240px}
