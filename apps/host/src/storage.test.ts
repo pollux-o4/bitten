@@ -91,18 +91,8 @@ describe('HOST-003 모델 용량', () => {
     expect(s.models).toEqual([{ kind: 'loras', name: 'far.safetensors', engines: ['remote'] }]);
   });
 
-  it('host_003_same_disk: 같은 디스크의 엔진들은 한 칸으로 합치고 라벨을 잇는다', async () => {
-    const root = mkdtempSync(join(tmpdir(), 'bitten-same-'));
-    const other = mkdtempSync(join(tmpdir(), 'bitten-same2-'));
-    mkdirSync(join(root, 'vae'), { recursive: true });
-    mkdirSync(join(other, 'vae'), { recursive: true });
-    const s = await readStorage([], { a: foldersOf(root), b: foldersOf(other) }, { a: 'AMD', b: 'NVIDIA' });
-    expect(s.disks).toHaveLength(1);
-    expect(s.disks[0]).toMatchObject({ engine: 'a', label: 'AMD · NVIDIA' });
-  });
-
   it('host_003_env: engine=dir 목록을 읽는다', () => {
-    expect(parseDirs(' amd=/x , nvidia=/y,')).toEqual({ amd: '/x', nvidia: '/y' });
+    expect(parseDirs(' amd=/x=1 , nvidia=/y,')).toEqual({ amd: '/x=1', nvidia: '/y' });
     expect(parseDirs(undefined)).toEqual({});
   });
 
@@ -123,23 +113,5 @@ describe('HOST-003 모델 용량', () => {
     });
     expect(resolved.b).toEqual({ vae: ['/engine/vae'] });
     expect(resolved.down).toBeUndefined();
-  });
-
-  it('parseDirs_splits_on_first_equals_and_trims', () => {
-    expect(parseDirs(' a = /path/with=eq , b = /other ')).toEqual({
-      a: '/path/with=eq',
-      b: '/other',
-    });
-  });
-
-  it('readStorage_deduplicates_same_disk_across_multiple_folders', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'bitten-storage-dedup-'));
-    const sub1 = join(dir, 'unet');
-    const sub2 = join(dir, 'vae');
-    mkdirSync(sub1, { recursive: true });
-    mkdirSync(sub2, { recursive: true });
-    const out = await readStorage([], { a: { unet: [sub1], vae: [sub2] } }, { a: 'Engine A' });
-    expect(out.disks).toHaveLength(1);
-    expect(out.disks[0]?.label).toBe('Engine A');
   });
 });

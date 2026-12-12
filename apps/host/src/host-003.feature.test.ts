@@ -1,0 +1,72 @@
+import { mkdirSync, mkdtempSync, readdirSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { describeFeature, loadFeature } from '@amiceli/vitest-cucumber';
+import { expect } from 'vitest';
+import { type Disk, readDisk } from './disk.ts';
+import { ensureSpace } from './space.ts';
+import { readStorage, type StorageScan } from './storage.ts';
+
+// HOST-003 동작 사례의 정본은 features/HOST-003.feature. 시나리오·단계가 어긋나면 이 파일이 실패한다.
+const feature = await loadFeature('apps/host/features/HOST-003.feature');
+const tmp = (p: string) => mkdtempSync(join(tmpdir(), p));
+
+describeFeature(feature, ({ Scenario }) => {
+  Scenario('디스크 수치는 한 곳에서 잰다', ({ Given, When, Then }) => {
+    let dir = '';
+    let disk: Disk;
+    Given('읽을 수 있는 폴더', () => {
+      dir = tmp('bitten-disk-');
+    });
+    When('그 폴더의 디스크를 읽으면', async () => {
+      disk = await readDisk(dir);
+    });
+    Then('장치 번호와 전체 크기가 나오고 남은 공간은 0 이상 전체 이하다', () => {
+      expect(typeof disk.dev).toBe('number');
+      expect(disk.total).toBeGreaterThan(0);
+      expect(disk.free).toBeGreaterThanOrEqual(0);
+      expect(disk.free).toBeLessThanOrEqual(disk.total);
+    });
+  });
+
+  Scenario('같은 디스크의 엔진은 한 칸', ({ Given, When, Then }) => {
+    const roots: string[] = [];
+    let scan: StorageScan;
+    Given('두 엔진의 모델 폴더가 같은 디스크에 있다', () => {
+      for (const p of ['bitten-a-', 'bitten-b-']) {
+        const r = tmp(p);
+        mkdirSync(join(r, 'vae'));
+        roots.push(r);
+      }
+    });
+    When('저장소를 읽으면', async () => {
+      const [a = '', b = ''] = roots;
+      scan = await readStorage(
+        [],
+        { a: { vae: [join(a, 'vae')] }, b: { vae: [join(b, 'vae')] } },
+        { a: 'AMD', b: 'NVIDIA' },
+      );
+    });
+    Then('디스크 칸은 하나이고 라벨은 두 엔진 이름을 잇는다', () => {
+      expect(scan.disks).toHaveLength(1);
+      expect(scan.disks[0]).toMatchObject({ engine: 'a', label: 'AMD · NVIDIA' });
+    });
+  });
+
+  Scenario('공간이 모자라면 쓰기 전에 거부', ({ Given, When, Then }) => {
+    const dir = tmp('bitten-space-');
+    const probe = { statfs: async () => ({ total: 1000, free: 500 }) };
+    let write: Promise<void>;
+    Given('남은 공간이 쓰려는 크기보다 작다', () => {
+      expect(probe).toBeDefined();
+    });
+    When('큰 작업을 시작하면', () => {
+      const bytes = new Uint8Array(600);
+      write = ensureSpace(probe, bytes.length).then(() => writeFileSync(join(dir, 'out.bin'), bytes));
+    });
+    Then('507 space.insufficient로 거부하고 파일은 하나도 생기지 않는다', async () => {
+      await expect(write).rejects.toMatchObject({ status: 507, code: 'space.insufficient' });
+      expect(readdirSync(dir)).toEqual([]);
+    });
+  });
+});

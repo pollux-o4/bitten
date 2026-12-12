@@ -13,5 +13,8 @@
     "@bitten/domain": "workspace:*",
     "sharp": "^0.35.6",
     "valibot": "^1.6.0"
+  },
+  "devDependencies": {
+    "@amiceli/vitest-cucumber": "^8.0.1"
   }
 }
