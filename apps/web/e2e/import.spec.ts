@@ -16,5 +16,4 @@ test('gal_005_e2e 가짜 엔진의 외부 결과가 가져와져 출처 배지�
   await viewer.getByRole('button', { name: '이 프롬프트로' }).click();
   await expect(viewer).toBeHidden();
   await expect(page.getByRole('heading', { name: '홈' })).toBeVisible();
-  await expect(page.getByRole('textbox', { name: '프롬프트' })).toBeVisible();
 });

@@ -7,25 +7,19 @@ export type HomeIntent =
 </script>
 <script setup lang="ts">
 import type { JobDto } from '@bitten/contracts';
-import { BAura, BBentoGrid, BHud, BIcon, BMediaTile, BPressButton, BSegmented, BStatTile, BTile, type Stat, t } from '@bitten/ui';
+import { BAura, BBentoGrid, BHud, BIcon, BMediaTile, BPressButton, BStatTile, BTile, type Stat, t } from '@bitten/ui';
 import { computed, onMounted, ref } from 'vue';
 import { api } from '../lib/api';
 import { altText, bytes, progressText, ratioOf, statusText } from '../lib/format';
 import { engineMetric, ramMetric } from '../lib/metrics';
 import { useBitten } from '../lib/store';
 import CustomTile from './CustomTile.vue';
-import GenerateTile from './GenerateTile.vue';
 
-/** 홈 = 생성·커스텀 + 지금 상황(정본: Storybook App/생성). 크기 = 중요도(DESIGN.md §2). 커스텀은 ADR-0003. */
+/** 홈 = 커스텀(기본 생성 워크플로, ADR-0005) + 지금 상황(정본: Storybook App/생성). 크기 = 중요도(DESIGN.md §2). 커스텀은 ADR-0003. */
 const props = defineProps<{ intent?: HomeIntent | undefined }>();
-const mode = ref<'gen' | 'custom'>(props.intent && props.intent.kind !== 'prompt' ? 'custom' : 'gen');
 const seedPrompt = computed(() => (props.intent?.kind === 'prompt' ? props.intent.prompt : undefined));
 const sourceAsset = computed(() => (props.intent?.kind === 'image' ? props.intent.asset : undefined));
 const focusCustom = computed(() => (props.intent?.kind === 'custom' ? props.intent.custom : undefined));
-const modes = [
-  { value: 'gen' as const, label: t('home.mode.gen') },
-  { value: 'custom' as const, label: t('home.mode.custom') },
-];
 const emit = defineEmits<{ open: [id: string] }>();
 const { state, active, engineLabel } = useBitten();
 /** HOST-004: 등록된 엔진이 없음(꺼짐과 다르다). */
@@ -69,7 +63,7 @@ onMounted(async () => {
 <template>
   <section class="view">
     <BAura :active="!!now" />
-    <header class="head"><h1>{{ t('home.title.default') }}</h1><BSegmented v-model="mode" :label="t('home.mode.label')" :options="modes" /></header>
+    <header class="head"><h1>{{ t('home.title.default') }}</h1></header>
     <p v-if="lowSpace" data-testid="home-space-low" class="b-meta">{{ t('space.low.banner', { free: lowFreeLabel }) }}</p>
     <BBentoGrid>
       <BTile v-if="unconnected" :span="4" class="connect">
@@ -77,8 +71,7 @@ onMounted(async () => {
         <p class="connect-note">{{ t('home.connect.note') }}</p>
         <BPressButton variant="primary" href="#settings">{{ t('home.connect.cta') }}</BPressButton>
       </BTile>
-      <GenerateTile v-else-if="mode === 'gen'" :seed-prompt="seedPrompt" />
-      <CustomTile v-else :source-asset="sourceAsset" :focus="focusCustom" />
+      <CustomTile v-else :source-asset="sourceAsset" :prompt="seedPrompt" :focus="focusCustom" />
       <BMediaTile v-if="now" :rows="2" :ratio="ratioOf(now.aspect)" :alt="altText(now.prompt)" loading v-bind="preview(now)">
         <BHud :title="statusText[now.status]" :detail="progressText(now, engineLabel(now.engine))" :progress="now.progress" />
       </BMediaTile>

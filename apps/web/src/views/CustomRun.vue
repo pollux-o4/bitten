@@ -8,8 +8,8 @@ import { useTask } from '../lib/task';
 import FoldList from './FoldList.vue';
 import OptionField from './OptionField.vue';
 
-/** CUS-001 실행: 노출 옵션만 채운다. image가 오면 첫 이미지 옵션에 넣는다(뷰어 "편집"). */
-const props = defineProps<{ custom: CustomDto; image?: string | undefined }>();
+/** CUS-001 실행: 노출 옵션만 채운다. image는 첫 이미지 옵션, prompt는 첫 프롬프트 옵션에 넣는다(뷰어 "편집"·"이 프롬프트로"). */
+const props = defineProps<{ custom: CustomDto; image?: string | undefined; prompt?: string | undefined }>();
 const emit = defineEmits<{ setup: [] }>();
 const { details, detail, runCustom } = useBitten();
 const values = ref<Record<string, unknown>>({});
@@ -23,6 +23,8 @@ watchEffect(() => {
   const next = initialValues(wf.value?.options ?? [], props.custom.exposed, props.custom.values);
   const slot = exposed.value.find((o) => o.kind === 'image');
   if (props.image && slot) next[slot.key] = { asset: props.image };
+  const text = exposed.value.find((o) => o.role === 'prompt');
+  if (props.prompt && text) next[text.key] = props.prompt;
   values.value = next;
 });
 

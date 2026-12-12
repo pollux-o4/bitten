@@ -46,7 +46,7 @@ test('cus_001_e2e 워크플로를 커스텀으로 올려 필요한 옵션만 바
   await expect(page.getByRole('listitem').filter({ hasText: '샘플링' })).toBeVisible();
 
   await page.getByRole('button', { name: '커스텀으로' }).click();
-  await expect(page.getByRole('radio', { name: '커스텀' })).toHaveAttribute('aria-checked', 'true');
+  await expect(page.getByRole('heading', { name: '홈' })).toBeVisible();
   // 승격하면 바로 옵션 토글로 간다(CUS-001 추가 흐름).
   await page.getByRole('switch', { name: '프롬프트 · CLIPTextEncode' }).click();
   await page.getByRole('switch', { name: '이미지 · LoadImage' }).click();
@@ -65,6 +65,6 @@ test('cus_001_e2e 워크플로를 커스텀으로 올려 필요한 옵션만 바
   const viewer = page.getByRole('dialog', { name: '이미지 보기' });
   await viewer.getByRole('button', { name: '입력으로 쓰기' }).click();
   await expect(viewer).toBeHidden();
-  await expect(page.getByRole('radio', { name: '커스텀' })).toHaveAttribute('aria-checked', 'true');
+  await expect(page.getByRole('heading', { name: '홈' })).toBeVisible();
   await expect(page.getByRole('img', { name: '이미지 · LoadImage' })).toBeVisible();
 });
