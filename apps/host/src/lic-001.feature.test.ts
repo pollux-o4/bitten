@@ -1,0 +1,72 @@
+import { generateKeyPairSync, sign } from 'node:crypto';
+import { describeFeature, loadFeature } from '@amiceli/vitest-cucumber';
+import { type LicenseTerm, type Tier, TRIAL_MS, tierOf } from '@bitten/domain';
+import { afterEach, expect, vi } from 'vitest';
+import { createLicenseVerifier, type LicenseCheck } from './license.ts';
+
+// LIC-001 사례의 정본은 features/LIC-001.feature.
+const feature = await loadFeature('apps/host/features/LIC-001.feature');
+const DAY = 24 * 60 * 60 * 1000;
+const NOW = 1_800_000_000_000;
+const issuer = generateKeyPairSync('ed25519');
+const stranger = generateKeyPairSync('ed25519');
+const pem = issuer.publicKey.export({ type: 'spki', format: 'pem' }).toString();
+const b64 = (s: string) => Buffer.from(s).toString('base64url');
+const token = (body: unknown, key = issuer.privateKey) => {
+  const b = b64(JSON.stringify(body));
+  return `${b}.${sign(null, Buffer.from(b), key).toString('base64url')}`;
+};
+const pro = { plan: 'pro', holder: 'buyer-1', issuedAt: NOW - DAY };
+const tokens: Record<string, string> = {
+  '점 없음': 'abc',
+  '다른 키 서명': token(pro, stranger.privateKey),
+  '본문 바꿈': `${b64(JSON.stringify({ ...pro, holder: 'x' }))}.${token(pro).split('.')[1]}`,
+  '잘못된 본문': token({ plan: 'free', holder: 'h', issuedAt: 1 }),
+};
+const licenses: Record<string, LicenseTerm | undefined> = {
+  없음: undefined,
+  유효: { expiresAt: NOW + DAY },
+  만료: { expiresAt: NOW - DAY },
+};
+const firstImages: Record<string, number | undefined> = {
+  아직: undefined,
+  '13일 전': NOW - 13 * DAY,
+  '15일 전': NOW - 15 * DAY,
+  내일: NOW + DAY,
+};
+const verifyLicense = createLicenseVerifier(pem);
+afterEach(() => vi.unstubAllGlobals());
+
+describeFeature(feature, ({ Scenario, ScenarioOutline }) => {
+  let check: LicenseCheck;
+  Scenario('네트워크 없이 서명된 라이선스를 확인한다', ({ Given, When, Then }) => {
+    Given('네트워크가 끊겨 있다', () => {
+      vi.stubGlobal('fetch', () => Promise.reject(new Error('offline')));
+    });
+    When('발급 키로 서명한 Pro 토큰을 확인하면', () => {
+      check = verifyLicense(token(pro));
+    });
+    Then('라이선스가 통과하고 등급은 pro다', () => {
+      expect(check).toEqual({ ok: pro });
+      expect(tierOf({ license: 'ok' in check ? check.ok : undefined, now: NOW })).toBe('pro');
+    });
+  });
+
+  ScenarioOutline('위조·손상된 토큰은 거절한다', ({ When, Then }, ex) => {
+    When('"<토큰>" 토큰을 확인하면', () => {
+      check = verifyLicense(tokens[ex.토큰] ?? '');
+    });
+    Then('"<사유>"로 거절한다', () => expect(check).toEqual({ rejected: ex.사유 }));
+  });
+
+  ScenarioOutline('등급은 라이선스와 첫 이미지 시각으로 정한다', ({ Given, When, Then }, ex) => {
+    let tier: Tier;
+    Given('라이선스는 "<라이선스>"이고 첫 이미지는 "<첫 이미지>"다', () => {
+      expect(TRIAL_MS).toBe(14 * DAY);
+    });
+    When('지금 등급을 정하면', () => {
+      tier = tierOf({ license: licenses[ex.라이선스], firstImageAt: firstImages[ex['첫 이미지']], now: NOW });
+    });
+    Then('등급은 "<등급>"이다', () => expect(tier).toBe(ex.등급));
+  });
+});
