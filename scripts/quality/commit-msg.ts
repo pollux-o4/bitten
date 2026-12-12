@@ -11,9 +11,14 @@ export const commitSubjectOk = (subject: string): boolean => GENERATED.test(subj
 
 const file = process.argv[2];
 if (file && import.meta.url === `file://${process.argv[1]}`) {
-  const subject = readFileSync(file, 'utf8').split('\n').find((l) => l.trim() && !l.startsWith('#')) ?? '';
+  const subject =
+    readFileSync(file, 'utf8')
+      .split('\n')
+      .find((l) => l.trim() && !l.startsWith('#')) ?? '';
   if (!commitSubjectOk(subject)) {
-    console.error(`커밋 제목 형식 오류(GIT-001): "${subject}"\n  <타입>(<범위>)?: <요약> · 타입: ${TYPES.replaceAll('|', ' ')}`);
+    console.error(
+      `커밋 제목 형식 오류(GIT-001): "${subject}"\n  <타입>(<범위>)?: <요약> · 타입: ${TYPES.replaceAll('|', ' ')}`,
+    );
     process.exit(1);
   }
 }
