@@ -23,6 +23,7 @@ const HOUR = 3_600_000;
 const INVITE_TTL = 24 * HOUR;
 const INVITE_TTL_MAX = 7 * 24 * HOUR;
 const JOIN_PER_MINUTE = 5;
+const JOIN_WINDOW_MS = 60_000;
 const MEMBER_QUEUE_MAX = 2;
 export const MEMBER_COOKIE = 'bitten-member';
 
@@ -67,12 +68,21 @@ export function createSharePolicy({ store, now, remote, cancel }: Deps) {
     if ((await remote()).funnel) throw new HttpError(503, 'sharing is off while funnel is on', 'share.off');
   }
 
+  /** 2: 출발지별 1분 창. 창 밖 기록은 버려 출발지 수만큼만 메모리를 쓴다. */
   function limitJoin(origin: string): void {
     const t = now();
-    const recent = (attempts.get(origin) ?? []).filter((at) => t - at < 60_000);
+    for (const [key, list] of attempts) if (t - (list.at(-1) ?? 0) >= JOIN_WINDOW_MS) attempts.delete(key);
+    const recent = (attempts.get(origin) ?? []).filter((at) => t - at < JOIN_WINDOW_MS);
     recent.push(t);
     attempts.set(origin, recent);
     if (recent.length > JOIN_PER_MINUTE) throw new HttpError(429, 'too many join attempts', 'share.tooManyJoins');
+  }
+
+  /** 아직 내보내지 않은 참여자. 없으면 404(관리 동작의 공통 전제). */
+  function liveMember(id: string): MemberRecord {
+    const m = store.shareMembers.get(id);
+    if (!m || m.revoked) throw new HttpError(404, 'member not found', 'share.memberNotFound');
+    return m;
   }
 
   return {
@@ -169,17 +179,14 @@ export function createSharePolicy({ store, now, remote, cancel }: Deps) {
 
     /** 9: 세션 폐기 → 대기 작업 취소. 이후 그 쿠키는 401. */
     async kick(id: string): Promise<void> {
-      const m = store.shareMembers.get(id);
-      if (!m || m.revoked) throw new HttpError(404, 'member not found', 'share.memberNotFound');
+      const m = liveMember(id);
       store.shareMembers.save({ ...m, revoked: true });
       for (const job of m.jobs) await cancel(job).catch(() => undefined);
       audit('kick', { member: id });
     },
 
     setPaused(id: string, paused: boolean): void {
-      const m = store.shareMembers.get(id);
-      if (!m || m.revoked) throw new HttpError(404, 'member not found', 'share.memberNotFound');
-      store.shareMembers.save({ ...m, paused });
+      store.shareMembers.save({ ...liveMember(id), paused });
       audit('pause', { member: id, ref: String(paused) });
     },
 
