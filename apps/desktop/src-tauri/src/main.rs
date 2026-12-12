@@ -1,10 +1,10 @@
-// Tauri 어댑터(얇게): 시작 → host 띄우기 → 창을 host 주소로, 종료 시 host 정리, 충돌 시 이벤트.
+// Tauri 어댑터(얇게): 시작 → host 띄우기 → 창을 host 주소로, 종료 시 host 정리. 끊김은 웹이 health로 알아챈다(DESK-001).
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
-use bitten_desktop::supervisor::{HostCommand, State, Supervisor};
+use bitten_desktop::supervisor::{HostCommand, Supervisor};
 use std::net::TcpListener;
 use std::sync::Mutex;
 use std::time::Duration;
-use tauri::{Emitter, Manager, RunEvent, WebviewUrl, WebviewWindowBuilder};
+use tauri::{Manager, RunEvent, WebviewUrl, WebviewWindowBuilder};
 
 const START_LIMIT: Duration = Duration::from_secs(30);
 struct Host(Mutex<Supervisor>);
@@ -43,8 +43,6 @@ fn host_restart(host: tauri::State<'_, Host>) -> Result<(), String> {
 
 fn main() {
     let app = tauri::Builder::default()
-        // DESK-002: 공개키·엔드포인트는 tauri.conf.json plugins.updater, 서명 개인키는 .env(TAURI_SIGNING_PRIVATE_KEY)만.
-        .plugin(tauri_plugin_updater::Builder::new().build())
         .invoke_handler(tauri::generate_handler![host_restart])
         .setup(|app| {
             let mut sup = Supervisor::new(host_command(app.handle()));
@@ -54,23 +52,6 @@ fn main() {
             WebviewWindowBuilder::new(app, "main", WebviewUrl::External(url))
                 .title("bitten")
                 .build()?;
-            let handle = app.handle().clone();
-            std::thread::spawn(move || {
-                let mut last = State::Ready;
-                loop {
-                    std::thread::sleep(Duration::from_secs(1));
-                    let host = handle.state::<Host>();
-                    let Ok(state) = host.0.lock().map(|mut s| s.poll()) else {
-                        continue;
-                    };
-                    if let State::Crashed { code } = &state {
-                        if state != last {
-                            let _ = handle.emit("host-crashed", code);
-                        }
-                    }
-                    last = state;
-                }
-            });
             Ok(())
         })
         .build(tauri::generate_context!())
