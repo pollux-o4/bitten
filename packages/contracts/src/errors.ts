@@ -30,6 +30,17 @@ export const ERROR_CODES = [
   'upload.type',
   'plan.devOnly',
   'request.invalid',
+  'share.off',
+  'share.tooManyJoins',
+  'share.inviteExpired',
+  'share.inviteUsed',
+  'share.sessionEnded',
+  'share.memberOnly',
+  'share.notAllowed',
+  'share.paused',
+  'share.notPublished',
+  'share.queueFull',
+  'share.memberNotFound',
   'internal',
 ] as const;
 export type ErrorCode = (typeof ERROR_CODES)[number];

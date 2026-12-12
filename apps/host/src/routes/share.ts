@@ -12,11 +12,12 @@ import {
 import { HttpError } from '../errors.ts';
 import { parseDto, type Route, readJson, route } from '../http/route.ts';
 import { toJobDto } from '../jobs/record.ts';
-import { MEMBER_COOKIE, type MemberRecord, originOf, type Who } from '../share.ts';
+import { MEMBER_COOKIE, originOf, type Who } from '../share.ts';
+import type { MemberRecord } from '../share-records.ts';
 import { runCustom } from '../workflow-run.ts';
 
 const memberOf = (who: Who): MemberRecord => {
-  if (who.kind !== 'member') throw new HttpError(401, 'member session required');
+  if (who.kind !== 'member') throw new HttpError(401, 'member session required', 'share.memberOnly');
   return who.member;
 };
 
@@ -78,7 +79,7 @@ export const shareRoutes: Route[] = [
   }),
   route('GET', API.memberAssetFile, async ({ deps, assets, renditions, who, params }) => {
     const mine = memberOf(who).jobs.some((id) => deps.store.getJob(id)?.assetIds.includes(params.id ?? ''));
-    if (!mine) throw new HttpError(404, 'asset not found');
+    if (!mine) throw new HttpError(404, 'asset not found', 'asset.notFound');
     // 요청을 넘기지 않는다: 비밀 폴더 잠금 해제는 제공자 세션 것이라 참여자에게 이어지지 않는다.
     const { etag, read } = await assets.open(params.id ?? '');
     const { bytes: file, type } = await renditions.original.render(read, etag);

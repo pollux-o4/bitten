@@ -34,6 +34,17 @@ export const errorCopy: Record<ErrorCode, CopyKey> = {
   'run.rejected': 'error.run.rejected',
   'input.missing': 'error.input.missing',
   'request.invalid': 'error.request.invalid',
+  'share.off': 'error.share.off',
+  'share.tooManyJoins': 'error.share.tooManyJoins',
+  'share.inviteExpired': 'error.share.inviteExpired',
+  'share.inviteUsed': 'error.share.inviteUsed',
+  'share.sessionEnded': 'error.share.sessionEnded',
+  'share.memberOnly': 'error.share.memberOnly',
+  'share.notAllowed': 'error.share.notAllowed',
+  'share.paused': 'error.share.paused',
+  'share.notPublished': 'error.share.notPublished',
+  'share.queueFull': 'error.share.queueFull',
+  'share.memberNotFound': 'error.share.memberNotFound',
   internal: 'error.internal.default',
 };
 

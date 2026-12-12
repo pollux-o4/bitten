@@ -67,3 +67,25 @@ export function reachFor(trust: Trust | undefined, ip: string | undefined): Reac
     ? { invite: def.invite, steps, acl: sharedAcl(ip) }
     : { invite: def.invite, steps };
 }
+
+const TRUST_KEY = 'bitten-share-trust';
+/** 고른 믿음 수준을 이 기기에 기억한다(SHARE-002). 모르는 값·읽기 실패는 고르기 전으로. */
+export function loadTrust(store: Pick<Storage, 'getItem'> = localStorage): Trust | undefined {
+  try {
+    const v = store.getItem(TRUST_KEY);
+    return v && Object.hasOwn(REACH, v) ? (v as Trust) : undefined;
+  } catch {
+    return undefined;
+  }
+}
+export function saveTrust(
+  trust: Trust | undefined,
+  store: Pick<Storage, 'setItem' | 'removeItem'> = localStorage,
+): void {
+  try {
+    if (trust) store.setItem(TRUST_KEY, trust);
+    else store.removeItem(TRUST_KEY);
+  } catch {
+    // 기억 실패: 다음에 다시 고르면 된다.
+  }
+}

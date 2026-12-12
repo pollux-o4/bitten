@@ -12,6 +12,7 @@ import EngineSettings from './settings/EngineSettings.vue';
 import HostSettings from './settings/HostSettings.vue';
 import PlanSettings from './settings/PlanSettings.vue';
 import SettingsGroup from './settings/SettingsGroup.vue';
+import ShareSettings from './settings/ShareSettings.vue';
 
 /**
  * 설정(UI-002). 과업 순서로 묶음: 생성 엔진 · 화면 · 기기 · AI 도우미 · 이용. 도움말은 머리글 ? 버튼.
@@ -88,7 +89,8 @@ watch(() => state.offline, loadAll);
       <HostSettings @connected="loadAll" />
     </SettingsGroup>
     <SettingsGroup v-if="!state.offline" :title="t('settings.section.assist')" :order="3"><AssistSettings /></SettingsGroup>
-    <SettingsGroup v-if="!state.offline" :title="t('settings.section.plan')" :order="4"><PlanSettings /></SettingsGroup>
+    <SettingsGroup v-if="!state.offline" :title="t('settings.section.share')" :order="4"><ShareSettings /></SettingsGroup>
+    <SettingsGroup v-if="!state.offline" :title="t('settings.section.plan')" :order="5"><PlanSettings /></SettingsGroup>
   </section>
 </template>
 <style scoped>

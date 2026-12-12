@@ -1,5 +1,5 @@
 // UI-011: 영어 사전. 키·자리표시자는 ko와 같아야 한다(SameCopy가 tsc에서 막는다).
-import type { SameCopy } from './t';
+import type { SameCopy } from './keys';
 
 const dict = {
   'common.action.cancel': 'Cancel',
@@ -159,6 +159,17 @@ const dict = {
   'error.workflow.partial': 'Only partly done · Check the list and try again',
   'error.input.missing': 'Input image missing · Choose it again',
   'error.request.invalid': 'Please check the request',
+  'error.share.off': 'Sharing is off',
+  'error.share.tooManyJoins': 'Too many tries · wait a moment',
+  'error.share.inviteExpired': 'This invite link has expired',
+  'error.share.inviteUsed': 'This invite link was already used',
+  'error.share.sessionEnded': 'You need a new invite',
+  'error.share.memberOnly': 'Members only',
+  'error.share.notAllowed': 'Not available to members',
+  'error.share.paused': 'Paused by the host',
+  'error.share.notPublished': "This workflow isn't shared",
+  'error.share.queueFull': 'Too many pictures waiting',
+  'error.share.memberNotFound': 'Member not found',
   'error.internal.default': 'Temporary problem · Try again',
   'gallery.input.use': 'Use as input',
   'inputSource.device.title': 'From this device',
@@ -328,6 +339,7 @@ const dict = {
   'settings.section.device': 'Device',
   'settings.section.engine': 'Engines',
   'settings.section.assist': 'AI assistant',
+  'settings.section.share': 'Sharing',
   'settings.section.plan': 'Plan',
   'settings.assist.toggle': 'Turn on Grub',
   'settings.assist.title': 'Chat assistant',
@@ -573,6 +585,7 @@ const dict = {
   'share.panel.onNote': 'Friends see only the workflows you make public',
   'share.panel.offNote':
     'When on, friends can create on this PC with chosen workflows only · Settings, models and the secret folder stay hidden',
+  'share.panel.failed': "Couldn't change sharing · try again",
   'share.workflow.title': 'Public workflows',
   'share.workflow.public': 'Public',
   'share.workflow.private': 'Private',
@@ -598,6 +611,14 @@ const dict = {
   'share.join.offline': "{host}'s PC is off",
   'share.join.offlineNote': 'Check again once the PC is on',
   'share.join.retry': 'Check again',
+  'share.mine.hello': 'What shall we make, {name}?',
+  'share.mine.make': 'Make',
+  'share.mine.title': 'My pictures',
+  'share.mine.none': 'No pictures yet',
+  'share.mine.waiting': 'Making',
+  'share.mine.failed': "Couldn't make it · try again",
+  'share.mine.queueFull': 'Too many waiting · try again when one finishes',
+  'share.mine.noWorkflow': "{host} hasn't shared a workflow",
   'share.reach.title': 'Who will you share with?',
   'share.reach.self': 'Just me',
   'share.reach.selfNote': 'Only my phone and laptop',

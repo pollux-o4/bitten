@@ -16,47 +16,15 @@ import {
 } from '@bitten/contracts';
 import { HttpError } from './errors.ts';
 import type { RemoteProbe } from './remote.ts';
+import type { AuditRecord, MemberRecord, ShareConfig } from './share-records.ts';
 import type { Store } from './store.ts';
 
 const HOUR = 3_600_000;
-export const INVITE_TTL = 24 * HOUR;
-export const INVITE_TTL_MAX = 7 * 24 * HOUR;
+const INVITE_TTL = 24 * HOUR;
+const INVITE_TTL_MAX = 7 * 24 * HOUR;
 const JOIN_PER_MINUTE = 5;
-export const MEMBER_QUEUE_MAX = 2;
+const MEMBER_QUEUE_MAX = 2;
 export const MEMBER_COOKIE = 'bitten-member';
-
-export interface InviteRecord {
-  id: string; // 코드의 sha256(평문은 어디에도 남기지 않는다)
-  createdAt: number;
-  expiresAt: number;
-  usedBy?: string;
-  revoked?: boolean;
-}
-export interface MemberRecord {
-  id: string;
-  createdAt: number;
-  name: string;
-  /** 세션 토큰의 sha256. */
-  session: string;
-  revoked?: boolean;
-  /** 9: 잠시 멈춤(새 요청 503). */
-  paused?: boolean;
-  jobs: string[];
-}
-/** 10: 누가 무엇을 했는지만. 프롬프트 원문·값·코드는 넣지 않는다. */
-export interface AuditRecord {
-  id: string;
-  createdAt: number;
-  kind: 'enable' | 'invite' | 'join' | 'run' | 'kick' | 'pause' | 'publish';
-  member?: string;
-  ref?: string;
-}
-export interface ShareConfig {
-  id: 'config';
-  createdAt: number;
-  enabled: boolean;
-  published: string[];
-}
 
 export type Who = { kind: 'owner' } | { kind: 'member'; member: MemberRecord };
 
@@ -95,8 +63,8 @@ export function createSharePolicy({ store, now, remote, cancel }: Deps) {
 
   /** 3: 제공자가 껐거나 공개 인터넷(funnel)에 열려 있으면 함께 쓰기 전체를 끈다. */
   async function ensureOn(): Promise<void> {
-    if (!config().enabled) throw new HttpError(503, 'sharing is off');
-    if ((await remote()).funnel) throw new HttpError(503, 'sharing is off while funnel is on');
+    if (!config().enabled) throw new HttpError(503, 'sharing is off', 'share.off');
+    if ((await remote()).funnel) throw new HttpError(503, 'sharing is off while funnel is on', 'share.off');
   }
 
   function limitJoin(origin: string): void {
@@ -104,7 +72,7 @@ export function createSharePolicy({ store, now, remote, cancel }: Deps) {
     const recent = (attempts.get(origin) ?? []).filter((at) => t - at < 60_000);
     recent.push(t);
     attempts.set(origin, recent);
-    if (recent.length > JOIN_PER_MINUTE) throw new HttpError(429, 'too many join attempts');
+    if (recent.length > JOIN_PER_MINUTE) throw new HttpError(429, 'too many join attempts', 'share.tooManyJoins');
   }
 
   return {
@@ -135,8 +103,9 @@ export function createSharePolicy({ store, now, remote, cancel }: Deps) {
       const name = memberName(dto.name);
       if ('rejected' in name) throw new HttpError(400, `name ${name.rejected}`, 'request.invalid');
       const invite = store.shareInvites.get(sha256(dto.code));
-      if (!invite || invite.revoked || invite.expiresAt <= now()) throw new HttpError(410, 'invite expired');
-      if (invite.usedBy) throw new HttpError(409, 'invite used');
+      if (!invite || invite.revoked || invite.expiresAt <= now())
+        throw new HttpError(410, 'invite expired', 'share.inviteExpired');
+      if (invite.usedBy) throw new HttpError(409, 'invite used', 'share.inviteUsed');
       const session = token();
       const member: MemberRecord = { id: token(), createdAt: now(), name: name.ok, session: sha256(session), jobs: [] };
       store.shareInvites.save({ ...invite, usedBy: member.id });
@@ -154,19 +123,19 @@ export function createSharePolicy({ store, now, remote, cancel }: Deps) {
       if (!raw) return { kind: 'owner' };
       const hash = sha256(raw);
       const member = store.shareMembers.list().find((m) => m.session === hash);
-      if (!member || member.revoked) throw new HttpError(401, 'member session ended');
+      if (!member || member.revoked) throw new HttpError(401, 'member session ended', 'share.sessionEnded');
       return { kind: 'member', member };
     },
 
     /** 8: 허용 목록 판정. 업로드는 1차에서 받지 않는다(415). 참여자 경로는 참여자만. */
     admit(who: Who, method: string, path: string): void {
       if (who.kind === 'owner') {
-        if (path.startsWith(MEMBER_API_PREFIX)) throw new HttpError(401, 'member session required');
+        if (path.startsWith(MEMBER_API_PREFIX)) throw new HttpError(401, 'member session required', 'share.memberOnly');
         return;
       }
-      if (path === API.uploads) throw new HttpError(415, 'uploads are not accepted from members');
+      if (path === API.uploads) throw new HttpError(415, 'uploads are not accepted from members', 'upload.type');
       if (!MEMBER_ROUTES.some((r) => r.method === method && r.path.test(path)))
-        throw new HttpError(403, 'not allowed for members');
+        throw new HttpError(403, 'not allowed for members', 'share.notAllowed');
     },
 
     workflows(): MemberWorkflowDto[] {
@@ -180,14 +149,16 @@ export function createSharePolicy({ store, now, remote, cancel }: Deps) {
     /** 5·7·9: 실행 전 판정. 통과하면 공개 워크플로 id(실행은 호출 쪽이 커스텀 실행으로 한다). */
     async checkRun(member: MemberRecord, dto: MemberRunDto, jobStatus: (id: string) => string | undefined) {
       await ensureOn();
-      if (member.paused) throw new HttpError(503, 'member paused');
-      if (!config().published.includes(dto.workflowId)) throw new HttpError(404, 'workflow not published');
+      if (member.paused) throw new HttpError(503, 'member paused', 'share.paused');
+      if (!config().published.includes(dto.workflowId))
+        throw new HttpError(404, 'workflow not published', 'share.notPublished');
       const long = Object.entries(dto.values).filter(
         ([, v]) => typeof v === 'string' && Buffer.byteLength(v) > MEMBER_STRING_MAX,
       );
-      if (long.length) throw new HttpError(400, `value too long: ${long.map(([k]) => k).join(', ')}`);
+      if (long.length)
+        throw new HttpError(400, `value too long: ${long.map(([k]) => k).join(', ')}`, 'request.invalid');
       const waiting = member.jobs.filter((id) => ['queued', 'running'].includes(jobStatus(id) ?? '')).length;
-      if (waiting >= MEMBER_QUEUE_MAX) throw new HttpError(429, 'member queue full');
+      if (waiting >= MEMBER_QUEUE_MAX) throw new HttpError(429, 'member queue full', 'share.queueFull');
     },
 
     recordRun(member: MemberRecord, workflowId: string, jobIds: readonly string[]): void {
@@ -199,7 +170,7 @@ export function createSharePolicy({ store, now, remote, cancel }: Deps) {
     /** 9: 세션 폐기 → 대기 작업 취소. 이후 그 쿠키는 401. */
     async kick(id: string): Promise<void> {
       const m = store.shareMembers.get(id);
-      if (!m || m.revoked) throw new HttpError(404, 'member not found');
+      if (!m || m.revoked) throw new HttpError(404, 'member not found', 'share.memberNotFound');
       store.shareMembers.save({ ...m, revoked: true });
       for (const job of m.jobs) await cancel(job).catch(() => undefined);
       audit('kick', { member: id });
@@ -207,7 +178,7 @@ export function createSharePolicy({ store, now, remote, cancel }: Deps) {
 
     setPaused(id: string, paused: boolean): void {
       const m = store.shareMembers.get(id);
-      if (!m || m.revoked) throw new HttpError(404, 'member not found');
+      if (!m || m.revoked) throw new HttpError(404, 'member not found', 'share.memberNotFound');
       store.shareMembers.save({ ...m, paused });
       audit('pause', { member: id, ref: String(paused) });
     },

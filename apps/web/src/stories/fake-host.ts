@@ -482,6 +482,16 @@ const FILE = new RegExp(`^(${API.assets}/[\\w-]+/file|${API.jobs}/[\\w-]+/previe
 
 function respond(s: Scenario, path: string, qs: URLSearchParams): { type: string; body: string } | undefined {
   if (FILE.test(path)) return { type: 'image/svg+xml', body: art(path) };
+  // SHARE-001 설정 칸: 켜짐 · 공개 1개 · 참여자 1명(ShareStateDto는 스키마 없는 응답이라 표 밖).
+  if (path === API.share)
+    return {
+      type: 'application/json',
+      body: JSON.stringify({
+        enabled: true,
+        published: [customs[0]?.id],
+        members: [{ id: 'm1', name: '민지', joinedAt: 0, paused: false }],
+      }),
+    };
   if (path === API.assetsChildren) return { type: 'application/json', body: JSON.stringify({ count: 1 }) };
   if (path === VAULT_PATH) return { type: 'application/json', body: JSON.stringify(vault(s)) };
   if (path === apiPath(API.workflow, { workflowId: workflow.id }))
