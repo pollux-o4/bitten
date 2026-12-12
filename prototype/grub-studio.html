@@ -39,7 +39,45 @@ svg{display:block;shape-rendering:crispEdges;overflow:visible}
 /* 캐릭터 고유색(테마 무관): 복숭아 몸 · 같은 계열 연한 외곽선(진한 와인 테두리는 벌레처럼 보여서 뺌) · 분홍 볼 */
 .px{fill:#ffe6d8}.ln{fill:#d98470}.o{fill:#3a2228}.w{fill:#fff}.c{fill:#ffb0bd}.m{fill:#d0566c}.l{fill:#b86a5c}
 .g{fill:#4caf6a}.G{fill:#2f7d47}.b{fill:#c98a4b}.d{fill:var(--ink-muted)}.z{fill:var(--ink-muted)}.s{fill:#ffc94a}
-.a{fill:#5aa9e6}.h{fill:#c4314b}.H{fill:#7a1a2c}.k{fill:#2a1218}.y{fill:#ffc94a}.t{fill:#3fb8a8}.p{fill:#fff}.P{fill:#b9b2a6}.r{fill:#8a5a3c}
+.a{fill:#5aa9e6}.h{fill:#c4314b}.H{fill:#7a1a2c}.k{fill:#2a1218}.y{fill:#ffc94a}.t{fill:#3fb8a8}.p{fill:#fffaf2}.P{fill:#d9d1c4}.r{fill:#8a5a3c}
+
+/* 모션: 몸은 rig 하나로(발바닥 기준 변형), 효과는 각자. 모두 transform·opacity만 → 합성 단계에서 돎. */
+.rig,.fx{transform-box:fill-box;transform-origin:50% 100%}
+.fx{transform-origin:50% 50%;animation-iteration-count:infinite;animation-fill-mode:both}
+.breathe{animation:breathe 3.6s cubic-bezier(.45,0,.55,1) infinite}
+@keyframes breathe{50%{transform:scale(1.025,.975)}}
+.sleep{animation:breathe 4.8s cubic-bezier(.45,0,.55,1) infinite}
+.chew{animation:chew .46s cubic-bezier(.45,0,.55,1) infinite}
+@keyframes chew{50%{transform:scale(1.04,.95)}}
+.hop{animation:hopk 1.4s infinite}
+@keyframes hopk{0%,62%,100%{transform:none;animation-timing-function:cubic-bezier(.3,0,.6,1)}8%{transform:scale(1.08,.9)}28%{transform:translateY(-3px) scale(.95,1.06);animation-timing-function:cubic-bezier(.4,0,.8,.6)}48%{transform:scale(1.1,.88)}56%{transform:scale(.98,1.02)}}
+.shake{animation:shake 2.4s infinite}
+@keyframes shake{0%,30%,100%{transform:none}4%{transform:translateX(-.6px) rotate(-2deg)}10%{transform:translateX(.6px) rotate(2deg)}16%{transform:translateX(-.4px) rotate(-1deg)}22%{transform:translateX(.2px)}}
+.nod{animation:nod 3.2s cubic-bezier(.45,0,.55,1) infinite}
+@keyframes nod{50%{transform:translateY(.4px) scale(1.01,.99)}}
+.groove{animation:groove .9s cubic-bezier(.45,0,.55,1) infinite}
+@keyframes groove{25%{transform:rotate(-3deg)}75%{transform:rotate(3deg)}}
+/* 쿨쿨: 작은 z → 큰 z가 차례로 떠오르며 커지고 흐려짐 */
+.zfloat{animation:zfloat 3.6s cubic-bezier(.2,.6,.3,1) infinite}
+@keyframes zfloat{0%{opacity:0;transform:translate(-1px,1.5px) scale(.5)}20%{opacity:1;transform:none}70%{opacity:1;transform:translate(.4px,-.6px) scale(1.04)}100%{opacity:0;transform:translate(.8px,-1.4px) scale(1.1)}}
+.dot{animation:dotk 1.2s cubic-bezier(.45,0,.55,1) infinite}
+@keyframes dotk{0%,60%,100%{transform:none;opacity:.35}25%{transform:translateY(-1.5px);opacity:1}}
+.crumb,.crumb2,.crumb3{animation:crumb .75s cubic-bezier(.2,.7,.4,1) infinite}
+.crumb2{animation-name:crumb2}.crumb3{animation-name:crumb3}
+@keyframes crumb{0%{opacity:1;transform:none}100%{opacity:0;transform:translate(3px,-2px) rotate(90deg)}}
+@keyframes crumb2{0%{opacity:1;transform:none}100%{opacity:0;transform:translate(3.5px,1.5px) rotate(-90deg)}}
+@keyframes crumb3{0%{opacity:1;transform:none}100%{opacity:0;transform:translate(2px,-3.5px) rotate(180deg)}}
+.twinkle{animation:twinkle 1.4s cubic-bezier(.3,0,.3,1) infinite}
+@keyframes twinkle{0%,100%{opacity:0;transform:scale(.3) rotate(0)}30%{opacity:1;transform:scale(1.1) rotate(45deg)}60%{opacity:.9;transform:scale(.9) rotate(90deg)}}
+.drip{animation:drip 2.4s cubic-bezier(.5,0,.75,0) infinite}
+@keyframes drip{0%,20%{opacity:0;transform:scale(.5)}30%{opacity:1;transform:scale(1)}70%{opacity:1;transform:translateY(1px)}100%{opacity:0;transform:translateY(4px) scale(.8)}}
+.pulse{animation:pulse 1.5s cubic-bezier(.3,0,.3,1) infinite}
+@keyframes pulse{0%,100%{opacity:.15}35%{opacity:1}}
+/* 읽는 중: 오른쪽 장이 책등을 축으로 넘어감 */
+.flip{transform-box:view-box;transform-origin:9px 8px;animation:flip 3.6s cubic-bezier(.45,0,.55,1) infinite}
+@keyframes flip{0%,70%{opacity:0;transform:scaleX(1)}74%{opacity:1;transform:scaleX(1)}88%{opacity:1;transform:scaleX(-1)}92%,100%{opacity:0;transform:scaleX(-1)}}
+.i{fill:#9a9184}.zfloat rect{fill:color-mix(in srgb,var(--ink-muted) 80%,transparent)}
+@media (prefers-reduced-motion:reduce){.rig,.fx{animation:none!important;opacity:1}.flip{opacity:0}}
 </style>
 </head>
 <body>
@@ -84,32 +122,43 @@ const BASE = [
 /* 눈: 좌우 대칭 자리(왼쪽 x=7-폭, 오른쪽 x=9). dy·dx로 시선 이동, '.'은 몸 유지. */
 const EYES = {
   open:  { rows: ['ow', 'oo'] },
-  blink: { dy: 1, rows: ['oo'] },
+  blink: { dy: 1, rows: ['ll'] },
   sleep: { dy: 1, rows: ['ll'] },
   up:    { dy: -1, rows: ['ow', 'oo'] },
   side:  { dx: 1, rows: ['ow', 'oo'] },
   happy: { rows: ['.o.', 'o.o'], wide: 1 },
+  upSide:{ dy: -1, dx: 1, rows: ['ow', 'oo'] },
+  read:  { dy: 1, rows: ['oo'] },
+  readL: { dy: 1, dx: -1, rows: ['oo'] },
+  readR: { dy: 1, dx: 1, rows: ['oo'] },
+  blinkLow: { dy: 1, rows: ['ll'] },
   xL:    { dy: -1, rows: ['o.', '.o', 'o.'] },
   xR:    { dy: -1, rows: ['.o', 'o.', '.o'] },
 };
 /* 입: x=7, y=6부터. */
-const MOUTH = { smile: ['mm'], open: ['mm', 'mm'], flat: ['ll'], none: [] };
+const MOUTH = { smile: ['mm'], open: ['mm', 'mm'], flat: ['ll'], snore: ['.m'], none: [] };
 const BODY = new Set(['#', 'E', 'M', 'c']);
 
-/* 겹쳐 그리는 조각: [x, y, 줄들]. 문자는 색 클래스(. = 비움). */
+/* 몸에 붙는 조각(얼굴과 함께 프레임으로 그림): [x, y, 줄들]. 문자는 색 클래스(. = 비움). */
 const O = {
-  dots1: [12, -1, ['d']], dots2: [12, -1, ['d.d']], dots3: [12, -1, ['d.d.d']],
-  crumbA: [16, 6, ['b.', '.b']], crumbB: [16, 5, ['b', '.', 'b']],
-  spark1: [-1, 0, ['.s.', 'sss', '.s.']], spark2: [14, 0, ['s']], spark3: [-1, 4, ['s']],
-  sweat: [14, 1, ['a', 'a']],
-  z1: [14, 1, ['z']], z2: [14, -1, ['zz', 'zz']], z3: [14, -4, ['zzz', '..z', '.z.', 'z..', 'zzz']],
-  wave1: [14, 1, ['t']], wave2: [13, -1, ['ttt', '...', '.t.']], wave3: [12, -3, ['ttttt', '.....', '.ttt.', '.....', '..t..']],
-  book: [5, 7, ['pPpPpP', 'pPpPpP', 'rrrrrr']],
+  // 펼친 책: 표지(r) · 종이(p) · 그늘진 책등(P) · 글줄(i) · 손(px)
+  book: [3, 7, ['.pppPPppp.', 'rpiiPPiipr', 'rpi.PPi.pr', '.rrrrrrrr.']],
   brush: [16, 3, ['..h', '.r.', 'r..']],
   beret: [3, -1, ['......H..', '.hhhhhhh.', 'hhhhhhhhh']],
   phones: [0, -1, ['....kkkkkkkk....', '...k........k...', '..k..........k..', '.k............k.', 'aa............aa', 'aa............aa', 'aa............aa']],
   shades: [3, 4, ['kkkkkkkkkk', '..kk..kk..']],
   party: [8, -2, ['..s..', '..y..', '.yty.', 'ytyty']],
+};
+/* 움직이는 효과(한 번 그려 두고 CSS로 움직임 → 프레임이 바뀌어도 끊기지 않음): [x, y, 줄들, 동작, 지연 s]. */
+const Z = { s: ['zzz', '.z.', 'zzz'], m: ['zzzz', '..z.', '.z..', 'zzzz'], l: ['zzzzz', '...z.', '..z..', '.z...', 'zzzzz'] };
+const FX = {
+  dots: [[12, 0, ['d'], 'dot', 0], [14, 0, ['d'], 'dot', 0.15], [16, 0, ['d'], 'dot', 0.3]],
+  crumbs: [[15, 6, ['b'], 'crumb', 0], [15, 7, ['b'], 'crumb2', 0.25], [15, 6, ['b'], 'crumb3', 0.5]],
+  sparks: [[-2, 0, ['.s.', 'sss', '.s.'], 'twinkle', 0], [15, -1, ['.s.', 'sss', '.s.'], 'twinkle', 0.45], [16, 5, ['s'], 'twinkle', 0.8]],
+  sweat: [[14, 1, ['.a.', 'aaa', 'aaa', '.a.'], 'drip', 0]],
+  zzz: [[13, 1, Z.s, 'zfloat', 0], [16, -4, Z.m, 'zfloat', 0.9], [18, -10, Z.l, 'zfloat', 1.8]],
+  waves: [[14, 2, ['t'], 'pulse', 0], [13, 0, ['ttt', '...', '.t.'], 'pulse', 0.2], [12, -2, ['ttttt', '.....', '.ttt.', '.....', '..t..'], 'pulse', 0.4]],
+  page: [[9, 7, ['ppp', 'iip'], 'flip', 0]],
 };
 
 function render(f) {
@@ -124,54 +173,59 @@ function render(f) {
   MOUTH[f.mouth || 'smile'].forEach((row, dy) => [...row].forEach((ch, dx) => put(7 + dx, 6 + dy, ch)));
   const at = (x, y) => (g[y] && g[y][x]) || '.';
   const isBody = (c) => BODY.has(c) || 'owlm'.includes(c);
-  const lift = f.bob ? -1 : 0; // 꿈틀: 캐릭터 전체 1px 들썩, 소품 효과는 제자리
   let out = '';
   const px = (x, y, cls) => (out += `<rect class="${cls}" x="${x}" y="${y}" width="1.02" height="1.02"/>`);
   for (let y = -1; y <= g.length; y++) for (let x = -1; x <= 16; x++) {
     const c = at(x, y);
     if (isBody(c) || c === 'g' || c === 'G') continue;
-    if ([[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => isBody(at(x + dx, y + dy)))) px(x, y + lift, 'ln');
+    if ([[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => isBody(at(x + dx, y + dy)))) px(x, y, 'ln');
   }
   g.forEach((row, y) => row.forEach((c, x) => {
     if (c === '.') return;
-    px(x, y + lift, { '#': 'px', E: 'px', M: 'px', c: 'c', g: 'g', G: 'G' }[c] || c);
+    px(x, y, { '#': 'px', E: 'px', M: 'px', c: 'c', g: 'g', G: 'G' }[c] || c);
   }));
-  (f.over || []).forEach((k) => { const [x0, y0, rows] = O[k]; rows.forEach((r, dy) => [...r].forEach((c, dx) => c !== '.' && px(x0 + dx, y0 + dy + (k in ACC_ON_BODY ? lift : 0), c))); });
+  (f.over || []).forEach((k) => { const [x0, y0, rows] = O[k]; rows.forEach((r, dy) => [...r].forEach((c, dx) => c !== '.' && px(x0 + dx, y0 + dy, c))); });
   return out;
 }
-const ACC_ON_BODY = { beret: 1, phones: 1, shades: 1, party: 1, book: 1 };
+const glyph = ([x0, y0, rows, move, delay]) =>
+  `<g class="fx ${move}" style="animation-delay:${delay}s">${rows.map((r, dy) => [...r].map((c, dx) => (c === '.' ? '' : `<rect class="${c}" x="${x0 + dx}" y="${y0 + dy}" width="1.02" height="1.02"/>`)).join('')).join('')}</g>`;
+/* 리그: 몸 전체 동작(숨쉬기·씹기·뜀…)은 rig, 얼굴 프레임은 face, 효과는 fx. face만 갈아 끼우므로 CSS 동작은 이어진다. */
+const stage = (size, rig, fx) =>
+  `<svg viewBox="-4 -9 24 23" width="${size}" height="${Math.round(size * 23 / 24)}" aria-hidden="true"><g class="rig ${rig}"><g class="face"></g>${(fx || []).flatMap((k) => FX[k]).map(glyph).join('')}</g></svg>`;
 const svg = (inner, size) => `<svg viewBox="-4 -5 24 19" width="${size}" height="${Math.round(size * 19 / 24)}" aria-hidden="true">${inner}</svg>`;
 
-/* 상태 = 프레임 목록(각 프레임 [모양, ms]). 앱의 어느 자리에 쓰는지 함께 적는다. */
+/* 상태 = 얼굴 프레임([모양, ms]) + 몸 동작(rig) + 효과(fx). 앱의 어느 자리에 쓰는지 함께 적는다. */
 const STATES = [
-  { name: '대기', where: '도우미 버튼 · 패널 첫 화면', frames: [[{}, 2200], [{ eyes: 'blink' }, 140], [{}, 1400], [{ bob: 1 }, 260]] },
-  { name: '생각 중', where: '답을 기다리는 동안', frames: [[{ eyes: 'up', mouth: 'none', over: ['dots1'] }, 380], [{ eyes: 'up', mouth: 'none', over: ['dots2'] }, 380], [{ eyes: 'up', mouth: 'none', over: ['dots3'] }, 600]] },
-  { name: '냠냠 생성 중', where: '이미지 생성 진행 표시', frames: [[{ mouth: 'open', over: ['crumbA'] }, 220], [{ mouth: 'smile', over: ['crumbB'] }, 220]] },
-  { name: '완성!', where: '생성 완료 알림', frames: [[{ eyes: 'happy', over: ['spark1', 'spark2'] }, 420], [{ eyes: 'happy', bob: 1, over: ['spark3', 'spark2'] }, 420]] },
-  { name: '앗, 실패', where: '오류 안내 옆', frames: [[{ eyes: 'xL', eyesR: 'xR', mouth: 'flat', over: ['sweat'] }, 900], [{ eyes: 'xL', eyesR: 'xR', mouth: 'flat' }, 500]] },
-  { name: '쿨쿨 꺼짐', where: '도우미가 꺼져 있을 때', frames: [[{ eyes: 'sleep', mouth: 'none', over: ['z1'] }, 600], [{ eyes: 'sleep', mouth: 'none', over: ['z2'] }, 600], [{ eyes: 'sleep', mouth: 'none', bob: 1, over: ['z3'] }, 900]] },
-  { name: '연결 중', where: '서버 연결 확인', frames: [[{ eyes: 'side', over: ['wave1'] }, 300], [{ eyes: 'side', over: ['wave2'] }, 300], [{ eyes: 'side', over: ['wave3'] }, 500]] },
-  { name: '읽는 중', where: '사진 붙여 물어볼 때', frames: [[{ eyes: 'blink', mouth: 'none', over: ['book'] }, 900], [{ eyes: 'side', mouth: 'none', over: ['book'] }, 700]] },
+  { name: '대기', where: '도우미 버튼 · 패널 첫 화면', rig: 'breathe', frames: [[{}, 2600], [{ eyes: 'blink' }, 120], [{}, 1800], [{ eyes: 'blink' }, 120], [{}, 160], [{ eyes: 'blink' }, 120]] },
+  { name: '생각 중', where: '답을 기다리는 동안', rig: 'breathe', fx: ['dots'], frames: [[{ eyes: 'up', mouth: 'none' }, 1600], [{ eyes: 'upSide', mouth: 'none' }, 900], [{ eyes: 'blink', mouth: 'none' }, 120]] },
+  { name: '냠냠 생성 중', where: '이미지 생성 진행 표시', rig: 'chew', fx: ['crumbs'], frames: [[{ eyes: 'happy', mouth: 'open' }, 230], [{ eyes: 'happy', mouth: 'smile' }, 230]] },
+  { name: '완성!', where: '생성 완료 알림', rig: 'hop', fx: ['sparks'], frames: [[{ eyes: 'happy', mouth: 'open' }, 1400]] },
+  { name: '앗, 실패', where: '오류 안내 옆', rig: 'shake', fx: ['sweat'], frames: [[{ eyes: 'xL', eyesR: 'xR', mouth: 'flat' }, 2400]] },
+  { name: '쿨쿨 꺼짐', where: '도우미가 꺼져 있을 때', rig: 'sleep', fx: ['zzz'], frames: [[{ eyes: 'sleep', mouth: 'snore' }, 1800], [{ eyes: 'sleep', mouth: 'none' }, 1800]] },
+  { name: '연결 중', where: '서버 연결 확인', rig: 'breathe', fx: ['waves'], frames: [[{ eyes: 'side' }, 1400], [{ eyes: 'blink' }, 120]] },
+  { name: '읽는 중', where: '사진 붙여 물어볼 때', rig: 'nod', fx: ['page'], frames: [[{ eyes: 'readL', mouth: 'none', over: ['book'] }, 700], [{ eyes: 'read', mouth: 'none', over: ['book'] }, 700], [{ eyes: 'readR', mouth: 'none', over: ['book'] }, 900], [{ eyes: 'blinkLow', mouth: 'none', over: ['book'] }, 120]] },
 ];
 const ACCS = [
   { name: '화가 베레모', where: '커스텀 워크플로 화면', base: { over: ['beret', 'brush'] } },
-  { name: '헤드폰', where: '오래 걸리는 작업 대기', base: { eyes: 'blink', over: ['phones'] } },
+  { name: '헤드폰', where: '오래 걸리는 작업 대기', rig: 'groove', base: { eyes: 'blink', over: ['phones'] } },
   { name: '선글라스', where: '다크 테마 첫 실행', base: { mouth: 'smile', over: ['shades'] } },
-  { name: '파티 모자', where: '첫 생성 축하', base: { eyes: 'happy', over: ['party', 'spark1'] } },
+  { name: '파티 모자', where: '첫 생성 축하', rig: 'hop', fx: ['sparks'], base: { eyes: 'happy', over: ['party'] } },
 ];
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-function animate(el, frames, size) {
+function animate(el, s, size) {
+  el.innerHTML = stage(size, s.rig || 'breathe', s.fx);
+  const face = el.querySelector('.face');
   let i = 0;
-  const step = () => { const [f, ms] = frames[i % frames.length]; el.innerHTML = svg(render(f), size); i++; if (!reduced) setTimeout(step, ms); };
+  const step = () => { const [f, ms] = s.frames[i % s.frames.length]; face.innerHTML = render(f); i++; if (!reduced) setTimeout(step, ms); };
   step();
 }
 const cell = (s, acc) => `<div class="cell${acc ? ' acc' : ''}"><div class="art"></div><b>${s.name}</b><small>${s.where}</small></div>`;
 document.getElementById('states').innerHTML = STATES.map((s) => cell(s)).join('');
 document.getElementById('acc').innerHTML = ACCS.map((s) => cell(s, 1)).join('');
-document.querySelectorAll('#states .art').forEach((el, i) => animate(el, STATES[i].frames, 130));
-document.querySelectorAll('#acc .art').forEach((el, i) => animate(el, [[ACCS[i].base, 1800], [{ ...ACCS[i].base, bob: 1 }, 260]], 130));
-animate(document.getElementById('hero'), STATES[0].frames, 190);
+document.querySelectorAll('#states .art').forEach((el, i) => animate(el, STATES[i], 140));
+document.querySelectorAll('#acc .art').forEach((el, i) => animate(el, { ...ACCS[i], frames: [[ACCS[i].base, 2400], [{ ...ACCS[i].base, eyes: ACCS[i].base.eyes === 'happy' ? 'happy' : 'blink' }, 120]] }, 140));
+animate(document.getElementById('hero'), STATES[0], 200);
 document.getElementById('sizes').innerHTML =
   [96, 64, 40, 28, 20].map((n) => `<div>${svg(render({}), n)}</div>`).join('') +
   `<div class="chip">${svg(render({ eyes: 'sleep', mouth: 'none' }), 36)}<div><b>Grub 채팅 도우미</b><small>꺼져 있음 · 서버를 연결하면 켤 수 있음</small></div></div>`;
