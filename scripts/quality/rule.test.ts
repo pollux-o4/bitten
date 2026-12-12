@@ -22,3 +22,11 @@ describe('test_001 래칫 판정', () => {
     expect(judge(rule(300), { f: 320 }, { counts: { f: 330 } }).lowered).toEqual({ f: 320 });
   });
 });
+
+describe('glossary 피할 말 파싱', () => {
+  it('glossary_avoid_terms: 표 마지막 열만 쉼표로 나눠 모으고 머리줄·구분줄은 뺀다', async () => {
+    const { avoidTerms } = await import('./rules/glossary.ts');
+    const md = '| 용어 | 뜻 | 피할 말 |\n| --- | --- | --- |\n| 엔진 | 서버 하나 | 서버, 백엔드 |\n본문';
+    expect(avoidTerms(md)).toEqual(['서버', '백엔드']);
+  });
+});
