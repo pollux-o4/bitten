@@ -74,7 +74,6 @@ export function createApp(rawDeps: HostDeps): Server {
     createEngine:
       rawDeps.createEngine ?? ((cfg) => createComfyHttp({ id: cfg.id, label: cfg.label, baseUrl: cfg.url })),
     discover: rawDeps.discover ?? ((known) => discoverEngines({ fetch, known })),
-    fixedUrls: rawDeps.fixedUrls ?? [],
     mcpToken: rawDeps.mcpToken ?? '',
     lookup: rawDeps.lookup ?? defaultLookup,
     templateSourceFor:
@@ -97,7 +96,6 @@ export function createApp(rawDeps: HostDeps): Server {
     assistLlm: rawDeps.assistLlm ?? ((conn) => openAiCompatible(conn, fetch)),
   };
 
-  const fixedEngines = [...rawDeps.engines.list()];
   const router = createRouter(routes);
   const vault =
     rawDeps.vault ??
@@ -127,7 +125,6 @@ export function createApp(rawDeps: HostDeps): Server {
   const purgeTimer = setInterval(() => void purgeExpired(), 86_400_000);
   purgeTimer.unref();
   const catalog = catalogFor(deps.engines, deps.modelDirs, deps.now);
-  const fixedIds = new Set(fixedEngines.map((e) => e.id));
   for (const saved of [...deps.store.engines.list()].reverse()) {
     if (!deps.engines.get(saved.id)) {
       deps.engines.put(deps.createEngine({ id: saved.id, label: saved.label, url: saved.url }));
@@ -198,8 +195,6 @@ export function createApp(rawDeps: HostDeps): Server {
         assist,
         renditions,
         vault,
-        fixedEngines,
-        fixedIds,
         catalog,
         url,
         params: match.params,

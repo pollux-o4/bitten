@@ -20,7 +20,10 @@ async function admitEngine(
 ): Promise<ComfyPort> {
   const reason = await checkEngineUrl(cfg.url, { lookup: deps.lookup, selfPort: deps.selfPort() });
   if (reason) throw new HttpError(400, reason);
-  const urls = [...deps.fixedUrls, ...[...deps.store.engines.list()].filter((e) => e.id !== cfg.id).map((e) => e.url)];
+  const urls = deps.store.engines
+    .list()
+    .filter((e) => e.id !== cfg.id)
+    .map((e) => e.url);
   if (sameAddress(cfg.url, urls)) throw new HttpError(409, '이미 연결된 ComfyUI');
   const port = deps.createEngine(cfg);
   const health = await port.health().catch(() => undefined);
@@ -31,30 +34,23 @@ async function admitEngine(
   return port;
 }
 
-function requireManagedEngine(store: Store, fixedIds: ReadonlySet<string>, id: string): EngineRecord {
-  if (fixedIds.has(id)) throw new HttpError(400, 'host가 관리하는 엔진이라 여기서 변경 불가');
+function requireEngine(store: Store, id: string): EngineRecord {
   const existing = store.engines.get(id);
   if (!existing) throw new HttpError(404, '이미 없는 엔진 · 화면 새로 고침 필요');
   return existing;
 }
 
 export const enginesRoutes: Route[] = [
-  route('GET', API.engines, ({ deps, fixedEngines, fixedIds }) => {
-    const fixed: EngineConfigDto[] = fixedEngines.map((e) => ({
-      id: e.id,
-      label: e.label,
-      url: '',
-      managed: false,
-    }));
-    const managed: EngineConfigDto[] = [...deps.store.engines.list()]
-      .reverse()
-      .filter((e) => !fixedIds.has(e.id))
-      .map((e) => ({ id: e.id, label: e.label, url: e.url, managed: true }));
-    return { json: [...fixed, ...managed] };
-  }),
+  // 등록부 순서(라우팅 동률 기준) 그대로. 주소는 저장소가 정본(저장소 밖 엔진은 테스트·가짜 모드뿐).
+  route('GET', API.engines, ({ deps }) => ({
+    json: deps.engines.list().map((e): EngineConfigDto => {
+      const saved = deps.store.engines.get(e.id);
+      return { id: e.id, label: saved?.label ?? e.label, url: saved?.url ?? '' };
+    }),
+  })),
 
   route('GET', API.discover, async ({ deps }) => {
-    const known = [...deps.fixedUrls, ...[...deps.store.engines.list()].map((e) => e.url)];
+    const known = deps.store.engines.list().map((e) => e.url);
     return { json: await deps.discover(known) };
   }),
 
@@ -66,13 +62,13 @@ export const enginesRoutes: Route[] = [
     const record: EngineRecord = { id, label: dto.label, url, createdAt: deps.now() };
     deps.store.engines.save(record);
     deps.engines.put(port);
-    const body: EngineConfigDto = { id, label: dto.label, url, managed: true };
+    const body: EngineConfigDto = { id, label: dto.label, url };
     return { status: 201, json: body };
   }),
 
-  route('PATCH', API.engine, async ({ deps, fixedIds, params, req }) => {
+  route('PATCH', API.engine, async ({ deps, params, req }) => {
     const id = params.id ?? '';
-    const existing = requireManagedEngine(deps.store, fixedIds, id);
+    const existing = requireEngine(deps.store, id);
     const dto = parseDto(PatchEngineDto, await readJson(req));
     const label = dto.label ?? existing.label;
     const url = dto.url !== undefined ? normalizeUrl(dto.url) : existing.url;
@@ -81,13 +77,13 @@ export const enginesRoutes: Route[] = [
       url === existing.url ? deps.createEngine({ id, label, url }) : await admitEngine(deps, { id, label, url });
     deps.store.engines.save({ ...existing, label, url });
     deps.engines.put(nextPort);
-    const body: EngineConfigDto = { id, label, url, managed: true };
+    const body: EngineConfigDto = { id, label, url };
     return { json: body };
   }),
 
-  route('DELETE', API.engine, ({ deps, fixedIds, params }) => {
+  route('DELETE', API.engine, ({ deps, params }) => {
     const id = params.id ?? '';
-    requireManagedEngine(deps.store, fixedIds, id);
+    requireEngine(deps.store, id);
     deps.store.engines.remove(id);
     deps.engines.remove(id);
     return { status: 204 };

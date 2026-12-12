@@ -78,6 +78,8 @@ export interface AssistRecord {
 export interface Store {
   customs: Collection<CustomDto>;
   engines: Collection<EngineRecord>;
+  /** HOST-001: BITTEN_ENGINES에서 이미 넣은 엔진 id(지워도 다시 넣지 않는다). */
+  engineSeeds: Collection<{ id: string; createdAt: number }>;
   vault: Collection<VaultDoc>;
   inputUploads: Collection<InputUploadRecord>;
   importCursors: Collection<ImportCursorRecord>;
@@ -145,6 +147,7 @@ function createSqliteStore(path: string, images: ImageIo): Store {
   return {
     customs: collection<CustomDto>('custom'),
     engines: collection<EngineRecord>('engine'),
+    engineSeeds: collection<{ id: string; createdAt: number }>('engine-seed'),
     vault: collection<VaultDoc>('vault'),
     inputUploads: collection<InputUploadRecord>('input-upload'),
     importCursors: collection<ImportCursorRecord>('import-cursor'),

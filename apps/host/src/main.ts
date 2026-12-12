@@ -4,6 +4,7 @@ import { createApp } from './app.ts';
 import { createComfyImporter } from './comfy-import.ts';
 import { engineSpecs } from './config.ts';
 import { createEngineRegistry } from './engine-registry.ts';
+import { seedEngines } from './engine-seed.ts';
 import { createReconciler } from './jobs/reconcile.ts';
 import { createHttpTemplateSource } from './official-source.ts';
 import { parseDirs } from './storage.ts';
@@ -13,6 +14,7 @@ import { cachedReader } from './workflow-reading.ts';
 // tailnet 노출은 `tailscale serve`가 맡는다. 데몬 자체는 루프백에만 바인딩한다.
 const port = Number(process.env.BITTEN_PORT ?? 7860);
 const store = createFileStore(process.env.BITTEN_DATA_DIR ?? fileURLToPath(new URL('../../../data', import.meta.url)));
+if (process.env.BITTEN_FAKE !== '1') seedEngines(store, engineSpecs(process.env), Date.now);
 // ADR-0009: 워크플로를 읽는 숨은 브라우저 하나를 모든 엔진이 함께 쓴다.
 const reader = cachedReader(createFrontendReader(), store);
 const createEngine = (cfg: { id: string; label: string; url: string }) =>
@@ -36,7 +38,7 @@ const engines = createEngineRegistry(
           ],
         }),
       ]
-    : engineSpecs(process.env).map(({ id, baseUrl }) => createEngine({ id, label: id.toUpperCase(), url: baseUrl })),
+    : [], // 엔진은 저장소에서 올린다(app). BITTEN_ENGINES는 아래 seedEngines가 첫 실행에 한 번 넣는다.
 );
 
 // 폴링은 겹치지 않게 직렬로 돈다(겹치면 같은 결과를 두 번 저장할 수 있다).
@@ -60,12 +62,7 @@ createApp({
   createEngine,
   modelDirs: parseDirs(process.env.BITTEN_MODEL_DIRS),
   outputDirs: Object.values(parseDirs(process.env.BITTEN_OUTPUT_DIRS)),
-  fixedUrls: engineSpecs(process.env).map((e) => e.baseUrl),
-  // .env로 고정한 엔진은 저장소에 주소가 없다: 공식 템플릿은 그 엔진 주소에서 읽는다.
-  templateSourceFor: (id) =>
-    createHttpTemplateSource(
-      engineSpecs(process.env).find((e) => e.id === id)?.baseUrl ?? store.engines.get(id)?.url ?? '',
-    ),
+  templateSourceFor: (id) => createHttpTemplateSource(store.engines.get(id)?.url ?? ''),
   // 가짜 모드(e2e)는 실제 포트를 찌르지 않는다.
   ...(process.env.BITTEN_FAKE === '1'
     ? {

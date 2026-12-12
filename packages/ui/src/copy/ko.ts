@@ -414,7 +414,6 @@ export const ko = {
   'settings.action.delete': '삭제',
   'settings.engine.auto': '자동',
   'settings.engine.primary': '기본 실행 엔진',
-  'settings.engine.managedByHost': '자동 관리',
   'settings.engine.deleteAria': '{label} 삭제',
   'settings.engine.foundTitle': '이 PC에서 ComfyUI 찾음',
   'settings.engine.foundNote': '연결을 누르면 응답 확인 후 바로 등록',

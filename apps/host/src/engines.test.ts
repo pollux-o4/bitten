@@ -105,7 +105,7 @@ describe('host_001_engines_crud', () => {
     const { call, engines, createdUrls } = await startHost();
 
     const initial = v.parse(v.array(EngineConfigDto), await (await call(API.engines)).json());
-    expect(initial).toEqual([{ id: 'amd', label: 'amd', url: '', managed: false }]);
+    expect(initial).toEqual([{ id: 'amd', label: 'amd', url: '' }]);
 
     const createRes = await call(API.engines, {
       method: 'POST',
@@ -119,15 +119,14 @@ describe('host_001_engines_crud', () => {
       id: created.id,
       label: 'Remote 4090',
       url: 'http://100.64.1.5:8188',
-      managed: true,
     });
     expect(createdUrls.get(created.id)).toBe('http://100.64.1.5:8188');
     expect(engines.list().map((e) => e.id)).toEqual(['amd', created.id]);
 
     const listed = v.parse(v.array(EngineConfigDto), await (await call(API.engines)).json());
     expect(listed).toEqual([
-      { id: 'amd', label: 'amd', url: '', managed: false },
-      { id: created.id, label: 'Remote 4090', url: 'http://100.64.1.5:8188', managed: true },
+      { id: 'amd', label: 'amd', url: '' },
+      { id: created.id, label: 'Remote 4090', url: 'http://100.64.1.5:8188' },
     ]);
 
     const health1 = v.parse(HealthDto, await (await call(API.health)).json());
@@ -147,7 +146,6 @@ describe('host_001_engines_crud', () => {
       id: created.id,
       label: 'Updated 4090',
       url: 'http://100.64.1.9:8188',
-      managed: true,
     });
     expect(engines.list().map((e) => [e.id, e.label])).toEqual([
       ['amd', 'amd'],
@@ -159,23 +157,13 @@ describe('host_001_engines_crud', () => {
     expect(engines.list().map((e) => e.id)).toEqual(['amd']);
 
     const afterDel = v.parse(v.array(EngineConfigDto), await (await call(API.engines)).json());
-    expect(afterDel).toEqual([{ id: 'amd', label: 'amd', url: '', managed: false }]);
+    expect(afterDel).toEqual([{ id: 'amd', label: 'amd', url: '' }]);
 
     expect((await call(`${API.engines}/${created.id}`, { method: 'DELETE' })).status).toBe(404);
   });
 
-  it('host_001_engines_guards: 고정 엔진 수정·삭제는 400, 없는 엔진은 404, 잘못된 입력은 400', async () => {
+  it('host_001_engines_guards: 없는 엔진은 404, 잘못된 입력은 400', async () => {
     const { call } = await startHost();
-
-    const patchFixed = await call(`${API.engines}/amd`, {
-      method: 'PATCH',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ label: 'Hacked' }),
-    });
-    expect(patchFixed.status).toBe(400);
-
-    const delFixed = await call(`${API.engines}/amd`, { method: 'DELETE' });
-    expect(delFixed.status).toBe(400);
 
     const patchMissing = await call(`${API.engines}/eng-missing`, {
       method: 'PATCH',
@@ -232,8 +220,8 @@ describe('host_001_engines_crud', () => {
 
     const listed = v.parse(v.array(EngineConfigDto), await (await second.call(API.engines)).json());
     expect(listed).toEqual([
-      { id: 'amd', label: 'amd', url: '', managed: false },
-      { id: c1.id, label: 'Node A2', url: 'http://127.0.0.1:18188', managed: true },
+      { id: 'amd', label: 'amd', url: '' },
+      { id: c1.id, label: 'Node A2', url: 'http://127.0.0.1:18188' },
     ]);
 
     const health = v.parse(HealthDto, await (await second.call(API.health)).json());
@@ -249,8 +237,8 @@ describe('host_001_engines_crud', () => {
     expect(third.engines.list().map((e) => e.id)).toEqual(['amd', c1.id]);
     const listedThird = v.parse(v.array(EngineConfigDto), await (await third.call(API.engines)).json());
     expect(listedThird).toEqual([
-      { id: 'amd', label: 'amd', url: '', managed: false },
-      { id: c1.id, label: c1.id, url: '', managed: false },
+      { id: 'amd', label: 'amd', url: '' },
+      { id: c1.id, label: 'Node A2', url: 'http://127.0.0.1:18188' },
     ]);
   });
 });

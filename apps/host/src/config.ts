@@ -1,4 +1,4 @@
-// HOST-004: 고정 엔진은 환경변수로만 받는다. 기본값에 특정 기기 구성(id·포트)을 두지 않는다.
+// HOST-001·HOST-004: BITTEN_ENGINES는 첫 실행 초기값(engine-seed). 기본값에 특정 기기 구성(id·포트)을 두지 않는다.
 export interface EngineSpec {
   readonly id: string;
   readonly baseUrl: string;

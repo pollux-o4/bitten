@@ -58,12 +58,11 @@ const EngineUrl = v.pipe(
   v.maxLength(256),
 );
 
-/** HOST-001: 설정에서 관리하는 ComfyUI 엔진 연결 정보. managed=false면 환경변수로 고정된 엔진. */
+/** HOST-001: 설정에서 관리하는 ComfyUI 엔진 연결 정보. 모든 엔진은 추가·수정·삭제할 수 있다. */
 export const EngineConfigDto = v.object({
   id: Id,
   label: Name,
   url: v.string(),
-  managed: v.boolean(),
 });
 export type EngineConfigDto = v.InferOutput<typeof EngineConfigDto>;
 

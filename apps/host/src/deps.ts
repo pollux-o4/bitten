@@ -28,8 +28,6 @@ export interface HostDeps {
   createEngine?: (cfg: { id: string; label: string; url: string }) => ComfyPort;
   /** HOST-004: 같은 PC 기본 포트에서 ComfyUI 찾기. known = 이미 등록된 주소. 테스트·가짜 모드가 바꿔 끼운다. */
   discover?: (known: readonly string[]) => Promise<DiscoveredEngineDto[]>;
-  /** HOST-004: 환경변수로 고정된 엔진 주소(찾기에서 뺀다). */
-  fixedUrls?: readonly string[];
   /** MCP-001: 있으면 /mcp에 Bearer 토큰 필수, 없으면 loopback만. */
   mcpToken?: string;
   /** HOST-004: 엔진 주소의 이름 풀이(주소 정책 검사용). 테스트가 바꿔 끼운다. */

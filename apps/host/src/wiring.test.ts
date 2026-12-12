@@ -9,10 +9,10 @@ import { createMemoryStore } from './store.ts';
 
 let seenKnown: readonly string[] = [];
 const store = createMemoryStore();
+store.engines.save({ id: 'saved', label: 'saved', url: 'http://127.0.0.1:9001', createdAt: 1 });
 const app = createApp({
   engines: createEngineRegistry([createFakeComfy('fake')]),
   store,
-  fixedUrls: ['http://127.0.0.1:9001'],
   discover: async (known) => {
     seenKnown = known;
     return [{ url: 'http://127.0.0.1:8188', device: 'GPU' }];

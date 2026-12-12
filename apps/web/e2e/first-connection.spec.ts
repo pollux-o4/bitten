@@ -7,7 +7,7 @@ const health = (list: Engine[]) => ({
   engines: list.map((e) => ({ id: e.id, label: e.label, state: 'up', queue: 0 })),
   ram: { used: 4, total: 32 },
 });
-const configs = (list: Engine[]) => list.map((e) => ({ ...e, url: `http://127.0.0.1:8188/${e.id}`, managed: true }));
+const configs = (list: Engine[]) => list.map((e) => ({ ...e, url: `http://127.0.0.1:8188/${e.id}` }));
 
 async function openSettings(page: Page, list: Engine[] | undefined) {
   if (list) {

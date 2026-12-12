@@ -34,8 +34,6 @@ interface RouteCtx {
   /** GAL-001: 파일 크기별 응답 규칙. */
   renditions: Record<AssetFileSize, Rendition>;
   vault: VaultService;
-  fixedEngines: readonly ComfyPort[];
-  fixedIds: ReadonlySet<string>;
   /** HOST-003: 저장소 스냅숏(짧게 기억, 동시 요청은 한 번 읽기). */
   catalog: () => Promise<Catalog>;
   url: URL;
