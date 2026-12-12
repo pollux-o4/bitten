@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>채팅 도우미 머리 — 시안 4개</title>
+<!-- 토큰: packages/ui/src/tokens/tokens.css 복사본(시안 전용) -->
+<link rel="stylesheet" href="assets/tokens.css">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:var(--canvas);color:var(--ink);font:var(--fs-body)/1.45 var(--font-sans);-webkit-font-smoothing:antialiased}
+header.bar{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:14px 24px;background:var(--glass-thick);backdrop-filter:var(--glass-blur);border-bottom:1px solid var(--tile-edge)}
+header.bar h1{margin:0;font-size:var(--fs-title)}
+.seg{display:inline-flex;gap:2px;padding:3px;border-radius:999px;background:var(--field)}
+.seg button{border:0;background:none;color:var(--ink-muted);font:600 13px var(--font-sans);padding:7px 12px;border-radius:999px;cursor:pointer;transition:background .15s ease,color .15s ease}
+.seg button[aria-pressed=true]{background:var(--control);color:var(--ink);box-shadow:var(--raise-sm)}
+main{max-width:720px;margin:0 auto;padding:28px 20px 80px;display:grid;gap:36px}
+.label{display:flex;align-items:baseline;gap:10px;margin:0 4px 10px}
+.label b{font-size:15px}.label span{font-size:13px;color:var(--ink-muted)}
+.section{font-size:13px;font-weight:600;color:var(--ink-muted);margin:0 4px 8px}
+.tile{background:var(--tile);border-radius:22px;box-shadow:var(--tile-shadow);border:1px solid var(--tile-edge);overflow:hidden}
+.foot{padding:12px 20px;border-top:1px solid var(--tile-edge);font-size:13px;color:var(--ink-muted)}
+.why{margin:10px 6px 0;font-size:13px;color:var(--ink-muted)}
+
+/* 공통 조각 */
+.switch{flex:none;width:51px;height:31px;border-radius:999px;background:color-mix(in srgb,var(--ink) 16%,transparent);position:relative;border:0;cursor:pointer;transition:background .2s ease}
+.switch::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 2px 4px rgba(0,0,0,.2);transition:transform .25s cubic-bezier(.23,1,.32,1)}
+.switch[aria-checked=true]{background:var(--success)}.switch[aria-checked=true]::after{transform:translateX(20px)}
+.switch:active::after{transform:scale(.92)}.switch[aria-checked=true]:active::after{transform:translateX(20px) scale(.92)}
+.pill{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap}
+.pill i{width:7px;height:7px;border-radius:50%;background:currentColor}
+.pill.need{background:color-mix(in srgb,var(--warning) 14%,transparent);color:var(--warning)}
+.pill.ok{background:color-mix(in srgb,var(--success) 14%,transparent);color:var(--success)}
+.pill.live{background:color-mix(in srgb,var(--tint) 14%,transparent);color:var(--tint-ink)}
+.cta{border:0;border-radius:999px;background:var(--tint);color:var(--on-tint);font:600 14px var(--font-sans);height:36px;padding:0 16px;cursor:pointer;transition:transform .16s cubic-bezier(.23,1,.32,1)}
+.cta:active{transform:scale(.97)}
+.grub{display:block;overflow:visible}
+.grub .b{fill:#fbe9dc;stroke:#7a2338;stroke-width:2}
+.grub .sh{fill:#fff;opacity:.75}.grub .ft{stroke:#7a2338;stroke-width:2;stroke-linecap:round}
+.grub .lf{fill:#4caf6a;stroke:#7a2338;stroke-width:1.6;stroke-linejoin:round}
+.grub .ck{fill:#f4a3b2;opacity:.85}.grub .ey{fill:#2a1218}.grub .gl{fill:#fff}
+.grub .sm{fill:none;stroke:#2a1218;stroke-width:1.6;stroke-linecap:round}
+[data-hide]{display:none !important}
+
+/* A. 히어로 */
+.a{position:relative;padding:28px 22px 22px;display:grid;grid-template-columns:auto 1fr auto;gap:18px;align-items:center;
+  background:radial-gradient(120% 140% at 0% 0%,color-mix(in srgb,var(--tint) 14%,transparent),transparent 60%)}
+.a .stage{width:84px;height:84px;border-radius:28px;display:grid;place-items:center;background:var(--control);box-shadow:var(--raise-md)}
+.a h3{margin:0 0 4px;font-size:22px;letter-spacing:-.02em}
+.a p{margin:0 0 10px;color:var(--ink-muted);font-size:14px}
+
+/* B. iOS 설정 행 */
+.b-row{display:flex;align-items:center;gap:14px;padding:14px 16px}
+.b-row .icon{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:linear-gradient(160deg,#fff3ea,#f7d9c8);box-shadow:inset 0 0 0 .5px rgba(0,0,0,.08)}
+.b-row .t{flex:1;min-width:0}.b-row h3{margin:0;font-size:16px;font-weight:600}
+.b-row p{margin:1px 0 0;font-size:13px;color:var(--ink-muted)}
+.b-row .chev{color:var(--ink-muted);font-size:20px}
+
+/* C. 말풍선 */
+.c{padding:20px 20px 18px;display:grid;grid-template-columns:auto 1fr;gap:6px 14px;align-items:end}
+.c .bub{position:relative;justify-self:start;max-width:420px;padding:12px 16px;border-radius:20px 20px 20px 6px;background:var(--field);font-size:15px}
+.c .bub b{display:block;font-size:12px;color:var(--ink-muted);font-weight:600;margin-bottom:2px}
+.c .act{grid-column:2;display:flex;gap:10px;align-items:center;margin-top:8px}
+
+/* D. 모서리 캐릭터 */
+.d{position:relative;padding:20px 22px 22px;min-height:150px;isolation:isolate}
+.d .peek{position:absolute;right:-10px;bottom:-22px;z-index:-1;opacity:.95;transform:rotate(-8deg)}
+.d .top{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
+.d .eyebrow{font-size:12px;font-weight:700;letter-spacing:.06em;color:var(--ink-muted)}
+.d h3{margin:0;font-size:26px;letter-spacing:-.03em;line-height:1.15;max-width:62%}
+.d p{margin:8px 0 14px;color:var(--ink-muted);font-size:14px;max-width:58%}
+@media (max-width:520px){.d h3,.d p{max-width:70%}.a{grid-template-columns:auto 1fr}.a .end{grid-column:1/-1}}
+@media (prefers-reduced-motion:reduce){*{transition:none !important}}
+</style>
+</head>
+<body>
+<header class="bar">
+  <h1>채팅 도우미 머리 · 시안 4개</h1>
+  <div style="display:flex;gap:10px;flex-wrap:wrap">
+    <div class="seg" id="phase">
+      <button data-v="need" aria-pressed="true">연결 필요</button>
+      <button data-v="ok" aria-pressed="false">연결됨</button>
+      <button data-v="live" aria-pressed="false">켜짐</button>
+    </div>
+    <div class="seg" id="theme">
+      <button data-v="light" aria-pressed="true">라이트</button>
+      <button data-v="dark" aria-pressed="false">다크</button>
+    </div>
+  </div>
+</header>
+
+<template id="grub">
+  <svg class="grub" viewBox="0 0 64 64" aria-hidden="true">
+    <ellipse cx="12" cy="45" rx="7" ry="6.5" class="b"/><circle cx="21.5" cy="44" r="9" class="b"/><circle cx="33" cy="42" r="11" class="b"/>
+    <ellipse class="sh" cx="29" cy="36" rx="3.6" ry="2"/><path class="ft" d="M19 52.5v2.5M25 52.5v2.5M30 52.5v2.5M37 52.5v2.5"/>
+    <path class="lf" d="M45 19c0-4 1-6.5 3.5-8.5M48.5 10.5c3-2 7-1.5 8.5.5-2.5 2.5-6 3-8.5-.5Z"/>
+    <circle class="b" cx="46" cy="31" r="13.5"/><ellipse class="sh" cx="40" cy="23.5" rx="4" ry="2.2" transform="rotate(-25 40 23.5)"/>
+    <ellipse class="ck" cx="37.5" cy="35.5" rx="2.8" ry="1.7"/><ellipse class="ck" cx="55" cy="34.5" rx="2.8" ry="1.7"/>
+    <circle class="ey" cx="41.5" cy="30.5" r="2.9"/><circle class="gl" cx="40.6" cy="29.4" r="1"/>
+    <circle class="ey" cx="51" cy="30" r="2.9"/><circle class="gl" cx="50.1" cy="28.9" r="1"/>
+    <path class="sm" d="M44 35.6q2.3 2.4 4.6 0"/>
+  </svg>
+</template>
+
+<main>
+  <section>
+    <div class="label"><b>A. 히어로</b><span>큰 캐릭터 + 큰 제목, 카드 첫인상을 책임짐</span></div>
+    <p class="section">AI 도우미</p>
+    <div class="tile">
+      <div class="a">
+        <div class="stage" data-grub="60"></div>
+        <div>
+          <h3>Grub</h3>
+          <p data-text="sub"></p>
+          <span data-pill></span>
+        </div>
+        <div class="end"><button class="cta" data-show="need">서버 연결</button><button class="switch" role="switch" data-show="ok live"></button></div>
+      </div>
+      <div class="foot">↓ 서버 연결 폼</div>
+    </div>
+    <p class="why">설정 화면에서 유일하게 캐릭터가 있는 카드라 크게 보여 줌. 할 일(서버 연결)이 오른쪽 버튼 하나로 명확함</p>
+  </section>
+
+  <section>
+    <div class="label"><b>B. iOS 설정 행</b><span>앱 아이콘 + 한 줄, 다른 설정과 같은 무게</span></div>
+    <p class="section">AI 도우미</p>
+    <div class="tile">
+      <div class="b-row">
+        <div class="icon" data-grub="34"></div>
+        <div class="t"><h3>Grub 채팅 도우미</h3><p data-text="sub"></p></div>
+        <span data-pill data-show="need"></span>
+        <button class="switch" role="switch" data-show="ok live"></button>
+      </div>
+      <div class="foot">↓ 서버 연결 폼</div>
+    </div>
+    <p class="why">가장 조용한 안. 동그란 테두리 대신 둥근 사각 앱 아이콘이라 정돈돼 보이고, 상태는 오른쪽 배지 하나로만 알림</p>
+  </section>
+
+  <section>
+    <div class="label"><b>C. 말풍선</b><span>캐릭터가 직접 상태를 말함</span></div>
+    <p class="section">AI 도우미</p>
+    <div class="tile">
+      <div class="c">
+        <div data-grub="56"></div>
+        <div class="bub"><b>Grub</b><span data-text="talk"></span></div>
+        <div class="act"><button class="cta" data-show="need">서버 연결</button><button class="switch" role="switch" data-show="ok live"></button><span data-pill data-show="ok live"></span></div>
+      </div>
+      <div class="foot">↓ 서버 연결 폼</div>
+    </div>
+    <p class="why">설명 문구를 캐릭터 말투로 바꿔 비전문가가 덜 겁먹음. 채팅 기능이라는 것도 모양만 보고 알 수 있음</p>
+  </section>
+
+  <section>
+    <div class="label"><b>D. 모서리 캐릭터</b><span>큰 제목 + 오른쪽 아래에서 고개 내민 Grub</span></div>
+    <p class="section">AI 도우미</p>
+    <div class="tile">
+      <div class="d">
+        <div class="peek" data-grub="150"></div>
+        <div class="top"><span class="eyebrow">채팅 도우미</span><span data-pill></span></div>
+        <h3 data-text="head"></h3>
+        <p data-text="sub"></p>
+        <button class="cta" data-show="need">서버 연결</button><button class="switch" role="switch" data-show="ok live"></button>
+      </div>
+      <div class="foot">↓ 서버 연결 폼</div>
+    </div>
+    <p class="why">잡지 표지처럼 제목이 주인공. 캐릭터는 잘린 채 장식으로 남아 아바타 테두리 같은 군더더기가 없음</p>
+  </section>
+</main>
+
+<script>
+const copy = {
+  need: { sub: '서버를 연결하면 켤 수 있음', talk: '서버 주소만 알려 주면 바로 도와줄게요', head: '프롬프트, 같이 써 볼까요?', pill: ['need', '연결 필요'] },
+  ok:   { sub: 'qwen3 · 켜면 화면 오른쪽 아래에서 열기', talk: '연결 완료! 켜면 오른쪽 아래에서 기다릴게요', head: '준비 완료', pill: ['ok', '연결됨'] },
+  live: { sub: 'qwen3 · 화면 오른쪽 아래에서 열기', talk: '언제든 불러 주세요. 오른쪽 아래에 있어요', head: '언제든 불러 주세요', pill: ['live', '켜짐'] },
+};
+const tpl = document.getElementById('grub');
+document.querySelectorAll('[data-grub]').forEach((el) => {
+  const svg = tpl.content.firstElementChild.cloneNode(true);
+  svg.setAttribute('width', el.dataset.grub); svg.setAttribute('height', el.dataset.grub);
+  el.append(svg);
+});
+let phase = 'need';
+function render() {
+  const c = copy[phase];
+  document.querySelectorAll('[data-text]').forEach((el) => (el.textContent = c[el.dataset.text]));
+  document.querySelectorAll('[data-pill]').forEach((el) => { el.className = 'pill ' + c.pill[0]; el.innerHTML = '<i></i>' + c.pill[1]; });
+  document.querySelectorAll('[data-show]').forEach((el) => el.toggleAttribute('data-hide', !el.dataset.show.split(' ').includes(phase)));
+  document.querySelectorAll('.switch').forEach((el) => el.setAttribute('aria-checked', String(phase === 'live')));
+}
+function seg(id, fn) {
+  const root = document.getElementById(id);
+  root.addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    root.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    fn(b.dataset.v);
+  });
+}
+seg('phase', (v) => { phase = v; render(); });
+seg('theme', (v) => (document.documentElement.dataset.theme = v));
+document.addEventListener('click', (e) => {
+  const s = e.target.closest('.switch'); if (!s) return;
+  phase = phase === 'live' ? 'ok' : 'live';
+  document.querySelectorAll('#phase button').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.v === phase)));
+  render();
+});
+document.documentElement.dataset.theme = 'light';
+render();
+</script>
+</body>
+</html>

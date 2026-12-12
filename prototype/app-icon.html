@@ -1,0 +1,78 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><title>bitten 아이콘 — 플랫폼별</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="assets/icons/favicon.svg">
+<style>
+:root{--bg:#f2f0eb;--card:#fff;--ink:#1d1b18;--mute:#77716a;--line:#e4e0d8}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Pretendard",sans-serif;-webkit-font-smoothing:antialiased}
+main{max-width:1080px;margin:0 auto;padding:56px 32px 80px}
+.eyebrow{font:600 12px/1 system-ui;letter-spacing:.12em;color:#b8325a;text-transform:uppercase}
+h1{font-size:44px;line-height:1.1;letter-spacing:-.02em;margin:14px 0 10px}
+.sub{color:var(--mute);margin:0 0 48px}
+h2{font-size:13px;font-weight:600;color:var(--mute);margin:48px 0 14px;letter-spacing:.02em}
+.grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+.card{background:var(--card);border-radius:20px;padding:24px;box-shadow:0 1px 0 var(--line)}
+.card b{display:block;font-size:14px;margin-top:18px}.card small{color:var(--mute);font-size:12.5px}
+.stage{height:150px;border-radius:14px;display:grid;place-items:center}
+.hero{display:grid;place-items:center;height:340px;border-radius:28px;background:#fff}
+.hero img{width:200px}
+/* 탭 줄 */
+.tabs{display:flex;gap:2px;padding:8px 8px 0;border-radius:12px 12px 0 0;width:100%}
+.tab{display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:9px 9px 0 0;font-size:12px;flex:1;min-width:0}
+.tab img{width:16px;height:16px}
+.light .tabs{background:#dee1e6}.light .tab.on{background:#fff}.light .tab{color:#333}
+.dark .tabs{background:#1f1f1f}.dark .tab.on{background:#35363a}.dark .tab{color:#ddd}
+.g{width:16px;height:16px;border-radius:4px;background:linear-gradient(135deg,#888,#bbb)}
+/* 홈 화면 */
+.phone{background:linear-gradient(160deg,#c9b8ae,#6d5a63);}
+.phone.dk{background:linear-gradient(160deg,#2a2730,#0d0c10)}
+.home{display:flex;gap:18px}.app{display:grid;justify-items:center;gap:6px;color:#fff;font-size:11px;text-shadow:0 1px 2px #0006}
+.ios{width:60px;height:60px;border-radius:13.5px;overflow:hidden}.ios img{width:100%}
+.and img{width:60px;height:60px;border-radius:50%}.and.sq img{border-radius:16px}.and.th img{border-radius:50%;background:#d9e3f2;padding:13px;filter:brightness(0) saturate(100%) invert(22%) sepia(35%) saturate(900%) hue-rotate(190deg)}
+.and.th{} .mono{background:#d9e3f2;border-radius:50%;width:60px;height:60px;display:grid;place-items:center}
+.mono img{width:60px;height:60px;border-radius:50%;filter:brightness(0) invert(20%) sepia(40%) saturate(800%) hue-rotate(190deg)}
+.dock{width:60px;height:60px}
+.sizes{display:flex;align-items:end;gap:22px}.sizes img{display:block}
+.sizes figure{margin:0;display:grid;justify-items:center;gap:8px;font-size:11px;color:var(--mute)}
+.rule{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.do{font-size:13px}.do i{font-style:normal;color:#b8325a;font-weight:600}
+footer{margin-top:56px;color:var(--mute);font-size:12px}
+</style>
+<main>
+<div class="eyebrow">bitten · app icon</div>
+<h1>한 입, 한 조각.</h1>
+<p class="sub">단색 원 · 부드러운 한 입 · 떨어져 나온 픽셀 하나. 같은 마크를 놓이는 자리의 규칙에 맞춰 씀.</p>
+
+<div class="hero"><img src="assets/icons/favicon.svg" alt="bitten 마크"></div>
+
+<h2>브라우저 탭 — 투명 배경 마크(favicon.svg)</h2>
+<div class="grid">
+  <div class="card light"><div class="tabs"><div class="tab"><span class="g"></span>Gemini</div><div class="tab on"><img src="assets/icons/favicon.svg">bitten</div><div class="tab"><span class="g"></span>GitHub</div></div><b>라이트 탭</b><small>16px · 단색이라 탭 줄에서 바로 구분</small></div>
+  <div class="card dark"><div class="tabs"><div class="tab"><span class="g"></span>Gemini</div><div class="tab on"><img src="assets/icons/favicon.svg">bitten</div><div class="tab"><span class="g"></span>GitHub</div></div><b>다크 탭</b><small>같은 와인색이 어두운 바탕에서도 대비 유지</small></div>
+</div>
+
+<h2>홈 화면 — 판 위 흰 마크(플랫폼이 모양을 자름)</h2>
+<div class="grid">
+  <div class="card"><div class="stage phone"><div class="home"><div class="app"><div class="ios"><img src="assets/icons/apple-touch-icon.png"></div>bitten</div></div></div><b>iOS</b><small>apple-touch-icon 180px · 투명 불가라 판을 꽉 채움, 모서리는 OS가 둥글림</small></div>
+  <div class="card"><div class="stage phone dk"><div class="home"><div class="app and"><img src="assets/icons/icon-maskable-512.png"></div><div class="app and sq"><img src="assets/icons/icon-maskable-512.png"></div></div></div><b>안드로이드</b><small>maskable · 원형·둥근 사각 어느 모양으로 잘려도 마크가 안전 영역 안</small></div>
+  <div class="card"><div class="stage phone"><div class="home"><div class="app"><div class="mono"><img src="assets/icons/icon-monochrome-512.png"></div>테마</div></div></div><b>안드로이드 테마 아이콘</b><small>monochrome · 실루엣만 쓰여 배경화면 색으로 칠해짐</small></div>
+</div>
+
+<h2>크기 — 작아져도 한 입과 조각이 남음</h2>
+<div class="card"><div class="sizes">
+  <figure><img src="assets/icons/favicon.svg" width="128">128</figure>
+  <figure><img src="assets/icons/favicon.svg" width="64">64</figure>
+  <figure><img src="assets/icons/favicon.svg" width="32">32</figure>
+  <figure><img src="assets/icons/favicon.svg" width="24">24</figure>
+  <figure><img src="assets/icons/favicon.svg" width="16">16</figure>
+  <figure><img src="assets/icons/apple-touch-icon.png" width="64" style="border-radius:14px">판 64</figure>
+  <figure><img src="assets/icons/apple-touch-icon.png" width="32" style="border-radius:7px">판 32</figure>
+</div></div>
+
+<h2>쓰는 규칙</h2>
+<div class="rule">
+  <div class="card do"><i>색은 하나</i><br>와인 #b8325a 또는 흰색. 그라디언트·그림자·여러 톤 금지.</div>
+  <div class="card do"><i>투명 or 판</i><br>탭·데스크톱은 투명 마크, 홈 화면은 와인 판 + 흰 마크.</div>
+  <div class="card do"><i>여백</i><br>판 위 마크는 판의 56~62%. 조각이 잘리지 않게 안전 영역 지킴.</div>
+</div>
+<footer>prototype/app-icon.html · 원본 apps/web/public/icons · 생성 스크립트로 PNG 파생</footer>
+</main></html>

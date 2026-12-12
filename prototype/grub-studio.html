@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Grub 스튜디오 — 한 캐릭터, 여러 순간</title>
+<!-- 토큰: packages/ui/src/tokens/tokens.css 복사본(시안 전용) -->
+<link rel="stylesheet" href="assets/tokens.css">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:var(--canvas);color:var(--ink);font:15px/1.45 var(--font-sans);-webkit-font-smoothing:antialiased}
+.top{position:sticky;top:0;z-index:5;display:flex;justify-content:flex-end;padding:12px 20px;background:color-mix(in srgb,var(--canvas) 80%,transparent);backdrop-filter:var(--glass-blur)}
+.seg{display:inline-flex;gap:2px;padding:3px;border-radius:999px;background:var(--field)}
+.seg button{border:0;background:none;color:var(--ink-muted);font:600 13px var(--font-sans);padding:7px 12px;border-radius:999px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--control);color:var(--ink);box-shadow:var(--raise-sm)}
+.sheet{max-width:920px;margin:0 auto 80px;padding:0 20px}
+.paper{background:var(--tile);border:1px solid var(--tile-edge);border-radius:28px;box-shadow:var(--raise);padding:36px 36px 28px;overflow:hidden}
+.kicker{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:800;letter-spacing:.1em;color:var(--ink-muted)}
+.kicker i{width:10px;height:10px;background:var(--tint)}
+.hero{display:grid;grid-template-columns:1fr auto;gap:24px;align-items:center;margin:14px 0 6px}
+.hero h1{margin:0;font-size:clamp(30px,5vw,46px);line-height:1.05;letter-spacing:-.035em}
+.hero p{margin:12px 0 0;color:var(--ink-muted);font-size:15px}
+.stage{width:210px;height:180px;border-radius:24px;display:grid;place-items:center;
+  background:radial-gradient(80% 80% at 50% 60%,color-mix(in srgb,var(--tint) 12%,transparent),transparent 70%),var(--field)}
+h2{margin:36px 0 14px;font-size:12px;font-weight:800;letter-spacing:.1em;color:var(--ink-muted)}
+h2.acc{color:var(--tint-ink)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px}
+.cell{border-radius:18px;background:var(--field);padding:14px 14px 12px;display:grid;gap:8px;transition:transform .16s cubic-bezier(.23,1,.32,1)}
+.cell:active{transform:scale(.98)}
+.cell.acc{background:color-mix(in srgb,var(--tint) 10%,var(--field))}
+.cell .art{height:120px;display:grid;place-items:center}
+.cell b{font-size:14px;letter-spacing:-.01em}.cell small{font-size:12px;color:var(--ink-muted);line-height:1.35}
+.strip{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end}
+.chip{display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:14px;border:1px solid var(--tile-edge)}
+.chip b{font-size:13px}.chip small{display:block;font-size:12px;color:var(--ink-muted)}
+.foot{display:flex;justify-content:space-between;margin-top:30px;padding-top:16px;border-top:1px solid var(--tile-edge);font-size:12px;color:var(--ink-muted)}
+@media (max-width:640px){.paper{padding:24px 18px}.hero{grid-template-columns:1fr}.stage{width:100%}}
+svg{display:block;shape-rendering:crispEdges;overflow:visible}
+/* 캐릭터 고유색(테마 무관): 복숭아 몸 · 같은 계열 연한 외곽선(진한 와인 테두리는 벌레처럼 보여서 뺌) · 분홍 볼 */
+.px{fill:#ffe6d8}.ln{fill:#d98470}.o{fill:#3a2228}.w{fill:#fff}.c{fill:#ffb0bd}.m{fill:#d0566c}.l{fill:#b86a5c}
+.g{fill:#4caf6a}.G{fill:#2f7d47}.b{fill:#c98a4b}.d{fill:var(--ink-muted)}.z{fill:var(--ink-muted)}.s{fill:#ffc94a}
+.a{fill:#5aa9e6}.h{fill:#c4314b}.H{fill:#7a1a2c}.k{fill:#2a1218}.y{fill:#ffc94a}.t{fill:#3fb8a8}.p{fill:#fff}.P{fill:#b9b2a6}.r{fill:#8a5a3c}
+</style>
+</head>
+<body>
+<div class="top"><div class="seg" id="theme"><button data-v="light" aria-pressed="true">라이트</button><button data-v="dark" aria-pressed="false">다크</button></div></div>
+<div class="sheet"><div class="paper">
+  <div class="kicker"><i></i>GRUB STUDIO</div>
+  <div class="hero">
+    <div>
+      <h1>같은 Grub.<br>순간마다 다른 표정.</h1>
+      <p>앱 상태 8가지 · 소품 4가지 · 격자 하나로 전부 그림</p>
+    </div>
+    <div class="stage" id="hero"></div>
+  </div>
+
+  <h2>앱 안의 순간</h2>
+  <div class="grid" id="states"></div>
+
+  <h2 class="acc">소품으로 바꿔 입기</h2>
+  <div class="grid" id="acc"></div>
+
+  <h2>어디서나 같은 Grub</h2>
+  <div class="strip" id="sizes"></div>
+
+  <div class="foot"><span>prototype/grub-studio.html · 시안</span><span>16 × 11 격자 · 외곽선 자동</span></div>
+</div></div>
+
+<script>
+/* 몸 격자(마디·다리 없는 말랑한 콩 모양): # 몸 · E 눈 자리(2×2) · M 입 자리(2칸) · c 볼 · g/G 새싹. 외곽선은 몸 칸 둘레에 자동으로 칠한다. */
+const BASE = [
+  '.....gg..gg.....',
+  '.......GG.......',
+  '.....######.....',
+  '...##########...',
+  '..###EE##EE###..',
+  '..###EE##EE###..',
+  '.###c##MM##c###.',
+  '.##############.',
+  '.##############.',
+  '..############..',
+  '....########....',
+];
+/* 눈: 좌우 대칭 자리(왼쪽 x=7-폭, 오른쪽 x=9). dy·dx로 시선 이동, '.'은 몸 유지. */
+const EYES = {
+  open:  { rows: ['ow', 'oo'] },
+  blink: { dy: 1, rows: ['oo'] },
+  sleep: { dy: 1, rows: ['ll'] },
+  up:    { dy: -1, rows: ['ow', 'oo'] },
+  side:  { dx: 1, rows: ['ow', 'oo'] },
+  happy: { rows: ['.o.', 'o.o'], wide: 1 },
+  xL:    { dy: -1, rows: ['o.', '.o', 'o.'] },
+  xR:    { dy: -1, rows: ['.o', 'o.', '.o'] },
+};
+/* 입: x=7, y=6부터. */
+const MOUTH = { smile: ['mm'], open: ['mm', 'mm'], flat: ['ll'], none: [] };
+const BODY = new Set(['#', 'E', 'M', 'c']);
+
+/* 겹쳐 그리는 조각: [x, y, 줄들]. 문자는 색 클래스(. = 비움). */
+const O = {
+  dots1: [12, -1, ['d']], dots2: [12, -1, ['d.d']], dots3: [12, -1, ['d.d.d']],
+  crumbA: [16, 6, ['b.', '.b']], crumbB: [16, 5, ['b', '.', 'b']],
+  spark1: [-1, 0, ['.s.', 'sss', '.s.']], spark2: [14, 0, ['s']], spark3: [-1, 4, ['s']],
+  sweat: [14, 1, ['a', 'a']],
+  z1: [14, 1, ['z']], z2: [14, -1, ['zz', 'zz']], z3: [14, -4, ['zzz', '..z', '.z.', 'z..', 'zzz']],
+  wave1: [14, 1, ['t']], wave2: [13, -1, ['ttt', '...', '.t.']], wave3: [12, -3, ['ttttt', '.....', '.ttt.', '.....', '..t..']],
+  book: [5, 7, ['pPpPpP', 'pPpPpP', 'rrrrrr']],
+  brush: [16, 3, ['..h', '.r.', 'r..']],
+  beret: [3, -1, ['......H..', '.hhhhhhh.', 'hhhhhhhhh']],
+  phones: [0, -1, ['....kkkkkkkk....', '...k........k...', '..k..........k..', '.k............k.', 'aa............aa', 'aa............aa', 'aa............aa']],
+  shades: [3, 4, ['kkkkkkkkkk', '..kk..kk..']],
+  party: [8, -2, ['..s..', '..y..', '.yty.', 'ytyty']],
+};
+
+function render(f) {
+  const g = BASE.map((r) => [...r]);
+  const put = (x, y, ch) => { if (g[y] && ch !== '.') g[y][x] = ch; };
+  const eye = (e, left) => {
+    const w = e.rows[0].length, x0 = (left ? 7 - w : 9) + (e.dx || 0);
+    e.rows.forEach((row, dy) => [...row].forEach((ch, dx) => put(x0 + dx, 4 + (e.dy || 0) + dy, ch)));
+  };
+  eye(EYES[f.eyes || 'open'], 1);
+  eye(EYES[f.eyesR || f.eyes || 'open'], 0);
+  MOUTH[f.mouth || 'smile'].forEach((row, dy) => [...row].forEach((ch, dx) => put(7 + dx, 6 + dy, ch)));
+  const at = (x, y) => (g[y] && g[y][x]) || '.';
+  const isBody = (c) => BODY.has(c) || 'owlm'.includes(c);
+  const lift = f.bob ? -1 : 0; // 꿈틀: 캐릭터 전체 1px 들썩, 소품 효과는 제자리
+  let out = '';
+  const px = (x, y, cls) => (out += `<rect class="${cls}" x="${x}" y="${y}" width="1.02" height="1.02"/>`);
+  for (let y = -1; y <= g.length; y++) for (let x = -1; x <= 16; x++) {
+    const c = at(x, y);
+    if (isBody(c) || c === 'g' || c === 'G') continue;
+    if ([[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => isBody(at(x + dx, y + dy)))) px(x, y + lift, 'ln');
+  }
+  g.forEach((row, y) => row.forEach((c, x) => {
+    if (c === '.') return;
+    px(x, y + lift, { '#': 'px', E: 'px', M: 'px', c: 'c', g: 'g', G: 'G' }[c] || c);
+  }));
+  (f.over || []).forEach((k) => { const [x0, y0, rows] = O[k]; rows.forEach((r, dy) => [...r].forEach((c, dx) => c !== '.' && px(x0 + dx, y0 + dy + (k in ACC_ON_BODY ? lift : 0), c))); });
+  return out;
+}
+const ACC_ON_BODY = { beret: 1, phones: 1, shades: 1, party: 1, book: 1 };
+const svg = (inner, size) => `<svg viewBox="-4 -5 24 19" width="${size}" height="${Math.round(size * 19 / 24)}" aria-hidden="true">${inner}</svg>`;
+
+/* 상태 = 프레임 목록(각 프레임 [모양, ms]). 앱의 어느 자리에 쓰는지 함께 적는다. */
+const STATES = [
+  { name: '대기', where: '도우미 버튼 · 패널 첫 화면', frames: [[{}, 2200], [{ eyes: 'blink' }, 140], [{}, 1400], [{ bob: 1 }, 260]] },
+  { name: '생각 중', where: '답을 기다리는 동안', frames: [[{ eyes: 'up', mouth: 'none', over: ['dots1'] }, 380], [{ eyes: 'up', mouth: 'none', over: ['dots2'] }, 380], [{ eyes: 'up', mouth: 'none', over: ['dots3'] }, 600]] },
+  { name: '냠냠 생성 중', where: '이미지 생성 진행 표시', frames: [[{ mouth: 'open', over: ['crumbA'] }, 220], [{ mouth: 'smile', over: ['crumbB'] }, 220]] },
+  { name: '완성!', where: '생성 완료 알림', frames: [[{ eyes: 'happy', over: ['spark1', 'spark2'] }, 420], [{ eyes: 'happy', bob: 1, over: ['spark3', 'spark2'] }, 420]] },
+  { name: '앗, 실패', where: '오류 안내 옆', frames: [[{ eyes: 'xL', eyesR: 'xR', mouth: 'flat', over: ['sweat'] }, 900], [{ eyes: 'xL', eyesR: 'xR', mouth: 'flat' }, 500]] },
+  { name: '쿨쿨 꺼짐', where: '도우미가 꺼져 있을 때', frames: [[{ eyes: 'sleep', mouth: 'none', over: ['z1'] }, 600], [{ eyes: 'sleep', mouth: 'none', over: ['z2'] }, 600], [{ eyes: 'sleep', mouth: 'none', bob: 1, over: ['z3'] }, 900]] },
+  { name: '연결 중', where: '서버 연결 확인', frames: [[{ eyes: 'side', over: ['wave1'] }, 300], [{ eyes: 'side', over: ['wave2'] }, 300], [{ eyes: 'side', over: ['wave3'] }, 500]] },
+  { name: '읽는 중', where: '사진 붙여 물어볼 때', frames: [[{ eyes: 'blink', mouth: 'none', over: ['book'] }, 900], [{ eyes: 'side', mouth: 'none', over: ['book'] }, 700]] },
+];
+const ACCS = [
+  { name: '화가 베레모', where: '커스텀 워크플로 화면', base: { over: ['beret', 'brush'] } },
+  { name: '헤드폰', where: '오래 걸리는 작업 대기', base: { eyes: 'blink', over: ['phones'] } },
+  { name: '선글라스', where: '다크 테마 첫 실행', base: { mouth: 'smile', over: ['shades'] } },
+  { name: '파티 모자', where: '첫 생성 축하', base: { eyes: 'happy', over: ['party', 'spark1'] } },
+];
+
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+function animate(el, frames, size) {
+  let i = 0;
+  const step = () => { const [f, ms] = frames[i % frames.length]; el.innerHTML = svg(render(f), size); i++; if (!reduced) setTimeout(step, ms); };
+  step();
+}
+const cell = (s, acc) => `<div class="cell${acc ? ' acc' : ''}"><div class="art"></div><b>${s.name}</b><small>${s.where}</small></div>`;
+document.getElementById('states').innerHTML = STATES.map((s) => cell(s)).join('');
+document.getElementById('acc').innerHTML = ACCS.map((s) => cell(s, 1)).join('');
+document.querySelectorAll('#states .art').forEach((el, i) => animate(el, STATES[i].frames, 130));
+document.querySelectorAll('#acc .art').forEach((el, i) => animate(el, [[ACCS[i].base, 1800], [{ ...ACCS[i].base, bob: 1 }, 260]], 130));
+animate(document.getElementById('hero'), STATES[0].frames, 190);
+document.getElementById('sizes').innerHTML =
+  [96, 64, 40, 28, 20].map((n) => `<div>${svg(render({}), n)}</div>`).join('') +
+  `<div class="chip">${svg(render({ eyes: 'sleep', mouth: 'none' }), 36)}<div><b>Grub 채팅 도우미</b><small>꺼져 있음 · 서버를 연결하면 켤 수 있음</small></div></div>`;
+
+const theme = document.getElementById('theme');
+theme.addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  theme.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+  document.documentElement.dataset.theme = b.dataset.v;
+});
+document.documentElement.dataset.theme = 'light';
+</script>
+</body>
+</html>
