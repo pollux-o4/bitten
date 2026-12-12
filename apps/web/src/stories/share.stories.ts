@@ -1,0 +1,41 @@
+import { BBentoGrid } from '@bitten/ui';
+import { ref } from 'vue';
+import SharePanel from '../views/SharePanel.vue';
+
+// 검수용(App): 함께 쓰기 제공자 칸(SHARE-001). host가 아직 없어 상태를 직접 넘긴다.
+export default {
+  title: 'App/설정/함께 쓰기',
+  component: SharePanel,
+  tags: ['review'],
+  parameters: { layout: 'padded', spec: 'SHARE-001' },
+};
+const flows = [
+  { id: 'a', name: 'Z-Image 텍스트→이미지', shared: true },
+  { id: 'b', name: 'SDXL 인물', shared: false },
+];
+const live = (args: Record<string, unknown>) => () => ({
+  components: { BBentoGrid, SharePanel },
+  setup: () => ({ args, on: ref(Boolean(args.on)) }),
+  template: '<BBentoGrid style="max-width:720px"><SharePanel v-bind="args" v-model:on="on" /></BBentoGrid>',
+});
+
+export const Off = { name: '꺼짐', render: live({ on: false, workflows: flows, members: [] }) };
+export const NothingShared = {
+  name: '켜짐 · 공개 없음',
+  render: live({ on: true, workflows: flows.map((w) => ({ ...w, shared: false })), members: [] }),
+};
+export const Invite = {
+  name: '초대 링크 만듦',
+  render: live({ on: true, workflows: flows, members: [], invite: 'https://pc.example.ts.net/#join/7Kq…' }),
+};
+export const Members = {
+  name: '함께 쓰는 사람 2명',
+  render: live({
+    on: true,
+    workflows: flows,
+    members: [
+      { id: '1', name: '민지', paused: false },
+      { id: '2', name: '아주아주긴별명을가진친구입니다스무자', paused: true },
+    ],
+  }),
+};
