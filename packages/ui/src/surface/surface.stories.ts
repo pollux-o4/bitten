@@ -1,26 +1,11 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite';
 import { ref } from 'vue';
-import { BConfirm, BGlassBar, BModalSheet, BPressButton, BSheet, BToast } from '../index';
+import { BConfirm, BModalSheet, BPressButton, BSheet, BToast } from '../index';
 
 const meta: Meta = { title: 'Components/Surface/Glass' };
 export default meta;
 const bg =
   'position:relative;width:min(360px,100%);height:420px;border-radius:32px;overflow:hidden;background:radial-gradient(circle at 30% 30%,#f4a261,transparent 70%),conic-gradient(from 40deg,#3a86ff,#f4a261,#3a86ff)';
-export const TabBar: StoryObj = {
-  render: () => ({
-    components: { BGlassBar },
-    setup: () => ({
-      cur: ref('home'),
-      items: [
-        { id: 'home', label: '홈' },
-        { id: 'gallery', label: '갤러리' },
-        { id: 'workflow', label: '워크플로' },
-        { id: 'models', label: '모델' },
-      ],
-    }),
-    template: `<div style="${bg}"><BGlassBar :items="items" :current="cur" @select="cur=$event" style="position:absolute;left:16px;right:16px;bottom:20px" /></div>`,
-  }),
-};
 export const ViewerSheet: StoryObj = {
   render: () => ({
     components: { BSheet, BPressButton },

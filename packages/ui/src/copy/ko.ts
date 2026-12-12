@@ -6,6 +6,7 @@ export const ko = {
   'nav.gallery.label': '갤러리',
   'nav.workflow.label': '워크플로',
   'nav.settings.label': '설정',
+  'nav.sidebar.toggle': '사이드바 접기·펼치기',
   'app.offline.message': 'bitten host 연결 안 됨',
   'app.offline.retry': '다시 연결',
   'app.offline.settings': '설정',

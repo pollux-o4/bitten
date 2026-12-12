@@ -44,7 +44,8 @@
   --sheet-floor: calc(var(--dock) + 6px);
   --shell-top: calc(20px + env(safe-area-inset-top));
   --notice-h: 0px;
-  --shell-bottom: calc(120px + env(safe-area-inset-bottom));
+  --shell-bottom: calc(var(--dock) + 28px);
+  --side-w: 0px;
   --dur-fast: 120ms;
   --dur-base: 280ms;
   --dur-slow: 420ms;

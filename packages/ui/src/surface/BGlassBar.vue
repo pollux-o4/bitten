@@ -1,15 +1,11 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 import BIcon from '../icons/BIcon.vue';
-import type { IconName } from '../icons/paths';
 import './glass.css';
+import { type NavItem, stepItem } from './nav';
 
-/** Surface: 떠 있는 탭 바. 현재 항목은 밝은 알약이 미끄러져 따라간다(IX-07). */
-const props = defineProps<{
-  items: { id: string; label: string; icon?: IconName }[];
-  current: string;
-  iconOnly?: boolean;
-}>();
+/** Surface: 떠 있는 탭 바(좁은 화면, UI-009). 현재 항목은 밝은 알약이 미끄러져 따라간다(IX-07). */
+const props = defineProps<{ items: readonly NavItem[]; current: string; iconOnly?: boolean }>();
 const emit = defineEmits<{ select: [id: string] }>();
 const nav = ref<HTMLElement>();
 const index = () =>
@@ -18,12 +14,10 @@ const index = () =>
     props.items.findIndex((i) => i.id === props.current),
   );
 function move(delta: number) {
-  if (!props.items.length) return;
-  const next = (index() + delta + props.items.length) % props.items.length;
-  const item = props.items[next];
-  if (!item) return;
-  emit('select', item.id);
-  nav.value?.querySelectorAll('button')[next]?.focus();
+  const to = stepItem(props.items, props.current, delta);
+  if (!to) return;
+  emit('select', to.item.id);
+  nav.value?.querySelectorAll('button')[to.index]?.focus();
 }
 </script>
 <template>
@@ -39,7 +33,7 @@ function move(delta: number) {
       :aria-current="it.id === current ? 'page' : undefined"
       @click="$emit('select', it.id)"
     >
-      <BIcon v-if="it.icon" :name="it.icon" :size="iconOnly ? 24 : 22" />
+      <BIcon :name="it.icon" :size="iconOnly ? 24 : 22" />
       <template v-if="!iconOnly">{{ it.label }}</template>
     </button>
   </nav>

@@ -194,12 +194,12 @@ test('wf_002_e2e_entry_start 노트가 앞에 있는 큰 그래프도 값이 있
 });
 
 // 넓은 화면과 높이가 낮은 가로 화면(휴대폰 가로)은 같은 배치: 캔버스가 창을 채우고 인스펙터가 옆에 뜬다.
-// 데스크톱은 탭 바를 남기고 떠 있는 면이 그 위에서 멈추며, 휴대폰 가로는 탭 바를 숨긴다.
-for (const [width, height, minCanvas, dock] of [
-  [1680, 900, 1500, true],
+// 데스크톱은 아래 탭 바 대신 사이드바(UI-009)라 캔버스가 그 옆을 채우고, 휴대폰 가로는 탭 바를 숨긴다. 떠 있는 면은 캔버스 안에 머문다.
+for (const [width, height, minCanvas, side] of [
+  [1680, 900, 1300, true],
   [812, 375, 700, false],
 ] as const) {
-  test(`wf_002_e2e_wide_canvas ${width}x${height} 캔버스가 창 폭을 채우고 떠 있는 면은 탭 바 위에서 멈추며 열 때 밀리지 않는다`, async ({
+  test(`wf_002_e2e_wide_canvas ${width}x${height} 캔버스가 창 폭을 채우고 떠 있는 면은 캔버스 안에 머물며 열 때 밀리지 않는다`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height });
@@ -224,17 +224,15 @@ for (const [width, height, minCanvas, dock] of [
       if (!b) throw new Error(`${sel} not drawn`);
       return b;
     };
-    const [graph, tab, panel] = await Promise.all([box('.graph.canvas'), box('.tab'), box('.stage > .graph ~ *')]);
+    const [graph, panel] = await Promise.all([box('.graph.canvas'), box('.stage > .graph ~ *')]);
     // 셸의 읽기 폭(1120px)에 묶이지 않는다.
     expect(graph.width).toBeGreaterThan(minCanvas);
-    if (dock) {
-      // 탭 바는 캔버스 안(아래 끝 위)에 뜨고, 떠 있는 면은 탭 바 위에서 멈춘다.
-      expect(graph.y + graph.height).toBeGreaterThanOrEqual(tab.y + tab.height);
-      expect(panel.y + panel.height).toBeLessThanOrEqual(tab.y);
-    } else {
-      // 탭 바를 숨기고, 떠 있는 면은 캔버스 안에 머문다.
-      await expect(page.locator('.tab')).toBeHidden();
-      expect(panel.y + panel.height).toBeLessThanOrEqual(graph.y + graph.height);
+    await expect(page.locator('.tab')).toBeHidden();
+    expect(panel.y + panel.height).toBeLessThanOrEqual(graph.y + graph.height);
+    if (side) {
+      // 캔버스는 사이드바와 겹치지 않는다.
+      const bar = await box('nav.side');
+      expect(graph.x).toBeGreaterThanOrEqual(bar.x + bar.width);
     }
     // 페이지는 스크롤되지 않는다.
     expect(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight)).toBeLessThanOrEqual(0);

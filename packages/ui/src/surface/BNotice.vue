@@ -52,7 +52,7 @@ const up = (e: PointerEvent) => {
   </section>
 </template>
 <style scoped>
-.notice{position:fixed;z-index:6;top:calc(12px + env(safe-area-inset-top));left:12px;right:12px;max-width:720px;margin:0 auto;box-sizing:border-box;display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;grid-template-areas:'icon text act close' 'more more more more';align-items:center;column-gap:10px;padding:8px 4px 8px 12px;border-radius:var(--r-tile);touch-action:none}
+.notice{position:fixed;z-index:6;top:calc(12px + env(safe-area-inset-top));left:calc(12px + var(--side-w));right:12px;max-width:720px;margin:0 auto;box-sizing:border-box;display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;grid-template-areas:'icon text act close' 'more more more more';align-items:center;column-gap:10px;padding:8px 4px 8px 12px;border-radius:var(--r-tile);touch-action:none}
 /* 놓으면 제자리로(끄는 동안은 1:1). spring 상한(UI-006 래칫) 안에서 ease-out. */
 .notice:not(.dragging){transition:transform var(--dur-base) var(--ease-out)}
 .icon{grid-area:icon;display:flex}

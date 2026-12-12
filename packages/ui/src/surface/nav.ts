@@ -1,0 +1,34 @@
+import type { IconName } from '../icons/paths';
+
+/** UI-009: 아래 탭 바와 사이드바가 함께 받는 항목(같은 목록을 배치만 바꿔 보인다). */
+export interface NavItem {
+  id: string;
+  label: string;
+  icon: IconName;
+}
+
+/** 배치 정본: 셸이 html[data-nav]에 적고 tokens/nav.css가 자리 토큰으로 바꾼다. */
+export type NavMode = 'bar' | 'side' | 'rail';
+export const navMode = (wide: boolean, collapsed: boolean): NavMode => (wide ? (collapsed ? 'rail' : 'side') : 'bar');
+
+/** 방향키 이동: 끝에서 처음으로 돈다. 항목이 없으면 -1. O(1). */
+export const stepIndex = (index: number, delta: number, n: number): number =>
+  n > 0 ? (((index + delta) % n) + n) % n : -1;
+
+/** 지금 항목에서 delta만큼 옮긴 항목과 그 순번(지금 항목이 목록에 없으면 처음에서 센다). */
+export function stepItem(
+  items: readonly NavItem[],
+  current: string,
+  delta: number,
+): { item: NavItem; index: number } | undefined {
+  const index = stepIndex(
+    Math.max(
+      0,
+      items.findIndex((i) => i.id === current),
+    ),
+    delta,
+    items.length,
+  );
+  const item = items[index];
+  return item && { item, index };
+}

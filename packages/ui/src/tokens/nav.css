@@ -1,0 +1,22 @@
+/* UI-009 주요 화면 이동 배치(정본). 셸이 html[data-nav]에 bar·side·rail을 적으면 자리 토큰이 바뀌고,
+   떠 있는 표면(알림·토스트·고르기 바·시트·도우미 버튼)과 셸 여백은 이 토큰만 읽는다. 기본(bar)은 tokens.css 값. */
+
+/* 길이 타입으로 등록해야 접고 펼 때 전환된다. */
+@property --side-w {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+
+/* 넓은 화면엔 아래 탭 바가 없다: 아래 덮는 띠는 여백만 남는다. */
+[data-nav="side"],
+[data-nav="rail"] {
+  --dock: calc(16px + env(safe-area-inset-bottom));
+  transition: --side-w var(--dur-base) var(--ease-out);
+}
+[data-nav="side"] {
+  --side-w: 248px;
+}
+[data-nav="rail"] {
+  --side-w: 92px;
+}

@@ -1,8 +1,10 @@
 <script setup lang="ts">
-import { BGlassBar, BIcon, BPressButton, BTile, BTooltip, type IconName, t } from '@bitten/ui';
-import { onMounted, ref, watch } from 'vue';
+import { BGlassBar, BIcon, BPressButton, BSideBar, BTile, BTooltip, type NavItem, navMode, t } from '@bitten/ui';
+import { computed, onMounted, ref, watch, watchEffect } from 'vue';
 import { useAssetFlow } from './lib/asset-flow';
 import { copyText, guide, here, install, installStatus, run, steps } from './lib/install';
+import { SCREEN, useMedia } from './lib/media';
+import { usePersisted } from './lib/persisted';
 import { useBitten } from './lib/store';
 import { useToast } from './lib/toast';
 import { parseRoute, VIEWS, type View } from './lib/views';
@@ -19,10 +21,19 @@ import ViewerOverlay from './views/ViewerOverlay.vue';
 import WorkflowView from './views/WorkflowView.vue';
 
 const views = VIEWS;
+/** 넓은 화면은 왼쪽 사이드바, 좁은 화면은 아래 유리 탭 바(같은 목록 nav). 접힘은 이 기기에 남긴다. */
+const wide = useMedia(SCREEN.desktop);
+const sidebar = usePersisted('bitten-sidebar', 'open');
+const sideCollapsed = computed({
+  get: () => sidebar.value === 'rail',
+  set: (v) => (sidebar.value = v ? 'rail' : 'open'),
+});
+// UI-009: 배치 정본은 html[data-nav] 하나. 자리 토큰(--side-w·--dock)은 tokens/nav.css가 여기서 바꾼다.
+watchEffect(() => (document.documentElement.dataset.nav = navMode(wide.value, sideCollapsed.value)));
 /** 탭이 없는 아래 단계 화면 → 탭 바에서 켜 둘 위 탭. */
 const PARENT: Partial<Record<View, View>> = { models: 'settings', vault: 'gallery', install: 'settings' };
 // 유리 탭 바: 커스텀 SVG 선 아이콘만 표시하고, label은 aria-label·도움말 풍선으로 접근성을 유지한다.
-const nav: { id: View; label: string; icon: IconName }[] = [
+const nav: (NavItem & { id: View })[] = [
   { id: 'home', label: t('nav.home.label'), icon: 'home' },
   { id: 'gallery', label: t('nav.gallery.label'), icon: 'photos' },
   { id: 'workflow', label: t('nav.workflow.label'), icon: 'workflow' },
@@ -84,7 +95,7 @@ onMounted(() => {
 });
 </script>
 <template>
-  <main class="shell">
+  <main class="shell" :class="{ wide }">
     <Transition name="v-rise">
       <BTile v-if="state.offline && cur !== 'settings' && cur !== 'models'" class="offline" role="alert">
         <BIcon name="alert" />
@@ -107,7 +118,8 @@ onMounted(() => {
     <Transition name="v-rise">
       <UndoToast v-if="toaster.toast.value" :message="toaster.toast.value.message" :undoable="!!toaster.toast.value.undo" @undo="toaster.undo" @pause="toaster.pause" @resume="toaster.arm" />
     </Transition>
-    <BGlassBar class="tab" :items="nav" :current="PARENT[cur] ?? cur" icon-only @select="go" />
+    <BSideBar v-if="wide" v-model:collapsed="sideCollapsed" :items="nav" :current="PARENT[cur] ?? cur" :toggle-label="t('nav.sidebar.toggle')" @select="go" />
+    <BGlassBar v-else class="tab" :items="nav" :current="PARENT[cur] ?? cur" icon-only @select="go" />
     <Transition name="v-zoom">
       <ViewerOverlay v-if="viewing" :id="viewing" :items="state[viewList]" @close="closeViewer" @select="open" @reuse="reuse" @edit="editFrom" />
     </Transition>
@@ -133,4 +145,7 @@ main:has([data-covers-dock]) .tab,main:has([data-covers-dock]) :deep(.fd .launch
 @media (min-width:768px){.shell{padding-left:32px;padding-right:32px}}
 /* 캔버스 화면(data-full-bleed)은 폭 제한 없이 화면 아래 끝까지 채우고, 탭 바 자리는 그 화면이 스스로 피한다. */
 .shell:has([data-full-bleed]){max-width:none;padding-bottom:0}
+/* 넓은 화면: 사이드바 폭(--side-w)만큼 비켜서고, 남은 폭 안에서 읽기 폭(1120px)으로 가운데 정렬. */
+.shell.wide{max-width:none;margin:0;padding-left:calc(var(--side-w) + max(32px,calc((100% - var(--side-w) - 1056px) / 2)));padding-right:max(32px,calc((100% - var(--side-w) - 1056px) / 2))}
+.shell.wide:has([data-full-bleed]){padding-left:calc(var(--side-w) + 32px);padding-right:32px;padding-bottom:0}
 </style>

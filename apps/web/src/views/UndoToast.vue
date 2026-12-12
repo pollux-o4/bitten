@@ -13,5 +13,5 @@ const emit = defineEmits<{ undo: []; pause: []; resume: [] }>();
 </template>
 
 <style scoped>
-.toast{position:fixed;left:16px;right:16px;bottom:var(--dock);z-index:6}
+.toast{position:fixed;left:calc(16px + var(--side-w));right:16px;bottom:var(--dock);z-index:6}
 </style>

@@ -56,7 +56,9 @@ export const scale = {
   'shell-top': 'calc(20px + env(safe-area-inset-top))',
   /** 화면 위 알림(BNotice)이 떠 있는 동안 그 키 + 간격. 알림이 실행 중에 바꾼다. */
   'notice-h': '0px',
-  'shell-bottom': 'calc(120px + env(safe-area-inset-bottom))',
+  'shell-bottom': 'calc(var(--dock) + 28px)',
+  /** 넓은 화면 사이드바(BSideBar) 폭. 셸이 넓은 화면에서 바꾸고, 떠 있는 표면이 이만큼 비켜선다. */
+  'side-w': '0px',
   'dur-fast': '120ms',
   'dur-base': '280ms',
   'dur-slow': '420ms',
