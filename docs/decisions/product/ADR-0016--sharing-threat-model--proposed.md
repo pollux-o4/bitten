@@ -15,20 +15,21 @@
 
 ## 위협·완화 (STRIDE)
 
-| #   | 유형            | 위협                            | 완화(`SHARE-001` 규칙)                                          | 검사(테스트 이름)                                              |
-| --- | --------------- | ------------------------------- | --------------------------------------------------------------- | -------------------------------------------------------------- |
-| 1   | Spoofing        | 초대 코드 추측·엿보기           | 128비트 무작위·해시 저장·1회용·24시간(1·2)                      | `share_001_invite_single_use` · `share_001_invite_hash_only`   |
-| 2   | Spoofing        | 코드 무차별 대입                | 출발지별 분당 5회(3)                                            | `share_001_invite_rate_limit`                                  |
-| 3   | Tampering       | 숨은 값·고정값·그래프 바꾸기    | `exposed` 키만, 하나라도 섞이면 통째로 거절, 그래프 미수신(5·6) | `SHARE-001.feature` (구현됨)                                   |
-| 4   | Tampering       | 모델 경로·`class_type` 주입     | 서버 사본에 값만 넣음(6)                                        | `share_001_rejects_graph_fields`                               |
-| 5   | Repudiation     | 누가 무엇을 만들었는지 부인     | 초대·회수·내보내기·생성 감사 기록(10)                           | `share_001_audit_without_prompt`                               |
-| 6   | Info disclosure | 남의 결과·비밀 폴더·설정 보기   | 참여자 범위 조회, 허용 목록 밖 `403`(8)                         | `share_001_member_scope` · `share_001_member_forbidden_routes` |
-| 7   | Info disclosure | 감사 기록에 프롬프트·비밀값     | 원문 제외(10)                                                   | `share_001_audit_without_prompt`                               |
-| 8   | DoS             | 큰 본문·대기열 폭주로 GPU 독점  | 4KB/32KB 상한·대기 2건·잠시 멈추기(7·9)                         | `share_001_body_limits` · `share_001_queue_cap`                |
-| 9   | DoS             | 업로드로 디스크 채우기          | 1차 업로드 미수신 `415`(7)                                      | `share_001_no_upload`                                          |
-| 10  | Elevation       | ComfyUI 직접 API·모델 설치 호출 | 허용 목록 밖 `403`(8)                                           | `share_001_member_forbidden_routes`                            |
-| 11  | Elevation       | 공개 인터넷에서 접근            | funnel 켜짐 감지 시 함께 쓰기 비활성(3)                         | `share_001_off_when_funnel`                                    |
-| 12  | Elevation       | 내보낸 뒤 세션 재사용           | 세션 폐기·대기 작업 취소, 이후 `401`(9)                         | `share_001_kick_revokes`                                       |
+| #   | 유형            | 위협                            | 완화(`SHARE-001` 규칙)                                                                            | 검사(테스트 이름)                                              |
+| --- | --------------- | ------------------------------- | ------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| 1   | Spoofing        | 초대 코드 추측·엿보기           | 128비트 무작위·해시 저장·1회용·24시간(1·2)                                                        | `share_001_invite_single_use` · `share_001_invite_hash_only`   |
+| 2   | Spoofing        | 코드 무차별 대입                | 출발지별 분당 5회(3)                                                                              | `share_001_invite_rate_limit`                                  |
+| 3   | Tampering       | 숨은 값·고정값·그래프 바꾸기    | `exposed` 키만, 하나라도 섞이면 통째로 거절, 그래프 미수신(5·6)                                   | `SHARE-001.feature` (구현됨)                                   |
+| 4   | Tampering       | 모델 경로·`class_type` 주입     | 서버 사본에 값만 넣음(6)                                                                          | `share_001_rejects_graph_fields`                               |
+| 5   | Repudiation     | 누가 무엇을 만들었는지 부인     | 초대·회수·내보내기·생성 감사 기록(10)                                                             | `share_001_audit_without_prompt`                               |
+| 6   | Info disclosure | 남의 결과·비밀 폴더·설정 보기   | 참여자 범위 조회, 허용 목록 밖 `403`(8)                                                           | `share_001_member_scope` · `share_001_member_forbidden_routes` |
+| 7   | Info disclosure | 감사 기록에 프롬프트·비밀값     | 원문 제외(10)                                                                                     | `share_001_audit_without_prompt`                               |
+| 8   | DoS             | 큰 본문·대기열 폭주로 GPU 독점  | 4KB/32KB 상한·대기 2건·잠시 멈추기(7·9)                                                           | `share_001_body_limits` · `share_001_queue_cap`                |
+| 9   | DoS             | 업로드로 디스크 채우기          | 1차 업로드 미수신 `415`(7)                                                                        | `share_001_no_upload`                                          |
+| 10  | Elevation       | ComfyUI 직접 API·모델 설치 호출 | 허용 목록 밖 `403`(8)                                                                             | `share_001_member_forbidden_routes`                            |
+| 11  | Elevation       | 공개 인터넷에서 접근            | funnel 켜짐 감지 시 함께 쓰기 비활성(3)                                                           | `share_001_off_when_funnel`                                    |
+| 12  | Elevation       | 내보낸 뒤 세션 재사용           | 세션 폐기·대기 작업 취소, 이후 `401`(9)                                                           | `share_001_kick_revokes`                                       |
+| 13  | Spoofing        | 쿠키를 버리고 제공자인 척       | 쿠키 없는 원격 요청은 serve가 붙인 tailnet 로그인이 주인일 때만 제공자, 그 밖은 참여만, `401`(11) | `share_001_owner_by_tailnet_login`                             |
 
 ## 범위 밖(보장하지 않음)
 

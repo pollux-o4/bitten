@@ -165,6 +165,7 @@ const dict = {
   'error.share.inviteUsed': 'This invite link was already used',
   'error.share.sessionEnded': 'You need a new invite',
   'error.share.memberOnly': 'Members only',
+  'error.share.ownerOnly': 'Only the PC owner or invited people can use this',
   'error.share.notAllowed': 'Not available to members',
   'error.share.paused': 'Paused by the host',
   'error.share.notPublished': "This workflow isn't shared",

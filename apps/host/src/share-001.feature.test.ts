@@ -1,10 +1,10 @@
 import type { IncomingMessage } from 'node:http';
 import { describeFeature, loadFeature } from '@amiceli/vitest-cucumber';
-import { memberName } from '@bitten/contracts';
+import { API, memberName } from '@bitten/contracts';
 import { type MemberValues, memberValues } from '@bitten/domain';
 import { expect } from 'vitest';
 import { HttpError } from './errors.ts';
-import { createSharePolicy, MEMBER_COOKIE } from './share.ts';
+import { callerOf, createSharePolicy, MEMBER_COOKIE } from './share.ts';
 import { createMemoryStore } from './store.ts';
 
 // SHARE-001 사례의 정본은 features/SHARE-001.feature. HTTP 경계 전체는 share.test.ts(ADR-0016 위협 표).
@@ -93,9 +93,35 @@ describeFeature(feature, ({ Scenario, ScenarioOutline }) => {
       const { member, session } = await share.join({ code: (await share.invite()).code, name: '민지' }, 'o');
       id = member.id;
       req = { headers: { cookie: `${MEMBER_COOKIE}=${session}` } } as IncomingMessage;
-      expect(share.identify(req).kind).toBe('member');
+      expect((await share.identify(req)).kind).toBe('member');
     });
     When('제공자가 그 사람을 내보내면', () => share.kick(id));
     Then('그 세션의 다음 요청은 "401"이다', async () => expect(await statusOf(() => share.identify(req))).toBe(401));
+  });
+
+  ScenarioOutline('참여자 쿠키가 없으면 이 PC 주인인지 tailnet 로그인으로 가린다', ({ Given, When, Then }, ex) => {
+    let owner = '';
+    let kind = '';
+    Given('이 PC의 tailnet 로그인이 {string}이다', (_, o: string) => {
+      owner = o;
+    });
+    When('"<주소>"로 로그인 머리글 "<로그인>"을 달고 오면', () => {
+      const login = ex.로그인 === '없음' ? {} : { 'tailscale-user-login': ex.로그인 };
+      kind = callerOf({ host: ex.주소, ...login }, owner);
+    });
+    Then('판정은 "<판정>"이다', () => expect(kind).toBe(ex.판정));
+  });
+
+  Scenario('손님은 초대 참여만 할 수 있다', ({ Given, When, Then }) => {
+    const share = policy();
+    let status = 0;
+    Given('참여자 쿠키도 주인 로그인도 없는 요청이다', () => {});
+    When('설정을 읽으려 하면', async () => {
+      status = await statusOf(() => share.admit({ kind: 'guest' }, 'GET', API.share));
+    });
+    Then('응답은 {string}이고 초대 참여 경로는 열려 있다', (_, s: string) => {
+      expect(String(status)).toBe(s);
+      expect(() => share.admit({ kind: 'guest' }, 'POST', API.shareJoin)).not.toThrow();
+    });
   });
 });

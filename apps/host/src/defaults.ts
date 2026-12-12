@@ -7,7 +7,7 @@ import { discoverEngines } from './discover.ts';
 import { defaultLookup } from './engine-url.ts';
 import { createModelDownloads } from './model-download.ts';
 import { createHttpTemplateSource } from './official-source.ts';
-import { createTailscaleProbe } from './remote.ts';
+import { createTailscaleOwner, createTailscaleProbe } from './remote.ts';
 import { createNodeSpaceProbe, LOW_SPACE_BYTES } from './space.ts';
 import type { VaultService } from './vault.ts';
 
@@ -36,6 +36,7 @@ export function withDefaults(rawDeps: HostDeps, selfPort: () => number | undefin
     spaceProbe,
     lowSpaceBytes: rawDeps.lowSpaceBytes ?? LOW_SPACE_BYTES,
     remote: rawDeps.remote ?? createTailscaleProbe(),
+    ownerLogin: rawDeps.ownerLogin ?? createTailscaleOwner(),
     modelDownloads:
       rawDeps.modelDownloads ??
       createModelDownloads({

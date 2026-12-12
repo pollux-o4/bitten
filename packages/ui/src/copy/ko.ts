@@ -164,6 +164,7 @@ export const ko = {
   'error.share.inviteUsed': '이미 사용한 초대 링크',
   'error.share.sessionEnded': '다시 초대받아야 함',
   'error.share.memberOnly': '참여자만 쓸 수 있음',
+  'error.share.ownerOnly': '이 PC 주인이나 초대받은 사람만 사용 가능',
   'error.share.notAllowed': '참여자에게는 열리지 않음',
   'error.share.paused': '잠시 멈춤 상태',
   'error.share.notPublished': '공개되지 않은 워크플로',

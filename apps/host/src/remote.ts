@@ -6,8 +6,11 @@ export type RemoteProbe = () => Promise<RemoteDto>;
 
 interface Status {
   BackendState?: string;
-  Self?: { TailscaleIPs?: string[] };
+  Self?: { TailscaleIPs?: string[]; UserID?: number };
+  User?: Record<string, { LoginName?: string }>;
 }
+/** SHARE-001 13: 이 PC의 tailnet 로그인. 주인 판정에 쓴다. */
+export type OwnerProbe = () => Promise<string | undefined>;
 interface Serve {
   Web?: Record<string, unknown>;
   AllowFunnel?: Record<string, boolean>;
@@ -47,5 +50,22 @@ export function createTailscaleProbe(): RemoteProbe {
     const serve =
       status?.BackendState === 'Running' ? ((await readJson(['serve', 'status', '--json'])) as Serve) : undefined;
     return remoteFrom(status, serve);
+  };
+}
+
+/** 이 PC에 로그인한 tailnet 사용자(순수). 연결 전이면 없음. */
+export function ownerFrom(status: Status | undefined): string | undefined {
+  if (status?.BackendState !== 'Running' || status.Self?.UserID === undefined) return undefined;
+  return status.User?.[String(status.Self.UserID)]?.LoginName;
+}
+
+const OWNER_TTL_MS = 30_000;
+/** 요청마다 부르므로 명령 결과를 잠시 기억한다(로그인은 거의 바뀌지 않는다). */
+export function createTailscaleOwner(read = () => readJson(['status', '--json']), now = Date.now): OwnerProbe {
+  let cached: { at: number; login: Promise<string | undefined> } | undefined;
+  return () => {
+    if (!cached || now() - cached.at >= OWNER_TTL_MS)
+      cached = { at: now(), login: read().then((s) => ownerFrom(s as Status | undefined)) };
+    return cached.login;
   };
 }

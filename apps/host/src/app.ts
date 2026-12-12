@@ -65,6 +65,7 @@ export function createApp(rawDeps: HostDeps): Server {
     store: deps.store,
     now: deps.now,
     remote: deps.remote,
+    ownerLogin: deps.ownerLogin,
     cancel: (id) => cancelJob(deps.store, deps.engines, id),
   });
   void assets.recoverPending().catch((err) => console.error('asset recover failed', err));
@@ -94,10 +95,10 @@ export function createApp(rawDeps: HostDeps): Server {
     }
     if (!admitBrowser(req, res)) return;
     const path = url.pathname;
-    let who: ReturnType<typeof share.identify>;
+    let who: Awaited<ReturnType<typeof share.identify>>;
     try {
       // SHARE-001 8: 라우트보다 먼저, 참여자는 허용 목록 안에서만.
-      who = share.identify(req);
+      who = await share.identify(req);
       share.admit(who, req.method ?? 'GET', path);
     } catch (err) {
       return writeError(res, err);

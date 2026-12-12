@@ -36,6 +36,7 @@ export const ERROR_CODES = [
   'share.inviteUsed',
   'share.sessionEnded',
   'share.memberOnly',
+  'share.ownerOnly',
   'share.notAllowed',
   'share.paused',
   'share.notPublished',

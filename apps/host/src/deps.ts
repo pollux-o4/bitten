@@ -8,7 +8,7 @@ import type { LookupFn } from './engine-url.ts';
 import type { ModelDownloads } from './model-download.ts';
 import type { TemplateSource } from './official-source.ts';
 import type { DevPlan } from './plan.ts';
-import type { RemoteProbe } from './remote.ts';
+import type { OwnerProbe, RemoteProbe } from './remote.ts';
 import type { SpaceProbe } from './space.ts';
 import type { Store } from './store.ts';
 import type { VaultService } from './vault.ts';
@@ -49,6 +49,8 @@ export interface HostDeps {
   lowSpaceBytes?: number;
   /** UI-008: 이 PC의 Tailscale 상태. 테스트·가짜 모드가 바꿔 끼운다. */
   remote?: RemoteProbe;
+  /** SHARE-001 13: 이 PC의 tailnet 로그인(주인 판정). 테스트가 바꿔 끼운다. */
+  ownerLogin?: OwnerProbe;
   /** WF-002: 공식 템플릿 원격 소스. 테스트가 로컬 픽스처로 바꾼다. */
   templateSourceFor?: (engineId: string) => TemplateSource;
   /** WF-002·goal-core/m2: 빠진 모델 받기. 테스트가 가짜 fetch·공간으로 바꿔 끼운다. */
