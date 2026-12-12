@@ -22,22 +22,20 @@ async function reload(): Promise<void> {
 }
 onMounted(() => void reload().catch(() => undefined));
 
-const on = computed({
-  get: () => !!state.value?.enabled,
-  set: (v) => void shareApi.enable(v).then(reload, failed),
-});
+const failed = () => notify({ message: t('share.panel.failed') });
+/** 제공자 동작은 모두 이 길: host에 바꾸고 → 정본(host)을 다시 읽는다. 실패는 알림 하나(Command). */
+const act = (task: () => Promise<unknown>) => void task().then(reload).catch(failed);
+
+const on = computed({ get: () => !!state.value?.enabled, set: (v) => act(() => shareApi.enable(v)) });
 const workflows = computed(() =>
   customs.value.map((c) => ({ id: c.id, name: c.name, shared: !!state.value?.published.includes(c.id) })),
 );
 const members = computed(() => state.value?.members ?? []);
-const failed = () => notify({ message: t('share.panel.failed') });
 
-function publish(id: string, shared: boolean): void {
-  const now = new Set(state.value?.published);
-  if (shared) now.add(id);
-  else now.delete(id);
-  void shareApi.publish([...now]).then(reload, failed);
-}
+const publish = (id: string, shared: boolean) =>
+  act(() => shareApi.publish([...(state.value?.published ?? []).filter((p) => p !== id), ...(shared ? [id] : [])]));
+const pause = (id: string, paused: boolean) => act(() => shareApi.pause(id, paused));
+const remove = (id: string) => act(() => shareApi.kick(id));
 async function makeInvite(): Promise<void> {
   try {
     invite.value = inviteUrl((await shareApi.invite()).code, remote.value?.url ?? location.origin);
@@ -46,8 +44,6 @@ async function makeInvite(): Promise<void> {
   }
 }
 const copy = (text: string) => void copyText(text);
-const pause = (id: string, paused: boolean) => void shareApi.pause(id, paused).then(reload, failed);
-const remove = (id: string) => void shareApi.kick(id).then(reload, failed);
 </script>
 <template>
   <SharePanel
