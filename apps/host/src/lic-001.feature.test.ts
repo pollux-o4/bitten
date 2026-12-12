@@ -3,6 +3,8 @@ import { describeFeature, loadFeature } from '@amiceli/vitest-cucumber';
 import { type LicenseTerm, type Tier, TRIAL_MS, tierOf } from '@bitten/domain';
 import { afterEach, expect, vi } from 'vitest';
 import { createLicenseVerifier, type LicenseCheck } from './license.ts';
+import { createPlanService } from './plan.ts';
+import { createMemoryStore } from './store.ts';
 
 // LIC-001 사례의 정본은 features/LIC-001.feature.
 const feature = await loadFeature('apps/host/features/LIC-001.feature');
@@ -57,6 +59,33 @@ describeFeature(feature, ({ Scenario, ScenarioOutline }) => {
       check = verifyLicense(tokens[ex.토큰] ?? '');
     });
     Then('"<사유>"로 거절한다', () => expect(check).toEqual({ rejected: ex.사유 }));
+  });
+
+  Scenario('그림을 지워도 체험은 다시 시작되지 않는다', ({ Given, When, Then }) => {
+    const store = createMemoryStore();
+    const plan = createPlanService({ store, now: () => NOW, licenseKey: pem });
+    const asset = {
+      id: 'a1',
+      jobId: 'j',
+      name: 'a.png',
+      prompt: 'p',
+      model: 'm',
+      width: 1,
+      height: 1,
+      seed: 1,
+      createdAt: NOW - 15 * DAY,
+      location: 'library' as const,
+      favorite: false,
+      tags: [],
+    };
+    Given('첫 그림을 15일 전에 만들었다', async () => {
+      await store.assets.put(asset, new Uint8Array(1));
+      expect(plan.get().tier).toBe('free');
+    });
+    When('그림을 모두 지우고 등급을 물으면', () => {
+      store.assets.delete('a1');
+    });
+    Then('등급은 free다', () => expect(plan.get()).toEqual({ tier: 'free', reportConsent: 'unasked' }));
   });
 
   ScenarioOutline('등급은 라이선스와 첫 이미지 시각으로 정한다', ({ Given, When, Then }, ex) => {

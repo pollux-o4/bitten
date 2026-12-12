@@ -30,6 +30,8 @@ export interface HostDeps {
   discover?: (known: readonly string[]) => Promise<DiscoveredEngineDto[]>;
   /** MCP-001: 있으면 /mcp에 Bearer 토큰 필수, 없으면 loopback만. */
   mcpToken?: string;
+  /** LIC-001: 라이선스 서명 공개키(PEM). 없으면 pro 없음(체험·무료만). */
+  licenseKey?: string;
   /** HOST-004: 엔진 주소의 이름 풀이(주소 정책 검사용). 테스트가 바꿔 끼운다. */
   lookup?: LookupFn;
   /** host 자신의 포트(자기 자신을 엔진으로 등록하지 않게). createApp이 채운다. */

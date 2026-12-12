@@ -1,6 +1,8 @@
 import { describeFeature, loadFeature } from '@amiceli/vitest-cucumber';
 import { expect } from 'vitest';
+import { createPlanService } from './plan.ts';
 import { type Consent, createErrorReporter, type ErrorReport } from './report.ts';
+import { createMemoryStore } from './store.ts';
 
 // REP-001 사례의 정본은 features/REP-001.feature.
 const feature = await loadFeature('apps/host/features/REP-001.feature');
@@ -30,6 +32,16 @@ describeFeature(feature, ({ Scenario }) => {
       s.grant();
     });
     Then('보낸 것은 0건이다', () => expect(s.sent).toEqual([]));
+  });
+
+  Scenario('동의는 저장되고 기본은 묻지 않음이다', ({ Given, When, Then }) => {
+    const store = createMemoryStore();
+    const fresh = () => createPlanService({ store, now: () => 1, licenseKey: '' });
+    Given('새로 설치한 host', () => expect(fresh().consent()).toBe('unasked'));
+    When('오류 보고에 동의하면', () => {
+      fresh().update({ reportConsent: 'granted' });
+    });
+    Then('다시 물어도 동의 상태다', () => expect(fresh().get().reportConsent).toBe('granted'));
   });
 
   Scenario('동의하면 코드·버전·시각만 보낸다', ({ Given, When, Then }) => {

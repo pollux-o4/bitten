@@ -71,4 +71,5 @@ createApp({
       }
     : {}),
   ...(process.env.BITTEN_MCP_TOKEN ? { mcpToken: process.env.BITTEN_MCP_TOKEN } : {}),
+  ...(process.env.BITTEN_LICENSE_KEY ? { licenseKey: process.env.BITTEN_LICENSE_KEY } : {}),
 }).listen(port, '127.0.0.1', () => console.log(`bitten host http://127.0.0.1:${port}`));

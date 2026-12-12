@@ -31,6 +31,7 @@
  * GET  /api/storage → StorageDto(요약)   GET /api/model-kinds → ModelKindDto[]   GET /api/model-files?kind&q&dir&sort&offset&limit → ModelFilePageDto (HOST-003)
  * GET  /api/customs → CustomDto[]   POST /api/customs (CreateCustomDto) → CustomDto (CUS-001)
  * PATCH /api/customs/:id (PatchCustomDto) → CustomDto   DELETE → 204   POST /api/customs/:id/run (RunDto) → JobDto[]
+ * GET  /api/plan → PlanDto   PUT /api/plan (PatchPlanDto) → PlanDto (LIC-001·REP-001)
  */
 export const API = {
   health: '/api/health',
@@ -43,6 +44,7 @@ export const API = {
   storage: '/api/storage',
   space: '/api/space',
   remote: '/api/remote',
+  plan: '/api/plan',
   assist: '/api/assist',
   assistProbe: '/api/assist/probe',
   assistLinks: '/api/assist/links',

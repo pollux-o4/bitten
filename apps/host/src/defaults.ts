@@ -25,6 +25,7 @@ export function withDefaults(rawDeps: HostDeps, selfPort: () => number | undefin
       rawDeps.createEngine ?? ((cfg) => createComfyHttp({ id: cfg.id, label: cfg.label, baseUrl: cfg.url })),
     discover: rawDeps.discover ?? ((known) => discoverEngines({ fetch, known })),
     mcpToken: rawDeps.mcpToken ?? '',
+    licenseKey: rawDeps.licenseKey ?? '',
     lookup: rawDeps.lookup ?? defaultLookup,
     templateSourceFor:
       rawDeps.templateSourceFor ?? ((id) => createHttpTemplateSource(rawDeps.store.engines.get(id)?.url ?? '')),

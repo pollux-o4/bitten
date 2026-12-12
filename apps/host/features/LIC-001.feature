@@ -17,6 +17,11 @@ Feature: Pro 라이선스 오프라인 확인과 14일 체험
       | 본문 바꿈    | signature |
       | 잘못된 본문  | payload   |
 
+  Scenario: 그림을 지워도 체험은 다시 시작되지 않는다
+    Given 첫 그림을 15일 전에 만들었다
+    When 그림을 모두 지우고 등급을 물으면
+    Then 등급은 free다
+
   Scenario Outline: 등급은 라이선스와 첫 이미지 시각으로 정한다
     Given 라이선스는 "<라이선스>"이고 첫 이미지는 "<첫 이미지>"다
     When 지금 등급을 정하면

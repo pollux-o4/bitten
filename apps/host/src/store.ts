@@ -87,6 +87,15 @@ export interface AssistLinkRecord {
   model?: string;
 }
 
+/** LIC-001·REP-001(id = 'default'). firstImageAt은 한 번 정하면 바꾸지 않는다(이미지를 지워도 체험이 다시 시작되지 않음). */
+export interface PlanRecord {
+  id: string;
+  createdAt: number;
+  license?: string;
+  firstImageAt?: number;
+  reportConsent: 'unasked' | 'granted' | 'denied';
+}
+
 export interface Store {
   customs: Collection<CustomDto>;
   engines: Collection<EngineRecord>;
@@ -102,6 +111,7 @@ export interface Store {
   assist: Collection<AssistRecord>;
   /** ASSIST-003: AI 도우미 연결 목록. */
   assistLinks: Collection<AssistLinkRecord>;
+  plan: Collection<PlanRecord>;
   /** ADR-0009: 워크플로 읽기 결과. 언제든 다시 만들 수 있다. */
   readings: Collection<{ id: string; createdAt: number; reading: WorkflowReading }>;
   assets: AssetTable;
@@ -171,6 +181,7 @@ function createSqliteStore(path: string, images: ImageIo): Store {
     modelLinks: collection<ModelLinksRecord>('model-links'),
     assist: collection<AssistRecord>('assist'),
     assistLinks: collection<AssistLinkRecord>('assist-link'),
+    plan: collection<PlanRecord>('plan'),
     readings: collection<{ id: string; createdAt: number; reading: WorkflowReading }>('reading'),
     assets,
     saveImage: async (id, bytes) => {

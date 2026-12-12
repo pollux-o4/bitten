@@ -15,6 +15,7 @@ import { writeError, writeResult } from './http/route.ts';
 import { createRouter } from './http/router.ts';
 import { createMcpTransport } from './mcp/transport.ts';
 import { catalogFor } from './model-catalog.ts';
+import { createPlanService } from './plan.ts';
 import { createRenditions } from './renditions.ts';
 import { routes } from './routes/index.ts';
 import { createVaultService } from './vault.ts';
@@ -51,6 +52,7 @@ export function createApp(rawDeps: HostDeps): Server {
     now: deps.now,
     readAsset: async (id) => (await assets.open(id)).read(),
   });
+  const plan = createPlanService({ store: deps.store, now: deps.now, licenseKey: deps.licenseKey });
   const renditions = createRenditions();
   void assets.recoverPending().catch((err) => console.error('asset recover failed', err));
   const purgeExpired = () => assets.purgeExpired().catch((err) => console.error('trash purge failed', err));
@@ -86,6 +88,7 @@ export function createApp(rawDeps: HostDeps): Server {
         assist,
         renditions,
         vault,
+        plan,
         catalog,
         url,
         params: match.params,

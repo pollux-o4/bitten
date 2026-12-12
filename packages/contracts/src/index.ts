@@ -9,6 +9,7 @@ export * from './jobs.ts';
 export * from './model-files.ts';
 export * from './official.ts';
 export * from './paths.ts';
+export * from './plan.ts';
 export * from './remote.ts';
 export * from './share.ts';
 export * from './space.ts';

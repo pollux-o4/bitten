@@ -8,6 +8,7 @@ import type { AssistService } from '../assist.ts';
 import type { HostDeps } from '../deps.ts';
 import { HttpError } from '../errors.ts';
 import type { Catalog } from '../model-catalog.ts';
+import type { PlanService } from '../plan.ts';
 import type { Rendition } from '../renditions.ts';
 import type { VaultService } from '../vault.ts';
 
@@ -33,6 +34,8 @@ interface RouteCtx {
   /** GAL-001: 파일 크기별 응답 규칙. */
   renditions: Record<AssetFileSize, Rendition>;
   vault: VaultService;
+  /** LIC-001·REP-001: 이용 등급·오류 보고 동의. */
+  plan: PlanService;
   /** HOST-003: 저장소 스냅숏(짧게 기억, 동시 요청은 한 번 읽기). */
   catalog: () => Promise<Catalog>;
   url: URL;
