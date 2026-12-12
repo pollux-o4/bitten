@@ -2,7 +2,7 @@
 import type { RateStore } from './issue.ts';
 
 type Fetch = typeof fetch;
-const METADATA_TOKEN = 'http://metadata.google.internal/computeMetadata/v1/instance/service-account/token';
+const METADATA_TOKEN = 'http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/token';
 
 export function firestoreRateStore({ projectId, fetch: f = fetch }: { projectId: string; fetch?: Fetch }): RateStore {
   const base = `https://firestore.googleapis.com/v1/projects/${projectId}/databases/(default)/documents/issuer-rate`;
@@ -10,6 +10,7 @@ export function firestoreRateStore({ projectId, fetch: f = fetch }: { projectId:
   const auth = async () => {
     if (Date.now() < cached.until) return cached.token;
     const res = await f(METADATA_TOKEN, { headers: { 'Metadata-Flavor': 'Google' } });
+    if (!res.ok) throw new Error(`firestore metadata token HTTP ${res.status}`);
     const { access_token, expires_in } = (await res.json()) as { access_token: string; expires_in: number };
     cached = { token: access_token, until: Date.now() + (expires_in - 60) * 1000 };
     return access_token;
