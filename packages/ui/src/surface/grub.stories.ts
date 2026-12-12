@@ -26,7 +26,7 @@ export const LinkStates: StoryObj = {
     components: { BLinkState, BWell },
     setup: () => ({ phases: ['idle', 'checking', 'ok', 'live', 'error'] as const, key: 'sk-local-demo' }),
     template: `<div style="display:grid;gap:24px;padding:16px;max-width:520px">
-      <div style="display:flex;gap:28px;align-items:end">
+      <div style="display:flex;flex-wrap:wrap;gap:28px;align-items:end">
         <div v-for="p in phases" :key="p" style="display:grid;gap:8px;justify-items:center">
           <BLinkState :phase="p" /><code style="color:var(--ink-muted)">{{ p }}</code>
         </div>
