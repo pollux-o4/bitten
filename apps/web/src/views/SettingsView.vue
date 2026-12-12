@@ -1,8 +1,7 @@
 <script setup lang="ts">
-import { BBentoGrid, BMetricTile, BSegmented, BTile, t } from '@bitten/ui';
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
+import { BSegmented, BTile, t } from '@bitten/ui';
+import { onMounted, onUnmounted, ref, watch } from 'vue';
 import { here, installStatus, run, steps } from '../lib/install';
-import { diskMetric, engineMetric } from '../lib/metrics';
 import { useBitten } from '../lib/store';
 import { loadTheme, saveTheme, switchTheme, type Theme } from '../lib/theme';
 import BackupPanel from './BackupPanel.vue';
@@ -12,8 +11,12 @@ import SpaceBar from './SpaceBar.vue';
 import AssistSettings from './settings/AssistSettings.vue';
 import EngineSettings from './settings/EngineSettings.vue';
 import HostSettings from './settings/HostSettings.vue';
+import SettingsGroup from './settings/SettingsGroup.vue';
 
-/** 설정(UI-002): 화면 테마 · 앱 설치 · 엔진 · 저장 공간 · 모델 크기 · host 프로필. */
+/**
+ * 설정(UI-002). 과업 순서로 네 묶음: 화면 · 기기 · 생성 엔진 · AI 도우미.
+ * 묶음 = 제목 + 칸들. 칸 안에 칸을 넣지 않는다. 실시간 사용량(VRAM·디스크 수치)은 홈이 맡는다.
+ */
 const { state, loadStorage, loadEngines } = useBitten();
 
 const theme = ref<Theme>(loadTheme());
@@ -42,36 +45,39 @@ onMounted(() => {
 });
 onUnmounted(() => clearInterval(timer));
 watch(() => state.offline, loadAll);
-
-const tiles = computed(() => [
-  ...(state.health?.engines ?? []).map((e) => ({ key: `engine-${e.id}`, metric: engineMetric(e) })),
-  ...(state.storage?.disks ?? []).map((d, i) => ({ key: `disk-${d.engine}-${i}`, metric: diskMetric(d) })),
-]);
 </script>
 <template>
   <section class="view">
     <header class="head"><h1>{{ t('settings.title.default') }}</h1></header>
-    <BBentoGrid>
-      <BTile :span="4" :label="t('settings.theme.label')">
-        <BSegmented v-model="theme" :label="t('settings.theme.label')" :options="themes" class="seg" />
+
+    <SettingsGroup :title="t('settings.section.look')" :order="0">
+      <BTile :span="4" class="theme">
+        <span class="theme__label" aria-hidden="true">{{ t('settings.theme.label') }}</span>
+        <BSegmented v-model="theme" :label="t('settings.theme.label')" :options="themes" class="theme__seg" />
       </BTile>
+    </SettingsGroup>
+    <SettingsGroup :title="t('settings.section.device')" :order="1">
       <InstallPanel :status="installStatus" :here="here" :progress="steps.progress.value" :folded="steps.folded.value" @act="run" @fold="steps.fold" @check="steps.recheck" />
-      <template v-if="!state.offline">
+      <HostSettings @connected="loadAll" />
+    </SettingsGroup>
+    <template v-if="!state.offline">
+      <SettingsGroup :title="t('settings.section.engine')" :order="2">
         <EngineSettings @reload="loadAll" />
-        <BMetricTile v-for="(tile, i) in tiles" :key="tile.key" v-bind="tile.metric" :span="tiles.length % 2 && i === tiles.length - 1 ? 4 : 2" />
         <template v-if="state.engines.length">
+          <ModelLibrary :storage="state.storage" :failed="!!state.storageError" :engines="state.engines" @retry="loadAll" />
           <SpaceBar />
           <BackupPanel />
-          <ModelLibrary :storage="state.storage" :failed="!!state.storageError" :engines="state.engines" @retry="loadAll" />
         </template>
-      </template>
-      <AssistSettings v-if="!state.offline" />
-      <HostSettings @connected="loadAll" />
-    </BBentoGrid>
+      </SettingsGroup>
+      <SettingsGroup :title="t('settings.section.assist')" :order="3"><AssistSettings /></SettingsGroup>
+    </template>
   </section>
 </template>
 <style scoped>
 /* 설정은 폼: 넓은 화면에서도 라벨과 값이 멀어지지 않게 읽기 폭으로 묶는다. */
 .view{max-width:720px;margin-inline:auto}
-.seg{margin-top:8px}
+.head{margin-bottom:8px}
+.theme{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.theme__label{font-size:var(--fs-body);font-weight:650}
+.theme__seg{flex:0 1 320px;min-width:240px}
 </style>

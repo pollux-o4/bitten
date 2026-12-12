@@ -93,7 +93,7 @@ const COMFY_INSTALL_URL = 'https://www.comfy.org/download';
     </div>
     <ul v-if="state.engines.length" class="list">
       <ConnectionRow v-for="e in state.engines" :key="e.id" class="engine" :name="e.label" :url="e.url" :state="engineState(e.id)" :error="errorAt(e.id)">
-        <span v-if="!e.managed" class="item-fixed">{{ t('settings.engine.managedByHost') }}</span>
+        <span v-if="!e.managed" class="item-fixed" data-passive>{{ t('settings.engine.managedByHost') }}</span>
         <RowActions v-else :busy="busy" :removing="pending === e.id" :remove-label="t('settings.engine.deleteAria', { label: e.label })" @edit="open(e)" @remove="remove(e.id)" />
       </ConnectionRow>
     </ul>
@@ -141,7 +141,7 @@ const COMFY_INSTALL_URL = 'https://www.comfy.org/download';
 .seg{margin-top:8px}
 .primary-pick{margin-top:8px}
 .pick-label{display:block;font-size:var(--fs-footnote);color:var(--ink-muted)}
-.list{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px}
+.list{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:0}
 .item-fixed{color:var(--ink-muted);font-size:var(--fs-footnote);white-space:nowrap}
 .add-row{margin-top:12px}
 .first-connect{display:grid;gap:4px}

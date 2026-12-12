@@ -40,11 +40,9 @@ const done = computed(() => settled(cards.value));
   </BTile>
   <template v-else>
     <BTile v-for="c in shown" :key="`install-${c.role}`" :span="phone || narrow ? 4 : 2" :label="c.name">
-      <div class="card" :class="{ slim: phone && !c.here }">
-        <div class="top">
-          <BDeviceMark :icons="[...c.icons]" :tone="c.tone" :size="phone && !c.here ? 'md' : 'lg'" />
-          <span v-if="c.here" class="here">{{ t('settings.install.here') }}</span>
-        </div>
+      <span v-if="c.here" class="here">{{ t('settings.install.here') }}</span>
+      <div class="card">
+        <BDeviceMark class="dev" :icons="[...c.icons]" :tone="c.tone" size="md" />
         <p class="title">{{ c.title }}</p>
         <p class="note">{{ c.note }}</p>
         <BSegmentMeter v-if="c.progress" class="meter" :done="c.progress.done" :total="c.progress.total" />
@@ -57,15 +55,15 @@ const done = computed(() => settled(cards.value));
   </template>
 </template>
 <style scoped>
-.card{display:grid;gap:4px;align-content:start;height:100%}
-.top{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:8px}
-.here{flex:none;white-space:nowrap;padding:3px 8px;border-radius:var(--r-pill);font-size:var(--fs-caption);font-weight:700;color:var(--tint-ink);background:color-mix(in srgb,var(--tint) 12%,transparent)}
+/* 기기 그림은 글 왼쪽 한 칸(설정 목록의 아이콘 자리). 세로로 쌓으면 칸이 비어 보인다. */
+.card{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:14px;row-gap:2px;align-content:start}
+.card>*:not(.dev){grid-column:2}
+.dev{grid-row:1 / span 2;align-self:center}
+.here{position:absolute;top:var(--pad-tile);right:var(--pad-tile);white-space:nowrap;padding:3px 8px;border-radius:var(--r-pill);font-size:var(--fs-caption);font-weight:700;color:var(--tint-ink);background:color-mix(in srgb,var(--tint) 12%,transparent)}
 .title{margin:0;font-size:var(--fs-body);font-weight:700;word-break:keep-all}
 .note{margin:0;color:var(--ink-muted);font-size:var(--fs-footnote);line-height:1.45;word-break:keep-all}
 .acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 .meter{margin-top:6px}
-.slim{grid-template-columns:auto minmax(0,1fr);column-gap:12px;align-items:center}
-.slim .top{grid-row:span 2;margin:0}
 .row{display:flex;align-items:center;gap:12px}
 .devs{display:flex;gap:6px}
 .text{flex:1;min-width:0}

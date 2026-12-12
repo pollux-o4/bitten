@@ -1,6 +1,19 @@
 <script setup lang="ts">
 import { normalizeLlmUrl } from '@bitten/contracts';
-import { BActionRow, BCombo, BDisclosure, BError, BPressButton, BTile, BToggle, BWell, t } from '@bitten/ui';
+import {
+  BActionRow,
+  BChip,
+  BCombo,
+  BDisclosure,
+  BError,
+  BLinkState,
+  BPressButton,
+  BTile,
+  BToggle,
+  BWell,
+  type LinkPhase,
+  t,
+} from '@bitten/ui';
 import { computed, onMounted, reactive, ref } from 'vue';
 import { useAssist } from '../../lib/assist';
 
@@ -73,10 +86,39 @@ const on = computed({
 });
 /** 켜 둔 상태이거나, 저장된 주소를 이번에 확인했을 때만 스위치를 만질 수 있다. */
 const canToggle = computed(() => Boolean(s.value?.url) && (on.value || verified.value) && !busy.value);
-const note = computed(() =>
-  on.value
-    ? t('settings.assist.onNote', { model: s.value?.model || t('settings.assist.anyModel') })
-    : t('settings.assist.offNote'),
+const note = computed(() => {
+  const model = s.value?.model || t('settings.assist.anyModel');
+  switch (phase.value) {
+    case 'checking':
+      return t('settings.assist.linkChecking');
+    case 'error':
+      return t('settings.assist.linkError');
+    case 'live':
+      return t('settings.assist.onNote', { model });
+    case 'ok':
+      return `${t('settings.assist.linkOk')} · ${model}`;
+    default:
+      return t('settings.assist.offNote');
+  }
+});
+/** 자주 쓰는 OpenAI 호환 서버의 기본 주소: 누르면 주소 칸을 채운다. */
+const PRESETS = [
+  { name: 'Ollama', url: 'http://localhost:11434' },
+  { name: 'LM Studio', url: 'http://localhost:1234' },
+  { name: 'llama.cpp', url: 'http://localhost:8080' },
+] as const;
+function preset(url: string) {
+  form.url = url;
+  error.value = '';
+}
+const phase = computed<LinkPhase>(() => {
+  if (busy.value && !s.value?.enabled) return 'checking';
+  if (error.value) return 'error';
+  if (on.value) return 'live';
+  return s.value?.url ? 'ok' : 'idle';
+});
+const linkDetail = computed(() =>
+  phase.value === 'ok' || phase.value === 'live' ? (s.value?.model ?? undefined) : undefined,
 );
 async function forget() {
   await patch({ url: null, key: null, model: null, enabled: false });
@@ -85,10 +127,13 @@ async function forget() {
 }
 </script>
 <template>
-  <BTile v-if="s" :span="4" :label="t('settings.assist.label')">
-    <BActionRow :title="t('settings.assist.title')" :note="note">
-      <BToggle v-model="on" :label="t('settings.assist.toggle')" :disabled="!canToggle" />
-    </BActionRow>
+  <BTile v-if="s" :span="4">
+    <div class="head">
+      <BLinkState :phase="phase" />
+      <BActionRow class="row" :title="t('settings.assist.title')" :note="note">
+        <BToggle v-model="on" :label="t('settings.assist.toggle')" :disabled="!canToggle" />
+      </BActionRow>
+    </div>
 
     <BDisclosure :open="showForm" class="fold" :title="s.url ?? t('settings.assist.connect')" @update:open="startEdit">
       <form class="b-form subform" :aria-busy="busy" @submit.prevent="check">
@@ -97,9 +142,14 @@ async function forget() {
           <BWell v-model="form.url" :label="t('settings.assist.urlLabel')" :rows="1" placeholder="http://localhost:11434" inputmode="url" autocapitalize="off" autocomplete="off" spellcheck="false" @enter="check" />
           <span class="hint">{{ t('settings.assist.urlHint') }}</span>
         </label>
+        <p class="quick">
+          <span>{{ t('settings.assist.presets') }}</span>
+          <BPressButton v-for="p in PRESETS" :key="p.url" variant="plain" type="button" class="quick-btn" @click="preset(p.url)">{{ p.name }}</BPressButton>
+        </p>
+
         <label class="field">
           <span class="field-label" aria-hidden="true">{{ t('settings.assist.keyLabel') }}</span>
-          <BWell v-model="form.key" :label="t('settings.assist.keyLabel')" :rows="1" :placeholder="s.hasKey ? t('settings.assist.keySaved') : 'sk-…'" autocapitalize="off" autocomplete="off" spellcheck="false" @enter="check" />
+          <BWell v-model="form.key" :label="t('settings.assist.keyLabel')" :rows="1" :placeholder="s.hasKey ? t('settings.assist.keySaved') : 'sk-…'" secret @enter="check" />
         </label>
         <div v-if="models?.length" class="field">
           <span class="field-label" aria-hidden="true">{{ t('settings.assist.modelLabel') }}</span>
@@ -116,10 +166,15 @@ async function forget() {
   </BTile>
 </template>
 <style scoped>
-.fold{margin:10px -4px 0}
+/* 문법: 머리 행 → 선 → 폼. 폼 안 간격 16 · 라벨과 칸 6 · 칸 안에 칸 없음. */
+.head{display:flex;align-items:center;gap:14px}
+.row{flex:1;min-width:0}
+.fold{margin:16px -4px 0;padding-top:4px;border-top:1px solid color-mix(in srgb,var(--ink) 10%,transparent)}
+.subform{margin-top:12px;display:grid;gap:16px}
 .field{display:grid;gap:6px}
 .field-label{font-size:var(--fs-footnote);font-weight:600;color:var(--ink-muted)}
-.subform{margin-top:12px}
-.hint{display:block;margin:6px 4px 0;font-size:var(--fs-caption);color:var(--ink-muted)}
+.hint{display:block;margin:0 4px;font-size:var(--fs-caption);color:var(--ink-muted)}
+.quick{display:flex;flex-wrap:wrap;align-items:center;gap:0 2px;margin:-14px 0 -10px 4px;font-size:var(--fs-caption);color:var(--ink-muted)}
+.quick-btn{padding-inline:6px;color:var(--tint-ink);font-size:var(--fs-footnote)}
 .ok{margin:0;font-size:var(--fs-footnote);color:var(--success);font-weight:600}
 </style>

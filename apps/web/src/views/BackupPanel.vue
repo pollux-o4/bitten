@@ -107,10 +107,11 @@ async function onRestore() {
   <BTile :span="4" :label="t('backup.section.title')" class="backup-panel">
 
     <div class="backup-actions">
-      <BPressButton :disabled="busy" @click="onCreateBackup">
+      <BPressButton variant="primary" :disabled="busy" @click="onCreateBackup">
         {{ t('backup.create.button') }}
       </BPressButton>
       <BFileButton
+        variant="secondary"
         accept=".bitten"
         :label="t('backup.restore.button')"
         :busy="busy"

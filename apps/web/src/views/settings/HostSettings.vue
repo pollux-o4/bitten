@@ -99,6 +99,6 @@ const texts = {
 </template>
 <style scoped>
 .host-fold{margin:10px -4px 0}
-.list{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px}
+.list{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:0}
 .add-row{margin-top:12px}
 </style>
