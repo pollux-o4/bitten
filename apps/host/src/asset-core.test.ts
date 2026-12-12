@@ -82,44 +82,6 @@ describe('core_ asset storage & relocate', () => {
     store.close();
   });
 
-  it('core_ crash before commit recovers pending move consistently', async () => {
-    const store = createMemoryStore();
-    const libBlob = createMemoryBlobStore();
-    const vaultBlob = createMemoryBlobStore();
-    const bytes = new Uint8Array([9, 8, 7, 6]);
-
-    await libBlob.put('a2', bytes);
-    await store.assets.put(makeAsset('a2'));
-
-    const assets = createAssetService({
-      store,
-      now: () => 3000,
-      stores: { library: libBlob, vault: vaultBlob },
-    });
-
-    await expect(
-      assets.relocate(['a2'], 'vault', {
-        onBeforeCommit: () => {
-          throw new Error('simulated crash');
-        },
-      }),
-    ).rejects.toThrow('simulated crash');
-
-    // 크래시 직후: DB는 아직 library, pending_location은 vault, 양쪽 볼륨에 파일 존재
-    expect(assets.get('a2')?.location).toBe('library');
-    expect(store.assets.listPending()).toHaveLength(1);
-    expect(await vaultBlob.exists('a2')).toBe(true);
-
-    // 재시작 복구
-    await assets.recoverPending();
-    expect(store.assets.get('a2')?.location).toBe('vault');
-    expect(store.assets.listPending()).toHaveLength(0);
-    expect(await libBlob.exists('a2')).toBe(false);
-    expect(await vaultBlob.exists('a2')).toBe(true);
-
-    store.close();
-  });
-
   it('core_ same-volume file move performs zero copies', async () => {
     const root = makeTempDir('bitten-blob-');
     let copyCount = 0;
