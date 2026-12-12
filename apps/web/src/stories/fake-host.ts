@@ -532,6 +532,22 @@ const UNBROKEN = '_wan2.2_i2v_A14B_high_noise_fp8_scaled_아주긴이름'.repeat
 const lengthen = (json: string) =>
   JSON.stringify(JSON.parse(json), (key, v) => (SHOWN.has(key) && typeof v === 'string' && v ? v + UNBROKEN : v));
 
+type Hit = ReturnType<typeof respond>;
+const respondUrl = (s: Scenario, url: string) => {
+  const [path = '', search = ''] = url.split('?');
+  return respond(s, path, new URLSearchParams(search));
+};
+const statusOf = (hit: Hit, s: Scenario) => {
+  if (hit) return 200;
+  return s === 'offline' ? 503 : 404;
+};
+// 긴 데이터 쿠키면 JSON 본문의 보이는 글자를 늘린다.
+const bodyOf = (hit: Hit, cookie: string | undefined) => {
+  if (!hit) return '{}';
+  const long = cookie?.includes('bitten-data=long') && hit.type === 'application/json';
+  return long ? lengthen(hit.body) : hit.body;
+};
+
 export function fakeHost(): Plugin {
   return {
     name: 'bitten-fake-host',
@@ -541,14 +557,10 @@ export function fakeHost(): Plugin {
         if (!url.startsWith('/api/')) return next(); // API 표 밖 경로는 Storybook이 처리
         if (url.startsWith(API.events)) return void res.writeHead(204).end(); // SSE 없음 → 폴링
         const s = (req.headers.cookie?.match(/bitten-scenario=([\w-]+)/)?.[1] ?? 'idle') as Scenario;
-        const hit =
-          s === 'offline'
-            ? undefined
-            : respond(s, url.split('?')[0] as string, new URLSearchParams(url.split('?')[1] ?? ''));
-        res.statusCode = hit ? 200 : s === 'offline' ? 503 : 404;
+        const hit = s === 'offline' ? undefined : respondUrl(s, url);
+        res.statusCode = statusOf(hit, s);
         res.setHeader('content-type', hit?.type ?? 'application/json');
-        const long = req.headers.cookie?.includes('bitten-data=long') && hit?.type === 'application/json';
-        res.end(hit ? (long ? lengthen(hit.body) : hit.body) : '{}');
+        res.end(bodyOf(hit, req.headers.cookie));
       });
     },
   };
