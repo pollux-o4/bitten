@@ -13,7 +13,6 @@
   },
   "complexity": {
     "apps/host/src/app.ts": 8,
-    "apps/host/src/asset-relocate.ts": 47,
     "apps/host/src/asset-table.ts": 20,
     "apps/host/src/assist-llm.ts": 1,
     "apps/host/src/backup.ts": 14,

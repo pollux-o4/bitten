@@ -61,6 +61,45 @@ export function createRelocator({
   spaceProbe: SpaceProbe | undefined;
   notify: () => void;
 }) {
+  /** 한 자산의 이동: 저장소가 다를 때만 파일을 옮긴다(같으면 DB 위치만 바뀐다). */
+  type Move = { asset: AssetRecord; dst: BlobStore | undefined; copies: boolean };
+  const planMoves = (targets: readonly AssetRecord[], to: AssetLocation, options: RelocateOptions): Move[] =>
+    targets.map((asset) => {
+      const dst = options.targetStore ?? blobs.storeFor(to);
+      return { asset, dst, copies: !!dst && dst !== blobs.storeFor(asset.location) };
+    });
+  const readSource = (asset: AssetRecord, options: RelocateOptions) =>
+    options.sourceStore ? options.sourceStore.get(asset.id) : blobs.read(asset);
+
+  const checkSpace = async (moves: readonly Move[], options: RelocateOptions): Promise<void> => {
+    if (!spaceProbe) return;
+    let requiredBytes = 0;
+    for (const { asset, copies } of moves) {
+      if (copies) requiredBytes += (await readSource(asset, options))?.length ?? 0;
+    }
+    await ensureSpace(spaceProbe, requiredBytes);
+  };
+
+  const copyOne = async ({ asset, dst, copies }: Move, options: RelocateOptions): Promise<void> => {
+    if (!copies) return;
+    const bytes = await readSource(asset, options);
+    if (!bytes) throw assetNotFound();
+    await dst?.put(asset.id, bytes);
+  };
+  /** ② Composite 일괄: 모든 대상에 쓰기(원본 유지). 쓰기 중 실패하면 쓴 것을 지우고 다시 던진다. */
+  const writeAll = async (moves: readonly Move[], options: RelocateOptions): Promise<void> => {
+    let done = 0;
+    try {
+      for (const move of moves) {
+        await copyOne(move, options);
+        done++;
+      }
+    } catch (err) {
+      for (const { asset, dst, copies } of moves.slice(0, done)) if (copies) await dst?.remove(asset.id);
+      throw err;
+    }
+  };
+
   const relocate = async (
     ids: readonly string[],
     to: AssetLocation,
@@ -68,92 +107,49 @@ export function createRelocator({
   ): Promise<AssetDto[]> => {
     const targets = store.assets.listByIds(ids).filter((a) => a.location !== to);
     if (targets.length === 0) return [];
-
-    if (spaceProbe) {
-      let requiredBytes = 0;
-      for (const asset of targets) {
-        const srcStore = blobs.storeFor(asset.location);
-        const dstStore = options.targetStore ?? blobs.storeFor(to);
-        if (dstStore && dstStore !== srcStore) {
-          const bytes = options.sourceStore ? await options.sourceStore.get(asset.id) : await blobs.read(asset);
-          requiredBytes += bytes?.length ?? 0;
-        }
-      }
-      await ensureSpace(spaceProbe, requiredBytes);
-    }
+    const moves = planMoves(targets, to, options);
+    await checkSpace(moves, options);
 
     const targetIds = targets.map((a) => a.id);
-    const trashedAt = to === 'trash' ? now() : undefined;
-
-    // ① 행에 pending_location 기록
+    // ① 행에 pending_location 기록 → ② 쓰기(실패하면 기록도 되돌린다)
     store.assets.setPendingLocation(targetIds, to);
-
-    // ② Composite 일괄: 모든 대상에 쓰기(원본 유지). 쓰기 중 실패하면 기록과 쓴 것을 되돌린다.
-    const written: Array<{ asset: AssetRecord; srcStore: BlobStore | undefined; dstStore: BlobStore | undefined }> = [];
     try {
-      for (const asset of targets) {
-        const srcStore = blobs.storeFor(asset.location);
-        const dstStore = options.targetStore ?? blobs.storeFor(to);
-        if (dstStore && dstStore !== srcStore) {
-          const bytes = options.sourceStore ? await options.sourceStore.get(asset.id) : await blobs.read(asset);
-          if (!bytes) throw assetNotFound();
-          await dstStore.put(asset.id, bytes);
-        }
-        written.push({ asset, srcStore, dstStore });
-      }
+      await writeAll(moves, options);
     } catch (err) {
-      for (const { asset, srcStore, dstStore } of written) {
-        if (dstStore && dstStore !== srcStore) await dstStore.remove(asset.id);
-      }
       store.assets.setPendingLocation(targetIds, null);
       throw err;
     }
+    for (const { asset } of moves) options.onBeforeCommit?.(asset.id);
 
-    for (const { asset } of written) {
-      options.onBeforeCommit?.(asset.id);
-    }
-
-    // ③ DB location 확정 및 pending_location 해제
+    // ③ DB location 확정 및 pending_location 해제 → ④ 원본 일괄 삭제
+    const trashedAt = to === 'trash' ? now() : undefined;
     store.transaction(() => {
-      for (const { asset } of written) {
-        store.assets.commitLocation(asset.id, to, trashedAt);
-      }
+      for (const { asset } of moves) store.assets.commitLocation(asset.id, to, trashedAt);
     });
-
-    // ④ 원본 일괄 삭제
-    for (const { asset, srcStore, dstStore } of written) {
-      if (dstStore && dstStore !== srcStore) {
-        await blobs.remove(asset.location, asset.id);
-      }
-    }
+    for (const { asset, copies } of moves) if (copies) await blobs.remove(asset.location, asset.id);
 
     notify();
     return store.assets.listByIds(targetIds).map(toDto);
   };
 
+  /** 중단된 이동 하나: 대상에 파일이 있으면(또는 같은 저장소면) 확정하고 원본을 지운다. 없으면 기록만 지운다. */
+  const recoverOne = async (record: AssetRecord, pendingLocation: AssetLocation): Promise<void> => {
+    const src = blobs.storeFor(record.location);
+    const dst = blobs.storeFor(pendingLocation);
+    if (dst !== src && !(dst && (await dst.exists(record.id)))) {
+      store.assets.setPendingLocation([record.id], null);
+      return;
+    }
+    const trashedAt = pendingLocation === 'trash' ? (record.trashedAt ?? now()) : undefined;
+    store.assets.commitLocation(record.id, pendingLocation, trashedAt);
+    if (dst && dst !== src) await blobs.remove(record.location, record.id);
+  };
+
   const recoverPending = async (): Promise<void> => {
     const pending = store.assets.listPending();
     if (pending.length === 0) return;
-
-    let changed = false;
-    for (const { record, pendingLocation } of pending) {
-      const srcStore = blobs.storeFor(record.location);
-      const dstStore = blobs.storeFor(pendingLocation);
-      const targetHasBlob = dstStore ? await dstStore.exists(record.id) : false;
-
-      if (targetHasBlob || dstStore === srcStore) {
-        const trashedAt = pendingLocation === 'trash' ? (record.trashedAt ?? now()) : undefined;
-        store.assets.commitLocation(record.id, pendingLocation, trashedAt);
-        if (dstStore && dstStore !== srcStore) {
-          await blobs.remove(record.location, record.id);
-        }
-        changed = true;
-      } else {
-        store.assets.setPendingLocation([record.id], null);
-        changed = true;
-      }
-    }
-    if (changed) notify();
+    for (const { record, pendingLocation } of pending) await recoverOne(record, pendingLocation);
+    notify();
   };
 
   return { relocate, recoverPending };
