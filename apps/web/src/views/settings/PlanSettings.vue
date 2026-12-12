@@ -50,14 +50,17 @@ const setDev = async (dev: NonNullable<PatchPlanDto['dev']>) => {
 <template>
   <BTile v-if="plan" :span="4" :label="t('plan.panel.label')" class="plan">
     <BActionRow :title="title" :note="t(NOTE[plan.tier])" />
-    <template v-if="plan.dev">
-      <BActionRow :title="t('plan.dev.title')" :note="t('plan.dev.note')">
-        <BSegmented :model-value="plan.dev.tier ?? 'auto'" :label="t('plan.dev.title')" :options="tiers" @update:model-value="(tier) => setDev({ tier })" />
-      </BActionRow>
-      <BActionRow :title="t('plan.dev.paywall')">
-        <BSegmented :model-value="plan.dev.paywall" :label="t('plan.dev.paywall')" :options="paywalls" @update:model-value="(paywall) => setDev({ paywall })" />
-      </BActionRow>
-    </template>
+    <section v-if="plan.dev" class="dev" :aria-label="t('plan.dev.badge')">
+      <p class="dev__head"><span class="dev__badge">{{ t('plan.dev.badge') }}</span><span class="dev__note">{{ t('plan.dev.note') }}</span></p>
+      <div class="dev__row">
+        <p class="dev__title">{{ t('plan.dev.title') }}</p>
+        <BSegmented even :model-value="plan.dev.tier ?? 'auto'" :label="t('plan.dev.title')" :options="tiers" @update:model-value="(tier) => setDev({ tier })" />
+      </div>
+      <div class="dev__row">
+        <p class="dev__title">{{ t('plan.dev.paywall') }}</p>
+        <BSegmented even :model-value="plan.dev.paywall" :label="t('plan.dev.paywall')" :options="paywalls" @update:model-value="(paywall) => setDev({ paywall })" />
+      </div>
+    </section>
     <BActionRow :title="t('plan.report.title')" :note="t('plan.report.note')">
       <BToggle v-model="consent" :label="t('plan.report.title')" />
     </BActionRow>
@@ -65,4 +68,11 @@ const setDev = async (dev: NonNullable<PatchPlanDto['dev']>) => {
 </template>
 <style scoped>
 .plan{display:grid;gap:var(--gap-tile)}
+/* 개발 빌드 전용: 점선 테두리·경고색 배지로 일반 설정과 구분. 스위치는 전체 폭이라 375px에서도 4칸이 한 줄. */
+.dev{display:grid;gap:14px;padding:14px;border:1.5px dashed var(--warning);border-radius:var(--r-control)}
+.dev__head{margin:0;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
+.dev__badge{padding:2px 10px;border-radius:var(--r-pill);background:var(--warning);color:var(--canvas);font-size:var(--fs-caption);font-weight:700}
+.dev__note{color:var(--ink-muted);font-size:var(--fs-footnote);line-height:1.5;word-break:keep-all}
+.dev__row{display:grid;gap:8px}
+.dev__title{margin:0;font-size:var(--fs-body);font-weight:600}
 </style>
