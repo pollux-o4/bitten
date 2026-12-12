@@ -10,7 +10,10 @@ const B64URL = /^[A-Za-z0-9_-]+$/;
 
 /** 공개키를 한 번 읽어 두고 토큰마다 확인한다. */
 export function createLicenseVerifier(publicKeyPem: string): (token: string) => LicenseCheck {
-  const key: KeyObject = createPublicKey(publicKeyPem);
+  // .env 한 줄 보관을 위해 PEM 또는 base64 DER(spki)를 받는다.
+  const key: KeyObject = publicKeyPem.includes('BEGIN')
+    ? createPublicKey(publicKeyPem)
+    : createPublicKey({ key: Buffer.from(publicKeyPem, 'base64'), format: 'der', type: 'spki' });
   return (token) => {
     const [body, sig, ...rest] = token.trim().split('.');
     if (!body || !sig || rest.length || !B64URL.test(body) || !B64URL.test(sig)) return { rejected: 'format' };

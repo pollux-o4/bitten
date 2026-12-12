@@ -10,6 +10,10 @@ Ko-fi 멤버십이 Discord 역할을 주고, 발급 봇은 그 역할만 보고 
 4. 서명 개인키는 발급 봇만 가진다(`BITTEN_ISSUER_KEY`, `.env`). 토큰·키는 로그에 남기지 않는다. 앱에는 공개키만 들어간다.
 5. 토큰 본문 스키마의 정본은 contracts `LicenseBody` — 발급 봇과 host가 같은 스키마를 쓴다.
 
+## 전송
+
+- Discord 슬래시 명령 `/license`, 답은 본인만 보임(ephemeral). 키 생성 `pnpm --filter @bitten/issuer keygen`(.env 한 줄 형식), 실행 `pnpm --filter @bitten/issuer start`.
+
 ## 검증
 
 - `apps/issuer/features/ISS-001.feature`(Gherkin): 역할 판정, 만료 35일, 횟수 제한, host 확인기 왕복 통과.

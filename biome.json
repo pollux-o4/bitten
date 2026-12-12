@@ -45,7 +45,7 @@
   },
   "overrides": [
     {
-      "includes": ["apps/host/src/main.ts"],
+      "includes": ["apps/host/src/main.ts", "apps/issuer/src/main.ts", "apps/issuer/src/keygen.ts"],
       "linter": {
         "rules": {
           "suspicious": {

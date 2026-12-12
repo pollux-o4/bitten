@@ -22,7 +22,10 @@ export function createIssuer({
   roleId: string;
   now?: () => number;
 }) {
-  const key: KeyObject = createPrivateKey(privateKeyPem);
+  // .env 한 줄 보관을 위해 PEM 또는 base64 DER(pkcs8)를 받는다.
+  const key: KeyObject = privateKeyPem.includes('BEGIN')
+    ? createPrivateKey(privateKeyPem)
+    : createPrivateKey({ key: Buffer.from(privateKeyPem, 'base64'), format: 'der', type: 'pkcs8' });
   const recent = new Map<string, number[]>(); // 사용자 → 24시간 안 발급 시각(최대 3개라 공간 O(사용자))
 
   return ({ userId, roles }: ClaimRequest): ClaimResult => {
