@@ -44,12 +44,12 @@ function move(delta: number) {
 <style scoped>
 /* 폭은 한 값(--side-w)에서: 셸이 같은 값으로 본문을 비킨다. 이름은 폭이 줄기 전에 먼저 흐려져 잘린 글자가 보이지 않는다. */
 .side{position:fixed;z-index:6;top:12px;bottom:12px;left:12px;width:calc(var(--side-w) - 24px);display:flex;flex-direction:column;gap:8px;padding:10px;border-radius:var(--r-tile);overflow:hidden;box-sizing:border-box}
-.toggle,.item{position:relative;display:flex;align-items:center;gap:12px;width:100%;min-height:44px;padding:0 13px;border:0;border-radius:var(--r-control);background:none;font:600 var(--fs-body) var(--font-sans);color:var(--ink-muted);cursor:pointer;text-align:left;white-space:nowrap;transition:background-color var(--dur-fast) ease,color var(--dur-fast) ease,transform 160ms var(--ease-out)}
+.toggle,.item{position:relative;display:flex;align-items:center;gap:12px;width:100%;min-height:44px;padding:0 13px;border:0;border-radius:var(--r-control);background:none;font:600 var(--fs-body) var(--font-sans);color:var(--ink-muted);cursor:pointer;text-align:left;white-space:nowrap;transition:background-color var(--dur-fast) ease,color var(--dur-fast) ease,transform var(--dur-fast) var(--ease-out)}
 .toggle{width:44px;padding:0;justify-content:center;margin-bottom:6px}
 .toggle:active,.item:active{transform:scale(.97)}
 .list{list-style:none;margin:0;padding:0;display:grid;gap:4px}
 .ico{flex:none}
-.name{transition:opacity 160ms var(--ease-out)}
+.name{transition:opacity var(--dur-fade) var(--ease-out)}
 .collapsed .name{opacity:0}
 .item[aria-current=page]{color:var(--tint-ink);background:color-mix(in srgb,var(--tint) 14%,transparent)}
 .toggle:focus-visible,.item:focus-visible{outline:2px solid var(--tint);outline-offset:-2px}
