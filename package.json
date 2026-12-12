@@ -24,9 +24,11 @@
     "copy": "node scripts/quality/check.ts copy",
     "motion": "node scripts/quality/check.ts motion",
     "test:coverage": "vitest run --coverage",
-    "mutation": "stryker run"
+    "mutation": "stryker run",
+    "plan": "node scripts/quality/plan-status.ts"
   },
   "devDependencies": {
+    "@amiceli/vitest-cucumber": "^8.0.1",
     "@biomejs/biome": "^2.6.10",
     "@playwright/test": "^1.65.2",
     "@stryker-mutator/core": "^10.1.1",

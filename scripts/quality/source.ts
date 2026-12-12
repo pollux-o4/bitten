@@ -8,9 +8,13 @@ const STORY = /\.stories\.ts$|\/stories\//;
 let listed: string[] | undefined;
 /** 추적·새 파일(무시 규칙 적용) 전체. 지운 파일은 뺀다. */
 const all = (): string[] => {
-  listed ??= execFileSync('git', ['ls-files', '-co', '--exclude-standard', '--', 'apps', 'packages', 'docs'], {
-    encoding: 'utf8',
-  })
+  listed ??= execFileSync(
+    'git',
+    ['ls-files', '-co', '--exclude-standard', '--', 'apps', 'packages', 'docs', 'plan', 'scripts'],
+    {
+      encoding: 'utf8',
+    },
+  )
     .split('\n')
     .filter((f) => f && existsSync(f));
   return listed;
@@ -34,8 +38,9 @@ export const sources = ({ under, ext, skip }: Filter): string[] =>
   );
 const tests = (): string[] =>
   all()
-    .filter((f) => f.startsWith('apps/') || f.startsWith('packages/'))
+    .filter((f) => f.startsWith('apps/') || f.startsWith('packages/') || f.startsWith('scripts/'))
     .filter((f) => TEST.test(f));
+export const plans = (): string[] => all().filter((f) => /^plan\/goal-[^/]+\/m\d+-.+\.md$/.test(f));
 export const specs = (): string[] => all().filter((f) => /^docs\/specs\/.+\.md$/.test(f));
 export const stories = (): string[] => all().filter((f) => /\.stories\.ts$/.test(f));
 
@@ -44,6 +49,13 @@ let text: string | undefined;
 export const testText = (): string => {
   text ??= tests().map(read).join('\n');
   return text;
+};
+
+let names: string[] | undefined;
+/** 테스트 이름으로 쓰인 `gen_001_…` 꼴 식별자(따옴표로 시작하는 것). 한 번만 훑는다. */
+export const testNames = (): string[] => {
+  names ??= [...new Set([...testText().matchAll(/['"`]([a-z]+_\d{3}\w*)/g)].map(([, n]) => n ?? ''))];
+  return names;
 };
 
 let ids: Set<string> | undefined;

@@ -1,6 +1,7 @@
 # m3 · OS 무관 동작
 
-- 목표: `goal-onboarding` · 상태: todo · 선행: 없음(m1과 병행 가능) · 계약: `CFG-001` 규칙 5
+- 목표: `goal-onboarding` · 선행: 없음(m1과 병행 가능) · 계약: `CFG-001` 규칙 5
+- 검사: host_003_models_and_tasks_normalize_windows_separators, cfg_001_forbids_proc_in_product, cfg_001_ci_three_os
 
 ## 범위
 

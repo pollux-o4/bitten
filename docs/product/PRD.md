@@ -101,12 +101,14 @@
 
 ## 마일스톤 지도
 
-| 목표                 | 내용                                                  | 상태      |
-| -------------------- | ----------------------------------------------------- | --------- |
-| `goal-onboarding`    | 첫 연결 화면 · 템플릿 시작 · 모델 동의 설치 · OS 무관 | todo      |
-| `goal-desktop`       | 설치형 앱, ComfyUI 설치·실행 관리, 자동 실행          | 새로 정함 |
-| `goal-library`       | 저장소 현황 → LoRA 분류 → 새 모델 알림                | 새로 정함 |
-| `goal-remote-access` | tailnet·PWA 설치                                      | todo      |
-| `goal-launch`        | AI 팀 · 출시 준비 · 출시 · 성장                       | m1 done   |
-| `goal-sharing`       | 1차 공개 워크플로 · 초대 코드 · 참여자 계정·폴더      | 가설      |
-| `goal-mcp`           | MCP 서버(host API와 같은 기능)                        | m1 done   |
+- 상태는 적지 않는다. 정본은 `pnpm plan`(`PLAN-001`, 테스트에서 계산).
+
+| 목표                 | 내용                                                  |
+| -------------------- | ----------------------------------------------------- |
+| `goal-onboarding`    | 첫 연결 화면 · 템플릿 시작 · 모델 동의 설치 · OS 무관 |
+| `goal-desktop`       | 설치형 앱, ComfyUI 설치·실행 관리, 자동 실행          |
+| `goal-library`       | 저장소 현황 → LoRA 분류 → 새 모델 알림                |
+| `goal-remote-access` | tailnet·PWA 설치                                      |
+| `goal-launch`        | AI 팀 · 출시 준비 · 출시 · 성장                       |
+| `goal-sharing`       | 1차 공개 워크플로 · 초대 코드 · 참여자 계정·폴더      |
+| `goal-mcp`           | MCP 서버(host API와 같은 기능)                        |
