@@ -19,11 +19,11 @@ export function preflight(now: Vitals, baseline?: Vitals): string | undefined {
   return undefined;
 }
 
-/** 엔진과 이 기계(엔진은 로컬)의 상태. 스왑은 /proc/meminfo에서 읽는다. */
+/** 엔진과 이 기계(엔진은 로컬)의 상태. 스왑은 OS 메모리 정보에서 읽는다. */
 async function readVitals(baseUrl: string): Promise<Vitals> {
   const kb = (key: string, text: string) =>
     Number(new RegExp(`^${key}:\\s+(\\d+)`, 'm').exec(text)?.[1] ?? 0) / 2 ** 20;
-  const mem = readFileSync('/proc/meminfo', 'utf8');
+  const mem = readFileSync('/proc/meminfo', 'utf8'); // cfg-001-ok: GPU 테스트 하니스 전용(Linux 개발 PC)
   const swapUsedGb = kb('SwapTotal', mem) - kb('SwapFree', mem);
   const res = await fetch(`${baseUrl}/system_stats`, { signal: AbortSignal.timeout(3000) }).catch(() => undefined);
   return { up: !!res?.ok, ramFreeGb: kb('MemAvailable', mem), swapUsedGb };

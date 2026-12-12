@@ -9,6 +9,7 @@ const PATTERN = [
   String.raw`\b(amd|nvidia|rocm|cuda)=`, // 제조사 이름을 엔진 id로
   '[\'"`](amd|nvidia|rocm|cuda)[\'"`]', // 제조사 이름 문자열 값
   String.raw`\bRTX ?[0-9]{4}\b|\bRX ?[0-9]{4}\b`, // 특정 GPU 모델명
+  String.raw`/proc/`, // OS 전용 파일(ADR-0005 4: 제품 실행 경로에서 금지)
 ].join('|');
 const SCOPE = [
   'apps',
@@ -23,6 +24,10 @@ const SCOPE = [
   ':!**/stories/**',
   ':!scripts/quality/rules/device-neutral.ts',
 ];
+
+/** 한 줄이 기기·OS 종속 값을 담았는지(git grep과 같은 패턴, 대소문자 무시). */
+export const deviceSpecific = (line: string): boolean =>
+  new RegExp(PATTERN, 'i').test(line) && !line.includes('cfg-001-ok');
 
 export const deviceNeutral: Rule = {
   name: 'device-neutral',
