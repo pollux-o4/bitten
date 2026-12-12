@@ -1,0 +1,14 @@
+{
+  "name": "@bitten/issuer",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc -p ."
+  },
+  "dependencies": {
+    "@bitten/contracts": "workspace:*"
+  },
+  "devDependencies": {
+    "@amiceli/vitest-cucumber": "^8.0.1"
+  }
+}

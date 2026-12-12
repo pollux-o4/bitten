@@ -61,6 +61,16 @@ importers:
         specifier: ^8.0.1
         version: 8.0.1(vitest@5.1.2(@types/node@26.6.11)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1)))
 
+  apps/issuer:
+    dependencies:
+      '@bitten/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
+    devDependencies:
+      '@amiceli/vitest-cucumber':
+        specifier: ^8.0.1
+        version: 8.0.1(vitest@5.1.2(@types/node@26.6.11)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1)))
+
   apps/web:
     dependencies:
       '@bitten/contracts':
