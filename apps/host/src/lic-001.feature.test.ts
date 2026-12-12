@@ -1,8 +1,8 @@
-import { generateKeyPairSync, sign } from 'node:crypto';
+import { generateKeyPairSync } from 'node:crypto';
 import { describeFeature, loadFeature } from '@amiceli/vitest-cucumber';
+import { createLicenseSigner, createLicenseVerifier, type LicenseCheck } from '@bitten/contracts/license-token';
 import { type LicenseTerm, type Tier, TRIAL_MS, tierOf } from '@bitten/domain';
 import { afterEach, expect, vi } from 'vitest';
-import { createLicenseVerifier, type LicenseCheck } from './license.ts';
 import { createPlanService } from './plan.ts';
 import { createMemoryStore } from './store.ts';
 
@@ -14,14 +14,13 @@ const issuer = generateKeyPairSync('ed25519');
 const stranger = generateKeyPairSync('ed25519');
 const pem = issuer.publicKey.export({ type: 'spki', format: 'pem' }).toString();
 const b64 = (s: string) => Buffer.from(s).toString('base64url');
-const token = (body: unknown, key = issuer.privateKey) => {
-  const b = b64(JSON.stringify(body));
-  return `${b}.${sign(null, Buffer.from(b), key).toString('base64url')}`;
-};
+const pemOf = (k: typeof issuer) => k.privateKey.export({ type: 'pkcs8', format: 'pem' }).toString();
+// 형식 밖 본문(잘못된 본문 사례)도 서명할 수 있게 코덱 서명기를 타입만 풀어 쓴다.
+const token = (body: unknown, key = issuer) => createLicenseSigner(pemOf(key))(body as never);
 const pro = { plan: 'pro', holder: 'buyer-1', issuedAt: NOW - DAY };
 const tokens: Record<string, string> = {
   '점 없음': 'abc',
-  '다른 키 서명': token(pro, stranger.privateKey),
+  '다른 키 서명': token(pro, stranger),
   '본문 바꿈': `${b64(JSON.stringify({ ...pro, holder: 'x' }))}.${token(pro).split('.')[1]}`,
   '잘못된 본문': token({ plan: 'free', holder: 'h', issuedAt: 1 }),
 };

@@ -1,10 +1,10 @@
 import { generateKeyPairSync, sign } from 'node:crypto';
 import { describeFeature, loadFeature } from '@amiceli/vitest-cucumber';
+// 왕복 검증: 발급한 토큰을 앱(host)과 같은 확인기(contracts 코덱)로 읽는다.
+import { createLicenseVerifier } from '@bitten/contracts/license-token';
 import { expect } from 'vitest';
-// 왕복 검증: 발급한 토큰을 앱(host)의 실제 확인기로 읽는다(테스트 전용 import).
-import { createLicenseVerifier } from '../../host/src/license.ts';
 import { createInteractionHandler } from './interaction.ts';
-import { type ClaimResult, createIssuer, memoryRateStore, TOKEN_MS } from './issue.ts';
+import { type ClaimResult, createIssuer, memoryRateStore } from './issue.ts';
 
 // ISS-001 사례의 정본은 features/ISS-001.feature.
 const feature = await loadFeature('apps/issuer/features/ISS-001.feature');
@@ -41,7 +41,6 @@ describeFeature(feature, ({ Scenario }) => {
       expect(verify(got.token)).toEqual({
         ok: { plan: 'pro', holder: 'discord:42', issuedAt: 1_000, expiresAt: 1_000 + 35 * DAY },
       });
-      expect(TOKEN_MS).toBe(35 * DAY);
     });
   });
 
@@ -128,6 +127,25 @@ describeFeature(feature, ({ Scenario }) => {
       expect(data.flags).toBe(64); // EPHEMERAL
       const token = /```\n(.+)\n```/.exec(data.content)?.[1] ?? '';
       expect(verify(token)).toMatchObject({ ok: { holder: 'discord:42' } });
+    });
+  });
+
+  Scenario('.env 한 줄 키(base64 DER)로 발급한 토큰도 앱이 받아 준다', ({ Given, When, Then }) => {
+    const pair = generateKeyPairSync('ed25519');
+    let line = { priv: '', pub: '' };
+    let got: ClaimResult;
+    Given('keygen이 출력한 한 줄 키 한 쌍', () => {
+      line = {
+        priv: pair.privateKey.export({ type: 'pkcs8', format: 'der' }).toString('base64'),
+        pub: pair.publicKey.export({ type: 'spki', format: 'der' }).toString('base64'),
+      };
+    });
+    When('그 개인키로 라이선스를 발급하면', async () => {
+      got = await createIssuer({ privateKeyPem: line.priv, roleId: ROLE, store: memoryRateStore() })(backer);
+    });
+    Then('같은 쌍의 한 줄 공개키로 확인이 통과한다', () => {
+      if (!('token' in got)) throw new Error('발급 실패');
+      expect(createLicenseVerifier(line.pub)(got.token)).toMatchObject({ ok: { holder: 'discord:42' } });
     });
   });
 });

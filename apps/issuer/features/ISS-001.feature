@@ -35,3 +35,8 @@ Feature: 베타 라이선스 발급 봇
     Given 후원 역할이 있는 사용자의 서명된 /license 요청
     When 발급 서버가 받으면
     Then 본인만 보이는 답에 앱이 받아 주는 토큰이 들어 있다
+
+  Scenario: .env 한 줄 키(base64 DER)로 발급한 토큰도 앱이 받아 준다
+    Given keygen이 출력한 한 줄 키 한 쌍
+    When 그 개인키로 라이선스를 발급하면
+    Then 같은 쌍의 한 줄 공개키로 확인이 통과한다

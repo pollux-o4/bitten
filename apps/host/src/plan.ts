@@ -1,8 +1,8 @@
 // LIC-001·REP-001 · 이용 등급과 오류 보고 동의. 판정은 domain tierOf, 토큰 확인은 license.ts — 여기는 저장과 조립만.
 import type { PatchPlanDto, PlanDto } from '@bitten/contracts';
+import { createLicenseVerifier } from '@bitten/contracts/license-token';
 import { TRIAL_MS, tierOf } from '@bitten/domain';
 import { HttpError } from './errors.ts';
-import { createLicenseVerifier } from './license.ts';
 import type { PlanRecord, Store } from './store.ts';
 
 const ID = 'default';
