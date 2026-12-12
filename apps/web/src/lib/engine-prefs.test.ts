@@ -8,7 +8,7 @@ describe('HOST-001 엔진 주소', () => {
     expect(normalizeEngineUrl('https://example.com:8443/bitten/')).toBe('https://example.com:8443/bitten');
     expect(normalizeEngineUrl('ftp://example.com')).toBeUndefined();
     expect(normalizeEngineUrl('localhost:8787')).toBe('http://localhost:8787');
-    expect(normalizeEngineUrl('100.81.175.44:18188')).toBe('http://100.81.175.44:18188');
+    expect(normalizeEngineUrl('100.64.0.2:18188')).toBe('http://100.64.0.2:18188');
     expect(normalizeEngineUrl('http://')).toBeUndefined();
     expect(normalizeEngineUrl('   ')).toBeUndefined();
   });
