@@ -18,7 +18,6 @@
 
 ## Open Questions
 
-- ComfyUI(GPL-3.0) 임베드 유료 배포의 라이선스 경계 — 법률 검토 필요
 - MVP에 영상 생성 포함 여부
 
 ## Learnings
