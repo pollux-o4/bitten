@@ -10,6 +10,7 @@ import { useToast } from './lib/toast';
 import { parseRoute, VIEWS, type View } from './lib/views';
 import AssistDock from './views/AssistDock.vue';
 import GalleryView from './views/GalleryView.vue';
+import HelpView from './views/HelpView.vue';
 import HomeView, { type HomeIntent } from './views/HomeView.vue';
 import InstallGuide from './views/InstallGuide.vue';
 import InstallView from './views/InstallView.vue';
@@ -31,7 +32,12 @@ const sideCollapsed = computed({
 // UI-009: 배치 정본은 html[data-nav] 하나. 자리 토큰(--side-w·--dock)은 tokens/nav.css가 여기서 바꾼다.
 watchEffect(() => (document.documentElement.dataset.nav = navMode(wide.value, sideCollapsed.value)));
 /** 탭이 없는 아래 단계 화면 → 탭 바에서 켜 둘 위 탭. */
-const PARENT: Partial<Record<View, View>> = { models: 'settings', vault: 'gallery', install: 'settings' };
+const PARENT: Partial<Record<View, View>> = {
+  models: 'settings',
+  vault: 'gallery',
+  install: 'settings',
+  help: 'settings',
+};
 // 유리 탭 바: 커스텀 SVG 선 아이콘만 표시하고, label은 aria-label·도움말 풍선으로 접근성을 유지한다.
 const nav: (NavItem & { id: View })[] = [
   { id: 'home', label: t('nav.home.label'), icon: 'home' },
@@ -113,6 +119,7 @@ onMounted(() => {
       <WorkflowView v-else-if="cur === 'workflow'" @promoted="promoted" @open="open($event)" />
       <ModelsView v-else-if="cur === 'models'" />
       <InstallView v-else-if="cur === 'install'" :steps="steps.list.value" :here="here" :checking="steps.checking.value" @vue:mounted="steps.recheck" @back="steps.back" @install="install" @recheck="steps.recheck" @confirm="steps.confirm" @copy="copyText" />
+      <HelpView v-else-if="cur === 'help'" @back="go('settings')" />
       <SettingsView v-else />
     </Transition>
     <Transition name="v-rise">

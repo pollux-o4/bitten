@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { BSegmented, BTile, t } from '@bitten/ui';
+import { BPressButton, BSegmented, BTile, t } from '@bitten/ui';
 import { onMounted, onUnmounted, ref, watch } from 'vue';
 import { here, installStatus, run, steps } from '../lib/install';
 import { useBitten } from '../lib/store';
@@ -14,7 +14,7 @@ import PlanSettings from './settings/PlanSettings.vue';
 import SettingsGroup from './settings/SettingsGroup.vue';
 
 /**
- * 설정(UI-002). 과업 순서로 다섯 묶음: 생성 엔진 · 화면 · 기기 · AI 도우미 · 이용.
+ * 설정(UI-002). 과업 순서로 묶음: 생성 엔진 · 화면 · 기기 · AI 도우미 · 이용 · 도움말.
  * 묶음 = 제목 + 칸들. 칸 안에 칸을 넣지 않는다. 실시간 사용량(VRAM·디스크 수치)은 홈이 맡는다.
  */
 const { state, loadStorage, loadEngines } = useBitten();
@@ -70,6 +70,10 @@ watch(() => state.offline, loadAll);
     </SettingsGroup>
     <SettingsGroup v-if="!state.offline" :title="t('settings.section.assist')" :order="3"><AssistSettings /></SettingsGroup>
     <SettingsGroup v-if="!state.offline" :title="t('settings.section.plan')" :order="4"><PlanSettings /></SettingsGroup>
+    <!-- HELP-001: 도움말은 연결 없이도 열린다. -->
+    <SettingsGroup :title="t('settings.section.help')" :order="5">
+      <BTile :span="4" class="theme"><span class="theme__label">{{ t('settings.section.help') }}</span><BPressButton variant="secondary" href="#help">{{ t('settings.help.open') }}</BPressButton></BTile>
+    </SettingsGroup>
   </section>
 </template>
 <style scoped>

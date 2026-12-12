@@ -1,28 +1,26 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test } from '@playwright/test';
+import { parseTutorial, splitNames } from '../src/lib/help-format.ts';
 
-// m3 튜토리얼: 문서가 정본. 문서의 「이름」이 시작 화면에 모두 보이는지 확인하고 스크린샷을 남긴다.
+// HELP-001: 문서가 정본. 앱 도움말과 같은 해석기로 읽어, 「이름」이 시작 화면에 모두 보이는지 확인하고 스크린샷을 남긴다.
+// 파일 형식(제목·화면·단계)은 Vitest HELP-001 거킨이 맡고, 여기는 실제 화면 대조만 한다.
 const DIR = join(import.meta.dirname, '../../../docs/tutorials');
 const tutorials = readdirSync(DIR)
   .filter((f) => /^\d{2}-.+\.md$/.test(f))
   .map((f) => {
-    const md = readFileSync(join(DIR, f), 'utf8');
-    return {
-      file: f,
-      screen: md.match(/^화면: (#\w+)$/m)?.[1] ?? '',
-      names: [...new Set([...md.matchAll(/「([^」]+)」/g)].map((m) => m[1] ?? ''))],
-    };
+    const t = parseTutorial(f, readFileSync(join(DIR, f), 'utf8'));
+    const names = t.steps.flatMap((s) =>
+      splitNames(s)
+        .filter((p) => p.name)
+        .map((p) => p.text),
+    );
+    return { file: f, screen: t.screen, names: [...new Set(names)] };
   });
-
-test('tutorials_exist: 튜토리얼은 3개 이상이고 모두 시작 화면을 적는다', () => {
-  expect(tutorials.length).toBeGreaterThanOrEqual(3);
-  for (const t of tutorials) expect(t.screen, t.file).not.toBe('');
-});
 
 for (const t of tutorials) {
   test(`tutorial_matches_screen: ${t.file}`, async ({ page }) => {
-    await page.goto(`/${t.screen}`);
+    await page.goto(`/#${t.screen}`);
     for (const name of t.names) {
       const el = page
         .getByRole('heading', { name, exact: true })

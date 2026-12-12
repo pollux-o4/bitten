@@ -1,5 +1,5 @@
 // 화면 목록 정본 하나(SSoT): 앱 라우팅·탭·Storybook 시나리오·스토리 계약 검사가 모두 여기서 읽는다.
-export const VIEWS = ['home', 'gallery', 'workflow', 'settings', 'models', 'vault', 'install'] as const;
+export const VIEWS = ['home', 'gallery', 'workflow', 'settings', 'models', 'vault', 'install', 'help'] as const;
 export type View = (typeof VIEWS)[number];
 
 /** 주소 하나 = 화면 + 그 안의 항목(예: #workflow/<id>). 항목이 있으면 새로 고침·뒤로 가기·폰으로 보내기가 그 자리로 온다. */
