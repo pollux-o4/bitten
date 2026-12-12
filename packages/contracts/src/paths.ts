@@ -36,6 +36,8 @@ export const API = {
   events: '/api/events',
   modelKinds: '/api/model-kinds',
   modelFiles: '/api/model-files',
+  modelCleanup: '/api/model-cleanup',
+  modelCleanupTrash: '/api/model-cleanup/trash',
   modelDownloads: '/api/model-downloads',
   storage: '/api/storage',
   space: '/api/space',

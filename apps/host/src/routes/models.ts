@@ -1,8 +1,17 @@
-import { API, ModelDownloadCancelDto, ModelDownloadDto, ModelLinkDto, parseModelFileQuery } from '@bitten/contracts';
+import {
+  API,
+  ModelDownloadCancelDto,
+  ModelDownloadDto,
+  ModelLinkDto,
+  ModelTrashDto,
+  parseModelFileQuery,
+} from '@bitten/contracts';
 import { HttpError } from '../errors.ts';
 import { parseDto, type Route, readJson, route } from '../http/route.ts';
 import { kindsOf, pageOf } from '../model-catalog.ts';
+import { cleanupReport, moveToTrash } from '../model-cleanup.ts';
 import { setLink } from '../model-links.ts';
+import { resolveModelFolders } from '../storage.ts';
 
 export const modelsRoutes: Route[] = [
   route('POST', API.modelDownload, async ({ deps, params, req }) => {
@@ -27,4 +36,13 @@ export const modelsRoutes: Route[] = [
   route('GET', API.modelFiles, async ({ catalog, url }) => ({
     json: pageOf(await catalog(), parseModelFileQuery(url.searchParams)),
   })),
+  route('GET', API.modelCleanup, async ({ deps }) => {
+    const engines = deps.engines.list();
+    return { json: await cleanupReport(engines, await resolveModelFolders(engines, deps.modelDirs)) };
+  }),
+  route('POST', API.modelCleanupTrash, async ({ deps, req }) => {
+    const dto = parseDto(ModelTrashDto, await readJson(req));
+    const folders = await resolveModelFolders(deps.engines.list(), deps.modelDirs);
+    return { json: await moveToTrash(folders, dto, deps.now()) };
+  }),
 ];
