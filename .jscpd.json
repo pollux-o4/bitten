@@ -1,0 +1,15 @@
+{
+  "minLines": 8,
+  "minTokens": 60,
+  "gitignore": true,
+  "ignore": [
+    "**/*.test.ts",
+    "**/*.spec.ts",
+    "**/*.stories.ts",
+    "**/stories/**",
+    "**/*.feature",
+    "**/*.md",
+    "**/*.json",
+    "**/*.css"
+  ]
+}

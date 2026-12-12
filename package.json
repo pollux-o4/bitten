@@ -26,6 +26,8 @@
     "motion": "node scripts/quality/check.ts motion",
     "test:coverage": "vitest run --coverage",
     "mutation": "stryker run",
+    "complexity": "node scripts/quality/check.ts complexity",
+    "duplication": "node scripts/quality/check.ts duplication",
     "plan": "node scripts/quality/plan-status.ts"
   },
   "devDependencies": {
@@ -38,6 +40,7 @@
     "@vitejs/plugin-vue": "^6.1.1",
     "@vitest/coverage-v8": "^5.1.2",
     "dependency-cruiser": "^18.9.0",
+    "jscpd": "^5.4.3",
     "knip": "^6.52.0",
     "typescript": "^5.9.3",
     "vite": "^8.4.1",
