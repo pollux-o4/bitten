@@ -19,3 +19,12 @@ export const PatchPlanDto = v.strictObject({
   reportConsent: v.optional(v.picklist(['granted', 'denied'])),
 });
 export type PatchPlanDto = v.InferOutput<typeof PatchPlanDto>;
+
+/** LIC-001 3 · ISS-001 5: 서명 토큰 본문. 발급 봇과 host가 같은 스키마를 쓴다(ms 시각). */
+export const LicenseBody = v.strictObject({
+  plan: v.literal('pro'),
+  holder: v.pipe(v.string(), v.minLength(1)),
+  issuedAt: v.number(),
+  expiresAt: v.optional(v.number()),
+});
+export type LicenseBody = v.InferOutput<typeof LicenseBody>;

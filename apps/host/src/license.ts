@@ -1,14 +1,9 @@
 // LIC-001 1~3: 서명 토큰 오프라인 확인. 내장 공개키(Ed25519)만 쓰고 네트워크를 부르지 않는다.
 import { createPublicKey, type KeyObject, verify } from 'node:crypto';
+import { LicenseBody } from '@bitten/contracts';
 import * as v from 'valibot';
 
-const LicenseBody = v.strictObject({
-  plan: v.literal('pro'),
-  holder: v.pipe(v.string(), v.minLength(1)),
-  issuedAt: v.number(),
-  expiresAt: v.optional(v.number()),
-});
-type License = v.InferOutput<typeof LicenseBody>;
+type License = LicenseBody;
 export type LicenseCheck = { ok: License } | { rejected: 'format' | 'signature' | 'payload' };
 
 const B64URL = /^[A-Za-z0-9_-]+$/;
