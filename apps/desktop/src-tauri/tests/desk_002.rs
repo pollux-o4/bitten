@@ -115,14 +115,6 @@ fn desk_002_rejects_unsigned_update() {
         Some("0.9.0"),
         "설치하지 않는다"
     );
-    // 올바른 서명은 설치
-    let url = format!("{}/latest.json", serve(GOOD, Some(sign(&k, GOOD))));
-    assert_eq!(
-        update(&url, &k.pk_b64, &slots, &root, launch, LIMIT).unwrap(),
-        Outcome::Installed {
-            version: "1.0.0".into()
-        }
-    );
 }
 
 #[test]
@@ -160,9 +152,15 @@ fn desk_002_keeps_user_data() {
     let before = snapshot();
     let slots = Slots::new(root.join("slots"));
     old_version(&slots);
-    for payload in [GOOD, BAD] {
+    // 올바른 서명은 설치되고(GOOD), 시작 실패는 되돌린다(BAD). 어느 쪽도 앱 데이터는 그대로.
+    for (payload, installed) in [(GOOD, true), (BAD, false)] {
         let url = format!("{}/latest.json", serve(payload, Some(sign(&k, payload))));
-        update(&url, &k.pk_b64, &slots, &data, launch, LIMIT).unwrap();
+        let out = update(&url, &k.pk_b64, &slots, &data, launch, LIMIT).unwrap();
+        assert_eq!(
+            matches!(out, Outcome::Installed { .. }),
+            installed,
+            "{out:?}"
+        );
         assert_eq!(
             snapshot(),
             before,
