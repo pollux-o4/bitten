@@ -112,10 +112,10 @@ pub fn is_newer(a: &str, b: &str) -> bool {
 
 /// 시작 시 확인 결과.
 #[derive(Debug, PartialEq, Eq)]
-pub enum LaunchCheck {
+pub enum LaunchCheck<T> {
     UpToDate,
     Declined { version: String },
-    Done(Outcome),
+    Done(T),
 }
 
 pub fn fetch_manifest(url: &str) -> Result<Manifest, String> {
@@ -124,12 +124,12 @@ pub fn fetch_manifest(url: &str) -> Result<Manifest, String> {
 
 /// 시작 시 판단(ADR-0020, 순수): 새 버전일 때만 `ask`(동의 전략)로 묻고, 동의하면 같은 manifest로 `install`.
 /// 받기는 호출자가 한 번만 한다. 물은 버전과 설치 버전이 어긋나지 않는다.
-pub fn on_launch(
+pub fn on_launch<T>(
     manifest: &Manifest,
     current: &str,
     ask: impl FnOnce(&Manifest) -> bool,
-    install: impl FnOnce(&Manifest) -> Result<Outcome, String>,
-) -> Result<LaunchCheck, String> {
+    install: impl FnOnce(&Manifest) -> Result<T, String>,
+) -> Result<LaunchCheck<T>, String> {
     if !is_newer(&manifest.version, current) {
         return Ok(LaunchCheck::UpToDate);
     }
@@ -139,6 +139,14 @@ pub fn on_launch(
         });
     }
     install(manifest).map(LaunchCheck::Done)
+}
+
+/// 받기 → 서명 검증 → 슬롯 교체(직전 버전은 `previous`에 보관). 반환: 검증된 설치 파일 경로.
+pub fn stage(manifest: &Manifest, pubkey_b64: &str, slots: &Slots) -> Result<PathBuf, String> {
+    let payload = http::get(&manifest.url, FETCH_LIMIT)?;
+    verify(pubkey_b64, &payload, manifest.signature.as_deref())?;
+    slots.install(&manifest.version, &payload)?;
+    Ok(slots.current().join("app"))
 }
 
 /// 설치 한 번: 받기 → 서명 검증 → 슬롯 교체 → 시작 확인 → 실패 시 되돌리기.
@@ -151,9 +159,7 @@ pub fn install(
     launch: impl Fn(&Path, &Path) -> HostCommand,
     limit: Duration,
 ) -> Result<Outcome, String> {
-    let payload = http::get(&manifest.url, FETCH_LIMIT)?;
-    verify(pubkey_b64, &payload, manifest.signature.as_deref())?;
-    slots.install(&manifest.version, &payload)?;
+    stage(manifest, pubkey_b64, slots)?;
     let mut sup = Supervisor::new(launch(&slots.current(), data_dir));
     match sup.start(limit) {
         Ok(()) => {
