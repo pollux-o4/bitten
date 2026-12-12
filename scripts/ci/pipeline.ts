@@ -46,6 +46,8 @@ export const E2E_GROUPS: Record<string, string[]> = {
   stories: ['stories'],
   app: ['desktop', 'mobile', 'global'],
 };
+/** 묶음이 시간 상한에 닿으면 상한을 올리지 않고 샤드로 나눈다(TEST-002). 없으면 1. */
+const E2E_SHARDS: Record<string, number> = { stories: 2 };
 
 const job = (j: Omit<Job, 'steps'> & { run: Step[] }): Job => ({ ...j, steps: [...prepare(j), ...j.run] });
 
@@ -68,16 +70,18 @@ export const PIPELINE: Job[] = [
     needs: ['static'],
     timeout: 10,
     extraCache: ['~/.cache/ms-playwright'],
-    matrix: Object.entries(E2E_GROUPS).map(([group, projects]) => ({
-      os: 'ubuntu-latest',
-      group,
-      projects: projects.map((p) => `--project=${p}`).join(' '),
-    })),
+    matrix: Object.entries(E2E_GROUPS).flatMap(([group, projects]) => {
+      const n = E2E_SHARDS[group] ?? 1;
+      const base = projects.map((p) => `--project=${p}`).join(' ');
+      return Array.from({ length: n }, (_, i) => ({
+        os: 'ubuntu-latest' as const,
+        group: n > 1 ? `${group}-${i + 1}` : group,
+        projects: n > 1 ? `${base} --shard=${i + 1}/${n}` : base,
+      }));
+    }),
     run: [
-      // UI-007 배치 검사는 한글 글꼴 폭에 의존한다. 러너에 없으면 대체 글리프로 넘친다.
-      {
-        run: 'pnpm exec playwright install --with-deps chromium && sudo apt-get install -y --no-install-recommends fonts-noto-cjk',
-      },
+      // 한글 서체는 앱에 동봉(Pretendard)해 러너 글꼴에 기대지 않는다(UI-007).
+      { run: 'pnpm exec playwright install --with-deps chromium' },
       { run: `pnpm e2e ${gh('matrix.projects')}` },
       {
         if: 'failure()',

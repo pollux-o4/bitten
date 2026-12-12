@@ -66,8 +66,11 @@ jobs:
       matrix:
         include:
           - os: ubuntu-latest
-            group: stories
-            projects: "--project=stories"
+            group: stories-1
+            projects: "--project=stories --shard=1/2"
+          - os: ubuntu-latest
+            group: stories-2
+            projects: "--project=stories --shard=2/2"
           - os: ubuntu-latest
             group: app
             projects: "--project=desktop --project=mobile --project=global"
@@ -88,7 +91,7 @@ jobs:
           key: "e2e-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}"
           restore-keys: "e2e-${{ runner.os }}-"
       - run: pnpm install --frozen-lockfile --prefer-offline
-      - run: "pnpm exec playwright install --with-deps chromium && sudo apt-get install -y --no-install-recommends fonts-noto-cjk"
+      - run: pnpm exec playwright install --with-deps chromium
       - run: "pnpm e2e ${{ matrix.projects }}"
       - if: "failure()"
         uses: actions/upload-artifact@v4
