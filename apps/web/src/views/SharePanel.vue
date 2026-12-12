@@ -36,7 +36,8 @@ const anyShared = computed(() => props.workflows.some((w) => w.shared));
     <BActionRow :title="t('share.panel.toggle')" :note="on ? t('share.panel.onNote') : t('share.panel.offNote')">
       <BToggle v-model="on" :label="t('share.panel.toggle')" />
     </BActionRow>
-    <template v-if="on">
+    <Transition name="v-fold">
+    <div v-if="on" class="share__body">
       <BListGroup :title="t('share.workflow.title')" icon="workflow">
         <BListRow
           v-for="w in workflows"
@@ -59,7 +60,7 @@ const anyShared = computed(() => props.workflows.some((w) => w.shared));
           v-for="m in members"
           :key="m.id"
           :title="m.name"
-          :meta="m.paused ? t('share.member.paused') : ''"
+          :meta="t(m.paused ? 'share.member.paused' : 'share.member.active')"
         >
           <template #actions>
             <BPressButton
@@ -73,6 +74,10 @@ const anyShared = computed(() => props.workflows.some((w) => w.shared));
         </BListRow>
       </BListGroup>
       <BEmpty v-if="!members.length" icon="person" size="inline">{{ t('share.member.none') }}</BEmpty>
-    </template>
+    </div>
+    </Transition>
   </BTile>
 </template>
+<style scoped>
+.share__body{padding-top:var(--gap-tile)}
+</style>

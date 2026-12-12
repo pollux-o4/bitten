@@ -4,6 +4,7 @@ import type { IconName } from '../icons/paths';
 
 /**
  * Structure: 제목이 붙은 행 묶음(설정·파일 앱의 그룹 리스트). 안에는 BListRow를 둔다.
+ * 타일 안에서는 앞뒤 내용과 섹션 간격을 둔다.
  * collapsible이면 제목이 펼침 버튼이 된다(aria-expanded). 펼침 상태는 부모가 v-model:open으로 가진다. animate면 행(key 필수) 추가·제거를 전환한다. #actions는 제목 줄 끝의 버튼.
  */
 withDefaults(
@@ -34,6 +35,9 @@ const open = defineModel<boolean>('open', { default: true });
 </template>
 <style scoped>
 .lg{border:1px solid var(--tile-edge);background:var(--tile);border-radius:var(--r-tile);box-shadow:var(--tile-shadow);overflow:hidden;min-width:0}
+.b-tile .lg{margin-block:var(--gap-tile)}
+.b-tile .lg:first-child{margin-top:0}
+.b-tile .lg:last-child{margin-bottom:0}
 .lg__head{margin:0;display:flex;align-items:center}
 .lg__actions{flex:none;padding-right:8px}
 .lg__title{display:flex;align-items:center;gap:8px;flex:1;min-width:0;min-height:var(--touch);padding:6px var(--pad-tile);border:0;background:none;font:inherit;font-size:var(--fs-footnote);font-weight:600;letter-spacing:.02em;color:var(--ink-muted);text-align:left}

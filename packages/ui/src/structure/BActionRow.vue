@@ -12,10 +12,10 @@ withDefaults(defineProps<{ title: string; note?: string; tone?: 'ink' | 'danger'
   </div>
 </template>
 <style scoped>
-.ar{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.ar{display:flex;align-items:center;justify-content:space-between;gap:16px}
 .ar__text{min-width:0}
 .ar__act{flex:none}
 .ar__title{margin:0;font-size:var(--fs-body);font-weight:600}
 .ar__title.danger{color:var(--danger)}
-.ar__note{margin:4px 0 0;color:var(--ink-muted);font-size:var(--fs-footnote);line-height:1.5;word-break:keep-all;overflow-wrap:anywhere}
+.ar__note{margin:4px 0 0;color:var(--ink-muted);font-size:var(--fs-footnote);line-height:1.5;word-break:keep-all;text-wrap:pretty;overflow-wrap:anywhere}
 </style>

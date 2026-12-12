@@ -3,7 +3,7 @@ import { computed } from 'vue';
 import BIcon from '../icons/BIcon.vue';
 import type { IconName } from '../icons/paths';
 
-/** Structure: BListGroup 안의 한 행. 아이콘 · 제목 · 보조 줄 · 다음 화면 표시. 누르면 select. #actions는 행 끝에 나란히 두는 버튼(행 누름과 별개). checked를 주면 여러 개 고르기 행(체크 동그라미)이 된다. 구분선은 글자 시작점부터 들여 긋는다. */
+/** Structure: BListGroup 안의 한 행. 아이콘 · 제목 · 보조 줄 · 다음 화면 표시. 누르면 select. #actions는 행 끝에 나란히 두는 버튼(행 누름과 별개) — 있으면 다음 화면 표시를 숨긴다. checked를 주면 여러 개 고르기 행(체크 동그라미)이 된다. 구분선은 글자 시작점부터 들여 긋는다. */
 const props = withDefaults(
   defineProps<{ title: string; meta?: string; icon?: IconName; checked?: boolean | undefined }>(),
   { checked: undefined },
@@ -20,14 +20,14 @@ const pick = computed(() => props.checked !== undefined);
         <span v-if="meta" class="lr__meta">{{ meta }}</span>
       </span>
       <span v-if="pick" class="lr__check" :class="{ on: checked }" aria-hidden="true"><BIcon v-if="checked" name="check" :size="16" class="b-ink" /></span>
-      <BIcon v-else class="lr__go" name="chevron" :size="16" />
+      <BIcon v-else-if="!$slots.actions" class="lr__go" name="chevron" :size="16" />
     </button>
     <div v-if="$slots.actions" class="lr__actions"><slot name="actions" /></div>
   </li>
 </template>
 <style scoped>
 .lr{position:relative;display:flex;align-items:center}
-.lr__actions{flex:none;padding-right:8px}
+.lr__actions{flex:none;display:flex;gap:4px;padding-right:8px}
 .lr+.lr::before{content:'';position:absolute;top:0;right:0;left:calc(var(--pad-tile) + var(--glyph, 36px) + var(--glyph-gap, 14px));border-top:1px solid var(--tile-edge)}
 .lr__btn{display:flex;align-items:center;gap:var(--glyph-gap, 14px);flex:1;min-width:0;min-height:var(--touch);padding:10px var(--pad-tile);border:0;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer;transition:background var(--dur-fast) ease,transform var(--dur-fast) var(--ease-out)}
 .lr.v-tile-leave-active{position:absolute}
