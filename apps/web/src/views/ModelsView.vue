@@ -26,11 +26,14 @@ const atKinds = computed(() => !kind.value && !q.value);
 const fileList = useModelFiles({ kind, q, dir, sort, active: computed(() => !atKinds.value) });
 const { files, total, dirs, loading } = fileList;
 
-const title = computed(() => (kind.value ? kindLabel(kind.value) : '모델 라이브러리'));
+const title = computed(() => (kind.value ? kindLabel(kind.value) : t('models.page.title')));
 const rows = computed(() => files.value.map((f) => toRow(f, engineLabels.value)));
 const filtered = computed(() => !!dir.value || !!q.value);
 const failed = computed(() => (atKinds.value ? kindsFailed.value : fileList.failed.value));
-const kindMeta = (k: ModelKindDto) => (k.unknown === k.files ? `${k.files}개` : `${k.files}개 · ${bytes(k.bytes)}`);
+const kindMeta = (k: ModelKindDto) =>
+  k.unknown === k.files
+    ? t('models.kind.count', { count: k.files })
+    : t('models.kind.meta', { count: k.files, size: bytes(k.bytes) });
 
 async function loadKinds() {
   kindsFailed.value = false;
@@ -60,20 +63,20 @@ onMounted(loadKinds);
 <template>
   <section class="view">
     <header class="head safe-top">
-      <BPressButton shape="round" :label="kind ? '종류로' : '설정으로'" @click="back"><BIcon name="chevron" class="back" :size="20" /></BPressButton>
+      <BPressButton shape="round" :label="kind ? t('models.nav.toKinds') : t('models.nav.toSettings')" @click="back"><BIcon name="chevron" class="back" :size="20" /></BPressButton>
       <h1 class="grow">{{ title }}</h1>
     </header>
 
-    <BSearch v-model="query" label="모델 검색" :placeholder="kind ? `${title}에서 찾기` : '이름·폴더·종류로 찾기'" class="search" />
+    <BSearch v-model="query" :label="t('models.search.label')" :placeholder="kind ? t('models.search.inKind', { kind: title }) : t('models.search.placeholder')" class="search" />
     <p v-if="failed" class="b-err msg" role="alert">
       <BIcon name="alert" :size="16" />{{ t('models.list.failed') }}
-      <BPressButton variant="secondary" type="button" @click="retry">다시 시도</BPressButton>
+      <BPressButton variant="secondary" type="button" @click="retry">{{ t('settings.action.retry') }}</BPressButton>
     </p>
 
     <template v-if="atKinds">
-      <p v-if="!kinds && !failed" class="b-meta msg" role="status">모델 세는 중…</p>
+      <p v-if="!kinds && !failed" class="b-meta msg" role="status">{{ t('models.list.counting') }}</p>
       <p v-else-if="kinds && !kinds.length" class="b-meta msg">{{ t('models.folder.empty') }}</p>
-      <BListGroup v-else-if="kinds" title="종류" :count="kinds.length">
+      <BListGroup v-else-if="kinds" :title="t('models.kind.title')" :count="kinds.length">
         <BListRow v-for="k in kinds" :key="k.kind" :title="kindLabel(k.kind)" :meta="kindMeta(k)" @select="setKind(k.kind)" />
       </BListGroup>
     </template>
@@ -82,7 +85,7 @@ onMounted(loadKinds);
       <ModelFileFilters v-if="files.length || filtered" v-model:sort="sort" v-model:dir="dir" :total="total" :shown="files.length" :dirs="dirs" />
       <BEmpty v-if="!loading && !failed && !files.length" icon="search">
         {{ q ? t('models.search.none', { query: q }) : t('models.kind.empty') }}
-        <template v-if="filtered" #action><BPressButton variant="secondary" type="button" @click="clearFilters">검색·필터 지우기</BPressButton></template>
+        <template v-if="filtered" #action><BPressButton variant="secondary" type="button" @click="clearFilters">{{ t('models.filter.clear') }}</BPressButton></template>
       </BEmpty>
       <ModelFileList v-if="files.length" :rows="rows" :total="total" :loading="loading" :dir="dir" @more="fileList.more" />
     </template>

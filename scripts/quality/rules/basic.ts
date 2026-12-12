@@ -10,7 +10,7 @@ export const fileSize: Rule = {
   defaultCap: LINE_LIMIT,
   measure() {
     const counts: Record<string, number> = {};
-    for (const f of sources({ under: ['apps/', 'packages/'], ext: /\.(ts|vue)$/, skip: /\/copy\/ko\.ts$/ })) {
+    for (const f of sources({ under: ['apps/', 'packages/'], ext: /\.(ts|vue)$/, skip: /\/copy\/[a-z]{2}\.ts$/ })) {
       const lines = read(f).split('\n').length - 1;
       if (lines > LINE_LIMIT) counts[f] = lines;
     }

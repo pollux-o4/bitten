@@ -1,4 +1,5 @@
 import type { ModelDownloadState, OfficialState, OfficialWorkflowDto } from '@bitten/contracts';
+import { locale } from '@bitten/ui';
 import { computed, onUnmounted, type Ref, ref, watch } from 'vue';
 import { api } from './api';
 import { useBusy } from './busy';
@@ -88,7 +89,7 @@ export const isReady = (item: OfficialWorkflowDto) => item.models.every((m) => m
 /** 설명 언어. 기본은 한국어(번역이 없으면 원문). */
 export type TemplateLang = 'ko' | 'en';
 /** 고른 언어의 제목·설명·분류. 번역이 빈 칸이면 원문으로 메운다. */
-export function localized(i: OfficialWorkflowDto, lang: TemplateLang = 'ko') {
+export function localized(i: OfficialWorkflowDto, lang: TemplateLang = locale()) {
   const ko = lang === 'ko' ? i.ko : undefined;
   return {
     title: ko?.title ?? i.title,

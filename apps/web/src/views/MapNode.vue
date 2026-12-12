@@ -96,7 +96,7 @@ const press = (pill = false) => emit('press', props.node.id, pill);
     </g>
     <g v-if="node.missing">
       <rect v-bind="svgRect(box)" rx="8" fill="none" :stroke="NODE.missing" stroke-width="4" />
-      <text :x="node.x + node.w / 2" :y="node.y + node.h / 2" text-anchor="middle" class="missing" :font-size="detail.title" :fill="NODE.missing">엔진에 없음</text>
+      <text :x="node.x + node.w / 2" :y="node.y + node.h / 2" text-anchor="middle" class="missing" :font-size="detail.title" :fill="NODE.missing">{{ t('map.node.missing') }}</text>
     </g>
     <rect v-if="mark" class="ring" :class="{ soft: mark === 'hover' }" v-bind="svgRect(box)" rx="8" fill="none" />
     <text v-if="named" :x="node.x + 28" :y="node.y - TITLE_H / 2 + detail.title * 0.35" class="title" :class="{ halo: detail.far }" :font-size="detail.title" :fill="NODE.text" :stroke="NODE.canvas" :stroke-width="detail.halo">{{ title }}</text>

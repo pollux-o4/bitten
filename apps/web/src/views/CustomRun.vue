@@ -34,14 +34,14 @@ async function submit() {
 </script>
 <template>
   <form class="b-form" @submit.prevent="submit">
-    <FoldList v-slot="{ item }" :items="exposed" noun="옵션">
+    <FoldList v-slot="{ item }" :items="exposed" :noun="t('custom.option.noun')">
       <OptionField v-model="values[item.key]" :option="item" />
     </FoldList>
     <p v-if="!exposed.length" class="b-meta">{{ t('custom.run.none') }}</p>
     <div class="b-row">
-      <BPressButton variant="secondary" type="button" @click="emit('setup')">옵션</BPressButton>
-      <BDial v-model="count" label="장" :options="[1, 2, 3, 4]" />
-      <BPressButton variant="primary" type="submit" class="b-go" :loading="busy">실행</BPressButton>
+      <BPressButton variant="secondary" type="button" @click="emit('setup')">{{ t('custom.run.options') }}</BPressButton>
+      <BDial v-model="count" :label="t('custom.run.count')" :options="[1, 2, 3, 4]" />
+      <BPressButton variant="primary" type="submit" class="b-go" :loading="busy">{{ t('custom.run.go') }}</BPressButton>
     </div>
   </form>
 </template>

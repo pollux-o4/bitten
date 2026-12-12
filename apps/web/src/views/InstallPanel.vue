@@ -64,8 +64,9 @@ const done = computed(() => settled(cards.value));
 .note{margin:0;color:var(--ink-muted);font-size:var(--fs-footnote);line-height:1.45;word-break:keep-all}
 .acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 .meter{margin-top:6px}
-.row{display:flex;align-items:center;gap:12px}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
 .devs{display:flex;gap:6px}
-.text{flex:1;min-width:0}
+/* 좁으면(영어 등 긴 문구) 버튼을 아래 줄로 보내 글이 세로로 쪼개지지 않게. */
+.text{flex:1 1 12ch;min-width:0}
 .down{transform:rotate(90deg);margin-left:4px}
 </style>

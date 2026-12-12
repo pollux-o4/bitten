@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue';
+import { t } from '../copy';
 import BIcon from '../icons/BIcon.vue';
 import './neu.css';
 
@@ -50,13 +51,13 @@ function drop(e: DragEvent) {
 <template>
   <div class="pick" :class="[{ over }, ratio ?? 'portrait']" :aria-busy="props.busy || undefined">
     <label class="area neu-well" @dragover.prevent="over = true" @dragleave="over = false" @drop.prevent="drop">
-      <input ref="input" type="file" :accept="ACCEPT" class="file" :aria-label="`${label} 고르기`" :aria-haspopup="choose ? 'dialog' : undefined" @click="tap" @change="change" />
+      <input ref="input" type="file" :accept="ACCEPT" class="file" :aria-label="t('image.pick.choose', { label })" :aria-haspopup="choose ? 'dialog' : undefined" @click="tap" @change="change" />
       <img v-if="src" :src="src" :alt="label" />
       <span v-else class="empty"><BIcon name="plus" :size="22" /><b>{{ label }}</b><small v-if="hint">{{ hint }}</small></span>
     </label>
     <template v-if="src">
       <span class="tag">{{ label }}</span>
-      <button type="button" class="clear" :aria-label="`${label} 비우기`" @click="emit('clear')"><span class="dot"><BIcon name="close" :size="16" /></span></button>
+      <button type="button" class="clear" :aria-label="t('image.pick.clear', { label })" @click="emit('clear')"><span class="dot"><BIcon name="close" :size="16" /></span></button>
     </template>
   </div>
 </template>

@@ -1,21 +1,22 @@
 // WF-002 · CUS-001: 옵션 표시 규칙. 이름은 입력 이름으로 정하고 노드 종류를 붙인다(ComfyUI 이름은 그대로 보인다).
 import type { WorkflowOptionDto } from '@bitten/contracts';
+import { t } from '@bitten/ui';
 
 const NAMES: Record<string, string> = {
-  text: '프롬프트',
-  prompt: '프롬프트',
-  negative_prompt: '부정 프롬프트',
-  steps: '단계 수',
+  text: t('option.input.prompt'),
+  prompt: t('option.input.prompt'),
+  negative_prompt: t('option.input.negativePrompt'),
+  steps: t('option.input.steps'),
   cfg: 'CFG',
-  seed: '시드',
-  noise_seed: '시드',
-  denoise: '디노이즈',
-  width: '너비',
-  height: '높이',
-  batch_size: '장 수',
-  image: '이미지',
-  sampler_name: '샘플러',
-  scheduler: '스케줄러',
+  seed: t('option.input.seed'),
+  noise_seed: t('option.input.seed'),
+  denoise: t('option.input.denoise'),
+  width: t('option.input.width'),
+  height: t('option.input.height'),
+  batch_size: t('option.input.batchSize'),
+  image: t('option.input.image'),
+  sampler_name: t('option.input.sampler'),
+  scheduler: t('option.input.scheduler'),
 };
 
 /** 입력 이름만(노드 칸 안에서 쓴다). */

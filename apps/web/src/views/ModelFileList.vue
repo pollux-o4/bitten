@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { MODEL_DIR_ROOT, MODEL_FILES_LIMIT } from '@bitten/contracts';
-import { BPressButton, BTile } from '@bitten/ui';
+import { BPressButton, BTile, t } from '@bitten/ui';
 import { bytes } from '../lib/format';
 import { type ModelRow, nameParts } from '../lib/modelLibrary';
 
@@ -24,7 +24,7 @@ const meta = (m: ModelRow) => [rowDir(m.dir), m.only].filter(Boolean).join(' · 
     </ul>
     <div v-if="rows.length < total" class="more">
       <BPressButton variant="secondary" type="button" :loading="loading" @click="$emit('more')">
-        {{ Math.min(MODEL_FILES_LIMIT.default, total - rows.length) }}개 더 보기
+        {{ t('models.files.more', { count: Math.min(MODEL_FILES_LIMIT.default, total - rows.length) }) }}
       </BPressButton>
     </div>
   </BTile>

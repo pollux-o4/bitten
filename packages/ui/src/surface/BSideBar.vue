@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue';
+import { t } from '../copy';
 import BIcon from '../icons/BIcon.vue';
 import './glass.css';
 import { type NavItem, stepItem } from './nav';
@@ -20,7 +21,7 @@ function move(delta: number) {
 }
 </script>
 <template>
-  <nav class="side glass" :class="{ collapsed }" aria-label="주요 화면">
+  <nav class="side glass" :class="{ collapsed }" :aria-label="t('nav.main.label')">
     <button type="button" class="toggle" :aria-label="toggleLabel" :aria-expanded="!collapsed" :data-tip="collapsed ? toggleLabel : undefined" @click="collapsed = !collapsed">
       <BIcon name="sidebar" :size="20" />
     </button>

@@ -6,19 +6,19 @@ export const ratioOf = (a: Aspect) => {
   const [w = 1, h = 1] = a.split(':').map(Number);
   return w / h;
 };
-export const ago = (t: number, now = Date.now()) => {
-  const s = Math.max(0, Math.round((now - t) / 1000));
-  if (s < 60) return '방금';
-  if (s < 3600) return `${Math.floor(s / 60)}분 전`;
-  if (s < 86400) return `${Math.floor(s / 3600)}시간 전`;
-  return `${Math.floor(s / 86400)}일 전`;
+export const ago = (at: number, now = Date.now()) => {
+  const s = Math.max(0, Math.round((now - at) / 1000));
+  if (s < 60) return t('time.ago.now');
+  if (s < 3600) return t('time.ago.minutes', { n: Math.floor(s / 60) });
+  if (s < 86400) return t('time.ago.hours', { n: Math.floor(s / 3600) });
+  return t('time.ago.days', { n: Math.floor(s / 86400) });
 };
 export const statusText: Record<JobDto['status'], string> = {
-  queued: '대기 중',
-  running: '생성 중',
-  done: '완료',
-  failed: '실패',
-  canceled: '취소됨',
+  queued: t('job.status.queued'),
+  running: t('job.status.running'),
+  done: t('job.status.done'),
+  failed: t('job.status.failed'),
+  canceled: t('job.status.canceled'),
 };
 
 /** 엔진 장치 문자열에서 사람이 읽을 GPU 이름만 남긴다(VD-01). 'cuda:0 AMD Radeon RX 9060 XT : native' → 'Radeon RX 9060 XT'. cfg-001-ok */
@@ -29,14 +29,19 @@ export const gpuName = (device = '') =>
     .replace(/^(AMD|NVIDIA GeForce|NVIDIA)\s+/, '')
     .trim();
 
-const duration = (s: number) => (s < 60 ? `${s}초` : `${Math.floor(s / 60)}분${s % 60 ? ` ${s % 60}초` : ''}`);
+const duration = (s: number) => {
+  if (s < 60) return t('time.duration.seconds', { s });
+  const m = Math.floor(s / 60);
+  return s % 60 ? t('time.duration.minSec', { m, s: s % 60 }) : t('time.duration.minutes', { m });
+};
 
 /** JOB-002: HUD 보조 문구. 단계 · 남은 시간 · 엔진. 대기 중이면 어느 엔진 대기열인지만. */
 export function progressText(j: Pick<JobDto, 'status' | 'step' | 'steps' | 'eta'>, engine: string): string {
-  if (j.status === 'queued') return `${engine} 대기열`;
+  if (j.status === 'queued') return t('job.progress.queue', { engine });
   const parts: string[] = [];
-  if (j.step !== undefined && j.steps) parts.push(`${j.step}/${j.steps}단계`);
-  if (j.eta !== undefined) parts.push(j.eta <= 0 ? t('queue.eta.soon') : `약 ${duration(j.eta)}`);
+  if (j.step !== undefined && j.steps) parts.push(t('job.progress.step', { step: j.step, steps: j.steps }));
+  if (j.eta !== undefined)
+    parts.push(j.eta <= 0 ? t('queue.eta.soon') : t('job.progress.eta', { time: duration(j.eta) }));
   return [...parts, engine].join(' · ');
 }
 
@@ -55,15 +60,15 @@ export const bytes = (n: number) =>
 
 /** GAL: 갤러리 날짜 묶음(사진 앱 패턴). 최신순 입력의 순서를 지키고, 오늘·어제·이번 주·그 이전은 '<년>년 <월>월'. */
 export function dayGroups<T extends { createdAt: number }>(items: readonly T[], now = Date.now()) {
-  const day = (t: number) => new Date(t).setHours(0, 0, 0, 0);
+  const day = (at: number) => new Date(at).setHours(0, 0, 0, 0);
   const today = day(now);
-  const label = (t: number) => {
-    const d = Math.round((today - day(t)) / 86400000);
-    if (d <= 0) return '오늘';
-    if (d === 1) return '어제';
-    if (d < 7) return '이번 주';
-    const x = new Date(t);
-    return `${x.getFullYear()}년 ${x.getMonth() + 1}월`;
+  const label = (at: number) => {
+    const d = Math.round((today - day(at)) / 86400000);
+    if (d <= 0) return t('gallery.day.today');
+    if (d === 1) return t('gallery.day.yesterday');
+    if (d < 7) return t('gallery.day.week');
+    const x = new Date(at);
+    return t('gallery.day.month', { year: x.getFullYear(), month: x.getMonth() + 1 });
   };
   const groups: { label: string; items: T[] }[] = [];
   for (const it of items) {

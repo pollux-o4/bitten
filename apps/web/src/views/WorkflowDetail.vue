@@ -129,7 +129,7 @@ async function promote() {
   <!-- 셸의 폭 제한·아래 여백은 WorkflowView가 data-full-bleed로 푼다. 탭 바·시트가 덮는 자리는 이 화면이 피한다(넓은 배치 = --clear, 좁은 화면 = 시트 덮임 높이). -->
   <section class="wf" :class="{ wide, 'no-dock': !keepDock }" :data-covers-dock="keepDock ? undefined : ''">
     <header class="head">
-      <BPressButton shape="round" label="목록으로" @click="back"><BIcon name="chevron" class="back" :size="20" /></BPressButton>
+      <BPressButton shape="round" :label="t('workflow.detail.back')" @click="back"><BIcon name="chevron" class="back" :size="20" /></BPressButton>
       <div class="title">
         <h1>{{ breakable(workflow.name) }}</h1>
         <p class="meta" :data-tip="`workflows/${workflow.path}`">{{ workflowKind(workflow.name).label }} · {{ workflow.engine.toUpperCase() }} · {{ folderOf(workflow.path) }}</p>

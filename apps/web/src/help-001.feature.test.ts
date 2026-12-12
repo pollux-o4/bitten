@@ -15,7 +15,7 @@ describeFeature(feature, ({ Scenario }) => {
     let list: readonly Tutorial[] = [];
     Given('docs/tutorials의 튜토리얼 파일들', () => {
       files = readdirSync(DIR)
-        .filter((f) => /^\d{2}-.+\.md$/.test(f))
+        .filter((f) => /^\d{2}-[^.]+\.md$/.test(f))
         .sort();
     });
     When('앱의 도움말 목록을 읽으면', () => {

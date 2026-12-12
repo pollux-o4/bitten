@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { BIcon, BPressButton, BSegmented, BTile, t } from '@bitten/ui';
+import { BIcon, BPressButton, BSegmented, BTile, type Locale, locale, saveLocale, t } from '@bitten/ui';
 import { onMounted, onUnmounted, ref, watch } from 'vue';
 import { here, installStatus, run, steps } from '../lib/install';
 import { useBitten } from '../lib/store';
@@ -28,6 +28,17 @@ const themes = [
   { value: 'system' as const, label: t('settings.theme.system') },
   { value: 'light' as const, label: t('settings.theme.light') },
   { value: 'dark' as const, label: t('settings.theme.dark') },
+];
+
+// UI-011: 언어를 바꾸면 기기에 남기고 화면을 다시 연다(문구는 그릴 때 한 번 읽는다).
+const lang = ref<Locale>(locale());
+watch(lang, (value) => {
+  saveLocale(value);
+  location.reload();
+});
+const langs = [
+  { value: 'ko' as const, label: t('settings.locale.ko') },
+  { value: 'en' as const, label: t('settings.locale.en') },
 ];
 
 function loadAll() {
@@ -66,6 +77,10 @@ watch(() => state.offline, loadAll);
       <BTile :span="4" class="theme">
         <span class="theme__label" aria-hidden="true">{{ t('settings.theme.label') }}</span>
         <BSegmented v-model="theme" :label="t('settings.theme.label')" :options="themes" class="theme__seg" />
+      </BTile>
+      <BTile :span="4" class="theme">
+        <span class="theme__label" aria-hidden="true">{{ t('settings.locale.label') }}</span>
+        <BSegmented v-model="lang" :label="t('settings.locale.label')" :options="langs" class="theme__seg" />
       </BTile>
     </SettingsGroup>
     <SettingsGroup :title="t('settings.section.device')" :order="2">

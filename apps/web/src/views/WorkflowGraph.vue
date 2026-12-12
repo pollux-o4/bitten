@@ -13,14 +13,14 @@ function toggle(stage: string) {
 }
 </script>
 <template>
-  <div class="flow b-scroll-x" role="list" aria-label="단계">
+  <div class="flow b-scroll-x" role="list" :aria-label="t('workflow.graph.stages')">
     <div v-for="g in groups" :key="g.stage" class="stage" role="listitem" :style="{ '--stage': g.color }">
       <b>{{ g.title }}</b>
       <template v-if="!g.folded || unfolded.has(g.stage)">
         <span v-for="n in g.nodes" :key="n.id" class="node">{{ n.type }}<small>#{{ n.id }}</small></span>
       </template>
       <BChip v-if="g.folded" :pressed="unfolded.has(g.stage)" @toggle="toggle(g.stage)">
-        {{ unfolded.has(g.stage) ? '접기' : `노드 ${g.nodes.length}개` }}
+        {{ unfolded.has(g.stage) ? t('control.fold.less') : t('workflow.graph.nodes', { count: g.nodes.length }) }}
       </BChip>
     </div>
   </div>

@@ -34,17 +34,17 @@ async function remove() {
 </script>
 <template>
   <form class="b-form" @submit.prevent="save">
-    <BWell v-model="name" label="커스텀 이름" :rows="1" />
+    <BWell v-model="name" :label="t('custom.setup.nameLabel')" :rows="1" />
     <p class="b-meta">{{ t('custom.setup.hint') }}</p>
-    <FoldList v-slot="{ item }" :items="options" noun="옵션">
+    <FoldList v-slot="{ item }" :items="options" :noun="t('custom.option.noun')">
       <div class="toggle">
         <span>{{ optionLabel(item) }}</span>
         <BToggle :model-value="exposed.has(item.key)" :label="optionLabel(item)" @update:model-value="setExposed(item.key, $event)" />
       </div>
     </FoldList>
     <div class="b-row">
-      <BPressButton variant="secondary" type="button" @click="remove">삭제</BPressButton>
-      <BPressButton variant="primary" type="submit" class="b-go" :disabled="!name.trim()">저장</BPressButton>
+      <BPressButton variant="secondary" type="button" @click="remove">{{ t('custom.action.delete') }}</BPressButton>
+      <BPressButton variant="primary" type="submit" class="b-go" :disabled="!name.trim()">{{ t('custom.action.save') }}</BPressButton>
     </div>
   </form>
 </template>

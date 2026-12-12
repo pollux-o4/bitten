@@ -47,7 +47,7 @@ export const E2E_GROUPS: Record<string, string[]> = {
   app: ['desktop', 'mobile', 'global'],
 };
 /** 묶음이 시간 상한에 닿으면 상한을 올리지 않고 샤드로 나눈다(TEST-002). 없으면 1. */
-const E2E_SHARDS: Record<string, number> = { stories: 2 };
+const E2E_SHARDS: Record<string, number> = { stories: 3 }; // UI-011 영어 축으로 1.5배
 
 const job = (j: Omit<Job, 'steps'> & { run: Step[] }): Job => ({ ...j, steps: [...prepare(j), ...j.run] });
 

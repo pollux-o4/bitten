@@ -6,20 +6,20 @@ import type { useLayoutEditor } from '../lib/layoutEditor';
 defineProps<{ editor: ReturnType<typeof useLayoutEditor>; error: string }>();
 </script>
 <template>
-  <div class="edit-bar glass thick" role="toolbar" aria-label="배치 편집">
+  <div class="edit-bar glass thick" role="toolbar" :aria-label="t('workflow.layout.toolbar')">
     <template v-if="editor.editing.value">
-      <BPressButton variant="on-glass" :loading="editor.busy.is('arrange')" @click="editor.arrange"><BIcon name="sparkles" :size="16" />자동 정리</BPressButton>
-      <BPressButton variant="on-glass" shape="round" label="되돌리기 (⌘Z)" :disabled="!editor.draft.canUndo.value" @click="editor.draft.undo"><BIcon name="redo" :size="16" class="flip" /></BPressButton>
-      <BPressButton variant="on-glass" shape="round" label="다시 하기 (⇧⌘Z)" :disabled="!editor.draft.canRedo.value" @click="editor.draft.redo"><BIcon name="redo" :size="16" /></BPressButton>
+      <BPressButton variant="on-glass" :loading="editor.busy.is('arrange')" @click="editor.arrange"><BIcon name="sparkles" :size="16" />{{ t('workflow.layout.arrange') }}</BPressButton>
+      <BPressButton variant="on-glass" shape="round" :label="t('workflow.layout.undo')" :disabled="!editor.draft.canUndo.value" @click="editor.draft.undo"><BIcon name="redo" :size="16" class="flip" /></BPressButton>
+      <BPressButton variant="on-glass" shape="round" :label="t('workflow.layout.redo')" :disabled="!editor.draft.canRedo.value" @click="editor.draft.redo"><BIcon name="redo" :size="16" /></BPressButton>
       <span class="spacer" />
-      <BPressButton variant="on-glass" @click="editor.cancel">취소</BPressButton>
-      <BPressButton variant="primary" :disabled="!editor.draft.dirty.value" :loading="editor.busy.is('save')" @click="editor.save"><BIcon name="check" :size="16" />ComfyUI 파일에 저장</BPressButton>
+      <BPressButton variant="on-glass" @click="editor.cancel">{{ t('common.action.cancel') }}</BPressButton>
+      <BPressButton variant="primary" :disabled="!editor.draft.dirty.value" :loading="editor.busy.is('save')" @click="editor.save"><BIcon name="check" :size="16" />{{ t('workflow.layout.save') }}</BPressButton>
     </template>
-    <BPressButton v-else variant="on-glass" @click="editor.editing.value = true"><BIcon name="edit" :size="16" />배치 편집</BPressButton>
+    <BPressButton v-else variant="on-glass" @click="editor.editing.value = true"><BIcon name="edit" :size="16" />{{ t('workflow.layout.toolbar') }}</BPressButton>
   </div>
   <p v-if="editor.failed.value" class="b-err glass thick failed" role="alert">
     <BIcon name="alert" :size="16" />{{ t('workflow.edit.saveFailed', { error }) }}
-    <BPressButton variant="secondary" @click="editor.reopen">다시 열기</BPressButton>
+    <BPressButton variant="secondary" @click="editor.reopen">{{ t('workflow.layout.reopen') }}</BPressButton>
   </p>
 </template>
 <style scoped>

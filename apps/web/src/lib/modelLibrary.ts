@@ -1,27 +1,28 @@
 // HOST-003: 모델 화면의 표시 규칙. 종류 이름은 ComfyUI 폴더 이름이 원본이고 라벨만 화면이 정한다.
 import { type ModelFileDto, splitModelName } from '@bitten/contracts';
+import { t } from '@bitten/ui';
 
 /** ComfyUI 폴더 이름 → 화면 라벨. 모르는 종류는 폴더 이름 그대로. */
 const KIND_LABELS: Readonly<Record<string, string>> = {
-  checkpoints: '체크포인트',
-  diffusion_models: '디퓨전 모델',
-  unet: '디퓨전 모델(unet)',
-  unet_gguf: '디퓨전 모델(GGUF)',
-  text_encoders: '텍스트 인코더',
-  clip: '텍스트 인코더(clip)',
-  clip_gguf: '텍스트 인코더(GGUF)',
+  checkpoints: t('models.kind.checkpoints'),
+  diffusion_models: t('models.kind.diffusionModels'),
+  unet: t('models.kind.unet'),
+  unet_gguf: t('models.kind.unetGguf'),
+  text_encoders: t('models.kind.textEncoders'),
+  clip: t('models.kind.clip'),
+  clip_gguf: t('models.kind.clipGguf'),
   vae: 'VAE',
   loras: 'LoRA',
   controlnet: 'ControlNet',
-  upscale_models: '업스케일',
-  latent_upscale_models: '잠재 업스케일',
-  embeddings: '임베딩',
+  upscale_models: t('models.kind.upscaleModels'),
+  latent_upscale_models: t('models.kind.latentUpscaleModels'),
+  embeddings: t('models.kind.embeddings'),
   clip_vision: 'CLIP Vision',
-  style_models: '스타일 모델',
-  hypernetworks: '하이퍼네트워크',
-  vae_approx: '미리보기 VAE',
-  audio_encoders: '오디오 인코더',
-  model_patches: '모델 패치',
+  style_models: t('models.kind.styleModels'),
+  hypernetworks: t('models.kind.hypernetworks'),
+  vae_approx: t('models.kind.vaeApprox'),
+  audio_encoders: t('models.kind.audioEncoders'),
+  model_patches: t('models.kind.modelPatches'),
 };
 export const kindLabel = (kind: string) => KIND_LABELS[kind] ?? kind;
 

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue';
+import { t } from '../copy';
 import BIcon from '../icons/BIcon.vue';
 import './neu.css';
 
@@ -39,7 +40,7 @@ function drop(e: DragEvent) {
     @dragleave="over = false"
     @drop.prevent="drop"
   >
-    <input ref="input" type="file" multiple :accept="accept" class="file" :aria-label="`${label} 고르기`" @change="change" />
+    <input ref="input" type="file" multiple :accept="accept" class="file" :aria-label="t('image.pick.choose', { label })" @change="change" />
     <BIcon name="plus" :size="22" />
     <b>{{ label }}</b>
     <small v-if="hint">{{ hint }}</small>

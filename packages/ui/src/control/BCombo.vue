@@ -68,12 +68,12 @@ function key(e: KeyboardEvent) {
 <template>
   <div class="combo">
     <button type="button" class="combo__value neu" :class="{ open }" :aria-expanded="open" :aria-controls="`${id}-list`"
-      :aria-label="`${label}: ${value || '없음'}`" @click="toggle">
+      :aria-label="t('combo.current.label', { label, value: value || t('combo.value.none') })" @click="toggle">
       <span class="combo__text">
-        <b>{{ current.name || '고르기' }}</b>
+        <b>{{ current.name || t('combo.pick.label') }}</b>
         <small v-if="current.dir">{{ current.dir }}</small>
       </span>
-      <span class="combo__count">{{ options.length }}개 중</span>
+      <span class="combo__count">{{ t('combo.count.of', { count: options.length }) }}</span>
       <BIcon name="chevron" :size="16" class="combo__chev" />
     </button>
     <p v-if="missing" class="combo__warn" role="note">
@@ -82,9 +82,9 @@ function key(e: KeyboardEvent) {
     <Transition name="v-fold"><div v-if="open" class="combo__panel neu-well">
       <label class="combo__search">
         <BIcon name="search" :size="16" />
-        <input ref="search" v-model="query" type="search" role="combobox" :aria-label="`${label} 찾기`" aria-autocomplete="list"
+        <input ref="search" v-model="query" type="search" role="combobox" :aria-label="t('combo.search.label', { label })" aria-autocomplete="list"
           :aria-controls="`${id}-list`" :aria-expanded="true" :aria-activedescendant="shown.length ? `${id}-${active}` : undefined"
-          placeholder="이름 일부로 찾기" autocomplete="off" spellcheck="false" enterkeyhint="done" @keydown="key" />
+          :placeholder="t('combo.search.placeholder')" autocomplete="off" spellcheck="false" enterkeyhint="done" @keydown="key" />
       </label>
       <ul :id="`${id}-list`" ref="list" role="listbox" :aria-label="label" class="combo__list b-scroll-y">
         <li v-for="(o, i) in shown" :id="`${id}-${i}`" :key="o.value" role="option" :aria-selected="o.value === value"

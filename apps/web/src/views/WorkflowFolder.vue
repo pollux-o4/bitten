@@ -9,7 +9,7 @@ defineProps<{ dir: string; items: readonly WorkflowDto[]; meta: (w: WorkflowDto)
 defineEmits<{ open: [id: string]; manage: [e: MouseEvent, target: ManageTarget] }>();
 </script>
 <template>
-  <BListGroup animate :title="dir || '최상위'" icon="folder" :count="items.length">
+  <BListGroup animate :title="dir || t('workflow.file.top')" icon="folder" :count="items.length">
     <template v-if="dir" #actions>
       <BPressButton variant="plain" shape="round" :label="t('workflow.file.manage', { name: dir })" @click="$emit('manage', $event, { kind: 'folder', dir })"><BIcon name="more" :size="18" /></BPressButton>
     </template>

@@ -70,7 +70,7 @@ function manage(e: MouseEvent, target: ManageTarget) {
 
 const fits = (f: File) => ACCEPT.split(',').some((x) => f.name.toLowerCase().endsWith(x));
 function reject(names: string[]) {
-  problem.value = `워크플로 파일 아님: ${names.join(', ')} (${ACCEPT})`;
+  problem.value = t('workflow.import.notWorkflow', { names: names.join(', '), accept: ACCEPT });
 }
 async function take(files: File[]) {
   problem.value = '';
@@ -92,14 +92,14 @@ function drop(e: DragEvent) {
 <template>
   <section class="view list" :class="{ over }" @dragover.prevent="over = true" @dragleave.self="over = false" @drop.prevent="drop">
     <header class="head">
-      <h1 class="grow">워크플로</h1>
-      <BPressButton shape="round" label="새로고침" :loading="busy.is('refresh')" @click="busy.during('refresh', bitten.loadLibrary)"><BIcon name="redo" :size="18" /></BPressButton>
+      <h1 class="grow">{{ t('workflow.list.title') }}</h1>
+      <BPressButton shape="round" :label="t('workflow.list.refresh')" :loading="busy.is('refresh')" @click="busy.during('refresh', bitten.loadLibrary)"><BIcon name="redo" :size="18" /></BPressButton>
       <BPressButton v-if="state.workflows.length" shape="round" :label="t('workflow.folder.new')" @click="manage($event, { kind: 'new' })"><BIcon name="folderPlus" :size="18" /></BPressButton>
-      <BFileButton label="워크플로 파일 고르기" :accept="ACCEPT" multiple :busy="busy.is('import')" @pick="take" @reject="reject"><BIcon name="upload" :size="18" />올리기</BFileButton>
+      <BFileButton :label="t('workflow.import.pick')" :accept="ACCEPT" multiple :busy="busy.is('import')" @pick="take" @reject="reject"><BIcon name="upload" :size="18" />{{ t('workflow.import.upload') }}</BFileButton>
     </header>
 
     <div class="tools">
-      <BSearch v-if="state.workflows.length > SEARCH_FROM" v-model="query" label="워크플로 검색" placeholder="이름이나 폴더로 찾기" />
+      <BSearch v-if="state.workflows.length > SEARCH_FROM" v-model="query" :label="t('workflow.list.search')" :placeholder="t('workflow.list.searchPlaceholder')" />
       <BError :text="problem || (state.offline ? '' : state.error)" />
     </div>
 

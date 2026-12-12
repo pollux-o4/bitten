@@ -86,8 +86,8 @@ watch(
         @click="folded = !folded"><BIcon name="chevron" :class="folded ? 'down' : 'up'" :size="18" /></BPressButton>
       <div v-if="$slots.status" class="status"><slot name="status" /></div>
       <div class="go">
-        <BPressButton variant="secondary" type="button" @click="emit('promote')">커스텀으로</BPressButton>
-        <BPressButton variant="primary" type="submit" class="b-go" :loading="running" :disabled="!!blocked">실행</BPressButton>
+        <BPressButton variant="secondary" type="button" @click="emit('promote')">{{ t('workflow.action.promote') }}</BPressButton>
+        <BPressButton variant="primary" type="submit" class="b-go" :loading="running" :disabled="!!blocked">{{ t('custom.run.go') }}</BPressButton>
       </div>
     </form>
     <div ref="body" class="body b-scroll-y" tabindex="-1" :inert="folded && floating ? true : undefined">

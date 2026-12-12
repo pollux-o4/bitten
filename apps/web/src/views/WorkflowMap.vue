@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { WorkflowLayoutDto } from '@bitten/contracts';
+import { t } from '@bitten/ui';
 import { computed, ref, toRef, watch } from 'vue';
 import { svgRect } from '../lib/box';
 import { NODE, nodeBox } from '../lib/comfyLook';
@@ -125,14 +126,17 @@ const key = mapKeys(pz, showFocus);
 const POINTER_FOCUS: FocusOptions & { focusVisible?: boolean } = { preventScroll: true, focusVisible: false };
 const focusCanvas = () => svg.value?.focus(POINTER_FOCUS);
 
-const summary = computed(
-  () =>
-    `노드 ${props.layout.nodes.length}개 · 연결 ${props.layout.links.length}개 · 묶음 ${props.layout.groups.length}개`,
+const summary = computed(() =>
+  t('map.summary.text', {
+    nodes: props.layout.nodes.length,
+    links: props.layout.links.length,
+    groups: props.layout.groups.length,
+  }),
 );
 </script>
 <template>
   <div class="map" @keydown="key">
-    <svg ref="svg" data-theme="dark" class="canvas" :class="{ editing }" :style="{ background: NODE.canvas }" role="group" tabindex="0" :aria-label="`ComfyUI 그래프 지도 — ${summary}`"
+    <svg ref="svg" data-theme="dark" class="canvas" :class="{ editing }" :style="{ background: NODE.canvas }" role="group" tabindex="0" :aria-label="t('map.canvas.label', { summary })"
       :viewBox="`0 0 ${view.w} ${view.h}`" preserveAspectRatio="xMidYMid meet" v-on="on" @pointerdown.capture="focusCanvas">
       <defs>
         <pattern id="wf-dots" :width="20" :height="20" patternUnits="userSpaceOnUse">

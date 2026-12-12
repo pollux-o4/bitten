@@ -2,6 +2,7 @@
 // 형태의 원본은 @bitten/ui의 Stat이다(SSoT). 여기서는 tone을 항상 채운다.
 import type { DiskDto, EngineDto, HealthDto } from '@bitten/contracts';
 import type { Stat, StatTone } from '@bitten/ui';
+import { t } from '@bitten/ui';
 import { gib, gpuName } from './format';
 
 export type Metric = Stat & { tone: StatTone };
@@ -11,9 +12,9 @@ export const ratio = (part: number, whole: number) => (whole > 0 ? Math.min(1, M
 
 // 색은 신호다: 평소엔 무채색, 의미가 생기는 순간에만 톤을 켠다(DESIGN.md §5).
 const STATE: Record<EngineDto['state'], { text: string; tone: StatTone }> = {
-  up: { text: '켜짐', tone: 'default' },
-  starting: { text: '켜는 중', tone: 'warning' },
-  down: { text: '꺼짐', tone: 'danger' },
+  up: { text: t('engine.state.up'), tone: 'default' },
+  starting: { text: t('engine.state.starting'), tone: 'warning' },
+  down: { text: t('engine.state.down'), tone: 'danger' },
 };
 
 /** 사용률 단계(오름차순). 첫 번째로 넘은 경계의 톤. RAM은 스왑, 디스크는 저장 실패가 위험. O(단계 수). */
@@ -37,7 +38,7 @@ const memoryMetric = (label: string, m: Memory, tone: Metric['tone'] = 'default'
 export function engineMetric(e: EngineDto): Metric {
   if (e.state === 'up' && e.vram)
     return memoryMetric(`VRAM · ${gpuName(e.device) || e.label}`, e.vram, e.queue > 0 ? 'active' : 'default');
-  return { label: `엔진 · ${e.label}`, value: STATE[e.state].text, tone: STATE[e.state].tone };
+  return { label: t('metric.engine.label', { name: e.label }), value: STATE[e.state].text, tone: STATE[e.state].tone };
 }
 
 /** HOST-001: host 기기의 시스템 메모리. */
@@ -47,9 +48,9 @@ export const ramMetric = (ram: NonNullable<HealthDto['ram']>): Metric =>
 /** HOST-003: 남은 용량을 크게, 막대는 사용 비율. */
 export function diskMetric(d: DiskDto): Metric {
   return {
-    label: `저장 공간 · ${d.label}`,
+    label: t('metric.disk.label', { name: d.label }),
     value: gib(d.free).toFixed(0),
-    unit: 'GB 남음',
+    unit: t('metric.disk.unit'),
     progress: ratio(d.total - d.free, d.total),
     tone: usageTone(ratio(d.total - d.free, d.total)),
   };

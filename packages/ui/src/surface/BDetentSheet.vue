@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from '../copy';
 import './glass.css';
 import { computed, ref } from 'vue';
 import { rubber, snapDetent } from './detent';
@@ -12,7 +13,7 @@ import { rubber, snapDetent } from './detent';
 export type Detent = 0 | 1 | 2;
 const props = defineProps<{ label: string; floating?: boolean }>();
 const detent = defineModel<Detent>('detent', { default: 0 });
-const NAMES = ['살짝', '반', '전체'] as const;
+const NAMES = [t('sheet.detent.peek'), t('sheet.detent.half'), t('sheet.detent.full')] as const;
 
 const sheet = ref<HTMLElement>();
 /** 멈춤 높이(px): CSS의 d0·d1·d2를 그대로 잰다(값의 정본은 CSS 한 곳). */
@@ -81,7 +82,7 @@ const cls = computed(() => (props.floating ? 'float' : `dock d${detent.value}`))
 </script>
 <template>
   <aside ref="sheet" class="dsheet glass thick" :class="cls" :aria-label="label">
-    <button v-if="!floating" type="button" class="grab" :aria-label="`${label} 높이: ${NAMES[detent]}`" aria-keyshortcuts="ArrowUp ArrowDown"
+    <button v-if="!floating" type="button" class="grab" :aria-label="t('sheet.detent.label', { label, detent: NAMES[detent] ?? '' })" aria-keyshortcuts="ArrowUp ArrowDown"
       @pointerdown="down" @pointermove="move" @pointerup="up" @pointercancel="up" @keydown="key"><i /></button>
     <slot />
   </aside>

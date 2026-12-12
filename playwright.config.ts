@@ -22,6 +22,8 @@ export default defineConfig({
   reporter: process.env.CI ? 'github' : 'list',
   use: {
     baseURL: url,
+    // UI-011: 화면 언어는 브라우저 언어를 따른다. 기본 검사는 한국어로 고정하고 영어는 따로 돈다.
+    locale: 'ko-KR',
     trace: 'retain-on-failure',
     // UI-002: 접속 직후 뜨는 설치 안내는 다른 화면 검사를 가리므로 끈다.
     storageState: {

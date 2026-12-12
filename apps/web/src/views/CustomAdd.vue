@@ -21,15 +21,15 @@ async function add() {
 </script>
 <template>
   <form class="b-form" @submit.prevent="add">
-    <p class="b-meta">어떤 워크플로를 가져올까요?</p>
-    <div class="b-chips b-scroll-x" role="group" aria-label="워크플로">
+    <p class="b-meta">{{ t('custom.add.question') }}</p>
+    <div class="b-chips b-scroll-x" role="group" :aria-label="t('custom.add.workflow')">
       <BChip v-for="w in state.workflows" :key="w.id" :pressed="workflow === w.id" @toggle="choose(w.id, w.name)">{{ w.name }}</BChip>
     </div>
     <p v-if="!state.workflows.length" class="b-meta">{{ t('custom.add.empty') }}</p>
-    <BWell v-model="name" label="커스텀 이름" :rows="1" placeholder="이름" />
+    <BWell v-model="name" :label="t('custom.add.nameLabel')" :rows="1" :placeholder="t('custom.add.namePlaceholder')" />
     <div class="b-row">
-      <BPressButton variant="secondary" type="button" @click="emit('cancel')">취소</BPressButton>
-      <BPressButton variant="primary" type="submit" class="b-go" :disabled="!workflow || !name.trim()">다음</BPressButton>
+      <BPressButton variant="secondary" type="button" @click="emit('cancel')">{{ t('common.action.cancel') }}</BPressButton>
+      <BPressButton variant="primary" type="submit" class="b-go" :disabled="!workflow || !name.trim()">{{ t('custom.add.next') }}</BPressButton>
     </div>
   </form>
 </template>

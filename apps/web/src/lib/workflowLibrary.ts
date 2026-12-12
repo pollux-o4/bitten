@@ -1,5 +1,5 @@
 import type { WorkflowDto, WorkflowLayoutDto } from '@bitten/contracts';
-import { splitPath } from '@bitten/ui';
+import { locale, splitPath, t } from '@bitten/ui';
 
 /** WF-002 목록 규칙(순수 함수). 화면은 이 결과만 그린다. */
 export const dirOf = (path: string) => splitPath(path).dir;
@@ -42,14 +42,14 @@ export function groupByFolder(list: readonly WorkflowDto[], query = ''): [string
 export const foldersOf = (list: readonly WorkflowDto[]) =>
   [...new Set(list.map((w) => dirOf(w.path)))].filter(Boolean).sort();
 
-const ago = new Intl.RelativeTimeFormat('ko', { numeric: 'auto' });
+const ago = new Intl.RelativeTimeFormat(locale(), { numeric: 'auto' });
 /** 수정 시각을 '오늘 / n일 전 / 날짜'로. */
 export function since(ms: number, now = Date.now()): string {
   if (!ms) return '';
   const days = Math.round((ms - now) / 86_400_000);
-  if (days > -1) return '오늘';
+  if (days > -1) return t('gallery.day.today');
   if (days > -30) return ago.format(days, 'day');
-  return new Date(ms).toLocaleDateString('ko', { year: 'numeric', month: 'short', day: 'numeric' });
+  return new Date(ms).toLocaleDateString(locale(), { year: 'numeric', month: 'short', day: 'numeric' });
 }
 
 export interface MapRow {

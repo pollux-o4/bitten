@@ -15,7 +15,13 @@ export interface StepPart {
 }
 
 /** 파일 형식 표식(문구가 아니라 문서 문법). */
-const SCREEN_LINE = /^화면:\s*#(\S+)/;
+const SCREEN_LINE = /^(?:화면|Screen):\s*#(\S+)/;
+
+/** UI-011: 파일 이름 → 튜토리얼 id와 언어. `01-first-image.md`는 원본(ko), `01-first-image.en.md`는 영어판. */
+export function tutorialFile(file: string): { id: string; lang: string } {
+  const m = /^(.+?)(?:\.([a-z]{2}))?\.md$/.exec(file);
+  return { id: m?.[1] ?? file, lang: m?.[2] ?? 'ko' };
+}
 
 /** `# 제목` · `화면: #view` · `1. 단계` 줄만 읽는다. 한 번 훑기 O(n). */
 export function parseTutorial(id: string, md: string): Tutorial {

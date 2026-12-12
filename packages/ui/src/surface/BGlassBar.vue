@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue';
+import { t } from '../copy';
 import BIcon from '../icons/BIcon.vue';
 import './glass.css';
 import { type NavItem, stepItem } from './nav';
@@ -21,7 +22,7 @@ function move(delta: number) {
 }
 </script>
 <template>
-  <nav ref="nav" class="gbar glass" aria-label="주요 화면" :style="{ '--n': items.length, '--i': index() }"
+  <nav ref="nav" class="gbar glass" :aria-label="t('nav.main.label')" :style="{ '--n': items.length, '--i': index() }"
     @keydown.left.prevent="move(-1)" @keydown.right.prevent="move(1)">
     <span class="pill" aria-hidden="true" />
     <button

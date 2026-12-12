@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { OfficialWorkflowDto } from '@bitten/contracts';
-import { BError, BIcon, BMediaTile, BPressButton, BSegmented, t, useModal } from '@bitten/ui';
+import { BError, BIcon, BMediaTile, BPressButton, BSegmented, locale, t, useModal } from '@bitten/ui';
 import { computed, ref, watch } from 'vue';
 import { bytes } from '../lib/format';
 import {
@@ -50,7 +50,8 @@ watch(() => props.item.path, endLink);
 
 /** 설명 언어: 한 번 고르면 다른 템플릿을 열어도 유지한다(이 기기에 기억). */
 const LANG_KEY = 'bitten.templateLang';
-const lang = ref<TemplateLang>(localStorage.getItem(LANG_KEY) === 'en' ? 'en' : 'ko');
+const saved = localStorage.getItem(LANG_KEY);
+const lang = ref<TemplateLang>(saved === 'en' || saved === 'ko' ? saved : locale());
 const setLang = (v: TemplateLang) => {
   lang.value = v;
   localStorage.setItem(LANG_KEY, v);

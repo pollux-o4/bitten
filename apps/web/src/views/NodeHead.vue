@@ -11,8 +11,8 @@ const emit = defineEmits<{ close: []; step: [delta: 1 | -1] }>();
     <BPressButton shape="round" :label="t('workflow.sheet.close')" @click="emit('close')"><BIcon name="chevron" class="flip" :size="18" /></BPressButton>
     <p class="name"><b>{{ node.label }}</b><BInfo v-if="node.desc" :text="node.desc" :label="t('workflow.node.about', { name: node.label })" /></p>
     <small v-if="node.at >= 0" class="count">{{ node.at + 1 }}/{{ total }}</small>
-    <BPressButton shape="round" label="이전 노드" :disabled="total < 2" @click="emit('step', -1)"><BIcon name="chevron" class="up" :size="18" /></BPressButton>
-    <BPressButton shape="round" label="다음 노드" :disabled="total < 2" @click="emit('step', 1)"><BIcon name="chevron" class="down" :size="18" /></BPressButton>
+    <BPressButton shape="round" :label="t('node.nav.prev')" :disabled="total < 2" @click="emit('step', -1)"><BIcon name="chevron" class="up" :size="18" /></BPressButton>
+    <BPressButton shape="round" :label="t('node.nav.next')" :disabled="total < 2" @click="emit('step', 1)"><BIcon name="chevron" class="down" :size="18" /></BPressButton>
   </div>
 </template>
 <style scoped>

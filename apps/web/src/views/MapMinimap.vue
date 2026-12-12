@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { WorkflowLayoutDto } from '@bitten/contracts';
+import { t } from '@bitten/ui';
 import { computed } from 'vue';
 import { type Box, clipTo, type Pt, svgRect } from '../lib/box';
 import { NODE, nodeBox } from '../lib/comfyLook';
@@ -45,7 +46,7 @@ const move = (e: PointerEvent) => (e.buttons ? at(e) : undefined);
 </script>
 <template>
   <svg v-if="!compact && !whole" class="mini" data-theme="dark" :width="size.w" :height="size.h" :viewBox="`${bounds.x} ${bounds.y} ${bounds.w} ${bounds.h}`"
-    role="img" aria-label="미니맵" @pointerdown="down" @pointermove="move">
+    role="img" :aria-label="t('map.minimap.label')" @pointerdown="down" @pointermove="move">
     <rect v-bind="svgRect(bounds)" :fill="NODE.canvas" />
     <!-- 지도를 옮기는 동안에는 보이는 자리 테두리만 바뀐다. -->
     <g v-memo="[layout, editable, focus]">

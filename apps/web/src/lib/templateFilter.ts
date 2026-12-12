@@ -1,4 +1,5 @@
 import type { OfficialWorkflowDto } from '@bitten/contracts';
+import { locale } from '@bitten/ui';
 import { type Answer, createFinder, type Finder, type Order, type Question } from './faceted';
 import { isReady, isReceived, localized } from './officialTemplates';
 
@@ -97,7 +98,7 @@ export function setPick(f: TemplateFilter, facet: TemplateFacet, value: string |
 }
 
 const rank = (i: Item) => (i.state === 'update' ? 0 : isReceived(i.state) ? 1 : isReady(i) ? 2 : 3);
-const byName = new Intl.Collator('ko', { numeric: true });
+const byName = new Intl.Collator(locale(), { numeric: true });
 const popular = (a: Item, b: Item) => (b.usage ?? 0) - (a.usage ?? 0);
 /** 기준마다 처음 고른 방향: 많이 쓰는 · 최신 · 작은 · 가나다. 값을 모르는 것(유료 API의 용량 등)은 늘 맨 뒤. */
 const ORDERS: Record<TemplateSort, Order<Item>> = {

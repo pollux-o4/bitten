@@ -63,7 +63,7 @@ async function emptyTrash() {
       <BStackedMeter :parts="d.parts" :total="d.total" :label="d.title" :warning="d.low" />
       <ul v-if="d.roots.length" class="roots">
         <li v-for="r in d.roots" :key="r.path" :data-tip="r.path">
-          <span class="path">{{ shortPath(r.path) }}</span><span class="meta">{{ r.files }}개 · {{ bytes(r.bytes) }}</span>
+          <span class="path">{{ shortPath(r.path) }}</span><span class="meta">{{ t('space.root.meta', { count: r.files, size: bytes(r.bytes) }) }}</span>
         </li>
       </ul>
     </section>

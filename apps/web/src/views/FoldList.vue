@@ -1,5 +1,5 @@
 <script setup lang="ts" generic="T">
-import { BChip } from '@bitten/ui';
+import { BChip, t } from '@bitten/ui';
 import { computed, ref } from 'vue';
 import { visibleCount } from '../lib/options';
 
@@ -13,6 +13,6 @@ const hidden = computed(() => props.items.length - visibleCount(props.items.leng
 <template>
   <template v-for="(item, i) in shown" :key="i"><slot :item="item" /></template>
   <BChip v-if="hidden > 0" :pressed="more" @toggle="more = !more">
-    {{ more ? '접기' : `${noun} ${hidden}개 더 보기` }}
+    {{ more ? t('control.fold.less') : t('fold.list.more', { noun, count: hidden }) }}
   </BChip>
 </template>

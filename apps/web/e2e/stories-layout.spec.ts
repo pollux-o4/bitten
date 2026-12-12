@@ -37,10 +37,18 @@ test.use({
   contextOptions: { reducedMotion: 'reduce' },
 });
 
-for (const data of ['normal', 'long'] as const)
+// UI-011: 영어는 대개 더 길다. 보통 값은 두 언어로, 긴 값(데이터 축)은 원본 언어로 잰다.
+const RUNS = [
+  { data: 'normal', lang: 'ko' },
+  { data: 'long', lang: 'ko' },
+  { data: 'normal', lang: 'en' },
+] as const;
+
+for (const { data, lang } of RUNS)
   for (let g = 0; g < GROUPS; g++)
-    test(`ui_007_layout ${data} ${g + 1}/${GROUPS}`, async ({ page, context }) => {
+    test(`ui_007_layout ${data} ${lang} ${g + 1}/${GROUPS}`, async ({ page, context }) => {
       await context.addCookies([{ name: 'bitten-data', value: data, url: STORYBOOK }]);
+      await context.addInitScript((l) => localStorage.setItem('bitten-locale', l), lang);
       // 부품 스토리는 값이 고정이라 긴 값은 화면(App)에서만 달라진다.
       const all = (await stories(page)).filter((s) => data === 'normal' || s.title.startsWith('App'));
       expect(all.length).toBeGreaterThan(GROUPS);

@@ -214,8 +214,9 @@ const act = (id: AssetActionId) =>
 .meta-row{display:flex;align-items:center;gap:8px;min-height:var(--touch);margin:0 0 6px}
 .more{flex:none;margin-right:-10px}
 .meta{flex:1;min-width:0;margin:0;color:var(--ink-muted);font-size:var(--fs-footnote);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.continue{display:flex;gap:10px;margin-bottom:12px}
-.continue>*{flex:1;white-space:nowrap}
+.continue{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:12px}
+/* 두 버튼이 한 줄에 안 들어가면(긴 언어) 각자 한 줄을 채운다. */
+.continue>*{flex:1 1 auto;white-space:nowrap}
 @media (max-width:380px){.continue{gap:8px}.continue>.pb{padding-inline:8px}}
 .tools{display:flex;justify-content:space-between;padding-top:12px;border-top:1px solid color-mix(in srgb,var(--ink) 12%,transparent)}
 .fav,.danger{color:var(--danger)}

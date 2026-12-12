@@ -55,9 +55,9 @@ const created = (id: string) => {
 <template>
   <BTile :span="4">
     <div class="b-form">
-      <div class="b-chips b-scroll-x" role="group" aria-label="커스텀">
+      <div class="b-chips b-scroll-x" role="group" :aria-label="t('custom.tile.group')">
         <BChip v-for="c in state.customs" :key="c.id" :pressed="mode === 'run' && picked === c.id" @toggle="select(c.id)">{{ c.name }}</BChip>
-        <BChip :pressed="mode === 'add'" @toggle="mode = 'add'"><BIcon name="plus" :size="14" /> 추가하기</BChip>
+        <BChip :pressed="mode === 'add'" @toggle="mode = 'add'"><BIcon name="plus" :size="14" /> {{ t('custom.tile.add') }}</BChip>
       </div>
       <CustomAdd v-if="mode === 'add'" @created="created" @cancel="mode = 'run'" />
       <CustomSetup v-else-if="mode === 'setup' && custom" :key="custom.id" :custom="custom" @done="mode = 'run'" />
