@@ -16,12 +16,19 @@ export const trace: Rule = {
   measure() {
     const rows = flowRows(read(PRD));
     const specIds = new Set(specs().map((f) => f.match(/\/([A-Z]+-\d{3})--/)?.[1]));
-    const titles = stories().flatMap((f) => [...read(f).matchAll(/title: '([^']+)'/g)].map((m) => m[1] ?? ''));
+    // 스토리 제목과 그 모든 상위 경로를 한 번에 모아, 표의 화면 경로는 O(1)로 찾는다.
+    const screens = new Set(
+      stories().flatMap((f) =>
+        [...read(f).matchAll(/title: '([^']+)'/g)].flatMap((m) =>
+          (m[1] ?? '').split('/').map((_, i, parts) => parts.slice(0, i + 1).join('/')),
+        ),
+      ),
+    );
     const errors: string[] = [];
     for (const row of rows) {
       for (const [, id] of row.matchAll(/`([A-Z]+-\d{3})`/g)) if (!specIds.has(id)) errors.push(`없는 명세: ${id}`);
       for (const [, path] of row.matchAll(/`(App\/[^`]+)`/g))
-        if (!titles.some((t) => t === path || t.startsWith(`${path}/`))) errors.push(`없는 검수 화면: ${path}`);
+        if (!screens.has(path)) errors.push(`없는 검수 화면: ${path}`);
     }
     const empty = rows.reduce((n, r) => n + (r.match(/\|\s*없음/g)?.length ?? 0), 0);
     return { errors, counts: { emptyCells: empty } };

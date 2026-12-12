@@ -47,9 +47,13 @@ export const testText = (): string => {
 };
 
 let ids: Set<string> | undefined;
-/** 테스트에 나온 명세 ID(`gen_001` 접두 → `GEN-001`). 조회 O(1). */
+/** 테스트가 검증하는 명세 ID: `gen_001` 접두 이름, 또는 Gherkin `loadFeature('…/GEN-001.feature')`. 조회 O(1). */
 export const testedSpecIds = (): Set<string> => {
-  ids ??= new Set([...testText().matchAll(/\b([a-z]+)_(\d{3})/g)].map(([, a, n]) => `${a?.toUpperCase()}-${n}`));
+  const t = testText();
+  ids ??= new Set([
+    ...[...t.matchAll(/\b([a-z]+)_(\d{3})/g)].map(([, a, n]) => `${a?.toUpperCase()}-${n}`),
+    ...[...t.matchAll(/loadFeature\('[^']*\/([A-Z]+-\d{3})\.feature'\)/g)].map(([, id]) => id ?? ''),
+  ]);
   return ids;
 };
 
