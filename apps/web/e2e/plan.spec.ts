@@ -6,7 +6,7 @@ test('rep_001_consent_off_until_turned_on', async ({ page, request }) => {
   await page.goto('/#settings');
   const toggle = page.getByRole('switch', { name: '오류 보고 보내기' });
   await expect(toggle).not.toBeChecked();
-  await expect(page.getByText(/^(무료|Pro 체험 중 · \d+일 남음|Pro)$/)).toBeVisible();
+  await expect(page.locator('p').getByText(/^(무료|Pro 체험 중 · \d+일 남음|Pro)$/)).toBeVisible();
   await toggle.click();
   await expect(toggle).toBeChecked();
   await expect.poll(async () => (await (await request.get('/api/plan')).json()).reportConsent).toBe('granted');
