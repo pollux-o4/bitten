@@ -5,6 +5,36 @@ lefthook = "latest"
 gitleaks = "latest"
 typos = "latest"
 
+[vars]
+issuer_gcloud_version = "595.0.0"
+
+[tasks."issuer:login"]
+description = "발급 서버 배포용 Google Cloud 계정 로그인"
+tools.gcloud = "{{ vars.issuer_gcloud_version }}"
+interactive = true
+run = '''
+set -eu
+if ! gcloud config configurations describe bitten >/dev/null 2>&1; then
+  gcloud config configurations create bitten --no-activate
+fi
+gcloud auth login --configuration=bitten
+'''
+
+[tasks."issuer:deploy"]
+description = "현재 커밋의 발급 서버를 서울 리전 Cloud Run에 배포"
+tools.gcloud = "{{ vars.issuer_gcloud_version }}"
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+target=(bitten-issuer --project=bitten-cloud-ops --region=asia-northeast3 --configuration=bitten)
+gcloud run services describe "${target[@]}" --format='value(status.url)' >/dev/null
+
+source_dir=$(mktemp -d)
+trap 'rm -rf -- "$source_dir"' EXIT
+git archive HEAD:apps/issuer | tar -xf - -C "$source_dir"
+gcloud run deploy "${target[@]}" --source="$source_dir"
+'''
+
 [tasks.setup]
 description = "1회 세팅: 의존성 설치 + git 훅"
 run = ["pnpm install", "lefthook install"]
