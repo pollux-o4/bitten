@@ -14,7 +14,7 @@
 | --------- | ---------------------------------------- | ----------------------- | ---------------------------------------------------------- |
 | 제품      | `docs/product/PRD.md`                    | 정의·사용자·범위·성공   | `PRD`                                                      |
 | 용어      | `docs/product/GLOSSARY.md`               | 도메인 용어·코드 이름   | `GLOSSARY`                                                 |
-| 구조      | `docs/architecture/`                     | C1~C3                   | `C1` · `C2` · `C3`                                         |
+| 구조      | `docs/architecture/`                     | C1~C3(C4는 코드 경로)   | `C1` · `C2` · `C3`                                         |
 | 계약      | `docs/specs/{behavior,data,quality}/`    | 동작·데이터·품질        | `GEN-` `EDIT-` `GAL-` `HOST-` `MCP-` `CFG-` `BAK-` `PRIV-` |
 | 선택 이유 | `docs/decisions/<관심사>/`               | ADR                     | `--current.md`                                             |
 | 비공개    | `docs/private/`(Git 미추적)              | 사업 근거·비공개 ADR    | `ADR-P` · `PRIV-001`                                       |

@@ -6,12 +6,16 @@
 flowchart LR
   user[사용자<br/>데스크톱·휴대폰 브라우저]
   agent[AI 에이전트<br/>MCP 클라이언트]
-  bitten[bitten<br/>web + host]
+  guest[참여자<br/>함께 쓰기 초대]
+  bitten[bitten<br/>데스크톱 앱·web·host]
+  issuer[라이선스 발급<br/>Discord 봇]
   comfy[ComfyUI 엔진 0..N<br/>이 PC 또는 LAN]
   ts[Tailscale tailnet]
   user -->|PWA| bitten
   user -.->|원격| ts -.-> bitten
+  guest -.->|게스트 tailnet| bitten
   agent -->|MCP| bitten
+  user -->|후원 확인| issuer -.->|서명 토큰| bitten
   bitten -->|HTTP·WS| comfy
 ```
 
