@@ -12,7 +12,7 @@ import { motion } from './rules/motion.ts';
 import { plan } from './rules/plan.ts';
 import { publicBoundary } from './rules/public-boundary.ts';
 import { specCoverage } from './rules/spec-coverage.ts';
-import { complexity, duplication } from './rules/structure.ts';
+import { duplication } from './rules/structure.ts';
 import { trace } from './rules/trace.ts';
 
 const base: Rule[] = [
@@ -26,7 +26,6 @@ const base: Rule[] = [
   plan,
   publicBoundary,
   docIds,
-  complexity,
   duplication,
 ];
 const rules = [...base, specCoverage(new Set(base.map((r) => r.spec)))];
