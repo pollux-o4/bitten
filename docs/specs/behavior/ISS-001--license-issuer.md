@@ -7,13 +7,17 @@ Ko-fi 멤버십이 Discord 역할을 주고, 발급 봇은 그 역할만 보고 
 1. 요청한 사람의 서버 역할에 후원 역할이 있으면 발급, 없으면 `no-role`로 거절한다.
 2. 본문은 `LIC-001` 형식 `{plan: 'pro', holder: 'discord:<사용자 id>', issuedAt, expiresAt}`. `expiresAt = issuedAt + 35일`(월 갱신 + 여유). 후원이 끊기면 Ko-fi가 역할을 회수하므로 재발급이 막히고, 받은 토큰은 만료 후 체험·무료로 돌아간다.
 3. 같은 사람은 24시간에 3회까지(`rate`). 표시 이름·이메일은 토큰에 넣지 않는다.
-4. 서명 개인키는 발급 봇만 가진다(`BITTEN_ISSUER_KEY`, `.env`). 토큰·키는 로그에 남기지 않는다. 앱에는 공개키만 들어간다.
+4. 서명 개인키는 발급 서버만 가진다(`BITTEN_ISSUER_KEY`). 토큰·키는 로그에 남기지 않는다. 앱에는 공개키만 들어간다.
 5. 토큰 본문 스키마의 정본은 contracts `LicenseBody` — 발급 봇과 host가 같은 스키마를 쓴다.
 
 ## 전송
 
-- Discord 슬래시 명령 `/license`, 답은 본인만 보임(ephemeral). 키 생성 `pnpm --filter @bitten/issuer keygen`(.env 한 줄 형식), 실행 `pnpm --filter @bitten/issuer start`.
+- Discord HTTP 상호작용(Interactions Endpoint URL). 상시 연결 없이 요청마다 처리 → 서버리스(Cloud Run)에서 PC 없이 운영.
+- 요청은 Discord 앱 공개키 서명(Ed25519)이 맞을 때만 처리, 아니면 401. 연결 확인(PING)에는 PONG.
+- `/license` 답은 본인만 보임(ephemeral). 명령 등록은 1회 `pnpm --filter @bitten/issuer register`.
+- 24시간 횟수 기록은 인스턴스 밖 저장소(Firestore)에 둔다 — 재시작·인스턴스 교체에도 이어진다. 동시 요청 경합으로 하루 1~2회 초과는 감수.
+- 개인키는 Secret Manager → 환경 변수로만 주입. 키 생성 `pnpm --filter @bitten/issuer keygen`.
 
 ## 검증
 
-- `apps/issuer/features/ISS-001.feature`(Gherkin): 역할 판정, 만료 35일, 횟수 제한, host 확인기 왕복 통과.
+- `apps/issuer/features/ISS-001.feature`(Gherkin): 역할 판정, 만료 35일, 횟수 제한(재시작 후 유지), Discord 서명 거부·PING·본인만 보이는 답, host 확인기 왕복 통과.

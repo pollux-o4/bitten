@@ -15,3 +15,23 @@ Feature: 베타 라이선스 발급 봇
     Given 후원 역할이 있는 Discord 사용자
     When 하루에 네 번 요청하면
     Then 네 번째는 "rate"로 거절하고 다음 날은 다시 받는다
+
+  Scenario: 발급 서버를 다시 시작해도 횟수가 이어진다
+    Given 오늘 세 번 받은 사용자
+    When 발급 서버가 다시 시작된 뒤 요청하면
+    Then "rate"로 거절한다
+
+  Scenario: Discord 서명이 맞지 않는 요청은 거부한다
+    Given Discord 키로 서명하지 않은 요청
+    When 발급 서버가 받으면
+    Then 401로 거부한다
+
+  Scenario: Discord 연결 확인(PING)에 응답한다
+    Given Discord 키로 서명한 PING 요청
+    When 발급 서버가 받으면
+    Then PONG으로 답한다
+
+  Scenario: /license 답은 본인만 보이고 토큰을 담는다
+    Given 후원 역할이 있는 사용자의 서명된 /license 요청
+    When 발급 서버가 받으면
+    Then 본인만 보이는 답에 앱이 받아 주는 토큰이 들어 있다

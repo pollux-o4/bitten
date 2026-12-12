@@ -3,13 +3,13 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "start": "node --env-file-if-exists=../../.env src/main.ts",
+    "start": "node --env-file-if-exists=../../.env src/server.ts",
+    "register": "node --env-file-if-exists=../../.env src/register.ts",
     "keygen": "node src/keygen.ts",
     "typecheck": "tsc -p ."
   },
   "dependencies": {
-    "@bitten/contracts": "workspace:*",
-    "discord.js": "^14.28.1"
+    "@bitten/contracts": "workspace:*"
   },
   "devDependencies": {
     "@amiceli/vitest-cucumber": "^8.0.1"
