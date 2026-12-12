@@ -5,7 +5,7 @@ import type { GuestNodeState } from '@bitten/contracts';
 import { HttpError } from './errors.ts';
 
 /** 실행 중인 노드. 테스트는 가짜로 바꿔 끼운다. */
-export interface GuestProcess {
+interface GuestProcess {
   onExit(cb: () => void): void;
   stop(): void;
 }
