@@ -4,24 +4,11 @@ import { SUBGRAPH_THRESHOLD } from './layout/stages.ts';
 import type { UiNode, Workflow } from './layout/ui.ts';
 import { groupsOf, toWorkflow } from './layout.ts';
 import type { ObjectInfo } from './object-info.ts';
-import { TASKS } from './tasks.ts';
-import { MODEL_PRESETS } from './templates.ts';
+import graphs from './fixtures/layout-graphs.json' with { type: 'json' };
 
 const oi = info as unknown as ObjectInfo;
-const img = (name: string, width: number, height: number) => ({ name, width, height });
-const edit = {
-  prompt: 'make it night',
-  seed: 3,
-  width: 832,
-  height: 1216,
-  source: img('src.png', 1000, 1500),
-  reference: img('ref.png', 1200, 900),
-  prefix: 'bitten',
-};
-const t2i = MODEL_PRESETS['qwen-image-turbo']?.build({ ...edit, batch: 1 }) ?? {};
-const pose = TASKS['pose-edit']?.build(edit) ?? {};
-const krea = TASKS['instruct-edit']?.build(edit) ?? {};
-const head = TASKS['head-swap']?.build(edit) ?? {};
+// 고정 그래프: 예전 내장 레시피 모양(모델 파일 이름은 일반화). 배치 규칙만 검사한다.
+const { t2i, pose, krea, head } = graphs;
 
 type Rect = { x: number; y: number; w: number; h: number; id: string };
 const overlaps = (a: Rect, b: Rect) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;

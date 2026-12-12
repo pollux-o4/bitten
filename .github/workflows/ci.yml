@@ -24,6 +24,8 @@ jobs:
           key: deps-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec playwright install --with-deps chromium
+      # UI-007 배치 검사는 한글 글꼴 폭에 의존한다. 러너에 없으면 대체 글리프로 넘친다.
+      - run: sudo apt-get install -y fonts-noto-cjk
       - run: mise run verify
   # CFG-001 · onboarding/m3: OS 무관. 단위 테스트를 세 OS에서 돌린다(e2e는 위 check가 리눅스에서).
   os:
@@ -34,6 +36,9 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
+      # mise-action이 도구 압축을 풀 때 unzip을 찾는다. 윈도 러너에는 없다.
+      - if: runner.os == 'Windows'
+        run: choco install unzip -y
       - uses: jdx/mise-action@v2
       - run: pnpm install --frozen-lockfile
       - run: pnpm test

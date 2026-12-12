@@ -180,7 +180,7 @@ async function run(
   const size = sizeOf(base, first);
   const ensureInput = createInputUploader(engine, deps.store);
   return enqueue(deps, {
-    pool: await candidates([engine], async () => ['*'], '*', engine.id),
+    pool: await candidates([engine], engine.id),
     count: dto.count ?? 1,
     fields: {
       prompt: promptOf(base, options) || origin.label,

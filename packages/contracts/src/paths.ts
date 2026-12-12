@@ -3,8 +3,7 @@
 /**
  * 엔드포인트 표(SSoT). web 클라이언트와 host 라우트가 같은 키를 쓴다.
  * GET  /api/engines/discover → DiscoveredEngineDto[] (HOST-004)   POST /mcp → JSON-RPC (MCP-001)
- * GET  /api/health → HealthDto        GET  /api/models → ModelDto[]
- * POST /api/jobs  (CreateJobDto) → JobDto[]   GET /api/jobs → JobDto[] (최신 순)
+ * GET  /api/health → HealthDto        GET /api/jobs → JobDto[] (최신 순)
  * POST /api/jobs/:id/cancel → JobDto      GET /api/jobs/:id/preview → image/jpeg (JOB-002)
  * GET  /api/events → SSE `jobs` 이벤트(JobDto[], 바뀔 때마다)
  * GET  /api/assets?location=library|trash → AssetDto[] (최신 순, 기본 library)
@@ -17,8 +16,7 @@
  * GET /api/remote → RemoteDto (이 PC의 Tailscale 상태, UI-008)
  * GET /api/space → SpaceDto   GET /api/vault → VaultStatusDto (vault.ts 참고)
  * SSE `assets` 이벤트: 자산 위치·메타가 바뀌면 빈 본문으로 알림(다시 불러오기)
- * GET  /api/tasks → TaskDto[]   POST /api/uploads (이미지 바이트) → UploadDto
- * POST /api/edits (CreateEditDto) → JobDto[]
+ * POST /api/uploads (이미지 바이트) → UploadDto
  * GET  /api/workflows → WorkflowDto[] (모든 엔진의 workflows/ 폴더, WF-002)
  * POST /api/workflows/import?name=<파일 이름>&engine=<id?> (파일 바이트: .json·.png·.webp) → WorkflowDetailDto, 같은 이름 있으면 409
  * GET  /api/workflows/:id → WorkflowDetailDto   PATCH (PatchWorkflowDto) → WorkflowDetailDto   DELETE → 204
@@ -36,11 +34,9 @@
 export const API = {
   health: '/api/health',
   events: '/api/events',
-  models: '/api/models',
   modelKinds: '/api/model-kinds',
   modelFiles: '/api/model-files',
   modelDownloads: '/api/model-downloads',
-  tasks: '/api/tasks',
   storage: '/api/storage',
   space: '/api/space',
   remote: '/api/remote',
@@ -64,7 +60,6 @@ export const API = {
   jobCancel: '/api/jobs/:id/cancel',
   jobPreview: '/api/jobs/:id/preview',
   uploads: '/api/uploads',
-  edits: '/api/edits',
   workflows: '/api/workflows',
   workflowImport: '/api/workflows/import',
   workflow: '/api/workflows/:workflowId',

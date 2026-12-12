@@ -1,7 +1,5 @@
-// HOST-003: 엔진의 모델 파일과 쓸 수 있는 프리셋·편집 작업.
+// HOST-003: 엔진의 모델 폴더·파일과 입력 이미지 목록.
 import type { ComfyPort } from '@bitten/domain';
-import { TASKS } from '../tasks.ts';
-import { MODEL_PRESETS, presetFiles } from '../templates.ts';
 import type { ComfyClient } from './client.ts';
 
 type LoaderInputSpec =
@@ -33,7 +31,7 @@ function isAbsoluteModelPath(item: unknown): item is string {
   );
 }
 
-type ModelsPort = Pick<ComfyPort, 'models' | 'tasks' | 'listInputs' | 'folderPaths' | 'modelFiles'>;
+type ModelsPort = Pick<ComfyPort, 'listInputs' | 'folderPaths' | 'modelFiles'>;
 
 export function createModels(client: ComfyClient): ModelsPort {
   const loaderFiles = async (node: string, input: string) => {
@@ -47,41 +45,8 @@ export function createModels(client: ComfyClient): ModelsPort {
     return new Set(files.filter((x): x is string => typeof x === 'string').map(normPath));
   };
 
-  async function models(): Promise<readonly string[]> {
-    const [unet, clip, vae] = await Promise.all([
-      loaderFiles('UNETLoader', 'unet_name'),
-      loaderFiles('CLIPLoader', 'clip_name'),
-      loaderFiles('VAELoader', 'vae_name'),
-    ]);
-    return Object.values(MODEL_PRESETS)
-      .filter((p) => {
-        const f = presetFiles(p);
-        return unet.has(normPath(f.unet)) && clip.has(normPath(f.clip)) && vae.has(normPath(f.vae));
-      })
-      .map((p) => p.id);
-  }
-
   return {
-    models,
     listInputs: async () => [...(await loaderFiles('LoadImage', 'image'))],
-
-    async tasks(): Promise<readonly string[]> {
-      const list = Object.values(TASKS);
-      const [usable, loras, nodes] = await Promise.all([
-        models(),
-        loaderFiles('LoraLoaderModelOnly', 'lora_name'),
-        Promise.all(
-          [...new Set(list.flatMap((t) => t.nodes))].map(
-            async (n) =>
-              [n, n in (await client.json<Record<string, unknown>>(`/object_info/${n}`).catch(() => ({})))] as const,
-          ),
-        ),
-      ]);
-      const has = new Map(nodes);
-      return list
-        .filter((t) => usable.includes(t.model) && loras.has(normPath(t.lora)) && t.nodes.every((n) => has.get(n)))
-        .map((t) => t.id);
-    },
 
     async folderPaths(): Promise<Readonly<Record<string, readonly string[]>>> {
       const raw = await client.json<Record<string, unknown>>('/internal/folder_paths', AbortSignal.timeout(2000));
