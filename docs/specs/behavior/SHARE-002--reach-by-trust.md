@@ -16,11 +16,18 @@
 2. `stranger`의 접근 규칙은 실행 중에 이 PC의 tailnet 주소(`GET /api/remote`의 `ip`)로 만든다(`CFG-001`). 규칙은 공유받은 사람(`autogroup:shared`)에게 이 PC의 `443`(`tailscale serve`)만 열고, 내 계정 기기(`autogroup:member`)는 그대로 둔다.
 3. 주소를 모르면(꺼짐·응답 없음) 규칙 대신 "Tailscale 연결 뒤 규칙 생성" 안내를 보인다.
 
+## 보호 모드(게스트 노드, `ADR-0021`)
+
+4. 게스트 전용 tailnet에 bitten 노드(`apps/guest-node`) 하나만 붙인다. 노드는 `443` 하나만 열고, 참여자 경로(`API.shareJoin`·`MEMBER_API_PREFIX`)만 이 PC의 host로 중계한다. 그 밖은 host에 닿지 않고 `403`.
+5. 노드는 손님이 보낸 주인 판정 머리글(`Tailscale-User-*`·`X-Forwarded-*`·`Forwarded`)을 버리고, 늘 실제 출발지로 `X-Forwarded-For`를 붙인다. host는 이 요청을 주인으로 보지 않는다(`SHARE-001` 13).
+6. 인증 키·상태 폴더·host 주소는 환경 변수(`CFG-001`). 노드 상태 폴더는 사용자 데이터와 분리한다.
+
 ## 범위 밖
 
-- 게스트 전용 tailnet에 bitten 노드만 넣는 보호 모드(tsnet 사이드카)는 `ADR-0017` 후속. Tailscale 관리 화면 자동 조작(OAuth)도 후속.
+- 게스트 노드 실행·끄기 화면, Tailscale 관리 화면 자동 조작(OAuth)은 후속.
 
 ## 검증
 
 - `SHARE-002.feature`(web Gherkin): 수준별 초대·규칙 여부, 규칙이 이 PC `443`만 공유자에게 여는지, 주소 없을 때 규칙 없음.
+- Go 테스트 `share_002_guest_node_*`(가짜 host), 접두 교차 검사 `share_002_guest_node_relay_matches_contracts`.
 - Storybook `App/설정/함께 쓰기`: 수준 고르기 전·수준별 상태.

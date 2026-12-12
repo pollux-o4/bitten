@@ -20,6 +20,7 @@ flowchart LR
 | ------------------------- | ------------------------------------------------------ | -------------------------------------------- |
 | `apps/web`                | 화면(홈·갤러리·커스텀·설정), 상태는 host에서 받는다    | `contracts`만 의존                           |
 | `apps/host`               | 엔진 연결·작업·워크플로·저장소·MCP, 유일한 엔진 호출자 | loopback 바인딩, 원격은 `tailscale serve`    |
+| `apps/guest-node`         | 게스트 tailnet 노드, 참여자 경로만 host로 중계(Go)     | `443`만, 판정 정본은 host(`SHARE-002`)       |
 | `packages/contracts`      | web↔host DTO(valibot)와 엔드포인트 표                  | 런타임 스키마가 타입 원본                    |
 | `packages/domain`         | 작업 상태·배정·포트(`ComfyPort`) 정의                  | 외부 패키지 import 금지                      |
 | `packages/comfy`          | `ComfyPort` 구현(HTTP 어댑터·GPU 없는 가짜)            | 엔진 응답은 신뢰하지 않는다(`HOST-003`)      |

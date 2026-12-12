@@ -30,10 +30,10 @@
 
 ## 구조 경계
 
-- 배치: `apps/web`(PWA 셸) · `apps/host`(로컬 데몬) · `packages/{domain,comfy,contracts,ui}`. ComfyUI 화면은 엔진이 서빙한 것을 연다(사본·번들 없음, `ADR-0009`).
+- 배치: `apps/web`(PWA 셸) · `apps/host`(로컬 데몬) · `apps/guest-node`(Go, 게스트 노드) · `packages/{domain,comfy,contracts,ui}`. ComfyUI 화면은 엔진이 서빙한 것을 연다(사본·번들 없음, `ADR-0009`).
 - 의존 방향: `web → contracts ← host → domain ← comfy` · `domain`은 외부 패키지를 import하지 않는다.
 - ComfyUI 확장은 공식 확장 API(`app.registerExtension`)로만 붙인다. ComfyUI 원본 수정 금지.
-- 강제 수단: dependency-cruiser(경계) · knip(미사용) · Biome(린트·포맷) · 반복 교정은 이 검사로 옮긴다.
+- 강제 수단: dependency-cruiser(경계) · knip(미사용) · Biome(린트·포맷) · Go는 golangci-lint(`.golangci.yml`)·jscpd 공통 · 반복 교정은 이 검사로 옮긴다.
 
 ## 실행·검증
 
