@@ -22,7 +22,7 @@
 | 계획      | `plan/goal-<관심사>/m<번호>-<관심사>.md` | 목표·마일스톤·완료 조건 | `goal-` · `m1-`                                    |
 | 화면 규칙 | Storybook `Foundations/DESIGN.md`        | 디자인 규칙·토큰 시연   | `DESIGN.md §`                                      |
 | 작업 기억 | `MEMORY.md`                              | 현재 초점·미결 질문     | `Now`                                              |
-| AI 팀     | `.claude/agents/bitten-*.md`             | 역할 에이전트 정의      | `goal-launch/m1`                                   |
+| AI 팀     | `.claude/agents/bitten-*.md`             | 역할 에이전트 정의      | `docs/private`(비공개) · `bitten-`                 |
 
 - 원본: 구현 값은 코드, 계약은 명세, 선택 이유는 ADR. 상위 문서가 바뀌면 하위 문서의 정합성을 확인한다.
 - 계획 상태는 손으로 쓰지 않는다: 마일스톤의 `- 검사:` 줄(테스트 이름 접두·명세 ID)에서 계산하고 `pnpm plan`으로 본다(`PLAN-001`). 검사로 못 재는 사람 일만 `상태:`를 쓴다.

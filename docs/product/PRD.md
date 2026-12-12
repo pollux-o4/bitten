@@ -109,6 +109,6 @@
 | `goal-desktop`       | 설치형 앱, ComfyUI 설치·실행 관리, 자동 실행          |
 | `goal-library`       | 저장소 현황 → LoRA 분류 → 새 모델 알림                |
 | `goal-remote-access` | tailnet·PWA 설치                                      |
-| `goal-launch`        | AI 팀 · 출시 준비 · 출시 · 성장                       |
+| 출시 계획(비공개)    | AI 팀 · 출시 준비 · 출시 · 성장(`docs/private`)       |
 | `goal-sharing`       | 1차 공개 워크플로 · 초대 코드 · 참여자 계정·폴더      |
 | `goal-mcp`           | MCP 서버(host API와 같은 기능)                        |

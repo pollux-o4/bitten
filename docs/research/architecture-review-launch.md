@@ -1,4 +1,4 @@
-# goal-launch m2~m3 구조 점검(SOLID·GoF·SSoT)
+# 출시 준비 코드 구조 점검(SOLID·GoF·SSoT)
 
 - 범위: SHARE-001 · LIC-001 · REP-001 · 품질 검사(trace·spec-coverage) · 함께 쓰기 화면
 - 기준: 정본 하나, 변경 이유 하나, 의존 방향 `web → contracts ← host → domain`
