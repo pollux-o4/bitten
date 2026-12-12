@@ -1,7 +1,7 @@
 import type { ComfyPort, HistoryItem, RunState } from '@bitten/domain';
 import { fakeReading } from './fake-reading.ts';
 
-/** GPU 없이 쓰는 가짜 엔진. submitGraph 후 observe()할 때마다 진행하고 3번째에 done. 테스트·E2E 전용. */
+/** GPU 없이 쓰는 가짜 엔진. submit 후 observe()할 때마다 진행하고 3번째에 done. 테스트·E2E 전용. */
 const FAKE_PNG =
   'iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAAZUlEQVR42u3QQREAAAQAMIm9BdOPHM4eK7Co7PksBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAgPsWp9+SaAph28kAAAAASUVORK5CYII=';
 
@@ -9,6 +9,8 @@ export function createFakeComfy(
   id = 'fake',
   opts: {
     fail?: boolean;
+    models?: readonly string[];
+    tasks?: readonly string[];
     queue?: number;
     workflows?: Record<string, unknown>;
     folderPaths?: Readonly<Record<string, readonly string[]>>;
@@ -38,6 +40,11 @@ export function createFakeComfy(
       queue: (opts.queue ?? 0) + runs.size,
       vram: { used: 6.2, total: 16 },
     }),
+    submit: async () => {
+      const pid = `${id}-p${++n}`;
+      runs.set(pid, 0);
+      return pid;
+    },
     observe: async (pids) => {
       const step = (pid: string, t: number): RunState => {
         runs.set(pid, t);
@@ -54,6 +61,7 @@ export function createFakeComfy(
     cancel: async (pid) => void runs.delete(pid),
     image: async () => png,
     preview: (pid) => (runs.has(pid) ? png : undefined),
+    models: async () => opts.models ?? ['z-image-turbo'],
     folderPaths: async () => opts.folderPaths ?? {},
     modelFiles: async (kind) => opts.modelFiles?.[kind] ?? [],
     upload: async (_bytes, name) => {
@@ -68,6 +76,12 @@ export function createFakeComfy(
       runs.set(pid, 0);
       return pid;
     },
+    submitEdit: async () => {
+      const pid = `${id}-p${++n}`;
+      runs.set(pid, 0);
+      return pid;
+    },
+    tasks: async () => opts.tasks ?? ['instruct-edit', 'head-swap', 'body-swap', 'pose-edit'],
     workflowFiles: async () =>
       [...files.entries()].map(([path, data]) => ({
         path,

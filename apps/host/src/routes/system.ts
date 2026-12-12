@@ -4,6 +4,7 @@ import type { HealthDto } from '@bitten/contracts';
 import { API } from '@bitten/contracts';
 import { toGB } from '@bitten/domain';
 import { type Route, route } from '../http/route.ts';
+import { TASK_LIST } from '../jobs/catalog.ts';
 import { summarize } from '../model-catalog.ts';
 import { getSpace } from '../space.ts';
 
@@ -37,4 +38,9 @@ export const systemRoutes: Route[] = [
   })),
   // UI-008: 설치 안내가 이 PC의 Tailscale 연결과 tailnet 주소를 묻는다.
   route('GET', API.remote, async ({ deps }) => ({ json: await deps.remote() })),
+  route('GET', API.tasks, async ({ deps }) => {
+    const lists = await Promise.all(deps.engines.list().map((e) => e.tasks().catch(() => [] as readonly string[])));
+    const ids = new Set(lists.flat());
+    return { json: TASK_LIST.filter((t) => ids.has(t.id)) };
+  }),
 ];

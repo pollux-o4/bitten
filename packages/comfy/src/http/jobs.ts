@@ -1,12 +1,16 @@
 // 작업 넣기·관측·취소·결과(JOB·GEN·EDIT).
 import {
   type ComfyPort,
+  type EditRequest,
+  type GenParams,
   type ImageRef,
   PromptRejected,
   progressOf,
   type RunState,
 } from '@bitten/domain';
 import { createLiveFeed, type SocketFactory } from '../live.ts';
+import { TASKS } from '../tasks.ts';
+import { MODEL_PRESETS } from '../templates.ts';
 import { type ComfyClient, httpError, jsonBody } from './client.ts';
 import { rejectionMessage } from './rejection.ts';
 
@@ -41,7 +45,7 @@ function idsOf(items: ReadonlyArray<readonly unknown[]> | undefined): ReadonlySe
 
 const imagesOf = (entry: HistoryEntry) => Object.values(entry.outputs ?? {}).flatMap((out) => out.images ?? []);
 
-type JobsPort = Pick<ComfyPort, 'submitGraph' | 'observe' | 'cancel' | 'preview' | 'history'>;
+type JobsPort = Pick<ComfyPort, 'submit' | 'submitEdit' | 'submitGraph' | 'observe' | 'cancel' | 'preview' | 'history'>;
 
 export function createJobs(client: ComfyClient, id: string, socket?: SocketFactory): JobsPort {
   const clientId = `bitten-${id}-${Math.random().toString(36).slice(2, 10)}`;
@@ -87,6 +91,18 @@ export function createJobs(client: ComfyClient, id: string, socket?: SocketFacto
   }
 
   return {
+    async submit(model: string, params: GenParams): Promise<string> {
+      const preset = MODEL_PRESETS[model];
+      if (!preset) throw new Error(`Unknown model preset: ${model}`);
+      return queue(preset.build({ ...params, prefix }));
+    },
+
+    async submitEdit(req: EditRequest): Promise<string> {
+      const task = TASKS[req.task];
+      if (!task) throw new Error(`Unknown task: ${req.task}`);
+      return queue(task.build({ ...req, prefix }));
+    },
+
     submitGraph: (graph) => queue(graph),
 
     /**
