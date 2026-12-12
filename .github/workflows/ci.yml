@@ -1,54 +1,98 @@
+# 생성 파일: 직접 수정 금지. 정본은 scripts/ci/pipeline.ts (`pnpm ci:render`, TEST-002).
 name: ci
 on:
   pull_request:
   push:
-    branches: [main, dev]
+    branches:
+      - main
+      - dev
 permissions:
   contents: read
 concurrency:
-  group: ci-${{ github.ref }}
+  group: "ci-${{ github.ref }}"
   cancel-in-progress: true
 jobs:
-  # 리눅스: 정적 검사 + 단위(커버리지) + e2e 전체. 단위 테스트의 ubuntu 몫도 여기서 끝난다.
-  check:
+  static:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
+      - if: "runner.os == 'Windows'"
+        run: choco install unzip -y
       - uses: jdx/mise-action@v2
-      - run: echo "PNPM_STORE=$(pnpm store path)" >> "$GITHUB_ENV"
-      # 증분: 잠금 파일이 같으면 pnpm 저장소·브라우저를 다시 받지 않는다(테스트 입력은 그대로).
+      - shell: bash
+        run: 'echo "PNPM_STORE=$(pnpm store path)" >> "$GITHUB_ENV"'
+      - uses: actions/cache@v4
+        with:
+          path: "${{ env.PNPM_STORE }}"
+          key: "static-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}"
+          restore-keys: "static-${{ runner.os }}-"
+      - run: pnpm install --frozen-lockfile --prefer-offline
+      - run: pnpm static
+  unit:
+    needs:
+      - static
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            test: "test:coverage"
+          - os: windows-latest
+            test: test
+          - os: macos-latest
+            test: test
+    runs-on: "${{ matrix.os }}"
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - if: "runner.os == 'Windows'"
+        run: choco install unzip -y
+      - uses: jdx/mise-action@v2
+      - shell: bash
+        run: 'echo "PNPM_STORE=$(pnpm store path)" >> "$GITHUB_ENV"'
+      - uses: actions/cache@v4
+        with:
+          path: "${{ env.PNPM_STORE }}"
+          key: "unit-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}"
+          restore-keys: "unit-${{ runner.os }}-"
+      - run: pnpm install --frozen-lockfile --prefer-offline
+      - run: "pnpm ${{ matrix.test }}"
+  e2e:
+    needs:
+      - static
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            group: stories
+            projects: "--project=stories"
+          - os: ubuntu-latest
+            group: app
+            projects: "--project=desktop --project=mobile --project=global"
+    runs-on: "${{ matrix.os }}"
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - if: "runner.os == 'Windows'"
+        run: choco install unzip -y
+      - uses: jdx/mise-action@v2
+      - shell: bash
+        run: 'echo "PNPM_STORE=$(pnpm store path)" >> "$GITHUB_ENV"'
       - uses: actions/cache@v4
         with:
           path: |
             ${{ env.PNPM_STORE }}
             ~/.cache/ms-playwright
-          key: deps-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
-          restore-keys: deps-${{ runner.os }}-
+          key: "e2e-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}"
+          restore-keys: "e2e-${{ runner.os }}-"
       - run: pnpm install --frozen-lockfile --prefer-offline
-      # UI-007 배치 검사는 한글 글꼴 폭에 의존한다. 러너에 없으면 대체 글리프로 넘친다.
-      - run: pnpm exec playwright install --with-deps chromium && sudo apt-get install -y --no-install-recommends fonts-noto-cjk
-      - run: mise run verify
-  # CFG-001 · onboarding/m3: OS 무관. 리눅스는 check가 맡으므로 나머지 OS만 단위 테스트를 돌린다.
-  os:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [windows-latest, macos-latest]
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v4
-      # mise-action이 도구 압축을 풀 때 unzip을 찾는다. 윈도 러너에는 없다.
-      - if: runner.os == 'Windows'
-        run: choco install unzip -y
-      - uses: jdx/mise-action@v2
-      - shell: bash
-        run: echo "PNPM_STORE=$(pnpm store path)" >> "$GITHUB_ENV"
-      - uses: actions/cache@v4
+      - run: "pnpm exec playwright install --with-deps chromium && sudo apt-get install -y --no-install-recommends fonts-noto-cjk"
+      - run: "pnpm e2e ${{ matrix.projects }}"
+      - if: "failure()"
+        uses: actions/upload-artifact@v4
         with:
-          path: ${{ env.PNPM_STORE }}
-          key: pnpm-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
-          restore-keys: pnpm-${{ runner.os }}-
-      - run: pnpm install --frozen-lockfile --prefer-offline
-      - run: pnpm test
+          name: "e2e-${{ matrix.group }}"
+          path: test-results
+          retention-days: 7

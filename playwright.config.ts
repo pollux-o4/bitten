@@ -44,7 +44,8 @@ export default defineConfig({
       name: 'global',
       use: { ...devices['Desktop Chrome'] },
       grep: /@global/,
-      dependencies: ['stories', 'desktop', 'mobile'],
+      // 스토리 검사는 공유 host를 쓰지 않으므로 기다리지 않는다(TEST-002 e2e 묶음 분리).
+      dependencies: ['desktop', 'mobile'],
     },
   ],
   // 가짜 엔진(GPU 불필요) + 임시 데이터 폴더로 host를 띄운다(AGENTS.md 테스트 격리).
