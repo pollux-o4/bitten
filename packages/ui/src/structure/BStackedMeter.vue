@@ -3,9 +3,9 @@ import { computed } from 'vue';
 
 /**
  * Structure: 누적 막대 + 범례(Apple 저장 공간 패턴). 한 막대 안에 몫을 쌓고 남은 몫은 트랙으로 둔다.
- * 색은 의미 세 단계만: tint(주인공) · ink(보조) · faint(기타). 경고는 막대 전체 tone으로.
+ * 색은 의미 세 단계만: tint(주인공) · accent(작은 몫도 구별) · ink(보조) · faint(기타). 경고는 막대 전체 tone으로.
  */
-export type StackedTone = 'tint' | 'ink' | 'faint';
+export type StackedTone = 'tint' | 'accent' | 'ink' | 'faint';
 export interface StackedPart {
   readonly key: string;
   readonly label: string;
@@ -35,9 +35,9 @@ const used = computed(() => Math.round(shown.value.reduce((n, p) => n + p.share,
 </template>
 <style scoped>
 .bar{display:flex;gap:2px;height:8px;border-radius:var(--r-pill);overflow:hidden;background:var(--meter-track)}
-.bar i{flex-basis:0;min-width:3px;transform-origin:left;animation:b-stacked-in var(--dur-slow) var(--ease-out) both}
+.bar i{flex-basis:0;min-width:6px;transform-origin:left;animation:b-stacked-in var(--dur-slow) var(--ease-out) both}
 .bar .rest{flex-basis:0}
-.tint{background:var(--tint)}.ink{background:color-mix(in srgb,var(--ink) 55%,transparent)}.faint{background:color-mix(in srgb,var(--ink) 22%,transparent)}
+.tint{background:var(--tint)}.accent{background:var(--accent)}.ink{background:color-mix(in srgb,var(--ink) 55%,transparent)}.faint{background:color-mix(in srgb,var(--ink) 22%,transparent)}
 .warning .bar{outline:1px solid var(--warning);outline-offset:1px}
 .legend{display:flex;flex-wrap:wrap;gap:4px 14px;margin:8px 0 0;padding:0;list-style:none;font-size:var(--fs-caption);color:var(--ink-muted)}
 .legend b{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:0}

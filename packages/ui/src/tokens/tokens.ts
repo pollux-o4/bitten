@@ -11,6 +11,8 @@ export const primitive = {
   'amber-700': '#8a5200',
   'red-400': '#ff6961',
   'red-700': '#c4001a',
+  'teal-400': '#5cc8cf',
+  'teal-700': '#1d6b73',
   black: '#000',
   'sand-50': '#e9e6df',
   'sand-750': '#2b2925',
@@ -89,6 +91,7 @@ type ThemeTokens = Record<
   | 'success'
   | 'warning'
   | 'danger'
+  | 'accent'
   | 'media-bg'
   | 'tile-shadow'
   | 'tile-edge'
@@ -135,6 +138,8 @@ export const themes = {
     success: p('green-700'),
     warning: p('amber-700'),
     danger: p('red-700'),
+    // 보조 계열(차트 두 번째 몫): 와인·상태색과 겹치지 않는 청록. 칸 위 비텍스트 3:1 이상.
+    accent: p('teal-700'),
     'media-bg': p('black'),
     ...depth('rgba(48, 36, 20, .08)'),
     'tile-edge': 'rgba(48, 36, 20, .08)',
@@ -163,6 +168,7 @@ export const themes = {
     success: p('green-500'),
     warning: p('amber-400'),
     danger: p('red-400'),
+    accent: p('teal-400'),
     'media-bg': p('black'),
     ...depth('rgba(0, 0, 0, .28)'),
     'tile-edge': 'rgba(255, 255, 255, .06)',

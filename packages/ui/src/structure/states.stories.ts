@@ -11,7 +11,7 @@ export const Meter: StoryObj = {
     setup: () => ({
       parts: [
         { key: 'models', label: '모델', value: 415, tone: 'tint', text: '415GB' },
-        { key: 'library', label: '보관함', value: 22, tone: 'ink', text: '22GB' },
+        { key: 'library', label: '보관함', value: 22, tone: 'accent', text: '22GB' },
         { key: 'other', label: '기타', value: 314, tone: 'faint', text: '314GB' },
       ],
     }),
