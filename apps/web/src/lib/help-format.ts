@@ -14,6 +14,9 @@ export interface StepPart {
   readonly text: string;
 }
 
+/** 파일 형식 표식(문구가 아니라 문서 문법). */
+const SCREEN_LINE = /^화면:\s*#(\S+)/;
+
 /** `# 제목` · `화면: #view` · `1. 단계` 줄만 읽는다. 한 번 훑기 O(n). */
 export function parseTutorial(id: string, md: string): Tutorial {
   let title = '';
@@ -23,7 +26,7 @@ export function parseTutorial(id: string, md: string): Tutorial {
     const step = /^\d+\.\s+(.+)$/.exec(line);
     if (step?.[1]) steps.push(step[1].trim());
     else if (!title && line.startsWith('# ')) title = line.slice(2).trim();
-    else if (!screen && line.startsWith('화면: #')) screen = line.slice('화면: #'.length).trim();
+    else screen ||= SCREEN_LINE.exec(line)?.[1] ?? '';
   }
   return { id, title, screen, steps };
 }
