@@ -131,7 +131,7 @@ test('wf_003_e2e 확대 도구와 단축키', async ({ page }) => {
   const start = await pct.textContent();
   await page.getByRole('button', { name: '확대 (+)' }).click();
   await expect(pct).not.toHaveText(start ?? '');
-  await page.getByRole('group', { name: /ComfyUI 그래프 지도/ }).focus();
+  await page.getByRole('group', { name: /ComfyUI 워크플로 지도/ }).focus();
   // 맞춤(Shift+1)은 배율 하한 없이 전체: 들어갈 때(100% 하한)보다 크게 보이지 않는다.
   await page.keyboard.press('Shift+Digit1');
   await expect
