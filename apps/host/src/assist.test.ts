@@ -1,7 +1,7 @@
-// ASSIST-001 · 핵심 계약만: 켜기 관문 · 키 비노출 · 스트림 조립 · 끊김. 가짜 fetch가 실제 어댑터를 구동한다(네트워크 없음).
+// ASSIST-001·003 · 경계 계약만: HTTP 연결 · 스트림 조립 · 끊김 · 사진. 가짜 fetch가 실제 어댑터를 구동한다(네트워크 없음). 연결 규칙 사례는 ASSIST-003.feature.
 
 import type { AddressInfo } from 'node:net';
-import { API, type AssistEvent, createSseDecoder } from '@bitten/contracts';
+import { API, type AssistEvent, apiPath, createSseDecoder } from '@bitten/contracts';
 import sharp from 'sharp';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createApp } from './app.ts';
@@ -46,19 +46,15 @@ async function host(fetchFn: typeof fetch) {
 }
 
 describe('assist_001', () => {
-  it('assist_001_enable_gate: 꺼짐에서 시작, 확인 실패면 켜기 거부, 성공하면 켜지고 키는 hasKey로만 보인다', async () => {
-    let up = false;
-    const call = await host(async () => (up ? json({ data: [{ id: 'qwen' }] }) : new Response('', { status: 502 })));
-    expect(await (await call(API.assist)).json()).toEqual({ enabled: false, hasKey: false });
+  it('assist_003_routes: 연결 추가 → 켜기 → 지우기가 HTTP로 이어진다(규칙 사례는 ASSIST-003.feature)', async () => {
+    const call = await host(async () => json({ data: [{ id: 'qwen' }] }));
     expect((await call(API.assistChat, 'POST', { messages: [{ role: 'user', content: 'hi' }] })).status).toBe(409);
-
-    const denied = await call(API.assist, 'PUT', { url: 'localhost:1', key: 'sk-secret', enabled: true });
-    expect([denied.status, (await denied.json()).code]).toEqual([409, 'assist.unreachable']);
-
-    up = true;
-    const res = await (await call(API.assist, 'PUT', { url: 'localhost:1/', key: 'sk-secret', enabled: true })).text();
-    expect(JSON.parse(res)).toEqual({ enabled: true, url: 'http://localhost:1', hasKey: true });
-    expect(res).not.toContain('sk-secret');
+    const link = await (await call(API.assistLinks, 'POST', { url: 'localhost:1/' })).json();
+    expect(await (await call(API.assist, 'PUT', { enabled: true })).json()).toMatchObject({
+      enabled: true,
+      activeId: link.id,
+    });
+    expect((await call(apiPath(API.assistLink, { id: link.id }), 'DELETE')).status).toBe(204);
   });
 
   it('assist_001_stream: 줄 중간에서 끊긴 SSE를 생각·답·끝으로 조립해 web에 흘린다', async () => {
@@ -70,7 +66,8 @@ describe('assist_001', () => {
             'ta: {"choices":[{"delta":{"content":"안녕"}}]}\n\ndata: [DONE]\n\n',
           ),
     );
-    await call(API.assist, 'PUT', { url: 'http://llm', enabled: true });
+    await call(API.assistLinks, 'POST', { url: 'http://llm' });
+    await call(API.assist, 'PUT', { enabled: true });
     const raw = await (await call(API.assistChat, 'POST', { messages: [{ role: 'user', content: 'hi' }] })).text();
     expect(
       createSseDecoder()

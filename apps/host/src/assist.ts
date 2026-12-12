@@ -1,21 +1,27 @@
-// ASSIST-001 · AI 도우미 설정 규칙: 저장 한 벌(store) · 키 비노출 · 확인된 주소에서만 켜기. LLM은 포트로만 본다.
+// ASSIST-001·003 · AI 도우미 설정 규칙: 연결 목록(CRUD) · 쓰는 연결 하나 · 키 비노출 · 확인된 연결에서만 켜기. LLM은 포트로만 본다.
 
-import type {
-  AssistChatDto,
-  AssistEvent,
-  AssistImage,
-  AssistProbeDto,
-  AssistProbeResultDto,
-  AssistSettingsDto,
-  PatchAssistDto,
+import { randomUUID } from 'node:crypto';
+import {
+  type AssistChatDto,
+  type AssistEvent,
+  type AssistImage,
+  type AssistLinkDto,
+  type AssistProbeDto,
+  type AssistProbeResultDto,
+  type AssistSettingsDto,
+  assistLinkName,
+  type CreateAssistLinkDto,
+  type PatchAssistDto,
+  type PatchAssistLinkDto,
 } from '@bitten/contracts';
 import { badImage, toLlmImage } from './assist-image.ts';
 import type { LlmConnection, LlmFactory, LlmMessage } from './assist-llm.ts';
 import { HttpError } from './errors.ts';
-import type { AssistRecord, Store } from './store.ts';
+import type { AssistLinkRecord, AssistRecord, Store } from './store.ts';
 
 const ID = 'default';
 const unreachable = () => new HttpError(409, 'assist server unreachable', 'assist.unreachable');
+const missing = () => new HttpError(404, 'assist link not found');
 
 /** 부분 갱신 한 규칙: 값 = 교체 · null = 지움 · 없음 = 유지. 빈 글자는 지움과 같다. */
 function merge(prev: string | undefined, next: string | null | undefined): string | undefined {
@@ -23,11 +29,30 @@ function merge(prev: string | undefined, next: string | null | undefined): strin
   return next?.trim() || undefined;
 }
 
-const toDto = (r?: AssistRecord): AssistSettingsDto => ({
-  enabled: Boolean(r?.enabled),
-  ...(r?.url ? { url: r.url } : {}),
-  ...(r?.model ? { model: r.model } : {}),
-  hasKey: Boolean(r?.key),
+/** 연결 기록 한 곳(Factory): 빈 키·모델은 싣지 않고 이름은 규칙대로 채운다. */
+function linkRecord(
+  id: string,
+  createdAt: number,
+  f: { name?: string | undefined; url: string; key?: string | undefined; model?: string | undefined },
+): AssistLinkRecord {
+  const key = f.key?.trim();
+  const model = f.model?.trim();
+  return {
+    id,
+    createdAt,
+    name: assistLinkName(f.name, f.url),
+    url: f.url,
+    ...(key ? { key } : {}),
+    ...(model ? { model } : {}),
+  };
+}
+
+const toLinkDto = (r: AssistLinkRecord): AssistLinkDto => ({
+  id: r.id,
+  name: r.name,
+  url: r.url,
+  ...(r.model ? { model: r.model } : {}),
+  hasKey: Boolean(r.key),
 });
 
 export interface AssistServiceDeps {
@@ -52,7 +77,28 @@ export function createAssistService(deps: AssistServiceDeps) {
     ...(images?.length ? { images: await Promise.all(images.map(async (i) => toLlmImage(await bytesOf(i)))) } : {}),
   });
 
-  const read = () => deps.store.assist.get(ID);
+  const links = deps.store.assistLinks;
+  /** 옛 한 벌 설정(ASSIST-001)이 남아 있으면 연결 하나로 옮긴다(한 번). */
+  function read(): AssistRecord | undefined {
+    const r = deps.store.assist.get(ID);
+    if (!r?.url) return r;
+    const link = linkRecord(randomUUID(), r.createdAt, { url: r.url, key: r.key, model: r.model });
+    const next: AssistRecord = { id: ID, createdAt: r.createdAt, enabled: r.enabled, activeId: link.id };
+    deps.store.transaction(() => {
+      links.save(link);
+      deps.store.assist.save(next);
+    });
+    return next;
+  }
+  function linkOf(id: string): AssistLinkRecord {
+    const link = links.get(id);
+    if (!link) throw missing();
+    return link;
+  }
+  const active = () => {
+    const id = read()?.activeId;
+    return id ? links.get(id) : undefined;
+  };
   /** 이 연결이 LLM으로 답하는가. 아니면 409. */
   async function verify(conn: LlmConnection): Promise<string[]> {
     try {
@@ -61,41 +107,80 @@ export function createAssistService(deps: AssistServiceDeps) {
       throw unreachable();
     }
   }
+  const saveSettings = (enabled: boolean, activeId: string | undefined) =>
+    deps.store.assist.save({
+      id: ID,
+      createdAt: read()?.createdAt ?? deps.now(),
+      enabled: enabled && Boolean(activeId),
+      ...(activeId ? { activeId } : {}),
+    });
 
   return {
-    get: () => toDto(read()),
+    get(): AssistSettingsDto {
+      const r = read();
+      return {
+        enabled: Boolean(r?.enabled && r.activeId),
+        ...(r?.activeId ? { activeId: r.activeId } : {}),
+        // 저장소는 최근 것부터 → 뒤집어 만든 순서(O(n))
+        links: links.list().reverse().map(toLinkDto),
+      };
+    },
 
-    probe: async ({ url, key }: AssistProbeDto): Promise<AssistProbeResultDto> => ({
-      models: await verify({ url, key: key || read()?.key }),
+    probe: async ({ url, key, linkId }: AssistProbeDto): Promise<AssistProbeResultDto> => ({
+      models: await verify({ url, key: key || (linkId ? links.get(linkId)?.key : undefined) }),
     }),
 
+    async createLink({ name, url, key, model }: CreateAssistLinkDto): Promise<AssistLinkDto> {
+      await verify({ url, key: key || undefined });
+      const link = linkRecord(randomUUID(), deps.now(), { name, url, key, model });
+      links.save(link);
+      const r = read();
+      if (!r?.activeId) saveSettings(false, link.id); // 첫 연결은 쓰는 연결
+      return toLinkDto(link);
+    },
+
+    async patchLink(id: string, patch: PatchAssistLinkDto): Promise<AssistLinkDto> {
+      const prev = linkOf(id);
+      const url = patch.url ?? prev.url;
+      const key = merge(prev.key, patch.key);
+      if (url !== prev.url || key !== prev.key) await verify({ url, key }); // 닿는 곳이 바뀌면 다시 확인
+      const next = linkRecord(id, prev.createdAt, {
+        name: patch.name ?? prev.name,
+        url,
+        key,
+        model: merge(prev.model, patch.model),
+      });
+      links.save(next);
+      return toLinkDto(next);
+    },
+
+    removeLink(id: string): void {
+      linkOf(id);
+      const r = read();
+      deps.store.transaction(() => {
+        links.remove(id);
+        if (r?.activeId === id) saveSettings(false, undefined);
+      });
+    },
+
     async update(patch: PatchAssistDto): Promise<AssistSettingsDto> {
-      const prev = read();
-      const url = merge(prev?.url, patch.url);
-      const key = merge(prev?.key, patch.key);
-      const model = merge(prev?.model, patch.model);
-      const enabled = patch.enabled ?? prev?.enabled ?? false;
+      const r = read();
+      if (patch.activeId !== undefined) linkOf(patch.activeId);
+      const activeId = patch.activeId ?? r?.activeId;
+      const enabled = patch.enabled ?? r?.enabled ?? false;
       if (enabled) {
-        if (!url) throw unreachable();
-        await verify({ url, key }); // 켜기 직전에 다시 확인
+        if (!activeId) throw unreachable();
+        await verify(linkOf(activeId)); // 켜기·바꾸기 직전에 다시 확인
       }
-      const next: AssistRecord = {
-        id: ID,
-        createdAt: prev?.createdAt ?? deps.now(),
-        enabled: enabled && Boolean(url),
-        ...(url ? { url } : {}),
-        ...(key ? { key } : {}),
-        ...(model ? { model } : {}),
-      };
-      deps.store.assist.save(next);
-      return toDto(next);
+      saveSettings(enabled, activeId);
+      return this.get();
     },
 
     /** 꺼져 있으면 409, 사진이 그림이 아니면 400(둘 다 스트림 전). 그다음 끊길 때까지 이벤트를 흘려 보낸다. */
     async chat({ messages }: AssistChatDto): Promise<(signal: AbortSignal) => AsyncIterable<AssistEvent>> {
-      const r = read();
-      if (!r?.enabled || !r.url) throw new HttpError(409, 'assist is disabled', 'assist.disabled');
-      const port = deps.llm({ url: r.url, key: r.key, model: r.model });
+      const link = read()?.enabled ? active() : undefined;
+      if (!link) throw new HttpError(409, 'assist is disabled', 'assist.disabled');
+      const port = deps.llm(link);
       const prepared = await Promise.all(messages.map(toLlm));
       return (signal) => port.chat(prepared, signal);
     },

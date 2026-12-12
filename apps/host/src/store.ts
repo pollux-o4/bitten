@@ -66,11 +66,23 @@ interface ModelLinksRecord {
   links: Record<string, string>;
 }
 
+/** ASSIST-003: 켜짐 + 쓰는 연결. url·key·model은 옛 한 벌 설정(처음 읽을 때 연결로 옮긴다). */
 export interface AssistRecord {
   id: string;
   createdAt: number;
   enabled: boolean;
+  activeId?: string;
   url?: string;
+  key?: string;
+  model?: string;
+}
+
+/** ASSIST-003: 저장한 LLM 연결 하나. */
+export interface AssistLinkRecord {
+  id: string;
+  createdAt: number;
+  name: string;
+  url: string;
   key?: string;
   model?: string;
 }
@@ -86,8 +98,10 @@ export interface Store {
   officialManifests: Collection<{ id: string; createdAt: number; hashes: Record<string, string> }>;
   /** WF-002: 엔진별 모델 연결(원본 이름 → 내 파일). id = 엔진 id. */
   modelLinks: Collection<ModelLinksRecord>;
-  /** ASSIST-001: AI 도우미 설정(id = 'default'). */
+  /** ASSIST-001·003: AI 도우미 설정(id = 'default'). */
   assist: Collection<AssistRecord>;
+  /** ASSIST-003: AI 도우미 연결 목록. */
+  assistLinks: Collection<AssistLinkRecord>;
   /** ADR-0009: 워크플로 읽기 결과. 언제든 다시 만들 수 있다. */
   readings: Collection<{ id: string; createdAt: number; reading: WorkflowReading }>;
   assets: AssetTable;
@@ -156,6 +170,7 @@ function createSqliteStore(path: string, images: ImageIo): Store {
     ),
     modelLinks: collection<ModelLinksRecord>('model-links'),
     assist: collection<AssistRecord>('assist'),
+    assistLinks: collection<AssistLinkRecord>('assist-link'),
     readings: collection<{ id: string; createdAt: number; reading: WorkflowReading }>('reading'),
     assets,
     saveImage: async (id, bytes) => {
