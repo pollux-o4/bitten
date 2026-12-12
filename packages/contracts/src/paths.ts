@@ -45,6 +45,8 @@ export const API = {
   remote: '/api/remote',
   assist: '/api/assist',
   assistProbe: '/api/assist/probe',
+  assistLinks: '/api/assist/links',
+  assistLink: '/api/assist/links/:id',
   assistChat: '/api/assist/chat',
   engines: '/api/engines',
   discover: '/api/engines/discover',

@@ -1,16 +1,6 @@
-// ASSIST-001 · AI 도우미: OpenAI 호환 LLM 서버 하나에 붙는 채팅. 기본 꺼짐, 연결 확인이 성공한 주소로만 켤 수 있다.
+// ASSIST-001·003 · AI 도우미: OpenAI 호환 LLM 연결 목록 중 하나에 붙는 채팅. 기본 꺼짐, 연결 확인이 성공한 연결로만 켤 수 있다.
 import * as v from 'valibot';
 import type { ErrorCode } from './errors.ts';
-
-/** GET /api/assist · 키 값은 내보내지 않고 있는지만 알린다. */
-export const AssistSettingsDto = v.object({
-  enabled: v.boolean(),
-  /** LLM 서버 기본 주소(예: http://localhost:11434). 없으면 미설정. */
-  url: v.optional(v.string()),
-  model: v.optional(v.string()),
-  hasKey: v.boolean(),
-});
-export type AssistSettingsDto = v.InferOutput<typeof AssistSettingsDto>;
 
 /** LLM 서버 주소 규칙 한 곳: 스킴이 없으면 http://, 끝 / 제거, http(s)만. 아니면 undefined. */
 export function normalizeLlmUrl(raw: string): string | undefined {
@@ -19,16 +9,43 @@ export function normalizeLlmUrl(raw: string): string | undefined {
   return /^https?:\/\/[^\s/]+/i.test(url) ? url : undefined;
 }
 
+/** ASSIST-003 · 연결 이름 규칙 한 곳: 비면 주소의 호스트(host가 저장할 때 적용). */
+export function assistLinkName(name: string | undefined, url: string): string {
+  return name?.trim() || new URL(url).host;
+}
+
 const HttpUrl = v.pipe(
   v.string(),
   v.check((raw) => normalizeLlmUrl(raw) !== undefined, 'invalid url'),
   v.transform((raw) => normalizeLlmUrl(raw) as string),
 );
 
-/** POST /api/assist/probe · 저장 전 주소 확인. key가 없으면 저장된 키를 쓴다. */
+/** ASSIST-003 · 저장한 연결 하나. 키 값은 내보내지 않고 있는지만 알린다. */
+export const AssistLinkDto = v.object({
+  id: v.string(),
+  /** 늘 채워져 있다(`assistLinkName`). */
+  name: v.string(),
+  url: v.string(),
+  model: v.optional(v.string()),
+  hasKey: v.boolean(),
+});
+export type AssistLinkDto = v.InferOutput<typeof AssistLinkDto>;
+
+/** GET /api/assist · 연결 목록(만든 순서) + 쓰는 연결 하나 + 켜짐. */
+export const AssistSettingsDto = v.object({
+  enabled: v.boolean(),
+  activeId: v.optional(v.string()),
+  links: v.array(AssistLinkDto),
+});
+export type AssistSettingsDto = v.InferOutput<typeof AssistSettingsDto>;
+
+const Name = v.pipe(v.string(), v.maxLength(80));
+
+/** POST /api/assist/probe · 저장 전 주소 확인. key가 없으면 linkId 연결의 저장된 키를 쓴다. */
 export const AssistProbeDto = v.object({
   url: HttpUrl,
   key: v.optional(v.string()),
+  linkId: v.optional(v.string()),
 });
 export type AssistProbeDto = v.InferOutput<typeof AssistProbeDto>;
 
@@ -38,16 +55,31 @@ export const AssistProbeResultDto = v.object({
 });
 export type AssistProbeResultDto = v.InferOutput<typeof AssistProbeResultDto>;
 
+/** POST /api/assist/links → AssistLinkDto · 저장 전 연결 확인, 실패면 409 `assist.unreachable`. */
+export const CreateAssistLinkDto = v.object({
+  name: v.optional(Name),
+  url: HttpUrl,
+  key: v.optional(v.string()),
+  model: v.optional(v.string()),
+});
+export type CreateAssistLinkDto = v.InferOutput<typeof CreateAssistLinkDto>;
+
+/** PATCH /api/assist/links/:id → AssistLinkDto · 값=교체 · null=지움 · 없음=유지. 주소·키가 바뀌면 다시 확인. */
+export const PatchAssistLinkDto = v.object({
+  name: v.optional(Name),
+  url: v.optional(HttpUrl),
+  key: v.optional(v.nullable(v.string())),
+  model: v.optional(v.nullable(v.string())),
+});
+export type PatchAssistLinkDto = v.InferOutput<typeof PatchAssistLinkDto>;
+
 /**
- * PUT /api/assist · 부분 갱신. key: 문자열=교체, null=삭제, 없음=유지.
- * enabled=true는 (갱신 뒤) 주소의 연결 확인이 성공할 때만 받는다. 실패면 409 `assist.unreachable`.
- * url을 지우면 enabled도 false가 된다.
+ * PUT /api/assist · 쓰는 연결 고르기·켜기. 없는 id는 404.
+ * 결과가 켜짐이면 쓰는 연결을 다시 확인한다(실패·연결 없음 409 `assist.unreachable`).
  */
 export const PatchAssistDto = v.object({
   enabled: v.optional(v.boolean()),
-  url: v.optional(v.nullable(HttpUrl)),
-  key: v.optional(v.nullable(v.string())),
-  model: v.optional(v.nullable(v.string())),
+  activeId: v.optional(v.string()),
 });
 export type PatchAssistDto = v.InferOutput<typeof PatchAssistDto>;
 
