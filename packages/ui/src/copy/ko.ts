@@ -628,7 +628,7 @@ export const ko = {
   'share.mine.queueFull': '기다리는 그림이 많음 · 하나가 끝나면 다시 시도',
   'share.mine.noWorkflow': '{host}님이 공개한 워크플로 없음',
   'share.guest.title': '보호 모드',
-  'share.guest.unavailable': '준비 필요 · 설치 안내에 따라 게스트 네트워크 연결',
+  'share.guest.unavailable': '준비 필요 · 설치 안내에 따라 친구용 네트워크 연결',
   'share.guest.off': '켜면 친구는 별도 네트워크로 bitten 화면에만 닿음',
   'share.guest.on': '켜짐 · 친구는 bitten 화면에만 닿음',
   'share.guest.stopped': '멈춤 · 다시 켜기',
