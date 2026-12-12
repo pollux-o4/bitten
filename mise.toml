@@ -1,6 +1,7 @@
 [tools]
 node = "24"
 pnpm = "11.19.0"
+rust = "1.99"
 lefthook = "latest"
 gitleaks = "latest"
 typos = "latest"
