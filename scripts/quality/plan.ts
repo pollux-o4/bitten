@@ -10,7 +10,7 @@ export type PlanStatus =
   | { error: 'double-source' | 'untracked' };
 
 /** 마일스톤에 허용되는 머리 필드. 이 밖의 글 줄은 설계 글로 센다. */
-const FIELD = /^- (목표|선행|검사|계약|근거|배포처|후행):/;
+const FIELD = /^- (목표|선행|후행|근거|계약|검사|승인):/;
 const CHECK_LINE = /^- 검사:\s*(.+)$/m;
 const MANUAL = /상태:\s*(todo|in-progress|done|blocked)/;
 
