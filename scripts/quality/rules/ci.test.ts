@@ -7,4 +7,7 @@ describe('cfg_001 CI', () => {
     for (const os of ['ubuntu-latest', 'windows-latest', 'macos-latest']) expect(ci).toContain(os);
     expect(ci).toMatch(/runs-on: \$\{\{ matrix\.os \}\}[\s\S]*pnpm test/);
   });
+  it('cfg_001_lf_checkout: 모든 텍스트를 LF로 체크아웃해 OS마다 같은 바이트를 비교한다', () => {
+    expect(readFileSync('.gitattributes', 'utf8')).toMatch(/^\* text=auto eol=lf$/m);
+  });
 });

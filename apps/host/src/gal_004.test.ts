@@ -1,12 +1,10 @@
-import { mkdtempSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import { createFakeComfy } from '@bitten/comfy';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { createEngineRegistry } from './engine-registry.ts';
 import { createInputUploader } from './input-upload.ts';
 import { loadInput } from './jobs/input.ts';
 import { createFileStore } from './store.ts';
+import { useTempDirs } from './testing/temp.ts';
 import { runWorkflow } from './workflow-run.ts';
 
 /** 이미지 입력 하나를 받는 사용자 워크플로(WF-002). */
@@ -16,16 +14,8 @@ const WF = {
 };
 const image = (graph: unknown) => (graph as typeof WF)['1'].inputs.image;
 
-const dirs: string[] = [];
-function tempStore() {
-  const dir = mkdtempSync(join(tmpdir(), 'bitten-gal004-'));
-  dirs.push(dir);
-  return createFileStore(dir);
-}
-
-afterEach(() => {
-  for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true });
-});
+const temp = useTempDirs('gal004');
+const tempStore = () => temp.own(createFileStore(temp.make()));
 
 describe('gal_004_image_reuse', () => {
   it('gal_004_reuses_uploaded_input_across_requests', async () => {

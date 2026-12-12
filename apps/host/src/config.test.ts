@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { engineSpecs } from './config.ts';
 
@@ -23,7 +24,7 @@ describe('HOST-004 실제 기동', () => {
     const port = 20000 + Math.floor(Math.random() * 20000);
     const data = await mkdtemp(`${tmpdir()}/bitten-boot-`);
     const env = { PATH: process.env.PATH ?? '', BITTEN_PORT: String(port), BITTEN_DATA_DIR: data };
-    const child = spawn(process.execPath, [new URL('./main.ts', import.meta.url).pathname], { env, stdio: 'pipe' });
+    const child = spawn(process.execPath, [fileURLToPath(new URL('./main.ts', import.meta.url))], { env, stdio: 'pipe' });
     try {
       await new Promise<void>((ok, fail) => {
         child.stdout.on('data', (b: Buffer) => b.toString().includes('bitten host') && ok());

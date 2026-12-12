@@ -1,0 +1,8 @@
+# 모든 텍스트는 LF로 체크아웃한다. 생성물·문서 비교 테스트가 OS와 무관하게 같은 바이트를 보도록(CFG-001).
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.webp binary
+*.ico binary
+*.woff2 binary
+*.db binary

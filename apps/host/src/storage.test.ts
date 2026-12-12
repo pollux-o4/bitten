@@ -48,7 +48,8 @@ describe('HOST-003 모델 용량', () => {
     const real = join(base, 'nvme');
     put(real, 'loras/l.safetensors', 5);
     mkdirSync(join(base, 'app'), { recursive: true });
-    symlinkSync(real, join(base, 'app', 'models'));
+    // Windows는 관리자 권한 없이 디렉터리 심볼릭 링크를 못 만든다. junction은 POSIX에서 무시된다.
+    symlinkSync(real, join(base, 'app', 'models'), 'junction');
     const e = fake('e', { loras: ['l.safetensors'] });
     const dirs = { e: { loras: [join(base, 'app', 'models', 'loras'), join(real, 'loras')] } };
     const s = await readStorage([e], dirs, {});
