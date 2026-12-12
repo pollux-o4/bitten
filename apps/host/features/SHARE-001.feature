@@ -36,3 +36,20 @@ Feature: 함께 쓰기 1차 — 허용한 것만
     Given 참여자 한 명이 들어와 있다
     When 제공자가 그 사람을 내보내면
     Then 그 세션의 다음 요청은 "401"이다
+
+  Scenario Outline: 참여자 쿠키가 없으면 이 PC 주인인지 tailnet 로그인으로 가린다
+    Given 이 PC의 tailnet 로그인이 "owner@example.com"이다
+    When "<주소>"로 로그인 머리글 "<로그인>"을 달고 오면
+    Then 판정은 "<판정>"이다
+
+    Examples:
+      | 주소                | 로그인            | 판정  |
+      | 127.0.0.1:7860      | 없음              | owner |
+      | pc.tail1.ts.net     | owner@example.com | owner |
+      | pc.tail1.ts.net     | friend@example.com | guest |
+      | pc.tail1.ts.net     | 없음              | guest |
+
+  Scenario: 손님은 초대 참여만 할 수 있다
+    Given 참여자 쿠키도 주인 로그인도 없는 요청이다
+    When 설정을 읽으려 하면
+    Then 응답은 "401"이고 초대 참여 경로는 열려 있다

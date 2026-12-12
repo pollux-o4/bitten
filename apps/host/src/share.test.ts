@@ -6,6 +6,7 @@ import type { ComfyPort } from '@bitten/domain';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createApp } from './app.ts';
 import { createEngineRegistry } from './engine-registry.ts';
+import { ownerFrom } from './remote.ts';
 import { createMemoryStore } from './store.ts';
 
 const GRAPH = {
@@ -40,6 +41,7 @@ async function start(remote: RemoteDto = { tailscale: 'running' }) {
     store,
     now: clock.now,
     remote: async () => net.remote,
+    ownerLogin: async () => 'owner@example.com',
   });
   await new Promise<void>((ok) => server.listen(0, '127.0.0.1', ok));
   servers.push(server);
@@ -223,5 +225,24 @@ describe('SHARE-001 함께 쓰기 1차 host', () => {
     expect(h.store.listJobs().map((j) => j.status)).toEqual(['canceled']);
     expect((await m.as('GET', '/api/member/workflows')).status).toBe(401);
     expect((await m.as('GET', '/api/vault')).status).toBe(401);
+  });
+
+  it('share_001_owner_by_tailnet_login: 쿠키 없는 원격 요청은 주인 로그인만 제공자, 나머지는 참여만', async () => {
+    const h = await start();
+    // fetch는 Host를 못 바꾼다: serve를 거친 표시(X-Forwarded-For)로 원격 요청을 흉내 낸다.
+    const via = (login?: string) => ({
+      'x-forwarded-for': '100.64.0.9',
+      ...(login ? { 'tailscale-user-login': login } : {}),
+    });
+    expect((await h.call('GET', '/api/share', undefined, via('owner@example.com'))).status).toBe(200);
+    expect((await h.call('GET', '/api/share', undefined, via('friend@example.com'))).status).toBe(401);
+    expect((await h.call('GET', '/api/vault', undefined, via())).status).toBe(401);
+    const { code } = (await (await h.call('POST', '/api/share/invites')).json()) as { code: string };
+    expect((await h.call('POST', '/api/share/join', { code, name: '민지' }, via('friend@example.com'))).status).toBe(
+      200,
+    );
+    expect(ownerFrom({ BackendState: 'Running', Self: { UserID: 7 }, User: { '7': { LoginName: 'o@x' } } })).toBe(
+      'o@x',
+    );
   });
 });
