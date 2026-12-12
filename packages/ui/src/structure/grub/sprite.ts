@@ -55,14 +55,18 @@ interface Face {
   readonly book?: boolean;
 }
 /** 효과: 조각 + CSS 동작 이름 + 지연(s). */
+/** 같은 색 가로 칸 묶음(그리기 단위). */
+export interface Shape extends Pixel {
+  readonly w: number;
+}
 interface Fx {
-  readonly pixels: readonly Pixel[];
+  readonly pixels: readonly Shape[];
   readonly move: string;
   readonly delay: number;
 }
 export interface MoodSpec {
   readonly rig: string;
-  readonly frames: readonly (readonly [face: readonly Pixel[], ms: number])[];
+  readonly frames: readonly (readonly [face: readonly Shape[], ms: number])[];
   readonly fx: readonly Fx[];
 }
 
@@ -107,7 +111,7 @@ function face(f: Face): Pixel[] {
 }
 const grid = ([x0, y0, rows]: Prop): Pixel[] =>
   rows.flatMap((r, dy) => [...r].flatMap((c, dx) => (c === '.' ? [] : [{ x: x0 + dx, y: y0 + dy, c }])));
-const fx = (move: string, delay: number, ...p: Prop): Fx => ({ pixels: grid(p), move, delay });
+const fx = (move: string, delay: number, ...p: Prop): Fx => ({ pixels: runs(grid(p)), move, delay });
 
 const Z = {
   s: ['zzz', '.z.', 'zzz'],
@@ -189,14 +193,34 @@ const SPECS: Record<GrubMood, Spec> = {
   },
 };
 
+/** 칸 목록 → 겹친 칸은 나중 것이 이기고, 같은 줄·같은 색으로 이어진 칸은 한 조각으로(O(n log n)). */
+function cells(pixels: readonly Pixel[]): Pixel[] {
+  const at = new Map<string, Pixel>();
+  for (const p of pixels) at.set(`${p.x},${p.y}`, p);
+  return [...at.values()].sort((a, b) => a.y - b.y || a.x - b.x);
+}
+function runs(pixels: readonly Pixel[]): Shape[] {
+  const out: { x: number; y: number; c: string; w: number }[] = [];
+  for (const p of cells(pixels)) {
+    const prev = out.at(-1);
+    if (prev && prev.y === p.y && prev.c === p.c && prev.x + prev.w === p.x) prev.w++;
+    else out.push({ ...p, w: 1 });
+  }
+  return out;
+}
+
 const cache = new Map<GrubMood, MoodSpec>();
 /** 표정 하나의 그릴 거리(처음 한 번 계산해 둔다). */
 export function moodSpec(mood: GrubMood): MoodSpec {
   let s = cache.get(mood);
   if (!s) {
     const { rig, frames, fx: effects = [] } = SPECS[mood];
-    s = { rig, frames: frames.map(([f, ms]) => [face(f), ms] as const), fx: effects };
+    s = { rig, frames: frames.map(([f, ms]) => [runs(face(f)), ms] as const), fx: effects };
     cache.set(mood, s);
   }
   return s;
 }
+
+/** 첫 그림의 조각들과 원래 칸 수(ASSIST-001 그리기 검사용). */
+export const grubShapes = (mood: GrubMood): readonly Shape[] => moodSpec(mood).frames[0]?.[0] ?? [];
+export const grubPixelCount = (mood: GrubMood): number => cells(face(SPECS[mood].frames[0]?.[0] ?? {})).length;

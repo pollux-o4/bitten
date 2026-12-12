@@ -36,3 +36,7 @@ Feature: AI 도우미 설정 카드
       | ok       | yay     |
       | live     | idle    |
       | error    | oops    |
+
+  Scenario: Grub 그림은 같은 색 가로 칸을 한 조각으로 합쳐 그린다
+    Given 쉬는 Grub의 첫 그림
+    Then 조각 수는 칸 수의 절반 이하이고 덮는 칸 수는 같다

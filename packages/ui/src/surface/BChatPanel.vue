@@ -65,14 +65,7 @@ const scroller = ref<HTMLElement>();
 const last = computed(() => props.turns[props.turns.length - 1]);
 const pending = (turn: ChatTurn) => Boolean(props.streaming) && turn === last.value && !turn.content;
 /** 캐릭터 슬롯(avatar)에 넘기는 표정(ASSIST-001 · chatMood). */
-const asked = computed(() => props.turns.findLast((t) => t.role === 'user'));
-const mood = computed<GrubMood>(() =>
-  chatMood({
-    streaming: Boolean(props.streaming),
-    asked: asked.value,
-    answer: last.value?.role === 'assistant' ? last.value : undefined,
-  }),
-);
+const mood = computed<GrubMood>(() => chatMood(props.turns, Boolean(props.streaming)));
 defineSlots<{ avatar?: (p: { mood: GrubMood; size: number }) => unknown }>();
 
 function grow() {

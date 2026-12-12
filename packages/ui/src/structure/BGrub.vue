@@ -44,9 +44,9 @@ const pixels = computed(() => spec.value.frames[frame.value]?.[0] ?? []);
 <template>
   <svg class="b-grub" :width="size" :height="size" :viewBox="viewBox" aria-hidden="true">
     <g :key="mood" class="swap"><g class="rig" :class="spec.rig">
-      <rect v-for="(p, i) in pixels" :key="i" :class="p.c" :x="p.x" :y="p.y" width="1.02" height="1.02" />
+      <rect v-for="(p, i) in pixels" :key="i" :class="p.c" :x="p.x" :y="p.y" :width="p.w + 0.02" height="1.02" />
       <g v-for="(f, i) in spec.fx" :key="`fx${i}`" class="fx" :class="f.move" :style="{ animationDelay: `${f.delay}s` }">
-        <rect v-for="(p, j) in f.pixels" :key="j" :class="p.c" :x="p.x" :y="p.y" width="1.02" height="1.02" />
+        <rect v-for="(p, j) in f.pixels" :key="j" :class="p.c" :x="p.x" :y="p.y" :width="p.w + 0.02" height="1.02" />
       </g>
     </g></g>
   </svg>

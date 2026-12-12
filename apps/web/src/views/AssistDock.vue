@@ -8,14 +8,7 @@ const emit = defineEmits<{ use: [prompt: string] }>();
 const { state, enabled, canAttach, load, ask, stop, reset, retry, attachFiles, detach } = useAssist();
 const shots = computed(() => state.pending.map((p) => p.src));
 const turns = computed(() => state.turns.map(toView));
-const launcherMood = computed(() => {
-  const last = turns.value.at(-1);
-  return chatMood({
-    streaming: state.streaming,
-    asked: turns.value.findLast((t) => t.role === 'user'),
-    answer: last?.role === 'assistant' ? last : undefined,
-  });
-});
+const launcherMood = computed(() => chatMood(turns.value, state.streaming));
 onMounted(load);
 
 const starters = [t('assist.starter.prompt'), t('assist.starter.polish'), t('assist.starter.fix')];
