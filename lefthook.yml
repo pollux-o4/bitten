@@ -9,3 +9,9 @@ pre-commit:
       run: gitleaks protect --staged --redact --no-banner
     typos:
       run: typos {staged_files}
+
+# GIT-001 커밋 제목 형식.
+commit-msg:
+  commands:
+    subject:
+      run: node scripts/quality/commit-msg.ts {1}

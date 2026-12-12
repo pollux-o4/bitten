@@ -43,6 +43,7 @@ const tests = (): string[] =>
 export const plans = (): string[] => all().filter((f) => /^plan\/goal-[^/]+\/m\d+-.+\.md$/.test(f));
 export const specs = (): string[] => all().filter((f) => /^docs\/specs\/.+\.md$/.test(f));
 export const stories = (): string[] => all().filter((f) => /\.stories\.ts$/.test(f));
+export const decisions = (): string[] => all().filter((f) => /^docs\/decisions\/.+\.md$/.test(f));
 
 let text: string | undefined;
 /** 테스트 소스 전체를 이은 문자열(테스트 이름 존재 확인용). */

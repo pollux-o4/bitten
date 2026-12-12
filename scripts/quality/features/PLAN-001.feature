@@ -22,3 +22,13 @@ Feature: 계획 상태는 코드에서 계산한다
     Given 검사 줄 없이 "상태: in-progress"만 있는 마일스톤
     When 상태를 계산하면
     Then 상태는 "in-progress"이고 출처는 수동이다
+
+  Scenario Outline: 마일스톤은 머리 필드만 두고 설계 글은 명세·ADR에 둔다
+    Given 본문이 "<본문>"인 마일스톤
+    When 형식을 검사하면
+    Then 설명 글 줄은 <개수>개다
+
+    Examples:
+      | 본문                                   | 개수 |
+      | - 목표: 셸에서 엔진을 켠다\n- 검사: HOST-001 | 0    |
+      | - 검사: HOST-001\n\n## 범위\n- /workflow로 제공 | 2    |

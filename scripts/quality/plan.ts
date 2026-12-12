@@ -1,5 +1,6 @@
 // PLAN-001 · 계획 상태는 코드에서 계산한다. 마일스톤의 `- 검사:` 줄(테스트 이름 접두·명세 ID)이 저장소에
 // 얼마나 있는지로 todo·in-progress·done을 정한다. 손으로 쓴 `상태:`는 검사로 못 재는 마일스톤에만 둔다.
+// 마일스톤은 제목과 머리 필드(`- 키:`)만 둔다. 설계 글은 명세·ADR이 정본이라 계획에 두면 낡는다.
 //   node scripts/quality/plan.ts   모든 계획의 상태표(정본 화면)
 
 type Status = 'todo' | 'in-progress' | 'done' | 'blocked';
@@ -8,8 +9,14 @@ export type PlanStatus =
   | { status: Status; source: 'manual' }
   | { error: 'double-source' | 'untracked' };
 
+/** 마일스톤에 허용되는 머리 필드. 이 밖의 글 줄은 설계 글로 센다. */
+const FIELD = /^- (목표|선행|후행|근거|계약|검사|승인):/;
 const CHECK_LINE = /^- 검사:\s*(.+)$/m;
 const MANUAL = /상태:\s*(todo|in-progress|done|blocked)/;
+
+/** 제목·빈 줄·머리 필드 밖의 줄(설계·범위 글). 줄 수 n에 O(n). */
+export const proseLines = (md: string): string[] =>
+  md.split('\n').filter((l) => l.trim() && !/^# /.test(l) && !FIELD.test(l));
 
 /** `exists(접두)`는 저장소에 그 접두로 시작하는 테스트 이름(또는 명세 ID 검증)이 있는지. 검사 수 k에 O(k). */
 export function planStatus(md: string, exists: (check: string) => boolean): PlanStatus {
@@ -26,7 +33,7 @@ export function planStatus(md: string, exists: (check: string) => boolean): Plan
   return { status, source: 'tests', missing };
 }
 
-/** 마일스톤 파일 하나의 경로·제목·상태. */
+/** 마일스톤 파일 하나의 경로·상태. */
 export interface PlanRow {
   readonly file: string;
   readonly result: PlanStatus;

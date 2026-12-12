@@ -1,5 +1,5 @@
 // PLAN-001: 계획 상태의 정본은 코드(테스트). 검사 줄과 손 상태가 겹치거나 둘 다 없는 계획을 막는다.
-import { type PlanRow, planStatus } from '../plan.ts';
+import { type PlanRow, planStatus, proseLines } from '../plan.ts';
 import type { Rule } from '../rule.ts';
 import { plans, read, testedSpecIds, testNames } from '../source.ts';
 
@@ -33,8 +33,11 @@ export const plan: Rule = {
     const orphan = [...read('docs/product/PRD.md').matchAll(/^\| `(goal-[a-z-]+)`/gm)]
       .map(([, g]) => g ?? '')
       .filter((g) => !goals.has(g));
+    // 설계 글이 남은 마일스톤 수: 래칫으로 묶고 손볼 때마다 명세·ADR로 옮긴다(보이스카우트).
+    const thick = plans().filter((f) => proseLines(read(f)).length);
     return {
       counts: {
+        milestoneProse: thick.length,
         doubleSource: double.length,
         untracked: untracked.length,
         goalWithoutPlan: orphan.length,

@@ -6,6 +6,7 @@ import { type Caps, judge, type Rule } from './rule.ts';
 import { fileSize, shortcuts } from './rules/basic.ts';
 import { copy } from './rules/copy.ts';
 import { deviceNeutral } from './rules/device-neutral.ts';
+import { docIds } from './rules/doc-ids.ts';
 import { glossary } from './rules/glossary.ts';
 import { motion } from './rules/motion.ts';
 import { plan } from './rules/plan.ts';
@@ -13,7 +14,7 @@ import { publicBoundary } from './rules/public-boundary.ts';
 import { specCoverage } from './rules/spec-coverage.ts';
 import { trace } from './rules/trace.ts';
 
-const base: Rule[] = [fileSize, shortcuts, copy, motion, deviceNeutral, glossary, trace, plan, publicBoundary];
+const base: Rule[] = [fileSize, shortcuts, copy, motion, deviceNeutral, glossary, trace, plan, publicBoundary, docIds];
 const rules = [...base, specCoverage(new Set(base.map((r) => r.spec)))];
 
 const RATCHET = new URL('./ratchet.json', import.meta.url);

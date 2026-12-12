@@ -1,6 +1,6 @@
 import { describeFeature, loadFeature } from '@amiceli/vitest-cucumber';
 import { expect } from 'vitest';
-import { type PlanStatus, planStatus } from './plan.ts';
+import { type PlanStatus, planStatus, proseLines } from './plan.ts';
 
 // PLAN-001 사례의 정본은 features/PLAN-001.feature.
 const feature = await loadFeature('scripts/quality/features/PLAN-001.feature');
@@ -38,5 +38,17 @@ describeFeature(feature, ({ Scenario, ScenarioOutline }) => {
     Then('상태는 "in-progress"이고 출처는 수동이다', () =>
       expect(got).toMatchObject({ status: 'in-progress', source: 'manual' }),
     );
+  });
+
+  ScenarioOutline('마일스톤은 머리 필드만 두고 설계 글은 명세·ADR에 둔다', ({ Given, When, Then }, v) => {
+    let md = '';
+    let got = -1;
+    Given('본문이 "<본문>"인 마일스톤', () => {
+      md = `# m1\n\n${v.본문.replaceAll('\\n', '\n')}\n`;
+    });
+    When('형식을 검사하면', () => {
+      got = proseLines(md).length;
+    });
+    Then('설명 글 줄은 <개수>개다', () => expect(got).toBe(Number(v.개수)));
   });
 });

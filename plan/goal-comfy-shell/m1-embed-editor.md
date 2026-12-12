@@ -1,14 +1,5 @@
-# m1 · ComfyUI sidecar + 원본 에디터 임베드
+# m1 · 셸에서 ComfyUI 엔진 연결과 「ComfyUI에서 편집」
 
-- 목표: `goal-comfy-shell` · 상태: todo · 선행: `goal-foundation/m1` · 근거: `ADR-0001`
-
-## 범위
-
-- host가 ComfyUI를 sidecar로 실행·종료·상태 감시(BYO 주소도 같은 ComfyPort)
-- 원본 프론트엔드를 수정 없이 `/workflow` 경로로 제공, web 셸 탭에서 표시
-- 확장 API로 bitten 브리지 확장 1개(워크플로 JSON ↔ 셸 공유)
-
-## 완료 조건
-
-- 가짜 ComfyPort로 Vitest 통과, 실제 ComfyUI로 수동 스모크(승인 후 GPU 실행)
-- Playwright: 셸에서 워크플로 탭을 열면 노드 캔버스가 렌더됨
+- 목표: `goal-comfy-shell` · 셸이 엔진 상태를 보여 주고, 워크플로를 엔진이 서빙한 ComfyUI 화면으로 넘긴다 · 선행: `goal-foundation/m1`
+- 근거: `ADR-0001` `ADR-0009` `ADR-0012` · 엔진 설치·실행은 `goal-desktop`
+- 검사: HOST-001, WF-002
