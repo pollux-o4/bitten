@@ -45,7 +45,7 @@ const move = (delta: number) => {
 };
 </script>
 <template>
-  <div ref="root" class="seg b-scroll-x" :class="[look === 'ink' ? 'ink' : 'neu-well', { even }]" role="radiogroup" :aria-label="label" @keydown.right.prevent="move(1)" @keydown.left.prevent="move(-1)">
+  <div ref="root" class="seg b-scroll-x" :class="[look === 'ink' ? 'ink' : 'field', { even }]" role="radiogroup" :aria-label="label" @keydown.right.prevent="move(1)" @keydown.left.prevent="move(-1)">
     <span v-if="thumb" class="seg__thumb" aria-hidden="true" :style="{ transform: `translateX(${thumb.x}px)`, width: `${thumb.w}px` }">
       <svg v-if="look === 'ink'" viewBox="0 0 100 8" preserveAspectRatio="none"><path d="M2 5.2C18 2.6 42 1.8 62 2.6c14 .6 26 .5 36-.8-9 2.8-22 3.6-37 3.3C40 4.8 20 5.6 4 7 2.4 7.1 1 5.6 2 5.2z" /></svg>
     </span>
@@ -57,10 +57,10 @@ const move = (delta: number) => {
   </div>
 </template>
 <style scoped>
-.seg{--sink:var(--neu-pressed-sm);position:relative;display:flex;gap:2px;padding:3px;border-radius:var(--r-control);scroll-snap-type:x proximity;scroll-padding:3px}
+.seg{--sink:var(--inset-sm);position:relative;display:flex;gap:2px;padding:3px;border-radius:var(--r-control);scroll-snap-type:x proximity;scroll-padding:3px}
 .seg::-webkit-scrollbar{display:none}
 .seg__opt{flex:1 0 auto;min-height:var(--touch);padding:0 12px;border:1px solid transparent;border-radius:calc(var(--r-control) - 3px);background:none;color:var(--ink-muted);font:500 var(--fs-footnote) var(--font-sans);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;scroll-snap-align:center;transition:color var(--dur-fast),box-shadow var(--dur-fast),background var(--dur-fast)}
-.seg__thumb{position:absolute;top:3px;bottom:3px;left:0;border-radius:calc(var(--r-control) - 3px);background:var(--neu-control);box-shadow:var(--neu-raised-sm);transition:transform var(--dur-base) var(--ease-in-out),width var(--dur-base) var(--ease-in-out);pointer-events:none}
+.seg__thumb{position:absolute;top:3px;bottom:3px;left:0;border-radius:calc(var(--r-control) - 3px);background:var(--control);box-shadow:var(--raise-sm);transition:transform var(--dur-base) var(--ease-in-out),width var(--dur-base) var(--ease-in-out);pointer-events:none}
 .seg__opt{position:relative}
 .seg__opt.on{color:var(--tint-ink);font-weight:700}
 .seg__opt:focus-visible{outline-offset:-2px}

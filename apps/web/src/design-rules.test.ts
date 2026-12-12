@@ -42,8 +42,8 @@ const styleSources = [...collectFiles(ROOT, ['.vue', '.css']), ...collectFiles(U
 const RULES: [string, (src: string) => RegExpMatchArray | null][] = [
   ['색 하드코딩(hex·rgb) 대신 semantic 토큰', (s) => style(s).match(/#[0-9a-f]{3,8}\b|rgba?\(/gi)],
   [
-    '레이어 전용 토큰(--neu·--glass·--tile·--meter)은 ui 부품 안에서만',
-    (s) => style(s).match(/var\(--(neu|glass|tile|meter)[\w-]*\)/g),
+    '표면 토큰(--control·--field·--raise·--inset·--glass·--tile·--meter)은 ui 부품 안에서만',
+    (s) => style(s).match(/var\(--(control|field|raise|inset|glass|tile|meter)[\w-]*\)/g),
   ],
   ['backdrop-filter는 Surface 부품만', (s) => style(s).match(/backdrop-filter/g)],
   ['!important로 부품을 덮어쓰지 않는다', (s) => style(s).match(/!important/g)],

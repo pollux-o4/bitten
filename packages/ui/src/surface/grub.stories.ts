@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite';
-import { BGrub } from '../index';
+import { BGrub, BLinkState, BWell } from '../index';
 
 const meta: Meta = { title: 'Components/Surface/Sheet/Grub' };
 export default meta;
@@ -14,5 +14,21 @@ export const Moods: StoryObj = {
         <code style="width:48px;color:var(--ink-muted)">{{ m }}</code>
         <BGrub v-for="s in sizes" :key="s" :mood="m" :size="s" />
       </div></div>`,
+  }),
+};
+
+// 연결 상태 아바타(설정 > AI 도우미): 고리·배지·표정이 상태를 함께 알린다. 아래는 비밀 칸(API 키) 가리기·보기.
+export const LinkStates: StoryObj = {
+  render: () => ({
+    components: { BLinkState, BWell },
+    setup: () => ({ phases: ['idle', 'checking', 'ok', 'live', 'error'] as const, key: 'sk-local-demo' }),
+    template: `<div style="display:grid;gap:24px;padding:16px;max-width:520px">
+      <div style="display:flex;gap:28px;align-items:end">
+        <div v-for="p in phases" :key="p" style="display:grid;gap:8px;justify-items:center">
+          <BLinkState :phase="p" /><code style="color:var(--ink-muted)">{{ p }}</code>
+        </div>
+      </div>
+      <BWell v-model="key" label="API 키" :rows="1" secret placeholder="sk-…" />
+    </div>`,
   }),
 };

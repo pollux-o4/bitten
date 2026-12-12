@@ -1,13 +1,13 @@
-/* Control 레이어 공통 표면(Template). 높이는 --lift·깊이는 --sink로 컴포넌트가 크기에 맞춰 고른다(값은 토큰). control/ 컴포넌트만 import한다(depcruise ui-neu-control-only). */
+/* Control 공통 표면(Template): 채움 + 선 + 얕은 그림자. 높이는 --lift·깊이는 --sink로 컴포넌트가 크기에 맞춰 고른다(값은 토큰). control/ 컴포넌트만 import한다(depcruise ui-neu-control-only). */
 .neu,
 .neu-well {
-  --lift: var(--neu-raised);
-  --sink: var(--neu-pressed);
+  --lift: var(--raise);
+  --sink: var(--inset);
 }
 
 .neu {
-  border: 1px solid var(--neu-edge);
-  background: var(--neu-control);
+  border: 1px solid var(--control-edge);
+  background: var(--control);
   box-shadow: var(--lift);
   color: var(--ink);
   font-family: var(--font-sans);
@@ -17,6 +17,10 @@
     background-color var(--dur-base),
     color var(--dur-base),
     transform var(--dur-fast) var(--ease-out);
+}
+
+.neu:active:not(:disabled) {
+  transform: scale(0.97);
 }
 
 .neu:disabled {
@@ -32,8 +36,8 @@
 }
 
 .neu-well {
-  border: 1px solid var(--neu-edge);
-  background: var(--neu-well);
+  border: 1px solid var(--control-edge);
+  background: var(--field);
   box-shadow: var(--sink);
   color: var(--ink);
   transition: background-color var(--dur-base);

@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import './neu.css';
 import { computed, nextTick, onMounted, ref, watch } from 'vue';
+import { t } from '../copy';
+import BIcon from '../icons/BIcon.vue';
 import { useObserved } from '../measure/size';
 import BFoldToggle from './BFoldToggle.vue';
 import { contentHeight, foldHeight } from './fold';
@@ -9,14 +11,18 @@ import { contentHeight, foldHeight } from './fold';
  * Control: 움푹 들어간 입력 칸(프롬프트). 실제 textarea라 키보드·스크린리더가 그대로 동작한다.
  * rows=1이면 한 줄 칸: Enter는 줄바꿈 대신 enter로 알린다(한글 조합 중 제외).
  * 여러 줄 칸은 글 길이만큼 자라고(8줄 상한), 상한을 넘으면 펼침 단추가 나타나 칸을 화면 60%까지 연다.
+ * secret이면 한 줄 비밀 칸(API 키): 글자를 가리고 눈 단추로 잠깐 보인다. 비밀번호 관리자 자동 채움은 막는다.
  * field-sizing은 Firefox 미지원이라 숨은 거울 칸으로 재서 높이를 직접 정한다(높이 전환이 그대로 애니메이션된다).
  */
-const props = withDefaults(defineProps<{ placeholder?: string; label: string; rows?: number }>(), { rows: 2 });
+const props = withDefaults(defineProps<{ placeholder?: string; label: string; rows?: number; secret?: boolean }>(), {
+  rows: 2,
+});
 const emit = defineEmits<{ enter: [] }>();
 const text = defineModel<string>({ required: true });
 const el = ref<HTMLTextAreaElement | null>(null);
 const field = ref<HTMLElement | null>(null);
 const open = ref(false);
+const reveal = ref(false);
 const multi = computed(() => props.rows > 1);
 const over = ref(false);
 /** 거울 칸으로 잰 글 높이에 접기 규칙(foldHeight)을 적용한다. 실제 칸은 목표 높이로 한 번만 바뀌어 전환만 보인다. */
@@ -75,7 +81,11 @@ function key(e: KeyboardEvent) {
 </script>
 <template>
   <div class="box" :class="{ multi, open, toggle }">
-    <div ref="field" class="field">
+    <div v-if="secret" class="field">
+      <input v-model="text" class="well neu-well secret" :type="reveal ? 'text' : 'password'" :aria-label="label" :placeholder="placeholder" autocomplete="new-password" autocapitalize="off" spellcheck="false" @keydown.enter="key" />
+      <button type="button" class="eye" :aria-label="t(reveal ? 'control.secret.hide' : 'control.secret.show')" :aria-pressed="reveal" @click="reveal = !reveal"><BIcon :name="reveal ? 'hide' : 'eye'" :size="20" /></button>
+    </div>
+    <div v-else ref="field" class="field">
       <textarea ref="el" v-model="text" class="well neu-well" :class="{ 'b-scroll-y': multi && (open || !toggle) }" @pointerdown="press(true)" @focus="enter" @blur="press(false)" :aria-label="label" :rows="rows" :placeholder="placeholder" :spellcheck="multi" @keydown.enter="key" />
     </div>
     <BFoldToggle v-if="toggle" v-model="open" class="fold" />
@@ -91,8 +101,12 @@ function key(e: KeyboardEvent) {
 /* 여러 줄: 내용만큼 자라고 8줄에서 멈춤. 펼치면 화면 높이의 60%까지. 높이 변화는 제자리 재배치 곡선. */
 .multi .well{scrollbar-gutter:stable;transition:height var(--dur-slow) var(--ease-in-out)}
 /* 접힌 긴 글: 아래 끝을 칸 바탕색으로 흐려 "더 있음"을 알린다. 편집(포커스) 중에는 걷는다. */
-.toggle .field::after{content:'';opacity:0;position:absolute;inset:auto 1px 1px;height:40px;border-bottom-left-radius:var(--r-control);border-bottom-right-radius:var(--r-control);background:linear-gradient(transparent,var(--neu-well));pointer-events:none;transition:opacity var(--dur-fade) var(--ease-out)}
+.toggle .field::after{content:'';opacity:0;position:absolute;inset:auto 1px 1px;height:40px;border-bottom-left-radius:var(--r-control);border-bottom-right-radius:var(--r-control);background:linear-gradient(transparent,var(--field));pointer-events:none;transition:opacity var(--dur-fade) var(--ease-out)}
 .toggle:not(.open) .field::after{opacity:1}
 .toggle:not(.open) .field:focus-within::after{opacity:0}
 .fold{margin:2px -10px 0 auto}
+.secret{padding-right:52px;letter-spacing:.04em}
+.eye{position:absolute;right:4px;top:50%;translate:0 -50%;display:grid;place-items:center;width:var(--touch);height:var(--touch);border:0;border-radius:50%;background:none;color:var(--ink-muted);cursor:pointer;transition:color var(--dur-fast) ease}
+.eye[aria-pressed=true]{color:var(--tint-ink)}
+@media (hover:hover){.eye:hover{color:var(--ink)}}
 </style>

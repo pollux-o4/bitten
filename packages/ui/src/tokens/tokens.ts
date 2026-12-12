@@ -91,14 +91,14 @@ type ThemeTokens = Record<
   | 'tile-shadow'
   | 'tile-edge'
   | 'meter-track'
-  | 'neu-control'
-  | 'neu-well'
-  | 'neu-edge'
-  | 'neu-raised'
-  | 'neu-raised-md'
-  | 'neu-raised-sm'
-  | 'neu-pressed'
-  | 'neu-pressed-sm'
+  | 'control'
+  | 'field'
+  | 'control-edge'
+  | 'raise'
+  | 'raise-md'
+  | 'raise-sm'
+  | 'inset'
+  | 'inset-sm'
   | 'glass-fill'
   | 'glass-edge'
   | 'glass-solid'
@@ -108,37 +108,23 @@ type ThemeTokens = Record<
   string
 >;
 
-// 뉴모피즘 높이 단계: [거리, 블러]. 넓은 블러·옅은 대비가 기본(짧고 진한 그림자는 스티커처럼 보인다).
-// 높이는 크기에 비례한다: 칸 = tile-shadow, 큰 조작부 = raised, 한 줄(44px) 조작부 = md(8px 간격에서 옆 그림자와 섞이지 않는다).
-// raised-sm은 홈(well) 안 돌출용: 큰 그림자는 홈 밖으로 번진다.
-const elevation = {
-  'tile-shadow': [12, 30],
-  'neu-raised': [6, 16],
-  'neu-raised-md': [3, 9],
-  'neu-raised-sm': [2, 5],
-} as const;
-const recess = { 'neu-pressed': [4, 10], 'neu-pressed-sm': [2, 6] } as const;
-
-/** 두 색(그림자·빛)에서 모든 입체 토큰을 만든다(Factory). lightRatio < 1이면 빛 쪽을 줄인다(어두운 바탕에서 빛이 번지지 않게). */
-const neu = (shade: string, light: string, lightRatio = 1) => {
-  const l = (n: number) => Math.round(n * lightRatio);
-  const each = <K extends string>(
-    steps: Record<K, readonly [number, number]>,
-    shadow: (d: number, b: number) => string,
-  ) =>
-    Object.fromEntries(
-      Object.entries<readonly [number, number]>(steps).map(([k, [d, b]]) => [k, shadow(d, b)]),
-    ) as Record<K, string>;
-  return {
-    ...each(elevation, (d, b) => `${d}px ${d}px ${b}px ${shade}, -${l(d)}px -${l(d)}px ${l(b)}px ${light}`),
-    ...each(recess, (d, b) => `inset ${d}px ${d}px ${b}px ${shade}, inset -${d}px -${d}px ${b}px ${light}`),
-  };
-};
+/**
+ * 높이·깊이(Factory): 그림자 한 겹. 경계는 --control-edge·--tile-edge 선이 맡는다. 높이 = 떠 있는 정도, 깊이(inset) = 켜짐·입력 칸.
+ * 재질(평면·유리·입체)은 화면이 고르는 표현이고, 토큰은 용도만 정한다(DESIGN.md §2).
+ */
+const depth = (shade: string) => ({
+  'tile-shadow': `0 1px 2px ${shade}`,
+  raise: `0 6px 20px ${shade}`,
+  'raise-md': `0 2px 8px ${shade}`,
+  'raise-sm': `0 1px 2px ${shade}`,
+  inset: `inset 0 1px 3px ${shade}`,
+  'inset-sm': `inset 0 1px 2px ${shade}`,
+});
 
 export const themes = {
   light: {
     canvas: p('sand-50'),
-    tile: p('sand-50'),
+    tile: '#f6f4ef',
     ink: '#25221d',
     'ink-muted': '#635d53',
     tint: p('wine-700'),
@@ -148,12 +134,12 @@ export const themes = {
     warning: p('amber-700'),
     danger: p('red-700'),
     'media-bg': p('black'),
-    ...neu('#c9c1b2', '#fffdf8'),
-    'tile-edge': 'transparent',
+    ...depth('rgba(48, 36, 20, .08)'),
+    'tile-edge': 'rgba(48, 36, 20, .08)',
     'meter-track': 'rgba(60, 45, 20, .09)',
-    'neu-control': p('sand-50'),
-    'neu-well': p('sand-50'),
-    'neu-edge': 'transparent',
+    control: '#fffdf8',
+    field: 'rgba(48, 36, 20, .05)',
+    'control-edge': 'rgba(48, 36, 20, .1)',
     'glass-fill': 'rgba(250, 248, 242, .62)',
     'glass-edge': 'rgba(255, 255, 255, .75)',
     'glass-solid': '#f4f1ea',
@@ -162,10 +148,9 @@ export const themes = {
     'glass-shadow': '0 8px 32px rgba(48, 36, 20, .14)',
     scrim: 'rgba(233, 230, 223, .9)',
   },
-  // 다크 뉴모피즘: 바탕을 짙은 회색으로 올려 어두운 그림자와 옅은 빛이 함께 보이게 한다(DESIGN.md §3).
-  // 바탕·타일·조작부가 같은 색이고 입체는 그림자만 만든다(라이트와 같은 문법). 옅은 테두리는 경계 대비 보강.
+  // 다크: 바탕 < 칸 < 조작부 순으로 한 단계씩 밝아져 그림자 없이도 층이 읽힌다(DESIGN.md §3).
   dark: {
-    canvas: p('sand-750'),
+    canvas: p('sand-850'),
     tile: p('sand-750'),
     ink: '#f3efe7',
     'ink-muted': '#b5aea2',
@@ -177,12 +162,12 @@ export const themes = {
     warning: p('amber-400'),
     danger: p('red-400'),
     'media-bg': p('black'),
-    ...neu('#181613', '#3b3731', 0.85),
+    ...depth('rgba(0, 0, 0, .28)'),
     'tile-edge': 'rgba(255, 255, 255, .06)',
     'meter-track': 'rgba(0, 0, 0, .3)',
-    'neu-control': p('sand-750'),
-    'neu-well': p('sand-750'),
-    'neu-edge': 'rgba(255, 255, 255, .05)',
+    control: p('sand-800'),
+    field: 'rgba(0, 0, 0, .18)',
+    'control-edge': 'rgba(255, 255, 255, .07)',
     'glass-fill': 'rgba(43, 41, 37, .62)',
     'glass-edge': 'rgba(255, 255, 255, .12)',
     'glass-solid': p('sand-800'),

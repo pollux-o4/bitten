@@ -25,8 +25,8 @@ const picked = defineModel<T | undefined>();
 </template>
 <style scoped>
 /* 모서리는 동심원: 바깥 = 돌 + 홈 여백. */
-.palette{--rim:4px;max-width:560px;--sink:var(--neu-pressed-sm);position:relative;display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));padding:var(--rim);border-radius:calc(var(--r-control) + var(--rim))}
-.stone{position:absolute;inset:var(--rim) auto var(--rim) var(--rim);width:calc((100% - 2*var(--rim))/var(--n));transform:translateX(calc(100%*var(--at)));border-radius:var(--r-control);background:var(--neu-control);box-shadow:var(--neu-raised-sm);transition:transform var(--dur-base) var(--ease-in-out),opacity var(--dur-fade) var(--ease-out);pointer-events:none}
+.palette{--rim:4px;max-width:560px;--sink:var(--inset-sm);position:relative;display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));padding:var(--rim);border-radius:calc(var(--r-control) + var(--rim))}
+.stone{position:absolute;inset:var(--rim) auto var(--rim) var(--rim);width:calc((100% - 2*var(--rim))/var(--n));transform:translateX(calc(100%*var(--at)));border-radius:var(--r-control);background:var(--control);box-shadow:var(--raise-sm);transition:transform var(--dur-base) var(--ease-in-out),opacity var(--dur-fade) var(--ease-out);pointer-events:none}
 @starting-style{.stone{opacity:0}}
 .cell{position:relative;min-height:76px;padding:10px 2px 8px;display:grid;justify-items:center;align-content:center;gap:2px;border:0;border-radius:var(--r-control);background:none;color:var(--ink-muted);font:500 var(--fs-footnote)/1.25 var(--font-sans);cursor:pointer;transition:color var(--dur-fast) ease,transform var(--dur-fast) var(--ease-out)}
 .cell:active:not(:disabled){transform:scale(.96)}

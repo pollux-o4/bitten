@@ -27,7 +27,7 @@ function esc(e: KeyboardEvent) {
   </label>
 </template>
 <style scoped>
-.search{--sink:var(--neu-pressed-sm);display:flex;align-items:center;gap:10px;min-height:var(--touch);padding:0 14px;border-radius:var(--r-control);color:var(--ink-muted);cursor:text}
+.search{--sink:var(--inset-sm);display:flex;align-items:center;gap:10px;min-height:var(--touch);padding:0 14px;border-radius:var(--r-control);color:var(--ink-muted);cursor:text}
 .search input{flex:1;min-width:0;border:0;background:none;outline:0;font:var(--fs-body)/1.4 var(--font-sans);color:var(--ink)}
 .search input::placeholder{color:var(--ink-muted)}
 .search input::-webkit-search-cancel-button{display:none}
