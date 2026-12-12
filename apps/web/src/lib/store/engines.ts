@@ -1,7 +1,7 @@
 // 엔진 등록·저장 공간(HOST-003·HOST-004).
 import type { CreateEngineDto, PatchEngineDto } from '@bitten/contracts';
 import { api } from '../api';
-import { setPrimaryEngine as savePrimaryEngine } from '../hosts';
+import { setPrimaryEngine as savePrimaryEngine } from '../engine-prefs';
 import { refresh } from './connection';
 import { loadLibrary } from './library';
 import { attempt } from './outcome';

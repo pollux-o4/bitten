@@ -11,7 +11,7 @@ function resolveStorage(s?: StorageLike): StorageLike | undefined {
 }
 
 /** http:// 또는 https:// 주소만 허용하고 끝의 슬래시(/)를 모두 제거한다. */
-export function normalizeHostUrl(raw: string): string | undefined {
+export function normalizeEngineUrl(raw: string): string | undefined {
   const trimmed = raw.trim();
   if (!trimmed) return undefined;
   // 스킴 없이 넣은 `host:port`는 http로 본다(ComfyUI·tailnet 주소는 대개 http). 다른 스킴은 거절.

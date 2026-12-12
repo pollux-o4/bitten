@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { BError, BPressButton, BWell, t } from '@bitten/ui';
 import { reactive, ref } from 'vue';
-import { normalizeHostUrl } from '../../lib/hosts';
+import { normalizeEngineUrl } from '../../lib/engine-prefs';
 
 /** 이름 + 주소로 연결 하나를 넣거나 고치는 폼. 값 검사는 여기서 끝내고, 바른 값만 내보낸다. */
 const props = defineProps<{
@@ -29,7 +29,7 @@ const invalid = ref('');
 function send() {
   if (props.busy) return;
   const name = form.name.trim();
-  const url = normalizeHostUrl(form.url);
+  const url = normalizeEngineUrl(form.url);
   invalid.value = !name ? props.texts.nameRequired : !url ? props.texts.urlInvalid : '';
   if (name && url) emit('submit', { name, url });
 }

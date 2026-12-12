@@ -14,7 +14,7 @@ import type {
 } from '@bitten/contracts';
 import { isActive } from '@bitten/contracts';
 import { computed, reactive } from 'vue';
-import { getPrimaryEngine } from '../hosts';
+import { getPrimaryEngine } from '../engine-prefs';
 
 /** host 하나에 딸린 상태의 처음 값. host를 바꾸면 통째로 이 값으로 돌아간다. */
 const hostState = () => ({

@@ -1,12 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 // 가짜 api: health 응답을 테스트가 직접 풀어 준다.
-const pendingHealth: Array<(v: unknown) => void> = [];
 /** 가짜 서버의 파일 목록. */
 let serverFiles: string[] = [];
 vi.mock('./api', () => ({
   api: {
-    health: () => new Promise((resolve) => pendingHealth.push(resolve)),
+    health: () => new Promise(() => undefined),
     jobs: async () => [],
     assets: async () => [],
     models: async () => [],
@@ -26,13 +25,10 @@ vi.mock('./api', () => ({
     eventsUrl: () => '',
   },
 }));
-vi.mock('./hosts', () => ({
+vi.mock('./engine-prefs', () => ({
   getPrimaryEngine: () => 'auto',
   setPrimaryEngine: () => undefined,
-  setActiveHostId: () => undefined,
 }));
-
-const health = (label: string) => ({ ok: true, engines: [{ id: label, label, state: 'up', queue: 0 }] });
 
 describe('WF-002 파일 동작', () => {
   it('wf_002_files_성공하든_실패하든_목록을_맞추고_사라진_상세를_버린다', async () => {
