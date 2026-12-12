@@ -4,7 +4,7 @@ import InstallPanel from '../views/InstallPanel.vue';
 
 // 검수용(App): 설치한 뒤의 앱 설치 칸(UI-002). 모두 끝나면 한 줄로 접히고 펼치기·접기를 오간다.
 export default {
-  title: 'App/설정/앱 설치/설치 후',
+  title: 'App/설정/설치/설치 후',
   component: InstallPanel,
   tags: ['review'],
   parameters: { layout: 'padded', spec: 'UI-002' },

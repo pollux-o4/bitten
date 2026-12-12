@@ -51,6 +51,20 @@ describe('ui_001_cdd_coverage', () => {
     expect(overlays.filter((n) => !new RegExp(`from '\\.\\./views/${n}\\.vue'`).test(webStories))).toEqual([]);
   });
 
+  it('ui_001_story_groups_fit_memory: App 스토리 묶음마다 바로 아래 자리는 5개 이하(Cowan 4±1)', () => {
+    const titles = [...webStories.matchAll(/title: '(App\/[^']+)'/g)].map((m) => m[1] ?? '');
+    const children = new Map<string, Set<string>>();
+    for (const t of titles) {
+      const parts = t.split('/');
+      for (let i = 1; i < parts.length; i++) {
+        const parent = parts.slice(0, i).join('/');
+        children.set(parent, (children.get(parent) ?? new Set()).add(parts[i] ?? ''));
+      }
+    }
+    const over = [...children].filter(([, c]) => c.size > 5).map(([p, c]) => `${p}: ${c.size}`);
+    expect(over).toEqual([]);
+  });
+
   it('ui_001_every_ui_part_has_story: packages/ui가 내보내는 부품은 Components 스토리에 있다', () => {
     // 내부 부품(index.ts가 안 내보냄)은 그것을 쓰는 부품의 스토리로 덮인다.
     const index = readFileSync(join(UI, 'index.ts'), 'utf8');
