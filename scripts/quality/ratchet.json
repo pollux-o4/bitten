@@ -34,7 +34,6 @@
     "apps/web/e2e/support/layout-probe.ts": 118,
     "apps/web/src/lib/faceted.ts": 5,
     "apps/web/src/lib/galleryGestures.ts": 10,
-    "apps/web/src/lib/gestureMachine.ts": 48,
     "apps/web/src/lib/layoutEditor.ts": 11,
     "apps/web/src/lib/nodeIndex.ts": 3,
     "apps/web/src/lib/store/connection.ts": 1,
