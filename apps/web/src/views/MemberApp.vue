@@ -1,101 +1,22 @@
 <script setup lang="ts">
-import type { JobDto, MemberWorkflowDto } from '@bitten/contracts';
 import { BBentoGrid, BEmpty, BMediaTile, BPressButton, BTile, BWell, t } from '@bitten/ui';
-import { onMounted, onUnmounted, reactive, ref } from 'vue';
-import { hostName, markJoined, memberApi, memberEntry, ShareError } from '../lib/share-api';
+import { computed } from 'vue';
+import { hostName, memberApi } from '../lib/share-api';
+import { useMemberSession } from '../lib/use-member-session';
 import JoinPanel from './JoinPanel.vue';
 
-/**
- * SHARE-001 참여자 앱: 초대 링크 → 이름 → 공개 워크플로 「만들기」 → 내가 만든 그림.
- * 제공자 화면(App)과 섞지 않는다. 세션은 HttpOnly 쿠키, 401이면 내보내진 것으로 본다.
- */
-type Phase = 'loading' | 'invite' | 'expired' | 'offline' | 'in';
+/** SHARE-001 참여자 앱(그리기만). 갈래·호출은 useMemberSession, 제공자 화면(App)과 섞지 않는다. */
 const host = hostName();
-const entry = memberEntry();
-const phase = ref<Phase>('loading');
-const busy = ref(false);
-const name = ref('');
-const workflows = ref<MemberWorkflowDto[]>([]);
-const values = reactive<Record<string, Record<string, string>>>({});
-const jobs = ref<JobDto[]>([]);
-const failed = ref<string>();
-
-/** 상태 코드 → 화면 갈래. 401·409·410은 다시 초대받아야 하고, 나머지는 PC가 안 닿는 것. */
-function fail(e: unknown): void {
-  const s = e instanceof ShareError ? e.status : 0;
-  if (s === 401 || s === 409 || s === 410) {
-    markJoined(false);
-    phase.value = 'expired';
-  } else phase.value = 'offline';
-}
-
-async function enter(): Promise<void> {
-  try {
-    name.value = (await memberApi.me()).name;
-    workflows.value = await memberApi.workflows();
-    for (const w of workflows.value) values[w.id] ??= Object.fromEntries(w.exposed.map((k) => [k, '']));
-    jobs.value = await memberApi.jobs();
-    phase.value = 'in';
-  } catch (e) {
-    fail(e);
-  }
-}
-
-async function join(who: string): Promise<void> {
-  if (!entry?.code) return;
-  busy.value = true;
-  try {
-    await memberApi.join(entry.code, who);
-    markJoined(true);
-    history.replaceState(null, '', location.pathname); // 1회용 코드를 주소에 남기지 않는다
-    await enter();
-  } catch (e) {
-    fail(e);
-  } finally {
-    busy.value = false;
-  }
-}
-
-async function make(w: MemberWorkflowDto): Promise<void> {
-  busy.value = true;
-  failed.value = undefined;
-  try {
-    await memberApi.run({ workflowId: w.id, values: { ...values[w.id] } });
-    jobs.value = await memberApi.jobs();
-  } catch (e) {
-    if (e instanceof ShareError && e.status === 429) failed.value = t('share.mine.queueFull');
-    else fail(e);
-  } finally {
-    busy.value = false;
-  }
-}
-
-async function retry(): Promise<void> {
-  if (entry?.code) {
-    phase.value = 'invite';
-    return;
-  }
-  busy.value = true;
-  await enter();
-  busy.value = false;
-}
-
-const POLL_MS = 2_000;
-let timer: ReturnType<typeof setInterval> | undefined;
-onMounted(() => {
-  if (entry?.code) phase.value = 'invite';
-  else void enter();
-  timer = setInterval(() => {
-    if (phase.value === 'in' && jobs.value.some((j) => j.status === 'queued' || j.status === 'running'))
-      memberApi.jobs().then((list) => (jobs.value = list), fail);
-  }, POLL_MS);
-});
-onUnmounted(() => clearInterval(timer));
+const { step, busy, name, workflows, values, jobs, join, make, retry } = useMemberSession();
+const phase = computed(() => step.value.phase);
+const gate = computed(() =>
+  phase.value === 'invite' || phase.value === 'expired' || phase.value === 'offline' ? phase.value : undefined,
+);
 </script>
 <template>
   <main class="member">
-    <BBentoGrid v-if="phase === 'invite' || phase === 'expired' || phase === 'offline'">
-      <JoinPanel :state="phase" :host="host" :busy="busy" @join="join" @retry="retry" />
+    <BBentoGrid v-if="gate">
+      <JoinPanel :state="gate" :host="host" :busy="busy" @join="join" @retry="retry" />
     </BBentoGrid>
     <section v-else-if="phase === 'in'" class="view">
       <header class="head">
@@ -109,7 +30,7 @@ onUnmounted(() => clearInterval(timer));
           </form>
         </BTile>
         <BEmpty v-if="!workflows.length" icon="workflow" size="inline">{{ t('share.mine.noWorkflow', { host }) }}</BEmpty>
-        <p v-if="failed" class="b-meta" role="alert">{{ failed }}</p>
+        <p v-if="step.notice" class="b-meta" role="alert">{{ t(step.notice) }}</p>
       </BBentoGrid>
       <h2 class="mine">{{ t('share.mine.title') }}</h2>
       <BBentoGrid>

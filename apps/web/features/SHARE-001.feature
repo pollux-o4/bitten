@@ -1,0 +1,34 @@
+@SHARE-001
+Feature: 참여자 화면 갈래
+
+  Scenario: 초대 링크로 오면 이름부터 묻는다
+    Given 주소가 "#join/abcdefghijklmnop"이다
+    When 참여자 화면을 열면
+    Then 화면은 "invite"이다
+
+  Scenario: 들어온 적 있는 기기는 바로 들어간다
+    Given 주소가 "#home"이고 이 기기는 들어온 적이 있다
+    When 참여자 화면을 열면
+    Then 화면은 "loading"이다
+
+  Scenario Outline: host 오류 코드가 다음 화면을 정한다
+    When host가 "<코드>" 오류로 답하면
+    Then 화면은 "<화면>"이고 기억은 "<기억>"이다
+
+    Examples:
+      | 코드                | 화면    | 기억 |
+      | share.inviteExpired | expired | 지움 |
+      | share.inviteUsed    | expired | 지움 |
+      | share.sessionEnded  | expired | 지움 |
+      | share.off           | offline | 유지 |
+      | 없음                | offline | 유지 |
+
+  Scenario: 대기열이 차면 화면은 그대로 두고 알린다
+    Given 참여자가 들어와 있다
+    When host가 "share.queueFull" 오류로 답하면
+    Then 화면은 "in"이고 알림은 "share.mine.queueFull"이다
+
+  Scenario: 이름을 넣으면 들어가고 초대 코드는 주소에 남지 않는다
+    Given 주소가 "#join/abcdefghijklmnop"이고 host가 참여를 받는다
+    When 이름 "민지"로 들어가면
+    Then 화면은 "in", 이름은 "민지"이고 주소에 초대 코드가 없다
