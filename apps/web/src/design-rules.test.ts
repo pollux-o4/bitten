@@ -20,7 +20,7 @@ const collectFiles = (dir: string, exts: string[]): string[] =>
   );
 
 const vues = collectFiles(ROOT, ['.vue']).map((f) => ({
-  file: relative(ROOT, f),
+  file: relative(ROOT, f).replaceAll('\\', '/'),
   src: readFileSync(f, 'utf8'),
 }));
 const style = (src: string) => src.match(/<style[^>]*>([\s\S]*?)<\/style>/)?.[1] ?? '';
@@ -36,7 +36,7 @@ const styleSources = [...collectFiles(ROOT, ['.vue', '.css']), ...collectFiles(U
   const raw = readFileSync(f, 'utf8');
   const css = (f.endsWith('.vue') ? style(raw) : raw).replace(/\/\*[\s\S]*?\*\//g, '');
   const localVars = new Set([...raw.matchAll(/['"]?(--[\w-]+)['"]?\s*:/g)].map((m) => m[1]));
-  return { file: relative(REPO_ROOT, f), css, localVars };
+  return { file: relative(REPO_ROOT, f).replaceAll('\\', '/'), css, localVars };
 });
 
 const RULES: [string, (src: string) => RegExpMatchArray | null][] = [

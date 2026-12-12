@@ -44,7 +44,7 @@ describe('HOST-003 모델 용량', () => {
   });
 
   it('host_003_linked_once: 링크로 두 경로에 보이는 같은 파일은 한 번 세고, 실제 폴더를 루트로 보인다', async () => {
-    const base = realpathSync(mkdtempSync(join(tmpdir(), 'bitten-link-')));
+    const base = realpathSync.native(mkdtempSync(join(tmpdir(), 'bitten-link-')));
     const real = join(base, 'nvme');
     put(real, 'loras/l.safetensors', 5);
     mkdirSync(join(base, 'app'), { recursive: true });
