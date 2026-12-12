@@ -2,7 +2,7 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 
-const TEST = /\.(test|spec)\.ts$/;
+const TEST = /\.(test|spec)\.ts$|^apps\/[^/]+\/src-tauri\/tests\/.+\.rs$/;
 const STORY = /\.stories\.ts$|\/stories\//;
 
 let listed: string[] | undefined;
@@ -53,9 +53,9 @@ export const testText = (): string => {
 };
 
 let names: string[] | undefined;
-/** 테스트 이름으로 쓰인 `gen_001_…` 꼴 식별자(따옴표로 시작하는 것). 한 번만 훑는다. */
+/** 테스트 이름으로 쓰인 `gen_001_…` 꼴 식별자(따옴표로 시작하거나 Rust `fn` 이름). 한 번만 훑는다. */
 export const testNames = (): string[] => {
-  names ??= [...new Set([...testText().matchAll(/['"`]([a-z]+_\d{3}\w*)/g)].map(([, n]) => n ?? ''))];
+  names ??= [...new Set([...testText().matchAll(/(?:['"`]|\bfn )([a-z]+_\d{3}\w*)/g)].map(([, n]) => n ?? ''))];
   return names;
 };
 

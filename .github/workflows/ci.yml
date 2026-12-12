@@ -58,6 +58,26 @@ jobs:
           restore-keys: "unit-${{ runner.os }}-"
       - run: pnpm install --frozen-lockfile --prefer-offline
       - run: "pnpm ${{ matrix.test }}"
+  desktop:
+    needs:
+      - static
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - if: "runner.os == 'Windows'"
+        run: choco install unzip -y
+      - uses: jdx/mise-action@v2
+      - shell: bash
+        run: 'echo "PNPM_STORE=$(pnpm store path)" >> "$GITHUB_ENV"'
+      - uses: actions/cache@v4
+        with:
+          path: "${{ env.PNPM_STORE }}"
+          key: "desktop-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}"
+          restore-keys: "desktop-${{ runner.os }}-"
+      - run: pnpm install --frozen-lockfile --prefer-offline
+      - run: "sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev librsvg2-dev"
+      - run: "pnpm test:desktop"
   e2e:
     needs:
       - static

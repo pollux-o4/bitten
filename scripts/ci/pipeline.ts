@@ -66,6 +66,16 @@ export const PIPELINE: Job[] = [
     run: [{ run: `pnpm ${gh('matrix.test')}` }],
   }),
   job({
+    id: 'desktop',
+    needs: ['static'],
+    timeout: 15,
+    // DESK-001: Tauri가 리눅스에서 webkit2gtk를 링크한다.
+    run: [
+      { run: 'sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev librsvg2-dev' },
+      { run: 'pnpm test:desktop' },
+    ],
+  }),
+  job({
     id: 'e2e',
     needs: ['static'],
     timeout: 10,
