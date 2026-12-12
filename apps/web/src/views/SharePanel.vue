@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { BActionRow, BEmpty, BIcon, BListGroup, BListRow, BPressButton, BTile, BToggle, t } from '@bitten/ui';
 import { computed } from 'vue';
+import { reachFor, type Trust } from '../lib/share-reach';
+import ShareReach from './ShareReach.vue';
 
 /**
  * SHARE-001 제공자 칸: 켜기 → 워크플로 공개 → 초대 링크 → 사람 관리. 위에서 아래로 한 방향.
- * 공개한 워크플로가 없으면 초대 단추를 막아, 들어와도 할 일이 없는 초대를 만들지 않는다.
+ * 공개한 워크플로가 없거나 믿음 수준(SHARE-002)을 고르지 않았으면 초대 단추를 막는다.
  */
 interface ShareWorkflow {
   id: string;
@@ -20,7 +22,10 @@ const props = defineProps<{
   workflows: readonly ShareWorkflow[];
   members: readonly ShareMember[];
   invite?: string | undefined;
+  /** 이 PC의 tailnet IPv4(`/api/remote`). 모르면 접근 규칙 대신 연결 안내. */
+  ip?: string | undefined;
 }>();
+const trust = defineModel<Trust | undefined>('trust', { required: true });
 const on = defineModel<boolean>('on', { required: true });
 const emit = defineEmits<{
   publish: [id: string, shared: boolean];
@@ -30,6 +35,7 @@ const emit = defineEmits<{
   remove: [id: string];
 }>();
 const anyShared = computed(() => props.workflows.some((w) => w.shared));
+const reach = computed(() => reachFor(trust.value, props.ip));
 </script>
 <template>
   <BTile :span="4" :label="t('share.panel.label')">
@@ -48,7 +54,9 @@ const anyShared = computed(() => props.workflows.some((w) => w.shared));
           @select="emit('publish', w.id, !w.shared)"
         />
       </BListGroup>
+      <ShareReach v-model:trust="trust" :reach="reach" @copy="emit('copy', $event)" />
       <BActionRow
+        v-if="reach.invite"
         :title="invite ?? t('share.invite.title')"
         :note="anyShared ? t('share.invite.note') : t('share.workflow.none')"
       >
