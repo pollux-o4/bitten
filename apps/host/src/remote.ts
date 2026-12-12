@@ -6,17 +6,19 @@ export type RemoteProbe = () => Promise<RemoteDto>;
 
 interface Status {
   BackendState?: string;
+  Self?: { TailscaleIPs?: string[] };
 }
 interface Serve {
   Web?: Record<string, unknown>;
 }
 
-/** 두 명령의 결과 → 상태(순수). status가 없으면 설치 안 됨, Running이 아니면 꺼짐, 연 HTTPS 주소는 serve 설정의 첫 :443. */
+/** 두 명령의 결과 → 상태(순수). status가 없으면 설치 안 됨, Running이 아니면 꺼짐, 연 HTTPS 주소는 serve 설정의 첫 :443, ip는 첫 IPv4. */
 export function remoteFrom(status: Status | undefined, serve: Serve | undefined): RemoteDto {
   if (!status) return { tailscale: 'missing' };
   if (status.BackendState !== 'Running') return { tailscale: 'stopped' };
   const web = Object.keys(serve?.Web ?? {}).find((k) => k.endsWith(':443'));
-  return web ? { tailscale: 'running', url: `https://${web.slice(0, -4)}` } : { tailscale: 'running' };
+  const ip = status.Self?.TailscaleIPs?.find((a) => !a.includes(':'));
+  return { tailscale: 'running', ...(web ? { url: `https://${web.slice(0, -4)}` } : {}), ...(ip ? { ip } : {}) };
 }
 
 const TIMEOUT_MS = 2000;

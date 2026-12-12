@@ -12,6 +12,12 @@ describe('UI-008 원격 접속 상태', () => {
       { Web: { 'pc.tail1.ts.net:443': {} } },
       { tailscale: 'running', url: 'https://pc.tail1.ts.net' },
     ],
+    [
+      '연결됨 · IPv4만 주소로',
+      { BackendState: 'Running', Self: { TailscaleIPs: ['fd7a:115c::1', '100.64.0.7'] } },
+      {},
+      { tailscale: 'running', ip: '100.64.0.7' },
+    ],
   ])('ui_008_remote_state: %s', (_, status, serve, want) => {
     expect(remoteFrom(status, serve)).toEqual(want);
   });

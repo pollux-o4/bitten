@@ -9,5 +9,7 @@ export const RemoteDto = v.object({
   tailscale: TailscaleState,
   /** `tailscale serve`로 tailnet에 연 HTTPS 주소. 열지 않았으면 없다. */
   url: v.optional(v.string()),
+  /** 이 PC의 tailnet IPv4. 함께 쓰기 접근 규칙(SHARE-002)이 실행 중에 쓴다. */
+  ip: v.optional(v.string()),
 });
 export type RemoteDto = v.InferOutput<typeof RemoteDto>;
