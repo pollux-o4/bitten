@@ -110,6 +110,18 @@ function cardOf(
 
 type Ko = NonNullable<OfficialWorkflowDto['ko']>;
 
+/** 번역 항목 하나: 비어 있지 않은 제목·설명·묶음만 담는다. */
+function koOf(t: Record<string, unknown>, groupTitle: unknown): Ko {
+  const ko: Ko = {};
+  const title = str(t.title);
+  if (title) ko.title = title;
+  const description = str(t.description);
+  if (description) ko.description = description;
+  const group = str(groupTitle);
+  if (group) ko.group = group;
+  return ko;
+}
+
 /** index.ko.json(원문과 같은 모양)을 이름 → 번역 표로. 모양이 다르면 빈 표. O(n). */
 function koIndex(raw: unknown): Map<string, Ko> {
   const out = new Map<string, Ko>();
@@ -119,13 +131,7 @@ function koIndex(raw: unknown): Map<string, Ko> {
     for (const t of c.templates as Record<string, unknown>[]) {
       const name = str(t.name);
       if (!name) continue;
-      const ko: Ko = {};
-      const title = str(t.title);
-      if (title) ko.title = title;
-      const description = str(t.description);
-      if (description) ko.description = description;
-      const group = str(c.title);
-      if (group) ko.group = group;
+      const ko = koOf(t, c.title);
       out.set(name, ko);
     }
   }

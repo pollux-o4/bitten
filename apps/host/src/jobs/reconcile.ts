@@ -87,40 +87,43 @@ function groupBy<T, K>(items: readonly T[], key: (item: T) => K): Map<K, T[]> {
   return groups;
 }
 
-/** 관측한 상태를 기록에 반영한다. done이면 결과를 모두 받은 뒤에야 저장한다(일부만 저장된 채 재시도하지 않게). */
-async function apply(store: Store, engine: ComfyPort, job: JobRecord, state: RunState, at: number): Promise<void> {
-  const status = nextStatus(job.status, state.status);
-  if (status === 'done') {
-    const images = await Promise.all(state.images.map((ref) => engine.image(ref)));
-    const assetIds: string[] = [];
-    for (const bytes of images) {
-      const assetId = randomUUID();
-      await store.assets.put(
-        {
-          id: assetId,
-          jobId: job.id,
-          prompt: job.prompt,
-          model: job.model,
-          width: job.width,
-          height: job.height,
-          seed: job.seed,
-          createdAt: at,
-          favorite: false,
-          location: 'library',
-          ...(job.task ? { task: job.task } : {}),
-          ...(job.sourceId ? { sourceId: job.sourceId } : {}),
-        },
-        bytes,
-      );
-      assetIds.push(assetId);
-    }
-    store.saveJob({ ...idle(job), status: 'done', progress: 1, assetIds });
-    return;
+/** 완료 결과 이미지를 모두 자산으로 저장한 뒤 기록을 done으로 바꾼다. */
+async function saveDone(store: Store, engine: ComfyPort, job: JobRecord, state: RunState, at: number): Promise<void> {
+  const images = await Promise.all(state.images.map((ref) => engine.image(ref)));
+  const assetIds: string[] = [];
+  for (const bytes of images) {
+    const assetId = randomUUID();
+    await store.assets.put(
+      {
+        id: assetId,
+        jobId: job.id,
+        prompt: job.prompt,
+        model: job.model,
+        width: job.width,
+        height: job.height,
+        seed: job.seed,
+        createdAt: at,
+        favorite: false,
+        location: 'library',
+        ...(job.task ? { task: job.task } : {}),
+        ...(job.sourceId ? { sourceId: job.sourceId } : {}),
+      },
+      bytes,
+    );
+    assetIds.push(assetId);
   }
-  if (status === 'failed') {
-    store.saveJob({ ...idle(job), status: 'failed', error: state.error ?? 'engine failed' });
-    return;
-  }
+  store.saveJob({ ...idle(job), status: 'done', progress: 1, assetIds });
+}
+
+/** 진행 중 상태(진행률·단계·ETA·미리보기)를 바뀐 경우에만 저장한다. */
+function saveRunning(
+  store: Store,
+  engine: ComfyPort,
+  job: JobRecord,
+  state: RunState,
+  at: number,
+  status: JobRecord['status'],
+): void {
   const next: JobRecord = { ...idle(job), status, progress: Math.max(job.progress, state.progress) };
   if (state.step !== undefined && state.steps) {
     const since = job.since ?? { step: state.step, at };
@@ -129,4 +132,15 @@ async function apply(store: Store, engine: ComfyPort, job: JobRecord, state: Run
   }
   if (engine.preview(job.promptId)) next.preview = true;
   if (JSON.stringify(next) !== JSON.stringify(job)) store.saveJob(next);
+}
+
+/** 관측한 상태를 기록에 반영한다. done이면 결과를 모두 받은 뒤에야 저장한다(일부만 저장된 채 재시도하지 않게). */
+async function apply(store: Store, engine: ComfyPort, job: JobRecord, state: RunState, at: number): Promise<void> {
+  const status = nextStatus(job.status, state.status);
+  if (status === 'done') return saveDone(store, engine, job, state, at);
+  if (status === 'failed') {
+    store.saveJob({ ...idle(job), status: 'failed', error: state.error ?? 'engine failed' });
+    return;
+  }
+  saveRunning(store, engine, job, state, at, status);
 }

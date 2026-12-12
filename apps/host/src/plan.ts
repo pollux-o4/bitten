@@ -22,6 +22,21 @@ export const devPlanFromEnv = (env: Record<string, string | undefined>): DevPlan
   return { ...(tier ? { tier } : {}), ...(paywall ? { paywall } : {}) };
 };
 
+/** 개발 스위치 패치: 'auto'는 자동 판정으로 되돌리고, 빠진 값은 그대로 둔다. */
+function mergeDev(dev: DevPlan, patch: NonNullable<PatchPlanDto['dev']>): DevPlan {
+  const { tier, paywall } = patch;
+  return { tier: tier === undefined ? dev.tier : tier === 'auto' ? undefined : tier, paywall: paywall ?? dev.paywall };
+}
+
+/** 기록 패치: 라이선스는 다듬어 담고, 동의는 값이 있을 때만 바꾼다. */
+function patchRecord(r: PlanRecord, patch: PatchPlanDto): PlanRecord {
+  return {
+    ...r,
+    ...(patch.license !== undefined ? { license: patch.license.trim() } : {}),
+    ...(patch.reportConsent ? { reportConsent: patch.reportConsent } : {}),
+  };
+}
+
 export function createPlanService({
   store,
   now,
@@ -77,20 +92,12 @@ export function createPlanService({
     update(patch: PatchPlanDto): PlanDto {
       if (patch.dev) {
         if (!devBuild) throw new HttpError(403, 'dev switch disabled in release build', 'plan.devOnly');
-        const { tier, paywall } = patch.dev;
-        dev = {
-          tier: tier === undefined ? dev.tier : tier === 'auto' ? undefined : tier,
-          paywall: paywall ?? dev.paywall,
-        };
+        dev = mergeDev(dev, patch.dev);
       }
       const r = record();
       if (patch.license !== undefined && 'rejected' in verify(patch.license))
         throw new HttpError(400, 'license token rejected', 'license.invalid');
-      const next: PlanRecord = {
-        ...r,
-        ...(patch.license !== undefined ? { license: patch.license.trim() } : {}),
-        ...(patch.reportConsent ? { reportConsent: patch.reportConsent } : {}),
-      };
+      const next = patchRecord(r, patch);
       store.plan.save(next);
       return view(next);
     },

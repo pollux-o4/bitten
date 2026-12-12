@@ -53,6 +53,25 @@ const exists = (path: string) =>
     () => false,
   );
 
+/** 이름·폴더를 검증하고 받기 표의 키를 만든다(폴더는 한 단계만). */
+function keyOf(engineId: string, dto: { name: string; directory: string }): string {
+  if (!isSafeRelativePath(dto.name) || !isSafeRelativePath(dto.directory) || dto.directory.includes('/')) {
+    throw new HttpError(400, 'invalid model name', 'request.invalid');
+  }
+  return `${engineId}:${dto.directory}/${dto.name}`;
+}
+
+/** 크기를 모르면 시작하지 않는다: 디스크를 채우다 멈추는 것보다 미리 거부가 낫다. 거부 시 본문을 닫는다. */
+async function admitSize(body: ReadableStream, total: number, ensure: () => Promise<void>): Promise<void> {
+  try {
+    if (!total) throw new HttpError(502, 'download size unknown', 'internal');
+    await ensure();
+  } catch (err) {
+    await body.cancel().catch(() => {});
+    throw err;
+  }
+}
+
 export function createModelDownloads({ probe, fetchFn = fetch, folderOf }: ModelDownloadDeps): ModelDownloads {
   const states = new Map<string, ModelDownloadState>();
   const controllers = new Map<string, AbortController>();
@@ -61,10 +80,7 @@ export function createModelDownloads({ probe, fetchFn = fetch, folderOf }: Model
     list: () => [...states.values()],
 
     cancel(engineId, dto) {
-      if (!isSafeRelativePath(dto.name) || !isSafeRelativePath(dto.directory) || dto.directory.includes('/')) {
-        throw new HttpError(400, 'invalid model name', 'request.invalid');
-      }
-      const key = `${engineId}:${dto.directory}/${dto.name}`;
+      const key = keyOf(engineId, dto);
       const ac = controllers.get(key);
       if (ac) {
         controllers.delete(key);
@@ -76,10 +92,7 @@ export function createModelDownloads({ probe, fetchFn = fetch, folderOf }: Model
     },
 
     async start(engineId, dto) {
-      if (!isSafeRelativePath(dto.name) || !isSafeRelativePath(dto.directory) || dto.directory.includes('/')) {
-        throw new HttpError(400, 'invalid model name', 'request.invalid');
-      }
-      const key = `${engineId}:${dto.directory}/${dto.name}`;
+      const key = keyOf(engineId, dto);
       const running = states.get(key);
       if (running?.status === 'running') return running;
 
@@ -97,14 +110,7 @@ export function createModelDownloads({ probe, fetchFn = fetch, folderOf }: Model
       const res = await fetchFn(dto.url, { signal: ac.signal });
       if (!res.ok || !res.body) throw new HttpError(502, `download failed: ${res.status}`, 'internal');
       const total = Number(res.headers.get('content-length') ?? 0);
-      try {
-        // 크기를 모르면 시작하지 않는다: 디스크를 채우다 멈추는 것보다 미리 거부가 낫다.
-        if (!total) throw new HttpError(502, 'download size unknown', 'internal');
-        await ensureSpace(probe, total);
-      } catch (err) {
-        await res.body.cancel().catch(() => {});
-        throw err;
-      }
+      await admitSize(res.body, total, () => ensureSpace(probe, total));
 
       const state: ModelDownloadState = { ...base, received: 0, total, status: 'running' };
       states.set(key, state);
