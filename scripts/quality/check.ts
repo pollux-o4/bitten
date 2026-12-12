@@ -12,9 +12,22 @@ import { motion } from './rules/motion.ts';
 import { plan } from './rules/plan.ts';
 import { publicBoundary } from './rules/public-boundary.ts';
 import { specCoverage } from './rules/spec-coverage.ts';
+import { duplication } from './rules/structure.ts';
 import { trace } from './rules/trace.ts';
 
-const base: Rule[] = [fileSize, shortcuts, copy, motion, deviceNeutral, glossary, trace, plan, publicBoundary, docIds];
+const base: Rule[] = [
+  fileSize,
+  shortcuts,
+  copy,
+  motion,
+  deviceNeutral,
+  glossary,
+  trace,
+  plan,
+  publicBoundary,
+  docIds,
+  duplication,
+];
 const rules = [...base, specCoverage(new Set(base.map((r) => r.spec)))];
 
 const RATCHET = new URL('./ratchet.json', import.meta.url);

@@ -31,19 +31,21 @@ export function nodeIndex(
     out.set(id, e);
     return e;
   };
+  // 서브그래프 상자가 끌어올린 값(widget.from)을 상자 항목에 붙인다.
+  const addHoisted = (e: NodeEntry, w: { from?: string | undefined; name: string; label?: string | undefined }) => {
+    const o = w.from ? byKey.get(`${w.from}.${w.name}`) : undefined;
+    if (!o) return;
+    e.options.push(o);
+    if (!w.label) return;
+    e.labels ??= new Map();
+    e.labels.set(o.key, w.label);
+  };
   const layers = [layout?.nodes ?? [], ...Object.values(layout?.subgraphs ?? {}).map((s) => s.nodes)];
   for (const n of layers.flat()) {
     const e = entry(n.id, n.title);
     e.label = nodeLabel(n, terms);
     e.desc = nodeDesc(n.type, terms);
-    for (const w of n.widgets ?? []) {
-      const o = w.from ? byKey.get(`${w.from}.${w.name}`) : undefined;
-      if (!o) continue;
-      e.options.push(o);
-      if (!w.label) continue;
-      e.labels ??= new Map();
-      e.labels.set(o.key, w.label);
-    }
+    for (const w of n.widgets ?? []) addHoisted(e, w);
   }
   // 배치가 없는 노드(지도 밖)도 값은 고칠 수 있다: 이름은 노드 type.
   for (const o of options) entry(o.node, o.type).options.push(o);

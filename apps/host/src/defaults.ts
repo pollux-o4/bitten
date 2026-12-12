@@ -13,6 +13,21 @@ import type { VaultService } from './vault.ts';
 
 export function withDefaults(rawDeps: HostDeps, selfPort: () => number | undefined): Required<HostDeps> {
   const spaceProbe = rawDeps.spaceProbe ?? createNodeSpaceProbe('.');
+  return { ...runtimeDefaults(rawDeps), ...serviceDefaults(rawDeps, spaceProbe), selfPort, spaceProbe };
+}
+
+type ServiceKey =
+  | 'lookup'
+  | 'templateSourceFor'
+  | 'createEngine'
+  | 'discover'
+  | 'remote'
+  | 'ownerLogin'
+  | 'modelDownloads'
+  | 'assistLlm';
+
+// 시계·난수·메모리·설정값처럼 외부 서비스가 없는 기본값.
+function runtimeDefaults(rawDeps: HostDeps): Omit<Required<HostDeps>, ServiceKey | 'selfPort' | 'spaceProbe'> {
   return {
     engines: rawDeps.engines,
     store: rawDeps.store,
@@ -21,20 +36,27 @@ export function withDefaults(rawDeps: HostDeps, selfPort: () => number | undefin
     outputDirs: rawDeps.outputDirs ?? [],
     memory: rawDeps.memory ?? (() => ({ total: totalmem(), free: freemem() })),
     random: rawDeps.random ?? Math.random,
-    createEngine:
-      rawDeps.createEngine ?? ((cfg) => createComfyHttp({ id: cfg.id, label: cfg.label, baseUrl: cfg.url })),
-    discover: rawDeps.discover ?? ((known) => discoverEngines({ fetch, known })),
     mcpToken: rawDeps.mcpToken ?? '',
     licenseKey: rawDeps.licenseKey ?? '',
     devPlan: rawDeps.devPlan ?? {},
+    vaultDir: rawDeps.vaultDir ?? '',
+    vault: rawDeps.vault as VaultService,
+    lowSpaceBytes: rawDeps.lowSpaceBytes ?? LOW_SPACE_BYTES,
+  };
+}
+
+// 엔진·네트워크·외부 프로세스에 닿는 기본 구현.
+function serviceDefaults(
+  rawDeps: HostDeps,
+  spaceProbe: NonNullable<HostDeps['spaceProbe']>,
+): Pick<Required<HostDeps>, ServiceKey> {
+  return {
     lookup: rawDeps.lookup ?? defaultLookup,
     templateSourceFor:
       rawDeps.templateSourceFor ?? ((id) => createHttpTemplateSource(rawDeps.store.engines.get(id)?.url ?? '')),
-    selfPort,
-    vaultDir: rawDeps.vaultDir ?? '',
-    vault: rawDeps.vault as VaultService,
-    spaceProbe,
-    lowSpaceBytes: rawDeps.lowSpaceBytes ?? LOW_SPACE_BYTES,
+    createEngine:
+      rawDeps.createEngine ?? ((cfg) => createComfyHttp({ id: cfg.id, label: cfg.label, baseUrl: cfg.url })),
+    discover: rawDeps.discover ?? ((known) => discoverEngines({ fetch, known })),
     remote: rawDeps.remote ?? createTailscaleProbe(),
     ownerLogin: rawDeps.ownerLogin ?? createTailscaleOwner(),
     modelDownloads:

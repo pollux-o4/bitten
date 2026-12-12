@@ -38,6 +38,16 @@ export function noteBlocks(src: string): NoteBlock[] {
     if (para.length) blocks.push({ kind: 'p', parts: inline(para.join(' ')) });
     para = [];
   };
+  // 코드 밖 한 줄: 빈 줄·구분선 → 문단 끝, 제목·목록 → 블록, 나머지 → 문단
+  const textLine = (line: string) => {
+    if (!line || /^(?:-{3,}|\*{3,})$/.test(line)) return flush();
+    const h = /^#{1,6}\s+(.*)$/.exec(line);
+    const li = h ? null : /^(?:[-*+]|\d+[.)])\s+(.*)$/.exec(line);
+    const m = h ?? li;
+    if (!m) return void para.push(line);
+    flush();
+    blocks.push({ kind: h ? 'h' : 'li', parts: inline(m[1] ?? '') });
+  };
   let code: string[] | undefined;
   for (const raw of src.replace(/\r\n?/g, '\n').split('\n')) {
     const line = raw.trim();
@@ -55,16 +65,7 @@ export function noteBlocks(src: string): NoteBlock[] {
       code.push(raw.trimEnd());
       continue;
     }
-    const h = /^#{1,6}\s+(.*)$/.exec(line);
-    const li = /^(?:[-*+]|\d+[.)])\s+(.*)$/.exec(line);
-    if (!line || /^(?:-{3,}|\*{3,})$/.test(line)) flush();
-    else if (h) {
-      flush();
-      blocks.push({ kind: 'h', parts: inline(h[1] ?? '') });
-    } else if (li) {
-      flush();
-      blocks.push({ kind: 'li', parts: inline(li[1] ?? '') });
-    } else para.push(line);
+    textLine(line);
   }
   if (code?.length) blocks.push({ kind: 'code', parts: [{ text: code.join('\n') }] });
   flush();

@@ -54,6 +54,9 @@ function listen() {
  * 연결 상태(Liveness)의 단일 원본은 api.health()뿐이다.
  * 하위 리소스(jobs·assets·workflows)의 부분 실패(404 등)로 앱 전체를 오프라인 오진하지 않는다.
  */
+const offlineReason = (e: unknown) =>
+  e instanceof DOMException && e.name === 'TimeoutError' ? t('settings.host.timeout') : t('settings.host.noResponse');
+
 async function syncOnce() {
   const fresh = sameEpoch();
   try {
@@ -67,10 +70,7 @@ async function syncOnce() {
   } catch (e) {
     if (!fresh()) return;
     state.offline = true;
-    state.offlineReason =
-      e instanceof DOMException && e.name === 'TimeoutError'
-        ? t('settings.host.timeout')
-        : t('settings.host.noResponse');
+    state.offlineReason = offlineReason(e);
     offlineStreak = Math.min(offlineStreak + 1, 5);
     unlisten();
     return;

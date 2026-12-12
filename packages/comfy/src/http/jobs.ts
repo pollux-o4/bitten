@@ -35,6 +35,17 @@ function idsOf(items: ReadonlyArray<readonly unknown[]> | undefined): ReadonlySe
 
 const imagesOf = (entry: HistoryEntry) => Object.values(entry.outputs ?? {}).flatMap((out) => out.images ?? []);
 
+/** 응답에 오류가 실렸으면 던진다. id가 없으면 접수 거절(PromptRejected), 있으면 일반 오류. */
+function rejectOnErrors(data: PromptResponse): void {
+  const hasNodeErrors = data.node_errors !== undefined && Object.keys(data.node_errors).length > 0;
+  if (!data.error && !hasNodeErrors) return;
+  const msg =
+    rejectionMessage(data) ??
+    (typeof data.error === 'string' ? data.error : JSON.stringify(data.error ?? data.node_errors));
+  if (!data.prompt_id) throw new PromptRejected(msg);
+  throw new Error(msg);
+}
+
 type JobsPort = Pick<ComfyPort, 'submitGraph' | 'observe' | 'cancel' | 'preview' | 'history'>;
 
 export function createJobs(client: ComfyClient, id: string, socket?: SocketFactory): JobsPort {
@@ -50,14 +61,7 @@ export function createJobs(client: ComfyClient, id: string, socket?: SocketFacto
     }
     if (!res.ok) throw httpError(res, '/prompt');
     const data = (await res.json()) as PromptResponse;
-    const hasNodeErrors = data.node_errors !== undefined && Object.keys(data.node_errors).length > 0;
-    if (data.error || hasNodeErrors) {
-      const msg =
-        rejectionMessage(data) ??
-        (typeof data.error === 'string' ? data.error : JSON.stringify(data.error ?? data.node_errors));
-      if (!data.prompt_id) throw new PromptRejected(msg);
-      throw new Error(msg);
-    }
+    rejectOnErrors(data);
     if (!data.prompt_id) throw new Error('Missing prompt_id from /prompt');
     return data.prompt_id;
   }

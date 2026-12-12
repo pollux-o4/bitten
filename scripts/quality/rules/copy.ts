@@ -16,29 +16,39 @@ const hangulLiterals = (file: string): number => {
   return n;
 };
 
+const OPEN = new Set(['(', '[', '{']);
+const CLOSE = new Set([')', ']', '}']);
+const QUOTES = new Set(["'", '"', '`']);
+
+type Scan = { i: number; depth: number; commas: number; quote: string | null };
+/** 따옴표 안: 이스케이프는 한 글자 건너뛰고, 같은 따옴표에서 닫는다. */
+const inQuote = (s: Scan, ch: string): void => {
+  if (ch === '\\') s.i += 1;
+  else if (ch === s.quote) s.quote = null;
+};
+/** 따옴표 밖: 괄호 깊이와 최상위 쉼표를 센다. */
+const outside = (s: Scan, ch: string): void => {
+  if (QUOTES.has(ch)) s.quote = ch;
+  else if (OPEN.has(ch)) s.depth += 1;
+  else if (CLOSE.has(ch)) s.depth -= 1;
+  else if (ch === ',' && s.depth === 1) s.commas += 1;
+};
+/** start(여는 괄호 다음)부터 짝 괄호까지 훑어 끝 위치와 최상위 쉼표 수를 낸다. 따옴표 안은 건너뛴다. */
+const scanArgs = (src: string, start: number): { end: number; commas: number } => {
+  const s: Scan = { i: start, depth: 1, commas: 0, quote: null };
+  for (; s.i < src.length && s.depth > 0; s.i += 1) (s.quote ? inQuote : outside)(s, src[s.i] ?? '');
+  return { end: s.i, commas: s.commas };
+};
+
 /** `new HttpError(` 호출 중 인자가 셋 미만(문구 키 없음)인 수. 괄호·따옴표를 한 번 훑어 O(n). */
 const plainHttpErrors = (file: string): number => {
   const src = stripComments(read(file));
   const marker = 'new HttpError(';
   let n = 0;
   for (let at = src.indexOf(marker); at !== -1; ) {
-    let i = at + marker.length;
-    let depth = 1;
-    let commas = 0;
-    let quote: string | null = null;
-    while (i < src.length && depth > 0) {
-      const ch = src[i];
-      if (quote) {
-        if (ch === '\\') i += 1;
-        else if (ch === quote) quote = null;
-      } else if (ch === "'" || ch === '"' || ch === '`') quote = ch;
-      else if (ch === '(' || ch === '[' || ch === '{') depth += 1;
-      else if (ch === ')' || ch === ']' || ch === '}') depth -= 1;
-      else if (ch === ',' && depth === 1) commas += 1;
-      i += 1;
-    }
+    const { end, commas } = scanArgs(src, at + marker.length);
     if (commas < 2) n += 1;
-    at = src.indexOf(marker, i);
+    at = src.indexOf(marker, end);
   }
   return n;
 };

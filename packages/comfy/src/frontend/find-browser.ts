@@ -45,37 +45,30 @@ export function findBrowser(
   return undefined;
 }
 
-function candidatesFor(env: Record<string, string | undefined>, platform: NodeJS.Platform): string[] {
-  if (platform === 'linux') {
+type Env = Record<string, string | undefined>;
+
+/** 실행 파일 이름 × 디렉터리 조합(이름 우선 순서). */
+function cross(names: readonly string[], dirs: Iterable<string>, join: (d: string, n: string) => string): string[] {
+  const list: string[] = [];
+  const all = [...dirs];
+  for (const name of names) for (const dir of all) list.push(join(dir, name));
+  return list;
+}
+
+// 운영체제별 후보 목록(Strategy).
+const CANDIDATES: Partial<Record<NodeJS.Platform, (env: Env) => string[]>> = {
+  linux: (env) => {
     const dirs = new Set<string>(['/usr/bin']);
-    if (env.PATH) {
-      for (const dir of env.PATH.split(':')) {
-        if (dir) dirs.add(dir);
-      }
-    }
-    const list: string[] = [];
-    for (const bin of LINUX_BINARIES) {
-      for (const dir of dirs) {
-        list.push(posix.join(dir, bin));
-      }
-    }
-    return list;
-  }
-
-  if (platform === 'darwin') {
-    return [...DARWIN_CANDIDATES];
-  }
-
-  if (platform === 'win32') {
+    for (const dir of env.PATH?.split(':') ?? []) if (dir) dirs.add(dir);
+    return cross(LINUX_BINARIES, dirs, posix.join);
+  },
+  darwin: () => [...DARWIN_CANDIDATES],
+  win32: (env) => {
     const bases = [env.ProgramFiles, env['ProgramFiles(x86)'], env.LOCALAPPDATA].filter((v): v is string => Boolean(v));
-    const list: string[] = [];
-    for (const rel of WIN32_RELATIVES) {
-      for (const base of bases) {
-        list.push(win32.join(base, rel));
-      }
-    }
-    return list;
-  }
+    return cross(WIN32_RELATIVES, bases, win32.join);
+  },
+};
 
-  return [];
+function candidatesFor(env: Env, platform: NodeJS.Platform): string[] {
+  return CANDIDATES[platform]?.(env) ?? [];
 }

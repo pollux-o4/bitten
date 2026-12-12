@@ -54,24 +54,43 @@ export function createFinder<I, F extends string, S extends string>(
   const totals = empty();
   for (const { cells } of rows) for (const { key, values } of cells) add(totals[key], values);
 
+  type Cells = (typeof rows)[number]['cells'];
+  const misses = (cells: Cells, want: Map<F, Set<string>>) =>
+    cells.filter(({ key, values }) => {
+      const set = want.get(key);
+      return set && !values.some((v) => set.has(v));
+    });
+
+  // 행 하나: 검색어에 맞고 어긋난 조건이 없으면 결과.
+  // 하나뿐이면 그 조건의 값을 바꿨을 때 나올 항목이니 그 조건의 개수에만 든다.
+  const tally = (
+    { item, text, cells }: (typeof rows)[number],
+    words: string[],
+    want: Map<F, Set<string>>,
+    hits: I[],
+    counts: Record<F, Map<string, number>>,
+  ) => {
+    if (!words.every((w) => text.includes(w))) return;
+    const missed = misses(cells, want);
+    if (missed.length > 1) return;
+    if (!missed.length) hits.push(item);
+    for (const { key, values } of missed.length ? missed : cells) add(counts[key], values);
+  };
+
+  // 단계: 검색어·조건으로 결과와 조건별 개수를 한 번에 센다. 시간 O(행 × 칸)
+  const scan = (words: string[], want: Map<F, Set<string>>) => {
+    const hits: I[] = [];
+    const counts = empty();
+    for (const row of rows) tally(row, words, want, hits, counts);
+    return { hits, counts };
+  };
+
   return {
     totals,
     ask({ query, picks, sort, reverse }) {
       const words = query.toLowerCase().split(/\s+/).filter(Boolean);
       const want = new Map(keys.filter((k) => picks[k].length).map((k) => [k, new Set(picks[k])]));
-      const hits: I[] = [];
-      const counts = empty();
-      for (const { item, text, cells } of rows) {
-        if (!words.every((w) => text.includes(w))) continue;
-        // 어긋난 조건이 없으면 결과. 하나뿐이면 그 조건의 값을 바꿨을 때 나올 항목이니 그 조건의 개수에만 든다.
-        const missed = cells.filter(({ key, values }) => {
-          const set = want.get(key);
-          return set && !values.some((v) => set.has(v));
-        });
-        if (missed.length > 1) continue;
-        if (!missed.length) hits.push(item);
-        for (const { key, values } of missed.length ? missed : cells) add(counts[key], values);
-      }
+      const { hits, counts } = scan(words, want);
       const { compare, known = () => true } = rules.orders[sort];
       const sign = reverse ? -1 : 1;
       const order = (a: I, b: I) =>

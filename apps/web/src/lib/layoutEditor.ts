@@ -65,25 +65,21 @@ export function useLayoutEditor(workflow: Ref<WorkflowDetailDto>, focus: Ref<str
     draft.move({ nodes: [[n.id, n.x + dir[0] * d, n.y + dir[1] * d]] });
     return true;
   }
+  // ⌘/Ctrl 조합 명령표: z(⇧이면 redo) · y
+  function modCommand(k: string, shift: boolean): (() => unknown) | undefined {
+    if (k === 'z') return shift ? draft.redo : draft.undo;
+    return k === 'y' ? draft.redo : undefined;
+  }
+  function plainCommand(e: KeyboardEvent): (() => unknown) | undefined {
+    if (e.key === 'Escape') return cancel;
+    const dir = ARROWS[e.key];
+    return dir ? () => nudge(e, dir) : undefined;
+  }
   /** 편집 단축키: ⌘/Ctrl+Z · ⇧⌘Z/Ctrl+Y · Esc · 화살표(Shift = 10). 처리하면 기본 동작을 막는다. */
   function key(e: KeyboardEvent) {
     if (!editing.value) return;
     const mod = e.ctrlKey || e.metaKey;
-    const k = e.key.toLowerCase();
-    const dir = ARROWS[e.key];
-    const cmd: (() => unknown) | undefined = mod
-      ? k === 'z'
-        ? e.shiftKey
-          ? draft.redo
-          : draft.undo
-        : k === 'y'
-          ? draft.redo
-          : undefined
-      : e.key === 'Escape'
-        ? cancel
-        : dir
-          ? () => nudge(e, dir)
-          : undefined;
+    const cmd = mod ? modCommand(e.key.toLowerCase(), e.shiftKey) : plainCommand(e);
     // nudge는 고른 노드가 없으면 false: 화살표를 페이지 스크롤에 돌려준다.
     if (cmd && cmd() !== false) e.preventDefault();
   }

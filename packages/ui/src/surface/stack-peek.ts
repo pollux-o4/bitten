@@ -52,42 +52,38 @@ function scatterUnit(n: number, seed: string): Unit[] {
   const rand = rng(hash(seed));
   const start = rand() * Math.PI * 2;
   const cards: Unit[] = [];
-  for (let i = 0; i < n; i++) {
-    const s = SCALES[Math.min(i, SCALES.length - 1)] as number;
-    if (i === 0) {
-      cards.push({ x: 0, y: 0, s, rot: (rand() - 0.5) * 6 });
-      continue;
-    }
-    const f = (start / (Math.PI * 2) + i * PHI) % 1;
-    const a = -Math.PI / 2 + (f - 0.5) * 2 * ARC + (rand() - 0.5) * 0.3;
-    const r = 0.42 * Math.sqrt(i) + rand() * 0.06;
-    const side = i % 2 ? 1 : -1;
-    cards.push({ x: Math.cos(a) * r, y: Math.sin(a) * r * 0.72, s, rot: side * (6 + rand() * 4 + i * 1.2) });
-  }
+  for (let i = 0; i < n; i++) cards.push(place(i, rand, start));
   for (let pass = 0; pass < 6; pass++)
-    for (let i = 0; i < n; i++)
-      for (let j = i + 1; j < n; j++) {
-        const a = cards[i] as Unit;
-        const b = cards[j] as Unit;
-        const min = ((a.s + b.s) / 2) * (1 - MAX_OVERLAP);
-        const dx = b.x - a.x || 1e-3;
-        const dy = b.y - a.y;
-        const d = Math.hypot(dx, dy);
-        if (d >= min) continue;
-        const push = min - d;
-        const ux = dx / d;
-        const uy = dy / d;
-        if (i === 0) {
-          b.x += ux * push;
-          b.y += uy * push;
-        } else {
-          a.x -= (ux * push) / 2;
-          a.y -= (uy * push) / 2;
-          b.x += (ux * push) / 2;
-          b.y += (uy * push) / 2;
-        }
-      }
+    for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) separate(cards[i] as Unit, cards[j] as Unit, i === 0);
   return cards;
+}
+
+/** i번째 장의 첫 자리. rand 호출 순서가 곧 배치이므로 바꾸지 않는다. */
+function place(i: number, rand: () => number, start: number): Unit {
+  const s = SCALES[Math.min(i, SCALES.length - 1)] as number;
+  if (i === 0) return { x: 0, y: 0, s, rot: (rand() - 0.5) * 6 };
+  const f = (start / (Math.PI * 2) + i * PHI) % 1;
+  const a = -Math.PI / 2 + (f - 0.5) * 2 * ARC + (rand() - 0.5) * 0.3;
+  const r = 0.42 * Math.sqrt(i) + rand() * 0.06;
+  const side = i % 2 ? 1 : -1;
+  return { x: Math.cos(a) * r, y: Math.sin(a) * r * 0.72, s, rot: side * (6 + rand() * 4 + i * 1.2) };
+}
+
+/** 두 장이 허용보다 겹치면 밀어낸다. aFixed면 b만 움직인다. */
+function separate(a: Unit, b: Unit, aFixed: boolean): void {
+  const min = ((a.s + b.s) / 2) * (1 - MAX_OVERLAP);
+  const dx = b.x - a.x || 1e-3;
+  const dy = b.y - a.y;
+  const d = Math.hypot(dx, dy);
+  if (d >= min) return;
+  const push = min - d;
+  const ux = dx / d;
+  const uy = dy / d;
+  const share = aFixed ? 0 : 0.5;
+  a.x -= ux * push * share;
+  a.y -= uy * push * share;
+  b.x += ux * push * (1 - share);
+  b.y += uy * push * (1 - share);
 }
 
 type Bounds = { l: number; t: number; w: number; h: number };

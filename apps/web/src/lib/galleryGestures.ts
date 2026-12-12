@@ -24,6 +24,13 @@ const DOCK = 120;
 const WHEEL_STEP = 60;
 const WHEEL_IDLE_MS = 200;
 
+/** 가장자리에 닿은 깊이만큼의 세로 스크롤 속도(밖이면 0). */
+function edgeSpeed(y: number) {
+  if (y < EDGE) return -(EDGE - y) / 4;
+  const bottom = innerHeight - DOCK;
+  return y > bottom ? (y - bottom) / 4 : 0;
+}
+
 export function useGalleryGestures(root: Ref<HTMLElement | undefined>, h: GestureHooks) {
   let state: GestureState = IDLE;
   let swallowUntil = 0;
@@ -31,22 +38,30 @@ export function useGalleryGestures(root: Ref<HTMLElement | undefined>, h: Gestur
   let last = { x: 0, y: 0 };
   let raf = 0;
 
-  const run = (fx: Effect[], target?: Element | null) => {
-    for (const f of fx) {
-      if (f.type === 'longPress') {
-        h.longPress(f.idx);
-        navigator.vibrate?.(10);
-      } else if (f.type === 'dragStart') h.dragStart(f.anchor);
-      else if (f.type === 'dragOver') h.dragOver(f.anchor, f.idx);
-      else if (f.type === 'density') h.density(f.step);
-      else if (f.type === 'capture') {
-        try {
-          (target ?? root.value)?.setPointerCapture?.(f.id);
-        } catch {
-          // 이미 놓인 포인터: 캡처 없이 이어 간다.
-        }
-      } else if (f.type === 'swallowClicks') swallowUntil = f.until;
+  const capture = (id: number, target?: Element | null) => {
+    try {
+      (target ?? root.value)?.setPointerCapture?.(id);
+    } catch {
+      // 이미 놓인 포인터: 캡처 없이 이어 간다.
     }
+  };
+  // 효과 종류별 처리 표
+  const effects: { [K in Effect['type']]: (f: Extract<Effect, { type: K }>, target?: Element | null) => void } = {
+    longPress: (f) => {
+      h.longPress(f.idx);
+      navigator.vibrate?.(10);
+    },
+    dragStart: (f) => h.dragStart(f.anchor),
+    dragOver: (f) => h.dragOver(f.anchor, f.idx),
+    density: (f) => h.density(f.step),
+    capture: (f, target) => capture(f.id, target),
+    dragEnd: () => {}, // 끝 처리는 pointerup 쪽이 한다(이전과 같음)
+    swallowClicks: (f) => {
+      swallowUntil = f.until;
+    },
+  };
+  const run = (fx: Effect[], target?: Element | null) => {
+    for (const f of fx) (effects[f.type] as (f: Effect, target?: Element | null) => void)(f, target);
   };
   const dispatch = (e: GestureEvent, target?: Element | null) => {
     const [next, fx] = step(state, e);
@@ -65,8 +80,7 @@ export function useGalleryGestures(root: Ref<HTMLElement | undefined>, h: Gestur
       if (state.kind !== 'drag') return;
       const k = Math.min(now - prev, 50) / (1000 / 60);
       prev = now;
-      const dy =
-        last.y < EDGE ? -(EDGE - last.y) / 4 : last.y > innerHeight - DOCK ? (last.y - (innerHeight - DOCK)) / 4 : 0;
+      const dy = edgeSpeed(last.y);
       if (dy) {
         scrollBy(0, Math.max(-24, Math.min(24, dy)) * k);
         const p = { id: state.p.id, type: state.p.type, ...last };

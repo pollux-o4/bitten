@@ -26,6 +26,26 @@ const selfCall =
     }
   };
 
+/** 인증 판단에 쓸 값만 모은다(직접 loopback일 때만 원격 주소 포함). */
+function mcpAuthInput(req: IncomingMessage, token: string) {
+  const remote = isDirectLoopback(req) ? req.socket.remoteAddress : undefined;
+  return {
+    ...(req.headers.authorization ? { authorization: req.headers.authorization } : {}),
+    ...(remote ? { remoteAddress: remote } : {}),
+    ...(token ? { token } : {}),
+  };
+}
+
+/** 본문을 JSON으로 읽는다. 실패는 응답할 상태·본문으로 돌려준다. */
+async function readMessage(req: IncomingMessage): Promise<{ message: unknown } | { status: number; body?: unknown }> {
+  try {
+    return { message: await readJson(req) };
+  } catch (err) {
+    if (err instanceof HttpError && err.status === 413) return { status: 413 };
+    return { status: 400, body: rpcError(-32700, 'Parse error') };
+  }
+}
+
 export function createMcpTransport(opts: { token: string; selfBase: () => string }) {
   const mcp = createMcpHandler({ version: '0.0.0', call: selfCall(opts.selfBase) });
 
@@ -33,12 +53,7 @@ export function createMcpTransport(opts: { token: string; selfBase: () => string
   const admit = (req: IncomingMessage): number => {
     if (req.method !== 'POST') return 405;
     if (req.headers.origin) return 403;
-    const remote = isDirectLoopback(req) ? req.socket.remoteAddress : undefined;
-    const auth = authorizeMcp({
-      ...(req.headers.authorization ? { authorization: req.headers.authorization } : {}),
-      ...(remote ? { remoteAddress: remote } : {}),
-      ...(opts.token ? { token: opts.token } : {}),
-    });
+    const auth = authorizeMcp(mcpAuthInput(req, opts.token));
     if (auth !== 200) return auth;
     return ACCEPT.test(req.headers.accept ?? '*/*') ? 200 : 406;
   };
@@ -55,14 +70,9 @@ export function createMcpTransport(opts: { token: string; selfBase: () => string
       const version = req.headers['mcp-protocol-version'];
       if (typeof version === 'string' && !isSupportedVersion(version))
         return send(400, rpcError(-32600, 'Unsupported protocol version'));
-      let message: unknown;
-      try {
-        message = await readJson(req);
-      } catch (err) {
-        if (err instanceof HttpError && err.status === 413) return send(413);
-        return send(400, rpcError(-32700, 'Parse error'));
-      }
-      const reply = await mcp(message);
+      const read = await readMessage(req);
+      if (!('message' in read)) return send(read.status, read.body);
+      const reply = await mcp(read.message);
       send(reply === undefined ? 202 : 200, reply);
     } catch (err) {
       console.error(err);

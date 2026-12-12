@@ -19,6 +19,21 @@ import type { Store } from './store.ts';
 export const OFFICIAL_DIR = 'comfyui_official';
 
 import { assertSafeTemplatePath, type ModelRef, type TemplateSource, workflowModels } from './official-source.ts';
+
+/** 받은 템플릿 바이트를 워크플로로 검증·해석한다. 실패는 400. */
+function parseTemplate(path: string, bytes: Uint8Array): unknown {
+  try {
+    readWorkflowFile(path, bytes);
+    return JSON.parse(new TextDecoder().decode(bytes));
+  } catch (err) {
+    throw new HttpError(
+      400,
+      `invalid workflow template ${path}: ${err instanceof Error ? err.message : String(err)}`,
+      'request.invalid',
+    );
+  }
+}
+
 export function hashWorkflowData(data: unknown): string {
   return createHash('sha256').update(JSON.stringify(data)).digest('hex');
 }
@@ -163,17 +178,7 @@ export function createOfficialService(deps: {
       const state = judgeOfficialState(entry.hash, hashB, hashC);
 
       const bytes = await source.fetch(path);
-      let parsed: unknown;
-      try {
-        readWorkflowFile(path, bytes);
-        parsed = JSON.parse(new TextDecoder().decode(bytes));
-      } catch (err) {
-        throw new HttpError(
-          400,
-          `invalid workflow template ${path}: ${err instanceof Error ? err.message : String(err)}`,
-          'request.invalid',
-        );
-      }
+      const parsed = parseTemplate(path, bytes);
 
       const relTarget = state === 'modified' ? officialCopyPath(path) : path;
       writes.push({

@@ -15,7 +15,9 @@ class FakeSocket {
   onmessage: ((e: { data: unknown }) => void) | null = null;
   onclose: (() => void) | null = null;
   onerror: (() => void) | null = null;
-  constructor(readonly url: string) {
+  readonly url: string;
+  constructor(url: string) {
+    this.url = url;
     FakeSocket.last = this;
   }
   close() {}
@@ -36,6 +38,17 @@ type MockRoute = (url: string, init?: RequestInit) => Response | Promise<Respons
 
 function makeFetch(handler: MockRoute): typeof fetch {
   return (input: RequestInfo | URL, init?: RequestInit) => Promise.resolve(handler(String(input), init));
+}
+
+/** [메서드('*'=아무거나), URL 끝, 응답] 표로 고르는 가짜 fetch. 호출은 calls에 남긴다. */
+type Route = readonly [string, string, (init?: RequestInit) => Response];
+function routeFetch(calls: string[], routes: readonly Route[]): typeof fetch {
+  return makeFetch(async (url, init) => {
+    const method = init?.method ?? 'GET';
+    calls.push(`${method} ${url}`);
+    const hit = routes.find(([m, end]) => (m === '*' || m === method) && url.endsWith(end));
+    return hit ? hit[2](init) : new Response('unexpected', { status: 500 });
+  });
 }
 
 function jsonRes(body: unknown, status = 200): Response {
@@ -249,29 +262,29 @@ describe('EDIT-002 입력 이미지', () => {
       id: 'amd',
       label: 'AMD',
       baseUrl: 'http://127.0.0.1:18188',
-      fetch: makeFetch(async (url, init) => {
-        calls.push(`${init?.method ?? 'GET'} ${url}`);
-        if (url.endsWith('/api/userdata?dir=workflows&recurse=true&full_info=true')) {
-          return new Response('not found', { status: 404 });
-        }
-        if (url.endsWith('/api/userdata/workflows%2Fa.json') && (init?.method ?? 'GET') === 'GET') {
-          return jsonRes({ nodes: [] });
-        }
-        if (url.endsWith('/api/userdata/workflows%2Fa.json?overwrite=false')) {
-          return new Response('conflict', { status: 409 });
-        }
-        if (url.endsWith('/api/userdata/workflows%2Fa.json?overwrite=true')) {
-          expect(init?.body).toBe('{"nodes":[1]}');
-          return jsonRes({});
-        }
-        if (url.endsWith('/api/userdata/workflows%2Fa.json/move/workflows%2Fb.json?overwrite=false')) {
-          return new Response('conflict', { status: 409 });
-        }
-        if (url.endsWith('/api/userdata/workflows%2Fa.json') && init?.method === 'DELETE') {
-          return new Response(null, { status: 204 });
-        }
-        return new Response('unexpected', { status: 500 });
-      }),
+      fetch: routeFetch(calls, [
+        [
+          'GET',
+          '/api/userdata?dir=workflows&recurse=true&full_info=true',
+          () => new Response('not found', { status: 404 }),
+        ],
+        ['GET', '/api/userdata/workflows%2Fa.json', () => jsonRes({ nodes: [] })],
+        ['*', '/api/userdata/workflows%2Fa.json?overwrite=false', () => new Response('conflict', { status: 409 })],
+        [
+          '*',
+          '/api/userdata/workflows%2Fa.json?overwrite=true',
+          (init) => {
+            expect(init?.body).toBe('{"nodes":[1]}');
+            return jsonRes({});
+          },
+        ],
+        [
+          '*',
+          '/api/userdata/workflows%2Fa.json/move/workflows%2Fb.json?overwrite=false',
+          () => new Response('conflict', { status: 409 }),
+        ],
+        ['DELETE', '/api/userdata/workflows%2Fa.json', () => new Response(null, { status: 204 })],
+      ]),
     });
 
     expect(await engine.workflowFiles()).toEqual([]);

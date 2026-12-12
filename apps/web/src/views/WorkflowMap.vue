@@ -8,6 +8,7 @@ import type { Move } from '../lib/layoutDraft';
 import { useLayoutGrab } from '../lib/layoutGrab';
 import { mapKeys } from '../lib/mapKeys';
 import { type MapDetail, mapBounds, mapDetail, nodeAccess, steady } from '../lib/mapLook';
+import type { MapGraphProps } from '../lib/mapProps';
 import { usePanZoom } from '../lib/panZoom';
 import type { Insets } from '../lib/viewport';
 import type { MapRow } from '../lib/workflowLibrary';
@@ -21,31 +22,22 @@ import MapZoomBar from './MapZoomBar.vue';
  * WF-003 배치 편집(editing): 노드·묶음 머리를 끌어 옮긴다(스마트 가이드로 붙음, Alt = 안 붙임, Shift = 한 축).
  * 단축키: +/− 확대, Shift+1 맞춤, Shift+0 100%, Shift+2 고른 노드로.
  */
-const props = defineProps<{
-  layout: WorkflowLayoutDto;
-  /** 노드별 위젯 줄(mapRows). */
-  rows: ReadonlyMap<string, readonly MapRow[]>;
-  /** 바꿀 수 있는 값이 있는 노드: 제목 점을 강조색으로, 누르면 select. */
-  editable: ReadonlySet<string>;
-  /** 들어갈 수 있는 서브그래프 컨테이너(키 = 노드 id). */
-  enterable: Readonly<Record<string, unknown>>;
-  /** 노드 id → 보일 이름(작성자 제목 → 용어집 한국어 이름 → 원래 이름). */
-  labels: ReadonlyMap<string, string>;
-  /** 노드 id → 한 줄 설명(가리키면 보임). */
-  descs: ReadonlyMap<string, string>;
-  /** 다 담기지 않는 그래프에서 먼저 보일 노드(값 목록의 첫 노드). */
-  start: string | undefined;
-  /** 고른 노드(값 칸에서 보고 있는 노드). 덮이지 않은 자리 가운데로 데려간다. */
-  focus: string;
-  /** 값 칸에서 가리키는 노드. */
-  hover: string;
-  /** 배치 편집 중. */
-  editing: boolean;
-  /** 지도를 덮는 떠 있는 면. 맞추기·따라가기·도구가 그 자리를 피한다. */
-  inset: Insets;
-  /** 바뀔 때마다 화면에 맞춘다(자동 정리 뒤). */
-  fitTick: number;
-}>();
+const props = defineProps<
+  MapGraphProps & {
+    /** 다 담기지 않는 그래프에서 먼저 보일 노드(값 목록의 첫 노드). */
+    start: string | undefined;
+    /** 고른 노드(값 칸에서 보고 있는 노드). 덮이지 않은 자리 가운데로 데려간다. */
+    focus: string;
+    /** 값 칸에서 가리키는 노드. */
+    hover: string;
+    /** 배치 편집 중. */
+    editing: boolean;
+    /** 지도를 덮는 떠 있는 면. 맞추기·따라가기·도구가 그 자리를 피한다. */
+    inset: Insets;
+    /** 바뀔 때마다 화면에 맞춘다(자동 정리 뒤). */
+    fitTick: number;
+  }
+>();
 /** blank: 노드가 아닌 빈 곳을 눌렀다(떠 있는 값 패널을 접는 신호). */
 const emit = defineEmits<{ select: [id: string]; enter: [id: string]; blank: []; movestart: []; move: [m: Move] }>();
 

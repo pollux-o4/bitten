@@ -127,6 +127,15 @@ export async function patchWorkflow(deps: Deps, id: string, dto: PatchWorkflowDt
   return getWorkflowDetail(deps, await moveWorkflow(deps, id, dto));
 }
 
+/** 아직 없는 첫 복사본 경로(최대 50번째까지). 없으면 undefined. */
+function freeCopyPath(dir: string, base: string, existing: ReadonlySet<string>): string | undefined {
+  for (let n = 1; n <= 50; n++) {
+    const candidate = joinPath(dir, `${n === 1 ? base : `${base} ${n}`}.json`);
+    if (!existing.has(candidate)) return candidate;
+  }
+  return undefined;
+}
+
 /** 같은 폴더에 '<이름> 복사본', 있으면 '<이름> 복사본 2'… 로 원본 파일을 그대로 복제한다. */
 export async function duplicateWorkflow(deps: Pick<Deps, 'engines'>, id: string): Promise<WorkflowDetailDto> {
   const { engine, path } = parseWorkflowId(deps.engines, id);
@@ -135,14 +144,7 @@ export async function duplicateWorkflow(deps: Pick<Deps, 'engines'>, id: string)
   const base = `${basename(path, extname(path))} 복사본`;
   const existing = new Set((await engine.workflowFiles()).map((f) => f.path));
   for (let attempt = 0; attempt < 3; attempt++) {
-    let to: string | undefined;
-    for (let n = 1; n <= 50; n++) {
-      const candidate = joinPath(dir, `${n === 1 ? base : `${base} ${n}`}.json`);
-      if (!existing.has(candidate)) {
-        to = candidate;
-        break;
-      }
-    }
+    const to = freeCopyPath(dir, base, existing);
     if (!to) break;
     try {
       await engine.writeWorkflow(to, raw, false);

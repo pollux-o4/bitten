@@ -78,6 +78,19 @@ async function* chunksOf(res: Response): AsyncGenerator<Chunk> {
 
 export function openAiCompatible(conn: LlmConnection, fetchFn: typeof fetch): LlmPort {
   const headers = { 'content-type': 'application/json', ...(conn.key ? { authorization: `Bearer ${conn.key}` } : {}) };
+  // 연결 실패면 undefined(응답 상태 검사는 호출 쪽).
+  const post = (messages: Parameters<LlmPort['chat']>[0], signal: AbortSignal) =>
+    fetchFn(`${conn.url}/v1/chat/completions`, {
+      method: 'POST',
+      headers,
+      signal,
+      body: JSON.stringify({
+        ...(conn.model ? { model: conn.model } : {}),
+        messages: [{ role: 'system', content: SYSTEM_PROMPT }, ...messages.map(toOpenAi)],
+        stream: true,
+        temperature: 0.7,
+      }),
+    }).catch(() => undefined);
   return {
     async models() {
       const res = await fetchFn(`${conn.url}/v1/models`, { headers, signal: AbortSignal.timeout(PROBE_TIMEOUT_MS) });
@@ -86,20 +99,8 @@ export function openAiCompatible(conn: LlmConnection, fetchFn: typeof fetch): Ll
       return data.flatMap((m) => (typeof (m as { id?: unknown })?.id === 'string' ? [(m as { id: string }).id] : []));
     },
     async *chat(messages, signal) {
-      let res: Response;
-      try {
-        res = await fetchFn(`${conn.url}/v1/chat/completions`, {
-          method: 'POST',
-          headers,
-          signal,
-          body: JSON.stringify({
-            ...(conn.model ? { model: conn.model } : {}),
-            messages: [{ role: 'system', content: SYSTEM_PROMPT }, ...messages.map(toOpenAi)],
-            stream: true,
-            temperature: 0.7,
-          }),
-        });
-      } catch {
+      const res = await post(messages, signal);
+      if (!res) {
         if (!signal.aborted) yield { type: 'error', code: 'assist.unreachable' };
         return;
       }

@@ -64,6 +64,18 @@ export function createFileBlobStore(dir: string, options: FileBlobStoreOptions =
   const checkFreeSpace = options.checkFreeSpace ?? defaultCheckFreeSpace;
   const resolvePath = (key: string): string => join(dir, `${key}${options.ext ?? '.png'}`);
 
+  // 파일 저장소 사이 이동: 같은 장치면 rename, 아니면 공간 확인 후 복사·삭제.
+  const moveFile = async (fromKey: string, toKey: string, srcPath: string, dstPath: string): Promise<void> => {
+    if (srcPath === dstPath) return;
+    mkdirSync(dirname(dstPath), { recursive: true });
+    const srcStat = statSync(srcPath);
+    if (srcStat.dev === statSync(dirname(dstPath)).dev && (await tryRename(srcPath, dstPath))) return;
+    await checkFreeSpace(srcStat.size, dirname(dstPath));
+    options.onCopy?.(fromKey, toKey);
+    await copyWithFsync(srcPath, dstPath);
+    await unlink(srcPath);
+  };
+
   const store: FileBlobStore = {
     dir,
     resolvePath,
@@ -121,28 +133,7 @@ export function createFileBlobStore(dir: string, options: FileBlobStoreOptions =
       const srcPath = resolvePath(fromKey);
       const target = targetStore ?? store;
 
-      if (isFileBlobStore(target)) {
-        const dstPath = target.resolvePath(toKey);
-        if (srcPath === dstPath) return;
-        mkdirSync(dirname(dstPath), { recursive: true });
-
-        const srcStat = statSync(srcPath);
-        const dstDirStat = statSync(dirname(dstPath));
-        if (srcStat.dev === dstDirStat.dev) {
-          try {
-            await rename(srcPath, dstPath);
-            return;
-          } catch (err) {
-            if ((err as NodeJS.ErrnoException).code !== 'EXDEV') throw err;
-          }
-        }
-
-        await checkFreeSpace(srcStat.size, dirname(dstPath));
-        options.onCopy?.(fromKey, toKey);
-        await copyWithFsync(srcPath, dstPath);
-        await unlink(srcPath);
-        return;
-      }
+      if (isFileBlobStore(target)) return moveFile(fromKey, toKey, srcPath, target.resolvePath(toKey));
 
       const bytes = await store.get(fromKey);
       if (!bytes) throw new Error(`blob not found: ${fromKey}`);
@@ -154,6 +145,17 @@ export function createFileBlobStore(dir: string, options: FileBlobStoreOptions =
   };
 
   return store;
+}
+
+// 장치가 달라(EXDEV) 못 옮기면 false.
+async function tryRename(srcPath: string, dstPath: string): Promise<boolean> {
+  try {
+    await rename(srcPath, dstPath);
+    return true;
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code !== 'EXDEV') throw err;
+    return false;
+  }
 }
 
 /** 테스트용 메모리 BlobStore. */

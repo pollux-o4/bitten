@@ -41,30 +41,32 @@ async function walk(dir: string, out: string[], budget: number): Promise<void> {
 
 /** 종류 폴더를 훑어 모델 파일을 모은다. 같은 실제 파일(장치:inode)은 한 번. 시간 O(F) stat. */
 export async function scanFolders(dirs: Record<string, ModelFolders>) {
-  const seen = new Set<string>();
-  const found: Found[] = [];
-  let truncated = false;
-  for (const folders of Object.values(dirs)) {
-    for (const [kind, roots] of Object.entries(folders)) {
-      for (const root of roots) {
-        const paths: string[] = [];
-        await walk(root, paths, FILES_MAX + 1 - found.length);
-        for (const path of paths) {
-          if (found.length >= FILES_MAX) {
-            truncated = true;
-            break;
-          }
-          const s = await stat(path).catch(() => undefined);
-          if (!s?.isFile()) continue;
-          const id = `${s.dev}:${s.ino}`;
-          if (seen.has(id)) continue;
-          seen.add(id);
-          found.push({ kind, name: toPosix(relative(root, path)), path, root, bytes: s.size });
-        }
-      }
+  const scan = { seen: new Set<string>(), found: [] as Found[], truncated: false };
+  for (const folders of Object.values(dirs))
+    for (const [kind, roots] of Object.entries(folders)) for (const root of roots) await scanRoot(scan, kind, root);
+  return { found: scan.found, truncated: scan.truncated };
+}
+
+/** 루트 하나를 훑어 처음 보는 실제 파일만 더한다. 상한에 닿으면 truncated. */
+async function scanRoot(
+  scan: { seen: Set<string>; found: Found[]; truncated: boolean },
+  kind: string,
+  root: string,
+): Promise<void> {
+  const paths: string[] = [];
+  await walk(root, paths, FILES_MAX + 1 - scan.found.length);
+  for (const path of paths) {
+    if (scan.found.length >= FILES_MAX) {
+      scan.truncated = true;
+      return;
     }
+    const s = await stat(path).catch(() => undefined);
+    if (!s?.isFile()) continue;
+    const id = `${s.dev}:${s.ino}`;
+    if (scan.seen.has(id)) continue;
+    scan.seen.add(id);
+    scan.found.push({ kind, name: toPosix(relative(root, path)), path, root, bytes: s.size });
   }
-  return { found, truncated };
 }
 
 const dto = ({ kind, name, bytes }: Found): CleanupFileDto => ({ kind, name, bytes });

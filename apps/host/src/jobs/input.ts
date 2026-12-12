@@ -17,6 +17,22 @@ export interface LoadedInput {
   engineInput?: string;
 }
 
+// 엔진 input/ 안의 파일 이름만 받는다(하위 폴더 허용, 경로 탈출·절대 경로 거부).
+async function loadEngineInput(n: string, engines: readonly Pick<ComfyPort, 'image'>[]): Promise<LoadedInput> {
+  if (!isSafeRelativePath(n)) {
+    throw new HttpError(400, 'invalid engine input name', 'input.missing');
+  }
+  const slash = n.lastIndexOf('/');
+  const ref = { filename: n.slice(slash + 1), subfolder: slash < 0 ? '' : n.slice(0, slash), type: 'input' };
+  for (const engine of engines) {
+    const bytes = await engine.image(ref).catch(() => undefined);
+    const info = bytes && imageInfo(bytes);
+    if (info)
+      return { id: n, bytes: new Uint8Array(0), name: n, width: info.width, height: info.height, engineInput: n };
+  }
+  throw new HttpError(404, `engine input not found: ${n}`, 'input.missing');
+}
+
 /** EDIT-002: 갤러리 결과나 올린 파일을 바이트·크기로 읽는다. engineInput은 엔진 쪽 파일 이름을 그대로 쓴다. */
 /** engines: 엔진 input/ 파일(engineInput)을 읽을 후보. 처음 읽히는 엔진의 바이트로 실제 크기를 잰다. */
 export async function loadInput(
@@ -24,22 +40,7 @@ export async function loadInput(
   input: ImageInput,
   engines: readonly Pick<ComfyPort, 'image'>[] = [],
 ): Promise<LoadedInput> {
-  if ('engineInput' in input) {
-    // 엔진 input/ 안의 파일 이름만 받는다(하위 폴더 허용, 경로 탈출·절대 경로 거부).
-    const n = input.engineInput;
-    if (!isSafeRelativePath(n)) {
-      throw new HttpError(400, 'invalid engine input name', 'input.missing');
-    }
-    const slash = n.lastIndexOf('/');
-    const ref = { filename: n.slice(slash + 1), subfolder: slash < 0 ? '' : n.slice(0, slash), type: 'input' };
-    for (const engine of engines) {
-      const bytes = await engine.image(ref).catch(() => undefined);
-      const info = bytes && imageInfo(bytes);
-      if (info)
-        return { id: n, bytes: new Uint8Array(0), name: n, width: info.width, height: info.height, engineInput: n };
-    }
-    throw new HttpError(404, `engine input not found: ${n}`, 'input.missing');
-  }
+  if ('engineInput' in input) return loadEngineInput(input.engineInput, engines);
   const id = 'asset' in input ? input.asset : input.upload;
   if ('asset' in input && !store.assets.get(id)) throw new HttpError(404, `asset not found: ${id}`);
   if ('upload' in input && !id.startsWith(UPLOAD_PREFIX)) throw new HttpError(404, `upload not found: ${id}`);

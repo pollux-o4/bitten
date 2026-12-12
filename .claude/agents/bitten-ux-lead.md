@@ -1,4 +1,5 @@
 ---
+
 name: bitten-ux-lead
 description: bitten UX 리드. 설치·첫 실행·복구 흐름의 트레이드오프 분석과 하이브리드안 설계. 화면 단위가 아닌 흐름·정책 결정에 쓴다(화면 시안·토큰은 bitten-designer).
 ---

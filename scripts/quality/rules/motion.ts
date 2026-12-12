@@ -38,33 +38,48 @@ const checkTable = (spec: string, errors: string[]): number => {
   return unverified;
 };
 
+type Counts = { rawDuration: number; spring: number; hoverUngated: number; unverified: number };
+type Ctx = { spec: string; motionCss: string; errors: string[]; counts: Counts };
+
+/** transition·animation 선언 하나를 검사한다. */
+const checkDecl = (f: string, kind: string | undefined, value: string, { errors, counts }: Ctx): void => {
+  if (/^\s*all\b/.test(value)) errors.push(`${f}: transition: all 금지 — 속성을 적는다`);
+  if (/\bease-in\b(?!-)/.test(value)) errors.push(`${f}: ease-in 금지 — --ease-out 또는 --ease-in-out`);
+  const raw = value.match(/(?<![\w-])\d*\.?\d+m?s\b/g) ?? [];
+  const loop = kind === 'animation' && /\binfinite\b/.test(value);
+  if (!loop && raw.some((r) => !/^0m?s$/.test(r))) counts.rawDuration += 1;
+  if (/var\(--spring\)/.test(value)) counts.spring += 1;
+};
+
+/** Transition 이름이 명세 목록과 motion.css에 모두 있는지 검사한다. */
+const checkTransitions = (f: string, src: string, { spec, motionCss, errors }: Ctx): void => {
+  for (const [, name] of src.matchAll(/<(?:Transition|TransitionGroup)\b[^>]*\bname="(v-[\w-]+)"/g)) {
+    if (!spec.includes(`\`${name}\``)) errors.push(`${f}: 전환 '${name}'이 UI-006 목록에 없다`);
+    if (!motionCss.includes(`.${name}-enter-active`)) errors.push(`${f}: 전환 '${name}'이 motion.css에 없다`);
+  }
+};
+
+const checkFile = (f: string, ctx: Ctx): void => {
+  const src = stripComments(read(f));
+  const style = styleOf(f, src);
+  for (const [, kind, value = ''] of style.matchAll(DECL)) checkDecl(f, kind, value, ctx);
+  if (/:hover\b/.test(style.replace(HOVER_GATE, ''))) ctx.counts.hoverUngated += 1;
+  checkTransitions(f, src, ctx);
+};
+
 export const motion: Rule = {
   name: 'motion',
   spec: 'UI-006',
   measure() {
-    const spec = read(SPEC);
-    const motionCss = read(MOTION);
-    const errors: string[] = [];
-    const counts = { rawDuration: 0, spring: 0, hoverUngated: 0, unverified: 0 };
-
-    for (const f of sources({ under: ['apps/web/src/', 'packages/ui/src/'], ext: /\.(vue|css|ts)$/ })) {
-      const src = stripComments(read(f));
-      const style = styleOf(f, src);
-      for (const [, kind, value = ''] of style.matchAll(DECL)) {
-        if (/^\s*all\b/.test(value)) errors.push(`${f}: transition: all 금지 — 속성을 적는다`);
-        if (/\bease-in\b(?!-)/.test(value)) errors.push(`${f}: ease-in 금지 — --ease-out 또는 --ease-in-out`);
-        const raw = value.match(/(?<![\w-])\d*\.?\d+m?s\b/g) ?? [];
-        const loop = kind === 'animation' && /\binfinite\b/.test(value);
-        if (!loop && raw.some((r) => !/^0m?s$/.test(r))) counts.rawDuration += 1;
-        if (/var\(--spring\)/.test(value)) counts.spring += 1;
-      }
-      if (/:hover\b/.test(style.replace(HOVER_GATE, ''))) counts.hoverUngated += 1;
-      for (const [, name] of src.matchAll(/<(?:Transition|TransitionGroup)\b[^>]*\bname="(v-[\w-]+)"/g)) {
-        if (!spec.includes(`\`${name}\``)) errors.push(`${f}: 전환 '${name}'이 UI-006 목록에 없다`);
-        if (!motionCss.includes(`.${name}-enter-active`)) errors.push(`${f}: 전환 '${name}'이 motion.css에 없다`);
-      }
-    }
-    counts.unverified = checkTable(spec, errors);
-    return { errors, counts };
+    const ctx: Ctx = {
+      spec: read(SPEC),
+      motionCss: read(MOTION),
+      errors: [],
+      counts: { rawDuration: 0, spring: 0, hoverUngated: 0, unverified: 0 },
+    };
+    for (const f of sources({ under: ['apps/web/src/', 'packages/ui/src/'], ext: /\.(vue|css|ts)$/ }))
+      checkFile(f, ctx);
+    ctx.counts.unverified = checkTable(ctx.spec, ctx.errors);
+    return { errors: ctx.errors, counts: ctx.counts };
   },
 };

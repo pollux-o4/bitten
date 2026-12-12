@@ -5,6 +5,7 @@ import { svgRect } from '../lib/box';
 import { NODE } from '../lib/comfyLook';
 import { groupOfNodes } from '../lib/mapGroups';
 import { fitTitle, type MapDetail, nodeAccess, notesOf, wiresOf } from '../lib/mapLook';
+import type { MapGraphProps } from '../lib/mapProps';
 import type { MapRow } from '../lib/workflowLibrary';
 import MapNode from './MapNode.vue';
 
@@ -12,18 +13,14 @@ import MapNode from './MapNode.vue';
  * WF-002 지도의 그림: 묶음 → 연결선 → 노드. 카메라(view)를 받지 않으므로 지도를 옮겨도 다시 그리지 않고,
  * 확대 단계가 바뀔 때(detail)만 O(노드)로 다시 그린다.
  */
-const props = defineProps<{
-  layout: WorkflowLayoutDto;
-  rows: ReadonlyMap<string, readonly MapRow[]>;
-  editable: ReadonlySet<string>;
-  enterable: Readonly<Record<string, unknown>>;
-  labels: ReadonlyMap<string, string>;
-  descs: ReadonlyMap<string, string>;
-  detail: MapDetail;
-  editing: boolean;
-  focus: string;
-  hover: string;
-}>();
+const props = defineProps<
+  MapGraphProps & {
+    detail: MapDetail;
+    editing: boolean;
+    focus: string;
+    hover: string;
+  }
+>();
 const emit = defineEmits<{ press: [id: string, pill: boolean] }>();
 const press = (id: string, pill: boolean) => emit('press', id, pill);
 

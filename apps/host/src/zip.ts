@@ -111,21 +111,71 @@ export function invalidBackup(): never {
   throw new HttpError(400, '백업 파일 손상', 'backup.invalid');
 }
 
+/** 끝에서부터 EOCD 서명을 찾는다(주석 최대 64KiB까지). 없으면 backup.invalid. */
+function findEocd(bytes: Uint8Array, dv: DataView): number {
+  const minPos = Math.max(0, bytes.length - 65557);
+  for (let i = bytes.length - 22; i >= minPos; i--) if (dv.getUint32(i, true) === ZIP_EOCD_SIG) return i;
+  return invalidBackup();
+}
+
+interface CentralEntry {
+  name: string;
+  method: number;
+  expectedCrc: number;
+  compSize: number;
+  rawSize: number;
+  localOffset: number;
+  next: number;
+}
+
+/** 중앙 디렉터리 항목 하나를 읽는다. next는 다음 항목 위치. */
+function readCentral(bytes: Uint8Array, dv: DataView, pos: number, eocdPos: number): CentralEntry {
+  if (pos + 46 > eocdPos || dv.getUint32(pos, true) !== ZIP_CENTRAL_SIG) invalidBackup();
+  const nameLen = dv.getUint16(pos + 28, true);
+  const extraLen = dv.getUint16(pos + 30, true);
+  const commentLen = dv.getUint16(pos + 32, true);
+  return {
+    method: dv.getUint16(pos + 10, true),
+    expectedCrc: dv.getUint32(pos + 16, true),
+    compSize: dv.getUint32(pos + 20, true),
+    rawSize: dv.getUint32(pos + 24, true),
+    localOffset: dv.getUint32(pos + 42, true),
+    name: UTF8_DEC.decode(bytes.subarray(pos + 46, pos + 46 + nameLen)),
+    next: pos + 46 + nameLen + extraLen + commentLen,
+  };
+}
+
+/** 로컬 헤더를 건너 압축 데이터 조각을 돌려준다. */
+function compressedOf(bytes: Uint8Array, dv: DataView, e: CentralEntry): Uint8Array {
+  const at = e.localOffset;
+  if (at + 30 > bytes.length || dv.getUint32(at, true) !== ZIP_LOCAL_SIG) invalidBackup();
+  const dataStart = at + 30 + dv.getUint16(at + 26, true) + dv.getUint16(at + 28, true);
+  if (dataStart + e.compSize > bytes.length) invalidBackup();
+  return bytes.subarray(dataStart, dataStart + e.compSize);
+}
+
+/** 저장(0)·deflate(8)만 푼다. 선언 크기까지만 풀고 크기·CRC를 확인한다. */
+function inflateEntry(e: CentralEntry, comp: Uint8Array): Uint8Array {
+  let data: Uint8Array;
+  try {
+    data =
+      e.method === 0
+        ? new Uint8Array(comp)
+        : e.method === 8
+          ? new Uint8Array(inflateRawSync(comp, { maxOutputLength: Math.max(e.rawSize, 1) }))
+          : invalidBackup();
+  } catch {
+    invalidBackup();
+  }
+  if (data.length !== e.rawSize || crc32(data) >>> 0 !== e.expectedCrc) invalidBackup();
+  return data;
+}
+
 /** zip 바이트를 읽어 파일명 → 압축 해제된 바이트 맵으로 반환. CRC·구조 불일치 시 backup.invalid. */
 export function readZip(bytes: Uint8Array): Map<string, Uint8Array> {
   if (bytes.length < 22) invalidBackup();
   const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-
-  let eocdPos = -1;
-  const minPos = Math.max(0, bytes.length - 65557);
-  for (let i = bytes.length - 22; i >= minPos; i--) {
-    if (dv.getUint32(i, true) === ZIP_EOCD_SIG) {
-      eocdPos = i;
-      break;
-    }
-  }
-  if (eocdPos < 0) invalidBackup();
-
+  const eocdPos = findEocd(bytes, dv);
   const totalEntries = dv.getUint16(eocdPos + 10, true);
   const cdOffset = dv.getUint32(eocdPos + 16, true);
   if (cdOffset > eocdPos) invalidBackup();
@@ -134,41 +184,12 @@ export function readZip(bytes: Uint8Array): Map<string, Uint8Array> {
   let pos = cdOffset;
   let totalRaw = 0;
   for (let i = 0; i < totalEntries; i++) {
-    if (pos + 46 > eocdPos || dv.getUint32(pos, true) !== ZIP_CENTRAL_SIG) invalidBackup();
-    const method = dv.getUint16(pos + 10, true);
-    const expectedCrc = dv.getUint32(pos + 16, true);
-    const compSize = dv.getUint32(pos + 20, true);
-    const rawSize = dv.getUint32(pos + 24, true);
+    const e = readCentral(bytes, dv, pos, eocdPos);
     // 압축 폭탄 방지: 선언 크기 합에 상한을 두고, 풀 때도 선언 크기까지만 푼다.
-    totalRaw += rawSize;
+    totalRaw += e.rawSize;
     if (totalRaw > MAX_RESTORE_BYTES) invalidBackup();
-    const nameLen = dv.getUint16(pos + 28, true);
-    const extraLen = dv.getUint16(pos + 30, true);
-    const commentLen = dv.getUint16(pos + 32, true);
-    const localOffset = dv.getUint32(pos + 42, true);
-    const name = UTF8_DEC.decode(bytes.subarray(pos + 46, pos + 46 + nameLen));
-    pos += 46 + nameLen + extraLen + commentLen;
-
-    if (localOffset + 30 > bytes.length || dv.getUint32(localOffset, true) !== ZIP_LOCAL_SIG) invalidBackup();
-    const lNameLen = dv.getUint16(localOffset + 26, true);
-    const lExtraLen = dv.getUint16(localOffset + 28, true);
-    const dataStart = localOffset + 30 + lNameLen + lExtraLen;
-    if (dataStart + compSize > bytes.length) invalidBackup();
-
-    const compSlice = bytes.subarray(dataStart, dataStart + compSize);
-    let data: Uint8Array;
-    try {
-      data =
-        method === 0
-          ? new Uint8Array(compSlice)
-          : method === 8
-            ? new Uint8Array(inflateRawSync(compSlice, { maxOutputLength: Math.max(rawSize, 1) }))
-            : invalidBackup();
-    } catch {
-      invalidBackup();
-    }
-    if (data.length !== rawSize || crc32(data) >>> 0 !== expectedCrc) invalidBackup();
-    files.set(name, data);
+    pos = e.next;
+    files.set(e.name, inflateEntry(e, compressedOf(bytes, dv, e)));
   }
   return files;
 }

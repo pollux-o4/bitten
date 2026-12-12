@@ -25,26 +25,34 @@ export function useModelFiles(filter: ModelFileFilter) {
 
   /** 늦게 온 응답이 새 조건의 결과를 덮지 않게 마지막 요청만 반영한다(latest-wins). */
   let ticket = 0;
+  // 단계: 조건 → 요청 질의
+  function query(append: boolean) {
+    const { kind, q, dir, sort } = filter;
+    return {
+      ...(kind.value ? { kind: kind.value } : {}),
+      q: q.value,
+      ...(dir.value ? { dir: dir.value } : {}),
+      sort: sort.value,
+      offset: append ? files.value.length : 0,
+      limit: MODEL_FILES_LIMIT.default,
+    };
+  }
+  // 단계: 응답 → 상태
+  function apply(page: Awaited<ReturnType<typeof api.modelFiles>>, append: boolean) {
+    const { dir } = filter;
+    files.value = append ? [...files.value, ...page.items] : page.items;
+    total.value = page.total;
+    dirs.value = page.dirs;
+    // 검색으로 고른 폴더가 사라지면 전체로 돌아간다(아래 watch가 다시 부른다)
+    if (dir.value && !page.dirs.some((d) => d.dir === dir.value)) dir.value = undefined;
+  }
   async function load(append = false) {
     const my = ++ticket;
     loading.value = true;
     failed.value = false;
     try {
-      const { kind, q, dir, sort } = filter;
-      const page = await api.modelFiles({
-        ...(kind.value ? { kind: kind.value } : {}),
-        q: q.value,
-        ...(dir.value ? { dir: dir.value } : {}),
-        sort: sort.value,
-        offset: append ? files.value.length : 0,
-        limit: MODEL_FILES_LIMIT.default,
-      });
-      if (my !== ticket) return;
-      files.value = append ? [...files.value, ...page.items] : page.items;
-      total.value = page.total;
-      dirs.value = page.dirs;
-      // 검색으로 고른 폴더가 사라지면 전체로 돌아간다(아래 watch가 다시 부른다)
-      if (dir.value && !page.dirs.some((d) => d.dir === dir.value)) dir.value = undefined;
+      const page = await api.modelFiles(query(append));
+      if (my === ticket) apply(page, append);
     } catch {
       if (my === ticket) failed.value = true;
     } finally {

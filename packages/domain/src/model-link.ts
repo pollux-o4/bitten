@@ -53,6 +53,31 @@ export function readinessOf(name: string, files: ModelFiles, links: ModelLinks):
 
 export const isUsable = (r: ModelReadiness) => r.state === 'present' || r.state === 'found' || r.state === 'linked';
 
+/** 입력 하나의 실제 파일. 바꿀 것이 없으면 undefined. */
+function relinkValue(value: string, links: ModelLinks, options: readonly string[] | undefined): string | undefined {
+  return (
+    linkOf(links, value) ?? (options && !options.includes(value) ? indexModelFiles(options).nested(value) : undefined)
+  );
+}
+
+/** 노드 하나의 바뀐 입력 사본. 바뀐 것이 없으면 undefined. */
+function relinkInputs(
+  id: string,
+  node: ApiNode,
+  links: ModelLinks,
+  choices: Readonly<Record<string, readonly string[]>>,
+): Record<string, unknown> | undefined {
+  let inputs: Record<string, unknown> | undefined;
+  for (const [key, value] of Object.entries(node.inputs)) {
+    if (typeof value !== 'string') continue;
+    const file = relinkValue(value, links, choices[`${id}.${key}`]);
+    if (file === undefined) continue;
+    inputs ??= { ...node.inputs };
+    inputs[key] = file;
+  }
+  return inputs;
+}
+
 /**
  * 실행 직전 그래프의 모델 이름을 실제로 읽을 파일로 바꾼다(판정 readinessOf와 같은 규칙). 원본 워크플로는 건드리지 않는다.
  * 입력 하나마다: 연결이 있으면 그 파일, 아니면 선택지(choices, 키 '<노드>.<입력>')에 없는 이름이고 하위 폴더에 같은 이름이 있으면 그 경로.
@@ -66,17 +91,7 @@ export function relinkGraph(
 ): ApiGraph {
   let out: Record<string, ApiNode> | undefined;
   for (const [id, node] of Object.entries(graph)) {
-    let inputs: Record<string, unknown> | undefined;
-    for (const [key, value] of Object.entries(node.inputs)) {
-      if (typeof value !== 'string') continue;
-      const options = choices[`${id}.${key}`];
-      const file =
-        linkOf(links, value) ??
-        (options && !options.includes(value) ? indexModelFiles(options).nested(value) : undefined);
-      if (file === undefined) continue;
-      inputs ??= { ...node.inputs };
-      inputs[key] = file;
-    }
+    const inputs = relinkInputs(id, node, links, choices);
     if (!inputs) continue;
     out ??= { ...graph };
     out[id] = { ...node, inputs };

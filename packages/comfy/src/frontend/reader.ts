@@ -36,6 +36,15 @@ async function launchFound(): Promise<Chrome> {
   return launchChrome(exe);
 }
 
+// 화면이 뜨기 전에는 문서가 갈릴 수 있어 app이 생길 때까지 짧게 다시 묻는다.
+async function waitForApp(page: ChromePage, deadline: number): Promise<void> {
+  for (;;) {
+    if (await page.evaluate<boolean>('Boolean(window.app && window.LiteGraph)', 5_000).catch(() => false)) return;
+    if (Date.now() > deadline) throw new Error('ComfyUI 화면이 열리지 않음 · 엔진 상태 확인 필요');
+    await new Promise((r) => setTimeout(r, 100));
+  }
+}
+
 export function createFrontendReader({ launch = launchFound, idleMs = IDLE_MS }: Options = {}): FrontendReader {
   const script = readFileSync(new URL('./in-page.js', import.meta.url), 'utf8');
   let chrome: Chrome | undefined;
@@ -66,13 +75,8 @@ export function createFrontendReader({ launch = launchFound, idleMs = IDLE_MS }:
       chrome = await launch();
     }
     const page = await chrome.openPage(`${url}/`);
-    // 화면이 뜨기 전에는 문서가 갈릴 수 있어 app이 생길 때까지 짧게 다시 묻는다.
     const deadline = Date.now() + READY_MS;
-    for (;;) {
-      if (await page.evaluate<boolean>('Boolean(window.app && window.LiteGraph)', 5_000).catch(() => false)) break;
-      if (Date.now() > deadline) throw new Error('ComfyUI 화면이 열리지 않음 · 엔진 상태 확인 필요');
-      await new Promise((r) => setTimeout(r, 100));
-    }
+    await waitForApp(page, deadline);
     const ok = await page.evaluate<boolean>(
       `${script};window.bittenPage = bittenPage;bittenPage.ready(${deadline})`,
       READY_MS,

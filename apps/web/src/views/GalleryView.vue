@@ -101,26 +101,35 @@ const density = useDensity('bitten.gallery.density', width, 4);
 const { cols, can } = density;
 const changeDensity = density.change;
 
-function onKey(e: KeyboardEvent) {
+// 단축키를 받지 않는 상황: 이미 처리됨·휴지통·입력 중·모달 열림
+function ignoresKey(e: KeyboardEvent) {
   const target = e.target instanceof Element ? e.target : null;
-  if (
+  return (
     e.defaultPrevented ||
     filter.value === 'trash' ||
-    target?.closest('input,textarea,select,[contenteditable],[aria-modal="true"]') ||
-    document.querySelector('[aria-modal="true"]')
-  )
-    return;
-  const key = e.key.toLowerCase();
-  const mod = e.ctrlKey || e.metaKey;
+    !!target?.closest('input,textarea,select,[contenteditable],[aria-modal="true"]') ||
+    !!document.querySelector('[aria-modal="true"]')
+  );
+}
+// 키 → 명령. 처리했으면 true
+function keyCommand(key: string, mod: boolean, alt: boolean): boolean {
   if (key === 'escape') {
-    if (selecting.value) stopSelect();
-    else return;
-  } else if (mod && key === 'a' && items.value.length) {
+    if (!selecting.value) return false;
+    stopSelect();
+    return true;
+  }
+  if (mod && key === 'a' && items.value.length) {
     sel.selectEverything();
-  } else if (!mod && !e.altKey && (key === '+' || key === '=')) changeDensity(-1);
-  else if (!mod && !e.altKey && key === '-') changeDensity(1);
-  else return;
-  e.preventDefault();
+    return true;
+  }
+  if (mod || alt) return false;
+  const step = key === '+' || key === '=' ? -1 : key === '-' ? 1 : 0;
+  if (step) changeDensity(step);
+  return step !== 0;
+}
+function onKey(e: KeyboardEvent) {
+  if (ignoresKey(e)) return;
+  if (keyCommand(e.key.toLowerCase(), e.ctrlKey || e.metaKey, e.altKey)) e.preventDefault();
 }
 onMounted(() => {
   addEventListener('keydown', onKey);

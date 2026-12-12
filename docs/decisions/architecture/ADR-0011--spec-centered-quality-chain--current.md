@@ -10,6 +10,7 @@
   - 규칙(Strategy)은 측정만 한다. 상한 비교·낮추기·오래된 상한 탐지는 엔진(Template Method) 한 곳.
   - 상한은 `scripts/quality/ratchet.json` 한 파일(SSoT). 낮추기만 허용(`--update`).
   - 파일 목록은 git 한 번, 내용은 파일당 한 번 읽는다. 규칙을 늘려도 저장소 읽기 비용은 그대로.
+- 구조 품질: 인지 복잡도는 Biome `noExcessiveCognitiveComplexity`(오류, 기준 15)로 막고, 복붙은 jscpd(설정 `.jscpd.json`)를 이 엔진 규칙 `duplication`으로 래칫한다(상한 0). 린터·서버를 더하지 않는다(ESLint·SonarQube 기각: 린터 이중 정본·Local-First).
 - 명세 대응: 모든 명세 ID에 `gen_001` 접두 테스트 또는 그 ID를 근거로 둔 검사 규칙이 있어야 한다(`spec-coverage`).
 
 ## 기법 진행표(이상향: 명세 ID 하나가 사례·테스트·검사를 모두 묶음)
