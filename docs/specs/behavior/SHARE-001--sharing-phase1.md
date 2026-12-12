@@ -35,4 +35,4 @@
 
 ## 검증
 
-- `share_001_*`(Vitest, domain): 공개 키만 통과, 숨은 키·고정값 덮어쓰기 거절, 참여 이름(4) 공백 제거·길이. 나머지 항목은 host 구현 때 HTTP 테스트로 추가한다.
+- ``SHARE-001.feature`(host Gherkin): 공개 키만 통과, 숨은 키·고정값 덮어쓰기 거절, 참여 이름(4) 공백 제거·길이(규칙 정본 contracts `memberName`). 나머지 항목은 host 구현 때 HTTP 테스트로 추가한다.
