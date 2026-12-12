@@ -243,27 +243,7 @@ describe('MCP-001', () => {
     expect(await handler({ jsonrpc: '2.0', id: 2, method: 'nope/method' })).toMatchObject({ error: { code: -32601 } });
   });
 
-  it('mcp_001_authorize: 토큰 상수시간 비교 및 loopback 규칙', () => {
-    expect(
-      authorizeMcp({
-        token: 'secret-123',
-        authorization: 'Bearer secret-123',
-      }),
-    ).toBe(200);
-    expect(
-      authorizeMcp({
-        token: 'secret-123',
-        authorization: 'Bearer secret-999',
-      }),
-    ).toBe(401);
-    expect(
-      authorizeMcp({
-        token: 'secret-123',
-        authorization: 'Bearer short',
-      }),
-    ).toBe(401);
-    expect(authorizeMcp({ token: 'secret-123' })).toBe(401);
-
+  it('mcp_001_authorize: loopback 규칙(토큰 경로는 wiring HTTP 테스트가 검증)', () => {
     expect(authorizeMcp({ remoteAddress: '127.0.0.1' })).toBe(200);
     expect(authorizeMcp({ remoteAddress: '::1' })).toBe(200);
     expect(authorizeMcp({ remoteAddress: '::ffff:127.0.0.1' })).toBe(200);

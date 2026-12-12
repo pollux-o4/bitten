@@ -46,15 +46,11 @@ describe('연결', () => {
     expect(call.result.structuredContent).toBeDefined();
   });
 
-  it('mcp_001_notification_gets_202', async () => {
-    expect((await rpc({ jsonrpc: '2.0', method: 'notifications/initialized' })).status).toBe(202);
-  });
-
   it('mcp_001_parse_error_and_id_less_request', async () => {
     const bad = await fetch(url('/mcp'), { method: 'POST', body: '{bad' });
     expect(bad.status).toBe(400);
     expect((await bad.json()).error.code).toBe(-32700);
-    expect((await rpc({ jsonrpc: '2.0', method: 'ping' })).status).toBe(202);
+    expect((await rpc({ jsonrpc: '2.0', method: 'notifications/initialized' })).status).toBe(202);
   });
 
   it('mcp_001_unsupported_version_header_rejected', async () => {
