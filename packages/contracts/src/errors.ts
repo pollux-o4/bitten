@@ -17,6 +17,7 @@ export const ERROR_CODES = [
   'run.rejected',
   'input.missing',
   'assist.disabled',
+  'assist.linkNotFound',
   'assist.unreachable',
   'assist.image',
   'assist.failed',

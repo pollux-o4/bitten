@@ -66,7 +66,7 @@ describeFeature(feature, ({ Scenario }) => {
     When('없는 연결로 바꾸면', async () => {
       denied = await reason(service.update({ activeId: 'nope' }));
     });
-    Then('404로 거절된다', () => expect(denied).toBe(404));
+    Then('assist.linkNotFound로 거절된다', () => expect(denied).toBe('assist.linkNotFound'));
   });
 
   Scenario('쓰는 연결을 고치면 다시 확인하고 지우면 도우미가 꺼진다', ({ Given, When, Then }) => {

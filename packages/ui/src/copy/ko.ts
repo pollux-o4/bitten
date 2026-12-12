@@ -301,6 +301,7 @@ export const ko = {
   'assist.error.image': '읽을 수 없는 사진',
   'assist.panel.disclaimer': '연결한 LLM 서버가 답함 · 틀릴 수 있음',
   'assist.error.disabled': 'Grub이 꺼져 있음. 설정에서 켜기',
+  'assist.error.linkNotFound': '없는 연결. 목록을 새로 고침',
   'assist.error.unreachable': 'LLM 서버에 닿지 않음',
   'assist.error.failed': '답을 끝까지 받지 못함',
   'settings.section.look': '화면',

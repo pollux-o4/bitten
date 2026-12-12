@@ -13,7 +13,7 @@ Feature: AI 도우미 연결 관리(host)
     When 닿지 않는 둘째로 바꾸면
     Then assist.unreachable로 거절된다
     When 없는 연결로 바꾸면
-    Then 404로 거절된다
+    Then assist.linkNotFound로 거절된다
 
   Scenario: 쓰는 연결을 고치면 다시 확인하고 지우면 도우미가 꺼진다
     Given 연결 하나로 켜져 있다

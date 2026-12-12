@@ -21,7 +21,7 @@ import type { AssistLinkRecord, AssistRecord, Store } from './store.ts';
 
 const ID = 'default';
 const unreachable = () => new HttpError(409, 'assist server unreachable', 'assist.unreachable');
-const missing = () => new HttpError(404, 'assist link not found');
+const missing = () => new HttpError(404, 'assist link not found', 'assist.linkNotFound');
 
 /** 부분 갱신 한 규칙: 값 = 교체 · null = 지움 · 없음 = 유지. 빈 글자는 지움과 같다. */
 function merge(prev: string | undefined, next: string | null | undefined): string | undefined {
