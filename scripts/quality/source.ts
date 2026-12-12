@@ -37,6 +37,7 @@ const tests = (): string[] =>
     .filter((f) => f.startsWith('apps/') || f.startsWith('packages/'))
     .filter((f) => TEST.test(f));
 export const specs = (): string[] => all().filter((f) => /^docs\/specs\/.+\.md$/.test(f));
+export const stories = (): string[] => all().filter((f) => /\.stories\.ts$/.test(f));
 
 let text: string | undefined;
 /** 테스트 소스 전체를 이은 문자열(테스트 이름 존재 확인용). */

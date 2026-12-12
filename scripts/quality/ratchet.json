@@ -10,5 +10,8 @@
   },
   "glossary": {
     "avoidTerms": 16
+  },
+  "trace": {
+    "emptyCells": 3
   }
 }
