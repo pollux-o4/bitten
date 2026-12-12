@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { GuestNodeState } from '@bitten/contracts';
 import { BActionRow, BEmpty, BIcon, BListGroup, BListRow, BPressButton, BTile, BToggle, t } from '@bitten/ui';
 import { computed } from 'vue';
 import { reachFor, type Trust } from '../lib/share-reach';
@@ -24,6 +25,8 @@ const props = defineProps<{
   invite?: string | undefined;
   /** 이 PC의 tailnet IPv4(`/api/remote`). 모르면 접근 규칙 대신 연결 안내. */
   ip?: string | undefined;
+  /** SHARE-002 보호 모드(게스트 노드) 상태. 없으면 칸을 숨긴다. */
+  guest?: GuestNodeState | undefined;
 }>();
 const trust = defineModel<Trust | undefined>('trust', { required: true });
 const on = defineModel<boolean>('on', { required: true });
@@ -33,7 +36,14 @@ const emit = defineEmits<{
   copy: [url: string];
   pause: [id: string, paused: boolean];
   remove: [id: string];
+  guest: [on: boolean];
 }>();
+const GUEST_NOTE = {
+  unavailable: 'share.guest.unavailable',
+  off: 'share.guest.off',
+  on: 'share.guest.on',
+  stopped: 'share.guest.stopped',
+} as const satisfies Record<GuestNodeState, string>;
 const anyShared = computed(() => props.workflows.some((w) => w.shared));
 const reach = computed(() => reachFor(trust.value, props.ip));
 </script>
@@ -55,6 +65,18 @@ const reach = computed(() => reachFor(trust.value, props.ip));
         />
       </BListGroup>
       <ShareReach v-model:trust="trust" :reach="reach" @copy="emit('copy', $event)" />
+      <BActionRow
+        v-if="trust === 'stranger' && guest"
+        :title="t('share.guest.title')"
+        :note="t(GUEST_NOTE[guest])"
+      >
+        <BToggle
+          :model-value="guest === 'on'"
+          :disabled="guest === 'unavailable'"
+          :label="t('share.guest.title')"
+          @update:model-value="emit('guest', $event)"
+        />
+      </BActionRow>
       <BActionRow
         v-if="reach.invite"
         :title="invite ?? t('share.invite.title')"

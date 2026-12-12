@@ -2,6 +2,7 @@
 import {
   API,
   apiPath,
+  type GuestNodeDto,
   type JobDto,
   type MemberMeDto,
   type MemberRunDto,
@@ -19,6 +20,8 @@ export const shareApi = {
   invite: () => request<ShareInviteDto>(API.shareInvites, 'POST'),
   pause: (id: string, paused: boolean) => request<void>(apiPath(API.sharePause, { id }), 'POST', { paused }),
   kick: (id: string) => request<void>(apiPath(API.shareKick, { id }), 'POST'),
+  guestNode: () => request<GuestNodeDto>(API.shareGuestNode),
+  setGuestNode: (on: boolean) => request<void>(API.shareGuestNode, 'PUT', { on }),
 };
 
 /** 참여자 쪽. 세션은 HttpOnly 쿠키라 화면은 들어왔다는 표시만 기억한다. */

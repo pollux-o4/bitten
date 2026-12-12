@@ -492,6 +492,7 @@ function respond(s: Scenario, path: string, qs: URLSearchParams): { type: string
         members: [{ id: 'm1', name: '민지', joinedAt: 0, paused: false }],
       }),
     };
+  if (path === API.shareGuestNode) return { type: 'application/json', body: JSON.stringify({ state: 'off' }) };
   if (path === API.assetsChildren) return { type: 'application/json', body: JSON.stringify({ count: 1 }) };
   if (path === VAULT_PATH) return { type: 'application/json', body: JSON.stringify(vault(s)) };
   if (path === apiPath(API.workflow, { workflowId: workflow.id }))

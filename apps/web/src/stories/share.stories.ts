@@ -26,12 +26,12 @@ export const NoTrust = {
   render: live({ on: true, workflows: flows.map((w) => ({ ...w, shared: false })), members: [] }),
 };
 export const Stranger = {
-  name: '잘 모르는 사람 · 접근 규칙',
-  render: live({ on: true, trust: 'stranger', ip: '100.64.0.7', workflows: flows, members: [] }),
+  name: '잘 모르는 사람 · 접근 규칙·보호 모드',
+  render: live({ on: true, trust: 'stranger', ip: '100.64.0.7', guest: 'on', workflows: flows, members: [] }),
 };
 export const StrangerNoTailscale = {
-  name: '잘 모르는 사람 · Tailscale 연결 전',
-  render: live({ on: true, trust: 'stranger', workflows: flows, members: [] }),
+  name: '잘 모르는 사람 · Tailscale 연결 전·보호 모드 준비 전',
+  render: live({ on: true, trust: 'stranger', guest: 'unavailable', workflows: flows, members: [] }),
 };
 export const Members = {
   name: '가족·지인 · 초대 링크와 2명',

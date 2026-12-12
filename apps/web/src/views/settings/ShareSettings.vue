@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { CustomDto, RemoteDto, ShareStateDto } from '@bitten/contracts';
+import type { CustomDto, GuestNodeState, RemoteDto, ShareStateDto } from '@bitten/contracts';
 import { t } from '@bitten/ui';
 import { computed, onMounted, ref, watch } from 'vue';
 import { api } from '../../lib/api';
@@ -14,11 +14,17 @@ const state = ref<ShareStateDto>();
 const customs = ref<CustomDto[]>([]);
 const remote = ref<RemoteDto>();
 const invite = ref<string>();
+const guest = ref<GuestNodeState>();
 const trust = ref<Trust | undefined>(loadTrust());
 watch(trust, (v) => saveTrust(v));
 
 async function reload(): Promise<void> {
-  [state.value, customs.value, remote.value] = await Promise.all([shareApi.state(), api.customs(), api.remote()]);
+  [state.value, customs.value, remote.value, guest.value] = await Promise.all([
+    shareApi.state(),
+    api.customs(),
+    api.remote(),
+    shareApi.guestNode().then((g) => g.state),
+  ]);
 }
 onMounted(() => void reload().catch(() => undefined));
 
@@ -36,6 +42,7 @@ const publish = (id: string, shared: boolean) =>
   act(() => shareApi.publish([...(state.value?.published ?? []).filter((p) => p !== id), ...(shared ? [id] : [])]));
 const pause = (id: string, paused: boolean) => act(() => shareApi.pause(id, paused));
 const remove = (id: string) => act(() => shareApi.kick(id));
+const setGuest = (v: boolean) => act(() => shareApi.setGuestNode(v));
 async function makeInvite(): Promise<void> {
   try {
     invite.value = inviteUrl((await shareApi.invite()).code, remote.value?.url ?? location.origin);
@@ -54,10 +61,12 @@ const copy = (text: string) => void copyText(text);
     :members="members"
     :invite="invite"
     :ip="remote?.ip"
+    :guest="guest"
     @publish="publish"
     @invite="makeInvite"
     @copy="copy"
     @pause="pause"
     @remove="remove"
+    @guest="setGuest"
   />
 </template>
