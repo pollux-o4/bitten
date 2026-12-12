@@ -40,7 +40,6 @@ type JobsPort = Pick<ComfyPort, 'submitGraph' | 'observe' | 'cancel' | 'preview'
 export function createJobs(client: ComfyClient, id: string, socket?: SocketFactory): JobsPort {
   const clientId = `bitten-${id}-${Math.random().toString(36).slice(2, 10)}`;
   const live = createLiveFeed(`${client.base.replace(/^http/, 'ws')}/ws?clientId=${clientId}`, socket);
-  const prefix = `bitten/${id}`;
 
   async function queue(graph: unknown): Promise<string> {
     live.connect();

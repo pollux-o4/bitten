@@ -23,8 +23,8 @@ describeFeature(feature, ({ Scenario, ScenarioOutline }) => {
 
   ScenarioOutline('믿음 수준이 초대와 접근 규칙을 정한다', ({ Given, When, Then }, ex) => {
     given(Given);
-    When('믿음 수준 "<수준>"을 고르면', () => pick(ex['수준'] as Trust));
-    Then('초대는 "<초대>", 접근 규칙은 "<규칙>"이다', () => expectInviteRule(ex['초대'], ex['규칙']));
+    When('믿음 수준 "<수준>"을 고르면', () => pick(ex.수준 as Trust));
+    Then('초대는 "<초대>", 접근 규칙은 "<규칙>"이다', () => expectInviteRule(ex.초대, ex.규칙));
   });
 
   Scenario('고르기 전에는 초대할 수 없다', ({ Given, When, Then }) => {

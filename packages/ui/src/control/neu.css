@@ -19,13 +19,13 @@
     transform var(--dur-fast) var(--ease-out);
 }
 
-.neu:active:not(:disabled) {
-  transform: scale(0.97);
-}
-
 .neu:disabled {
   opacity: 0.45;
   cursor: default;
+}
+
+.neu:active:not(:disabled) {
+  transform: scale(0.97);
 }
 
 /* 눌림·켜짐: 그림자 + 강조색으로 이중 표시(DESIGN.md §5). */
