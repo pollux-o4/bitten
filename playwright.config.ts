@@ -69,7 +69,7 @@ export default defineConfig({
       reuseExistingServer: false,
     },
     {
-      command: `pnpm --filter @bitten/ui exec storybook dev -p ${storybookPort} --host 127.0.0.1 --no-open --ci --exact-port`,
+      command: `node apps/web/e2e/support/storybook-static.ts ${storybookPort}`,
       url: `http://127.0.0.1:${storybookPort}/index.json`,
       reuseExistingServer: false,
     },

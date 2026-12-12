@@ -18,7 +18,7 @@ import {
   type StorageDto,
   type WorkflowDetailDto,
 } from '@bitten/contracts';
-import type { Plugin } from 'vite';
+import type { Connect, Plugin } from 'vite';
 
 export const SCENARIOS = [
   'generating',
@@ -548,20 +548,22 @@ const bodyOf = (hit: Hit, cookie: string | undefined) => {
   return long ? lengthen(hit.body) : hit.body;
 };
 
+const middleware: Connect.NextHandleFunction = (req, res, next) => {
+  const url = req.url ?? '';
+  if (!url.startsWith('/api/')) return next(); // API 표 밖 경로는 Storybook이 처리
+  if (url.startsWith(API.events)) return void res.writeHead(204).end(); // SSE 없음 → 폴링
+  const s = (req.headers.cookie?.match(/bitten-scenario=([\w-]+)/)?.[1] ?? 'idle') as Scenario;
+  const hit = s === 'offline' ? undefined : respondUrl(s, url);
+  res.statusCode = statusOf(hit, s);
+  res.setHeader('content-type', hit?.type ?? 'application/json');
+  res.end(bodyOf(hit, req.headers.cookie));
+};
+
+/** 개발 서버와 빌드본 미리보기 서버 모두에 같은 가짜 host를 붙인다. */
 export function fakeHost(): Plugin {
   return {
     name: 'bitten-fake-host',
-    configureServer(server) {
-      server.middlewares.use((req, res, next) => {
-        const url = req.url ?? '';
-        if (!url.startsWith('/api/')) return next(); // API 표 밖 경로는 Storybook이 처리
-        if (url.startsWith(API.events)) return void res.writeHead(204).end(); // SSE 없음 → 폴링
-        const s = (req.headers.cookie?.match(/bitten-scenario=([\w-]+)/)?.[1] ?? 'idle') as Scenario;
-        const hit = s === 'offline' ? undefined : respondUrl(s, url);
-        res.statusCode = statusOf(hit, s);
-        res.setHeader('content-type', hit?.type ?? 'application/json');
-        res.end(bodyOf(hit, req.headers.cookie));
-      });
-    },
+    configureServer: (server) => void server.middlewares.use(middleware),
+    configurePreviewServer: (server) => void server.middlewares.use(middleware),
   };
 }
