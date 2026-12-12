@@ -1,5 +1,5 @@
-import { statfs } from 'node:fs/promises';
 import type { SpaceDto } from '@bitten/contracts';
+import { readDisk } from './disk.ts';
 import { HttpError } from './errors.ts';
 import { type Catalog, summarize } from './model-catalog.ts';
 import type { Store } from './store.ts';
@@ -12,16 +12,7 @@ export interface SpaceProbe {
 }
 
 export function createNodeSpaceProbe(dir: string): SpaceProbe {
-  return {
-    async statfs() {
-      const s = await statfs(dir);
-      const bsize = Number(s.bsize);
-      return {
-        total: bsize * Number(s.blocks),
-        free: bsize * Number(s.bavail),
-      };
-    },
-  };
+  return { statfs: () => readDisk(dir) };
 }
 
 /** 큰 작업(모델 받기·백업·이동) 전에 호출한다. 부족하면 507 space.insufficient로 거부한다. */

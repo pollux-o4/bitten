@@ -1,6 +1,7 @@
-import { mkdirSync, statfsSync, statSync } from 'node:fs';
+import { mkdirSync, statSync } from 'node:fs';
 import { access, open, readFile, rename, stat, unlink } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
+import { readDisk } from './disk.ts';
 
 interface BlobStat {
   size: number;
@@ -34,12 +35,11 @@ export interface FileBlobStore extends BlobStore {
   resolvePath(key: string): string;
 }
 
-function defaultCheckFreeSpace(requiredBytes: number, targetDir: string): void {
+async function defaultCheckFreeSpace(requiredBytes: number, targetDir: string): Promise<void> {
   mkdirSync(targetDir, { recursive: true });
-  const fsStats = statfsSync(targetDir);
-  const available = BigInt(fsStats.bavail) * BigInt(fsStats.bsize);
-  if (available < BigInt(requiredBytes)) {
-    throw new Error(`insufficient disk space in ${targetDir}: need ${requiredBytes}, have ${available}`);
+  const { free } = await readDisk(targetDir);
+  if (free < requiredBytes) {
+    throw new Error(`insufficient disk space in ${targetDir}: need ${requiredBytes}, have ${free}`);
   }
 }
 

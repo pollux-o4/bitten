@@ -1,9 +1,9 @@
 // HOST-003: 저장소 현황 파사드 — 모델 폴더 해석, 디스크 여유, 모델 목록(model-inventory)을 한 응답으로 묶는다.
-import { stat, statfs } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { DiskDto, ModelFileDto, ModelRootDto } from '@bitten/contracts';
 import type { ComfyPort } from '@bitten/domain';
 import { limited } from './concurrency.ts';
+import { readDisk } from './disk.ts';
 import { type ModelFolders, readModels, STANDARD_FOLDERS } from './model-inventory.ts';
 
 export type { ModelFolders };
@@ -54,14 +54,7 @@ async function readDisks(dirs: Record<string, ModelFolders>, labels: Record<stri
     const candidates = [...new Set(Object.values(folders).flat())];
     return candidates.map((dir) => async () => {
       try {
-        const [st, fs] = await Promise.all([stat(dir), statfs(dir)]);
-        return {
-          dev: st.dev,
-          engine,
-          label: labels[engine] ?? engine,
-          total: fs.blocks * fs.bsize,
-          free: fs.bavail * fs.bsize,
-        };
+        return { ...(await readDisk(dir)), engine, label: labels[engine] ?? engine };
       } catch {
         return undefined;
       }
