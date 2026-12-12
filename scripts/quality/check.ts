@@ -7,8 +7,10 @@ import { fileSize, shortcuts } from './rules/basic.ts';
 import { copy } from './rules/copy.ts';
 import { deviceNeutral } from './rules/device-neutral.ts';
 import { motion } from './rules/motion.ts';
+import { specCoverage } from './rules/spec-coverage.ts';
 
-const rules: Rule[] = [fileSize, shortcuts, copy, motion, deviceNeutral];
+const base: Rule[] = [fileSize, shortcuts, copy, motion, deviceNeutral];
+const rules = [...base, specCoverage(new Set(base.map((r) => r.spec)))];
 
 const RATCHET = new URL('./ratchet.json', import.meta.url);
 const caps = JSON.parse(readFileSync(RATCHET, 'utf8')) as Caps;
