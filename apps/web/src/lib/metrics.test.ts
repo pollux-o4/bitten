@@ -57,7 +57,7 @@ describe('지표 타일 어댑터(HOST-001·HOST-003)', () => {
 
   it('host_003_disk_metric: 남은 GB(2^30), 사용 비율, 사용 90% 넘으면 위험', () => {
     const G = 2 ** 30;
-    const d: DiskDto = { engine: 'a', label: 'AMD', total: 1000 * G, free: 90 * G };
+    const d: DiskDto = { id: '1', name: 'a', engine: 'a', label: 'AMD', total: 1000 * G, free: 90 * G };
     expect(diskMetric(d)).toEqual({
       label: '저장 공간 · AMD',
       value: '90',

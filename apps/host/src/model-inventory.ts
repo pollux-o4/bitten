@@ -150,14 +150,21 @@ async function rootsOf(rows: readonly Row[]): Promise<ModelRootDto[]> {
     if (!current || !(p === current || p.startsWith(current + sep))) current = p;
     top.set(p, current);
   }
-  const acc = new Map<string, ModelRootDto>();
+  const acc = new Map<string, Omit<ModelRootDto, 'disk'>>();
   for (const r of rows) {
     if (!r.dir || r.bytes === undefined) continue;
     const path = top.get(parentOf.get(r.dir) ?? '') ?? r.dir;
     const hit = acc.get(path) ?? { path, bytes: 0, files: 0 };
     acc.set(path, { path, bytes: hit.bytes + r.bytes, files: hit.files + 1 });
   }
-  return [...acc.values()].sort((a, b) => b.bytes - a.bytes);
+  // 루트마다 stat 한 번으로 디스크(장치 번호)를 단다.
+  const withDisk = await Promise.all(
+    [...acc.values()].map(async (r) => ({
+      ...r,
+      disk: String((await stat(r.path).catch(() => undefined))?.dev ?? ''),
+    })),
+  );
+  return withDisk.sort((a, b) => b.bytes - a.bytes);
 }
 
 export async function readModels(engines: readonly ComfyPort[], dirs: Record<string, ModelFolders>) {

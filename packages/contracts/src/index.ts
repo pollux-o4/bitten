@@ -2,6 +2,7 @@
 export * from './assets.ts';
 export * from './assist.ts';
 export * from './backup.ts';
+export * from './disk-usage.ts';
 export * from './engines.ts';
 export * from './errors.ts';
 export * from './jobs.ts';

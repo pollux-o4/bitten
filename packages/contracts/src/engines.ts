@@ -20,11 +20,20 @@ export type EngineDto = v.InferOutput<typeof EngineDto>;
 export const HealthDto = v.object({ ok: v.boolean(), engines: v.array(EngineDto), ram: v.optional(MemoryDto) });
 export type HealthDto = v.InferOutput<typeof HealthDto>;
 
+/** HOST-003: 디스크를 가리키는 이름표. id는 장치 번호(같으면 같은 디스크), name은 볼륨 이름. */
+export const DiskRefDto = v.object({ id: v.string(), name: v.string() });
+export type DiskRefDto = v.InferOutput<typeof DiskRefDto>;
 /** HOST-003: 엔진 모델 폴더가 놓인 디스크의 용량(바이트). */
-export const DiskDto = v.object({ engine: v.string(), label: v.string(), total: v.number(), free: v.number() });
+export const DiskDto = v.object({
+  ...DiskRefDto.entries,
+  engine: v.string(),
+  label: v.string(),
+  total: v.number(),
+  free: v.number(),
+});
 export type DiskDto = v.InferOutput<typeof DiskDto>;
 /** HOST-003: 모델이 실제로 놓인 폴더(링크 해제)와 그 안 모델 파일의 합. 같은 파일은 한 번만 센다. */
-export const ModelRootDto = v.object({ path: v.string(), bytes: v.number(), files: v.number() });
+export const ModelRootDto = v.object({ path: v.string(), disk: v.string(), bytes: v.number(), files: v.number() });
 export type ModelRootDto = v.InferOutput<typeof ModelRootDto>;
 /** HOST-003: 설정 요약. 파일 목록은 담지 않는다(목록은 model-files, 종류별 합은 model-kinds). */
 export const StorageDto = v.object({

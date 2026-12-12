@@ -363,14 +363,36 @@ const storage = (s: Scenario): StorageDto | undefined => {
   if (!list) return undefined;
   const half = Math.ceil(list.length * 0.85);
   return {
-    disks: [{ engine: 'local', label: 'RTX 4090', total: 2000 * GB, free: (s === 'disk-full' ? 92 : 812) * GB }],
+    disks: [
+      {
+        id: 'nvme',
+        name: 'nvme',
+        engine: 'local',
+        label: 'RTX 4090',
+        total: 2000 * GB,
+        free: (s === 'disk-full' ? 3 : 812) * GB,
+      },
+      ...(s === 'models-many'
+        ? [{ id: 'sys', name: '', engine: 'local', label: 'RTX 4090', total: 466 * GB, free: 78 * GB }]
+        : []),
+    ],
     roots: list.length
       ? s === 'models-many'
         ? [
-            { path: '/run/media/me/nvme/ai-model-nvme', bytes: sumBytes(list.slice(0, half)), files: half },
-            { path: '/home/me/GenRel/comfyui/models', bytes: sumBytes(list.slice(half)), files: list.length - half },
+            {
+              path: '/run/media/me/nvme/ai-model-nvme',
+              disk: 'nvme',
+              bytes: sumBytes(list.slice(0, half)),
+              files: half,
+            },
+            {
+              path: '/home/me/GenRel/comfyui/models',
+              disk: 'sys',
+              bytes: sumBytes(list.slice(half)),
+              files: list.length - half,
+            },
           ]
-        : [{ path: '/srv/ai/models', bytes: sumBytes(list), files: list.length }]
+        : [{ path: '/srv/ai/models', disk: 'nvme', bytes: sumBytes(list), files: list.length }]
       : [],
     files: list.length,
     bytes: sumBytes(list),
@@ -402,6 +424,16 @@ export const ROUTES = {
         ? assets.slice(0, 3).map((a) => ({ ...a, location: 'vault' as const }))
         : library,
   [API.storage]: (s: Scenario) => storage(s),
+  [API.space]: (s: Scenario) => {
+    const free = (s === 'disk-full' ? 3 : 812) * GB;
+    return {
+      disk: { id: 'nvme', name: 'nvme' },
+      total: 2000 * GB,
+      free,
+      parts: { library: 22e6, trash: 0, vault: 0, models: 0 },
+      low: free < 5 * GB,
+    };
+  },
   [API.remote]: () => ({ tailscale: 'running', url: 'https://bitten.example.ts.net' }),
   [API.assist]: (s: Scenario) =>
     s === 'assist'

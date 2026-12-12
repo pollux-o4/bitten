@@ -56,7 +56,7 @@ describe('HOST-003 모델 용량', () => {
     const dirs = { e: { loras: [join(base, 'app', 'models', 'loras'), join(real, 'loras')] } };
     const s = await readStorage([e], dirs, {});
     expect(s.models).toEqual([{ kind: 'loras', name: 'l.safetensors', bytes: 5, engines: ['e'] }]);
-    expect(s.roots).toEqual([{ path: real, bytes: 5, files: 1 }]);
+    expect(s.roots).toEqual([{ path: real, disk: expect.any(String), bytes: 5, files: 1 }]);
   });
 
   it('host_003_alias_kind: 옛 별칭 종류(clip)가 같은 파일을 알려 주면 실제 종류(text_encoders) 한 줄로 합친다', async () => {

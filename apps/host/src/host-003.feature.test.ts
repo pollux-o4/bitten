@@ -2,6 +2,7 @@ import { mkdirSync, mkdtempSync, readdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describeFeature, loadFeature } from '@amiceli/vitest-cucumber';
+import { type DiskUsage, diskUsage } from '@bitten/contracts';
 import { expect } from 'vitest';
 import { type Disk, readDisk } from './disk.ts';
 import { ensureSpace } from './space.ts';
@@ -67,6 +68,39 @@ describeFeature(feature, ({ Scenario }) => {
     Then('507 space.insufficient로 거부하고 파일은 하나도 생기지 않는다', async () => {
       await expect(write).rejects.toMatchObject({ status: 507, code: 'space.insufficient' });
       expect(readdirSync(dir)).toEqual([]);
+    });
+  });
+
+  Scenario('디스크마다 무엇이 공간을 쓰는지 나눈다', ({ Given, When, Then, And }) => {
+    const G = 1e9;
+    let input: Parameters<typeof diskUsage>;
+    let out: DiskUsage[];
+    Given('모델 폴더 두 곳이 서로 다른 디스크에 있고 보관함은 첫 디스크에 있다', () => {
+      const disks = [
+        { id: '1', name: 'Fanxiang', engine: 'a', label: 'AMD', total: 900 * G, free: 140 * G },
+        { id: '2', name: '시스템 디스크', engine: 'b', label: 'NVIDIA', total: 460 * G, free: 80 * G },
+      ];
+      const roots = [
+        { path: '/m/a', disk: '1', bytes: 400 * G, files: 100 },
+        { path: '/m/b', disk: '2', bytes: 50 * G, files: 15 },
+      ];
+      input = [
+        { disks, roots },
+        { disk: { id: '1', name: 'Fanxiang' }, total: 900 * G, free: 140 * G, used: 10 * G },
+      ];
+    });
+    When('디스크별 사용량을 계산하면', () => {
+      out = diskUsage(...input);
+    });
+    Then('각 모델 폴더는 자기 디스크에만 더해지고 보관함은 첫 디스크에만 더해진다', () => {
+      expect(out.map((d) => [d.id, d.models, d.library])).toEqual([
+        ['1', 400 * G, 10 * G],
+        ['2', 50 * G, 0],
+      ]);
+      expect(out[1]?.roots.map((r) => r.path)).toEqual(['/m/b']);
+    });
+    And('기타는 전체에서 남은 공간과 모델과 보관함을 뺀 값이다', () => {
+      expect(out.map((d) => d.other)).toEqual([350 * G, 330 * G]);
     });
   });
 });

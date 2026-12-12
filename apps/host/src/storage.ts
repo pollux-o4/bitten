@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import type { DiskDto, ModelFileDto, ModelRootDto } from '@bitten/contracts';
 import type { ComfyPort } from '@bitten/domain';
 import { limited } from './concurrency.ts';
-import { readDisk } from './disk.ts';
+import { readDisk, volumeName } from './disk.ts';
 import { type ModelFolders, readModels, STANDARD_FOLDERS } from './model-inventory.ts';
 
 export type { ModelFolders };
@@ -50,32 +50,27 @@ const DISK_CONCURRENCY = 8;
 
 /** 엔진별 존재하는 모든 폴더의 디스크를 읽고, 같은 장치(stat.dev)는 한 칸으로 합친다(엔진 라벨을 잇는다). */
 async function readDisks(dirs: Record<string, ModelFolders>, labels: Record<string, string>): Promise<DiskDto[]> {
-  const tasks = Object.entries(dirs).flatMap(([engine, folders]) => {
-    const candidates = [...new Set(Object.values(folders).flat())];
-    return candidates.map((dir) => async () => {
-      try {
-        return { ...(await readDisk(dir)), engine, label: labels[engine] ?? engine };
-      } catch {
-        return undefined;
-      }
-    });
-  });
-  const read = await limited(tasks, DISK_CONCURRENCY);
-  const byDev = new Map<number, { disk: DiskDto; engines: Set<string> }>();
-  for (const d of read) {
+  const tasks = Object.entries(dirs).flatMap(([engine, folders]) =>
+    [...new Set(Object.values(folders).flat())].map((dir) => async () => {
+      const d = await readDisk(dir).catch(() => undefined);
+      return d && { ...d, dir, engine, label: labels[engine] ?? engine };
+    }),
+  );
+  const byDev = new Map<number, { dir: string; disk: Omit<DiskDto, 'id' | 'name'>; engines: Set<string> }>();
+  for (const d of await limited(tasks, DISK_CONCURRENCY)) {
     if (!d) continue;
-    const { dev, ...disk } = d;
+    const { dev, dir, ...disk } = d;
     const seen = byDev.get(dev);
-    if (seen) {
-      if (!seen.engines.has(disk.engine)) {
-        seen.engines.add(disk.engine);
-        seen.disk.label = `${seen.disk.label} · ${disk.label}`;
-      }
-    } else {
-      byDev.set(dev, { disk, engines: new Set([disk.engine]) });
+    if (!seen) byDev.set(dev, { dir, disk, engines: new Set([disk.engine]) });
+    else if (!seen.engines.has(disk.engine)) {
+      seen.engines.add(disk.engine);
+      seen.disk.label = `${seen.disk.label} · ${disk.label}`;
     }
   }
-  return [...byDev.values()].map((v) => v.disk);
+  // 이름(마운트 지점)은 디스크마다 한 번만 찾는다.
+  return Promise.all(
+    [...byDev].map(async ([dev, { dir, disk }]) => ({ id: String(dev), name: await volumeName(dir, dev), ...disk })),
+  );
 }
 
 /** 한 번 읽은 저장소 전체. 응답 모양(요약·종류·쪽)은 model-catalog가 만든다. */

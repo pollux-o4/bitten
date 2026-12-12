@@ -1,5 +1,5 @@
 import type { SpaceDto } from '@bitten/contracts';
-import { readDisk } from './disk.ts';
+import { diskRef } from './disk.ts';
 import { HttpError } from './errors.ts';
 import { type Catalog, summarize } from './model-catalog.ts';
 import type { Store } from './store.ts';
@@ -8,11 +8,11 @@ import type { Store } from './store.ts';
 export const LOW_SPACE_BYTES = 5 * 1024 * 1024 * 1024;
 
 export interface SpaceProbe {
-  statfs(): Promise<{ total: number; free: number }>;
+  statfs(): Promise<{ total: number; free: number; id?: string; name?: string }>;
 }
 
 export function createNodeSpaceProbe(dir: string): SpaceProbe {
-  return { statfs: () => readDisk(dir) };
+  return { statfs: () => diskRef(dir) };
 }
 
 /** 큰 작업(모델 받기·백업·이동) 전에 호출한다. 부족하면 507 space.insufficient로 거부한다. */
@@ -30,11 +30,12 @@ export async function getSpace(deps: {
   catalog: () => Promise<Catalog>;
   lowThresholdBytes?: number;
 }): Promise<SpaceDto> {
-  const [{ total, free }, catalog] = await Promise.all([deps.probe.statfs(), deps.catalog()]);
+  const [{ total, free, id = '', name = '' }, catalog] = await Promise.all([deps.probe.statfs(), deps.catalog()]);
   const byLoc = deps.store.assets.sumSizeByLocation();
   const models = summarize(catalog).bytes;
   const threshold = deps.lowThresholdBytes ?? LOW_SPACE_BYTES;
   return {
+    disk: { id, name },
     total,
     free,
     parts: {
