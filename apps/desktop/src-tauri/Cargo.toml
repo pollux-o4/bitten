@@ -22,3 +22,10 @@ minisign = "0.7"
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
+
+# RULE-BUILD 생성 억제: 개발 빌드 디버그 정보는 줄 번호만, 의존성은 없음.
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false
