@@ -1,16 +1,14 @@
-// ASSIST-001 · 설정 카드 화면 규칙(점진적 공개). 보일지 말지만 정하고 그리기·저장은 AssistSettings가 맡는다.
-export interface AssistFormState {
-  readonly keyOpened: boolean;
-  readonly hasKey: boolean;
-  readonly keyDraft: string;
-  readonly canToggle: boolean;
-  readonly on: boolean;
-}
+// ASSIST-001·003 · 설정 카드 화면 규칙(점진적 공개·연결 목록). 보일지 말지만 정하고 그리기·저장은 AssistSettings·AssistLinkForm이 맡는다.
+import type { AssistSettingsDto } from '@bitten/contracts';
+/** 선택 칸(키)은 저장된 키·입력·펼침 중 하나가 있을 때만 보인다. */
+export const showKeyField = (s: { keyOpened: boolean; hasKey: boolean; keyDraft: string }) =>
+  s.keyOpened || s.hasKey || s.keyDraft !== '';
 
-/** 선택 칸(키)은 값이 있거나 펼쳤을 때만, 스위치는 켤 수 있거나 이미 켜져 있을 때만 보인다. */
-export function assistFormView(s: AssistFormState) {
-  return {
-    keyField: s.keyOpened || s.hasKey || s.keyDraft !== '',
-    toggle: s.canToggle || s.on,
-  };
+/** 스위치는 켤 수 있거나 이미 켜져 있을 때만 보인다. */
+export const showToggle = (s: { canToggle: boolean; on: boolean }) => s.canToggle || s.on;
+
+/** ASSIST-003 · 연결 목록 화면 규칙: 행마다 쓰는 중 표시, 연결이 없으면 추가 폼을 연다. 이름은 host가 채운다(`assistLinkName`). */
+export function assistLinkRows(s: AssistSettingsDto) {
+  const rows = s.links.map((link) => ({ link, active: link.id === s.activeId }));
+  return { rows, addOpen: rows.length === 0 };
 }

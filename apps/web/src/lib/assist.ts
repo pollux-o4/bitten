@@ -6,7 +6,9 @@ import {
   type AssistImage,
   type AssistMessage,
   type AssistSettingsDto,
+  type CreateAssistLinkDto,
   type PatchAssistDto,
+  type PatchAssistLinkDto,
 } from '@bitten/contracts';
 import { type ChatTurn, t } from '@bitten/ui';
 import { computed, reactive } from 'vue';
@@ -115,6 +117,20 @@ async function patch(body: PatchAssistDto) {
   state.settings = await api.patchAssist(body);
   if (!state.settings.enabled) state.open = false;
 }
+/** ASSIST-003 · 연결 CRUD(Template Method): 바꾼 뒤 설정 전체를 다시 읽는다 — 쓰는 연결·켜짐이 같이 바뀔 수 있다. */
+async function mutate<T>(call: () => Promise<T>): Promise<T> {
+  const out = await call();
+  await load();
+  if (!state.settings?.enabled) state.open = false;
+  return out;
+}
+const links = {
+  create: (body: CreateAssistLinkDto) => mutate(() => api.createAssistLink(body)),
+  update: (id: string, body: PatchAssistLinkDto) => mutate(() => api.patchAssistLink(id, body)),
+  remove: (id: string) => mutate(() => api.removeAssistLink(id)),
+};
+/** 쓰는 연결(채팅 머리의 모델 이름 등). */
+const activeLink = computed(() => state.settings?.links.find((l) => l.id === state.settings?.activeId));
 
 async function ask(text: string) {
   const content = text.trim();
@@ -163,6 +179,8 @@ export function useAssist() {
     canAttach,
     load,
     patch,
+    links,
+    activeLink,
     probe: api.probeAssist,
     ask,
     stop,

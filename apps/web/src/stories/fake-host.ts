@@ -437,8 +437,15 @@ export const ROUTES = {
   [API.remote]: () => ({ tailscale: 'running', url: 'https://bitten.example.ts.net' }),
   [API.assist]: (s: Scenario) =>
     s === 'assist'
-      ? { enabled: true, url: 'http://localhost:11434', model: 'qwen3:8b', hasKey: false }
-      : { enabled: false, hasKey: false },
+      ? {
+          enabled: true,
+          activeId: 'home',
+          links: [
+            { id: 'home', name: 'localhost:11434', url: 'http://localhost:11434', model: 'qwen3:8b', hasKey: false },
+            { id: 'pc', name: '작업실 PC', url: 'http://100.92.27.37:8080', model: 'gemma-e2b', hasKey: true },
+          ],
+        }
+      : { enabled: false, links: [] },
   [API.modelKinds]: (s: Scenario) => {
     const list = filesOf(s);
     return list && modelKinds(list);

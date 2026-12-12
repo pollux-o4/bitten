@@ -7,12 +7,14 @@ import {
   type AssetLocation,
   type AssistChatDto,
   AssistEvent,
+  AssistLinkDto,
   type AssistProbeDto,
   AssistProbeResultDto,
   AssistSettingsDto,
   apiPath,
   BackupPreviewDto,
   BackupResultDto,
+  type CreateAssistLinkDto,
   type CreateCustomDto,
   type CreateEngineDto,
   type CreateJobDto,
@@ -37,6 +39,7 @@ import {
   OfficialWorkflowDto,
   type PatchAssetDto,
   type PatchAssistDto,
+  type PatchAssistLinkDto,
   type PatchCustomDto,
   type PatchEngineDto,
   type PatchWorkflowDto,
@@ -139,7 +142,12 @@ export const api = {
   remote: () => call(RemoteDto, API.remote),
   /** ASSIST-001 */
   assist: () => call(AssistSettingsDto, API.assist),
-  patchAssist: (req: PatchAssistDto) => call(AssistSettingsDto, API.assist, json('PUT', req)),
+  patchAssist: (req: PatchAssistDto) => call(AssistSettingsDto, API.assist, json('PUT', req), 6000),
+  /** ASSIST-003 */
+  createAssistLink: (req: CreateAssistLinkDto) => call(AssistLinkDto, API.assistLinks, json('POST', req), 6000),
+  patchAssistLink: (id: string, req: PatchAssistLinkDto) =>
+    call(AssistLinkDto, apiPath(API.assistLink, { id }), json('PATCH', req), 6000),
+  removeAssistLink: (id: string) => remove(apiPath(API.assistLink, { id })),
   probeAssist: (req: AssistProbeDto) => call(AssistProbeResultDto, API.assistProbe, json('POST', req), 6000),
   assistChat: (req: AssistChatDto, signal: AbortSignal) =>
     events(AssistEvent, API.assistChat, { ...json('POST', req), signal }),
