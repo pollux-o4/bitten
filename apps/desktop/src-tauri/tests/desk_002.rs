@@ -9,7 +9,8 @@ use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 const LIMIT: Duration = Duration::from_secs(10);
-const GOOD: &str = "require('http').createServer((q,s)=>s.end('ok')).listen(Number(process.env.PORT),'127.0.0.1')";
+const GOOD: &str =
+    "require('http').createServer((q,s)=>s.end('ok')).listen(Number(process.env.PORT),'127.0.0.1')";
 const BAD: &str = "process.exit(1)";
 
 struct Keys {
@@ -19,7 +20,10 @@ struct Keys {
 
 fn keys() -> Keys {
     let kp = minisign::KeyPair::generate_unencrypted_keypair().unwrap();
-    Keys { pk_b64: STANDARD.encode(kp.pk.to_box().unwrap().to_string()), sk: kp.sk }
+    Keys {
+        pk_b64: STANDARD.encode(kp.pk.to_box().unwrap().to_string()),
+        sk: kp.sk,
+    }
 }
 
 fn sign(k: &Keys, payload: &str) -> String {
@@ -35,8 +39,10 @@ fn serve(payload: &str, signature: Option<String>) -> String {
     if let Some(s) = signature {
         m["signature"] = s.into();
     }
-    let routes: HashMap<String, String> =
-        HashMap::from([("/latest.json".into(), m.to_string()), ("/app".into(), payload.into())]);
+    let routes: HashMap<String, String> = HashMap::from([
+        ("/latest.json".into(), m.to_string()),
+        ("/app".into(), payload.into()),
+    ]);
     std::thread::spawn(move || {
         for mut s in l.incoming().flatten() {
             let mut buf = Vec::new();
@@ -59,11 +65,18 @@ fn serve(payload: &str, signature: Option<String>) -> String {
 }
 
 fn launch(slot: &Path, data: &Path) -> HostCommand {
-    let port = TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port();
+    let port = TcpListener::bind("127.0.0.1:0")
+        .unwrap()
+        .local_addr()
+        .unwrap()
+        .port();
     HostCommand {
         program: "node".into(),
         args: vec![slot.join("app").display().to_string()],
-        env: vec![("PORT".into(), port.to_string()), ("BITTEN_DATA_DIR".into(), data.display().to_string())],
+        env: vec![
+            ("PORT".into(), port.to_string()),
+            ("BITTEN_DATA_DIR".into(), data.display().to_string()),
+        ],
         origin: format!("http://127.0.0.1:{port}"),
     }
 }
@@ -87,7 +100,9 @@ fn desk_002_rejects_unsigned_update() {
     old_version(&slots);
     // 서명 없음
     let url = format!("{}/latest.json", serve(GOOD, None));
-    assert!(update(&url, &k.pk_b64, &slots, &root, launch, LIMIT).unwrap_err().contains("서명 없음"));
+    assert!(update(&url, &k.pk_b64, &slots, &root, launch, LIMIT)
+        .unwrap_err()
+        .contains("서명 없음"));
     // 다른 키로 서명
     let other = keys();
     let url = format!("{}/latest.json", serve(GOOD, Some(sign(&other, GOOD))));
@@ -95,12 +110,18 @@ fn desk_002_rejects_unsigned_update() {
     // 내용 바꿔치기
     let url = format!("{}/latest.json", serve(BAD, Some(sign(&k, GOOD))));
     assert!(update(&url, &k.pk_b64, &slots, &root, launch, LIMIT).is_err());
-    assert_eq!(slots.current_version().as_deref(), Some("0.9.0"), "설치하지 않는다");
+    assert_eq!(
+        slots.current_version().as_deref(),
+        Some("0.9.0"),
+        "설치하지 않는다"
+    );
     // 올바른 서명은 설치
     let url = format!("{}/latest.json", serve(GOOD, Some(sign(&k, GOOD))));
     assert_eq!(
         update(&url, &k.pk_b64, &slots, &root, launch, LIMIT).unwrap(),
-        Outcome::Installed { version: "1.0.0".into() }
+        Outcome::Installed {
+            version: "1.0.0".into()
+        }
     );
 }
 
@@ -114,7 +135,10 @@ fn desk_002_rolls_back_on_failed_start() {
     let out = update(&url, &k.pk_b64, &slots, &root, launch, LIMIT).unwrap();
     assert!(matches!(out, Outcome::RolledBack { .. }), "{out:?}");
     assert_eq!(slots.current_version().as_deref(), Some("0.9.0"));
-    assert_eq!(std::fs::read_to_string(slots.current().join("app")).unwrap(), GOOD);
+    assert_eq!(
+        std::fs::read_to_string(slots.current().join("app")).unwrap(),
+        GOOD
+    );
 }
 
 #[test]
@@ -125,8 +149,11 @@ fn desk_002_keeps_user_data() {
     std::fs::create_dir_all(&data).unwrap();
     std::fs::write(data.join("bitten.sqlite"), "user").unwrap();
     let snapshot = || {
-        let mut v: Vec<_> = std::fs::read_dir(&data).unwrap().flatten()
-            .map(|e| (e.file_name(), std::fs::read(e.path()).unwrap())).collect();
+        let mut v: Vec<_> = std::fs::read_dir(&data)
+            .unwrap()
+            .flatten()
+            .map(|e| (e.file_name(), std::fs::read(e.path()).unwrap()))
+            .collect();
         v.sort();
         v
     };
@@ -136,6 +163,10 @@ fn desk_002_keeps_user_data() {
     for payload in [GOOD, BAD] {
         let url = format!("{}/latest.json", serve(payload, Some(sign(&k, payload))));
         update(&url, &k.pk_b64, &slots, &data, launch, LIMIT).unwrap();
-        assert_eq!(snapshot(), before, "업데이트·되돌리기가 앱 데이터를 건드리지 않는다");
+        assert_eq!(
+            snapshot(),
+            before,
+            "업데이트·되돌리기가 앱 데이터를 건드리지 않는다"
+        );
     }
 }

@@ -1,6 +1,4 @@
 //! host 자식 프로세스 실행 관리(DESK-001). Tauri에 기대지 않아 단독으로 테스트한다.
-use std::io::{Read, Write};
-use std::net::TcpStream;
 use std::process::{Child, Command, Stdio};
 use std::thread::sleep;
 use std::time::{Duration, Instant};
@@ -29,22 +27,18 @@ pub struct Supervisor {
     state: State,
 }
 
-/// `GET url`이 2xx로 답하면 true. 의존성 없이 HTTP/1.0 한 번.
+/// `GET url`이 2xx로 답하면 true.
 pub fn http_ok(url: &str) -> bool {
-    let Some(rest) = url.strip_prefix("http://") else { return false };
-    let (host, path) = rest.split_once('/').map_or((rest, "/".to_string()), |(h, p)| (h, format!("/{p}")));
-    let Ok(mut s) = TcpStream::connect(host) else { return false };
-    let _ = s.set_read_timeout(Some(Duration::from_secs(2)));
-    if write!(s, "GET {path} HTTP/1.0\r\nHost: {host}\r\n\r\n").is_err() {
-        return false;
-    }
-    let mut head = [0u8; 12];
-    s.read_exact(&mut head).is_ok() && head.starts_with(b"HTTP/1.") && head[9] == b'2'
+    crate::http::get(url, Duration::from_secs(2)).is_ok()
 }
 
 impl Supervisor {
     pub fn new(cmd: HostCommand) -> Self {
-        Self { cmd, child: None, state: State::Stopped }
+        Self {
+            cmd,
+            child: None,
+            state: State::Stopped,
+        }
     }
 
     /// 창에 열 주소: host 루트. 엔진 찾기는 host의 첫 연결(HOST-004)이 맡는다.
@@ -84,7 +78,9 @@ impl Supervisor {
         if let Some(child) = self.child.as_mut() {
             if let Ok(Some(status)) = child.try_wait() {
                 self.child = None;
-                self.state = State::Crashed { code: status.code() };
+                self.state = State::Crashed {
+                    code: status.code(),
+                };
             }
         }
         self.state.clone()
@@ -103,13 +99,9 @@ impl Supervisor {
         self.start(limit)
     }
 
-    /// 테스트용: 앱이 모르는 사이 host가 죽은 상황.
-    #[doc(hidden)]
-    pub fn kill_for_test(&mut self) {
-        if let Some(child) = self.child.as_mut() {
-            let _ = child.kill();
-            let _ = child.wait();
-        }
+    /// 실행 중인 host 프로세스 번호(없으면 None).
+    pub fn pid(&self) -> Option<u32> {
+        self.child.as_ref().map(Child::id)
     }
 }
 

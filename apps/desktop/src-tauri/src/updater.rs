@@ -1,15 +1,16 @@
 //! 앱 업데이트(DESK-002). Tauri에 기대지 않아 단독으로 테스트한다.
 //! 받기(latest.json) → 서명 검증(minisign) → 버전 폴더 교체 → 시작 확인(Supervisor) → 실패 시 되돌리기.
+use crate::http;
 use crate::supervisor::{HostCommand, Supervisor};
 use base64::{engine::general_purpose::STANDARD, Engine};
 use minisign_verify::{PublicKey, Signature};
 use std::fs;
-use std::io::{Read, Write};
-use std::net::TcpStream;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 /// `latest.json` 중 설치에 필요한 값. 서명은 Tauri 형식(서명 파일 본문의 base64).
+const FETCH_LIMIT: Duration = Duration::from_secs(10);
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Manifest {
     pub version: String,
@@ -21,22 +22,6 @@ pub struct Manifest {
 pub enum Outcome {
     Installed { version: String },
     RolledBack { reason: String },
-}
-
-/// `GET url` 본문(2xx만). HTTP/1.0 한 번, 의존성 없음.
-pub fn http_get(url: &str) -> Result<Vec<u8>, String> {
-    let rest = url.strip_prefix("http://").ok_or("http:// 주소만 지원(테스트·로컬)")?;
-    let (host, path) = rest.split_once('/').map_or((rest, "/".to_string()), |(h, p)| (h, format!("/{p}")));
-    let mut s = TcpStream::connect(host).map_err(|e| e.to_string())?;
-    s.set_read_timeout(Some(Duration::from_secs(10))).map_err(|e| e.to_string())?;
-    s.write_all(format!("GET {path} HTTP/1.0\r\nHost: {host}\r\n\r\n").as_bytes()).map_err(|e| e.to_string())?;
-    let mut buf = Vec::new();
-    s.read_to_end(&mut buf).map_err(|e| e.to_string())?;
-    let end = buf.windows(4).position(|w| w == b"\r\n\r\n").ok_or("응답 머리 없음")?;
-    if !(buf.starts_with(b"HTTP/1.") && buf.get(9) == Some(&b'2')) {
-        return Err(format!("응답 실패: {}", String::from_utf8_lossy(&buf[..end.min(32)])));
-    }
-    Ok(buf[end + 4..].to_vec())
 }
 
 pub fn parse_manifest(body: &[u8]) -> Result<Manifest, String> {
@@ -51,11 +36,19 @@ pub fn parse_manifest(body: &[u8]) -> Result<Manifest, String> {
 
 /// 공개키·서명은 Tauri 설정 형식(minisign 파일 본문의 base64). 누락·불일치면 Err.
 pub fn verify(pubkey_b64: &str, payload: &[u8], signature_b64: Option<&str>) -> Result<(), String> {
-    let decode = |b: &str| STANDARD.decode(b.trim()).ok().and_then(|d| String::from_utf8(d).ok());
+    let decode = |b: &str| {
+        STANDARD
+            .decode(b.trim())
+            .ok()
+            .and_then(|d| String::from_utf8(d).ok())
+    };
     let sig_b64 = signature_b64.ok_or("서명 없음")?;
-    let pk = PublicKey::decode(&decode(pubkey_b64).ok_or("공개키 형식 오류")?).map_err(|e| e.to_string())?;
-    let sig = Signature::decode(&decode(sig_b64).ok_or("서명 형식 오류")?).map_err(|e| e.to_string())?;
-    pk.verify(payload, &sig, false).map_err(|e| format!("서명 불일치: {e}"))
+    let pk = PublicKey::decode(&decode(pubkey_b64).ok_or("공개키 형식 오류")?)
+        .map_err(|e| e.to_string())?;
+    let sig =
+        Signature::decode(&decode(sig_b64).ok_or("서명 형식 오류")?).map_err(|e| e.to_string())?;
+    pk.verify(payload, &sig, false)
+        .map_err(|e| format!("서명 불일치: {e}"))
 }
 
 /// 앱 버전 폴더: `<root>/current`, `<root>/previous`. 설치 파일은 슬롯 안 `app`.
@@ -111,15 +104,17 @@ pub fn update(
     launch: impl Fn(&Path, &Path) -> HostCommand,
     limit: Duration,
 ) -> Result<Outcome, String> {
-    let manifest = parse_manifest(&http_get(manifest_url)?)?;
-    let payload = http_get(&manifest.url)?;
+    let manifest = parse_manifest(&http::get(manifest_url, FETCH_LIMIT)?)?;
+    let payload = http::get(&manifest.url, FETCH_LIMIT)?;
     verify(pubkey_b64, &payload, manifest.signature.as_deref())?;
     slots.install(&manifest.version, &payload)?;
     let mut sup = Supervisor::new(launch(&slots.current(), data_dir));
     match sup.start(limit) {
         Ok(()) => {
             sup.stop();
-            Ok(Outcome::Installed { version: manifest.version })
+            Ok(Outcome::Installed {
+                version: manifest.version,
+            })
         }
         Err(reason) => {
             slots.rollback()?;

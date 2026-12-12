@@ -5,7 +5,11 @@ use std::time::Duration;
 
 /// 빈 포트(0 바인딩, CFG-001: 고정 포트 없음).
 fn free_port() -> u16 {
-    TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port()
+    TcpListener::bind("127.0.0.1:0")
+        .unwrap()
+        .local_addr()
+        .unwrap()
+        .port()
 }
 
 /// /api/health 와 /api/engines/discover 에 답하는 가짜 host.
@@ -45,7 +49,10 @@ fn desk_001_stops_host_on_quit() {
     s.start(LIMIT).unwrap();
     s.stop();
     assert_eq!(s.poll(), State::Stopped);
-    assert!(!get(&format!("http://127.0.0.1:{port}/api/health")), "자식 프로세스를 남기지 않는다");
+    assert!(
+        !get(&format!("http://127.0.0.1:{port}/api/health")),
+        "자식 프로세스를 남기지 않는다"
+    );
 }
 
 #[test]
@@ -53,8 +60,17 @@ fn desk_001_reports_host_crash() {
     let port = free_port();
     let mut s = Supervisor::new(fake_host(port));
     s.start(LIMIT).unwrap();
-    s.kill_for_test();
-    assert!(matches!(s.poll(), State::Crashed { .. }), "앱 종료 없이 끝나면 충돌");
+    // 앱이 모르는 사이 host가 죽는다(바깥에서 종료).
+    let pid = s.pid().expect("실행 중").to_string();
+    std::process::Command::new("kill")
+        .args(["-9", &pid])
+        .status()
+        .unwrap();
+    let crashed = (0..50).any(|_| {
+        std::thread::sleep(std::time::Duration::from_millis(20));
+        matches!(s.poll(), State::Crashed { .. })
+    });
+    assert!(crashed, "앱 종료 없이 끝나면 충돌");
     s.restart(LIMIT).expect("다시 시작");
     assert_eq!(s.poll(), State::Ready);
     s.stop();
@@ -75,10 +91,15 @@ fn desk_001_comfy_found_or_guided() {
     // 엔진 찾기는 host의 HOST-004 첫 연결에 맡긴다: 앱은 host 루트만 열고 엔진 설정을 강제하지 않는다.
     let port = free_port();
     let cmd = fake_host(port);
-    assert!(cmd.env.iter().all(|(k, _)| !k.contains("COMFY")), "앱이 엔진 값을 넣지 않는다");
+    assert!(
+        cmd.env.iter().all(|(k, _)| !k.contains("COMFY")),
+        "앱이 엔진 값을 넣지 않는다"
+    );
     let mut s = Supervisor::new(cmd);
     s.start(LIMIT).unwrap();
     assert_eq!(s.window_url(), format!("http://127.0.0.1:{port}/"));
-    assert!(get(&format!("http://127.0.0.1:{port}/api/engines/discover")));
+    assert!(get(&format!(
+        "http://127.0.0.1:{port}/api/engines/discover"
+    )));
     s.stop();
 }
