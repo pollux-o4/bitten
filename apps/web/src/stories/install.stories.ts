@@ -3,7 +3,7 @@ import InstallPanel from '../views/InstallPanel.vue';
 
 // 검수용(App): 앱 설치 칸(UI-002) — 서버 PC 칸·다른 기기 칸. 브라우저 신호 대신 상태를 직접 넘긴다.
 export default {
-  title: 'App/설정/설치/설치 전',
+  title: 'App/설정/일반/설치/설치 전',
   component: InstallPanel,
   tags: ['review'],
   parameters: { layout: 'padded', spec: 'UI-002' },

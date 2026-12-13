@@ -23,7 +23,7 @@
 
 - 단위: `ui_008_*`(단계 판정, 사람 확인이 기계 판정을 덮지 않음, Tailscale 상태 읽기).
 - e2e: `ui_008_steps_*`(PC에서 단계 진행, 휴대폰 폭).
-- Storybook: `App/설정/설치/안내 단계`, 부품 `Components/Structure/Visual`(Stepper·LinkMap).
+- Storybook: `App/설정/일반/설치/안내 단계`, 부품 `Components/Structure/Visual`(Stepper·LinkMap).
 - 단위: `ui_008_map_follows_steps`(단계 → 지도 상태).
 
 ## 기기 역할

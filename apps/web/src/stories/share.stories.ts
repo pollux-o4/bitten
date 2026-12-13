@@ -4,7 +4,7 @@ import SharePanel from '../views/SharePanel.vue';
 
 // 검수용(App): 함께 쓰기 제공자 칸(SHARE-001) + 누구와 쓰는지(SHARE-002). host가 아직 없어 상태를 직접 넘긴다.
 export default {
-  title: 'App/설정/방',
+  title: 'App/설정/방/방장',
   component: SharePanel,
   tags: ['review'],
   parameters: { layout: 'padded', spec: 'SHARE-002' },

@@ -5,7 +5,7 @@ import { scenario } from './scenario';
 
 // 검수용(App): 단계별 설치 안내(UI-008). 단계는 실제 판정(stepsFor)으로 만든다.
 export default {
-  title: 'App/설정/설치/안내 단계',
+  title: 'App/설정/일반/설치/안내 단계',
   component: InstallView,
   tags: ['review'],
   parameters: { layout: 'fullscreen', spec: 'UI-008' },

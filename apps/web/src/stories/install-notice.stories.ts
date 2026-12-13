@@ -4,7 +4,7 @@ import { scenario } from './scenario';
 
 // 검수용(App): 접속 직후 뜨는 상단 설치 알림(UI-002).
 export default {
-  title: 'App/설정/설치/알림',
+  title: 'App/설정/일반/설치/알림',
   component: InstallGuide,
   tags: ['review'],
   parameters: { layout: 'fullscreen', spec: 'UI-002' },
