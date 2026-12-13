@@ -31,6 +31,16 @@ module.exports = {
       to: { path: '^(apps/host|packages/(domain|comfy))/' },
     },
     {
+      name: 'guest-no-owner',
+      comment: 'ADR-0022: 참가자 묶음(guest.ts)에서 방장 화면(App·방장 전용 화면)에 닿지 않는다',
+      severity: 'error',
+      from: { path: '^apps/web/src/guest\\.ts$' },
+      to: {
+        path: '^apps/web/src/(App\\.vue|views/(?!(MemberApp|JoinPanel)\\.vue))',
+        reachable: true,
+      },
+    },
+    {
       name: 'contracts-leaf',
       severity: 'error',
       from: { path: '^packages/contracts/' },
