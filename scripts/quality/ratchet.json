@@ -4,8 +4,7 @@
   },
   "motion": {
     "rawDuration": 1,
-    "spring": 3,
-    "unverified": 13
+    "spring": 3
   },
   "glossary": {
     "avoidTerms": 16
