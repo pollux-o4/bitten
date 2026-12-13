@@ -1,4 +1,4 @@
-// SHARE-004 · ADR-0023: 방 안 패스키. 도전값·상한·주소·서명 횟수 판정은 이 한 곳에서만 한다.
+// SHARE-004 · ADR-0026: 방 안 패스키. 도전값·상한·주소·서명 횟수 판정은 이 한 곳에서만 한다.
 // 서명 검증 자체는 PasskeyCrypto 포트(진짜: member-passkey-webauthn.ts, 테스트: 가짜)에 맡긴다.
 
 import { randomBytes } from 'node:crypto';

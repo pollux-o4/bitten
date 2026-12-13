@@ -5,7 +5,7 @@ import { type NavItem, t } from '@bitten/ui';
 
 export type Role = 'owner' | 'member';
 export type Tab = 'home' | 'gallery' | 'workflow' | 'settings';
-/** 칸: 개인(내 것) · 공유(방 전체) · 개인 암호(본인 기기 키로만 열림). */
+/** 칸: 개인(내 것) · 공유(방 전체) · 개인 암호(방장 비밀 폴더). 참여자 개인 칸은 늘 봉인(SHARE-008)이라 개인 암호가 없다. */
 type Section = 'personal' | 'shared' | 'vault';
 /** 손대는 정도: 내 것은 고침(edit), 남이 공유한 것은 씀(use), 방 규칙은 봄(view). */
 type Access = 'edit' | 'use' | 'view';
@@ -31,7 +31,7 @@ const SURFACES: Record<Role, Record<Tab, readonly SectionRule[]>> = {
   },
   member: {
     home: [r('personal', 'edit')],
-    gallery: [r('personal', 'edit'), r('shared', 'use', false), r('vault', 'edit', false)],
+    gallery: [r('personal', 'edit'), r('shared', 'use', false)],
     workflow: [r('personal', 'edit', false), r('shared', 'use')],
     settings: [r('personal', 'edit'), r('shared', 'view', false)],
   },
