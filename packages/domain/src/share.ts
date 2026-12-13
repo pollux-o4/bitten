@@ -73,5 +73,34 @@ export const leaveCleanup = (c: LeaveChoice): LeaveCleanup => ({
   shared: c.keepShared ? 'anonymize' : 'remove',
 });
 
+// 방 수명(SHARE-001 9·SHARE-007): 참여자 상태와 허용 전이 표의 정본. host는 이 표로만 상태를 바꾼다.
+export type MemberStatus = 'active' | 'paused' | 'gone';
+export type MemberEvent = 'pause' | 'resume' | 'kick' | 'leave';
+type Role = 'host' | 'self';
+const LIVE: readonly MemberStatus[] = ['active', 'paused'];
+/** 전이마다 출발 상태·도착 상태·할 수 있는 사람. 나간(gone) 참여자는 어떤 전이도 없다. */
+const ROOM_TABLE: Readonly<Record<MemberEvent, { from: readonly MemberStatus[]; to: MemberStatus; by: Role }>> = {
+  pause: { from: LIVE, to: 'paused', by: 'host' },
+  resume: { from: LIVE, to: 'active', by: 'host' },
+  kick: { from: LIVE, to: 'gone', by: 'host' },
+  leave: { from: LIVE, to: 'gone', by: 'self' },
+};
+export type RoomTransition = { ok: MemberStatus } | { rejected: 'state' | 'actor' };
+
+/** O(1) 표 조회. 행위자가 다르면 'actor', 출발 상태가 아니면 'state'. */
+export function roomTransition(
+  from: MemberStatus,
+  event: MemberEvent,
+  actor: { readonly host: boolean },
+): RoomTransition {
+  const t = ROOM_TABLE[event];
+  if (t.by !== (actor.host ? 'host' : 'self')) return { rejected: 'actor' };
+  return t.from.includes(from) ? { ok: t.to } : { rejected: 'state' };
+}
+
 /** SHARE-007 6: 방장은 나갈 수 없다(함께 쓰기를 끈다). */
-export const canLeave = (actor: { readonly host: boolean }): boolean => !actor.host;
+export const canLeave = (actor: { readonly host: boolean }): boolean =>
+  ROOM_TABLE.leave.by === (actor.host ? 'host' : 'self');
+
+/** SHARE-007 5: 내보내기는 고를 수 없다. 봉인본은 두고(SHARE-001 9) 공용 사본은 내린다. */
+export const KICK_CLEANUP: LeaveCleanup = leaveCleanup({ keepOutcomes: true, keepShared: false });
