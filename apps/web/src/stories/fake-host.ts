@@ -488,6 +488,7 @@ function respond(s: Scenario, path: string, qs: URLSearchParams): { type: string
       type: 'application/json',
       body: JSON.stringify({
         enabled: true,
+        tag: 'KKA',
         published: [customs[0]?.id],
         members: [{ id: 'm1', name: '민지', joinedAt: 0, paused: false }],
       }),

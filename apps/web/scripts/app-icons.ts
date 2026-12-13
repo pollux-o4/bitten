@@ -1,4 +1,4 @@
-// UI-010 · 앱 아이콘: 마크 기하 하나 + 브랜드 색에서 모든 플랫폼 아이콘·manifest를 파생한다.
+// UI-010 · 앱 아이콘: 마크 기하 하나 + 브랜드 색에서 모든 플랫폼 아이콘을 파생한다. manifest 정본은 contracts(appManifest), ui_010이 이 표와 대조.
 // 실행: pnpm --filter @bitten/web icons (마크·색·표를 바꾼 뒤). 검사: ui-010.feature.test.ts가 파생 결과와 저장본이 같은지 본다.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { brand } from '@bitten/ui/tokens';
@@ -81,14 +81,6 @@ async function render(out: URL) {
     }
   }
   writeFileSync(new URL('icons/favicon.svg', out), markSvg());
-  const mf = new URL('manifest.webmanifest', out);
-  const manifest = {
-    ...JSON.parse(readFileSync(mf, 'utf8')),
-    theme_color: brand.chrome,
-    background_color: brand.splash,
-    icons: iconManifest(),
-  };
-  writeFileSync(mf, `${JSON.stringify(manifest, null, 2)}\n`);
 }
 
 if (import.meta.main) await render(new URL('../public/', import.meta.url));

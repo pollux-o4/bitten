@@ -16,6 +16,7 @@ import { request } from './api';
 export const shareApi = {
   state: () => request<ShareStateDto>(API.share),
   enable: (enabled: boolean) => request<void>(API.shareEnabled, 'PUT', { enabled }),
+  setTag: (tag: string) => request<void>(API.shareTag, 'PUT', { tag }),
   publish: (customIds: string[]) => request<void>(API.sharePublished, 'PUT', { customIds }),
   invite: () => request<ShareInviteDto>(API.shareInvites, 'POST'),
   pause: (id: string, paused: boolean) => request<void>(apiPath(API.sharePause, { id }), 'POST', { paused }),

@@ -30,6 +30,7 @@ export const Stranger = {
   render: live({
     on: true,
     trust: 'stranger',
+    tag: 'KKA',
     ip: '100.64.0.7',
     guest: { state: 'on', url: 'https://bitten.guest.ts.net' },
     workflows: flows,

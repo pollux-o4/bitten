@@ -1,5 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { describeFeature, loadFeature } from '@amiceli/vitest-cucumber';
+import { appManifest } from '@bitten/contracts';
 import { brand } from '@bitten/ui/tokens';
 import { expect } from 'vitest';
 import { fitsSafeZone, ICONS, iconManifest, markSvg } from '../scripts/app-icons.ts';
@@ -17,7 +18,7 @@ describeFeature(feature, ({ Scenario }) => {
     Given('브랜드 토큰과 마크 기하', () => {});
     When('저장된 파비콘·manifest·index.html을 읽으면', () => {
       favicon = read('public/icons/favicon.svg');
-      manifest = JSON.parse(read('public/manifest.webmanifest'));
+      manifest = appManifest('bitten');
       html = read('index.html');
     });
     Then('파비콘은 마크를 그대로 그린 것이고 색은 모두 브랜드 토큰과 같다', () => {
@@ -31,7 +32,7 @@ describeFeature(feature, ({ Scenario }) => {
     let icons: unknown;
     Given('아이콘 표', () => {});
     When('manifest를 읽으면', () => {
-      icons = JSON.parse(read('public/manifest.webmanifest')).icons;
+      icons = appManifest('bitten').icons;
     });
     Then('설치용 아이콘이 표 순서·용도 그대로 있고 파일도 모두 있다', () => {
       expect(icons).toEqual(iconManifest());

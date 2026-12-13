@@ -60,6 +60,7 @@ const publish = (id: string, shared: boolean) =>
 const pause = (id: string, paused: boolean) => act(() => shareApi.pause(id, paused));
 const remove = (id: string) => act(() => shareApi.kick(id));
 const setGuest = (v: boolean) => act(() => shareApi.setGuestNode(v));
+const setTag = (tag: string) => act(() => shareApi.setTag(tag));
 async function makeInvite(): Promise<void> {
   try {
     invite.value = inviteUrl((await shareApi.invite()).code, origin.value);
@@ -79,11 +80,13 @@ const copy = (text: string) => void copyText(text);
     :invite="invite"
     :ip="remote?.ip"
     :guest="guest"
+    :tag="state.tag"
     @publish="publish"
     @invite="makeInvite"
     @copy="copy"
     @pause="pause"
     @remove="remove"
     @guest="setGuest"
+    @tag="setTag"
   />
 </template>

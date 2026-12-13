@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { GuestNodeDto, GuestNodeState } from '@bitten/contracts';
+import { type GuestNodeDto, type GuestNodeState, homeName, roomTag } from '@bitten/contracts';
 import {
   BActionRow,
   BEmpty,
@@ -10,6 +10,7 @@ import {
   BStepList,
   BTile,
   BToggle,
+  BWell,
   t,
 } from '@bitten/ui';
 import { computed, ref, watch } from 'vue';
@@ -38,6 +39,8 @@ const props = defineProps<{
   ip?: string | undefined;
   /** SHARE-002 보호 모드(게스트 노드) 상태. 없으면 칸을 숨긴다. */
   guest?: GuestNodeDto | undefined;
+  /** SHARE-001 12: 방 이름표(host 정본). 친구 홈 화면 이름 `bitten-<이름표>`. */
+  tag?: string | undefined;
 }>();
 const trust = defineModel<Trust | undefined>('trust', { required: true });
 const on = defineModel<boolean>('on', { required: true });
@@ -48,6 +51,7 @@ const emit = defineEmits<{
   pause: [id: string, paused: boolean];
   remove: [id: string];
   guest: [on: boolean];
+  tag: [tag: string];
 }>();
 const GUEST_NOTE = {
   off: 'share.guest.off',
@@ -55,6 +59,20 @@ const GUEST_NOTE = {
   on: 'share.guest.on',
   stopped: 'share.guest.stopped',
 } as const satisfies Record<Exclude<GuestNodeState, 'unavailable'>, string>;
+/** 이름표 고치는 중인 값. host 값이 바뀌면 따라간다. 규칙 판정은 host와 같은 함수(roomTag). */
+const tagDraft = ref(props.tag ?? '');
+watch(
+  () => props.tag,
+  (v) => {
+    tagDraft.value = v ?? '';
+  },
+);
+const draftTag = computed(() => roomTag(tagDraft.value));
+const tagPreview = computed(() => homeName('ok' in draftTag.value ? draftTag.value.ok : props.tag));
+const tagChanged = computed(() => 'ok' in draftTag.value && draftTag.value.ok !== props.tag);
+const saveTag = () => {
+  if (tagChanged.value && 'ok' in draftTag.value) emit('tag', draftTag.value.ok);
+};
 const anyShared = computed(() => props.workflows.some((w) => w.shared));
 const reach = computed(() => reachFor(trust.value, props.ip, props.guest));
 /** 보호 모드 스위치 상태(unavailable이면 칸이 없다). */
@@ -95,6 +113,11 @@ const inviteNote = computed(() =>
     </BActionRow>
     <Transition name="v-fold">
     <div v-if="on" class="share__body">
+      <div class="share__tag">
+        <BWell v-model="tagDraft" :label="t('share.tag.label')" :placeholder="t('share.tag.label')" :rows="1" @enter="saveTag" />
+        <BPressButton variant="secondary" :disabled="!tagChanged" @click="saveTag">{{ t('share.tag.save') }}</BPressButton>
+        <span class="share__note share__tag-note">{{ t('share.tag.note', { name: tagPreview }) }}</span>
+      </div>
       <BListGroup :title="t('share.workflow.title')" icon="workflow">
         <BListRow
           v-for="w in workflows"
@@ -160,4 +183,6 @@ const inviteNote = computed(() =>
 <style scoped>
 .share__body{padding-top:var(--gap-tile)}
 .share__note{color:var(--ink-muted);font-size:var(--fs-footnote)}
+.share__tag{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:var(--gap-tile);padding-bottom:var(--gap-tile)}
+.share__tag-note{grid-column:1/-1}
 </style>
