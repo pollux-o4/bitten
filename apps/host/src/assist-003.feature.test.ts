@@ -40,12 +40,12 @@ describeFeature(feature, ({ Scenario }) => {
     });
     When('닿는 주소를 키와 함께 추가하면', async () => {
       up.add('http://a');
-      await service.createLink({ url: 'http://a', key: 'sk-x' });
+      await service.createLink({ url: 'http://a', key: 'sk-0123456789wxyz' });
     });
-    Then('그 연결이 쓰는 연결이 되고 이름은 주소 호스트이며 키는 hasKey로만 보인다', () => {
+    Then('그 연결이 쓰는 연결이 되고 이름은 주소 호스트이며 키는 끝 4자 표시로만 보인다', () => {
       const s = service.get();
-      expect(s.links).toEqual([{ id: s.activeId, name: 'a', url: 'http://a', hasKey: true }]);
-      expect(JSON.stringify(s)).not.toContain('sk-x');
+      expect(s.links).toEqual([{ id: s.activeId, name: 'a', url: 'http://a', keyHint: '••••wxyz' }]);
+      expect(JSON.stringify(s)).not.toContain('sk-0123');
     });
   });
 
@@ -97,7 +97,7 @@ describeFeature(feature, ({ Scenario }) => {
       expect(s).toEqual({
         enabled: true,
         activeId: s.activeId,
-        links: [{ id: s.activeId, name: 'old', url: 'http://old', model: 'q', hasKey: true }],
+        links: [{ id: s.activeId, name: 'old', url: 'http://old', model: 'q', keyHint: '••••' }],
       });
     });
   });

@@ -355,7 +355,7 @@ const dict = {
   'settings.assist.urlLabel': 'Server address',
   'settings.assist.urlHint': 'Paste the address shown in your LLM app · e.g. Ollama uses localhost:11434',
   'settings.assist.keyLabel': 'API key',
-  'settings.assist.keySaved': 'Keep saved key',
+  'settings.assist.keySaved': 'Leave empty to keep the saved key',
   'settings.assist.modelLabel': 'Model',
   'settings.assist.check': 'Check connection',
   'settings.assist.connect': 'Add connection',

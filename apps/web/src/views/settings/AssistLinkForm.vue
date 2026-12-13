@@ -27,7 +27,7 @@ const busy = ref(false);
 const error = ref('');
 const keyOpen = ref(false);
 const keyField = computed(() =>
-  showKeyField({ keyOpened: keyOpen.value, hasKey: Boolean(props.link?.hasKey), keyDraft: form.key }),
+  showKeyField({ keyOpened: keyOpen.value, hasKey: Boolean(props.link?.keyHint), keyDraft: form.key }),
 );
 
 async function work(job: () => Promise<void>) {
@@ -88,7 +88,8 @@ onMounted(async () => {
     </label>
     <label v-if="keyField" class="group reveal">
       <span class="field-label" aria-hidden="true">{{ t('settings.assist.keyLabel') }}</span>
-      <BWell v-model="form.key" :label="t('settings.assist.keyLabel')" :rows="1" :placeholder="link?.hasKey ? t('settings.assist.keySaved') : 'sk-…'" secret @enter="submit" />
+      <BWell v-model="form.key" :label="t('settings.assist.keyLabel')" :rows="1" :placeholder="link?.keyHint ?? 'sk-…'" secret @enter="submit" />
+      <span v-if="link?.keyHint" class="hint">{{ t('settings.assist.keySaved') }}</span>
     </label>
     <BPressButton v-else variant="plain" type="button" class="add-key" @click="keyOpen = true">+ {{ t('settings.assist.keyAdd') }}</BPressButton>
     <div v-if="models" class="group reveal">

@@ -20,14 +20,17 @@ const HttpUrl = v.pipe(
   v.transform((raw) => normalizeLlmUrl(raw) as string),
 );
 
-/** ASSIST-003 · 저장한 연결 하나. 키 값은 내보내지 않고 있는지만 알린다. */
+/** ASSIST-003 · 저장된 키의 표시. 끝 4자만, 짧은 키(12자 미만)는 끝자리 없이 가린다. */
+export const assistKeyHint = (key: string) => `••••${key.length >= 12 ? key.slice(-4) : ''}`;
+
+/** ASSIST-003 · 저장한 연결 하나. 키 값은 내보내지 않고 `keyHint`(있으면 저장됨)만 알린다. */
 export const AssistLinkDto = v.object({
   id: v.string(),
   /** 늘 채워져 있다(`assistLinkName`). */
   name: v.string(),
   url: v.string(),
   model: v.optional(v.string()),
-  hasKey: v.boolean(),
+  keyHint: v.optional(v.string()),
 });
 export type AssistLinkDto = v.InferOutput<typeof AssistLinkDto>;
 

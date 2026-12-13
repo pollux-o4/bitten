@@ -9,6 +9,7 @@ import {
   type AssistProbeDto,
   type AssistProbeResultDto,
   type AssistSettingsDto,
+  assistKeyHint,
   assistLinkName,
   type CreateAssistLinkDto,
   type PatchAssistDto,
@@ -52,7 +53,7 @@ const toLinkDto = (r: AssistLinkRecord): AssistLinkDto => ({
   name: r.name,
   url: r.url,
   ...(r.model ? { model: r.model } : {}),
-  hasKey: Boolean(r.key),
+  ...(r.key ? { keyHint: assistKeyHint(r.key) } : {}),
 });
 
 export interface AssistServiceDeps {

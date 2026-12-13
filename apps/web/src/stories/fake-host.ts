@@ -458,8 +458,8 @@ export const ROUTES = {
           enabled: true,
           activeId: 'home',
           links: [
-            { id: 'home', name: 'localhost:11434', url: 'http://localhost:11434', model: 'qwen3:8b', hasKey: false },
-            { id: 'pc', name: '작업실 PC', url: 'http://100.92.27.37:8080', model: 'gemma-e2b', hasKey: true },
+            { id: 'home', name: 'localhost:11434', url: 'http://localhost:11434', model: 'qwen3:8b' },
+            { id: 'pc', name: '작업실 PC', url: 'http://100.92.27.37:8080', model: 'gemma-e2b', keyHint: '••••a1b2' },
           ],
         }
       : { enabled: false, links: [] },

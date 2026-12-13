@@ -357,7 +357,7 @@ export const ko = {
   'settings.assist.urlLabel': '서버 주소',
   'settings.assist.urlHint': 'LLM 앱 화면에 보이는 주소를 그대로 붙여 넣기 · 예: Ollama는 localhost:11434',
   'settings.assist.keyLabel': 'API 키',
-  'settings.assist.keySaved': '저장된 키 유지',
+  'settings.assist.keySaved': '비워 두면 저장된 키 유지',
   'settings.assist.modelLabel': '모델',
   'settings.assist.check': '연결 확인',
   'settings.assist.connect': '연결 추가',

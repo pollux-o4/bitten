@@ -12,8 +12,8 @@ describeFeature(feature, ({ Scenario }) => {
       enabled: true,
       activeId: 'b',
       links: [
-        { id: 'a', name: 'localhost:11434', url: 'http://localhost:11434', hasKey: false },
-        { id: 'b', name: '원격 PC', url: 'http://100.1.2.3:8080', model: 'gemma', hasKey: true },
+        { id: 'a', name: 'localhost:11434', url: 'http://localhost:11434' },
+        { id: 'b', name: '원격 PC', url: 'http://100.1.2.3:8080', model: 'gemma', keyHint: '••••a1b2' },
       ],
     };
     let rows: ReturnType<typeof assistLinkRows>['rows'];
