@@ -1,4 +1,4 @@
-// SHARE-001: 함께 쓰기 라우트. 판정은 참여자 정책(share.ts)이, 실행은 커스텀 실행(CUS-001)이 맡는다.
+// SHARE-001: 함께 쓰기 라우트. 판정은 참여자 정책(share.ts)이, 참여자 생성은 share-run.ts가 맡는다.
 
 import {
   API,
@@ -22,7 +22,7 @@ import { parseDto, type Route, readJson, route } from '../http/route.ts';
 import { toJobDto } from '../jobs/record.ts';
 import { MEMBER_COOKIE, memberTokenOf, originOf, type Who } from '../share-access.ts';
 import type { MemberRecord } from '../share-records.ts';
-import { runCustom } from '../workflow-run.ts';
+import { memberRun } from '../share-run.ts';
 
 const memberCookie = (session: string, extra = '') =>
   `${MEMBER_COOKIE}=${session}; HttpOnly; Secure; SameSite=Strict; Path=/${extra}`;
@@ -119,13 +119,7 @@ export const shareRoutes: Route[] = [
     const member = memberOf(who);
     plan.require('share'); // LIC-003 2: 참여자의 새 생성은 실행이라 잠근다. 로그인·조회·나가기는 그대로.
     const dto = parseDto(MemberRunDto, await readJson(req, MEMBER_BODY_MAX));
-    await share.checkRun(member, dto, (id) => deps.store.getJob(id)?.status);
-    const jobs = await runCustom(deps, dto.workflowId, { values: dto.values }, plan.require);
-    share.recordRun(
-      member,
-      dto.workflowId,
-      jobs.map((j) => j.id),
-    );
+    const jobs = await memberRun(deps, share, member, dto, plan.require);
     return { json: jobs };
   }),
   // 8: 참여자 범위 조회. 남의 작업·결과는 없는 것처럼(404).
@@ -138,12 +132,16 @@ export const shareRoutes: Route[] = [
         .map(toJobDto),
     };
   }),
-  route('GET', API.memberAssetFile, async ({ deps, assets, renditions, who, params }) => {
-    const mine = memberOf(who).jobs.some((id) => deps.store.getJob(id)?.assetIds.includes(params.id ?? ''));
-    if (!mine) throw new HttpError(404, 'asset not found', 'asset.notFound');
-    // 요청을 넘기지 않는다: 비밀 폴더 잠금 해제는 제공자 세션 것이라 참여자에게 이어지지 않는다.
-    const { etag, read } = await assets.open(params.id ?? '');
-    const { bytes: file, type } = await renditions.original.render(read, etag);
-    return { file, type, cache: 'private, no-store' };
+  // SHARE-008 3·7: 참여자 결과는 봉인본 그대로 준다. 여는 것은 참여자 기기(host는 못 푼다).
+  route('GET', API.memberAssetFile, ({ deps, who, params }) => {
+    const id = params.id ?? '';
+    const mine = memberOf(who).jobs.some((j) => deps.store.getJob(j)?.assetIds.includes(id));
+    const sealed = mine ? deps.store.sealed.get(id) : undefined;
+    if (!sealed) throw new HttpError(404, 'asset not found', 'asset.notFound');
+    return {
+      file: Buffer.from(sealed.data, 'base64url'),
+      type: 'application/octet-stream',
+      cache: 'private, no-store',
+    };
   }),
 ];

@@ -5,8 +5,6 @@ import { createHash, randomBytes, randomInt } from 'node:crypto';
 import type { IncomingMessage } from 'node:http';
 import {
   homeName,
-  MEMBER_STRING_MAX,
-  type MemberRunDto,
   type MemberWorkflowDto,
   memberName,
   roomTag,
@@ -27,7 +25,6 @@ const INVITE_TTL = 24 * HOUR;
 const INVITE_TTL_MAX = 7 * 24 * HOUR;
 const JOIN_PER_MINUTE = 5;
 const JOIN_WINDOW_MS = 60_000;
-const MEMBER_QUEUE_MAX = 2;
 /** 폐기·모르는 참여자 세션(identify·openSession 공통). */
 const sessionEnded = () => new HttpError(401, 'member session ended', 'share.sessionEnded');
 
@@ -128,6 +125,7 @@ export function createSharePolicy({ store, now, remote, cancel, ownerLogin = asy
         sessions: [sha256(session)],
         jobs: [],
         ...(dto.account ? { account: accountRecord(dto.account) } : {}),
+        ...(dto.sealKey ? { sealKey: dto.sealKey } : {}),
       };
       store.shareInvites.save({ ...invite, usedBy: member.id });
       store.shareMembers.save(member);
@@ -177,8 +175,8 @@ export function createSharePolicy({ store, now, remote, cancel, ownerLogin = asy
     },
 
     /** 10·SHARE-004 7: 감사 기록 한 줄. */
-    note(kind: AuditRecord['kind'], member?: string): void {
-      audit(kind, member ? { member } : {});
+    note(kind: AuditRecord['kind'], member?: string, ref?: string): void {
+      audit(kind, { ...(member ? { member } : {}), ...(ref ? { ref } : {}) });
     },
 
     /** 쿠키에 참여자 세션이 있으면 참여자(폐기·모르는 세션은 401), 없으면 주인 판정(13). */
@@ -202,26 +200,9 @@ export function createSharePolicy({ store, now, remote, cancel, ownerLogin = asy
         .map((c) => ({ id: c.id, name: c.name, exposed: c.exposed }));
     },
 
-    /** 5·7·9: 실행 전 판정. 통과하면 공개 워크플로 id(실행은 호출 쪽이 커스텀 실행으로 한다). */
-    async checkRun(member: MemberRecord, dto: MemberRunDto, jobStatus: (id: string) => string | undefined) {
-      await ensureOn();
-      if (member.paused) throw new HttpError(503, 'member paused', 'share.paused');
-      if (!config().published.includes(dto.workflowId))
-        throw new HttpError(404, 'workflow not published', 'share.notPublished');
-      const long = Object.entries(dto.values).filter(
-        ([, v]) => typeof v === 'string' && Buffer.byteLength(v) > MEMBER_STRING_MAX,
-      );
-      if (long.length)
-        throw new HttpError(400, `value too long: ${long.map(([k]) => k).join(', ')}`, 'request.invalid');
-      const waiting = member.jobs.filter((id) => ['queued', 'running'].includes(jobStatus(id) ?? '')).length;
-      if (waiting >= MEMBER_QUEUE_MAX) throw new HttpError(429, 'member queue full', 'share.queueFull');
-    },
-
-    recordRun(member: MemberRecord, workflowId: string, jobIds: readonly string[]): void {
-      const fresh = store.shareMembers.get(member.id) ?? member;
-      store.shareMembers.save({ ...fresh, jobs: [...fresh.jobs, ...jobIds] });
-      audit('run', { member: member.id, ref: workflowId });
-    },
+    /** 3: 켜져 있고 funnel이 아닐 때만(실행 판정 share-run이 쓴다). */
+    ensureOn,
+    published: () => config().published,
 
     /** 9: 세션 폐기 → 대기 작업 취소. 이후 그 쿠키는 401. */
     async kick(id: string): Promise<void> {
