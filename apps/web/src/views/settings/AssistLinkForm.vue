@@ -1,13 +1,14 @@
 <script setup lang="ts">
 import { type AssistLinkDto, normalizeLlmUrl } from '@bitten/contracts';
 import { BCombo, BError, BPressButton, BWell, t } from '@bitten/ui';
-import { computed, reactive, ref } from 'vue';
+import { computed, onMounted, reactive, ref } from 'vue';
 import { useAssist } from '../../lib/assist';
-import { showKeyField } from '../../lib/assist-form';
+import { modelChoice, showKeyField } from '../../lib/assist-form';
 
 /**
  * ASSIST-003: 연결 하나의 추가·고치기 폼(주소 → 이름 → 키 → 확인 → 모델).
  * 확인으로 모델 목록을 받고 저장한다(host가 저장 전에 다시 확인). 고를 모델이 여럿이면 폼을 남겨 고르게 한다.
+ * 고치기는 저장된 모델을 바로 보이고, 저장된 키로 목록을 받아 둔다.
  */
 const props = defineProps<{ link?: AssistLinkDto | undefined; cancelable: boolean }>();
 const emit = defineEmits<{ done: []; cancel: []; busy: [boolean] }>();
@@ -20,7 +21,8 @@ const form = reactive({
   model: props.link?.model ?? '',
 });
 const savedId = ref(props.link?.id);
-const models = ref<string[]>();
+const models = ref(modelChoice(form.model).options);
+const picking = ref(false);
 const busy = ref(false);
 const error = ref('');
 const keyOpen = ref(false);
@@ -48,21 +50,30 @@ const submit = () =>
     if (!url) throw new Error(t('settings.assist.urlInvalid'));
     form.url = url;
     const key = form.key.trim() || undefined;
-    const found = (await probe({ url, key, linkId: savedId.value })).models;
-    form.model = found.includes(form.model) ? form.model : (found[0] ?? '');
+    const choice = modelChoice(form.model, (await probe({ url, key, linkId: savedId.value })).models);
+    form.model = choice.model;
     const fields = { name: form.name, url, ...(key ? { key } : {}) };
     savedId.value = savedId.value
       ? (await links.update(savedId.value, { ...fields, model: form.model || null })).id
       : (await links.create({ ...fields, model: form.model || undefined })).id;
     form.key = '';
-    if (found.length > 1) models.value = found;
-    else emit('done');
+    models.value = choice.options;
+    if (props.link || !choice.options) emit('done');
+    else picking.value = true;
   });
 const pickModel = (model: string) =>
   work(async () => {
     form.model = model;
     if (savedId.value) await links.update(savedId.value, { model });
   });
+onMounted(async () => {
+  if (!props.link) return;
+  const found = await probe({ url: props.link.url, linkId: props.link.id }).then(
+    (r) => r.models,
+    () => undefined,
+  );
+  if (found?.includes(form.model) || (!form.model && found)) models.value = modelChoice(form.model, found).options;
+});
 </script>
 <template>
   <form class="b-form subform" :aria-busy="busy" @submit.prevent="submit">
@@ -86,8 +97,8 @@ const pickModel = (model: string) =>
     </div>
     <BError :text="error" />
     <div class="b-row">
-      <BPressButton :variant="models ? 'secondary' : 'primary'" type="submit" :loading="busy">{{ link ? t('settings.assist.save') : t('settings.assist.check') }}</BPressButton>
-      <BPressButton v-if="models" variant="primary" type="button" @click="emit('done')">{{ t('settings.assist.done') }}</BPressButton>
+      <BPressButton :variant="picking ? 'secondary' : 'primary'" type="submit" :loading="busy">{{ link ? t('settings.assist.save') : t('settings.assist.check') }}</BPressButton>
+      <BPressButton v-if="picking" variant="primary" type="button" @click="emit('done')">{{ t('settings.assist.done') }}</BPressButton>
       <BPressButton v-else-if="cancelable" variant="plain" type="button" @click="emit('cancel')">{{ t('settings.assist.cancel') }}</BPressButton>
     </div>
   </form>

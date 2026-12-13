@@ -1,7 +1,7 @@
 import { describeFeature, loadFeature } from '@amiceli/vitest-cucumber';
 import type { AssistSettingsDto } from '@bitten/contracts';
 import { expect } from 'vitest';
-import { assistLinkRows } from './lib/assist-form.ts';
+import { assistLinkRows, modelChoice } from './lib/assist-form.ts';
 
 // ASSIST-003 사례의 정본은 features/ASSIST-003.feature.
 const feature = await loadFeature('apps/web/features/ASSIST-003.feature');
@@ -29,5 +29,31 @@ describeFeature(feature, ({ Scenario }) => {
       view = assistLinkRows({ enabled: false, links: [] });
     });
     Then('추가 폼이 열려 있다', () => expect(view.addOpen).toBe(true));
+  });
+
+  Scenario('고치기 폼은 저장된 모델을 바로 보인다', ({ Given, Then }) => {
+    let view: ReturnType<typeof modelChoice>;
+    Given('모델 "deepseek"로 저장된 연결을 고친다', () => {
+      view = modelChoice('deepseek');
+    });
+    Then('모델 칸에 "deepseek"가 바로 보인다', () =>
+      expect(view).toEqual({ model: 'deepseek', options: ['deepseek'] }),
+    );
+  });
+
+  Scenario('저장된 모델이 목록에 있으면 유지한다', ({ Given, Then }) => {
+    let view: ReturnType<typeof modelChoice>;
+    Given('저장된 모델이 "b"이고 서버 목록이 "a,b,c"다', () => {
+      view = modelChoice('b', ['a', 'b', 'c']);
+    });
+    Then('고른 모델은 "b"이고 선택 칸이 열린다', () => expect(view).toEqual({ model: 'b', options: ['a', 'b', 'c'] }));
+  });
+
+  Scenario('저장된 모델이 목록에 없으면 첫 모델을 고른다', ({ Given, Then }) => {
+    let view: ReturnType<typeof modelChoice>;
+    Given('저장된 모델이 "x"이고 서버 목록이 "a"다', () => {
+      view = modelChoice('x', ['a']);
+    });
+    Then('고른 모델은 "a"이고 선택 칸은 닫힌다', () => expect(view).toEqual({ model: 'a', options: undefined }));
   });
 });

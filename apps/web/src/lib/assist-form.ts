@@ -12,3 +12,13 @@ export function assistLinkRows(s: AssistSettingsDto) {
   const rows = s.links.map((link) => ({ link, active: link.id === s.activeId }));
   return { rows, addOpen: rows.length === 0 };
 }
+
+/**
+ * ASSIST-003 · 모델 고르기 규칙. 목록 전에는 저장된 모델을 그대로 보이고,
+ * 목록을 받으면 저장된 모델을 유지하거나 첫 모델로 바꾼다. 고를 것이 둘 이상일 때만 선택 칸을 연다.
+ */
+export function modelChoice(current: string, found?: readonly string[]) {
+  if (!found) return { model: current, options: current ? [current] : undefined };
+  const model = found.includes(current) ? current : (found[0] ?? '');
+  return { model, options: found.length > 1 ? [...found] : undefined };
+}
