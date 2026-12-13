@@ -22,6 +22,10 @@
 - `GET /api/plan` → `{tier, trialEndsAt?, graceEndsAt?, reportConsent}`, `PUT`으로 토큰 등록(실패 400 `license.invalid`)·동의 변경. 공개키는 `BITTEN_LICENSE_KEY`(`CFG-001`, 비면 Pro 없음).
 - 설정 › 이용 칸: 등급·체험 남은 날, 오류 보고 스위치(`REP-001`).
 
+## 화면(검수: `App/설정/이용 등급`)
+
+- 등급·체험 남은 날 · 유예 중이면 앱 위 배너 한 줄 "결제 확인이 필요해요 · 새 토큰 받기"(작업은 막지 않음, `UI-012` 4) · 「Pro에 포함된 것」 목록(domain `PRO_FEATURES`에서 생성, 손 목록 없음).
+
 ## 검증
 
-- `apps/host/features/LIC-001.feature`(host Gherkin): 오프라인 확인, 위조·형식 거절, 등급 판정, 시계 되돌림(체험·라이선스), 유예 3일, 지워도 체험 재시작 없음. 화면은 `apps/web/e2e/plan.spec.ts`.
+- `apps/host/features/LIC-001.feature`(host Gherkin): 오프라인 확인, 위조·형식 거절, 등급 판정, 시계 되돌림(체험·라이선스), 유예 3일, 지워도 체험 재시작 없음. 화면은 `apps/web/e2e/plan.spec.ts`. 유예 배너·포함 목록 연결은 `lic_001_grace_wiring`.
