@@ -38,6 +38,9 @@ export const SCENARIOS = [
   'engines-none',
   'engines-found',
   'engines-one',
+  'plan-free',
+  'plan-pro',
+  'plan-grace',
 ] as const;
 type Scenario = (typeof SCENARIOS)[number];
 
@@ -450,7 +453,16 @@ export const ROUTES = {
   [API.plan]: (s: Scenario) =>
     s === 'idle'
       ? { tier: 'free', reportConsent: 'unasked', locked: [], dev: { paywall: 'off' } }
-      : { tier: 'trial', trialEndsAt: Date.now() + 9 * 86_400_000, reportConsent: 'unasked', locked: [] },
+      : s === 'plan-free'
+        ? { tier: 'free', reportConsent: 'denied', locked: ['multiEngine', 'mcp', 'share'] }
+        : s === 'plan-pro' || s === 'plan-grace'
+          ? {
+              tier: 'pro',
+              reportConsent: 'granted',
+              locked: [],
+              ...(s === 'plan-grace' && { graceEndsAt: Date.now() + 2 * 86_400_000 }),
+            }
+          : { tier: 'trial', trialEndsAt: Date.now() + 9 * 86_400_000, reportConsent: 'unasked', locked: [] },
   [API.remote]: () => ({ tailscale: 'running', url: 'https://bitten.example.ts.net', ip: '100.64.0.7' }),
   [API.assist]: (s: Scenario) =>
     s === 'assist'

@@ -3,7 +3,7 @@ import { scenario } from './scenario';
 
 // 검수용(App): 실제 설정 화면(UI-002)을 가짜 host 위에서 띄운다.
 export default {
-  title: 'App/설정/화면',
+  title: 'App/설정/화면/기본',
   tags: ['review'],
   parameters: { layout: 'fullscreen', spec: 'UI-002' },
   render: () => ({ components: { App }, template: '<App />' }),
