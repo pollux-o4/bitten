@@ -420,6 +420,10 @@ const modelFiles = (s: Scenario, qs: URLSearchParams): ModelFilePageDto | undefi
 
 /** 경로는 contracts의 API 표가 원본. 시나리오별 응답만 여기서 정한다(표 기반, 분기 없음). */
 export const ROUTES = {
+  // SHARE-003 참여자 앱: 공개 워크플로 하나, 내 작업 하나(결과 1장).
+  [API.memberMe]: () => ({ name: '민지' }),
+  [API.memberWorkflows]: () => [{ id: 'w1', name: '인물 사진', exposed: ['프롬프트'] }],
+  [API.memberJobs]: () => [{ ...running, id: 'mj1', status: 'done', assetIds: [assets[0]!.id] }],
   [API.health]: (s: Scenario) => health(s === 'generating', NO_ENGINE.includes(s)),
   [API.engines]: (s: Scenario) => enginesOf(s),
   [API.discover]: (s: Scenario) => (s === 'engines-found' ? [{ url: 'http://127.0.0.1:8188', version: '0.3.60' }] : []),

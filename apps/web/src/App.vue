@@ -7,6 +7,7 @@ import { copyText, guide, here, install, installStatus, run, steps } from './lib
 import { SCREEN, useMedia } from './lib/media';
 import { usePersisted } from './lib/persisted';
 import { useBitten } from './lib/store';
+import { navOf } from './lib/surfaces';
 import { useToast } from './lib/toast';
 import { parseRoute, VIEWS, type View } from './lib/views';
 import AssistDock from './views/AssistDock.vue';
@@ -40,12 +41,8 @@ const PARENT: Partial<Record<View, View>> = {
   help: 'settings',
 };
 // 유리 탭 바: 커스텀 SVG 선 아이콘만 표시하고, label은 aria-label·도움말 풍선으로 접근성을 유지한다.
-const nav: (NavItem & { id: View })[] = [
-  { id: 'home', label: t('nav.home.label'), icon: 'home' },
-  { id: 'gallery', label: t('nav.gallery.label'), icon: 'photos' },
-  { id: 'workflow', label: t('nav.workflow.label'), icon: 'workflow' },
-  { id: 'settings', label: t('nav.settings.label'), icon: 'settings' },
-];
+// SHARE-003: 탭 목록 정본은 surfaces 표(역할별).
+const nav = navOf('owner');
 // ADR-0003: 편집 탭은 없다. 편집은 홈 커스텀(사용자가 워크플로에서 승격한 것)으로 한다.
 const fromHash = (): View => parseRoute(location.hash).view;
 const cur = ref<View>(fromHash());

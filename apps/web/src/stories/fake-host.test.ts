@@ -35,6 +35,10 @@ const SCHEMAS: Record<keyof typeof ROUTES, v.GenericSchema> = {
   [API.assist]: AssistSettingsDto,
   [API.modelKinds]: v.array(ModelKindDto),
   [API.modelFiles]: ModelFilePageDto,
+  // 참여자 DTO는 contracts에 인터페이스만 있어 모양만 맞춘다(MemberMeDto·MemberWorkflowDto).
+  [API.memberMe]: v.object({ name: v.string() }),
+  [API.memberWorkflows]: v.array(v.object({ id: v.string(), name: v.string(), exposed: v.array(v.string()) })),
+  [API.memberJobs]: v.array(JobDto),
 };
 
 describe('UI-001 가짜 host는 계약을 지킨다', () => {
