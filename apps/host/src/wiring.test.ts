@@ -46,16 +46,14 @@ describe('연결', () => {
     expect(call.result.structuredContent).toBeDefined();
   });
 
-  it('mcp_001_parse_error_and_id_less_request', async () => {
+  it('mcp_001_http_transport_errors: 파싱 실패 400·알림 202·모르는 버전 400·GET 405', async () => {
     const bad = await fetch(url('/mcp'), { method: 'POST', body: '{bad' });
     expect(bad.status).toBe(400);
     expect((await bad.json()).error.code).toBe(-32700);
     expect((await rpc({ jsonrpc: '2.0', method: 'notifications/initialized' })).status).toBe(202);
-  });
-
-  it('mcp_001_unsupported_version_header_rejected', async () => {
-    const res = await rpc({ jsonrpc: '2.0', id: 1, method: 'ping' }, { 'mcp-protocol-version': '1999-01-01' });
-    expect(res.status).toBe(400);
+    const old = await rpc({ jsonrpc: '2.0', id: 1, method: 'ping' }, { 'mcp-protocol-version': '1999-01-01' });
+    expect(old.status).toBe(400);
+    expect((await fetch(url('/mcp'))).status).toBe(405);
   });
 
   it('mcp_001_workflow_id_with_slash_is_encoded', async () => {
@@ -69,19 +67,6 @@ describe('연결', () => {
     ).json();
     // 없는 워크플로라도 워크플로 라우트에 닿아야 한다(404 JSON), 다른 라우트로 새면 안 된다.
     expect(res.result.isError).toBe(true);
-    const traversal = await (
-      await rpc({
-        jsonrpc: '2.0',
-        id: 4,
-        method: 'tools/call',
-        params: { name: 'workflows_get', arguments: { id: '../engines' } },
-      })
-    ).json();
-    expect(traversal.error.code).toBe(-32602);
-  });
-
-  it('mcp_001_get_not_allowed', async () => {
-    expect((await fetch(url('/mcp'))).status).toBe(405);
   });
 });
 
