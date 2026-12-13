@@ -12,6 +12,7 @@ import { useToast } from './lib/toast';
 import { parseRoute, VIEWS, type View } from './lib/views';
 import AssistDock from './views/AssistDock.vue';
 import GalleryView from './views/GalleryView.vue';
+import GraceNotice from './views/GraceNotice.vue';
 import HelpView from './views/HelpView.vue';
 import HomeView, { type HomeIntent } from './views/HomeView.vue';
 import InstallGuide from './views/InstallGuide.vue';
@@ -105,6 +106,9 @@ onMounted(() => {
           <BPressButton variant="secondary" @click="go('settings')">{{ t('app.offline.settings') }}</BPressButton>
         </div>
       </BTile>
+    </Transition>
+    <Transition name="v-rise">
+      <GraceNotice v-if="!state.offline && cur !== 'settings'" @renew="go('settings')" />
     </Transition>
     <Transition name="v-view" mode="out-in" @before-enter="toTop">
       <HomeView v-if="cur === 'home'" :key="JSON.stringify(intent ?? {})" :intent="intent" @open="open" />
