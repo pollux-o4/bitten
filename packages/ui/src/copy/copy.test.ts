@@ -51,4 +51,18 @@ describe('copy SSoT', () => {
     const unreferenced = Object.keys(ko).filter((key) => !combined.includes(key));
     expect(unreferenced).toEqual([]);
   });
+
+  // UI-012 3.2: 확인 창은 되돌릴 수 없는 일에만.
+  it('ui_012_confirm_irreversible_only', () => {
+    const bodies = Object.entries(ko).filter(([k]) => /confirm[A-Za-z]*Body$/i.test(k.split('.').pop() ?? ''));
+    expect(bodies.length).toBeGreaterThan(0);
+    expect(bodies.filter(([, v]) => !v.includes('되돌릴 수 없음')).map(([k]) => k)).toEqual([]);
+  });
+
+  // UI-012 3.3 래칫: 오류 문구 = 무슨 일 · 할 일. 고칠 때마다 상한을 내린다.
+  it('ui_012_error_has_next_step', () => {
+    const ERROR_WITHOUT_STEP_MAX = 29;
+    const bare = Object.entries(ko).filter(([k, v]) => k.startsWith('error.') && !v.includes(' · '));
+    expect(bare.length).toBeLessThanOrEqual(ERROR_WITHOUT_STEP_MAX);
+  });
 });
