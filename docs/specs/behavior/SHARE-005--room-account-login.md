@@ -45,4 +45,4 @@
 
 ## 검증
 
-- `SHARE-005.feature`(host Gherkin): 비밀값에서 인증값·감싸기 키 나누기(솔트별로 달라짐).
+- `SHARE-005.feature`(host Gherkin): 비밀값에서 인증값·감싸기 키 나누기(솔트별로 달라짐), 비밀번호 6~20자(contracts `accountPassword`).

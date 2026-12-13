@@ -12,6 +12,18 @@ export function memberName(raw: string): MemberName {
   return [...name].length > MEMBER_NAME_MAX ? { rejected: 'long' } : { ok: name };
 }
 
+// SHARE-005 1: 방 계정 비밀번호 6~20자. web(입력 중 단추 막기)과 host(400 판정)가 같은 함수를 쓴다. 공백도 글자로 센다.
+
+export const ACCOUNT_PASSWORD_MIN = 6;
+export const ACCOUNT_PASSWORD_MAX = 20;
+export type AccountPassword = { ok: string } | { rejected: 'short' | 'long' };
+
+export function accountPassword(raw: string): AccountPassword {
+  const n = [...raw].length;
+  if (n < ACCOUNT_PASSWORD_MIN) return { rejected: 'short' };
+  return n > ACCOUNT_PASSWORD_MAX ? { rejected: 'long' } : { ok: raw };
+}
+
 // SHARE-001 12: 방 이름표. 홈 화면 이름 `bitten-<이름표>`가 10자를 넘지 않게 영문·숫자 1~3자.
 
 export const APP_NAME = 'bitten';
