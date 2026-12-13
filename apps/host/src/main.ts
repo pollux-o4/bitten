@@ -60,7 +60,7 @@ const loop = async (): Promise<void> => {
 void loop();
 
 const guestNode = guestLauncherFromEnv(process.env, dataDir, () => `http://127.0.0.1:${port}`);
-createApp({
+const server = createApp({
   engines,
   store,
   createEngine,
@@ -78,4 +78,8 @@ createApp({
   ...(process.env.BITTEN_LICENSE_KEY ? { licenseKey: process.env.BITTEN_LICENSE_KEY } : {}),
   devPlan: devPlanFromEnv(process.env),
   ...(guestNode ? { guestNode } : {}),
-}).listen(port, '127.0.0.1', () => console.log(`bitten host http://127.0.0.1:${port}`));
+});
+server.listen(port, '127.0.0.1', () => {
+  const address = server.address();
+  if (address && typeof address !== 'string') console.log(`bitten host http://127.0.0.1:${address.port}`);
+});

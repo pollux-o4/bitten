@@ -29,7 +29,8 @@
     "mutation": "stryker run",
     "duplication": "node scripts/quality/check.ts duplication",
     "plan": "node scripts/quality/plan-status.ts",
-    "check:go": "cd apps/guest-node && golangci-lint run ./... && golangci-lint fmt --diff ./... && go test ./..."
+    "check:go": "cd apps/guest-node && golangci-lint run ./... && golangci-lint fmt --diff ./... && go test ./...",
+    "guest:node": "node scripts/ops/guest-node.mjs"
   },
   "devDependencies": {
     "@amiceli/vitest-cucumber": "^8.0.1",
