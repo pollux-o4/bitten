@@ -116,7 +116,7 @@ export function createSharePolicy({ store, now, remote, cancel, ownerLogin = asy
       if (!invite || invite.revoked || invite.expiresAt <= now())
         throw new HttpError(410, 'invite expired', 'share.inviteExpired');
       if (invite.usedBy) throw new HttpError(409, 'invite used', 'share.inviteUsed');
-      if (dto.account && accountOf(name.ok)) throw new HttpError(409, 'name taken', 'request.invalid');
+      if (dto.account && accountOf(name.ok)) throw new HttpError(409, 'name taken', 'share.nameTaken');
       const session = token();
       const member: MemberRecord = {
         id: token(),

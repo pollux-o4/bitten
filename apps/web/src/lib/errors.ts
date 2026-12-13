@@ -50,6 +50,9 @@ export const errorCopy: Record<ErrorCode, CopyKey> = {
   'share.guestNodeUnavailable': 'error.share.guestNodeUnavailable',
   'share.passkeyFailed': 'error.share.passkeyFailed',
   'share.passkeyLimit': 'error.share.passkeyLimit',
+  'share.signinFailed': 'error.share.signinFailed',
+  'share.signinLocked': 'error.share.signinLocked',
+  'share.nameTaken': 'error.share.nameTaken',
   internal: 'error.internal.default',
 };
 

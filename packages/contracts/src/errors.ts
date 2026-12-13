@@ -46,6 +46,9 @@ export const ERROR_CODES = [
   'share.guestNodeUnavailable',
   'share.passkeyFailed',
   'share.passkeyLimit',
+  'share.signinFailed',
+  'share.signinLocked',
+  'share.nameTaken',
   'internal',
 ] as const;
 export type ErrorCode = (typeof ERROR_CODES)[number];

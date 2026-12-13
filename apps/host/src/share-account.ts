@@ -31,10 +31,9 @@ const matches = (a: AccountRecord, auth: string) => {
   return got.length === want.length && timingSafeEqual(got, want);
 };
 
-const failed = () => new HttpError(401, 'signin failed', 'request.invalid');
-// shortcut: 전용 오류 코드(share.signinFailed·signinLocked)는 web 문구 표와 함께 추가, 화면 작업 때 재검토
+const failed = () => new HttpError(401, 'signin failed', 'share.signinFailed');
 const locked = (retryAt: number) =>
-  new HttpError(429, 'signin locked', 'share.tooManyJoins', { retryAt: String(retryAt) });
+  new HttpError(429, 'signin locked', 'share.signinLocked', { retryAt: String(retryAt) });
 
 interface Deps {
   now: () => number;

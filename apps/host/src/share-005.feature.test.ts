@@ -91,7 +91,7 @@ describeFeature(feature, ({ Scenario }) => {
     And('로그인 실패는 비밀번호가 틀린 "민지"와 같은 401이다', async () => {
       const ghostFail = await statusOf(accounts.signin({ name: '유령', auth: 'x' }, 'd'));
       expect(await statusOf(accounts.signin({ name: '민지', auth: 'x' }, 'e'))).toEqual(ghostFail);
-      expect(ghostFail).toEqual([401, 'request.invalid']);
+      expect(ghostFail).toEqual([401, 'share.signinFailed']);
     });
   });
 });
