@@ -32,6 +32,12 @@ func allowed(path string) bool {
 // Handler는 허용 경로만 upstream(host 루프백)으로 넘긴다. 그 밖은 upstream에 닿지 않고 403.
 func Handler(upstream *url.URL) http.Handler {
 	proxy := &httputil.ReverseProxy{
+		// 참여자 응답(세션·결과)은 어디에도 남기지 않는다.
+		ModifyResponse: func(res *http.Response) error {
+			res.Header.Set("Cache-Control", "no-store")
+			res.Header.Set("X-Content-Type-Options", "nosniff")
+			return nil
+		},
 		Rewrite: func(r *httputil.ProxyRequest) {
 			r.SetURL(upstream)
 			for _, h := range spoofable {
@@ -51,5 +57,18 @@ func Handler(upstream *url.URL) http.Handler {
 			return
 		}
 		proxy.ServeHTTP(w, req)
+	})
+}
+
+// Guest는 게스트 노드의 문 하나: `/api/`는 중계(허용 밖 403), 그 밖은 참가자 화면 묶음(site)만 답한다.
+// 방장 화면은 묶음에 없으므로 경로를 어떻게 바꿔 불러도 닿지 않는다(ADR-0022).
+func Guest(upstream *url.URL, site http.Handler) http.Handler {
+	api := Handler(upstream)
+	return http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
+		if strings.HasPrefix(req.URL.Path, "/api/") {
+			api.ServeHTTP(w, req)
+			return
+		}
+		site.ServeHTTP(w, req)
 	})
 }
