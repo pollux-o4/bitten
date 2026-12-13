@@ -23,4 +23,4 @@
 ## 검증
 
 - `apps/web/features/SHARE-003.feature` → `share-003.feature.test.ts`: 역할별 탭, 탭별 칸·손대는 정도, 참가자 공유 고침 없음.
-- Storybook `App/홈/참여자 앱`: 4탭 화면.
+- Storybook `App/홈/참여자`: 4탭 화면.

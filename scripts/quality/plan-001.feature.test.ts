@@ -62,14 +62,12 @@ describeFeature(feature, ({ Scenario, ScenarioOutline }) => {
 
   Scenario('명세가 선언한 검수 화면을 찾는다', ({ Given, When, Then }) => {
     let got: string[] = [];
-    const md = '# X\n\n## 화면(검수: `App/설정/함께 쓰기` · `App/홈/참여`)\n- 문구 `App/아님`\n';
-    Given('"## 화면(검수: `App/설정/함께 쓰기` · `App/홈/참여`)" 줄이 있는 명세', () => {});
+    const md = '# X\n\n## 화면(검수: `App/설정/방` · `App/홈/초대`)\n- 문구 `App/아님`\n';
+    Given('"## 화면(검수: `App/설정/방` · `App/홈/초대`)" 줄이 있는 명세', () => {});
     When('검수 화면을 읽으면', () => {
       got = screensOf(md);
     });
-    Then('화면은 "App/설정/함께 쓰기"와 "App/홈/참여"다', () =>
-      expect(got).toEqual(['App/설정/함께 쓰기', 'App/홈/참여']),
-    );
+    Then('화면은 "App/설정/방"와 "App/홈/초대"다', () => expect(got).toEqual(['App/설정/방', 'App/홈/초대']));
   });
 
   Scenario('끝난 마일스톤은 지울 대상이다', ({ Given, When, Then }) => {

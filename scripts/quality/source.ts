@@ -44,7 +44,7 @@ export const plans = (): string[] => all().filter((f) => /^plan\/goal-[^/]+\/m\d
 export const specs = (): string[] => all().filter((f) => /^docs\/specs\/.+\.md$/.test(f));
 export const stories = (): string[] => all().filter((f) => /\.stories\.ts$/.test(f));
 let paths: Set<string> | undefined;
-/** Storybook 제목과 그 상위 경로 전체(`App/홈/참여` → `App`·`App/홈`·`App/홈/참여`). 화면 존재 확인의 정본. */
+/** Storybook 제목과 그 상위 경로 전체(`App/홈/초대` → `App`·`App/홈`·`App/홈/초대`). 화면 존재 확인의 정본. */
 export const storyPaths = (): Set<string> =>
   (paths ??= new Set(
     stories().flatMap((f) =>

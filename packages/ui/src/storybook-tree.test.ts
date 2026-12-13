@@ -60,6 +60,28 @@ const overflows = (node: Node, path: string[] = []): string[] => [
   ...[...node].flatMap(([k, child]) => overflows(child, [...path, k])),
 ];
 
+// UI-001 화면 이름: 조각은 자원 명사. 동사형 끝말(~기)·여러 자원 묶음(·)·만든 사람/기기 이름(앱)은 스토리 이름이나 하위 자원으로.
+const NOT_RESOURCE = [/기$/, /·/, /앱$/];
+const screenNameErrors = (path: string): string[] =>
+  path
+    .split('/')
+    .slice(1)
+    .filter((seg) => NOT_RESOURCE.some((r) => r.test(seg)))
+    .map((seg) => `${path}: "${seg}"는 자원 명사가 아니다`);
+/** 같은 자원 이름이 서로 다른 부모 아래 있으면 위치가 둘이다. */
+const duplicateResources = (paths: readonly string[]): string[] => {
+  const parents = new Map<string, Set<string>>();
+  for (const p of paths) {
+    const segs = p.split('/');
+    segs.forEach((seg, i) => {
+      if (i < 2) return; // App·탭은 자원이 아니다
+      const parent = segs.slice(0, i).join('/');
+      parents.set(seg, (parents.get(seg) ?? new Set()).add(parent));
+    });
+  }
+  return [...parents].filter(([, ps]) => ps.size > 1).map(([seg, ps]) => `${seg}: ${[...ps].join(' · ')}`);
+};
+
 const specExists = (id: string): boolean =>
   readdirSync(SPECS, { recursive: true, encoding: 'utf8' }).some((f) => f.split(sep).pop()?.startsWith(`${id}--`));
 
@@ -110,6 +132,20 @@ describe('UI-001 Storybook 사이드바 트리', () => {
       (f) => !/from '\.\.\/(App|views\/\w+)\.vue'/.test(readFileSync(f, 'utf8')),
     );
     expect(bad).toEqual([]);
+  });
+
+  it('ui_001_screen_names: App 경로는 top-down 자원 명사(동작·상황은 스토리 이름), 같은 자원은 한 곳에만', () => {
+    const declared = readdirSync(SPECS, { recursive: true, encoding: 'utf8' })
+      .filter((f) => f.endsWith('.md'))
+      .flatMap((f) =>
+        readFileSync(join(SPECS, f), 'utf8')
+          .split('\n')
+          .filter((l) => l.includes('검수:'))
+          .flatMap((l) => [...l.matchAll(/`(App\/[^`]+)`/g)].map((m) => m[1] as string)),
+      );
+    const paths = [...new Set([...all.filter((s) => s.title.startsWith('App/')).map((s) => s.title), ...declared])];
+    expect(paths.flatMap((p) => screenNameErrors(p))).toEqual([]);
+    expect(duplicateResources(paths)).toEqual([]);
   });
 
   it('ui_001_component_dev: App 밖 스토리는 review 태그·명세 ID를 갖지 않는다', () => {

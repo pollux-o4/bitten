@@ -34,9 +34,9 @@ Feature: 계획 상태는 코드에서 계산한다
       | - 검사: HOST-001\n\n## 범위\n- /workflow로 제공 | 2    |
 
   Scenario: 명세가 선언한 검수 화면을 찾는다
-    Given "## 화면(검수: `App/설정/함께 쓰기` · `App/홈/참여`)" 줄이 있는 명세
+    Given "## 화면(검수: `App/설정/방` · `App/홈/초대`)" 줄이 있는 명세
     When 검수 화면을 읽으면
-    Then 화면은 "App/설정/함께 쓰기"와 "App/홈/참여"다
+    Then 화면은 "App/설정/방"와 "App/홈/초대"다
 
   Scenario: 끝난 마일스톤은 지울 대상이다
     Given "m1"은 done이고 "m2"는 in-progress다

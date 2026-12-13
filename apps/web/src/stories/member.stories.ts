@@ -7,7 +7,7 @@ const joined = async () => {
   await scenario('idle', 'home')();
 };
 export default {
-  title: 'App/홈/참여자 앱',
+  title: 'App/홈/참여자',
   component: MemberApp,
   tags: ['review'],
   parameters: { layout: 'fullscreen', spec: 'SHARE-003' },

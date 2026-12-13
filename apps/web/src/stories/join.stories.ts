@@ -3,7 +3,7 @@ import JoinPanel from '../views/JoinPanel.vue';
 
 // 검수용(App): 참여자가 초대 링크를 열면 보는 첫 화면(SHARE-001 4). 이름만 묻는다.
 export default {
-  title: 'App/홈/참여',
+  title: 'App/홈/초대',
   component: JoinPanel,
   tags: ['review'],
   parameters: { layout: 'padded', spec: 'SHARE-001' },

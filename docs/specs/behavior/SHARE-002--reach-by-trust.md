@@ -33,4 +33,4 @@
 
 - `SHARE-002.feature`(web Gherkin): 수준별 초대·규칙 여부, 규칙이 이 PC `443`만 공유자에게 여는지, 주소 없을 때 규칙 없음.
 - `apps/guest-node/features/SHARE-002.feature` → Go 테스트 `share_002_guest_node_*`(가짜 host, Examples를 그대로 읽음), 접두 교차 검사 `share_002_guest_node_relay_matches_contracts`.
-- Storybook `App/설정/함께 쓰기`: 수준 고르기 전·수준별 상태.
+- Storybook `App/설정/방`: 수준 고르기 전·수준별 상태.
