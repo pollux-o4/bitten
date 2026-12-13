@@ -13,7 +13,7 @@ export const PlanDto = v.object({
   trialEndsAt: v.optional(v.number()),
   reportConsent: Consent,
   /** LIC-002: 지금 등급에서 잠긴 Pro 기능(domain PRO_FEATURES). */
-  locked: v.array(v.picklist(['multiEngine', 'mcp'])),
+  locked: v.array(v.picklist(['multiEngine', 'mcp', 'share'])),
   /** 개발 빌드(서명 공개키 없음)에서만: 개발자 스위치 현재 값. */
   dev: v.optional(v.object({ tier: v.optional(Tier), paywall: Paywall })),
 });

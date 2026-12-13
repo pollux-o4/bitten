@@ -27,3 +27,51 @@ export function withoutDiskOutputs(graph: ApiGraph): ApiGraph {
     ),
   );
 }
+
+// SHARE-006: 공용 갤러리. 올리기는 본인 동의가 있어야 하고, 프롬프트·값은 고른 때만 함께 간다.
+export interface Outcome {
+  readonly image: Uint8Array;
+  readonly settings: Readonly<Record<string, unknown>>;
+}
+export interface PublishChoice {
+  readonly agreed: boolean;
+  readonly withSettings: boolean;
+}
+export type SharedCopy = { ok: { image: Uint8Array; settings?: Record<string, unknown> } } | { rejected: 'consent' };
+
+/** 기기가 푼 결과에서 방에 올릴 사본을 만든다. 동의 없으면 올리지 않는다. */
+export function sharedCopy(outcome: Outcome, choice: PublishChoice): SharedCopy {
+  if (!choice.agreed) return { rejected: 'consent' };
+  return {
+    ok: choice.withSettings ? { image: outcome.image, settings: { ...outcome.settings } } : { image: outcome.image },
+  };
+}
+
+/** SHARE-006 7·8: 올린 사람과 방장만 내린다. */
+export const canUnpublish = (actor: { readonly id: string; readonly host: boolean }, ownerId: string): boolean =>
+  actor.host || actor.id === ownerId;
+
+// SHARE-007: 나가기·내보내기 때 지울 것. 기본은 모두 지움.
+export interface LeaveChoice {
+  readonly keepOutcomes: boolean;
+  readonly keepShared: boolean;
+}
+export interface LeaveCleanup {
+  readonly sessions: true;
+  readonly queued: true;
+  readonly outcomes: boolean;
+  readonly account: boolean;
+  readonly shared: 'remove' | 'anonymize';
+}
+
+/** 세션·대기 작업은 늘 끊고, 봉인본·계정은 남겨 두기를 고른 때만 둔다. 공용 사본은 남기기를 고르면 익명으로. */
+export const leaveCleanup = (c: LeaveChoice): LeaveCleanup => ({
+  sessions: true,
+  queued: true,
+  outcomes: !c.keepOutcomes,
+  account: !c.keepOutcomes,
+  shared: c.keepShared ? 'anonymize' : 'remove',
+});
+
+/** SHARE-007 6: 방장은 나갈 수 없다(함께 쓰기를 끈다). */
+export const canLeave = (actor: { readonly host: boolean }): boolean => !actor.host;
