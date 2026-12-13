@@ -6,8 +6,11 @@ import {
   GuestNodeSetDto,
   MEMBER_BODY_MAX,
   MemberRunDto,
+  MemberSaltsDto,
+  type MemberSigninResultDto,
   PASSKEY_BODY_MAX,
   PasskeyResponseDto,
+  PasswordSigninDto,
   ShareEnabledDto,
   ShareJoinDto,
   SharePauseDto,
@@ -17,11 +20,12 @@ import {
 import { HttpError } from '../errors.ts';
 import { parseDto, type Route, readJson, route } from '../http/route.ts';
 import { toJobDto } from '../jobs/record.ts';
-import { MEMBER_COOKIE, originOf, type Who } from '../share.ts';
+import { MEMBER_COOKIE, memberTokenOf, originOf, type Who } from '../share-access.ts';
 import type { MemberRecord } from '../share-records.ts';
 import { runCustom } from '../workflow-run.ts';
 
-const memberCookie = (session: string) => `${MEMBER_COOKIE}=${session}; HttpOnly; Secure; SameSite=Strict; Path=/`;
+const memberCookie = (session: string, extra = '') =>
+  `${MEMBER_COOKIE}=${session}; HttpOnly; Secure; SameSite=Strict; Path=/${extra}`;
 
 const memberOf = (who: Who): MemberRecord => {
   if (who.kind !== 'member') throw new HttpError(401, 'member session required', 'share.memberOnly');
@@ -90,6 +94,21 @@ export const shareRoutes: Route[] = [
     const dto = parseDto(PasskeyResponseDto, await readJson(req, PASSKEY_BODY_MAX));
     const { member, session } = await passkeys.login(dto, req.headers.origin, originOf(req));
     return { status: 201, json: { name: member.name }, headers: { 'set-cookie': memberCookie(session) } };
+  }),
+  // SHARE-005: 닉네임·비밀번호 로그인. 판정은 계정(share-account.ts), 라우트는 파싱·호출·응답만.
+  route('POST', API.memberSalts, async ({ accounts, req }) => ({
+    json: await accounts.salts(parseDto(MemberSaltsDto, await readJson(req, 1024)).name, originOf(req)),
+  })),
+  route('POST', API.memberPasswordSessions, async ({ accounts, req }) => {
+    const dto = parseDto(PasswordSigninDto, await readJson(req, 1024));
+    const { member, session } = await accounts.signin(dto, originOf(req));
+    const { wrapSalt = '', wrappedKey = '' } = member.account ?? {};
+    const json: MemberSigninResultDto = { name: member.name, wrapSalt, wrappedKey };
+    return { status: 201, json, headers: { 'set-cookie': memberCookie(session) } };
+  }),
+  route('DELETE', API.memberSessionCurrent, ({ share, who, req }) => {
+    share.closeSession(memberOf(who), memberTokenOf(req.headers) ?? '');
+    return { status: 204, headers: { 'set-cookie': memberCookie('', '; Max-Age=0') } };
   }),
   route('GET', API.memberMe, ({ who }) => ({ json: { name: memberOf(who).name } })),
   route('GET', API.memberWorkflows, ({ share, who }) => {

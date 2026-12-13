@@ -1,3 +1,5 @@
+import type { SigninState } from '@bitten/domain';
+
 // SHARE-001: 함께 쓰기 저장 기록 모양. 정책(share.ts)과 저장소(store.ts)가 함께 쓰며 어느 쪽도 import하지 않는다.
 export interface InviteRecord {
   id: string; // 코드의 sha256(평문은 어디에도 남기지 않는다)
@@ -18,6 +20,18 @@ export interface MemberRecord {
   /** 9: 잠시 멈춤(새 요청 503). */
   paused?: boolean;
   jobs: string[];
+  /** SHARE-005: 닉네임·비밀번호 계정. 없으면 옛 참여(초대 이름만). */
+  account?: AccountRecord;
+  /** SHARE-005 8: 연속 실패·대기 시각(재시작해도 유지). */
+  signin?: SigninState;
+}
+/** SHARE-005 4~6: 솔트 2개는 평문, 인증값은 scrypt 해시만, 데이터 키는 감싼 채로(host는 못 푼다). base64url. */
+export interface AccountRecord {
+  authHash: string;
+  hashSalt: string;
+  authSalt: string;
+  wrapSalt: string;
+  wrappedKey: string;
 }
 /** 참여자의 세션 해시 목록 정본(옛 단일 필드 포함). */
 export const memberSessions = (m: MemberRecord): string[] => [...(m.session ? [m.session] : []), ...(m.sessions ?? [])];
@@ -25,7 +39,7 @@ export const memberSessions = (m: MemberRecord): string[] => [...(m.session ? [m
 export interface AuditRecord {
   id: string;
   createdAt: number;
-  kind: 'enable' | 'tag' | 'invite' | 'join' | 'run' | 'kick' | 'pause' | 'publish' | 'passkey' | 'signin';
+  kind: 'enable' | 'tag' | 'invite' | 'join' | 'run' | 'kick' | 'pause' | 'publish' | 'passkey' | 'signin' | 'locked';
   member?: string;
   ref?: string;
 }
@@ -36,6 +50,8 @@ export interface ShareConfig {
   /** 12: 방 이름표. 처음 켤 때 무작위로 정한다. */
   tag?: string;
   published: string[];
+  /** SHARE-005 4: 없는 닉네임의 가짜 솔트를 정하는 방 비밀(base64url). 처음 쓸 때 생긴다. */
+  saltKey?: string;
 }
 /** SHARE-004 2: 방 안 패스키. 공개키와 서명 횟수만(비밀값 없음). id = 자격 id(base64url). */
 export interface PasskeyRecord {

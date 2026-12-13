@@ -23,6 +23,7 @@ import { createPlanService } from './plan.ts';
 import { createRenditions } from './renditions.ts';
 import { routes } from './routes/index.ts';
 import { createSharePolicy } from './share.ts';
+import { createMemberAccounts } from './share-account.ts';
 import { createVaultService } from './vault.ts';
 
 export type { HostDeps } from './deps.ts';
@@ -72,6 +73,7 @@ export function createApp(rawDeps: HostDeps): Server {
     cancel: (id) => cancelJob(deps.store, deps.engines, id),
   });
   const passkeys = createMemberPasskeys({ store: deps.store, now: deps.now, crypto: webauthn, share });
+  const accounts = createMemberAccounts({ now: deps.now, share });
   const guestNode = createGuestNode(rawDeps.guestNode);
   void assets.recoverPending().catch((err) => console.error('asset recover failed', err));
   const purgeExpired = () => assets.purgeExpired().catch((err) => console.error('trash purge failed', err));
@@ -129,6 +131,7 @@ export function createApp(rawDeps: HostDeps): Server {
         share,
         guestNode,
         passkeys,
+        accounts,
         who,
         url,
         params: match.params,

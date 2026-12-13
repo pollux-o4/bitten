@@ -4,9 +4,7 @@
 import { createHash, randomBytes, randomInt } from 'node:crypto';
 import type { IncomingMessage } from 'node:http';
 import {
-  API,
   homeName,
-  MEMBER_API_PREFIX,
   MEMBER_STRING_MAX,
   type MemberRunDto,
   type MemberWorkflowDto,
@@ -16,8 +14,11 @@ import {
   type ShareJoinDto,
   type ShareStateDto,
 } from '@bitten/contracts';
+import type { SigninState } from '@bitten/domain';
 import { HttpError } from './errors.ts';
 import type { RemoteProbe } from './remote.ts';
+import { admit, callerOf, createWindowLimit, memberTokenOf, type Who } from './share-access.ts';
+import { accountRecord } from './share-account.ts';
 import { type AuditRecord, type MemberRecord, memberSessions, type ShareConfig } from './share-records.ts';
 import type { Store } from './store.ts';
 
@@ -30,52 +31,13 @@ const MEMBER_QUEUE_MAX = 2;
 /** 폐기·모르는 참여자 세션(identify·openSession 공통). */
 const sessionEnded = () => new HttpError(401, 'member session ended', 'share.sessionEnded');
 
-export const MEMBER_COOKIE = 'bitten-member';
-
-export type Who = { kind: 'owner' } | { kind: 'guest' } | { kind: 'member'; member: MemberRecord };
-
-const LOOPBACK = /^(?:localhost|127\.0\.0\.1|\[::1\])(?::\d{1,5})?$/i;
-/** 프록시를 거쳤다는 표시. 하나라도 있으면 이 PC에서 직접 온 요청이 아니다. */
-const RELAYED = [
-  'tailscale-user-login',
-  'tailscale-funnel-request',
-  'x-forwarded-for',
-  'x-forwarded-host',
-  'forwarded',
-];
-
-/**
- * 13: 참여자 쿠키가 없는 요청의 주인 판정(순수). host는 127.0.0.1에만 열려 밖의 요청은 모두 tailscale serve를 거치고,
- * serve는 보낸 사람의 tailnet 로그인을 머리글로 붙인다(클라이언트가 보낸 같은 머리글은 serve가 지운다).
- * 이 PC에서 직접 온 요청 또는 이 PC 주인 로그인 → owner, 그 밖(공유받은 사람·태그 기기·로그인 모름) → guest.
- */
-export function callerOf(headers: IncomingMessage['headers'], ownerLogin: string | undefined): 'owner' | 'guest' {
-  const login = headers['tailscale-user-login'];
-  if (!login && LOOPBACK.test(headers.host ?? '') && !RELAYED.some((h) => h in headers)) return 'owner';
-  return ownerLogin && login === ownerLogin ? 'owner' : 'guest';
-}
+export { callerOf, MEMBER_COOKIE, originOf, type Who } from './share-access.ts';
 
 const sha256 = (s: string) => createHash('sha256').update(s).digest('hex');
 const token = () => randomBytes(16).toString('base64url'); // 128비트
 /** 12: 무작위 이름표. 헷갈리는 글자(0·O·1·I)는 뺀다. */
 const TAG_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const randomTag = () => Array.from({ length: 3 }, () => TAG_CHARS[randomInt(TAG_CHARS.length)]).join('');
-/** 세션 없이도 열리는 경로: 초대 참여, 앱 정보(브라우저가 쿠키 없이 받는다). */
-const OPEN_PATHS: ReadonlySet<string> = new Set([
-  API.shareJoin,
-  API.appManifest,
-  // SHARE-004 3: 새 기기는 세션이 없어 패스키로 들어온다.
-  API.memberSessionChallenges,
-  API.memberSessions,
-]);
-
-/** 8: 참여자 세션이 부를 수 있는 경로. 그 밖은 전부 403(허용 목록). */
-const MEMBER_ROUTES: ReadonlyArray<{ method: string; path: RegExp }> = [
-  { method: 'GET', path: /^\/api\/member\/(?:me|workflows|jobs)$/ },
-  { method: 'POST', path: /^\/api\/member\/(?:runs|passkeys(?:\/challenges)?)$/ },
-  { method: 'GET', path: /^\/api\/member\/assets\/[\w-]{1,64}\/file$/ },
-];
-
 interface Deps {
   store: Store;
   now: () => number;
@@ -89,7 +51,7 @@ interface Deps {
 export type SharePolicy = ReturnType<typeof createSharePolicy>;
 
 export function createSharePolicy({ store, now, remote, cancel, ownerLogin = async () => undefined }: Deps) {
-  const attempts = new Map<string, number[]>();
+  const overJoinLimit = createWindowLimit(JOIN_PER_MINUTE, JOIN_WINDOW_MS, now);
   const audit = (kind: AuditRecord['kind'], extra: Omit<AuditRecord, 'id' | 'createdAt' | 'kind'> = {}) =>
     store.shareAudit.save({ id: token(), createdAt: now(), kind, ...extra });
   const config = (): ShareConfig =>
@@ -107,15 +69,16 @@ export function createSharePolicy({ store, now, remote, cancel, ownerLogin = asy
     if ((await remote()).funnel) throw new HttpError(503, 'sharing is off while funnel is on', 'share.off');
   }
 
-  /** 2: 출발지별 1분 창. 창 밖 기록은 버려 출발지 수만큼만 메모리를 쓴다. */
+  /** 2: 출발지별 분당 한도(초대 참여·패스키·비밀번호 들어가기 공통). */
   function limitJoin(origin: string): void {
-    const t = now();
-    for (const [key, list] of attempts) if (t - (list.at(-1) ?? 0) >= JOIN_WINDOW_MS) attempts.delete(key);
-    const recent = (attempts.get(origin) ?? []).filter((at) => t - at < JOIN_WINDOW_MS);
-    recent.push(t);
-    attempts.set(origin, recent);
-    if (recent.length > JOIN_PER_MINUTE) throw new HttpError(429, 'too many join attempts', 'share.tooManyJoins');
+    if (overJoinLimit(origin)) throw new HttpError(429, 'too many join attempts', 'share.tooManyJoins');
   }
+
+  /** SHARE-005 1: 방 안에서 닉네임이 유일한 계정 보유 참여자. */
+  const accountOf = (name: string) =>
+    live().find((m): m is MemberRecord & { account: NonNullable<MemberRecord['account']> } =>
+      Boolean(m.account && m.name === name),
+    );
 
   /** 아직 내보내지 않은 참여자. 없으면 404(관리 동작의 공통 전제). */
   function liveMember(id: string): MemberRecord {
@@ -156,8 +119,16 @@ export function createSharePolicy({ store, now, remote, cancel, ownerLogin = asy
       if (!invite || invite.revoked || invite.expiresAt <= now())
         throw new HttpError(410, 'invite expired', 'share.inviteExpired');
       if (invite.usedBy) throw new HttpError(409, 'invite used', 'share.inviteUsed');
+      if (dto.account && accountOf(name.ok)) throw new HttpError(409, 'name taken', 'request.invalid');
       const session = token();
-      const member: MemberRecord = { id: token(), createdAt: now(), name: name.ok, sessions: [sha256(session)], jobs: [] };
+      const member: MemberRecord = {
+        id: token(),
+        createdAt: now(),
+        name: name.ok,
+        sessions: [sha256(session)],
+        jobs: [],
+        ...(dto.account ? { account: accountRecord(dto.account) } : {}),
+      };
       store.shareInvites.save({ ...invite, usedBy: member.id });
       store.shareMembers.save(member);
       audit('join', { member: member.id });
@@ -180,6 +151,31 @@ export function createSharePolicy({ store, now, remote, cancel, ownerLogin = asy
       return { member, session };
     },
 
+    /** SHARE-005 7: 이 기기 세션만 닫는다(다른 기기 세션은 그대로). */
+    closeSession(member: MemberRecord, session: string): void {
+      const hash = sha256(session);
+      const record = store.shareMembers.get(member.id) ?? member;
+      const { session: _legacy, ...rest } = record;
+      store.shareMembers.save({ ...rest, sessions: memberSessions(record).filter((s) => s !== hash) });
+    },
+
+    accountOf,
+
+    /** SHARE-005 8: 계정별 연속 실패 기록. */
+    saveSignin(memberId: string, signin: SigninState): void {
+      const m = store.shareMembers.get(memberId);
+      if (m) store.shareMembers.save({ ...m, signin });
+    },
+
+    /** SHARE-005 4: 가짜 솔트용 방 비밀. 처음 부를 때 만든다. */
+    saltKey(): string {
+      const c = config();
+      if (c.saltKey) return c.saltKey;
+      const saltKey = randomBytes(32).toString('base64url');
+      store.shareConfig.save({ ...c, saltKey });
+      return saltKey;
+    },
+
     /** 10·SHARE-004 7: 감사 기록 한 줄. */
     note(kind: AuditRecord['kind'], member?: string): void {
       audit(kind, member ? { member } : {});
@@ -187,10 +183,7 @@ export function createSharePolicy({ store, now, remote, cancel, ownerLogin = asy
 
     /** 쿠키에 참여자 세션이 있으면 참여자(폐기·모르는 세션은 401), 없으면 주인 판정(13). */
     async identify(req: IncomingMessage): Promise<Who> {
-      const raw = (req.headers.cookie ?? '')
-        .split(';')
-        .map((c) => c.trim().split('='))
-        .find(([k]) => k === MEMBER_COOKIE)?.[1];
+      const raw = memberTokenOf(req.headers);
       if (!raw) return { kind: callerOf(req.headers, await ownerLogin()) };
       const hash = sha256(raw);
       const member = store.shareMembers.list().find((m) => memberSessions(m).includes(hash));
@@ -198,20 +191,8 @@ export function createSharePolicy({ store, now, remote, cancel, ownerLogin = asy
       return { kind: 'member', member };
     },
 
-    /** 8: 허용 목록 판정. 업로드는 1차에서 받지 않는다(415). 참여자 경로는 참여자만. */
-    admit(who: Who, method: string, path: string): void {
-      if (OPEN_PATHS.has(path)) return;
-      if (who.kind === 'guest') {
-        throw new HttpError(401, 'owner or member session required', 'share.ownerOnly');
-      }
-      if (who.kind === 'owner') {
-        if (path.startsWith(MEMBER_API_PREFIX)) throw new HttpError(401, 'member session required', 'share.memberOnly');
-        return;
-      }
-      if (path === API.uploads) throw new HttpError(415, 'uploads are not accepted from members', 'upload.type');
-      if (!MEMBER_ROUTES.some((r) => r.method === method && r.path.test(path)))
-        throw new HttpError(403, 'not allowed for members', 'share.notAllowed');
-    },
+    /** 8: 허용 목록 판정(share-access). */
+    admit,
 
     workflows(): MemberWorkflowDto[] {
       const open = new Set(config().published);
@@ -282,16 +263,4 @@ export function createSharePolicy({ store, now, remote, cancel, ownerLogin = asy
       audit('publish');
     },
   };
-}
-
-/** 2: 출발지 키. tailscale serve 뒤에서는 모두 루프백이라 serve가 붙인 사용자·주소 머리글을 먼저 본다. */
-export function originOf(req: IncomingMessage): string {
-  const h = req.headers;
-  const pick = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
-  return (
-    pick(h['tailscale-user-login']) ??
-    pick(h['x-forwarded-for'])?.split(',')[0]?.trim() ??
-    req.socket.remoteAddress ??
-    'unknown'
-  );
 }

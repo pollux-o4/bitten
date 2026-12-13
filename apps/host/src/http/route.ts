@@ -13,6 +13,7 @@ import type { Catalog } from '../model-catalog.ts';
 import type { PlanService } from '../plan.ts';
 import type { Rendition } from '../renditions.ts';
 import type { SharePolicy, Who } from '../share.ts';
+import type { MemberAccounts } from '../share-account.ts';
 import type { VaultService } from '../vault.ts';
 
 export type Params = Record<string, string>;
@@ -46,6 +47,7 @@ interface RouteCtx {
   guestNode: GuestNode;
   /** SHARE-004: 방 안 패스키. */
   passkeys: MemberPasskeys;
+  accounts: MemberAccounts;
   who: Who;
   url: URL;
   params: Params;
