@@ -30,7 +30,7 @@ const use = (id: string) => {
 </script>
 <template>
   <main class="member">
-    <BBentoGrid v-if="gate">
+    <BBentoGrid v-if="gate" class="gate">
       <JoinPanel :state="gate" :host="host" :busy="busy" @join="join" @retry="retry" />
     </BBentoGrid>
     <template v-else-if="phase === 'in'">
@@ -73,12 +73,13 @@ const use = (id: string) => {
           <BTile :span="4" :label="t('share.mine.me')">{{ name }}</BTile>
         </BBentoGrid>
       </section>
-      <BGlassBar class="tab" :items="nav" :current="tab" icon-only @select="(id: string) => (tab = id as Tab)" />
+      <BGlassBar class="tab" :items="nav" :current="tab" @select="(id: string) => (tab = id as Tab)" />
     </template>
   </main>
 </template>
 <style scoped>
 .member{min-height:100dvh;padding:calc(var(--shell-top) + 8px) var(--pad-screen) var(--shell-bottom);max-width:720px;margin:0 auto;box-sizing:border-box}
+.gate{min-height:calc(100dvh - var(--shell-top) - var(--shell-bottom));display:grid;align-content:center}
 .head{margin:8px 4px 16px}
 h1{font-size:var(--fs-display);font-weight:800;letter-spacing:var(--track-display);line-height:1.05;margin:0;overflow-wrap:anywhere}
 .b-meta{margin:0 4px 12px}

@@ -120,7 +120,7 @@ onMounted(() => {
       <UndoToast v-if="toaster.toast.value" :message="toaster.toast.value.message" :undoable="!!toaster.toast.value.undo" @undo="toaster.undo" @pause="toaster.pause" @resume="toaster.arm" />
     </Transition>
     <BSideBar v-if="wide" v-model:collapsed="sideCollapsed" :items="nav" :current="PARENT[cur] ?? cur" :toggle-label="t('nav.sidebar.toggle')" @select="go" />
-    <BGlassBar v-else class="tab" :items="nav" :current="PARENT[cur] ?? cur" icon-only @select="go" />
+    <BGlassBar v-else class="tab" :items="nav" :current="PARENT[cur] ?? cur" @select="go" />
     <Transition name="v-zoom">
       <ViewerOverlay v-if="viewing" :id="viewing" :items="state[viewList]" @close="closeViewer" @select="open" @reuse="reuse" @edit="editFrom" />
     </Transition>
@@ -132,7 +132,10 @@ onMounted(() => {
   </main>
 </template>
 <style scoped>
-.shell{min-height:100dvh;padding:calc(var(--shell-top) + var(--notice-h)) var(--pad-screen) var(--shell-bottom);max-width:1120px;margin:0 auto;box-sizing:border-box}
+/* 휴대폰: 도우미 단추가 탭 바 위에 떠 있으니 스크롤 끝 내용이 가려지지 않게 --fab-clear만큼 비운다. */
+.shell{--shell-fab:0px}
+@media (max-width:767px){.shell{--shell-fab:var(--fab-clear)}}
+.shell{min-height:100dvh;padding:calc(var(--shell-top) + var(--notice-h)) var(--pad-screen) calc(var(--shell-bottom) + var(--shell-fab));max-width:1120px;margin:0 auto;box-sizing:border-box}
 .tab{position:fixed;left:16px;right:16px;bottom:calc(14px + env(safe-area-inset-bottom));max-width:480px;margin:0 auto;z-index:5}
 /* 고르기 작업 바가 탭 바 자리를 대신하는 동안 탭 바는 물러난다. */
 .tab{transition:opacity var(--dur-fade) var(--ease-out),transform var(--dur-base) var(--ease-out)}

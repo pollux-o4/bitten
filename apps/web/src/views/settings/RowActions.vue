@@ -18,6 +18,10 @@ function remove() {
   </template>
   <template v-else>
     <BPressButton variant="secondary" type="button" :disabled="busy" @click="emit('edit')">{{ t('settings.action.edit') }}</BPressButton>
-    <BPressButton variant="secondary" type="button" :loading="removing" :disabled="busy" :aria-label="removeLabel" @click="confirming = true">{{ t('settings.action.delete') }}</BPressButton>
+    <BPressButton variant="plain" class="del" type="button" :loading="removing" :disabled="busy" :aria-label="removeLabel" @click="confirming = true">{{ t('settings.action.delete') }}</BPressButton>
   </template>
 </template>
+<style scoped>
+/* 지우기는 편집과 같은 무게로 두지 않는다: 위험 색 글자 단추. */
+.del{color:var(--danger)}
+</style>

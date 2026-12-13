@@ -14,4 +14,6 @@ const emit = defineEmits<{ undo: []; pause: []; resume: [] }>();
 
 <style scoped>
 .toast{position:fixed;left:calc(16px + var(--side-w));right:16px;bottom:var(--dock);z-index:6}
+/* 휴대폰: 같은 높이의 도우미 단추와 겹치지 않게 그 폭만큼 비운다. */
+@media (max-width:767px){.toast{right:calc(16px + var(--fab-clear))}}
 </style>

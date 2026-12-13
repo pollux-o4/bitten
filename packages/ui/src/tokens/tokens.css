@@ -49,6 +49,8 @@
   --notice-h: 0px;
   --shell-bottom: calc(var(--dock) + 28px);
   --side-w: 0px;
+  --fab-size: 56px;
+  --fab-clear: calc(var(--fab-size) + 12px);
   --dur-fast: 120ms;
   --dur-base: 280ms;
   --dur-slow: 420ms;

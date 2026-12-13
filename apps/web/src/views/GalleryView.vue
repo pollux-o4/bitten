@@ -206,7 +206,8 @@ onBeforeUnmount(() => {
 .count{min-width:4.5em;font-size:var(--fs-footnote);font-weight:500;letter-spacing:0;color:var(--ink-muted);font-variant-numeric:tabular-nums;transition:opacity var(--dur-fade) var(--ease-out)}
 .count.gone{opacity:0}
 @container (max-width:520px){
-  .vault-text,.vault-chev,.count{display:none}
+  /* 휴대폰은 두 손가락으로 사진 크기를 바꾸니 −/+ 대신 비밀 폴더 이름을 글자로 보인다. */
+  .vault-chev,.count,.zoom{display:none}
   .gal .head{column-gap:8px;flex-wrap:wrap}
   .head-end{flex-wrap:nowrap}
   .filter{max-width:none;margin-top:6px}
@@ -214,7 +215,6 @@ onBeforeUnmount(() => {
   .flow-wrap :deep(.pgrp__head){padding-inline:var(--pad-screen)}
   .flow-wrap :deep(.pgrp + .pgrp .pgrp__head){padding-left:10px}
 }
-@container (max-width:300px){.zoom{display:none}}
 .off{visibility:hidden}
 /* 고르는 동안 작업 바가 마지막 줄을 가리지 않게 아래 여백. */
 .selecting .flow-wrap{padding-bottom:96px}

@@ -1,8 +1,14 @@
 <script setup lang="ts">
-import { BIcon } from '@bitten/ui';
+import { BIcon, t } from '@bitten/ui';
 
 /** 연결 하나의 줄: 앞(상태 점 또는 고르기 단추) · 이름과 주소 · 뒤(동작). 아래에 그 줄의 오류를 보인다. */
 defineProps<{ name?: string; url: string; state?: 'up' | 'down' | 'unknown'; error?: string | undefined }>();
+/** 상태는 점 색만으로 알리지 않는다(DESIGN.md: 색 + 다른 단서). */
+const STATE_TEXT = {
+  up: 'settings.engine.up',
+  down: 'settings.engine.down',
+  unknown: 'settings.engine.unknown',
+} as const;
 </script>
 <template>
   <li class="connection" :class="{ dotted: state }">
@@ -10,7 +16,7 @@ defineProps<{ name?: string; url: string; state?: 'up' | 'down' | 'unknown'; err
       <slot name="lead"><span v-if="state" class="dot" :class="state" aria-hidden="true" /></slot>
       <div class="item-info">
         <span v-if="name" class="item-name">{{ name }}</span>
-        <span class="item-url">{{ url }}</span>
+        <span class="item-url"><template v-if="state">{{ t(STATE_TEXT[state]) }} · </template>{{ url }}</span>
       </div>
       <div class="tail"><slot /></div>
     </div>

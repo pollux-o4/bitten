@@ -47,7 +47,7 @@ function onKey(e: KeyboardEvent) {
 
 /* 단추: 탭 바와 같은 유리, 위에 빛 한 겹. 대답 중이면 안쪽 빛이 천천히 숨 쉰다. */
 .launch{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:var(--dock);
-  width:56px;height:56px;border-radius:50%;display:grid;place-items:center;padding:0;cursor:pointer;color:var(--tint-ink);overflow:hidden;
+  width:var(--fab-size);height:var(--fab-size);border-radius:50%;display:grid;place-items:center;padding:0;cursor:pointer;color:var(--tint-ink);overflow:hidden;
   transition:transform var(--dur-base) var(--ease-out),opacity var(--dur-fade) var(--ease-out)}
 @media (hover:hover) and (pointer:fine){.launch:hover{transform:translateY(-2px) scale(1.04)}}
 .launch:active{transform:scale(.96);transition-duration:var(--dur-fast)}
