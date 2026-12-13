@@ -17,7 +17,7 @@ const specWrittenAsName = (check: string): boolean => {
 
 export const planRows = (): PlanRow[] => plans().map((file) => ({ file, result: planStatus(read(file), checkExists) }));
 
-/** 남겨 둘 목표 수 상한: 끝난 오래된 목표는 Git 기록에 두고 지운다. */
+/** 남겨 둘 목표 수 상한: 끝난 오래된 목표는 plan/goal-old/로 옮긴다. */
 export const GOAL_MAX = 3;
 
 export const plan: Rule = {
@@ -42,7 +42,7 @@ export const plan: Rule = {
     return {
       errors:
         goalCount > GOAL_MAX
-          ? [`목표 ${goalCount}개 > 상한 ${GOAL_MAX}: 오래된 목표 폴더를 지운다(Git 기록에 남음)`]
+          ? [`목표 ${goalCount}개 > 상한 ${GOAL_MAX}: 오래된 목표를 plan/goal-old/로 옮긴다`]
           : [],
       counts: {
         milestoneProse: thick.length,
