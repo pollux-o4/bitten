@@ -1,12 +1,13 @@
 <script setup lang="ts">
-import { BBentoGrid, BEmpty, BGlassBar, BMediaTile, BPressButton, BTile, BWell, type NavItem, t } from '@bitten/ui';
+import { BBentoGrid, BEmpty, BGlassBar, BPressButton, BTile, BWell, type NavItem, t } from '@bitten/ui';
 import { computed, ref } from 'vue';
 import { passkeySupported } from '../lib/member-passkey';
-import { hostName, memberApi } from '../lib/share-api';
+import { hostName } from '../lib/share-api';
 import { navOf, sectionsOf, type Tab } from '../lib/surfaces';
 import { useMemberSession } from '../lib/use-member-session';
 import AccountPanel from './AccountPanel.vue';
 import JoinPanel from './JoinPanel.vue';
+import MemberGallery from './MemberGallery.vue';
 
 /** SHARE-001·003 참여자 앱(그리기만). 탭·칸은 surfaces 표, 갈래·호출은 useMemberSession. 제공자 화면(App)과 섞지 않는다. */
 const host = hostName();
@@ -71,14 +72,7 @@ const use = (id: string) => {
       </section>
       <section v-else-if="tab === 'gallery' && has('personal')" class="view">
         <header class="head"><h1>{{ t('share.mine.title') }}</h1></header>
-        <p class="b-meta">{{ t('share.mine.room', { host }) }}</p>
-        <BEmpty v-if="!jobs.length" icon="photos" size="inline">{{ t('share.mine.none') }}</BEmpty>
-        <BBentoGrid v-else>
-          <template v-for="j in jobs" :key="j.id">
-            <BMediaTile v-for="a in j.assetIds" :key="a" :src="memberApi.fileUrl(a)" :alt="j.prompt || t('share.mine.title')" :span="2" />
-            <BTile v-if="!j.assetIds.length" :span="2" role="status">{{ t(j.status === 'failed' ? 'share.mine.failed' : 'share.mine.waiting') }}</BTile>
-          </template>
-        </BBentoGrid>
+        <MemberGallery :jobs="jobs" :host="host" />
       </section>
       <section v-else-if="tab === 'workflow' && has('shared')" class="view">
         <header class="head"><h1>{{ t('share.mine.shared', { host }) }}</h1></header>

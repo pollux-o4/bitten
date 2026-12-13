@@ -36,7 +36,7 @@ module.exports = {
       severity: 'error',
       from: { path: '^apps/web/src/guest\\.ts$' },
       to: {
-        path: '^apps/web/src/(App\\.vue|views/(?!(MemberApp|JoinPanel)\\.vue))',
+        path: '^apps/web/src/(App\\.vue|views/(?!(MemberApp|JoinPanel|AccountPanel|FormField|MemberGallery|SharedGallery|PhotoShelf)\\.vue))',
         reachable: true,
       },
     },

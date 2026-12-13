@@ -41,6 +41,8 @@ export const SCENARIOS = [
   'plan-free',
   'plan-pro',
   'plan-grace',
+  'shared-empty',
+  'shared-closed',
 ] as const;
 type Scenario = (typeof SCENARIOS)[number];
 
@@ -421,6 +423,22 @@ const modelFiles = (s: Scenario, qs: URLSearchParams): ModelFilePageDto | undefi
   return pageModelFiles([...list].sort(MODEL_FILE_ORDER[query.sort]), query);
 };
 
+const sharedItems = (s: Scenario) =>
+  s === 'shared-empty'
+    ? []
+    : [
+        { id: 's1', createdAt: T0, name: '민지', host: false, mine: true, removable: true },
+        { id: 's2', createdAt: T0 - 6e5, host: true, mine: false, removable: false },
+        {
+          id: 's3',
+          createdAt: T0 - 9e5,
+          name: '아주긴닉네임을쓰는친구스무자',
+          host: false,
+          mine: false,
+          removable: false,
+        },
+      ];
+
 /** 경로는 contracts의 API 표가 원본. 시나리오별 응답만 여기서 정한다(표 기반, 분기 없음). */
 export const ROUTES = {
   // SHARE-003 참여자 앱: 공개 워크플로 하나, 내 작업 하나(결과 1장).
@@ -495,7 +513,7 @@ const DOWNLOADS_PATH = API.modelDownloads;
 const LINKS_PATH = apiPath(API.modelLinks, { id: 'local' });
 
 const FILE = new RegExp(
-  `^(${API.assets}/[\\w-]+/file|${API.memberAssetFile.replace(':id', '[\\w-]+')}|${API.jobs}/[\\w-]+/preview|${OFFICIAL_PATH}/thumb/[\\w.-]+)`,
+  `^(${API.assets}/[\\w-]+/file|${API.memberAssetFile.replace(':id', '[\\w-]+')}|${API.memberGalleryItemFile.replace(':id', '[\\w-]+')}|${API.jobs}/[\\w-]+/preview|${OFFICIAL_PATH}/thumb/[\\w.-]+)`,
 );
 
 function respond(s: Scenario, path: string, qs: URLSearchParams): { type: string; body: string } | undefined {
@@ -511,6 +529,8 @@ function respond(s: Scenario, path: string, qs: URLSearchParams): { type: string
         members: [{ id: 'm1', name: '민지', joinedAt: 0, paused: false }],
       }),
     };
+  // SHARE-006 공용 갤러리(스키마 없는 응답이라 표 밖): 내 것 1 · 방장 1 · 긴 닉네임 1.
+  if (path === API.memberGallery) return { type: 'application/json', body: JSON.stringify(sharedItems(s)) };
   if (path === API.shareGuestNode) return { type: 'application/json', body: JSON.stringify({ state: 'off' }) };
   if (path === API.assetsChildren) return { type: 'application/json', body: JSON.stringify({ count: 1 }) };
   if (path === VAULT_PATH) return { type: 'application/json', body: JSON.stringify(vault(s)) };
@@ -573,6 +593,11 @@ const middleware: Connect.NextHandleFunction = (req, res, next) => {
   if (!url.startsWith('/api/')) return next(); // API 표 밖 경로는 Storybook이 처리
   if (url.startsWith(API.events)) return void res.writeHead(204).end(); // SSE 없음 → 폴링
   const s = (req.headers.cookie?.match(/bitten-scenario=([\w-]+)/)?.[1] ?? 'idle') as Scenario;
+  // SHARE-006 10: 방장 Pro가 끝나면 공용 갤러리는 402.
+  if (s === 'shared-closed' && url.startsWith(API.memberGallery))
+    return void res
+      .writeHead(402, { 'content-type': 'application/json' })
+      .end(JSON.stringify({ code: 'plan.proRequired', message: 'pro' }));
   const hit = s === 'offline' ? undefined : respondUrl(s, url);
   res.statusCode = statusOf(hit, s);
   res.setHeader('content-type', hit?.type ?? 'application/json');
