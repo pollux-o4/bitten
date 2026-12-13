@@ -44,12 +44,16 @@ function ensure(ok: unknown, message: string): asserts ok {
   if (!ok) throw new RpcFailure(INVALID_PARAMS, message);
 }
 
-type Ctx = { call: McpCallFn; version: string };
+/** onInitialize: 4 연결 확인용으로 클라이언트 이름만 넘긴다(그 밖의 값은 남기지 않음). */
+type Ctx = { call: McpCallFn; version: string; onInitialize?: (clientName: string) => void };
+const CLIENT_NAME_MAX = 100;
 type Method = (params: unknown, ctx: Ctx) => unknown | Promise<unknown>;
 
 const METHODS: Record<string, Method> = {
-  initialize: (params, { version }) => {
+  initialize: (params, { version, onInitialize }) => {
     const req = isPlainObject(params) ? params.protocolVersion : undefined;
+    const info = isPlainObject(params) && isPlainObject(params.clientInfo) ? params.clientInfo.name : undefined;
+    onInitialize?.(typeof info === 'string' && info ? info.slice(0, CLIENT_NAME_MAX) : 'unknown');
     return {
       protocolVersion: typeof req === 'string' && isSupportedVersion(req) ? req : LATEST_VERSION,
       capabilities: { tools: { listChanged: false } },

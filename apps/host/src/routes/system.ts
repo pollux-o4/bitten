@@ -37,4 +37,6 @@ export const systemRoutes: Route[] = [
   })),
   // UI-008: 설치 안내가 이 PC의 Tailscale 연결과 tailnet 주소를 묻는다.
   route('GET', API.remote, async ({ deps }) => ({ json: await deps.remote() })),
+  // MCP-001 4: 안내 화면 연결 확인.
+  route('GET', API.mcpStatus, ({ mcpStatus }) => ({ json: mcpStatus() })),
 ];

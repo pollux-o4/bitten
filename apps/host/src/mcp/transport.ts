@@ -1,5 +1,6 @@
 // MCP-001 HTTP 전송: POST /mcp 한 곳. 인증·헤더 검사 → JSON-RPC 처리기. 도구는 같은 host 라우트를 HTTP로 부른다.
 import type { IncomingMessage, ServerResponse } from 'node:http';
+import type { McpStatusDto } from '@bitten/contracts';
 import { HttpError } from '../errors.ts';
 import { isDirectLoopback } from '../http/guard.ts';
 import { readJson } from '../http/route.ts';
@@ -46,8 +47,17 @@ async function readMessage(req: IncomingMessage): Promise<{ message: unknown } |
   }
 }
 
-export function createMcpTransport(opts: { token: string; selfBase: () => string }) {
-  const mcp = createMcpHandler({ version: '0.0.0', call: selfCall(opts.selfBase) });
+export function createMcpTransport(opts: { token: string; selfBase: () => string; now: () => number }) {
+  // 4: 마지막 initialize의 이름·시각만 메모리에(재시작하면 비움).
+  let lastClient: McpStatusDto['lastClient'];
+  const mcp = createMcpHandler({
+    version: '0.0.0',
+    call: selfCall(opts.selfBase),
+    onInitialize: (name) => {
+      lastClient = { name, at: opts.now() };
+    },
+  });
+  const status = (): McpStatusDto => ({ tokenSet: Boolean(opts.token), ...(lastClient ? { lastClient } : {}) });
 
   /** 브라우저 요청(Origin 있음)은 거부한다 — 웹 페이지가 loopback MCP를 부르는 우회를 막는다. */
   const admit = (req: IncomingMessage): number => {
@@ -58,7 +68,7 @@ export function createMcpTransport(opts: { token: string; selfBase: () => string
     return ACCEPT.test(req.headers.accept ?? '*/*') ? 200 : 406;
   };
 
-  return async (req: IncomingMessage, res: ServerResponse): Promise<void> => {
+  const serve = async (req: IncomingMessage, res: ServerResponse): Promise<void> => {
     const send = (status: number, body?: unknown) => {
       const headers: Record<string, string> = status === 405 ? { allow: 'POST' } : {};
       if (body === undefined) res.writeHead(status, headers).end();
@@ -79,4 +89,5 @@ export function createMcpTransport(opts: { token: string; selfBase: () => string
       if (!res.headersSent) send(500);
     }
   };
+  return { serve, status };
 }
