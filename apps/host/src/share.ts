@@ -27,6 +27,9 @@ const INVITE_TTL_MAX = 7 * 24 * HOUR;
 const JOIN_PER_MINUTE = 5;
 const JOIN_WINDOW_MS = 60_000;
 const MEMBER_QUEUE_MAX = 2;
+/** 폐기·모르는 참여자 세션(identify·openSession 공통). */
+const sessionEnded = () => new HttpError(401, 'member session ended', 'share.sessionEnded');
+
 export const MEMBER_COOKIE = 'bitten-member';
 
 export type Who = { kind: 'owner' } | { kind: 'guest' } | { kind: 'member'; member: MemberRecord };
@@ -170,7 +173,7 @@ export function createSharePolicy({ store, now, remote, cancel, ownerLogin = asy
     /** SHARE-004 3: 같은 참여자에게 기기 세션을 하나 더 준다(기존 세션은 그대로). 내보낸 참여자는 401. */
     openSession(memberId: string): { member: MemberRecord; session: string } {
       const m = store.shareMembers.get(memberId);
-      if (!m || m.revoked) throw new HttpError(401, 'member session ended', 'share.sessionEnded');
+      if (!m || m.revoked) throw sessionEnded();
       const session = token();
       const member = { ...m, sessions: [...(m.sessions ?? []), sha256(session)] };
       store.shareMembers.save(member);
@@ -191,7 +194,7 @@ export function createSharePolicy({ store, now, remote, cancel, ownerLogin = asy
       if (!raw) return { kind: callerOf(req.headers, await ownerLogin()) };
       const hash = sha256(raw);
       const member = store.shareMembers.list().find((m) => m.session === hash || m.sessions?.includes(hash));
-      if (!member || member.revoked) throw new HttpError(401, 'member session ended', 'share.sessionEnded');
+      if (!member || member.revoked) throw sessionEnded();
       return { kind: 'member', member };
     },
 

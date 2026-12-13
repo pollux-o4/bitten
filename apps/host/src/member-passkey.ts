@@ -45,6 +45,7 @@ interface Deps {
 }
 
 const failed = () => new HttpError(401, 'passkey not verified', 'share.passkeyFailed');
+const atLimit = () => new HttpError(409, 'passkey limit', 'share.passkeyLimit');
 
 /** 5: 요청 주소(브라우저 Origin) → rpID. 주소가 없거나 이상하면 401. */
 function rpOf(origin: string | undefined): { origin: string; rpID: string } {
@@ -67,8 +68,11 @@ export function createMemberPasskeys({ store, now, crypto, share }: Deps) {
 
   function issue(p: Omit<Pending, 'at'>): string {
     const t = now();
-    for (const [k, v] of pending) if (t - v.at > CHALLENGE_TTL) pending.delete(k);
-    while (pending.size >= CHALLENGE_MAX) pending.delete(pending.keys().next().value as string);
+    // Map은 넣은 순서 = 발급 시각 순. 앞에서부터 만료·초과분만 걷어 상각 O(1)로 정리한다.
+    for (const [k, v] of pending) {
+      if (t - v.at <= CHALLENGE_TTL && pending.size < CHALLENGE_MAX) break;
+      pending.delete(k);
+    }
     const challenge = randomBytes(32).toString('base64url');
     pending.set(challenge, { ...p, at: t });
     return challenge;
@@ -89,7 +93,7 @@ export function createMemberPasskeys({ store, now, crypto, share }: Deps) {
     async registerOptions(member: MemberRecord, rawOrigin: string | undefined): Promise<unknown> {
       const at = rpOf(rawOrigin);
       const mine = ownedBy(member.id);
-      if (mine.length >= MEMBER_PASSKEY_MAX) throw new HttpError(409, 'passkey limit', 'share.passkeyLimit');
+      if (mine.length >= MEMBER_PASSKEY_MAX) throw atLimit();
       const challenge = issue({ kind: 'register', member: member.id, origin: at.origin });
       return crypto.registerOptions({
         ...at,
@@ -107,8 +111,7 @@ export function createMemberPasskeys({ store, now, crypto, share }: Deps) {
       const at = rpOf(rawOrigin);
       const p = take(dto.challenge, 'register', at.origin);
       if (p.member !== member.id) throw failed();
-      if (ownedBy(member.id).length >= MEMBER_PASSKEY_MAX)
-        throw new HttpError(409, 'passkey limit', 'share.passkeyLimit');
+      if (ownedBy(member.id).length >= MEMBER_PASSKEY_MAX) throw atLimit();
       const ok = await crypto.verifyRegister({ ...at, challenge: dto.challenge, response: dto.response });
       if (!ok || store.sharePasskeys.get(ok.id)) throw failed();
       store.sharePasskeys.save({ ...ok, createdAt: now(), member: member.id, rpID: at.rpID });
