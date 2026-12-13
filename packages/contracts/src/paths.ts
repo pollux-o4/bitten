@@ -29,6 +29,9 @@
  * GET  /api/storage → StorageDto(요약)   GET /api/model-kinds → ModelKindDto[]   GET /api/model-files?kind&q&dir&sort&offset&limit → ModelFilePageDto (HOST-003)
  * GET  /api/customs → CustomDto[]   POST /api/customs (CreateCustomDto) → CustomDto (CUS-001)
  * PATCH /api/customs/:id (PatchCustomDto) → CustomDto   DELETE → 204   POST /api/customs/:id/runs (RunDto) → JobDto[]
+ * GET  /api/share/gallery?offset&limit&order=new|old&only=mine → SharedItemDto[]   POST (PublishSharedDto) → 201 SharedItemDto
+ *   DELETE /api/share/gallery/:id → 204   GET /api/share/gallery/:id/file → image (참여자는 /api/member/gallery…, SHARE-006)
+ * GET  /api/mcp-status → McpStatusDto (MCP-001 4)
  * GET  /api/plan → PlanDto   PUT /api/plan (PatchPlanDto) → PlanDto (LIC-001·REP-001)
  */
 export const API = {
@@ -96,6 +99,7 @@ export const API = {
   backupPreview: '/api/backup/preview',
   backupRestore: '/api/backup/restorations',
   mcp: '/mcp',
+  mcpStatus: '/api/mcp-status',
   // SHARE-001: 제공자(이 PC 주인) 쪽.
   share: '/api/share',
   shareInvites: '/api/share/invites',
@@ -104,6 +108,10 @@ export const API = {
   sharePause: '/api/share/members/:id/suspension',
   shareEnabled: '/api/share/enabled',
   shareTag: '/api/share/tag',
+  // SHARE-006: 공용 갤러리(방장 쪽). 참여자 쪽은 memberGallery*.
+  sharedGallery: '/api/share/gallery',
+  sharedItem: '/api/share/gallery/:id',
+  sharedItemFile: '/api/share/gallery/:id/file',
   // SHARE-002 보호 모드: 게스트 노드 켜기·끄기.
   shareGuestNode: '/api/share/guest-node',
   // SHARE-001: 참여자 쪽(참여자 세션의 허용 목록은 host 참여자 정책이 정한다).
@@ -115,6 +123,9 @@ export const API = {
   memberRuns: '/api/member/runs',
   memberJobs: '/api/member/jobs',
   memberAssetFile: '/api/member/assets/:id/file',
+  memberGallery: '/api/member/gallery',
+  memberGalleryItem: '/api/member/gallery/:id',
+  memberGalleryItemFile: '/api/member/gallery/:id/file',
   // SHARE-004: 방 안 패스키. 게스트 노드 중계 허용 목록(`/api/member/`) 안에 둔다.
   // 자원: 패스키(등록) · 세션(들어가기). WebAuthn은 두 번 왕복이라 각 자원에 도전값 하위 자원을 둔다.
   memberPasskeyChallenges: '/api/member/passkeys/challenges',

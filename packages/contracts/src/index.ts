@@ -9,6 +9,7 @@ export * from './disk-usage.ts';
 export * from './engines.ts';
 export * from './errors.ts';
 export * from './jobs.ts';
+export * from './mcp.ts';
 export * from './model-cleanup.ts';
 export * from './model-files.ts';
 export * from './official.ts';

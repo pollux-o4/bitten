@@ -152,3 +152,27 @@ export const PasskeyResponseDto = v.strictObject({
   response: v.record(v.string(), v.unknown()),
 });
 export type PasskeyResponseDto = v.InferOutput<typeof PasskeyResponseDto>;
+
+// SHARE-006: 공용 갤러리. 참여자 기기가 봉인본을 풀어 그림(과 고른 때만 설정값)을 평문으로 올린다.
+/** 그림 바이트 상한(MAX_UPLOAD와 같은 20MiB). 본문은 base64url이라 4/3배 + 설정값 여유. */
+export const SHARED_IMAGE_MAX = 20 * 1024 * 1024;
+export const SHARED_BODY_MAX = Math.ceil((SHARED_IMAGE_MAX * 4) / 3) + 64 * 1024;
+export const PublishSharedDto = v.strictObject({
+  /** 그림(png·jpeg·webp) base64url. */
+  image: v.pipe(v.string(), v.regex(B64), v.maxLength(Math.ceil((SHARED_IMAGE_MAX * 4) / 3))),
+  /** 3: "방 사람 모두와 방장이 볼 수 있어요" 동의. false면 400. */
+  agreed: v.boolean(),
+  /** 2: 「설정값도 함께」를 고른 때만. 없으면 그림만 간다. */
+  settings: v.optional(v.record(v.string(), v.unknown())),
+});
+export type PublishSharedDto = v.InferOutput<typeof PublishSharedDto>;
+/** 공용 항목. host = 방장이 올림(닉네임 없음), removable = 이 사람이 내릴 수 있음(올린 사람·방장). */
+export interface SharedItemDto {
+  id: string;
+  createdAt: number;
+  name?: string;
+  host: boolean;
+  mine: boolean;
+  removable: boolean;
+  settings?: Record<string, unknown>;
+}
