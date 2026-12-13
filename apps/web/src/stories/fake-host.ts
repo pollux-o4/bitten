@@ -423,7 +423,7 @@ export const ROUTES = {
   // SHARE-003 참여자 앱: 공개 워크플로 하나, 내 작업 하나(결과 1장).
   [API.memberMe]: () => ({ name: '민지' }),
   [API.memberWorkflows]: () => [{ id: 'w1', name: '인물 사진', exposed: ['프롬프트'] }],
-  [API.memberJobs]: () => [{ ...running, id: 'mj1', status: 'done', assetIds: [assets[0]!.id] }],
+  [API.memberJobs]: () => [{ ...running, id: 'mj1', status: 'done', assetIds: assets.slice(0, 1).map((a) => a.id) }],
   [API.health]: (s: Scenario) => health(s === 'generating', NO_ENGINE.includes(s)),
   [API.engines]: (s: Scenario) => enginesOf(s),
   [API.discover]: (s: Scenario) => (s === 'engines-found' ? [{ url: 'http://127.0.0.1:8188', version: '0.3.60' }] : []),
@@ -482,7 +482,9 @@ const OFFICIAL_PATH = apiPath(API.official, { id: 'local' });
 const DOWNLOADS_PATH = API.modelDownloads;
 const LINKS_PATH = apiPath(API.modelLinks, { id: 'local' });
 
-const FILE = new RegExp(`^(${API.assets}/[\\w-]+/file|${API.jobs}/[\\w-]+/preview|${OFFICIAL_PATH}/thumb/[\\w.-]+)`);
+const FILE = new RegExp(
+  `^(${API.assets}/[\\w-]+/file|${API.memberAssetFile.replace(':id', '[\\w-]+')}|${API.jobs}/[\\w-]+/preview|${OFFICIAL_PATH}/thumb/[\\w.-]+)`,
+);
 
 function respond(s: Scenario, path: string, qs: URLSearchParams): { type: string; body: string } | undefined {
   if (FILE.test(path)) return { type: 'image/svg+xml', body: art(path) };

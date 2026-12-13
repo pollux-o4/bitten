@@ -36,35 +36,35 @@ const use = (id: string) => {
     <template v-else-if="phase === 'in'">
       <section v-if="tab === 'home' && has('personal')" class="view">
         <header class="head"><h1>{{ t('share.mine.hello', { name }) }}</h1></header>
-        <BBentoGrid>
+        <BEmpty v-if="!workflows.length" icon="workflow" size="inline">{{ t('share.mine.noWorkflow', { host }) }}</BEmpty>
+        <BBentoGrid v-else>
           <BTile v-for="w in ordered" :key="w.id" :span="4" :label="w.name">
             <form class="run" @submit.prevent="make(w)">
               <BWell v-for="k in w.exposed" :key="k" v-model="values[w.id]![k]!" :label="k" :rows="2" :placeholder="k" />
               <BPressButton variant="primary" :loading="busy" @click="make(w)">{{ t('share.mine.make') }}</BPressButton>
             </form>
           </BTile>
-          <BEmpty v-if="!workflows.length" icon="workflow" size="inline">{{ t('share.mine.noWorkflow', { host }) }}</BEmpty>
           <p v-if="step.notice" class="b-meta" role="alert">{{ t(step.notice) }}</p>
         </BBentoGrid>
       </section>
       <section v-else-if="tab === 'gallery' && has('personal')" class="view">
         <header class="head"><h1>{{ t('share.mine.title') }}</h1></header>
         <p class="b-meta">{{ t('share.mine.room', { host }) }}</p>
-        <BBentoGrid>
+        <BEmpty v-if="!jobs.length" icon="photos" size="inline">{{ t('share.mine.none') }}</BEmpty>
+        <BBentoGrid v-else>
           <template v-for="j in jobs" :key="j.id">
             <BMediaTile v-for="a in j.assetIds" :key="a" :src="memberApi.fileUrl(a)" :alt="j.prompt || t('share.mine.title')" :span="2" />
             <BTile v-if="!j.assetIds.length" :span="2" role="status">{{ t(j.status === 'failed' ? 'share.mine.failed' : 'share.mine.waiting') }}</BTile>
           </template>
-          <BEmpty v-if="!jobs.length" icon="photos" size="inline">{{ t('share.mine.none') }}</BEmpty>
         </BBentoGrid>
       </section>
       <section v-else-if="tab === 'workflow' && has('shared')" class="view">
         <header class="head"><h1>{{ t('share.mine.shared', { host }) }}</h1></header>
-        <BBentoGrid>
+        <BEmpty v-if="!workflows.length" icon="workflow" size="inline">{{ t('share.mine.noWorkflow', { host }) }}</BEmpty>
+        <BBentoGrid v-else>
           <BTile v-for="w in workflows" :key="w.id" :span="4" :label="w.name">
             <BPressButton variant="secondary" @click="use(w.id)">{{ t('share.mine.use') }}</BPressButton>
           </BTile>
-          <BEmpty v-if="!workflows.length" icon="workflow" size="inline">{{ t('share.mine.noWorkflow', { host }) }}</BEmpty>
         </BBentoGrid>
       </section>
       <section v-else-if="tab === 'settings' && has('personal')" class="view">
