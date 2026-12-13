@@ -1,4 +1,5 @@
 // SHARE-001 · ADR-0016 위협 표: 행 하나 = 테스트 하나(이름이 표의 검사 칸과 같다).
+import { generateKeyPairSync } from 'node:crypto';
 import type { AddressInfo } from 'node:net';
 import { createFakeComfy } from '@bitten/comfy';
 import type { RemoteDto } from '@bitten/contracts';
@@ -15,6 +16,8 @@ const GRAPH = {
   '3': { class_type: 'KSampler', inputs: { model: ['4', 0], positive: ['6', 0], seed: 1, steps: 20, cfg: 7 } },
   '9': { class_type: 'SaveImage', inputs: { images: ['3', 0], filename_prefix: 'x' } },
 };
+
+const sealKey = generateKeyPairSync('ec', { namedCurve: 'P-256' }).publicKey.export({ format: 'jwk' });
 
 const servers: Array<{ close: () => void }> = [];
 afterEach(() => {
@@ -67,7 +70,7 @@ async function start(remote: RemoteDto = { tailscale: 'running' }) {
     const res = await call(
       'POST',
       '/api/share/memberships',
-      { code: await invite(), name },
+      { code: await invite(), name, sealKey },
       { 'x-forwarded-for': origin },
     );
     const cookie = (res.headers.get('set-cookie') ?? '').split(';')[0] ?? '';
@@ -145,10 +148,12 @@ describe('SHARE-001 함께 쓰기 1차 host', () => {
     const id = await h.publish();
     const a = await h.join('가', 'o1');
     const b = await h.join('나', 'o2');
-    await a.as('POST', '/api/member/runs', { workflowId: id, values: { '6.text': 'a' } });
+    const ran = (await (
+      await a.as('POST', '/api/member/runs', { workflowId: id, values: { '6.text': 'a' } })
+    ).json()) as Array<{ id: string }>;
     await b.as('POST', '/api/member/runs', { workflowId: id, values: { '6.text': 'b' } });
-    const mine = (await (await a.as('GET', '/api/member/jobs')).json()) as Array<{ prompt: string }>;
-    expect(mine.map((j) => j.prompt)).toEqual(['a']);
+    const mine = (await (await a.as('GET', '/api/member/jobs')).json()) as Array<{ id: string }>;
+    expect(mine.map((j) => j.id)).toEqual(ran.map((j) => j.id));
     expect((await a.as('GET', '/api/member/assets/someone-else/file')).status).toBe(404);
     expect((await a.as('GET', '/api/member/workflows')).status).toBe(200);
   });
