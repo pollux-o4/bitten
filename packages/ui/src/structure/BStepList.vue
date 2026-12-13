@@ -52,7 +52,7 @@ const open = (s: Step) => s.state === 'current' || (s.state === 'done' && !!prop
   </section>
 </template>
 <style scoped>
-.sl{border:1px solid var(--tile-edge);background:var(--tile);border-radius:var(--r-tile);box-shadow:var(--tile-shadow);overflow:hidden;min-width:0}
+.sl{container-type:inline-size;border:1px solid var(--tile-edge);background:var(--tile);border-radius:var(--r-tile);box-shadow:var(--tile-shadow);overflow:hidden;min-width:0}
 .b-tile .sl{margin-block:var(--gap-tile)}
 .sl__head{display:flex;align-items:center;gap:10px;padding:16px 20px;border-bottom:1px solid var(--tile-edge);color:var(--ink-muted)}
 .sl__title{margin:0;flex:1;font-size:var(--fs-footnote);font-weight:600;color:var(--ink)}
@@ -63,7 +63,7 @@ const open = (s: Step) => s.state === 'current' || (s.state === 'done' && !!prop
 .sl__bar i.current{background:color-mix(in srgb,var(--tint) 40%,transparent)}
 .sl__foot{padding:14px 20px;border-top:1px solid var(--tile-edge);font-size:var(--fs-footnote);color:var(--ink-muted);background:color-mix(in srgb,var(--ink) 3%,transparent)}
 .sl__steps{list-style:none;margin:0;padding:8px}
-.step{position:relative;display:grid;grid-template-columns:24px 1fr;gap:14px;padding:12px;border-radius:calc(var(--r-tile) - 10px);color:var(--ink-muted);transition:background-color var(--dur-base) ease,color var(--dur-base) ease}
+.step{position:relative;display:grid;grid-template-columns:24px minmax(0,1fr);gap:14px;padding:12px;border-radius:calc(var(--r-tile) - 10px);color:var(--ink-muted);transition:background-color var(--dur-base) ease,color var(--dur-base) ease}
 /* 단계 사이 세로 선: 표시 아래에서 다음 표시까지. 끝난 단계 아래는 강조색 */
 .step:not(:last-child)::after{content:'';position:absolute;left:23px;top:40px;bottom:-8px;width:2px;border-radius:var(--r-pill);background:color-mix(in srgb,var(--ink) 12%,transparent)}
 .step.done:not(:last-child)::after{background:var(--tint)}
@@ -78,5 +78,7 @@ const open = (s: Step) => s.state === 'current' || (s.state === 'done' && !!prop
 .next{opacity:.55}
 .next .name{font-weight:500}
 .action{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-top:8px}
+/* 좁은 칸(폰 320px 타일 안): 바깥 여백을 줄여 단계 동작 단추가 한 줄에 들어갈 폭을 만든다 */
+@container (max-width:280px){.sl__steps{padding:4px}.step{gap:10px;padding:8px}.step:not(:last-child)::after{left:19px;top:36px}}
 @media (prefers-reduced-motion:reduce){.step,.mark,.sl__bar i{transition:none}}
 </style>
