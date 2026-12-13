@@ -44,14 +44,17 @@ export const plans = (): string[] => all().filter((f) => /^plan\/goal-[^/]+\/m\d
 export const specs = (): string[] => all().filter((f) => /^docs\/specs\/.+\.md$/.test(f));
 export const stories = (): string[] => all().filter((f) => /\.stories\.ts$/.test(f));
 let paths: Set<string> | undefined;
-/** Storybook 제목과 그 상위 경로 전체(`App/홈/초대` → `App`·`App/홈`·`App/홈/초대`). 화면 존재 확인의 정본. */
+/** Storybook 제목과 그 상위 경로 전체(`App/홈/초대` → `App`·`App/홈`·`App/홈/초대`), 스토리는 `제목 › 이름`. 화면 존재 확인의 정본. */
 export const storyPaths = (): Set<string> =>
   (paths ??= new Set(
-    stories().flatMap((f) =>
-      [...read(f).matchAll(/title: '([^']+)'/g)].flatMap((m) =>
-        (m[1] ?? '').split('/').map((_, i, parts) => parts.slice(0, i + 1).join('/')),
-      ),
-    ),
+    stories().flatMap((f) => {
+      const text = read(f);
+      const title = text.match(/title: '([^']+)'/)?.[1] ?? '';
+      const names = [...text.matchAll(/^export const \w+ = \{\s*name:\s*'([^']+)'/gm)].map(
+        ([, n]) => `${title} › ${n}`,
+      );
+      return [...title.split('/').map((_, i, parts) => parts.slice(0, i + 1).join('/')), ...names];
+    }),
   ));
 export const decisions = (): string[] => all().filter((f) => /^docs\/decisions\/.+\.md$/.test(f));
 

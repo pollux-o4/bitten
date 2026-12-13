@@ -60,14 +60,16 @@ describeFeature(feature, ({ Scenario, ScenarioOutline }) => {
     Then('설명 글 줄은 <개수>개다', () => expect(got).toBe(Number(v.개수)));
   });
 
-  Scenario('명세가 선언한 검수 화면을 찾는다', ({ Given, When, Then }) => {
+  Scenario('명세가 선언한 검수 화면을 찾는다', ({ Given, When, Then, And }) => {
     let got: string[] = [];
-    const md = '# X\n\n## 화면(검수: `App/설정/방` · `App/홈/초대`)\n- 문구 `App/아님`\n';
+    const md =
+      '# X\n\n## 화면(검수: `App/설정/방` · `App/홈/초대`)\n- 문구 `App/아님`\n- 명세 `검수:` 줄은 `App/<탭>`\n';
     Given('"## 화면(검수: `App/설정/방` · `App/홈/초대`)" 줄이 있는 명세', () => {});
     When('검수 화면을 읽으면', () => {
       got = screensOf(md);
     });
     Then('화면은 "App/설정/방"와 "App/홈/초대"다', () => expect(got).toEqual(['App/설정/방', 'App/홈/초대']));
+    And('본문 줄에서 말한 「검수:」는 화면이 아니다', () => expect(got).not.toContain('App/<탭>'));
   });
 
   Scenario('끝난 마일스톤은 지울 대상이다', ({ Given, When, Then }) => {

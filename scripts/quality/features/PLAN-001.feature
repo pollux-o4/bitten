@@ -37,6 +37,7 @@ Feature: 계획 상태는 코드에서 계산한다
     Given "## 화면(검수: `App/설정/방` · `App/홈/초대`)" 줄이 있는 명세
     When 검수 화면을 읽으면
     Then 화면은 "App/설정/방"와 "App/홈/초대"다
+    And 본문 줄에서 말한 「검수:」는 화면이 아니다
 
   Scenario: 끝난 마일스톤은 지울 대상이다
     Given "m1"은 done이고 "m2"는 in-progress다

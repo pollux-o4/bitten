@@ -22,4 +22,8 @@ describe('ui_001_screen_map', () => {
     expect(
       screenMap([{ title: 'App/설정/설치/알림', specs: [] }], new Map([['UI-008', ['App/설정/설치']]]), new Set()),
     ).toEqual([{ screen: 'App/설정/설치/알림', state: '있음', specs: ['UI-008'] }]));
+  it('화면 › 스토리 선언은 그 스토리가 없으면 추가 예정', () =>
+    expect(
+      screenMap([{ title: 'App/설정/방', specs: [] }], new Map([['SHARE-007', ['App/설정/방 › 나가기']]]), new Set()),
+    ).toContainEqual({ screen: 'App/설정/방 › 나가기', state: '추가 예정', specs: ['SHARE-007'] }));
 });

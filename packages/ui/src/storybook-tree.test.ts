@@ -63,7 +63,7 @@ const overflows = (node: Node, path: string[] = []): string[] => [
 // UI-001 화면 이름: 조각은 자원 명사. 동사형 끝말(~기)·여러 자원 묶음(·)·만든 사람/기기 이름(앱)은 스토리 이름이나 하위 자원으로.
 const NOT_RESOURCE = [/기$/, /·/, /앱$/];
 const screenNameErrors = (path: string): string[] =>
-  path
+  (path.split(' › ')[0] ?? '')
     .split('/')
     .slice(1)
     .filter((seg) => NOT_RESOURCE.some((r) => r.test(seg)))
@@ -72,7 +72,7 @@ const screenNameErrors = (path: string): string[] =>
 const duplicateResources = (paths: readonly string[]): string[] => {
   const parents = new Map<string, Set<string>>();
   for (const p of paths) {
-    const segs = p.split('/');
+    const segs = (p.split(' › ')[0] ?? '').split('/');
     segs.forEach((seg, i) => {
       if (i < 2) return; // App·탭은 자원이 아니다
       const parent = segs.slice(0, i).join('/');
@@ -140,7 +140,7 @@ describe('UI-001 Storybook 사이드바 트리', () => {
       .flatMap((f) =>
         readFileSync(join(SPECS, f), 'utf8')
           .split('\n')
-          .filter((l) => l.includes('검수:'))
+          .filter((l) => /^## 화면\(검수:/.test(l)) // 정의: scripts/quality/plan.ts REVIEW_HEADING
           .flatMap((l) => [...l.matchAll(/`(App\/[^`]+)`/g)].map((m) => m[1] as string)),
       );
     const paths = [...new Set([...all.filter((s) => s.title.startsWith('App/')).map((s) => s.title), ...declared])];
