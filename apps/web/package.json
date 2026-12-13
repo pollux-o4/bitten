@@ -13,6 +13,7 @@
   "dependencies": {
     "@bitten/contracts": "workspace:*",
     "@bitten/ui": "workspace:*",
+    "@simplewebauthn/browser": "^14.2.0",
     "valibot": "^1.6.0",
     "vue": "^3.5.47"
   },

@@ -1,6 +1,7 @@
 // SHARE-001 참여자 세션: 화면 갈래(member-session)에 host 호출·기억·폴링을 붙인다. 화면(MemberApp)은 그리기만.
 import type { JobDto, MemberWorkflowDto } from '@bitten/contracts';
 import { onMounted, onUnmounted, reactive, ref } from 'vue';
+import { addPasskey, signInWithPasskey } from './member-passkey';
 import { afterError, type MemberStep, startPhase } from './member-session';
 import { inviteCode, joinedBefore, markJoined, memberApi } from './share-api';
 
@@ -51,6 +52,31 @@ export function useMemberSession(hash = location.hash) {
       history.replaceState(null, '', location.pathname); // 1회용 코드를 주소에 남기지 않는다
       await enter();
     });
+  /** SHARE-004: 기기 확인 창을 거치는 동작. 실패·취소는 화면을 그대로 두고 알리기만 한다(다시 초대받을 일이 아니다). */
+  async function withDevice(task: () => Promise<void>): Promise<void> {
+    busy.value = true;
+    try {
+      await task();
+    } catch {
+      step.value = { phase: step.value.phase, notice: 'error.share.passkeyFailed' };
+    } finally {
+      busy.value = false;
+    }
+  }
+  /** 3: 새 기기에서 패스키로 들어가기. */
+  const passkey = () =>
+    withDevice(async () => {
+      await signInWithPasskey();
+      markJoined(true);
+      await enter();
+    });
+  /** 1: 이 참여자에게 이 기기 패스키를 더한다. */
+  const linked = ref(false);
+  const link = () =>
+    withDevice(async () => {
+      await addPasskey();
+      linked.value = true;
+    });
   const make = (w: MemberWorkflowDto) =>
     act(async () => {
       step.value = { phase: 'in' };
@@ -73,5 +99,5 @@ export function useMemberSession(hash = location.hash) {
   });
   onUnmounted(() => clearInterval(timer));
 
-  return { step, busy, name, workflows, values, jobs, join, make, retry };
+  return { step, busy, name, workflows, values, jobs, join, make, retry, passkey, link, linked };
 }

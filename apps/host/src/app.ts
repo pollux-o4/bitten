@@ -16,6 +16,8 @@ import { writeError, writeResult } from './http/route.ts';
 import { createRouter } from './http/router.ts';
 import { cancelJob } from './jobs/reconcile.ts';
 import { createMcpTransport } from './mcp/transport.ts';
+import { createMemberPasskeys } from './member-passkey.ts';
+import { webauthn } from './member-passkey-webauthn.ts';
 import { catalogFor } from './model-catalog.ts';
 import { createPlanService } from './plan.ts';
 import { createRenditions } from './renditions.ts';
@@ -69,6 +71,7 @@ export function createApp(rawDeps: HostDeps): Server {
     ownerLogin: deps.ownerLogin,
     cancel: (id) => cancelJob(deps.store, deps.engines, id),
   });
+  const passkeys = createMemberPasskeys({ store: deps.store, now: deps.now, crypto: webauthn, share });
   const guestNode = createGuestNode(rawDeps.guestNode);
   void assets.recoverPending().catch((err) => console.error('asset recover failed', err));
   const purgeExpired = () => assets.purgeExpired().catch((err) => console.error('trash purge failed', err));
@@ -125,6 +128,7 @@ export function createApp(rawDeps: HostDeps): Server {
         catalog,
         share,
         guestNode,
+        passkeys,
         who,
         url,
         params: match.params,

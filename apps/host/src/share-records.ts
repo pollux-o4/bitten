@@ -10,8 +10,10 @@ export interface MemberRecord {
   id: string;
   createdAt: number;
   name: string;
-  /** 세션 토큰의 sha256. */
+  /** 세션 토큰의 sha256(참여한 기기). */
   session: string;
+  /** SHARE-004 3: 패스키로 들어온 다른 기기들의 세션 sha256. */
+  sessions?: string[];
   revoked?: boolean;
   /** 9: 잠시 멈춤(새 요청 503). */
   paused?: boolean;
@@ -21,7 +23,7 @@ export interface MemberRecord {
 export interface AuditRecord {
   id: string;
   createdAt: number;
-  kind: 'enable' | 'tag' | 'invite' | 'join' | 'run' | 'kick' | 'pause' | 'publish';
+  kind: 'enable' | 'tag' | 'invite' | 'join' | 'run' | 'kick' | 'pause' | 'publish' | 'passkey' | 'signin';
   member?: string;
   ref?: string;
 }
@@ -32,4 +34,14 @@ export interface ShareConfig {
   /** 12: 방 이름표. 처음 켤 때 무작위로 정한다. */
   tag?: string;
   published: string[];
+}
+/** SHARE-004 2: 방 안 패스키. 공개키와 서명 횟수만(비밀값 없음). id = 자격 id(base64url). */
+export interface PasskeyRecord {
+  id: string;
+  createdAt: number;
+  member: string;
+  publicKey: string;
+  counter: number;
+  /** 등록한 주소의 호스트 이름. 다른 주소에서 쓰면 401(5). */
+  rpID: string;
 }

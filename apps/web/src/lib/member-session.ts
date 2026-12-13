@@ -12,7 +12,11 @@ export interface MemberStep {
   notice?: NoticeKey;
 }
 
-type NoticeKey = 'share.mine.queueFull' | 'error.share.paused' | 'error.share.notPublished';
+type NoticeKey =
+  | 'share.mine.queueFull'
+  | 'error.share.paused'
+  | 'error.share.notPublished'
+  | 'error.share.passkeyFailed';
 
 /** 다시 초대받아야 하는 코드. */
 const REINVITE: ReadonlySet<ErrorCode> = new Set([

@@ -86,3 +86,14 @@ export interface MemberWorkflowDto {
   name: string;
   exposed: string[];
 }
+
+// SHARE-004: 방 안 패스키. 브라우저가 만든 WebAuthn 응답을 그대로 실어 보낸다(검증은 host).
+/** 5: 등록 상한(참여자당). */
+export const MEMBER_PASSKEY_MAX = 5;
+export const PASSKEY_BODY_MAX = 16 * 1024;
+/** challenge = host가 준 도전값(조회 열쇠일 뿐, 서명 안의 값과 다르면 검증이 거절한다). */
+export const PasskeyResponseDto = v.strictObject({
+  challenge: v.pipe(v.string(), v.maxLength(128)),
+  response: v.record(v.string(), v.unknown()),
+});
+export type PasskeyResponseDto = v.InferOutput<typeof PasskeyResponseDto>;

@@ -6,7 +6,7 @@ import { DatabaseSync } from 'node:sqlite';
 import type { AssetLocation, CustomDto, JobDto } from '@bitten/contracts';
 import type { WorkflowReading } from '@bitten/domain';
 import { type AssetRecord, type AssetTable, createAssetTable, type ImageIo } from './asset-table.ts';
-import type { AuditRecord, InviteRecord, MemberRecord, ShareConfig } from './share-records.ts';
+import type { AuditRecord, InviteRecord, MemberRecord, PasskeyRecord, ShareConfig } from './share-records.ts';
 
 export { sha256Hex } from './asset-table.ts';
 
@@ -120,6 +120,7 @@ export interface Store {
   shareMembers: Collection<MemberRecord>;
   shareAudit: Collection<AuditRecord>;
   shareConfig: Collection<ShareConfig>;
+  sharePasskeys: Collection<PasskeyRecord>;
   assets: AssetTable;
   saveImage(id: string, bytes: Uint8Array): Promise<void>;
   readImage(id: string): Promise<Uint8Array | null>;
@@ -193,6 +194,7 @@ function createSqliteStore(path: string, images: ImageIo): Store {
     shareMembers: collection<MemberRecord>('share-member'),
     shareAudit: collection<AuditRecord>('share-audit'),
     shareConfig: collection<ShareConfig>('share-config'),
+    sharePasskeys: collection<PasskeyRecord>('share-passkey'),
     assets,
     saveImage: async (id, bytes) => {
       await images.save(id, bytes);

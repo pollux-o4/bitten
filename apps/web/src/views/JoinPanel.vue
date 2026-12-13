@@ -9,8 +9,14 @@ import { shareOrCopy } from '../lib/clipboard';
  * 이름 규칙의 정본은 contracts `memberName`(host도 같은 함수로 다시 검사).
  */
 type JoinState = 'invite' | 'expired' | 'offline';
-const props = defineProps<{ state: JoinState; host: string; busy?: boolean }>();
-const emit = defineEmits<{ join: [name: string]; retry: [] }>();
+const props = defineProps<{
+  state: JoinState;
+  host: string;
+  busy?: boolean;
+  passkey?: boolean;
+  notice?: string | undefined;
+}>();
+const emit = defineEmits<{ join: [name: string]; retry: []; passkey: [] }>();
 const name = ref('');
 const checked = computed(() => memberName(name.value));
 const ready = computed(() => 'ok' in checked.value);
@@ -36,7 +42,11 @@ function join() {
     <BEmpty v-else-if="state === 'expired'" icon="lock" :title="t('share.join.expired')" size="inline">
       {{ t('share.join.expiredNote', { host }) }}
       <template #action>
-        <BPressButton variant="primary" @click="askAgain">{{ asked ? t('share.join.askCopied') : t('share.join.ask') }}</BPressButton>
+        <div class="acts">
+          <BPressButton variant="primary" @click="askAgain">{{ asked ? t('share.join.askCopied') : t('share.join.ask') }}</BPressButton>
+          <BPressButton v-if="passkey" variant="secondary" :loading="busy" @click="emit('passkey')">{{ t('share.join.passkey') }}</BPressButton>
+        </div>
+        <p v-if="notice" class="b-err" role="alert">{{ notice }}</p>
       </template>
     </BEmpty>
     <BEmpty v-else icon="cloud" :title="t('share.join.offline', { host })" size="inline">
@@ -50,4 +60,5 @@ function join() {
 <style scoped>
 .join{display:grid;gap:var(--gap-tile)}
 .field{display:grid;gap:calc(var(--gap-tile) / 2)}
+.acts{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
 </style>

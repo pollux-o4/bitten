@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { BBentoGrid, BEmpty, BGlassBar, BMediaTile, BPressButton, BTile, BWell, type NavItem, t } from '@bitten/ui';
 import { computed, ref } from 'vue';
+import { passkeySupported } from '../lib/member-passkey';
 import { hostName, memberApi } from '../lib/share-api';
 import { navOf, sectionsOf, type Tab } from '../lib/surfaces';
 import { useMemberSession } from '../lib/use-member-session';
@@ -8,7 +9,8 @@ import JoinPanel from './JoinPanel.vue';
 
 /** SHARE-001·003 참여자 앱(그리기만). 탭·칸은 surfaces 표, 갈래·호출은 useMemberSession. 제공자 화면(App)과 섞지 않는다. */
 const host = hostName();
-const { step, busy, name, workflows, values, jobs, join, make, retry } = useMemberSession();
+const { step, busy, name, workflows, values, jobs, join, make, retry, passkey, link, linked } = useMemberSession();
+const canPasskey = passkeySupported();
 const phase = computed(() => step.value.phase);
 const gate = computed(() =>
   phase.value === 'invite' || phase.value === 'expired' || phase.value === 'offline' ? phase.value : undefined,
@@ -31,7 +33,7 @@ const use = (id: string) => {
 <template>
   <main class="member">
     <BBentoGrid v-if="gate" class="gate">
-      <JoinPanel :state="gate" :host="host" :busy="busy" @join="join" @retry="retry" />
+      <JoinPanel :state="gate" :host="host" :busy="busy" :passkey="canPasskey" :notice="step.notice && t(step.notice)" @join="join" @retry="retry" @passkey="passkey" />
     </BBentoGrid>
     <template v-else-if="phase === 'in'">
       <section v-if="tab === 'home' && has('personal')" class="view">
@@ -71,6 +73,10 @@ const use = (id: string) => {
         <header class="head"><h1>{{ t('nav.settings.label') }}</h1></header>
         <BBentoGrid>
           <BTile :span="4" :label="t('share.mine.me')">{{ name }}</BTile>
+          <BTile v-if="canPasskey" :span="4" :label="t('share.mine.passkeyAdd')">
+            <p class="b-meta">{{ linked ? t('share.mine.passkeyAdded') : t('share.mine.passkeyNote') }}</p>
+            <BPressButton v-if="!linked" variant="secondary" :loading="busy" @click="link">{{ t('share.mine.passkeyAdd') }}</BPressButton>
+          </BTile>
         </BBentoGrid>
       </section>
       <BGlassBar class="tab" :items="nav" :current="tab" @select="(id: string) => (tab = id as Tab)" />

@@ -115,6 +115,12 @@ export const API = {
   memberRuns: '/api/member/runs',
   memberJobs: '/api/member/jobs',
   memberAssetFile: '/api/member/assets/:id/file',
+  // SHARE-004: 방 안 패스키. 게스트 노드 중계 허용 목록(`/api/member/`) 안에 둔다.
+  // 자원: 패스키(등록) · 세션(들어가기). WebAuthn은 두 번 왕복이라 각 자원에 도전값 하위 자원을 둔다.
+  memberPasskeyChallenges: '/api/member/passkeys/challenges',
+  memberPasskeys: '/api/member/passkeys',
+  memberSessionChallenges: '/api/member/sessions/challenges',
+  memberSessions: '/api/member/sessions',
 } as const;
 
 /** 경로 패턴 속 파라미터 이름(`/api/jobs/:id/cancel` → `id`). */

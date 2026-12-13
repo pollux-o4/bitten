@@ -6,6 +6,8 @@ import {
   GuestNodeSetDto,
   MEMBER_BODY_MAX,
   MemberRunDto,
+  PASSKEY_BODY_MAX,
+  PasskeyResponseDto,
   ShareEnabledDto,
   ShareJoinDto,
   SharePauseDto,
@@ -18,6 +20,8 @@ import { toJobDto } from '../jobs/record.ts';
 import { MEMBER_COOKIE, originOf, type Who } from '../share.ts';
 import type { MemberRecord } from '../share-records.ts';
 import { runCustom } from '../workflow-run.ts';
+
+const memberCookie = (session: string) => `${MEMBER_COOKIE}=${session}; HttpOnly; Secure; SameSite=Strict; Path=/`;
 
 const memberOf = (who: Who): MemberRecord => {
   if (who.kind !== 'member') throw new HttpError(401, 'member session required', 'share.memberOnly');
@@ -65,8 +69,24 @@ export const shareRoutes: Route[] = [
     const { member, session } = await share.join(parseDto(ShareJoinDto, await readJson(req, 4096)), originOf(req));
     return {
       json: { name: member.name },
-      headers: { 'set-cookie': `${MEMBER_COOKIE}=${session}; HttpOnly; Secure; SameSite=Strict; Path=/` },
+      headers: { 'set-cookie': memberCookie(session) },
     };
+  }),
+  // SHARE-004: 방 안 패스키. 주소는 브라우저 Origin으로 정한다(중계가 Host를 바꾼다).
+  route('POST', API.memberPasskeyChallenges, async ({ passkeys, who, req }) => ({
+    json: await passkeys.registerOptions(memberOf(who), req.headers.origin),
+  })),
+  route('POST', API.memberPasskeys, async ({ passkeys, who, req }) => {
+    const dto = parseDto(PasskeyResponseDto, await readJson(req, PASSKEY_BODY_MAX));
+    return { status: 201, json: await passkeys.register(memberOf(who), dto, req.headers.origin) };
+  }),
+  route('POST', API.memberSessionChallenges, async ({ passkeys, req }) => ({
+    json: await passkeys.loginOptions(req.headers.origin, originOf(req)),
+  })),
+  route('POST', API.memberSessions, async ({ passkeys, req }) => {
+    const dto = parseDto(PasskeyResponseDto, await readJson(req, PASSKEY_BODY_MAX));
+    const { member, session } = await passkeys.login(dto, req.headers.origin, originOf(req));
+    return { status: 201, json: { name: member.name }, headers: { 'set-cookie': memberCookie(session) } };
   }),
   route('GET', API.memberMe, ({ who }) => ({ json: { name: memberOf(who).name } })),
   route('GET', API.memberWorkflows, ({ share, who }) => {

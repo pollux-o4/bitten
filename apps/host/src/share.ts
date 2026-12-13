@@ -58,12 +58,18 @@ const token = () => randomBytes(16).toString('base64url'); // 128비트
 const TAG_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const randomTag = () => Array.from({ length: 3 }, () => TAG_CHARS[randomInt(TAG_CHARS.length)]).join('');
 /** 세션 없이도 열리는 경로: 초대 참여, 앱 정보(브라우저가 쿠키 없이 받는다). */
-const OPEN_PATHS: ReadonlySet<string> = new Set([API.shareJoin, API.appManifest]);
+const OPEN_PATHS: ReadonlySet<string> = new Set([
+  API.shareJoin,
+  API.appManifest,
+  // SHARE-004 3: 새 기기는 세션이 없어 패스키로 들어온다.
+  API.memberSessionChallenges,
+  API.memberSessions,
+]);
 
 /** 8: 참여자 세션이 부를 수 있는 경로. 그 밖은 전부 403(허용 목록). */
 const MEMBER_ROUTES: ReadonlyArray<{ method: string; path: RegExp }> = [
   { method: 'GET', path: /^\/api\/member\/(?:me|workflows|jobs)$/ },
-  { method: 'POST', path: /^\/api\/member\/runs$/ },
+  { method: 'POST', path: /^\/api\/member\/(?:runs|passkeys(?:\/challenges)?)$/ },
   { method: 'GET', path: /^\/api\/member\/assets\/[\w-]{1,64}\/file$/ },
 ];
 
@@ -155,6 +161,27 @@ export function createSharePolicy({ store, now, remote, cancel, ownerLogin = asy
       return { member, session };
     },
 
+    /** SHARE-004 6: 쿠키 없이 여는 패스키 들어가기의 공통 문(꺼짐 503·출발지별 한도 429). */
+    async gate(origin: string): Promise<void> {
+      await ensureOn();
+      limitJoin(origin);
+    },
+
+    /** SHARE-004 3: 같은 참여자에게 기기 세션을 하나 더 준다(기존 세션은 그대로). 내보낸 참여자는 401. */
+    openSession(memberId: string): { member: MemberRecord; session: string } {
+      const m = store.shareMembers.get(memberId);
+      if (!m || m.revoked) throw new HttpError(401, 'member session ended', 'share.sessionEnded');
+      const session = token();
+      const member = { ...m, sessions: [...(m.sessions ?? []), sha256(session)] };
+      store.shareMembers.save(member);
+      return { member, session };
+    },
+
+    /** 10·SHARE-004 7: 감사 기록 한 줄. */
+    note(kind: AuditRecord['kind'], member?: string): void {
+      audit(kind, member ? { member } : {});
+    },
+
     /** 쿠키에 참여자 세션이 있으면 참여자(폐기·모르는 세션은 401), 없으면 주인 판정(13). */
     async identify(req: IncomingMessage): Promise<Who> {
       const raw = (req.headers.cookie ?? '')
@@ -163,7 +190,7 @@ export function createSharePolicy({ store, now, remote, cancel, ownerLogin = asy
         .find(([k]) => k === MEMBER_COOKIE)?.[1];
       if (!raw) return { kind: callerOf(req.headers, await ownerLogin()) };
       const hash = sha256(raw);
-      const member = store.shareMembers.list().find((m) => m.session === hash);
+      const member = store.shareMembers.list().find((m) => m.session === hash || m.sessions?.includes(hash));
       if (!member || member.revoked) throw new HttpError(401, 'member session ended', 'share.sessionEnded');
       return { kind: 'member', member };
     },
