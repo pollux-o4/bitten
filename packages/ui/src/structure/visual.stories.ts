@@ -1,5 +1,15 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite';
-import { BAura, BBentoGrid, BDeviceMark, BHud, BLinkMap, BMediaTile, BSegmentMeter, BStepper } from '../index';
+import {
+  BAura,
+  BBentoGrid,
+  BDeviceMark,
+  BHud,
+  BLinkMap,
+  BMediaTile,
+  BSegmentMeter,
+  BStepList,
+  BStepper,
+} from '../index';
 
 /** 보이는 연출: 화면 뒤 번지는 빛, 단계별 안내의 가로 단계 표시와 PC–휴대폰 연결 지도. 조작 없는 그림만 둔다. */
 const meta: Meta = { title: 'Components/Structure/Visual' };
@@ -24,9 +34,10 @@ const steps = (at: number) =>
 
 export const Stepper: StoryObj = {
   render: () => ({
-    components: { BStepper },
-    setup: () => ({ rows: [0, 2, 4].map(steps) }),
-    template: `<div style="display:grid;gap:16px"><BStepper v-for="(s, i) in rows" :key="i" label="설치 단계" :steps="s" /></div>`,
+    components: { BStepper, BStepList },
+    setup: () => ({ rows: [0, 2, 4].map(steps), list: steps(1) }),
+    // 가로(마법사 머리) 세 상태 + 세로(설정 체크리스트): 지금 단계만 동작 슬롯을 편다.
+    template: `<div style="display:grid;gap:16px;max-width:520px"><BStepper v-for="(s, i) in rows" :key="i" label="설치 단계" :steps="s" /><BStepList label="설치 단계" :steps="list"><template v-for="s in list" #[s.id]><button type="button">계속</button></template></BStepList></div>`,
   }),
 };
 
