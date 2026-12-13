@@ -91,7 +91,7 @@ describeFeature(feature, ({ Scenario, ScenarioOutline }) => {
       vi.stubGlobal('localStorage', { getItem: () => null, setItem: () => undefined });
       session = useMemberSession(h);
     });
-    When('이름 {string}로 들어가면', (_, n: string) => session.join(n));
+    When('이름 {string}로 들어가면', (_, n: string) => session.join(n, 'secret1'));
     Then('화면은 {string}, 이름은 {string}이고 주소에 초대 코드가 없다', (_, p: string, n: string) => {
       expect(session.step.value.phase).toBe(p);
       expect(session.name.value).toBe(n);
