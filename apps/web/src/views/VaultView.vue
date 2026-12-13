@@ -2,12 +2,14 @@
 // GAL-003 비밀 폴더. 세 상태(설정 전·잠김·열림)를 한 화면이 순서대로 보인다.
 // 첫 설정은 한 번에 하나만 정한다(PIN → 복구 비밀번호 → 다짐): 키패드가 한 화면에 하나뿐이다.
 import type { AssetDto, VaultStatusDto } from '@bitten/contracts';
-import { BBentoGrid, BDisclosure, BIcon, BMediaTile, BPinPad, BPressButton, BToggle, t } from '@bitten/ui';
+import { BDisclosure, BIcon, BPinPad, BPressButton, BToggle, t } from '@bitten/ui';
 import { computed, onMounted, ref } from 'vue';
 import { api } from '../lib/api';
 import { altText } from '../lib/format';
+import { heldSource } from '../lib/photo-source';
 import { useBitten } from '../lib/store';
 import { useTask } from '../lib/task';
+import PhotoShelf from './PhotoShelf.vue';
 
 const emit = defineEmits<{
   back: [];
@@ -19,7 +21,18 @@ const emit = defineEmits<{
 const status = ref<VaultStatusDto | null>(null);
 const { busy, error, run } = useTask();
 const { state, loadVault } = useBitten();
-const items = computed(() => state.vault);
+/** 열린 목록은 store가 정본: 사진 목록 부품에는 손에 든 소스로 넘긴다. */
+const shelf = computed(() =>
+  heldSource(
+    'vault',
+    state.vault.map((a) => ({ id: a.id, createdAt: a.createdAt, alt: altText(a.prompt) })),
+    (id) => api.fileUrl(id, 'thumb'),
+  ),
+);
+const openPhoto = (id: string) => {
+  const asset = state.vault.find((a) => a.id === id);
+  if (asset) emit('open', asset);
+};
 
 // 설정 단계(Wizard): 앞 단계가 끝나야 다음 단계 키패드가 나온다.
 const step = ref<'pin' | 'recovery' | 'confirm'>('pin');
@@ -128,10 +141,7 @@ onMounted(() => void run(refresh));
 
     <!-- 3. 열림: 사진이 주인공, 관리 기능은 접어 둔다 -->
     <div v-else class="vault-unlocked">
-      <p v-if="items.length === 0" class="vault-empty">{{ t('vault.empty.default') }}</p>
-      <BBentoGrid v-else photos>
-        <BMediaTile v-for="item in items" :key="item.id" :span="1" :ratio="1" :src="api.fileUrl(item.id, 'thumb')" :alt="altText(item.prompt)" @select="emit('open', item)" />
-      </BBentoGrid>
+      <PhotoShelf :source="shelf" icon="lock" :empty="t('vault.empty.default')" @select="(p) => openPhoto(p.id)" />
       <BDisclosure v-model:open="checkOpen" :title="t('vault.recovery.checkTitle')" class="vault-more">
         <p class="vault-hint">{{ t('vault.setup.warning') }}</p>
         <BPinPad v-model="checkRecoveryInput" :label="t('vault.recovery.checkTitle')" :length="6" @complete="submitCheckRecovery" />
@@ -153,7 +163,6 @@ onMounted(() => void run(refresh));
 .vault-warning{font-size:var(--fs-body);color:var(--warning);margin:0}
 .vault-check{display:flex;align-items:center;gap:12px;text-align:left;font-size:var(--fs-body);cursor:pointer}
 .vault-unlocked{display:grid;gap:20px}
-.vault-empty{margin:24px 0;text-align:center;color:var(--ink-muted)}
 .check-ok{color:var(--success)}
 .check-fail{color:var(--danger)}
 </style>
