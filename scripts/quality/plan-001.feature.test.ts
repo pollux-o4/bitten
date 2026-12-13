@@ -2,6 +2,7 @@ import { describeFeature, loadFeature } from '@amiceli/vitest-cucumber';
 import { expect } from 'vitest';
 import {
   doneMilestones,
+  missingRefactor,
   type PlanRow,
   type PlanStatus,
   planStatus,
@@ -94,5 +95,17 @@ describeFeature(feature, ({ Scenario, ScenarioOutline }) => {
       got = staleGoalRefs('goal-pro m2와 goal-core/m1 참고', new Set(['goal-pro']));
     });
     Then('낡은 참조는 "goal-core"뿐이다', () => expect(got).toEqual(['goal-core']));
+  });
+
+  ScenarioOutline('마일스톤마다 리팩토링 줄이 있어야 한다', ({ Given, When, Then }, ex) => {
+    let md = '';
+    let missing = false;
+    Given('마일스톤 글 "<글>"', () => {
+      md = ex.글;
+    });
+    When('리팩토링 줄을 찾으면', () => {
+      missing = missingRefactor(md);
+    });
+    Then('빠짐 여부는 "<빠짐>"이다', () => expect(missing).toBe(ex.빠짐 === '예'));
   });
 });

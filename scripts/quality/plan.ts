@@ -10,7 +10,12 @@ export type PlanStatus =
   | { error: 'double-source' | 'untracked' };
 
 /** 마일스톤에 허용되는 머리 필드. 이 밖의 글 줄은 설계 글로 센다. */
-const FIELD = /^- (목표|선행|후행|근거|계약|검사|승인):/;
+const FIELD = /^- (목표|선행|후행|근거|계약|검사|승인|리팩토링):/;
+/** PLAN-001 7: 마일스톤마다 리팩토링 단계 한 줄(대상 · 관점). */
+const REFACTOR_LINE = /^- 리팩토링:\s*\S/m;
+
+/** 리팩토링 줄이 없는 마일스톤인가. 줄이 있는지만 본다 — 실제 수행은 커밋·리뷰가 확인. */
+export const missingRefactor = (md: string): boolean => !REFACTOR_LINE.test(md);
 const CHECK_LINE = /^- 검사:\s*(.+)$/m;
 const MANUAL = /상태:\s*(todo|in-progress|done|blocked)/;
 

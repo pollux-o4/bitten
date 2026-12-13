@@ -48,3 +48,14 @@ Feature: 계획 상태는 코드에서 계산한다
     Given 계획 폴더에 "goal-pro"만 있다
     When "goal-pro m2와 goal-core/m1 참고" 글을 검사하면
     Then 낡은 참조는 "goal-core"뿐이다
+
+  Scenario Outline: 마일스톤마다 리팩토링 줄이 있어야 한다
+    Given 마일스톤 글 "<글>"
+    When 리팩토링 줄을 찾으면
+    Then 빠짐 여부는 "<빠짐>"이다
+
+    Examples:
+      | 글                                   | 빠짐 |
+      | - 검사: X-001                         | 예   |
+      | - 리팩토링: 실행 경로 · SOLID         | 아니오 |
+      | - 리팩토링:                           | 예   |
