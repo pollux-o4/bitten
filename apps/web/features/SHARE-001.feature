@@ -32,3 +32,20 @@ Feature: 참여자 화면 갈래
     Given 주소가 "#join/abcdefghijklmnop"이고 host가 참여를 받는다
     When 이름 "민지"로 들어가면
     Then 화면은 "in", 이름은 "민지"이고 주소에 초대 코드가 없다
+
+  Scenario Outline: 방 이름표 칸은 입력마다 미리보기·오류·바꾸기 가능 여부를 정한다
+    Given 저장된 방 이름표가 "KKA"다
+    When 제공자가 이름표 칸에 "<입력>"을 넣으면
+    Then 미리보기는 "<미리보기>", 오류는 "<오류>", 바꾸기는 "<바꾸기>"다
+
+    Examples:
+      | 입력 | 미리보기   | 오류 | 바꾸기 |
+      | KKA  | bitten-KKA | 없음 | 불가   |
+      | K    | bitten-K   | 없음 | 가능   |
+      | KKAB | bitten-KKA | 있음 | 불가   |
+      | 민수 | bitten-KKA | 있음 | 불가   |
+      | 빈칸 | bitten-KKA | 없음 | 불가   |
+
+  Scenario: 이름표를 바꾸면 새 이름과 이미 설치한 친구 안내를 알린다
+    When 제공자가 이름표를 "K"로 바꾸면
+    Then 알림에 새 이름 "bitten-K"와 다시 설치 안내가 담긴다

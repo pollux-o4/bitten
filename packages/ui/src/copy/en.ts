@@ -592,6 +592,8 @@ const dict = {
     'When on, friends can create on this PC with chosen workflows only · Settings, models and the secret folder stay hidden',
   'share.tag.label': 'Room tag',
   'share.tag.note': "Friends' home screens show {name} · 1–3 letters or digits",
+  'share.tag.invalid': 'Use 1–3 letters or digits',
+  'share.tag.saved': 'Changed to {name} · friends who already installed may need to reinstall',
   'share.tag.save': 'Change',
   'share.panel.failed': "Couldn't change sharing · try again",
   'share.workflow.title': 'Public workflows',

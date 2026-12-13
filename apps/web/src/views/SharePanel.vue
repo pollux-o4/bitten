@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { type GuestNodeDto, type GuestNodeState, homeName, roomTag } from '@bitten/contracts';
+import type { GuestNodeDto, GuestNodeState } from '@bitten/contracts';
 import {
   BActionRow,
   BEmpty,
@@ -15,6 +15,7 @@ import {
 } from '@bitten/ui';
 import { computed, ref, watch } from 'vue';
 import { isManual, type ReachStep, reachFor, STEP_LINK, stepStates, type Trust } from '../lib/share-reach';
+import { tagField } from '../lib/share-tag';
 import ShareReach from './ShareReach.vue';
 
 /**
@@ -59,7 +60,7 @@ const GUEST_NOTE = {
   on: 'share.guest.on',
   stopped: 'share.guest.stopped',
 } as const satisfies Record<Exclude<GuestNodeState, 'unavailable'>, string>;
-/** 이름표 고치는 중인 값. host 값이 바뀌면 따라간다. 규칙 판정은 host와 같은 함수(roomTag). */
+/** 이름표 고치는 중인 값. host 값이 바뀌면 따라간다. 칸 상태(미리보기·오류·바꿀 값)는 tagField 하나가 정한다. */
 const tagDraft = ref(props.tag ?? '');
 watch(
   () => props.tag,
@@ -67,11 +68,9 @@ watch(
     tagDraft.value = v ?? '';
   },
 );
-const draftTag = computed(() => roomTag(tagDraft.value));
-const tagPreview = computed(() => homeName('ok' in draftTag.value ? draftTag.value.ok : props.tag));
-const tagChanged = computed(() => 'ok' in draftTag.value && draftTag.value.ok !== props.tag);
+const tagState = computed(() => tagField(tagDraft.value, props.tag));
 const saveTag = () => {
-  if (tagChanged.value && 'ok' in draftTag.value) emit('tag', draftTag.value.ok);
+  if (tagState.value.next) emit('tag', tagState.value.next);
 };
 const anyShared = computed(() => props.workflows.some((w) => w.shared));
 const reach = computed(() => reachFor(trust.value, props.ip, props.guest));
@@ -115,8 +114,10 @@ const inviteNote = computed(() =>
     <div v-if="on" class="share__body">
       <div class="share__tag">
         <BWell v-model="tagDraft" :label="t('share.tag.label')" :placeholder="t('share.tag.label')" :rows="1" @enter="saveTag" />
-        <BPressButton variant="secondary" :disabled="!tagChanged" @click="saveTag">{{ t('share.tag.save') }}</BPressButton>
-        <span class="share__note share__tag-note">{{ t('share.tag.note', { name: tagPreview }) }}</span>
+        <BPressButton variant="secondary" :disabled="!tagState.next" @click="saveTag">{{ t('share.tag.save') }}</BPressButton>
+        <span class="share__note share__tag-note" :class="{ 'share__tag-note--bad': tagState.invalid }" role="status">{{
+          tagState.invalid ? t('share.tag.invalid') : t('share.tag.note', { name: tagState.preview })
+        }}</span>
       </div>
       <BListGroup :title="t('share.workflow.title')" icon="workflow">
         <BListRow
@@ -185,4 +186,5 @@ const inviteNote = computed(() =>
 .share__note{color:var(--ink-muted);font-size:var(--fs-footnote)}
 .share__tag{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:var(--gap-tile);padding-bottom:var(--gap-tile)}
 .share__tag-note{grid-column:1/-1}
+.share__tag-note--bad{color:var(--danger)}
 </style>

@@ -6,6 +6,7 @@ import { api } from '../../lib/api';
 import { copyText } from '../../lib/clipboard';
 import { inviteUrl, shareApi } from '../../lib/share-api';
 import { inviteOrigin, loadTrust, saveTrust, type Trust } from '../../lib/share-reach';
+import { tagSavedMessage } from '../../lib/share-tag';
 import { notify } from '../../lib/toast';
 import SharePanel from '../SharePanel.vue';
 
@@ -60,7 +61,11 @@ const publish = (id: string, shared: boolean) =>
 const pause = (id: string, paused: boolean) => act(() => shareApi.pause(id, paused));
 const remove = (id: string) => act(() => shareApi.kick(id));
 const setGuest = (v: boolean) => act(() => shareApi.setGuestNode(v));
-const setTag = (tag: string) => act(() => shareApi.setTag(tag));
+const setTag = (tag: string) =>
+  act(async () => {
+    await shareApi.setTag(tag);
+    notify({ message: tagSavedMessage(tag) });
+  });
 async function makeInvite(): Promise<void> {
   try {
     invite.value = inviteUrl((await shareApi.invite()).code, origin.value);

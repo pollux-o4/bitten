@@ -3,6 +3,7 @@ import { API, type ErrorCode } from '@bitten/contracts';
 import { expect, vi } from 'vitest';
 import { ApiError } from './lib/api';
 import { afterError, type MemberStep, startPhase } from './lib/member-session';
+import { type TagField, tagField, tagSavedMessage } from './lib/share-tag';
 import { useMemberSession } from './lib/use-member-session';
 
 // SHARE-001 참여자 화면 갈래의 정본은 features/SHARE-001.feature.
@@ -76,6 +77,35 @@ describeFeature(feature, ({ Scenario, ScenarioOutline }) => {
       expect(session.name.value).toBe(n);
       expect(url).not.toContain('#join');
       vi.unstubAllGlobals();
+    });
+  });
+
+  ScenarioOutline('방 이름표 칸은 입력마다 미리보기·오류·바꾸기 가능 여부를 정한다', ({ Given, When, Then }, ex) => {
+    let saved = '';
+    let field: TagField;
+    Given('저장된 방 이름표가 {string}다', (_, tag: string) => {
+      saved = tag;
+    });
+    When('제공자가 이름표 칸에 "<입력>"을 넣으면', () => {
+      field = tagField(ex.입력 === '빈칸' ? '' : ex.입력, saved);
+    });
+    Then('미리보기는 "<미리보기>", 오류는 "<오류>", 바꾸기는 "<바꾸기>"다', () =>
+      expect([field.preview, field.invalid, !!field.next]).toEqual([
+        ex.미리보기,
+        ex.오류 === '있음',
+        ex.바꾸기 === '가능',
+      ]),
+    );
+  });
+
+  Scenario('이름표를 바꾸면 새 이름과 이미 설치한 친구 안내를 알린다', ({ When, Then }) => {
+    let message = '';
+    When('제공자가 이름표를 {string}로 바꾸면', (_, tag: string) => {
+      message = tagSavedMessage(tag);
+    });
+    Then('알림에 새 이름 {string}와 다시 설치 안내가 담긴다', (_, name: string) => {
+      expect(message).toContain(name);
+      expect(message).toContain('다시 설치');
     });
   });
 });
