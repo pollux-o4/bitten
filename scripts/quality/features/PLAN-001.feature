@@ -42,3 +42,8 @@ Feature: 계획 상태는 코드에서 계산한다
     Given "m1"은 done이고 "m2"는 in-progress다
     When 끝난 마일스톤을 찾으면
     Then 지울 대상은 "m1"뿐이다
+
+  Scenario: 계획 폴더에 없는 목표를 가리키면 낡은 참조다
+    Given 계획 폴더에 "goal-pro"만 있다
+    When "goal-pro m2와 goal-core/m1 참고" 글을 검사하면
+    Then 낡은 참조는 "goal-core"뿐이다

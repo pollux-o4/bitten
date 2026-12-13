@@ -43,6 +43,10 @@ export interface PlanRow {
 export const doneMilestones = (rows: readonly PlanRow[]): string[] =>
   rows.filter((r) => 'status' in r.result && r.result.status === 'done').map((r) => r.file);
 
+/** 계획 폴더에 없는 목표를 가리키는 이름: 마일스톤을 지우면 참조가 낡으므로 코드·문서는 명세·ADR ID로 가리킨다. */
+export const staleGoalRefs = (text: string, live: ReadonlySet<string>): string[] =>
+  [...new Set([...text.matchAll(/\bgoal-[a-z][a-z-]*[a-z]\b/g)].map(([g]) => g))].filter((g) => !live.has(g));
+
 /** 명세가 `검수:`로 선언한 화면(Storybook 경로). 명세가 화면의 정본이라 계획은 따로 적지 않는다. */
 export const screensOf = (spec: string): string[] =>
   spec

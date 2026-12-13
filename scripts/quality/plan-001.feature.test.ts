@@ -1,6 +1,14 @@
 import { describeFeature, loadFeature } from '@amiceli/vitest-cucumber';
 import { expect } from 'vitest';
-import { doneMilestones, type PlanRow, type PlanStatus, planStatus, proseLines, screensOf } from './plan.ts';
+import {
+  doneMilestones,
+  type PlanRow,
+  type PlanStatus,
+  planStatus,
+  proseLines,
+  screensOf,
+  staleGoalRefs,
+} from './plan.ts';
 
 // PLAN-001 사례의 정본은 features/PLAN-001.feature.
 const feature = await loadFeature('scripts/quality/features/PLAN-001.feature');
@@ -77,5 +85,14 @@ describeFeature(feature, ({ Scenario, ScenarioOutline }) => {
       got = doneMilestones(rows);
     });
     Then('지울 대상은 "m1"뿐이다', () => expect(got).toEqual(['plan/goal-a/m1-x.md']));
+  });
+
+  Scenario('계획 폴더에 없는 목표를 가리키면 낡은 참조다', ({ Given, When, Then }) => {
+    let got: string[] = [];
+    Given('계획 폴더에 "goal-pro"만 있다', () => {});
+    When('"goal-pro m2와 goal-core/m1 참고" 글을 검사하면', () => {
+      got = staleGoalRefs('goal-pro m2와 goal-core/m1 참고', new Set(['goal-pro']));
+    });
+    Then('낡은 참조는 "goal-core"뿐이다', () => expect(got).toEqual(['goal-core']));
   });
 });
