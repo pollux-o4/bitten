@@ -1,4 +1,4 @@
-// goal-core/m2 · WF-002: 빠진 모델을 bitten 안에서 받는다. 공간 확인은 첫 바이트를 쓰기 전에.
+// WF-002: 빠진 모델을 bitten 안에서 받는다. 공간 확인은 첫 바이트를 쓰기 전에.
 import { createWriteStream } from 'node:fs';
 import { access, open, rename, unlink } from 'node:fs/promises';
 import { join } from 'node:path';

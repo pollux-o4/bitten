@@ -1,4 +1,4 @@
-// goal-onboarding/m5 · WF-002: 엔진 공식 템플릿을 workflows/comfyui_official/로.
+// WF-002: 엔진 공식 템플릿을 workflows/comfyui_official/로.
 import * as v from 'valibot';
 
 /** 원격(R)·받은 시점(B)·현재 파일(C) 해시 비교 결과. */

@@ -1,4 +1,4 @@
-// WF-002 · goal-onboarding/m5: 엔진 공식 템플릿을 workflows/comfyui_official/로 동기화.
+// WF-002: 엔진 공식 템플릿을 workflows/comfyui_official/로 동기화.
 import { createHash } from 'node:crypto';
 import type { OfficialState, OfficialWorkflowDto } from '@bitten/contracts';
 import {

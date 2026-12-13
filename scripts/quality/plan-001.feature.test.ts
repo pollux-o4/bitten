@@ -1,6 +1,6 @@
 import { describeFeature, loadFeature } from '@amiceli/vitest-cucumber';
 import { expect } from 'vitest';
-import { type PlanStatus, planStatus, proseLines, screensOf } from './plan.ts';
+import { finishedGoals, type PlanRow, type PlanStatus, planStatus, proseLines, screensOf } from './plan.ts';
 
 // PLAN-001 사례의 정본은 features/PLAN-001.feature.
 const feature = await loadFeature('scripts/quality/features/PLAN-001.feature');
@@ -62,5 +62,23 @@ describeFeature(feature, ({ Scenario, ScenarioOutline }) => {
     Then('화면은 "App/설정/함께 쓰기"와 "App/홈/참여"다', () =>
       expect(got).toEqual(['App/설정/함께 쓰기', 'App/홈/참여']),
     );
+  });
+
+  Scenario('마일스톤이 모두 끝난 목표는 지울 대상이다', ({ Given, When, Then }) => {
+    const done: PlanStatus = { status: 'done', source: 'tests', missing: [] };
+    let rows: PlanRow[] = [];
+    let got: string[] = [];
+    Given('"goal-a"는 마일스톤이 모두 done이고 "goal-b"는 하나가 in-progress다', () => {
+      rows = [
+        { file: 'plan/goal-a/m1-x.md', result: done },
+        { file: 'plan/goal-a/m2-y.md', result: done },
+        { file: 'plan/goal-b/m1-x.md', result: done },
+        { file: 'plan/goal-b/m2-y.md', result: { status: 'in-progress', source: 'tests', missing: ['x'] } },
+      ];
+    });
+    When('끝난 목표를 찾으면', () => {
+      got = finishedGoals(rows);
+    });
+    Then('끝난 목표는 "goal-a"뿐이다', () => expect(got).toEqual(['goal-a']));
   });
 });

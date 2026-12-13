@@ -1,6 +1,6 @@
 # UI-005 · 화면 문구 SSoT
 
-- 상태: active · 목표: `goal-copy` (`m1-copy-ssot`)
+- 상태: active
 
 ## 위치 (의존 방향 `web → contracts ← host`)
 

@@ -1,4 +1,4 @@
-// goal-core/m2 · WF-002: 모델 받기(가짜 fetch·임시 폴더·가짜 공간). 실제 다운로드 없음.
+// WF-002: 모델 받기(가짜 fetch·임시 폴더·가짜 공간). 실제 다운로드 없음.
 import { mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';

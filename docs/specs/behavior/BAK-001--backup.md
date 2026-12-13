@@ -1,6 +1,6 @@
 # BAK-001 · 백업·내보내기·되살리기
 
-- 상태: active · 목표: `goal-backup/m1` · 계약: `packages/contracts/src/backup.ts`
+- 상태: active · 계약: `packages/contracts/src/backup.ts`
 
 ## 동작
 

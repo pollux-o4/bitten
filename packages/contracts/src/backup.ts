@@ -1,4 +1,4 @@
-// goal-backup/m1 · BAK-001: 백업·되살리기. 사용자는 파일 하나와 요약만 본다.
+// BAK-001: 백업·되살리기. 사용자는 파일 하나와 요약만 본다.
 import * as v from 'valibot';
 
 /** POST /api/backup?vault=0|1 → application/octet-stream(.bitten, 내부 zip). vault=1은 잠금 해제 세션만. */

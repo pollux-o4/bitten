@@ -16,7 +16,7 @@ export const isActive = (job: { status: (typeof JOB_STATUSES)[number] }) =>
 export const UploadDto = v.object({ id: v.string(), width: v.number(), height: v.number() });
 export type UploadDto = v.InferOutput<typeof UploadDto>;
 
-/** EDIT-002: 편집 입력. asset: 갤러리, upload: 기기에서 올림, engineInput: 엔진 input/에 이미 있는 파일 이름(goal-gallery/m4). */
+/** EDIT-002: 편집 입력. asset: 갤러리, upload: 기기에서 올림, engineInput: 엔진 input/에 이미 있는 파일 이름(EDIT-002). */
 export const ImageInput = v.union([
   v.strictObject({ asset: Id }),
   v.strictObject({ upload: Id }),

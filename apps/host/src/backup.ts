@@ -1,4 +1,4 @@
-// goal-backup/m1 · BAK-001: 전체 백업(.bitten = zip)·미리보기·되살리기·PNG 내보내기.
+// BAK-001: 전체 백업(.bitten = zip)·미리보기·되살리기·PNG 내보내기.
 import type { IncomingMessage } from 'node:http';
 import type { AssetLocation, BackupPreviewDto, BackupResultDto, CustomDto } from '@bitten/contracts';
 import { allOrNothing } from './all-or-nothing.ts';

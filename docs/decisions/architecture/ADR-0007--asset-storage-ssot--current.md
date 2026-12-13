@@ -1,7 +1,6 @@
 # ADR-0007: 자산 저장 정본
 
 - 상태: 승인됨
-- 관련: `plan/goal-core/m1-asset-core.md`
 
 ## 결정
 

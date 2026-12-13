@@ -1,4 +1,4 @@
-// goal-core/m2 · HOST-003: 저장 공간. GET /api/space → SpaceDto.
+// HOST-003: 저장 공간. GET /api/space → SpaceDto.
 import * as v from 'valibot';
 import { DiskRefDto } from './engines.ts';
 

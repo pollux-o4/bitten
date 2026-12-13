@@ -1,4 +1,4 @@
-// goal-copy/m1: host 오류 코드 → 화면 문구. 코드 목록은 contracts, 문구는 ui 사전이 정본이고 여기는 둘을 잇기만 한다.
+// UI-005: host 오류 코드 → 화면 문구. 코드 목록은 contracts, 문구는 ui 사전이 정본이고 여기는 둘을 잇기만 한다.
 import type { ErrorBody, ErrorCode } from '@bitten/contracts';
 import { type CopyKey, interpolate, ko } from '@bitten/ui';
 

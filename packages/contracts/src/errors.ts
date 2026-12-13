@@ -1,4 +1,4 @@
-// goal-copy/m1: host → web 오류 계약. 문구는 담지 않는다(문구 정본은 @bitten/ui copy).
+// UI-005: host → web 오류 계약. 문구는 담지 않는다(문구 정본은 @bitten/ui copy).
 export const ERROR_CODES = [
   'asset.notFound',
   'asset.notInTrash',

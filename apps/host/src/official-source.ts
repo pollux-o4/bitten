@@ -1,5 +1,5 @@
 // ComfyUI 공식 템플릿 목록 읽기: index.json 해석과 HTTP 출처.
-// WF-002 · goal-onboarding/m5: 엔진 공식 템플릿을 workflows/comfyui_official/로 동기화.
+// WF-002: 엔진 공식 템플릿을 workflows/comfyui_official/로 동기화.
 import { createHash } from 'node:crypto';
 import type { OfficialWorkflowDto } from '@bitten/contracts';
 import { isSafeRelativePath } from '@bitten/domain';

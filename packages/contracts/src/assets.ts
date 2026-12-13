@@ -23,13 +23,13 @@ export const AssetDto = v.object({
   /** EDIT-001: 편집 결과면 작업 id와 원본 에셋·업로드 id. */
   task: v.optional(v.string()),
   sourceId: v.optional(v.string()),
-  /** goal-core/m1: 자산 위치 한 값(SSoT). library=갤러리, trash=휴지통(보관 기간 후 영구 삭제). */
+  /** ADR-0007: 자산 위치 한 값(SSoT). library=갤러리, trash=휴지통(보관 기간 후 영구 삭제). */
   location: AssetLocation,
   /** 휴지통으로 옮긴 시각(location='trash'일 때만). */
   trashedAt: v.optional(v.number()),
   name: v.optional(v.string()),
   tags: v.optional(v.array(v.string())),
-  /** goal-gallery/m5: ComfyUI 편집기에서 직접 만든 결과면 'comfyui'. */
+  /** ComfyUI 편집기에서 직접 만든 결과면 'comfyui'. */
   origin: v.optional(v.picklist(['bitten', 'comfyui'])),
 });
 export type AssetDto = v.InferOutput<typeof AssetDto>;

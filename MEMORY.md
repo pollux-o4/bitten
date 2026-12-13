@@ -4,8 +4,7 @@
 
 ## Now
 
-- 완료(미커밋, `feat/workflow-canvas`): `CFG-001` 기기 중립, `HOST-004` 첫 연결·등록 확인(주소 정책·연결 확인), `HOST-003` 엔진 보고 폴더, `goal-mcp/m1`(`ADR-0006`)
-- 다음: 프런트 `goal-onboarding/m4-first-connection-ui` → `ADR-0005` 승인 뒤 `m1`
+- 완료(미커밋, `feat/workflow-canvas`): `CFG-001` 기기 중립, `HOST-004` 첫 연결·등록 확인(주소 정책·연결 확인), `HOST-003` 엔진 보고 폴더, MCP 서버(`ADR-0006`)
 - 주의: GPU 테스트는 매번 새 시드(같은 그래프는 ComfyUI 캐시로 진행 이벤트가 없다). `node:sqlite`는 Node 24에서 ExperimentalWarning을 낸다.
 
 ## Decisions (pointer)

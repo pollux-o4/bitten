@@ -1,4 +1,4 @@
-// goal-backup/m1 · BAK-001: 백업·되살리기·내보내기 테스트 (임시 폴더·임시 SQLite).
+// BAK-001: 백업·되살리기·내보내기 테스트 (임시 폴더·임시 SQLite).
 import { createHash } from 'node:crypto';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';

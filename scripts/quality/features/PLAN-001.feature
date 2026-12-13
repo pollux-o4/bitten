@@ -37,3 +37,8 @@ Feature: 계획 상태는 코드에서 계산한다
     Given "## 화면(검수: `App/설정/함께 쓰기` · `App/홈/참여`)" 줄이 있는 명세
     When 검수 화면을 읽으면
     Then 화면은 "App/설정/함께 쓰기"와 "App/홈/참여"다
+
+  Scenario: 마일스톤이 모두 끝난 목표는 지울 대상이다
+    Given "goal-a"는 마일스톤이 모두 done이고 "goal-b"는 하나가 in-progress다
+    When 끝난 목표를 찾으면
+    Then 끝난 목표는 "goal-a"뿐이다

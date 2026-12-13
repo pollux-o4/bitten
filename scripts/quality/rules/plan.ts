@@ -1,5 +1,5 @@
 // PLAN-001: 계획 상태의 정본은 코드(테스트). 검사 줄과 손 상태가 겹치거나 둘 다 없는 계획을 막는다.
-import { type PlanRow, planStatus, proseLines, screensOf } from '../plan.ts';
+import { finishedGoals, type PlanRow, planStatus, proseLines, screensOf } from '../plan.ts';
 import type { Rule } from '../rule.ts';
 import { plans, read, specs, storyPaths, testedSpecIds, testNames } from '../source.ts';
 
@@ -24,7 +24,7 @@ const specWrittenAsName = (check: string): boolean => {
 
 export const planRows = (): PlanRow[] => plans().map((file) => ({ file, result: planStatus(read(file), checkExists) }));
 
-/** 남겨 둘 목표 수 상한: 끝난 오래된 목표는 plan/goal-old/로 옮긴다. */
+/** 남겨 둘 목표 수 상한: 진행 중인 목표만 둔다. */
 export const GOAL_MAX = 3;
 
 export const plan: Rule = {
@@ -47,8 +47,10 @@ export const plan: Rule = {
     const thick = plans().filter((f) => proseLines(read(f)).length);
     const goalCount = new Set(plans().map((f) => f.split('/')[1])).size;
     return {
-      errors:
-        goalCount > GOAL_MAX ? [`목표 ${goalCount}개 > 상한 ${GOAL_MAX}: 오래된 목표를 plan/goal-old/로 옮긴다`] : [],
+      errors: [
+        ...(goalCount > GOAL_MAX ? [`목표 ${goalCount}개 > 상한 ${GOAL_MAX}: 진행 중인 목표만 둔다`] : []),
+        ...finishedGoals(rows).map((g) => `끝난 목표 ${g}: plan/에서 지운다(정본은 ADR·명세)`),
+      ],
       counts: {
         milestoneProse: thick.length,
         doubleSource: double.length,

@@ -56,7 +56,7 @@ export interface HostDeps {
   guestNode?: GuestLauncher;
   /** WF-002: 공식 템플릿 원격 소스. 테스트가 로컬 픽스처로 바꾼다. */
   templateSourceFor?: (engineId: string) => TemplateSource;
-  /** WF-002·goal-core/m2: 빠진 모델 받기. 테스트가 가짜 fetch·공간으로 바꿔 끼운다. */
+  /** WF-002: 빠진 모델 받기. 테스트가 가짜 fetch·공간으로 바꿔 끼운다. */
   modelDownloads?: ModelDownloads;
   /** ASSIST-001: 연결 → LLM 포트. 기본은 OpenAI 호환 어댑터, 테스트가 가짜 포트로 바꾼다. */
   assistLlm?: LlmFactory;

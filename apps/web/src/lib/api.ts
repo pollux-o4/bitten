@@ -218,7 +218,7 @@ export const api = {
   cancel: (id: string) => call(JobDto, apiPath(API.jobCancel, { id }), { method: 'POST' }),
   assets: (location: AssetLocation = 'library') => call(v.array(AssetDto), `${API.assets}?location=${location}`),
   patch: (id: string, body: PatchAssetDto) => call(AssetDto, apiPath(API.asset, { id }), json('PATCH', body)),
-  /** goal-gallery/m2: 휴지통으로(되돌리기 가능) · 복구 · 영구 삭제(휴지통 항목만) · 휴지통 비우기. */
+  /** GAL-001: 휴지통으로(되돌리기 가능) · 복구 · 영구 삭제(휴지통 항목만) · 휴지통 비우기. */
   trash: (ids: string[]) => call(v.unknown(), API.assetsTrash, json('POST', { ids } satisfies AssetIdsDto)),
   restore: (ids: string[]) => call(v.array(AssetDto), API.assetsRestore, json('POST', { ids } satisfies AssetIdsDto)),
   purge: (ids: string[]) => call(v.unknown(), API.assetsPurge, json('POST', { ids } satisfies AssetIdsDto)),
