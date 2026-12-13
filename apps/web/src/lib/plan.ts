@@ -1,6 +1,6 @@
 import { type PatchPlanDto, PlanDto } from '@bitten/contracts';
 import { type CopyKey, t } from '@bitten/ui';
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import { api } from './api';
 
 /**
@@ -66,3 +66,11 @@ export const usePlan = () => {
   };
   return { plan, patch };
 };
+
+/** UI-012 4: 이 기능이 지금 잠겼는가(불러오기 전에는 잠기지 않은 것으로 본다 — 깜빡임 대신 host 402가 막는다). */
+export const useProLock = (feature: ProFeature | undefined) => {
+  const { plan } = usePlan();
+  return computed(() => !!feature && !!plan.value?.locked.includes(feature));
+};
+/** 「Pro 켜기」가 데려갈 이용 칸 묶음의 고정 id. */
+export const PLAN_ANCHOR = 'settings-plan';

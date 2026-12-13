@@ -2,6 +2,7 @@
 import { BIcon, BPressButton, BSegmented, BTile, type Locale, locale, saveLocale, t } from '@bitten/ui';
 import { onMounted, onUnmounted, ref, watch } from 'vue';
 import { here, installStatus, run, steps } from '../lib/install';
+import { PLAN_ANCHOR } from '../lib/plan';
 import { useBitten } from '../lib/store';
 import { loadTheme, saveTheme, switchTheme, type Theme } from '../lib/theme';
 import BackupPanel from './BackupPanel.vue';
@@ -10,12 +11,13 @@ import StorageCard from './StorageCard.vue';
 import AssistSettings from './settings/AssistSettings.vue';
 import EngineSettings from './settings/EngineSettings.vue';
 import HostSettings from './settings/HostSettings.vue';
+import McpSettings from './settings/McpSettings.vue';
 import PlanSettings from './settings/PlanSettings.vue';
 import SettingsGroup from './settings/SettingsGroup.vue';
 import ShareSettings from './settings/ShareSettings.vue';
 
 /**
- * 설정(UI-002). 과업 순서로 묶음: 생성 엔진 · 화면 · 기기 · AI 도우미 · 이용. 도움말은 머리글 ? 버튼.
+ * 설정(UI-002). 과업 순서로 묶음: 생성 엔진 · 화면 · 기기 · AI 도우미 · 함께 쓰기 · MCP · 이용. 도움말은 머리글 ? 버튼.
  * 묶음 = 제목 + 칸들. 칸 안에 칸을 넣지 않는다. 실시간 사용량(VRAM·디스크 수치)은 홈이 맡는다.
  */
 const { state, loadStorage, loadEngines } = useBitten();
@@ -90,7 +92,8 @@ watch(() => state.offline, loadAll);
     </SettingsGroup>
     <SettingsGroup v-if="!state.offline" :title="t('settings.section.assist')" :order="3"><AssistSettings /></SettingsGroup>
     <SettingsGroup v-if="!state.offline" :title="t('settings.section.share')" :order="4"><ShareSettings /></SettingsGroup>
-    <SettingsGroup v-if="!state.offline" :title="t('settings.section.plan')" :order="5"><PlanSettings /></SettingsGroup>
+    <SettingsGroup v-if="!state.offline" :title="t('settings.section.mcp')" :order="5" pro="mcp"><McpSettings /></SettingsGroup>
+    <SettingsGroup v-if="!state.offline" :title="t('settings.section.plan')" :order="6" :anchor="PLAN_ANCHOR"><PlanSettings /></SettingsGroup>
   </section>
 </template>
 <style scoped>
