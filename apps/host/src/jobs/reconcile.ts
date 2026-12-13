@@ -11,14 +11,14 @@ import { idle, toJobDto } from './record.ts';
 /** 엔진이 취소를 확인해야 canceled로 기록한다. 확인 못 하면 502로 알리고 작업은 그대로 둔다(GPU에 남은 채 취소로 보이지 않게). */
 export async function cancelJob(store: Store, engines: EngineSource, id: string): Promise<JobDto> {
   const job = store.getJob(id);
-  if (!job) throw new HttpError(404, 'job not found');
+  if (!job) throw new HttpError(404, 'job not found', 'request.invalid');
   if (!isActive(job)) return toJobDto(job);
 
   const engine = engines.get(job.engine);
   try {
     await engine?.cancel(job.promptId);
   } catch (err) {
-    throw new HttpError(502, `engine did not confirm cancel: ${messageOf(err)}`);
+    throw new HttpError(502, `engine did not confirm cancel: ${messageOf(err)}`, 'engine.unreachable');
   }
   const updated: JobRecord = { ...idle(job), status: 'canceled' };
   store.saveJob(updated);

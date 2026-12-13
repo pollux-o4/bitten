@@ -42,12 +42,13 @@ export async function loadInput(
 ): Promise<LoadedInput> {
   if ('engineInput' in input) return loadEngineInput(input.engineInput, engines);
   const id = 'asset' in input ? input.asset : input.upload;
-  if ('asset' in input && !store.assets.get(id)) throw new HttpError(404, `asset not found: ${id}`);
-  if ('upload' in input && !id.startsWith(UPLOAD_PREFIX)) throw new HttpError(404, `upload not found: ${id}`);
+  if ('asset' in input && !store.assets.get(id)) throw new HttpError(404, `asset not found: ${id}`, 'asset.notFound');
+  if ('upload' in input && !id.startsWith(UPLOAD_PREFIX))
+    throw new HttpError(404, `upload not found: ${id}`, 'input.missing');
   const bytes = await store.readImage(id);
-  if (!bytes) throw new HttpError(404, `image not found: ${id}`);
+  if (!bytes) throw new HttpError(404, `image not found: ${id}`, 'input.missing');
   const info = imageInfo(bytes);
-  if (!info) throw new HttpError(415, `not an image: ${id}`);
+  if (!info) throw new HttpError(415, `not an image: ${id}`, 'upload.type');
   return {
     id,
     bytes,

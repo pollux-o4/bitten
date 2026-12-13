@@ -29,7 +29,7 @@ export const jobsRoutes: Route[] = [
   route('GET', API.jobPreview, ({ deps, params }) => {
     const job = deps.store.getJob(params.id ?? '');
     const bytes = job && deps.engines.get(job.engine)?.preview(job.promptId);
-    if (!job?.preview || !bytes) throw new HttpError(404, 'no preview');
+    if (!job?.preview || !bytes) throw new HttpError(404, 'no preview', 'request.invalid');
     return { file: bytes, type: 'image/jpeg', cache: 'no-store' };
   }),
 ];

@@ -158,6 +158,7 @@ const dict = {
   'error.workflow.notFound': 'File not found · It may have been moved or deleted in ComfyUI',
   'error.workflow.exists': 'A workflow with this name exists · Choose another name',
   'error.workflow.unreadable': 'Cannot run: {reason}',
+  'error.workflow.changed': 'Changed elsewhere since you opened it · reopen to check',
   'error.run.rejected': 'Engine rejected the run: {reason}',
   'error.workflow.partial': 'Only partly done · Check the list and try again',
   'error.input.missing': 'Input image missing · Choose it again',

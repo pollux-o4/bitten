@@ -14,7 +14,8 @@ interface Candidate {
 
 /** HOST-002: up 엔진 후보와 현재 부하. 순서는 BITTEN_ENGINES 순서(동률이면 앞이 주력). pinned면 그 엔진만. */
 export async function candidates(engines: readonly ComfyPort[], pinned?: string): Promise<Candidate[]> {
-  if (pinned && !engines.some((e) => e.id === pinned)) throw new HttpError(400, `unknown engine: ${pinned}`);
+  if (pinned && !engines.some((e) => e.id === pinned))
+    throw new HttpError(400, `unknown engine: ${pinned}`, 'request.invalid');
   const probed = await Promise.all(
     engines
       .filter((e) => !pinned || e.id === pinned)
@@ -24,7 +25,8 @@ export async function candidates(engines: readonly ComfyPort[], pinned?: string)
       })),
   );
   const up = probed.filter((p) => p.health.state === 'up');
-  if (!up.length) throw new HttpError(503, pinned ? `engine ${pinned} is down` : 'no engine available');
+  if (!up.length)
+    throw new HttpError(503, pinned ? `engine ${pinned} is down` : 'no engine available', 'engine.unreachable');
   return up.map((p) => ({ engine: p.engine, load: p.health.queue }));
 }
 
@@ -55,7 +57,7 @@ async function submitSomewhere(
     }
   }
   if (last instanceof PromptRejected) throw new HttpError(422, last.message, 'run.rejected', { reason: last.message });
-  throw new HttpError(503, `all engines refused: ${messageOf(last)}`);
+  throw new HttpError(503, `all engines refused: ${messageOf(last)}`, 'run.rejected', { reason: messageOf(last) });
 }
 
 export type JobDeps = { engines: EngineSource; store: Store; now: () => number; random: () => number };

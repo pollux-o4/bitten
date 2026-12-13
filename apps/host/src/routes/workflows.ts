@@ -34,7 +34,7 @@ export const workflowsRoutes: Route[] = [
   route('POST', API.workflowImport, async ({ deps, req }) => {
     const q = new URL(req.url ?? '', 'http://localhost').searchParams;
     const name = q.get('name');
-    if (!name) throw new HttpError(400, 'name required');
+    if (!name) throw new HttpError(400, 'name required', 'request.invalid');
     const engine = q.get('engine') ?? undefined;
     const bytes = await readBytes(req, MAX_WORKFLOW);
     return { json: await importWorkflow(deps, { name, bytes, ...(engine ? { engine } : {}) }) };

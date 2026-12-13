@@ -60,7 +60,7 @@ export async function readBytes(req: IncomingMessage, limit: number): Promise<Ui
   let size = 0;
   for await (const chunk of req) {
     size += (chunk as Buffer).length;
-    if (size > limit) throw new HttpError(413, 'too large');
+    if (size > limit) throw new HttpError(413, 'too large', 'request.invalid');
     chunks.push(chunk as Buffer);
   }
   return new Uint8Array(Buffer.concat(chunks));
@@ -75,14 +75,14 @@ export async function readJson(req: IncomingMessage, limit = MAX_JSON): Promise<
   try {
     return JSON.parse(Buffer.from(bytes).toString('utf8'));
   } catch {
-    throw new HttpError(400, 'invalid json');
+    throw new HttpError(400, 'invalid json', 'request.invalid');
   }
 }
 
 export function parseDto<TSchema extends v.GenericSchema>(schema: TSchema, data: unknown): v.InferOutput<TSchema> {
   const res = v.safeParse(schema, data);
   if (!res.success) {
-    throw new HttpError(400, res.issues.map((i) => i.message).join(', '));
+    throw new HttpError(400, res.issues.map((i) => i.message).join(', '), 'request.invalid');
   }
   return res.output;
 }
@@ -135,7 +135,7 @@ export function writeError(res: ServerResponse, err: unknown): void {
     res.writeHead(err.status, { 'content-type': 'application/json' }).end(
       JSON.stringify({
         error: err.message,
-        ...(err.code ? { code: err.code } : {}),
+        code: err.code,
         ...(err.params ? { params: err.params } : {}),
       }),
     );

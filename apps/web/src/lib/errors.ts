@@ -31,6 +31,7 @@ export const errorCopy: Record<ErrorCode, CopyKey> = {
   'workflow.exists': 'error.workflow.exists',
   'workflow.partial': 'error.workflow.partial',
   'workflow.unreadable': 'error.workflow.unreadable',
+  'workflow.changed': 'error.workflow.changed',
   'run.rejected': 'error.run.rejected',
   'input.missing': 'error.input.missing',
   'request.invalid': 'error.request.invalid',

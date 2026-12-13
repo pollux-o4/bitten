@@ -19,7 +19,7 @@ async function admitEngine(
   cfg: { id: string; label: string; url: string },
 ): Promise<ComfyPort> {
   const reason = await checkEngineUrl(cfg.url, { lookup: deps.lookup, selfPort: deps.selfPort() });
-  if (reason) throw new HttpError(400, reason);
+  if (reason) throw new HttpError(400, reason, 'request.invalid');
   const urls = deps.store.engines
     .list()
     .filter((e) => e.id !== cfg.id)

@@ -96,12 +96,12 @@ export async function importWorkflow(
 ): Promise<WorkflowDetailDto> {
   const parsed = readWorkflowFile(input.name, input.bytes);
   const data = parsed?.workflow ?? parsed?.prompt;
-  if (!data) throw new HttpError(400, 'no workflow');
+  if (!data) throw new HttpError(400, 'no workflow', 'request.invalid');
 
   let chosen: ComfyPort | undefined;
   if (input.engine) {
     chosen = deps.engines.get(input.engine);
-    if (!chosen) throw new HttpError(404, `engine not found: ${input.engine}`);
+    if (!chosen) throw new HttpError(404, `engine not found: ${input.engine}`, 'request.invalid');
   } else {
     const statuses = await Promise.all(
       deps.engines
@@ -109,7 +109,7 @@ export async function importWorkflow(
         .map(async (e) => ({ engine: e, up: (await e.health().catch(() => undefined))?.state === 'up' })),
     );
     chosen = statuses.find((s) => s.up)?.engine;
-    if (!chosen) throw new HttpError(503, 'no engine available');
+    if (!chosen) throw new HttpError(503, 'no engine available', 'engine.unreachable');
   }
 
   const base = basename(input.name, extname(input.name));
@@ -154,14 +154,17 @@ export async function duplicateWorkflow(deps: Pick<Deps, 'engines'>, id: string)
       existing.add(to);
     }
   }
-  throw new HttpError(409, `too many copies: ${path}`);
+  throw new HttpError(409, `too many copies: ${path}`, 'workflow.exists');
 }
 
 /** WF-003 자동 정리 제안(파일은 그대로). UI 형식이 아니면 400. */
 export async function arrangeWorkflow(deps: Pick<Deps, 'engines'>, id: string): Promise<PlacementDto> {
   const { engine, path } = parseWorkflowId(deps.engines, id);
   const layout = layoutOf(await readRaw(engine, path, id));
-  if (!layout) throw new HttpError(400, 'not a ComfyUI editor workflow');
+  if (!layout)
+    throw new HttpError(400, 'not a ComfyUI editor workflow', 'workflow.unreadable', {
+      reason: 'not a ComfyUI editor workflow',
+    });
   return arrange(layout);
 }
 
@@ -175,7 +178,7 @@ export async function saveWorkflowLayout(
   dto: SaveLayoutDto,
 ): Promise<WorkflowDetailDto> {
   const { engine, path, raw, modified } = await openWorkflowFile(deps.engines, id);
-  if (modified !== dto.modified) throw new HttpError(409, 'workflow changed since it was opened');
+  if (modified !== dto.modified) throw new HttpError(409, 'workflow changed since it was opened', 'workflow.changed');
   await engine.writeWorkflow(`${path}.bak`, raw, true);
   await engine.writeWorkflow(path, applyPlacement(raw, dto.placement), true);
   return getWorkflowDetail(deps, id);

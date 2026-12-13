@@ -49,7 +49,7 @@ function apply(graph: ApiGraph, values: Record<string, unknown>): ApiGraph {
   try {
     return applyValues(graph, values);
   } catch (err) {
-    throw new HttpError(400, err instanceof Error ? err.message : String(err));
+    throw new HttpError(400, messageOf(err), 'request.invalid');
   }
 }
 
@@ -80,7 +80,7 @@ async function loadPrompt(
 function checkKeys({ options }: Loaded, keys: readonly string[]): void {
   const known = new Set(options.map((o) => o.key));
   const bad = keys.filter((k) => !known.has(k));
-  if (bad.length) throw new HttpError(400, `unknown option: ${bad.join(', ')}`);
+  if (bad.length) throw new HttpError(400, `unknown option: ${bad.join(', ')}`, 'request.invalid');
 }
 
 export async function createCustom(deps: Deps, dto: CreateCustomDto): Promise<CustomDto> {
@@ -102,7 +102,7 @@ export async function createCustom(deps: Deps, dto: CreateCustomDto): Promise<Cu
 
 function getCustom(store: Store, id: string): CustomDto {
   const c = store.customs.get(id);
-  if (!c) throw new HttpError(404, `custom not found: ${id}`);
+  if (!c) throw new HttpError(404, `custom not found: ${id}`, 'workflow.notFound');
   return c;
 }
 
@@ -147,7 +147,7 @@ export async function runCustom(deps: Deps, id: string, dto: RunDto): Promise<Jo
   const { engine, path } = parseWorkflowId(deps.engines, c.workflow);
   const values = dto.values ?? {};
   const hidden = Object.keys(values).filter((k) => !c.exposed.includes(k));
-  if (hidden.length) throw new HttpError(400, `not exposed: ${hidden.join(', ')}`);
+  if (hidden.length) throw new HttpError(400, `not exposed: ${hidden.join(', ')}`, 'request.invalid');
   const loaded = await loadPrompt(deps.store, engine, path, c.workflow, { ...c.values, ...values });
   return run(deps, engine, loaded, dto, {
     workflow: c.workflow,
@@ -170,7 +170,8 @@ async function run(
   for (const [key, value] of Object.entries(values)) {
     if (kinds.get(key) === 'image' && typeof value === 'object') {
       const input = v.safeParse(ImageInput, value);
-      if (!input.success) throw new HttpError(400, `${key}: 이미지 입력은 {asset} 또는 {upload}`);
+      if (!input.success)
+        throw new HttpError(400, `${key}: image input must be {asset} or {upload}`, 'request.invalid');
       images.set(key, await loadInput(deps.store, input.output, deps.engines.list()));
     } else plain[key] = value;
   }

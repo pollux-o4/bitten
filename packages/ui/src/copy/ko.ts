@@ -157,6 +157,7 @@ export const ko = {
   'error.workflow.notFound': '파일 없음 · ComfyUI에서 옮기거나 지웠을 수 있음',
   'error.workflow.exists': '같은 이름의 워크플로 있음 · 다른 이름 필요',
   'error.workflow.unreadable': '실행 불가: {reason}',
+  'error.workflow.changed': '연 뒤에 다른 곳에서 바뀜 · 다시 열어 확인',
   'error.run.rejected': '엔진이 실행 거절: {reason}',
   'error.workflow.partial': '일부만 처리됨 · 목록 확인 후 다시 시도',
   'error.input.missing': '입력 이미지 없음 · 다시 선택',
