@@ -10,9 +10,11 @@ import {
   type KeyObject,
   randomBytes,
 } from 'node:crypto';
+import type { SealKeyDto } from '@bitten/contracts';
+import type { Store } from './store.ts';
 
 /** 참여자 공개키(JWK, P-256). */
-export type MemberPublicKey = { kty: 'EC'; crv: 'P-256'; x: string; y: string };
+export type MemberPublicKey = SealKeyDto;
 
 const INFO = Buffer.from('bitten-seal-v1');
 const IV = 12;
@@ -52,3 +54,14 @@ export function open(recipient: KeyObject, sealed: Uint8Array): Uint8Array {
 }
 
 const b64 = (b: Buffer) => b.toString('base64url');
+
+/** 봉인해 저장한다. 평문은 이 함수 밖으로 나가지 않는다. */
+export function saveSealed(
+  store: Pick<Store, 'sealed'>,
+  to: MemberPublicKey,
+  id: string,
+  at: number,
+  plain: Uint8Array,
+) {
+  store.sealed.save({ id, createdAt: at, data: Buffer.from(seal(to, plain)).toString('base64url') });
+}

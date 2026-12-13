@@ -3,10 +3,17 @@ import { existsSync, mkdirSync, readFileSync, renameSync } from 'node:fs';
 import { readFile, unlink, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import type { AssetLocation, CustomDto, JobDto } from '@bitten/contracts';
+import type { AssetLocation, CustomDto, JobDto, SealKeyDto } from '@bitten/contracts';
 import type { WorkflowReading } from '@bitten/domain';
 import { type AssetRecord, type AssetTable, createAssetTable, type ImageIo } from './asset-table.ts';
-import type { AuditRecord, InviteRecord, MemberRecord, PasskeyRecord, ShareConfig } from './share-records.ts';
+import type {
+  AuditRecord,
+  InviteRecord,
+  MemberRecord,
+  PasskeyRecord,
+  SealedRecord,
+  ShareConfig,
+} from './share-records.ts';
 
 export { sha256Hex } from './asset-table.ts';
 
@@ -17,6 +24,8 @@ export interface JobRecord extends JobDto {
   seed: number;
   /** ETA 기준점(처음 관측한 단계와 시각). */
   since?: { step: number; at: number };
+  /** SHARE-008: 참여자 실행이면 결과를 이 공개키로 봉인한다(갤러리에 넣지 않음). */
+  sealTo?: SealKeyDto;
 }
 
 export interface EngineRecord {
@@ -123,6 +132,8 @@ export interface Store {
   shareAudit: Collection<AuditRecord>;
   shareConfig: Collection<ShareConfig>;
   sharePasskeys: Collection<PasskeyRecord>;
+  /** SHARE-008: 참여자 결과·설정 봉인본. */
+  sealed: Collection<SealedRecord>;
   assets: AssetTable;
   saveImage(id: string, bytes: Uint8Array): Promise<void>;
   readImage(id: string): Promise<Uint8Array | null>;
@@ -197,6 +208,7 @@ function createSqliteStore(path: string, images: ImageIo): Store {
     shareAudit: collection<AuditRecord>('share-audit'),
     shareConfig: collection<ShareConfig>('share-config'),
     sharePasskeys: collection<PasskeyRecord>('share-passkey'),
+    sealed: collection<SealedRecord>('sealed'),
     assets,
     saveImage: async (id, bytes) => {
       await images.save(id, bytes);

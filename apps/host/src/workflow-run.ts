@@ -1,4 +1,4 @@
-// CUS-001 · WF-002: 워크플로·커스텀 실행과 커스텀 저장.
+// CUS-001 · WF-002 · SHARE-008: 워크플로·커스텀·참여자 실행과 커스텀 저장.
 import { randomUUID } from 'node:crypto';
 import { basename, extname } from 'node:path';
 import {
@@ -6,8 +6,10 @@ import {
   type CustomDto,
   ImageInput,
   type JobDto,
+  type MemberRunDto,
   type PatchCustomDto,
   type RunDto,
+  type SealKeyDto,
 } from '@bitten/contracts';
 import {
   type ApiGraph,
@@ -19,6 +21,7 @@ import {
   type ProFeature,
   relinkGraph,
   type WorkflowOption,
+  withoutDiskOutputs,
 } from '@bitten/domain';
 import * as v from 'valibot';
 import type { EngineSource } from './engine-registry.ts';
@@ -27,6 +30,7 @@ import { createInputUploader } from './input-upload.ts';
 import { candidates, enqueue } from './jobs/dispatch.ts';
 import { loadInput } from './jobs/input.ts';
 import { linksOf } from './model-links.ts';
+import { saveSealed } from './seal.ts';
 import type { Store } from './store.ts';
 import { parseWorkflowId, readRaw } from './workflow-files.ts';
 import { readWith } from './workflow-reading.ts';
@@ -138,41 +142,66 @@ export function removeCustom(store: Store, id: string): void {
 
 /** LIC-002 3: 두 번째 이후 엔진(등록 순서, HOST-002)에서 실행하는 순간이 `multiEngine` 사용이다. 첫 엔진은 늘 무료. */
 export type RequirePro = (feature: ProFeature) => void;
-const requireEngine = (deps: Deps, engine: ComfyPort, require: RequirePro) => {
-  if (deps.engines.list()[0]?.id !== engine.id) require('multiEngine');
-};
 
-export async function runWorkflow(
-  deps: Deps,
-  id: string,
-  dto: RunDto,
-  require: RequirePro = () => {},
-): Promise<JobDto[]> {
-  const { engine, path } = parseWorkflowId(deps.engines, id);
-  requireEngine(deps, engine, require);
-  const loaded = await loadPrompt(deps.store, engine, path, id, dto.values);
-  const label = basename(path, extname(path));
-  return run(deps, engine, loaded, dto, { workflow: id, label });
+/** 실행 경로(워크플로·커스텀·참여자)마다 다른 부분. 순서는 execute 하나가 정한다(Template Method). */
+interface RunPlan {
+  workflow: string;
+  values: Record<string, unknown>;
+  /** 없으면 워크플로 파일 이름. */
+  label?: string;
+  custom?: string;
+  count?: number | undefined;
+  /** SHARE-008: 참여자 실행. 디스크 없는 출력으로 바꾸고 결과·설정을 이 키로 봉인한다. */
+  sealTo?: SealKeyDto;
 }
 
-export async function runCustom(
-  deps: Deps,
-  id: string,
-  dto: RunDto,
-  require: RequirePro = () => {},
-): Promise<JobDto[]> {
-  const c = getCustom(deps.store, id);
-  const { engine, path } = parseWorkflowId(deps.engines, c.workflow);
-  requireEngine(deps, engine, require);
-  const values = dto.values ?? {};
+const STREAMED_OUTPUT = 'SaveImageWebsocket';
+
+async function execute(deps: Deps, plan: RunPlan, require: RequirePro): Promise<JobDto[]> {
+  const { engine, path } = parseWorkflowId(deps.engines, plan.workflow);
+  if (deps.engines.list()[0]?.id !== engine.id) require('multiEngine');
+  // SHARE-008 1: 디스크로 대신 쓰지 않는다.
+  if (plan.sealTo && !(await engine.hasNode?.(STREAMED_OUTPUT).catch(() => false)))
+    throw new HttpError(503, `engine lacks ${STREAMED_OUTPUT}`, 'engine.unreachable');
+  const loaded = await loadPrompt(deps.store, engine, path, plan.workflow, plan.values);
+  return run(deps, engine, loaded, { ...plan, label: plan.label ?? basename(path, extname(path)) });
+}
+
+export const runWorkflow = (deps: Deps, id: string, dto: RunDto, require: RequirePro = () => {}) =>
+  execute(deps, { workflow: id, values: dto.values ?? {}, count: dto.count }, require);
+
+/** CUS-001: 공개한 칸(exposed)만 바꿀 수 있다. */
+function customPlan(store: Store, id: string, values: Record<string, unknown> = {}): RunPlan {
+  const c = getCustom(store, id);
   const hidden = Object.keys(values).filter((k) => !c.exposed.includes(k));
   if (hidden.length) throw new HttpError(400, `not exposed: ${hidden.join(', ')}`, 'request.invalid');
-  const loaded = await loadPrompt(deps.store, engine, path, c.workflow, { ...c.values, ...values });
-  return run(deps, engine, loaded, dto, {
-    workflow: c.workflow,
-    custom: c.id,
-    label: c.name,
-  });
+  return { workflow: c.workflow, values: { ...c.values, ...values }, label: c.name, custom: c.id };
+}
+
+export const runCustom = (deps: Deps, id: string, dto: RunDto, require: RequirePro = () => {}) =>
+  execute(deps, { ...customPlan(deps.store, id, dto.values), count: dto.count }, require);
+
+/** SHARE-008: 참여자 실행. 봉인 공개키가 없으면 409(5). */
+export function runMember(deps: Deps, sealKey: SealKeyDto | undefined, dto: MemberRunDto, require: RequirePro) {
+  if (!sealKey) throw new HttpError(409, 'member seal key required', 'share.notAllowed');
+  return execute(deps, { ...customPlan(deps.store, dto.workflowId, dto.values), sealTo: sealKey }, require);
+}
+
+/** 값을 그래프에 바로 넣을 값과 엔진에 올릴 이미지 입력으로 나눈다. */
+async function splitInputs(deps: Deps, options: readonly WorkflowOption[], values: Record<string, unknown>) {
+  const kinds = new Map(options.map((o) => [o.key, o.kind]));
+  const plain: Record<string, unknown> = {};
+  const images = new Map<string, Awaited<ReturnType<typeof loadInput>>>();
+  for (const [key, value] of Object.entries(values)) {
+    if (kinds.get(key) !== 'image' || typeof value !== 'object') {
+      plain[key] = value;
+      continue;
+    }
+    const input = v.safeParse(ImageInput, value);
+    if (!input.success) throw new HttpError(400, `${key}: image input must be {asset} or {upload}`, 'request.invalid');
+    images.set(key, await loadInput(deps.store, input.output, deps.engines.list()));
+  }
+  return { plain, images };
 }
 
 /** 실행: 워크플로가 놓인 엔진에서만 돌린다. 이미지 값은 그 엔진에 올리고, 시드는 장마다 새로 뽑는다. */
@@ -180,45 +209,44 @@ async function run(
   deps: Deps,
   engine: ComfyPort,
   { prompt, options, values }: Loaded,
-  dto: RunDto,
-  origin: { workflow: string; custom?: string; label: string },
+  plan: RunPlan & { label: string },
 ): Promise<JobDto[]> {
-  const kinds = new Map(options.map((o) => [o.key, o.kind]));
-  const plain: Record<string, unknown> = {};
-  const images = new Map<string, Awaited<ReturnType<typeof loadInput>>>();
-  for (const [key, value] of Object.entries(values)) {
-    if (kinds.get(key) === 'image' && typeof value === 'object') {
-      const input = v.safeParse(ImageInput, value);
-      if (!input.success)
-        throw new HttpError(400, `${key}: image input must be {asset} or {upload}`, 'request.invalid');
-      images.set(key, await loadInput(deps.store, input.output, deps.engines.list()));
-    } else plain[key] = value;
-  }
+  const { plain, images } = await splitInputs(deps, options, values);
   const base = apply(prompt, plain);
   const seeds = options.filter((o) => o.role === 'seed' && !(o.key in values)).map((o) => o.key);
   const first = images.values().next().value;
   const size = sizeOf(base, first);
   const ensureInput = createInputUploader(engine, deps.store);
-  return enqueue(deps, {
+  const shown = promptOf(base, options) || plan.label;
+  const { sealTo } = plan;
+  const jobs = await enqueue(deps, {
     pool: await candidates([engine], engine.id),
-    count: dto.count ?? 1,
+    count: plan.count ?? 1,
     fields: {
-      prompt: promptOf(base, options) || origin.label,
-      model: origin.label,
+      // SHARE-008 4: 참여자 프롬프트는 기록에 평문으로 남기지 않는다(봉인한 설정에만).
+      prompt: sealTo ? plan.label : shown,
+      model: plan.label,
       aspect: nearestAspect(size.width, size.height),
       ...size,
-      workflow: origin.workflow,
-      ...(origin.custom ? { custom: origin.custom } : {}),
+      workflow: plan.workflow,
+      ...(plan.custom ? { custom: plan.custom } : {}),
       ...(first ? { sourceId: first.id } : {}),
+      ...(sealTo ? { sealTo } : {}),
     },
     submit: async (e, seed) => {
       const per: Record<string, unknown> = Object.fromEntries(seeds.map((k) => [k, seed]));
       for (const [key, img] of images) {
         per[key] = img.engineInput ?? (await ensureInput(img.bytes, img.name));
       }
-      return e.submitGraph(apply(base, per));
+      const graph = apply(base, per);
+      return e.submitGraph(sealTo ? withoutDiskOutputs(graph) : graph);
     },
   });
+  if (sealTo) {
+    const settings = new TextEncoder().encode(JSON.stringify({ prompt: shown, values }));
+    for (const job of jobs) saveSealed(deps.store, sealTo, job.id, deps.now(), settings);
+  }
+  return jobs;
 }
 
 /** 프롬프트로 보일 글: 옵션 순서대로 비어 있지 않은 첫 주 프롬프트. */

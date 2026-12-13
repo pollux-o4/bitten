@@ -5,6 +5,7 @@ import { isActive } from '@bitten/contracts';
 import { type ComfyPort, etaOf, judge, LOST_ERROR, nextStatus, type Observation, type RunState } from '@bitten/domain';
 import type { EngineSource } from '../engine-registry.ts';
 import { HttpError, messageOf } from '../errors.ts';
+import { saveSealed } from '../seal.ts';
 import type { JobRecord, Store } from '../store.ts';
 import { idle, toJobDto } from './record.ts';
 
@@ -17,6 +18,7 @@ export async function cancelJob(store: Store, engines: EngineSource, id: string)
   const engine = engines.get(job.engine);
   try {
     await engine?.cancel(job.promptId);
+    await release(engine, job);
   } catch (err) {
     throw new HttpError(502, `engine did not confirm cancel: ${messageOf(err)}`, 'engine.unreachable');
   }
@@ -40,6 +42,7 @@ export function createReconciler(store: Store, engines: EngineSource, now: () =>
     if (verdict.kind === 'abandon' || !engine) {
       // 엔진에 닿으면 치운다. 닿지 않으면 할 수 있는 게 없다(엔진이 돌아오면 그쪽 기록으로 끝난다).
       await engine?.cancel(job.promptId).catch(() => {});
+      await release(engine, job);
       store.saveJob({ ...idle(job), status: 'failed', error: verdict.kind === 'abandon' ? verdict.error : LOST_ERROR });
       return;
     }
@@ -87,15 +90,21 @@ function groupBy<T, K>(items: readonly T[], key: (item: T) => K): Map<K, T[]> {
   return groups;
 }
 
-/** 완료 결과 이미지를 모두 자산으로 저장한 뒤 기록을 done으로 바꾼다. */
-async function saveDone(store: Store, engine: ComfyPort, job: JobRecord, state: RunState, at: number): Promise<void> {
-  const images = await Promise.all(state.images.map((ref) => engine.image(ref)));
-  const assetIds: string[] = [];
+/** SHARE-008 2: 참여자 작업은 끝나면(완료·실패·취소) 엔진 기록을 지운다. 지우지 못해도 결과 저장은 막지 않는다. */
+const release = async (engine: ComfyPort | undefined, job: JobRecord) => {
+  if (job.sealTo) await engine?.forget?.(job.promptId).catch(() => {});
+};
+
+/** 결과를 어디에 둘지(Strategy): 참여자 작업은 봉인본으로만(SHARE-008 3), 그 밖은 갤러리 자산으로. 결과 id를 돌려준다. */
+type OutcomeSink = (store: Store, job: JobRecord, images: readonly Uint8Array[], at: number) => Promise<string[]>;
+
+const toAssets: OutcomeSink = async (store, job, images, at) => {
+  const ids: string[] = [];
   for (const bytes of images) {
-    const assetId = randomUUID();
+    const id = randomUUID();
     await store.assets.put(
       {
-        id: assetId,
+        id,
         jobId: job.id,
         prompt: job.prompt,
         model: job.model,
@@ -110,9 +119,26 @@ async function saveDone(store: Store, engine: ComfyPort, job: JobRecord, state: 
       },
       bytes,
     );
-    assetIds.push(assetId);
+    ids.push(id);
   }
+  return ids;
+};
+
+const toSealed =
+  (to: NonNullable<JobRecord['sealTo']>): OutcomeSink =>
+  async (store, _job, images, at) =>
+    images.map((bytes) => {
+      const id = randomUUID();
+      saveSealed(store, to, id, at, bytes);
+      return id;
+    });
+
+/** 완료 결과(파일 + 웹소켓으로 받은 그림)를 모두 저장한 뒤 기록을 done으로 바꾼다. */
+async function saveDone(store: Store, engine: ComfyPort, job: JobRecord, state: RunState, at: number): Promise<void> {
+  const images = [...(await Promise.all(state.images.map((ref) => engine.image(ref)))), ...(state.streamed ?? [])];
+  const assetIds = await (job.sealTo ? toSealed(job.sealTo) : toAssets)(store, job, images, at);
   store.saveJob({ ...idle(job), status: 'done', progress: 1, assetIds });
+  await release(engine, job);
 }
 
 /** 진행 중 상태(진행률·단계·ETA·미리보기)를 바뀐 경우에만 저장한다. */
@@ -140,7 +166,7 @@ async function apply(store: Store, engine: ComfyPort, job: JobRecord, state: Run
   if (status === 'done') return saveDone(store, engine, job, state, at);
   if (status === 'failed') {
     store.saveJob({ ...idle(job), status: 'failed', error: state.error ?? 'engine failed' });
-    return;
+    return release(engine, job);
   }
   saveRunning(store, engine, job, state, at, status);
 }

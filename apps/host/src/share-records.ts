@@ -1,3 +1,4 @@
+import type { SealKeyDto } from '@bitten/contracts';
 import type { SigninState } from '@bitten/domain';
 
 // SHARE-001: 함께 쓰기 저장 기록 모양. 정책(share.ts)과 저장소(store.ts)가 함께 쓰며 어느 쪽도 import하지 않는다.
@@ -24,6 +25,14 @@ export interface MemberRecord {
   account?: AccountRecord;
   /** SHARE-005 8: 연속 실패·대기 시각(재시작해도 유지). */
   signin?: SigninState;
+  /** SHARE-008 5: 결과 봉인 공개키. */
+  sealKey?: SealKeyDto;
+}
+/** SHARE-008 3: 참여자 결과 봉인본(base64url). id = 결과 id, 작업 설정은 작업 id. host는 풀 수 없다. */
+export interface SealedRecord {
+  id: string;
+  createdAt: number;
+  data: string;
 }
 /** SHARE-005 4~6: 솔트 2개는 평문, 인증값은 scrypt 해시만, 데이터 키는 감싼 채로(host는 못 푼다). base64url. */
 export interface AccountRecord {
