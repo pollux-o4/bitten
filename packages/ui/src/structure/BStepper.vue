@@ -5,6 +5,8 @@ export interface Step {
   id: string;
   /** 알약에 들어갈 짧은 이름. */
   label: string;
+  /** 제목 아래 짧은 설명(세로 목록에서만 보인다). */
+  note?: string;
   state: 'done' | 'current' | 'next';
 }
 /** Structure: 가로 단계 표시(마법사 머리). 끝난 단계는 체크, 지금 단계는 강조색 알약, 뒤 단계는 흐림. 누를 수 없는 표시다. */

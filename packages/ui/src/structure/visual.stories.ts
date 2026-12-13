@@ -37,7 +37,7 @@ export const Stepper: StoryObj = {
     components: { BStepper, BStepList },
     setup: () => ({ rows: [0, 2, 4].map(steps), list: steps(1) }),
     // 가로(마법사 머리) 세 상태 + 세로(설정 체크리스트): 지금 단계만 동작 슬롯을 편다.
-    template: `<div style="display:grid;gap:16px;max-width:520px"><BStepper v-for="(s, i) in rows" :key="i" label="설치 단계" :steps="s" /><BStepList label="설치 단계" :steps="list"><template v-for="s in list" #[s.id]><button type="button">계속</button></template></BStepList></div>`,
+    template: `<div style="display:grid;gap:16px;max-width:520px"><BStepper v-for="(s, i) in rows" :key="i" label="설치 단계" :steps="s" /><BStepList title="설치 단계" :steps="list"><template v-for="s in list" #[s.id]><button type="button">계속</button></template></BStepList></div>`,
   }),
 };
 
