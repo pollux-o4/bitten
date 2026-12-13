@@ -34,8 +34,7 @@ describe('UI-002 앱 설치 상태', () => {
   });
 
   it.each([
-    [undefined, '', 1],
-    ['week', String(1000 + 7 * 86_400_000), 0],
+    [undefined, String(1000 + 7 * 86_400_000), 0],
     ['never', 'never', 1],
   ] as const)('ui_002_install_guide_dismiss: %s', (choice, stored, toasts) => {
     const { g, rest, dismissed } = guideWith('');

@@ -16,7 +16,6 @@ const look = computed(() => guideLook(props));
     <template #icon><img class="app" src="/icons/icon-192.png" alt="" width="36" height="36" /></template>
     <BPressButton variant="primary" @click="emit('act', look.act)">{{ t(ACT_LABEL[look.act]) }}</BPressButton>
     <template #more>
-      <BPressButton variant="plain" @click="emit('close', 'week')">{{ t('settings.install.later') }}</BPressButton>
       <BPressButton variant="plain" @click="emit('close', 'never')">{{ t('settings.install.never') }}</BPressButton>
     </template>
   </BNotice>

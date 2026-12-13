@@ -25,10 +25,10 @@ export function createGuide({ auto, rest, onDismiss, now = Date.now }: GuideDeps
   return {
     shown,
     close,
-    /** 쉬는 기간은 사용자가 고를 때만 바뀐다. 1주일 쉼 말고는 설정에서 다시 할 수 있다고 알린다. */
-    dismiss(choice?: Rest) {
-      if (shown.value && choice !== 'week') onDismiss();
-      if (choice) rest.value = choice === 'never' ? NEVER : String(now() + WEEK_MS);
+    /** 그냥 닫으면 1주일 쉰다. '다시 보지 않기'만 설정에서 다시 할 수 있다고 알린다. */
+    dismiss(choice: Rest = 'week') {
+      if (shown.value && choice === 'never') onDismiss();
+      rest.value = choice === 'never' ? NEVER : String(now() + WEEK_MS);
       close();
     },
   };
