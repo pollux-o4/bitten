@@ -77,8 +77,8 @@ export const workflowsRoutes: Route[] = [
       parseDto(WorkflowOptionsDto, await readJson(req)).values,
     ),
   })),
-  route('POST', API.workflowRun, async ({ deps, params, req }) => ({
-    json: await runWorkflow(deps, params.workflowId ?? '', parseDto(RunDto, await readJson(req))),
+  route('POST', API.workflowRun, async ({ deps, plan, params, req }) => ({
+    json: await runWorkflow(deps, params.workflowId ?? '', parseDto(RunDto, await readJson(req)), plan.require),
   })),
 
   route('GET', API.customs, ({ deps }) => ({ json: deps.store.customs.list() })),
@@ -92,7 +92,7 @@ export const workflowsRoutes: Route[] = [
     removeCustom(deps.store, params.id ?? '');
     return { status: 204 };
   }),
-  route('POST', API.customRun, async ({ deps, params, req }) => ({
-    json: await runCustom(deps, params.id ?? '', parseDto(RunDto, await readJson(req))),
+  route('POST', API.customRun, async ({ deps, plan, params, req }) => ({
+    json: await runCustom(deps, params.id ?? '', parseDto(RunDto, await readJson(req)), plan.require),
   })),
 ];

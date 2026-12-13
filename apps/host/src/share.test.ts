@@ -198,6 +198,19 @@ describe('SHARE-001 함께 쓰기 1차 host', () => {
     expect((await h.call('POST', '/api/share/invites')).status).toBe(503);
   });
 
+  it('lic_003_invite: 구독이 끝나면 새 초대·참여자 새 생성은 402, 참여자 결과 조회는 그대로', async () => {
+    const h = await start();
+    const id = await h.publish();
+    const m = await h.join();
+    expect((await m.as('POST', '/api/member/runs', { workflowId: id, values: { '6.text': 'a' } })).status).toBe(200);
+    await h.call('PUT', '/api/plan', { dev: { tier: 'free', paywall: 'on' } });
+    expect((await h.call('POST', '/api/share/invites')).status).toBe(402);
+    expect((await m.as('POST', '/api/member/runs', { workflowId: id, values: { '6.text': 'a' } })).status).toBe(402);
+    const jobs = await m.as('GET', '/api/member/jobs');
+    expect(jobs.status).toBe(200);
+    expect(((await jobs.json()) as unknown[]).length).toBe(1);
+  });
+
   it('share_001_no_upload: 참여자의 이미지 업로드는 415', async () => {
     const h = await start();
     const m = await h.join();

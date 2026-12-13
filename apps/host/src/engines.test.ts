@@ -116,6 +116,27 @@ describe('lic_002_wiring', () => {
   });
 });
 
+describe('lic_002_run_lock', () => {
+  it('lic_002_run_lock: 구독이 끝나면 두 번째 엔진 실행은 402, 첫 엔진 실행은 그대로', async () => {
+    const WF = { '9': { class_type: 'SaveImage', inputs: { images: ['1', 0], filename_prefix: 'x' } } };
+    const { call } = await startHost({
+      engines: [
+        createFakeComfy('a', { workflows: { 'w.json': WF } }),
+        createFakeComfy('b', { workflows: { 'w.json': WF } }),
+      ],
+      devPlan: { tier: 'free', paywall: 'on' },
+    });
+    const run = (engine: string) =>
+      call(API.workflowRun.replace(':workflowId', encodeURIComponent(`${engine}:w.json`)), {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ count: 1 }),
+      });
+    expect((await run('b')).status).toBe(402);
+    expect((await run('a')).status).toBe(200);
+  });
+});
+
 describe('host_001_engines_crud', () => {
   it('host_001_engines_crud: 생성·목록·수정·삭제와 URL 정규화', async () => {
     const { call, engines, createdUrls } = await startHost();

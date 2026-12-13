@@ -16,6 +16,7 @@ import {
   inputAt,
   nearestAspect,
   optionsOf,
+  type ProFeature,
   relinkGraph,
   type WorkflowOption,
 } from '@bitten/domain';
@@ -135,16 +136,34 @@ export function removeCustom(store: Store, id: string): void {
   store.customs.remove(id);
 }
 
-export async function runWorkflow(deps: Deps, id: string, dto: RunDto): Promise<JobDto[]> {
+/** LIC-002 3: 두 번째 이후 엔진(등록 순서, HOST-002)에서 실행하는 순간이 `multiEngine` 사용이다. 첫 엔진은 늘 무료. */
+export type RequirePro = (feature: ProFeature) => void;
+const requireEngine = (deps: Deps, engine: ComfyPort, require: RequirePro) => {
+  if (deps.engines.list()[0]?.id !== engine.id) require('multiEngine');
+};
+
+export async function runWorkflow(
+  deps: Deps,
+  id: string,
+  dto: RunDto,
+  require: RequirePro = () => {},
+): Promise<JobDto[]> {
   const { engine, path } = parseWorkflowId(deps.engines, id);
+  requireEngine(deps, engine, require);
   const loaded = await loadPrompt(deps.store, engine, path, id, dto.values);
   const label = basename(path, extname(path));
   return run(deps, engine, loaded, dto, { workflow: id, label });
 }
 
-export async function runCustom(deps: Deps, id: string, dto: RunDto): Promise<JobDto[]> {
+export async function runCustom(
+  deps: Deps,
+  id: string,
+  dto: RunDto,
+  require: RequirePro = () => {},
+): Promise<JobDto[]> {
   const c = getCustom(deps.store, id);
   const { engine, path } = parseWorkflowId(deps.engines, c.workflow);
+  requireEngine(deps, engine, require);
   const values = dto.values ?? {};
   const hidden = Object.keys(values).filter((k) => !c.exposed.includes(k));
   if (hidden.length) throw new HttpError(400, `not exposed: ${hidden.join(', ')}`, 'request.invalid');

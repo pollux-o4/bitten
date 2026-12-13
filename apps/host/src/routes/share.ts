@@ -31,7 +31,10 @@ const memberOf = (who: Who): MemberRecord => {
 export const shareRoutes: Route[] = [
   // 제공자
   route('GET', API.share, async ({ share }) => ({ json: await share.state() })),
-  route('POST', API.shareInvites, async ({ share }) => ({ json: await share.invite() })),
+  route('POST', API.shareInvites, async ({ plan, share }) => {
+    plan.require('share'); // LIC-003 2
+    return { json: await share.invite() };
+  }),
   route('PUT', API.shareEnabled, async ({ share, req }) => {
     share.setEnabled(parseDto(ShareEnabledDto, await readJson(req)).enabled);
     return { status: 204 };
@@ -93,11 +96,12 @@ export const shareRoutes: Route[] = [
     memberOf(who);
     return { json: share.workflows() };
   }),
-  route('POST', API.memberRuns, async ({ deps, share, who, req }) => {
+  route('POST', API.memberRuns, async ({ deps, plan, share, who, req }) => {
     const member = memberOf(who);
+    plan.require('share'); // LIC-003 2: 참여자의 새 생성은 실행이라 잠근다. 로그인·조회·나가기는 그대로.
     const dto = parseDto(MemberRunDto, await readJson(req, MEMBER_BODY_MAX));
     await share.checkRun(member, dto, (id) => deps.store.getJob(id)?.status);
-    const jobs = await runCustom(deps, dto.workflowId, { values: dto.values });
+    const jobs = await runCustom(deps, dto.workflowId, { values: dto.values }, plan.require);
     share.recordRun(
       member,
       dto.workflowId,
