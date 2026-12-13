@@ -82,6 +82,13 @@ export interface MemberSaltsResultDto {
 /** POST memberPasswordSessions: 실패 401(이유 구분 없음), 대기 중 429 + params.retryAt(ms). */
 export const PasswordSigninDto = v.strictObject({ name: v.pipe(v.string(), v.maxLength(64)), auth: Auth });
 export type PasswordSigninDto = v.InferOutput<typeof PasswordSigninDto>;
+/** SHARE-007 1·3·5: 나가기. auth는 계정 참여자만(비밀번호 재확인). 기본은 모두 지움. */
+export const MemberLeaveDto = v.strictObject({
+  auth: v.optional(Auth),
+  keepOutcomes: v.optional(v.boolean(), false),
+  keepShared: v.optional(v.boolean(), false),
+});
+export type MemberLeaveDto = v.InferOutput<typeof MemberLeaveDto>;
 /** 로그인 성공. 새 기기는 wrappedKey를 복구 비밀번호로 풀어 그 기기에만 둔다(SHARE-005 9). */
 export interface MemberSigninResultDto {
   name: string;

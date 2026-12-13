@@ -136,6 +136,8 @@ export const API = {
   memberSalts: '/api/member/sessions/salts',
   memberPasswordSessions: '/api/member/sessions/passwords',
   memberSessionCurrent: '/api/member/sessions/current',
+  /** SHARE-007: POST (MemberLeaveDto) → 204, 쿠키 지움. 비밀번호 틀림 401 share.signinFailed. */
+  memberLeave: '/api/member/departures',
 } as const;
 
 /** 경로 패턴 속 파라미터 이름(`/api/jobs/:id/cancellations` → `id`). */
