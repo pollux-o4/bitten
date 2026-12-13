@@ -1,5 +1,12 @@
 // 작업 넣기·관측·취소·결과(JOB·GEN·EDIT).
-import { type ComfyPort, type ImageRef, PromptRejected, progressOf, type RunState } from '@bitten/domain';
+import {
+  type ApiGraph,
+  type ComfyPort,
+  type ImageRef,
+  PromptRejected,
+  progressOf,
+  type RunState,
+} from '@bitten/domain';
 import { createLiveFeed, type SocketFactory } from '../live.ts';
 import { type ComfyClient, httpError, jsonBody } from './client.ts';
 import { rejectionMessage } from './rejection.ts';
@@ -46,13 +53,14 @@ function rejectOnErrors(data: PromptResponse): void {
   throw new Error(msg);
 }
 
-type JobsPort = Pick<ComfyPort, 'submitGraph' | 'observe' | 'cancel' | 'preview' | 'history'>;
+type JobsPort = Pick<ComfyPort, 'submitGraph' | 'observe' | 'cancel' | 'preview' | 'history' | 'hasNode' | 'forget'>;
+const STREAMED_OUTPUT = 'SaveImageWebsocket';
 
 export function createJobs(client: ComfyClient, id: string, socket?: SocketFactory): JobsPort {
   const clientId = `bitten-${id}-${Math.random().toString(36).slice(2, 10)}`;
   const live = createLiveFeed(`${client.base.replace(/^http/, 'ws')}/ws?clientId=${clientId}`, socket);
 
-  async function queue(graph: unknown): Promise<string> {
+  async function queue(graph: ApiGraph): Promise<string> {
     live.connect();
     const res = await client.request('/prompt', jsonBody({ prompt: graph, client_id: clientId }));
     if (res.status === 400) {
@@ -63,6 +71,10 @@ export function createJobs(client: ComfyClient, id: string, socket?: SocketFacto
     const data = (await res.json()) as PromptResponse;
     rejectOnErrors(data);
     if (!data.prompt_id) throw new Error('Missing prompt_id from /prompt');
+    live.capture(
+      data.prompt_id,
+      Object.keys(graph).filter((k) => graph[k]?.class_type === STREAMED_OUTPUT),
+    );
     return data.prompt_id;
   }
 
@@ -77,10 +89,11 @@ export function createJobs(client: ComfyClient, id: string, socket?: SocketFacto
     const history = await client.json<Record<string, HistoryEntry>>(`/history/${encodeURIComponent(id)}`);
     const entry = history[id];
     if (!entry) return undefined;
+    const streamed = live.streamed(id);
     live.forget(id);
     if (entry.status?.status_str === 'error')
       return { status: 'failed', progress: 0, images: [], error: extractError(entry.status.messages) };
-    return { status: 'done', progress: 1, images: imagesOf(entry) };
+    return { status: 'done', progress: 1, images: imagesOf(entry), ...(streamed ? { streamed } : {}) };
   }
 
   return {
@@ -112,6 +125,15 @@ export function createJobs(client: ComfyClient, id: string, socket?: SocketFacto
     },
 
     preview: (promptId) => live.preview(promptId),
+
+    async hasNode(classType) {
+      const info = await client.json<Record<string, unknown>>(`/object_info/${encodeURIComponent(classType)}`);
+      return Object.hasOwn(info, classType);
+    },
+
+    async forget(promptId) {
+      await client.post('/history', { delete: [promptId] });
+    },
 
     async history(sinceCursor?: string) {
       const raw = await client.json<Record<string, HistoryEntry>>('/history');

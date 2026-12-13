@@ -234,6 +234,40 @@ describe('createComfyHttp', () => {
     ws.preview([1]); // 실행 중인 prompt가 없으면 버린다
     expect(engine.preview('p-1')).toEqual(new Uint8Array([255, 216, 255]));
   });
+  it('share_008_streamed_output_is_result_not_preview_and_history_is_forgotten', async () => {
+    const calls: string[] = [];
+    let done = false;
+    const engine = createComfyHttp({
+      id: 'ws',
+      label: 'WS',
+      baseUrl: 'http://127.0.0.1:18188',
+      socket: (url) => new FakeSocket(url),
+      fetch: routeFetch(calls, [
+        ['POST', '/prompt', () => jsonRes({ prompt_id: 'p-1', node_errors: {} })],
+        ['GET', '/queue', () => jsonRes(done ? {} : { queue_running: [[0, 'p-1']] })],
+        ['GET', '/history/p-1', () => jsonRes({ 'p-1': { status: { status_str: 'success' }, outputs: {} } })],
+        ['GET', '/object_info/SaveImageWebsocket', () => jsonRes({ SaveImageWebsocket: {} })],
+        ['POST', '/history', () => jsonRes({})],
+      ]),
+    });
+    await engine.submitGraph({ '9': { class_type: 'SaveImageWebsocket', inputs: { images: ['3', 0] } } });
+    const ws = FakeSocket.last ?? never();
+    ws.text('executing', { node: '3', prompt_id: 'p-1' });
+    ws.preview([7]);
+    ws.text('executing', { node: '9', prompt_id: 'p-1' });
+    ws.preview([137, 80]);
+    done = true;
+    expect(await runOf(engine, 'p-1')).toEqual({
+      status: 'done',
+      progress: 1,
+      images: [],
+      streamed: [new Uint8Array([137, 80])],
+    });
+    expect(engine.preview('p-1')).toBeUndefined();
+    expect(await engine.hasNode?.('SaveImageWebsocket')).toBe(true);
+    await engine.forget?.('p-1');
+    expect(calls).toContain('POST http://127.0.0.1:18188/history');
+  });
 });
 
 describe('EDIT-002 입력 이미지', () => {

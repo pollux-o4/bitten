@@ -18,9 +18,13 @@ export function createFakeComfy(
     inputs?: readonly string[];
     /** GAL-005: 가짜 /history 항목 목록. */
     history?: readonly HistoryItem[];
+    /** SHARE-008: 없는 노드 종류(기본은 모두 있음). */
+    missingNodes?: readonly string[];
   } = {},
 ): ComfyPort {
   const runs = new Map<string, number>();
+  /** SHARE-008: SaveImageWebsocket으로 낸 작업은 결과를 웹소켓으로만 준다. */
+  const streams = new Set<string>();
   const files = new Map<string, unknown>(Object.entries(opts.workflows ?? {}));
   const inputFiles = new Set<string>(opts.inputs ?? []);
   /** 파일 수정 시각(쓸 때마다 증가하는 논리 시계): 배치 저장의 충돌 확인(WF-003)이 실제 엔진처럼 동작하게. */
@@ -42,6 +46,7 @@ export function createFakeComfy(
       const step = (pid: string, t: number): RunState => {
         runs.set(pid, t);
         if (opts.fail) return { status: 'failed', progress: 0, images: [], error: 'fake failure' };
+        if (t >= 3 && streams.has(pid)) return { status: 'done', progress: 1, images: [], streamed: [png] };
         if (t >= 3)
           return { status: 'done', progress: 1, images: [{ filename: `${pid}.png`, subfolder: '', type: 'output' }] };
         return { status: 'running', progress: t / 3, step: t, steps: 3, images: [] };
@@ -63,9 +68,10 @@ export function createFakeComfy(
     },
     inputExists: async (name) => inputFiles.has(name),
     listInputs: async () => [...inputFiles],
-    submitGraph: async () => {
+    submitGraph: async (graph) => {
       const pid = `${id}-p${++n}`;
       runs.set(pid, 0);
+      if (Object.values(graph).some((node) => node.class_type === 'SaveImageWebsocket')) streams.add(pid);
       return pid;
     },
     workflowFiles: async () =>
@@ -96,6 +102,11 @@ export function createFakeComfy(
       mtimes.delete(path);
     },
     interpret: async (wf) => fakeReading(wf),
+    hasNode: async (classType) => !opts.missingNodes?.includes(classType),
+    forget: async (pid) => {
+      runs.delete(pid);
+      streams.delete(pid);
+    },
     history: async (sinceCursor?: string) => {
       const all = opts.history ?? [];
       const start = sinceCursor ? all.findIndex((item) => item.promptId === sinceCursor) + 1 : 0;

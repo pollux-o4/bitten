@@ -33,6 +33,8 @@ export interface RunState {
   readonly step?: number;
   readonly steps?: number;
   readonly images: readonly ImageRef[];
+  /** SHARE-008 1: 디스크를 거치지 않고 웹소켓으로 받은 결과 그림(SaveImageWebsocket). */
+  readonly streamed?: readonly Uint8Array[];
   readonly error?: string;
 }
 
@@ -135,4 +137,8 @@ export interface ComfyPort {
   interpret(workflow: unknown, values?: Readonly<Record<string, unknown>>): Promise<WorkflowReading>;
   /** GAL-005: 엔진 /history에서 완료된 출력 목록을 가져온다. sinceCursor 이후 항목만 돌려준다. */
   history?(sinceCursor?: string): Promise<HistoryPage>;
+  /** SHARE-008 1: 엔진에 이 노드 종류가 있는지. 모르면 false. */
+  hasNode?(classType: string): Promise<boolean>;
+  /** SHARE-008 2: 끝난 작업의 엔진 기록(/history)을 지운다. */
+  forget?(promptId: string): Promise<void>;
 }
