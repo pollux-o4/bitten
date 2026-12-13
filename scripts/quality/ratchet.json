@@ -8,5 +8,8 @@
   },
   "glossary": {
     "avoidTerms": 16
+  },
+  "rest": {
+    "verbSegments": 28
   }
 }

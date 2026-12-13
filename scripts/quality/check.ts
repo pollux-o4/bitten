@@ -11,6 +11,7 @@ import { glossary } from './rules/glossary.ts';
 import { motion } from './rules/motion.ts';
 import { plan } from './rules/plan.ts';
 import { publicBoundary } from './rules/public-boundary.ts';
+import { rest } from './rules/rest.ts';
 import { specCoverage } from './rules/spec-coverage.ts';
 import { duplication } from './rules/structure.ts';
 import { trace } from './rules/trace.ts';
@@ -27,6 +28,7 @@ const base: Rule[] = [
   publicBoundary,
   docIds,
   duplication,
+  rest,
 ];
 const rules = [...base, specCoverage(new Set(base.map((r) => r.spec)))];
 
