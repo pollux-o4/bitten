@@ -16,19 +16,19 @@
 | ------------------ | ------------------------------------------ | ----------------------- |
 | `health_get`       | `GET /api/health`                          | readOnly                |
 | `engines_list`     | `GET /api/engines`                         | readOnly                |
-| `engines_discover` | `GET /api/engines/candidates`                | readOnly                |
+| `engines_discover` | `GET /api/engines/candidates`              | readOnly                |
 | `engines_add`      | `POST /api/engines`                        | 비멱등                  |
 | `engines_remove`   | `DELETE /api/engines/{id}`                 | destructive             |
 | `workflows_list`   | `GET /api/workflows`                       | readOnly                |
 | `workflows_get`    | `GET /api/workflows/{id}`                  | readOnly                |
-| `workflows_run`    | `POST /api/workflows/{id}/runs`             | 비멱등                  |
+| `workflows_run`    | `POST /api/workflows/{id}/runs`            | 비멱등                  |
 | `customs_list`     | `GET /api/customs`                         | readOnly                |
 | `customs_create`   | `POST /api/customs`                        | 비멱등                  |
 | `customs_update`   | `PATCH /api/customs/{id}`                  | idempotent              |
-| `customs_run`      | `POST /api/customs/{id}/runs`               | 비멱등                  |
+| `customs_run`      | `POST /api/customs/{id}/runs`              | 비멱등                  |
 | `customs_delete`   | `DELETE /api/customs/{id}`                 | destructive             |
 | `jobs_list`        | `GET /api/jobs`                            | readOnly                |
-| `jobs_cancel`      | `POST /api/jobs/{id}/cancellations`               | idempotent, destructive |
+| `jobs_cancel`      | `POST /api/jobs/{id}/cancellations`        | idempotent, destructive |
 | `assets_list`      | `GET /api/assets`                          | readOnly                |
 | `storage_get`      | `GET /api/storage`                         | readOnly                |
 | `model_kinds_list` | `GET /api/model-kinds`                     | readOnly                |
@@ -39,6 +39,18 @@
 - host 전체: `Host`가 loopback·tailnet(`100.64.0.0/10`, `*.ts.net`) 이름이 아니면 421(DNS 리바인딩). 워크플로 id `<엔진>:<경로>`는 `:` 뒤 경로 조각으로 검사한다.
 - host의 `/api/*` 쓰기 요청도 허용 목록 밖 `Origin`이면 403(CSRF).
 
+## 안내 화면(처음 쓰는 사람)
+
+1. 설정 › MCP 화면이 연결에 필요한 것을 모두 보여 준다. 사용자가 문서를 찾지 않는다.
+2. 연결 주소: 이 PC용(`http://127.0.0.1:<port>/mcp`)과 원격용(tailnet 주소, 토큰 필요). 각각 「복사」.
+3. 클라이언트별 설정 조각(Claude Desktop·Claude Code·Cursor)을 고르면 그 형식의 설정 글을 만들어 「복사」. 토큰이 있으면 글에 넣지 않고 자리만 표시한다(화면에 비밀값을 그리지 않음).
+4. 연결 확인: host는 마지막 `initialize`의 시각과 `clientInfo.name`만 메모리에 둔다. `GET /api/mcp-status` → `{tokenSet, lastClient?: {name, at}}`. 화면은 "Claude Desktop이 3분 전에 연결함" 또는 "아직 연결 없음".
+5. Pro가 잠겼으면(`LIC-002`) 주소·설정 조각 대신 "Pro에서 쓸 수 있어요"와 「Pro 켜기」.
+
+## 화면(검수: `App/설정/MCP`)
+
+- 「이 PC」·「원격」 주소와 「복사」, 클라이언트 고르기 → 설정 글 「복사」, 연결 상태 한 줄, 잠금 안내.
+
 ## 검증
 
-- `mcp_001_*`(Vitest): initialize·tools/list·tools/call 왕복, 오류 → isError, 토큰·loopback 규칙, 경로 인자 거부, 도구 목록이 표와 같다.
+- `mcp_001_*`(Vitest): initialize·tools/list·tools/call 왕복, 오류 → isError, 토큰·loopback 규칙, 경로 인자 거부, 도구 목록이 표와 같다. 안내 화면 연결은 `mcp_001_guide_wiring`.
