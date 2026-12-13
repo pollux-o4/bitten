@@ -39,13 +39,9 @@ export interface PlanRow {
   readonly result: PlanStatus;
 }
 
-/** 마일스톤이 모두 done인 목표: 끝난 목표는 지운다(정본은 ADR·명세, 경위는 git). */
-export const finishedGoals = (rows: readonly PlanRow[]): string[] => {
-  const byGoal = Map.groupBy(rows, (r) => r.file.split('/')[1] ?? '');
-  return [...byGoal]
-    .filter(([, rs]) => rs.every((r) => 'status' in r.result && r.result.status === 'done'))
-    .map(([g]) => g);
-};
+/** 끝난(done) 마일스톤: 지운다(정본은 ADR·명세, 경위는 git). 마일스톤이 다 지워지면 목표도 사라진다. */
+export const doneMilestones = (rows: readonly PlanRow[]): string[] =>
+  rows.filter((r) => 'status' in r.result && r.result.status === 'done').map((r) => r.file);
 
 /** 명세가 `검수:`로 선언한 화면(Storybook 경로). 명세가 화면의 정본이라 계획은 따로 적지 않는다. */
 export const screensOf = (spec: string): string[] =>

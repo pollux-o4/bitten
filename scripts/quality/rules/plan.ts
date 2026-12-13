@@ -1,5 +1,5 @@
 // PLAN-001: 계획 상태의 정본은 코드(테스트). 검사 줄과 손 상태가 겹치거나 둘 다 없는 계획을 막는다.
-import { finishedGoals, type PlanRow, planStatus, proseLines, screensOf } from '../plan.ts';
+import { doneMilestones, type PlanRow, planStatus, proseLines, screensOf } from '../plan.ts';
 import type { Rule } from '../rule.ts';
 import { plans, read, specs, storyPaths, testedSpecIds, testNames } from '../source.ts';
 
@@ -49,7 +49,7 @@ export const plan: Rule = {
     return {
       errors: [
         ...(goalCount > GOAL_MAX ? [`목표 ${goalCount}개 > 상한 ${GOAL_MAX}: 진행 중인 목표만 둔다`] : []),
-        ...finishedGoals(rows).map((g) => `끝난 목표 ${g}: plan/에서 지운다(정본은 ADR·명세)`),
+        ...doneMilestones(rows).map((f) => `끝난 마일스톤 ${f}: 지운다(정본은 ADR·명세)`),
       ],
       counts: {
         milestoneProse: thick.length,
