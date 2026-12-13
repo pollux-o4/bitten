@@ -1,13 +1,19 @@
 // 갤러리 자산(GAL-) 라우트.
 
-import { API, AssetFileSize, AssetIdsDto, AssetLocation, PatchAssetDto } from '@bitten/contracts';
+import { API, type AssetDto, AssetFileSize, AssetIdsDto, AssetLocation, PatchAssetDto } from '@bitten/contracts';
 import { parseDto, type Route, readJson, route } from '../http/route.ts';
+import { type ListFilters, listQuery, pageOf } from '../listing.ts';
+
+/** 내 갤러리 `only=` 거르기(목록 골격은 공용 갤러리와 같다). */
+const ASSET_FILTERS: ListFilters<AssetDto, 'favorite'> = { favorite: (a) => a.favorite };
+const ASSET_FILTER_NAMES = Object.keys(ASSET_FILTERS) as Array<keyof typeof ASSET_FILTERS>;
 
 export const assetsRoutes: Route[] = [
   route('GET', API.assets, ({ assets, url, req }) => {
     const raw = url.searchParams.get('location');
     const location = raw === null ? 'library' : parseDto(AssetLocation, raw);
-    return { json: assets.list(location, req) };
+    const query = listQuery(url.searchParams, ASSET_FILTER_NAMES);
+    return { json: pageOf(assets.list(location, req), query, ASSET_FILTERS) };
   }),
 
   route('PATCH', API.asset, async ({ assets, params, req }) => {
