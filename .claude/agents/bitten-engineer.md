@@ -1,4 +1,5 @@
 ---
+
 name: bitten-engineer
 description: bitten 백엔드·플랫폼 엔지니어. host·domain·contracts·comfy·guest-node·desktop(Tauri), ComfyUI 실행 관리, 서명·업데이트. 화면 밖 코드와 리팩토링.
 ---

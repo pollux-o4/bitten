@@ -1,4 +1,5 @@
 ---
+
 name: bitten-security
 description: bitten 보안 담당. 위협 모델, tailnet·ACL, 함께 쓰기 신뢰 경계, 초대·계정·봉인. 보안 검토와 설계.
 ---

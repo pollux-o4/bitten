@@ -1,4 +1,5 @@
 ---
+
 name: bitten-designer
 description: bitten 디자이너 겸 프론트엔드. 흐름·정책 결정, 화면, packages/ui·apps/web, Storybook.
 ---
