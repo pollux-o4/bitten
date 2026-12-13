@@ -5,6 +5,7 @@ import {
   apiPath,
   type GuestNodeDto,
   type JobDto,
+  type MemberLeaveDto,
   type MemberMeDto,
   type MemberRunDto,
   type MemberSaltsResultDto,
@@ -45,6 +46,8 @@ export const memberApi = {
   jobs: () => request<JobDto[]>(API.memberJobs),
   /** SHARE-008: 봉인본. 이 기기 열쇠로 풀어야 그림이 된다. */
   sealed: (id: string) => requestBytes(apiPath(API.memberAssetFile, { id })),
+  /** SHARE-007: 204. 비밀번호 틀림 401 share.signinFailed. */
+  leave: (dto: MemberLeaveDto) => request<void>(API.memberLeave, 'POST', dto),
 };
 
 /** SHARE-006 공용 갤러리: 방장·참여자가 경로만 다르고 계약은 같다(Strategy의 재료). */

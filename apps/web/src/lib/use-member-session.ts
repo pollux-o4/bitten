@@ -1,7 +1,7 @@
 // SHARE-001 참여자 세션: 화면 갈래(member-session)에 host 호출·기억·폴링을 붙인다. 화면(MemberApp)은 그리기만.
 import { type JobDto, type MemberWorkflowDto, newRecoveryPassword } from '@bitten/contracts';
 import { onMounted, onUnmounted, reactive, ref } from 'vue';
-import { accountBody, signInWithPassword } from './member-account';
+import { accountBody, type LeaveChoice, leaveWithPassword, signInWithPassword } from './member-account';
 import { deviceKey } from './member-keys';
 import { addPasskey, signInWithPasskey } from './member-passkey';
 import { afterError, type MemberStep, startPhase } from './member-session';
@@ -77,6 +77,13 @@ export function useMemberSession(hash = location.hash) {
       markJoined(false);
       step.value = { phase: 'signin' };
     });
+  /** SHARE-007: 나가면 이 기기의 기억도 지운다. 틀린 비밀번호는 화면을 그대로 두고 알린다(afterError). */
+  const leave = (password: string, choice: LeaveChoice) =>
+    act(async () => {
+      await leaveWithPassword(name.value, password, choice);
+      markJoined(false);
+      step.value = { phase: 'expired', notice: 'share.leave.done' };
+    });
   /** SHARE-004: 기기 확인 창을 거치는 동작. 실패·취소는 화면을 그대로 두고 알리기만 한다(다시 초대받을 일이 아니다). */
   async function withDevice(task: () => Promise<void>): Promise<void> {
     busy.value = true;
@@ -136,6 +143,7 @@ export function useMemberSession(hash = location.hash) {
     signin,
     toSignin,
     signout,
+    leave,
     make,
     retry,
     passkey,

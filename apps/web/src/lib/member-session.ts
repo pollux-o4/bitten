@@ -21,7 +21,8 @@ type NoticeKey =
   | 'error.share.passkeyFailed'
   | 'error.share.signinFailed'
   | 'error.share.signinLocked'
-  | 'error.share.nameTaken';
+  | 'error.share.nameTaken'
+  | 'share.leave.done';
 
 /** 다시 초대받아야 하는 코드. */
 const REINVITE: ReadonlySet<ErrorCode> = new Set([

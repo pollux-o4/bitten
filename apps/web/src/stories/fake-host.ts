@@ -531,6 +531,12 @@ function respond(s: Scenario, path: string, qs: URLSearchParams): { type: string
     };
   // SHARE-006 공용 갤러리(스키마 없는 응답이라 표 밖): 내 것 1 · 방장 1 · 긴 닉네임 1.
   if (path === API.memberGallery) return { type: 'application/json', body: JSON.stringify(sharedItems(s)) };
+  // MCP-001 4: 스키마 없는 응답이라 표 밖.
+  if (path === API.mcpStatus)
+    return {
+      type: 'application/json',
+      body: JSON.stringify({ tokenSet: true, lastClient: { name: 'Claude Desktop', at: Date.now() - 180_000 } }),
+    };
   if (path === API.shareGuestNode) return { type: 'application/json', body: JSON.stringify({ state: 'off' }) };
   if (path === API.assetsChildren) return { type: 'application/json', body: JSON.stringify({ count: 1 }) };
   if (path === VAULT_PATH) return { type: 'application/json', body: JSON.stringify(vault(s)) };

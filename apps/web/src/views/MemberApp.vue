@@ -7,6 +7,7 @@ import { navOf, sectionsOf, type Tab } from '../lib/surfaces';
 import { useMemberSession } from '../lib/use-member-session';
 import AccountPanel from './AccountPanel.vue';
 import JoinPanel from './JoinPanel.vue';
+import LeavePanel from './LeavePanel.vue';
 import MemberGallery from './MemberGallery.vue';
 
 /** SHARE-001·003 참여자 앱(그리기만). 탭·칸은 surfaces 표, 갈래·호출은 useMemberSession. 제공자 화면(App)과 섞지 않는다. */
@@ -23,6 +24,7 @@ const {
   signin,
   toSignin,
   signout,
+  leave,
   make,
   retry,
   passkey,
@@ -95,6 +97,8 @@ const use = (id: string) => {
             <p class="b-meta">{{ t('share.account.signoutNote') }}</p>
             <BPressButton variant="secondary" :loading="busy" @click="signout">{{ t('share.account.signout') }}</BPressButton>
           </BTile>
+          <!-- SHARE-007 4: 「내 그림 받기」는 내 그림 탭에서 한 장씩 받는다(봉인본 일괄 받기는 SHARE-008). -->
+          <LeavePanel :host="host" :busy="busy" :notice="notice" @download="tab = 'gallery'" @leave="leave" />
         </BBentoGrid>
       </section>
       <BGlassBar class="tab" :items="nav" :current="tab" @select="(id: string) => (tab = id as Tab)" />

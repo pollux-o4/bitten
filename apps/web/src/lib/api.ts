@@ -27,6 +27,7 @@ import {
   type ErrorCode,
   HealthDto,
   JobDto,
+  type McpStatusDto,
   type ModelDownloadCancelDto,
   type ModelDownloadDto,
   ModelDownloadState,
@@ -172,6 +173,8 @@ export const api = {
   storage: () => call(StorageDto, API.storage),
   space: () => call(SpaceDto, API.space),
   remote: () => call(RemoteDto, API.remote),
+  /** MCP-001 4 */
+  mcpStatus: () => request<McpStatusDto>(API.mcpStatus),
   /** LIC-001·REP-001 */
   plan: () => call(PlanDto, API.plan),
   patchPlan: (req: PatchPlanDto) => call(PlanDto, API.plan, json('PUT', req)),
