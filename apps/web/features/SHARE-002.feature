@@ -26,3 +26,29 @@ Feature: 믿음 수준별 접속 방식
     Given 이 PC의 tailnet 주소를 모른다
     When 믿음 수준 "stranger"를 고르면
     Then 초대는 "가능", 접근 규칙은 "없음"이다
+
+  Scenario Outline: 잘 모르는 사람 초대 흐름은 보호 모드 상태를 따른다
+    Given 이 PC의 tailnet 주소가 "100.64.0.7"이다
+    And 보호 모드가 "<보호>" 상태다
+    When 믿음 수준 "stranger"를 고르면
+    Then 안내는 "<안내>", 접근 규칙은 "<규칙>", 초대 단추는 "<초대>"다
+
+    Examples:
+      | 보호        | 안내          | 규칙 | 초대 |
+      | unavailable | 이 PC 공유    | 있음 | 열림 |
+      | off         | 보호 모드 켜기 | 없음 | 잠김 |
+      | starting    | 보호 모드 켜기 | 없음 | 잠김 |
+      | on          | 보호 모드 켜기 | 없음 | 열림 |
+      | stopped     | 보호 모드 켜기 | 없음 | 잠김 |
+
+  Scenario: 보호 모드가 켜지면 초대 링크는 친구용 주소로 간다
+    Given 이 PC의 tailnet 주소가 "100.64.0.7"이다
+    And 보호 모드가 "https://bitten.guest.ts.net" 주소로 켜졌다
+    When 믿음 수준 "stranger"를 고르면
+    Then 초대 링크 주소는 "https://bitten.guest.ts.net"이다
+
+  Scenario: 가족에게는 보호 모드와 상관없이 이 PC 주소로 초대한다
+    Given 이 PC의 tailnet 주소가 "100.64.0.7"이다
+    And 보호 모드가 "https://bitten.guest.ts.net" 주소로 켜졌다
+    When 믿음 수준 "close"를 고르면
+    Then 초대 링크 주소는 "https://pc.mine.ts.net"이다

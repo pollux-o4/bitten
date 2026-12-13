@@ -30,7 +30,7 @@ export const shareRoutes: Route[] = [
     share.setEnabled(parseDto(ShareEnabledDto, await readJson(req)).enabled);
     return { status: 204 };
   }),
-  route('GET', API.shareGuestNode, ({ guestNode }) => ({ json: { state: guestNode.state() } })),
+  route('GET', API.shareGuestNode, ({ guestNode }) => ({ json: guestNode.state() })),
   route('PUT', API.shareGuestNode, async ({ guestNode, req }) => {
     guestNode.set(parseDto(GuestNodeSetDto, await readJson(req)).on);
     return { status: 204 };

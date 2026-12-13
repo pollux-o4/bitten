@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import type { CustomDto, GuestNodeState, RemoteDto, ShareStateDto } from '@bitten/contracts';
+import type { CustomDto, GuestNodeDto, RemoteDto, ShareStateDto } from '@bitten/contracts';
 import { t } from '@bitten/ui';
-import { computed, onMounted, ref, watch } from 'vue';
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { api } from '../../lib/api';
 import { copyText } from '../../lib/clipboard';
 import { inviteUrl, shareApi } from '../../lib/share-api';
-import { loadTrust, saveTrust, type Trust } from '../../lib/share-reach';
+import { inviteOrigin, loadTrust, saveTrust, type Trust } from '../../lib/share-reach';
 import { notify } from '../../lib/toast';
 import SharePanel from '../SharePanel.vue';
 
@@ -14,7 +14,7 @@ const state = ref<ShareStateDto>();
 const customs = ref<CustomDto[]>([]);
 const remote = ref<RemoteDto>();
 const invite = ref<string>();
-const guest = ref<GuestNodeState>();
+const guest = ref<GuestNodeDto>();
 const trust = ref<Trust | undefined>(loadTrust());
 watch(trust, (v) => saveTrust(v));
 
@@ -23,10 +23,27 @@ async function reload(): Promise<void> {
     shareApi.state(),
     api.customs(),
     api.remote(),
-    shareApi.guestNode().then((g) => g.state),
+    shareApi.guestNode(),
   ]);
 }
 onMounted(() => void reload().catch(() => undefined));
+
+/** 보호 모드 연결 중에는 친구용 주소가 올 때까지 다시 읽는다(상태 표시). */
+const POLL_MS = 2000;
+let poll: ReturnType<typeof setTimeout> | undefined;
+watch(
+  () => guest.value?.state,
+  (s) => {
+    clearTimeout(poll);
+    if (s === 'starting') poll = setTimeout(() => void reload().catch(() => undefined), POLL_MS);
+  },
+);
+onUnmounted(() => clearTimeout(poll));
+/** 받을 주소가 바뀌면(믿음 수준·친구용 주소) 만들어 둔 링크는 더 이상 맞지 않아 버린다. */
+const origin = computed(() => inviteOrigin(trust.value, guest.value, remote.value?.url ?? location.origin));
+watch(origin, () => {
+  invite.value = undefined;
+});
 
 const failed = () => notify({ message: t('share.panel.failed') });
 /** 제공자 동작은 모두 이 길: host에 바꾸고 → 정본(host)을 다시 읽는다. 실패는 알림 하나(Command). */
@@ -45,7 +62,7 @@ const remove = (id: string) => act(() => shareApi.kick(id));
 const setGuest = (v: boolean) => act(() => shareApi.setGuestNode(v));
 async function makeInvite(): Promise<void> {
   try {
-    invite.value = inviteUrl((await shareApi.invite()).code, remote.value?.url ?? location.origin);
+    invite.value = inviteUrl((await shareApi.invite()).code, origin.value);
   } catch {
     failed();
   }

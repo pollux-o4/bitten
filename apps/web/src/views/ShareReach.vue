@@ -35,5 +35,5 @@ const NOTE = {
 </template>
 <style scoped>
 .reach__why{margin:var(--gap-tile) 0 0;color:var(--ink-muted)}
-.reach__steps{margin:var(--gap-tile) 0 0;padding-inline-start:1.4em;display:grid;gap:.4em}
+.reach__steps{margin:var(--gap-tile) 0;padding-inline-start:1.4em;display:grid;gap:.4em}
 </style>

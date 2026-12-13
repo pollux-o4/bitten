@@ -1,11 +1,13 @@
 // SHARE-002 보호 모드: 게스트 노드(apps/guest-node) 프로세스를 켜고 끈다. 상태 판단은 이 한 곳에서만 한다.
 import { spawn } from 'node:child_process';
 import { join } from 'node:path';
-import type { GuestNodeState } from '@bitten/contracts';
+import type { GuestNodeDto, GuestNodeState } from '@bitten/contracts';
 import { HttpError } from './errors.ts';
 
 /** 실행 중인 노드. 테스트는 가짜로 바꿔 끼운다. */
 interface GuestProcess {
+  /** 노드가 게스트 tailnet에 붙어 친구용 주소를 알 때 한 번. */
+  onReady(cb: (url: string) => void): void;
   onExit(cb: () => void): void;
   stop(): void;
 }
@@ -14,26 +16,36 @@ export type GuestLauncher = () => GuestProcess;
 export function createGuestNode(launch: GuestLauncher | undefined) {
   let proc: GuestProcess | undefined;
   let state: GuestNodeState = launch ? 'off' : 'unavailable';
+  let url: string | undefined;
+  const settle = (next: GuestNodeState) => {
+    state = next;
+    url = undefined;
+  };
   return {
-    state: (): GuestNodeState => state,
+    state: (): GuestNodeDto => (url ? { state, url } : { state }),
     set(on: boolean): void {
       if (!launch) throw new HttpError(409, 'guest node not configured', 'share.guestNodeUnavailable');
-      if (on === (state === 'on')) return;
+      if (on === (state === 'on' || state === 'starting')) return;
       if (!on) {
         const p = proc;
         proc = undefined;
-        state = 'off';
+        settle('off');
         p?.stop();
         return;
       }
       const p = launch();
       proc = p;
-      state = 'on';
-      // 끄기 요청 없이 끝나면 멈춤. 끈 뒤의 종료는 무시한다.
+      settle('starting');
+      // 끈 뒤에 온 알림·종료는 무시한다. 끄기 요청 없이 끝나면 멈춤.
+      p.onReady((u) => {
+        if (proc !== p) return;
+        state = 'on';
+        url = u;
+      });
       p.onExit(() => {
         if (proc !== p) return;
         proc = undefined;
-        state = 'stopped';
+        settle('stopped');
       });
     },
   };
@@ -51,7 +63,7 @@ export function guestLauncherFromEnv(
   if (!bin || !authKey) return undefined;
   return () => {
     const child = spawn(bin, [], {
-      stdio: 'ignore',
+      stdio: ['ignore', 'pipe', 'ignore'],
       env: {
         PATH: env.PATH,
         BITTEN_HOST_URL: hostUrl(),
@@ -60,6 +72,25 @@ export function guestLauncherFromEnv(
       },
     });
     child.on('error', (err) => console.error('guest node failed', err.message));
-    return { onExit: (cb) => void child.once('exit', cb), stop: () => void child.kill() };
+    return {
+      onReady: (cb) => onUrlLine(child.stdout, cb),
+      onExit: (cb) => void child.once('close', cb),
+      stop: () => void child.kill(),
+    };
   };
+}
+
+/** 노드 표준 출력의 `url https://…` 첫 줄(apps/guest-node main.go와 짝). */
+const URL_LINE = /^url (https:\/\/\S+)$/m;
+function onUrlLine(out: NodeJS.ReadableStream, cb: (url: string) => void): void {
+  let buf = '';
+  const read = (chunk: Buffer | string) => {
+    buf += chunk.toString();
+    const m = URL_LINE.exec(buf);
+    if (m?.[1]) {
+      out.off('data', read);
+      cb(m[1]);
+    } else if (buf.length > 4096) buf = buf.slice(-512);
+  };
+  out.on('data', read);
 }

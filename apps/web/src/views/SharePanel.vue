@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { GuestNodeState } from '@bitten/contracts';
+import type { GuestNodeDto, GuestNodeState } from '@bitten/contracts';
 import { BActionRow, BEmpty, BIcon, BListGroup, BListRow, BPressButton, BTile, BToggle, t } from '@bitten/ui';
 import { computed } from 'vue';
 import { reachFor, type Trust } from '../lib/share-reach';
@@ -7,7 +7,7 @@ import ShareReach from './ShareReach.vue';
 
 /**
  * SHARE-001 제공자 칸: 켜기 → 워크플로 공개 → 초대 링크 → 사람 관리. 위에서 아래로 한 방향.
- * 공개한 워크플로가 없거나 믿음 수준(SHARE-002)을 고르지 않았으면 초대 단추를 막는다.
+ * 공개한 워크플로가 없거나, 믿음 수준(SHARE-002)을 고르지 않았거나, 보호 모드 경로인데 아직 안 켜졌으면 초대 단추를 막는다.
  */
 interface ShareWorkflow {
   id: string;
@@ -26,7 +26,7 @@ const props = defineProps<{
   /** 이 PC의 tailnet IPv4(`/api/remote`). 모르면 접근 규칙 대신 연결 안내. */
   ip?: string | undefined;
   /** SHARE-002 보호 모드(게스트 노드) 상태. 없으면 칸을 숨긴다. */
-  guest?: GuestNodeState | undefined;
+  guest?: GuestNodeDto | undefined;
 }>();
 const trust = defineModel<Trust | undefined>('trust', { required: true });
 const on = defineModel<boolean>('on', { required: true });
@@ -39,13 +39,22 @@ const emit = defineEmits<{
   guest: [on: boolean];
 }>();
 const GUEST_NOTE = {
-  unavailable: 'share.guest.unavailable',
   off: 'share.guest.off',
+  starting: 'share.guest.starting',
   on: 'share.guest.on',
   stopped: 'share.guest.stopped',
-} as const satisfies Record<GuestNodeState, string>;
+} as const satisfies Record<Exclude<GuestNodeState, 'unavailable'>, string>;
 const anyShared = computed(() => props.workflows.some((w) => w.shared));
-const reach = computed(() => reachFor(trust.value, props.ip));
+const reach = computed(() => reachFor(trust.value, props.ip, props.guest));
+/** 보호 모드 스위치 상태(unavailable이면 칸이 없다). */
+const guarded = computed(() =>
+  reach.value.guard && props.guest?.state !== 'unavailable' ? props.guest?.state : undefined,
+);
+/** 잘 모르는 사람인데 보호 모드 준비 전: 지금 길(접근 규칙)로 가되 더 안전한 길이 있다고 알린다. */
+const later = computed(() => trust.value === 'stranger' && props.guest?.state === 'unavailable');
+const inviteNote = computed(() =>
+  !anyShared.value ? 'share.workflow.none' : reach.value.ready ? 'share.invite.note' : 'share.invite.needGuest',
+);
 </script>
 <template>
   <BTile :span="4" :label="t('share.panel.label')">
@@ -65,14 +74,10 @@ const reach = computed(() => reachFor(trust.value, props.ip));
         />
       </BListGroup>
       <ShareReach v-model:trust="trust" :reach="reach" @copy="emit('copy', $event)" />
-      <BActionRow
-        v-if="trust === 'stranger' && guest"
-        :title="t('share.guest.title')"
-        :note="t(GUEST_NOTE[guest])"
-      >
+      <p v-if="later" class="share__hint">{{ t('share.reach.guestLater') }}</p>
+      <BActionRow v-if="guarded" :title="t('share.guest.title')" :note="t(GUEST_NOTE[guarded])">
         <BToggle
-          :model-value="guest === 'on'"
-          :disabled="guest === 'unavailable'"
+          :model-value="guarded === 'on' || guarded === 'starting'"
           :label="t('share.guest.title')"
           @update:model-value="emit('guest', $event)"
         />
@@ -80,10 +85,10 @@ const reach = computed(() => reachFor(trust.value, props.ip));
       <BActionRow
         v-if="reach.invite"
         :title="invite ?? t('share.invite.title')"
-        :note="anyShared ? t('share.invite.note') : t('share.workflow.none')"
+        :note="t(inviteNote)"
       >
         <BPressButton v-if="invite" variant="primary" @click="emit('copy', invite)">{{ t('share.invite.copy') }}</BPressButton>
-        <BPressButton v-else variant="primary" :disabled="!anyShared" @click="emit('invite')">{{ t('share.invite.make') }}</BPressButton>
+        <BPressButton v-else variant="primary" :disabled="!anyShared || !reach.ready" @click="emit('invite')">{{ t('share.invite.make') }}</BPressButton>
       </BActionRow>
       <BListGroup :title="t('share.member.title')" icon="person" :count="members.length">
         <BListRow
@@ -110,4 +115,5 @@ const reach = computed(() => reachFor(trust.value, props.ip));
 </template>
 <style scoped>
 .share__body{padding-top:var(--gap-tile)}
+.share__hint{margin:0 0 var(--gap-tile);color:var(--ink-muted)}
 </style>
