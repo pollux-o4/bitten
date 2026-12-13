@@ -14,3 +14,7 @@ Feature: 나가기(참여자 스스로)
   Scenario: 방장은 나갈 수 없다
     Given 방장
     Then 나가기가 막힌다
+
+  Scenario: 나간 참여자는 다시 바뀌지 않는다
+    Given 나간 참여자
+    Then 멈춤·내보내기·나가기가 모두 막힌다

@@ -1,5 +1,5 @@
 import { describeFeature, loadFeature } from '@amiceli/vitest-cucumber';
-import { canLeave, type LeaveChoice, type LeaveCleanup, leaveCleanup } from '@bitten/domain';
+import { canLeave, type LeaveChoice, type LeaveCleanup, leaveCleanup, roomTransition } from '@bitten/domain';
 import { expect } from 'vitest';
 
 // SHARE-007 사례의 정본은 features/SHARE-007.feature. 앱 흐름 연결은 share_007_leave_wiring.
@@ -37,5 +37,17 @@ describeFeature(feature, ({ Scenario }) => {
   Scenario('방장은 나갈 수 없다', ({ Given, Then }) => {
     Given('방장', () => {});
     Then('나가기가 막힌다', () => expect(canLeave({ host: true })).toBe(false));
+  });
+
+  Scenario('나간 참여자는 다시 바뀌지 않는다', ({ Given, Then }) => {
+    Given('나간 참여자', () => {});
+    Then('멈춤·내보내기·나가기가 모두 막힌다', () => {
+      for (const [event, host] of [
+        ['pause', true],
+        ['kick', true],
+        ['leave', false],
+      ] as const)
+        expect(roomTransition('gone', event, { host })).toEqual({ rejected: 'state' });
+    });
   });
 });
