@@ -34,6 +34,21 @@ export interface SealedRecord {
   createdAt: number;
   data: string;
 }
+/** SHARE-006: 공용 갤러리 항목 메타. owner = 참여자 id 또는 'host'. name = 올릴 때 닉네임(방장은 없음). */
+export interface SharedItemRecord {
+  id: string;
+  createdAt: number;
+  owner: string;
+  name?: string;
+  type: 'png' | 'jpeg' | 'webp';
+  settings?: Record<string, unknown>;
+}
+/** SHARE-006 3: 공용 사본 그림(평문, base64url). id = 항목 id. */
+export interface SharedImageRecord {
+  id: string;
+  createdAt: number;
+  data: string;
+}
 /** SHARE-005 4~6: 솔트 2개는 평문, 인증값은 scrypt 해시만, 데이터 키는 감싼 채로(host는 못 푼다). base64url. */
 export interface AccountRecord {
   authHash: string;
@@ -48,7 +63,19 @@ export const memberSessions = (m: MemberRecord): string[] => [...(m.session ? [m
 export interface AuditRecord {
   id: string;
   createdAt: number;
-  kind: 'enable' | 'tag' | 'invite' | 'join' | 'run' | 'kick' | 'pause' | 'publish' | 'passkey' | 'signin' | 'locked';
+  kind:
+    | 'enable'
+    | 'tag'
+    | 'invite'
+    | 'join'
+    | 'run'
+    | 'kick'
+    | 'pause'
+    | 'publish'
+    | 'unpublish'
+    | 'passkey'
+    | 'signin'
+    | 'locked';
   member?: string;
   ref?: string;
 }

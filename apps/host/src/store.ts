@@ -13,6 +13,8 @@ import type {
   PasskeyRecord,
   SealedRecord,
   ShareConfig,
+  SharedImageRecord,
+  SharedItemRecord,
 } from './share-records.ts';
 
 export { sha256Hex } from './asset-table.ts';
@@ -132,8 +134,10 @@ export interface Store {
   shareAudit: Collection<AuditRecord>;
   shareConfig: Collection<ShareConfig>;
   sharePasskeys: Collection<PasskeyRecord>;
-  /** SHARE-008: 참여자 결과·설정 봉인본. */
+  /** SHARE-008 참여자 봉인본 · SHARE-006 공용 갤러리 메타·그림(목록은 메타만 읽는다). */
   sealed: Collection<SealedRecord>;
+  sharedItems: Collection<SharedItemRecord>;
+  sharedImages: Collection<SharedImageRecord>;
   assets: AssetTable;
   saveImage(id: string, bytes: Uint8Array): Promise<void>;
   readImage(id: string): Promise<Uint8Array | null>;
@@ -209,6 +213,8 @@ function createSqliteStore(path: string, images: ImageIo): Store {
     shareConfig: collection<ShareConfig>('share-config'),
     sharePasskeys: collection<PasskeyRecord>('share-passkey'),
     sealed: collection<SealedRecord>('sealed'),
+    sharedItems: collection<SharedItemRecord>('shared-item'),
+    sharedImages: collection<SharedImageRecord>('shared-image'),
     assets,
     saveImage: async (id, bytes) => {
       await images.save(id, bytes);

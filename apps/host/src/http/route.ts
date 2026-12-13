@@ -1,7 +1,7 @@
 // 라우트 계약과 요청 본문 도구: 라우트 모듈·라우터·조립이 함께 쓰는 HTTP 경계의 원본.
 
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { type AssetFileSize, sseFrame } from '@bitten/contracts';
+import { type AssetFileSize, type McpStatusDto, sseFrame } from '@bitten/contracts';
 import * as v from 'valibot';
 import type { AssetService } from '../assets.ts';
 import type { AssistService } from '../assist.ts';
@@ -14,6 +14,7 @@ import type { PlanService } from '../plan.ts';
 import type { Rendition } from '../renditions.ts';
 import type { SharePolicy, Who } from '../share.ts';
 import type { MemberAccounts } from '../share-account.ts';
+import type { SharedGallery } from '../shared-gallery.ts';
 import type { VaultService } from '../vault.ts';
 
 export type Params = Record<string, string>;
@@ -48,6 +49,10 @@ interface RouteCtx {
   /** SHARE-004: 방 안 패스키. */
   passkeys: MemberPasskeys;
   accounts: MemberAccounts;
+  /** SHARE-006: 공용 갤러리. */
+  gallery: SharedGallery;
+  /** MCP-001 4: 토큰 설정 여부·마지막 연결. */
+  mcpStatus: () => McpStatusDto;
   who: Who;
   url: URL;
   params: Params;

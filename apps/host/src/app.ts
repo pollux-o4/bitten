@@ -24,6 +24,7 @@ import { createRenditions } from './renditions.ts';
 import { routes } from './routes/index.ts';
 import { createSharePolicy } from './share.ts';
 import { createMemberAccounts } from './share-account.ts';
+import { createSharedGallery } from './shared-gallery.ts';
 import { createVaultService } from './vault.ts';
 
 export type { HostDeps } from './deps.ts';
@@ -74,6 +75,7 @@ export function createApp(rawDeps: HostDeps): Server {
   });
   const passkeys = createMemberPasskeys({ store: deps.store, now: deps.now, crypto: webauthn, share });
   const accounts = createMemberAccounts({ now: deps.now, share });
+  const gallery = createSharedGallery({ store: deps.store, now: deps.now, plan, note: share.note });
   const guestNode = createGuestNode(rawDeps.guestNode);
   void assets.recoverPending().catch((err) => console.error('asset recover failed', err));
   const purgeExpired = () => assets.purgeExpired().catch((err) => console.error('trash purge failed', err));
@@ -88,7 +90,11 @@ export function createApp(rawDeps: HostDeps): Server {
     }
   }
 
-  const serveMcp = createMcpTransport({ token: deps.mcpToken, selfBase: () => `http://127.0.0.1:${port() ?? 0}` });
+  const mcp = createMcpTransport({
+    token: deps.mcpToken,
+    selfBase: () => `http://127.0.0.1:${port() ?? 0}`,
+    now: deps.now,
+  });
 
   type Who = Awaited<ReturnType<typeof share.identify>>;
 
@@ -98,7 +104,7 @@ export function createApp(rawDeps: HostDeps): Server {
       res.writeHead(402, { 'content-type': 'application/json' }).end(JSON.stringify({ code: 'plan.proRequired' }));
       return;
     }
-    return serveMcp(req, res);
+    return mcp.serve(req, res);
   };
 
   // SHARE-001 8: 라우트보다 먼저, 참여자는 허용 목록 안에서만. 거절이면 응답을 쓰고 undefined.
@@ -132,6 +138,8 @@ export function createApp(rawDeps: HostDeps): Server {
         guestNode,
         passkeys,
         accounts,
+        mcpStatus: mcp.status,
+        gallery,
         who,
         url,
         params: match.params,

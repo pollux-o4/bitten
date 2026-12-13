@@ -63,6 +63,10 @@ const MEMBER_ROUTES: ReadonlyArray<{ method: string; path: RegExp }> = [
   { method: 'GET', path: /^\/api\/member\/(?:me|workflows|jobs)$/ },
   { method: 'POST', path: /^\/api\/member\/(?:runs|passkeys(?:\/challenges)?)$/ },
   { method: 'GET', path: /^\/api\/member\/assets\/[\w-]{1,64}\/file$/ },
+  // SHARE-006: 공용 갤러리 보기·올리기·내리기.
+  { method: 'GET', path: /^\/api\/member\/gallery(?:\/[\w-]{1,64}\/file)?$/ },
+  { method: 'POST', path: /^\/api\/member\/gallery$/ },
+  { method: 'DELETE', path: /^\/api\/member\/gallery\/[\w-]{1,64}$/ },
   { method: 'DELETE', path: /^\/api\/member\/sessions\/current$/ },
 ];
 
