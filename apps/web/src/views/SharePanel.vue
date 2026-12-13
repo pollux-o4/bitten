@@ -13,7 +13,7 @@ import {
   t,
 } from '@bitten/ui';
 import { computed, ref, watch } from 'vue';
-import { isManual, type ReachStep, reachFor, stepStates, type Trust } from '../lib/share-reach';
+import { isManual, type ReachStep, reachFor, STEP_LINK, stepStates, type Trust } from '../lib/share-reach';
 import ShareReach from './ShareReach.vue';
 
 /**
@@ -77,7 +77,12 @@ const ack = (id: string) => {
 const steps = computed(() => {
   const ids = reach.value.steps;
   const states = stepStates(ids, { guestOn: props.guest?.state === 'on', invited: !!props.invite, acked: acked.value });
-  return ids.map((id, i) => ({ id, label: t(id), state: states[i] ?? 'next' }));
+  // 문구 관례 「제목 · 설명」을 제목과 설명으로 나눈다.
+  return ids.map((id, i) => {
+    const [label = '', ...rest] = t(id).split(' · ');
+    const note = rest.join(' · ');
+    return { id, label, state: states[i] ?? 'next', ...(note ? { note } : {}) };
+  });
 });
 const inviteNote = computed(() =>
   !anyShared.value ? 'share.workflow.none' : reach.value.ready ? 'share.invite.note' : 'share.invite.needGuest',
@@ -101,7 +106,7 @@ const inviteNote = computed(() =>
         />
       </BListGroup>
       <ShareReach v-model:trust="trust" />
-      <BStepList v-if="steps.length" class="share__steps" :label="t('share.reach.title')" :steps="steps" :keep="['share.reach.guestOn']">
+      <BStepList v-if="steps.length" :title="t('share.reach.stepsTitle')" icon="check" :steps="steps" :keep="['share.reach.guestOn']">
         <template #['share.reach.guestOn']>
           <BToggle
             v-if="guarded"
@@ -121,10 +126,11 @@ const inviteNote = computed(() =>
           <span class="share__note">{{ t(inviteNote) }}</span>
         </template>
         <template v-for="id in manual" :key="id" #[id]>
+          <BPressButton v-if="STEP_LINK[id]" variant="primary" :href="STEP_LINK[id]" target="_blank">{{ t('share.reach.openAdmin') }}</BPressButton>
           <BPressButton variant="secondary" @click="ack(id)">{{ t('share.reach.didIt') }}</BPressButton>
         </template>
+        <template v-if="later" #footer>{{ t('share.reach.guestLater') }}</template>
       </BStepList>
-      <p v-if="later" class="share__hint">{{ t('share.reach.guestLater') }}</p>
       <BActionRow v-if="invite" :title="invite" :note="t('share.invite.note')">
         <BPressButton variant="primary" @click="emit('copy', invite)">{{ t('share.invite.copy') }}</BPressButton>
       </BActionRow>
@@ -153,7 +159,5 @@ const inviteNote = computed(() =>
 </template>
 <style scoped>
 .share__body{padding-top:var(--gap-tile)}
-.share__steps{margin:var(--gap-tile) 0}
-.share__hint{margin:0 0 var(--gap-tile);color:var(--ink-muted)}
 .share__note{color:var(--ink-muted);font-size:var(--fs-footnote)}
 </style>

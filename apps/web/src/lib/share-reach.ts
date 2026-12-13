@@ -134,3 +134,9 @@ export function stepStates(steps: readonly ReachStep[], facts: StepFacts): StepS
   const cur = last + 1;
   return steps.map((_, i) => (i <= last ? 'done' : i === cur ? 'current' : 'next'));
 }
+
+/** 사람 단계가 일어나는 곳(Tailscale 관리 화면). 기기 값이 아니라 서비스 주소다. */
+export const STEP_LINK: Partial<Record<ReachStep, string>> = {
+  'share.reach.shareDevice': 'https://login.tailscale.com/admin/machines',
+  'share.reach.guestInvite': 'https://login.tailscale.com/admin/users',
+};
