@@ -29,6 +29,7 @@
     "mutation": "stryker run",
     "duplication": "node scripts/quality/check.ts duplication",
     "plan": "node scripts/quality/plan-status.ts",
+    "screens": "node scripts/quality/screens-status.ts",
     "check:go": "cd apps/guest-node && golangci-lint run ./... && golangci-lint fmt --diff ./... && go test ./...",
     "guest:node": "node scripts/ops/guest-node.mjs"
   },
