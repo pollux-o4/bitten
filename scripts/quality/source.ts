@@ -43,6 +43,16 @@ const tests = (): string[] =>
 export const plans = (): string[] => all().filter((f) => /^plan\/goal-[^/]+\/m\d+-.+\.md$/.test(f));
 export const specs = (): string[] => all().filter((f) => /^docs\/specs\/.+\.md$/.test(f));
 export const stories = (): string[] => all().filter((f) => /\.stories\.ts$/.test(f));
+let paths: Set<string> | undefined;
+/** Storybook 제목과 그 상위 경로 전체(`App/홈/참여` → `App`·`App/홈`·`App/홈/참여`). 화면 존재 확인의 정본. */
+export const storyPaths = (): Set<string> =>
+  (paths ??= new Set(
+    stories().flatMap((f) =>
+      [...read(f).matchAll(/title: '([^']+)'/g)].flatMap((m) =>
+        (m[1] ?? '').split('/').map((_, i, parts) => parts.slice(0, i + 1).join('/')),
+      ),
+    ),
+  ));
 export const decisions = (): string[] => all().filter((f) => /^docs\/decisions\/.+\.md$/.test(f));
 
 let text: string | undefined;

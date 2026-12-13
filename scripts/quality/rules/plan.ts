@@ -1,22 +1,20 @@
 // PLAN-001: 계획 상태의 정본은 코드(테스트). 검사 줄과 손 상태가 겹치거나 둘 다 없는 계획을 막는다.
-import { lacksScreen, type PlanRow, planStatus, proseLines } from '../plan.ts';
+import { type PlanRow, planStatus, proseLines, screensOf } from '../plan.ts';
 import type { Rule } from '../rule.ts';
-import { plans, read, stories, testedSpecIds, testNames } from '../source.ts';
+import { plans, read, specs, storyPaths, testedSpecIds, testNames } from '../source.ts';
 
 const SPEC_ID = /^[A-Z]+-\d{3}$/;
 
-/** 검사 하나가 저장소에 있는가: 명세 ID는 검증 테스트가, 이름은 그 접두로 시작하는 테스트가. */
-let titles: Set<string> | undefined;
-/** Storybook 제목 전체(`title: '...'`). */
-const storyTitles = (): Set<string> =>
-  (titles ??= new Set(stories().flatMap((f) => [...read(f).matchAll(/title: '([^']+)'/g)].map(([, t]) => t ?? ''))));
+const specFile = (id: string): string | undefined => specs().find((f) => f.includes(`/${id}--`));
+/** 명세가 끝났는가: 검증 테스트가 있고, 명세가 선언한 검수 화면이 모두 있다. */
+const specDone = (id: string): boolean => {
+  const file = specFile(id);
+  return testedSpecIds().has(id) && (!file || screensOf(read(file)).every((t) => storyPaths().has(t)));
+};
 
+/** 검사 하나가 저장소에 있는가: 명세 ID는 검증 테스트·검수 화면이, 이름은 그 접두로 시작하는 테스트가. */
 const checkExists = (check: string): boolean =>
-  check.startsWith('App/')
-    ? storyTitles().has(check)
-    : SPEC_ID.test(check)
-      ? testedSpecIds().has(check)
-      : testNames().some((n) => n.startsWith(check));
+  SPEC_ID.test(check) ? specDone(check) : testNames().some((n) => n.startsWith(check));
 
 /** 명세 ID를 테스트 이름 표기(`test_002`)로 적어 접두 테스트가 없는 검사: feature 검증은 `TEST-002`로 적어야 잡힌다. */
 const specWrittenAsName = (check: string): boolean => {
@@ -49,14 +47,8 @@ export const plan: Rule = {
     const thick = plans().filter((f) => proseLines(read(f)).length);
     const goalCount = new Set(plans().map((f) => f.split('/')[1])).size;
     return {
-      errors: [
-        ...plans()
-          .filter((f) => lacksScreen(read(f)))
-          .map((f) => `화면 줄 없음(검수 화면 또는 \`없음(이유)\`): ${f}`),
-        ...(goalCount > GOAL_MAX
-          ? [`목표 ${goalCount}개 > 상한 ${GOAL_MAX}: 오래된 목표를 plan/goal-old/로 옮긴다`]
-          : []),
-      ],
+      errors:
+        goalCount > GOAL_MAX ? [`목표 ${goalCount}개 > 상한 ${GOAL_MAX}: 오래된 목표를 plan/goal-old/로 옮긴다`] : [],
       counts: {
         milestoneProse: thick.length,
         doubleSource: double.length,
