@@ -23,6 +23,17 @@ Feature: 참여자 화면 갈래
       | share.off           | offline | 유지 |
       | 없음                | offline | 유지 |
 
+  Scenario Outline: 만료 화면에서 새 링크를 부탁한다
+    Given 이 기기의 공유 시트는 "<시트>"이다
+    When 새 링크 부탁하기를 누르면
+    Then 결과는 "<결과>"이다
+
+    Examples:
+      | 시트 | 결과      |
+      | 있음 | shared    |
+      | 닫음 | cancelled |
+      | 없음 | copied    |
+
   Scenario: 대기열이 차면 화면은 그대로 두고 알린다
     Given 참여자가 들어와 있다
     When host가 "share.queueFull" 오류로 답하면

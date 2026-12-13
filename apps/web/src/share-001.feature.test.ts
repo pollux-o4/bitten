@@ -2,6 +2,7 @@ import { describeFeature, loadFeature } from '@amiceli/vitest-cucumber';
 import { API, type ErrorCode } from '@bitten/contracts';
 import { expect, vi } from 'vitest';
 import { ApiError } from './lib/api';
+import { type ShareResult, shareOrCopy } from './lib/clipboard';
 import { afterError, type MemberStep, startPhase } from './lib/member-session';
 import { type TagField, tagField, tagSavedMessage } from './lib/share-tag';
 import { useMemberSession } from './lib/use-member-session';
@@ -43,6 +44,25 @@ describeFeature(feature, ({ Scenario, ScenarioOutline }) => {
       expect(step.phase).toBe(ex.화면);
       expect(step.forget ? '지움' : '유지').toBe(ex.기억);
     });
+  });
+
+  ScenarioOutline('만료 화면에서 새 링크를 부탁한다', ({ Given, When, Then }, ex) => {
+    let got: ShareResult;
+    Given('이 기기의 공유 시트는 "<시트>"이다', () => {
+      const sheet = ex.시트 as string;
+      vi.stubGlobal('navigator', {
+        share:
+          sheet === '없음'
+            ? undefined
+            : vi.fn(() => (sheet === '닫음' ? Promise.reject(new Error('abort')) : Promise.resolve())),
+        clipboard: { writeText: vi.fn(() => Promise.resolve()) },
+      });
+    });
+    When('새 링크 부탁하기를 누르면', async () => {
+      got = await shareOrCopy('새 링크 부탁');
+      vi.unstubAllGlobals();
+    });
+    Then('결과는 "<결과>"이다', () => expect(got).toBe(ex.결과));
   });
 
   Scenario('대기열이 차면 화면은 그대로 두고 알린다', ({ Given, When, Then }) => {

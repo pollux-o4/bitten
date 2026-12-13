@@ -14,3 +14,18 @@ export async function copyText(text: string): Promise<boolean> {
     return ok;
   }
 }
+
+export type ShareResult = 'shared' | 'copied' | 'cancelled' | 'failed';
+
+/** 글을 공유 시트로 건넨다. 공유 시트가 없으면 복사로 대신한다. 사용자가 시트를 닫으면 'cancelled'. */
+export async function shareOrCopy(text: string): Promise<ShareResult> {
+  if (navigator.share) {
+    try {
+      await navigator.share({ text });
+      return 'shared';
+    } catch {
+      return 'cancelled';
+    }
+  }
+  return (await copyText(text)) ? 'copied' : 'failed';
+}

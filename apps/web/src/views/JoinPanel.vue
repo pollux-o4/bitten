@@ -2,6 +2,7 @@
 import { memberName } from '@bitten/contracts';
 import { BEmpty, BPressButton, BTile, BWell, t } from '@bitten/ui';
 import { computed, ref } from 'vue';
+import { shareOrCopy } from '../lib/clipboard';
 
 /**
  * SHARE-001 4 참여자 첫 화면: 링크를 열면 이름 하나만 묻는다(계정·설치·로그인 없음).
@@ -13,6 +14,11 @@ const emit = defineEmits<{ join: [name: string]; retry: [] }>();
 const name = ref('');
 const checked = computed(() => memberName(name.value));
 const ready = computed(() => 'ok' in checked.value);
+/** 만료 화면의 다음 행동: 방장에게 보낼 부탁 문장을 공유 시트로(없으면 복사). */
+const asked = ref(false);
+async function askAgain() {
+  asked.value = (await shareOrCopy(t('share.join.askText', { host: props.host }))) === 'copied';
+}
 function join() {
   if ('ok' in checked.value && !props.busy) emit('join', checked.value.ok);
 }
@@ -29,6 +35,9 @@ function join() {
     </form>
     <BEmpty v-else-if="state === 'expired'" icon="lock" :title="t('share.join.expired')" size="inline">
       {{ t('share.join.expiredNote', { host }) }}
+      <template #action>
+        <BPressButton variant="primary" @click="askAgain">{{ asked ? t('share.join.askCopied') : t('share.join.ask') }}</BPressButton>
+      </template>
     </BEmpty>
     <BEmpty v-else icon="cloud" :title="t('share.join.offline', { host })" size="inline">
       {{ t('share.join.offlineNote') }}
