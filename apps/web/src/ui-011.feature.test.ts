@@ -19,10 +19,10 @@ describeFeature(feature, ({ Scenario, ScenarioOutline }) => {
     let lang: Locale = 'ko';
     Given('저장한 언어가 없고 브라우저 언어가 "<브라우저>"', () => {});
     When('화면 언어를 정하면', () => {
-      lang = detectLocale(null, vars['브라우저']);
+      lang = detectLocale(null, vars.브라우저);
     });
     Then('화면 언어는 "<언어>"다', () => {
-      expect(lang).toBe(vars['언어']);
+      expect(lang).toBe(vars.언어);
     });
   });
 

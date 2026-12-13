@@ -30,7 +30,9 @@ const list = computed(() => s.value && assistLinkRows(s.value));
 /** 폼 대상: 'new' = 추가, id = 고치기, undefined = 닫힘(연결이 없으면 추가가 열려 있다). */
 /** 펼친 폼 대상. undefined = 기본(연결이 없으면 새 연결 폼을 편다), null = 사용자가 접음. */
 const target = ref<string | null>();
-const formFor = computed(() => (target.value === null ? undefined : (target.value ?? (list.value?.addOpen ? 'new' : undefined))));
+const formFor = computed(() =>
+  target.value === null ? undefined : (target.value ?? (list.value?.addOpen ? 'new' : undefined)),
+);
 const editing = computed(() => s.value?.links.find((l) => l.id === formFor.value));
 const formBusy = ref(false);
 const busy = ref(false);

@@ -50,16 +50,16 @@ export const planView = (p: PlanDto, now = Date.now()): PlanView => {
 };
 
 const plan = ref<PlanDto>();
-let loading: Promise<void> | undefined;
+let _loading: Promise<void> | undefined;
 /** 앱 전체가 공유하는 이용 등급 상태(처음 쓰는 곳이 한 번 불러온다). 바꾸면 응답으로 덮어 모든 표시가 함께 바뀐다. */
 export const usePlan = () => {
-  loading ??= api
+  _loading ??= api
     .plan()
     .then((p) => {
       plan.value = p;
     })
     .catch(() => {
-      loading = undefined; // 실패하면 다음 사용처가 다시 불러온다
+      _loading = undefined; // 실패하면 다음 사용처가 다시 불러온다
     });
   const patch = async (req: PatchPlanDto) => {
     plan.value = await api.patchPlan(req);

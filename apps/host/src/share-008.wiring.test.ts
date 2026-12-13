@@ -28,7 +28,10 @@ async function startHost() {
     ...fake,
     readWorkflow: async () => GRAPH,
     interpret: async (wf) => ({ notes: [], widgets: {}, shape: [], special: [], prompt: wf as never }),
-    submitGraph: (g) => (submitted.push(g), fake.submitGraph(g)),
+    submitGraph: (g) => {
+      submitted.push(g);
+      return fake.submitGraph(g);
+    },
     forget: async (pid) => void forgotten.push(pid),
   };
   const store = createMemoryStore();

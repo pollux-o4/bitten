@@ -85,9 +85,12 @@ export function createPlanService({
     return Math.max(t, r.seenAt ?? t);
   };
 
+  const validLicense = (token?: string) => {
+    const check = token ? verify(token) : undefined;
+    return check && 'ok' in check ? check.ok : undefined;
+  };
   const view = (r: PlanRecord): PlanDto => {
-    const check = r.license ? verify(r.license) : undefined;
-    const license = check && 'ok' in check ? check.ok : undefined;
+    const license = validLicense(r.license);
     const input = { license, firstImageAt: r.firstImageAt, now: now(), seenAt: seen(r) };
     const tier = dev.tier ?? tierOf(input);
     const grace = dev.tier ? undefined : graceEndsAt(input);
