@@ -1,6 +1,6 @@
 import { describeFeature, loadFeature } from '@amiceli/vitest-cucumber';
 import { expect } from 'vitest';
-import { createGuestNode, type GuestNode } from './guest-node.ts';
+import { createGuestNode, type GuestNode, guestHostname, guestLauncherFromEnv } from './guest-node.ts';
 
 // SHARE-002 보호 모드 사례의 정본은 features/SHARE-002.feature.
 const feature = await loadFeature('apps/host/features/SHARE-002.feature');
@@ -51,5 +51,25 @@ describeFeature(feature, ({ Scenario, ScenarioOutline }) => {
     Then('보호 모드 상태는 "on"이고 주소는 {string}다', (_, u: string) =>
       expect(node.state()).toEqual({ state: 'on', url: u }),
     );
+  });
+
+  ScenarioOutline('실행 파일·인증 키·참가자 화면 묶음이 모두 있어야 준비된다', ({ Given, Then }, ex) => {
+    let env: NodeJS.ProcessEnv = {};
+    Given('환경 값 "<빠진 값>"이 비어 있다', () => {
+      env = { BITTEN_GUEST_NODE_BIN: '/bin/x', BITTEN_GUEST_AUTHKEY: 'k', BITTEN_GUEST_WEB_DIR: '/w' };
+      delete env[ex['빠진 값'] as string];
+    });
+    Then('게스트 노드 실행기는 "<준비>"이다', () => {
+      const launcher = guestLauncherFromEnv(env, '/data', () => 'http://127.0.0.1:1');
+      expect(launcher ? '준비됨' : '준비 안 됨').toBe(ex.준비);
+    });
+  });
+
+  ScenarioOutline('게스트 노드 이름은 이 PC 이름을 tailnet 규칙에 맞춘 것이다', ({ When, Then }, ex) => {
+    let got = '';
+    When('PC 이름이 "<PC 이름>"이면', () => {
+      got = guestHostname(ex['PC 이름'] as string);
+    });
+    Then('게스트 노드 이름은 "<노드 이름>"이다', () => expect(got).toBe(ex['노드 이름']));
   });
 });
