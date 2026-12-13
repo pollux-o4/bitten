@@ -18,7 +18,7 @@ import {
 } from '@bitten/contracts';
 import { HttpError } from './errors.ts';
 import type { RemoteProbe } from './remote.ts';
-import type { AuditRecord, MemberRecord, ShareConfig } from './share-records.ts';
+import { type AuditRecord, type MemberRecord, memberSessions, type ShareConfig } from './share-records.ts';
 import type { Store } from './store.ts';
 
 const HOUR = 3_600_000;
@@ -157,7 +157,7 @@ export function createSharePolicy({ store, now, remote, cancel, ownerLogin = asy
         throw new HttpError(410, 'invite expired', 'share.inviteExpired');
       if (invite.usedBy) throw new HttpError(409, 'invite used', 'share.inviteUsed');
       const session = token();
-      const member: MemberRecord = { id: token(), createdAt: now(), name: name.ok, session: sha256(session), jobs: [] };
+      const member: MemberRecord = { id: token(), createdAt: now(), name: name.ok, sessions: [sha256(session)], jobs: [] };
       store.shareInvites.save({ ...invite, usedBy: member.id });
       store.shareMembers.save(member);
       audit('join', { member: member.id });
@@ -193,7 +193,7 @@ export function createSharePolicy({ store, now, remote, cancel, ownerLogin = asy
         .find(([k]) => k === MEMBER_COOKIE)?.[1];
       if (!raw) return { kind: callerOf(req.headers, await ownerLogin()) };
       const hash = sha256(raw);
-      const member = store.shareMembers.list().find((m) => m.session === hash || m.sessions?.includes(hash));
+      const member = store.shareMembers.list().find((m) => memberSessions(m).includes(hash));
       if (!member || member.revoked) throw sessionEnded();
       return { kind: 'member', member };
     },

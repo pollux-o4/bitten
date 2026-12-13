@@ -10,15 +10,17 @@ export interface MemberRecord {
   id: string;
   createdAt: number;
   name: string;
-  /** 세션 토큰의 sha256(참여한 기기). */
-  session: string;
-  /** SHARE-004 3: 패스키로 들어온 다른 기기들의 세션 sha256. */
+  /** 기기별 세션 토큰의 sha256(참여한 기기 + SHARE-004 패스키로 들어온 기기). 읽기는 `memberSessions`로만. */
   sessions?: string[];
+  /** 옛 기록(SHARE-004 이전)의 단일 세션. 쓰지 않고 `memberSessions`가 읽기만 한다. */
+  session?: string;
   revoked?: boolean;
   /** 9: 잠시 멈춤(새 요청 503). */
   paused?: boolean;
   jobs: string[];
 }
+/** 참여자의 세션 해시 목록 정본(옛 단일 필드 포함). */
+export const memberSessions = (m: MemberRecord): string[] => [...(m.session ? [m.session] : []), ...(m.sessions ?? [])];
 /** 10: 누가 무엇을 했는지만. 프롬프트 원문·값·코드는 넣지 않는다. */
 export interface AuditRecord {
   id: string;
