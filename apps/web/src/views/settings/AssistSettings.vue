@@ -28,8 +28,9 @@ const s = computed(() => state.settings);
 const list = computed(() => s.value && assistLinkRows(s.value));
 
 /** 폼 대상: 'new' = 추가, id = 고치기, undefined = 닫힘(연결이 없으면 추가가 열려 있다). */
-const target = ref<string>();
-const formFor = computed(() => target.value ?? (list.value?.addOpen ? 'new' : undefined));
+/** 펼친 폼 대상. undefined = 기본(연결이 없으면 새 연결 폼을 편다), null = 사용자가 접음. */
+const target = ref<string | null>();
+const formFor = computed(() => (target.value === null ? undefined : (target.value ?? (list.value?.addOpen ? 'new' : undefined))));
 const editing = computed(() => s.value?.links.find((l) => l.id === formFor.value));
 const formBusy = ref(false);
 const busy = ref(false);
@@ -98,7 +99,7 @@ const meta = (link: AssistLinkDto) => [link.url, link.model].filter(Boolean).joi
     </BListGroup>
     <BError :text="error" />
 
-    <BDisclosure :open="Boolean(formFor)" class="fold" :title="editing ? t('settings.assist.edit', { name: editing.name }) : t('settings.assist.connect')" @update:open="(v: boolean) => (target = v ? 'new' : undefined)">
+    <BDisclosure :open="Boolean(formFor)" class="fold" :title="editing ? t('settings.assist.edit', { name: editing.name }) : t('settings.assist.connect')" @update:open="(v: boolean) => (target = v ? 'new' : null)">
       <AssistLinkForm v-if="formFor" :key="formFor" :link="editing" :cancelable="list.rows.length > 0" @done="target = undefined" @cancel="target = undefined" @busy="formBusy = $event" />
     </BDisclosure>
 
