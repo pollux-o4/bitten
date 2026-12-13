@@ -144,6 +144,7 @@ export interface Store {
   listJobs(): JobRecord[];
   getJob(id: string): JobRecord | undefined;
   saveJob(job: JobRecord): void;
+  removeJob(id: string): void;
   transaction<T>(fn: () => T): T;
   /** 작업이 바뀔 때마다 부른다(SSE, JOB-002). 해제 함수를 돌려준다. */
   subscribe(fn: () => void): () => void;
@@ -163,6 +164,7 @@ function createSqliteStore(path: string, images: ImageIo): Store {
     jobs: db.prepare('SELECT data FROM jobs ORDER BY created_at DESC'),
     job: db.prepare('SELECT data FROM jobs WHERE id = ?'),
     putJob: db.prepare('INSERT OR REPLACE INTO jobs (id, created_at, data) VALUES (?, ?, ?)'),
+    delJob: db.prepare('DELETE FROM jobs WHERE id = ?'),
   };
   db.exec(
     'CREATE TABLE IF NOT EXISTS docs (kind TEXT NOT NULL, id TEXT NOT NULL, created_at INTEGER NOT NULL, data TEXT NOT NULL, PRIMARY KEY (kind, id))',
@@ -221,10 +223,8 @@ function createSqliteStore(path: string, images: ImageIo): Store {
     },
     readImage: images.read,
     listJobs: () => q.jobs.all().map(parse<JobRecord>),
-    getJob: (id) => {
-      const row = q.job.get(id);
-      return row ? parse<JobRecord>(row) : undefined;
-    },
+    getJob: (id) => [q.job.get(id)].filter(Boolean).map(parse<JobRecord>)[0],
+    removeJob: (id) => void q.delJob.run(id),
     saveJob: (job) => {
       q.putJob.run(job.id, job.createdAt, JSON.stringify(job));
       for (const fn of listeners) fn();

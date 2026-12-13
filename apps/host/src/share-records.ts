@@ -34,7 +34,7 @@ export interface SealedRecord {
   createdAt: number;
   data: string;
 }
-/** SHARE-006: 공용 갤러리 항목 메타. owner = 참여자 id 또는 'host'. name = 올릴 때 닉네임(방장은 없음). */
+/** SHARE-006: 공용 갤러리 항목 메타. owner = 참여자 id 또는 'host'(나간 사람으로 남긴 사본은 'gone', SHARE-007 5). name = 올릴 때 닉네임(방장은 없음). */
 export interface SharedItemRecord {
   id: string;
   createdAt: number;
@@ -70,6 +70,7 @@ export interface AuditRecord {
     | 'join'
     | 'run'
     | 'kick'
+    | 'leave'
     | 'pause'
     | 'publish'
     | 'unpublish'

@@ -5,6 +5,7 @@ import {
   appManifest,
   GuestNodeSetDto,
   MEMBER_BODY_MAX,
+  MemberLeaveDto,
   MemberRunDto,
   MemberSaltsDto,
   type MemberSigninResultDto,
@@ -108,6 +109,14 @@ export const shareRoutes: Route[] = [
   }),
   route('DELETE', API.memberSessionCurrent, ({ share, who, req }) => {
     share.closeSession(memberOf(who), memberTokenOf(req.headers) ?? '');
+    return { status: 204, headers: { 'set-cookie': memberCookie('', '; Max-Age=0') } };
+  }),
+  // SHARE-007: 나가기. Pro가 끝나도 된다(LIC-003 4).
+  route('POST', API.memberLeave, async ({ accounts, share, who, req }) => {
+    const member = memberOf(who);
+    const { auth, keepOutcomes, keepShared } = parseDto(MemberLeaveDto, await readJson(req, 1024));
+    accounts.confirm(member, auth);
+    await share.leave(member.id, { keepOutcomes, keepShared });
     return { status: 204, headers: { 'set-cookie': memberCookie('', '; Max-Age=0') } };
   }),
   route('GET', API.memberMe, ({ who }) => ({ json: { name: memberOf(who).name } })),

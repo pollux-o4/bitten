@@ -24,6 +24,27 @@ const actorOf = (who: Who): Actor => {
   throw new HttpError(401, 'owner or member session required', 'share.ownerOnly');
 };
 
+/** SHARE-007 5: 나간 사람으로 남긴 사본의 주인. 이름은 지운다. */
+const GONE_ID = 'gone';
+
+/** SHARE-007 5: 그 사람이 올린 공용 사본을 내리거나 이름 없이 남긴다. 호출자 트랜잭션 안에서 부른다. O(공용 항목 수). */
+export function releaseShared(
+  store: Pick<Store, 'sharedItems' | 'sharedImages'>,
+  owner: string,
+  mode: 'remove' | 'anonymize',
+): void {
+  for (const r of store.sharedItems.list()) {
+    if (r.owner !== owner) continue;
+    if (mode === 'anonymize') {
+      const { name: _name, ...rest } = r;
+      store.sharedItems.save({ ...rest, owner: GONE_ID });
+    } else {
+      store.sharedItems.remove(r.id);
+      store.sharedImages.remove(r.id);
+    }
+  }
+}
+
 /** `only=` 거르기 이름. 판정은 요청한 사람마다 list()가 만든다. */
 export const SHARED_FILTERS = ['mine'] as const;
 export type SharedFilter = (typeof SHARED_FILTERS)[number];

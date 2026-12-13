@@ -44,6 +44,12 @@ export type MemberAccounts = ReturnType<typeof createMemberAccounts>;
 
 export function createMemberAccounts({ now, share }: Deps) {
   return {
+    /** SHARE-007 1: 나가기 전 비밀번호 재확인. 계정 없는 옛 참여자는 확인할 것이 없다. 틀리면 401. */
+    confirm(member: MemberRecord, auth: string | undefined): void {
+      if (!member.account) return;
+      if (auth === undefined || !matches(member.account, auth)) throw failed();
+    },
+
     /** 4: 닉네임 → 솔트. 없는 닉네임은 방 비밀로 정해지는 가짜 솔트(같은 닉네임이면 늘 같다). */
     async salts(name: string, from: string): Promise<MemberSaltsResultDto> {
       await share.gate(from);

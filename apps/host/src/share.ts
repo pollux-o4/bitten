@@ -12,12 +12,22 @@ import {
   type ShareJoinDto,
   type ShareStateDto,
 } from '@bitten/contracts';
-import type { SigninState } from '@bitten/domain';
+import {
+  KICK_CLEANUP,
+  type LeaveChoice,
+  type LeaveCleanup,
+  leaveCleanup,
+  type MemberEvent,
+  type MemberStatus,
+  roomTransition,
+  type SigninState,
+} from '@bitten/domain';
 import { HttpError } from './errors.ts';
 import type { RemoteProbe } from './remote.ts';
 import { admit, callerOf, createWindowLimit, memberTokenOf, type Who } from './share-access.ts';
 import { accountRecord } from './share-account.ts';
 import { type AuditRecord, type MemberRecord, memberSessions, type ShareConfig } from './share-records.ts';
+import { releaseShared } from './shared-gallery.ts';
 import type { Store } from './store.ts';
 
 const HOUR = 3_600_000;
@@ -77,12 +87,47 @@ export function createSharePolicy({ store, now, remote, cancel, ownerLogin = asy
       Boolean(m.account && m.name === name),
     );
 
-  /** 아직 내보내지 않은 참여자. 없으면 404(관리 동작의 공통 전제). */
-  function liveMember(id: string): MemberRecord {
+  /** 방 수명 상태(저장 기록 → domain 상태). */
+  const statusOf = (m: MemberRecord): MemberStatus => (m.revoked ? 'gone' : m.paused ? 'paused' : 'active');
+
+  /** domain 전이 표로만 상태를 바꾼다. 없거나 나간 참여자는 404, 행위자가 다르면 403. */
+  function move(id: string, event: MemberEvent, actor: { host: boolean }): MemberRecord {
     const m = store.shareMembers.get(id);
-    if (!m || m.revoked) throw new HttpError(404, 'member not found', 'share.memberNotFound');
+    const t = m && roomTransition(statusOf(m), event, actor);
+    if (t && 'rejected' in t && t.rejected === 'actor')
+      throw new HttpError(403, `${event} not allowed`, 'share.notAllowed');
+    if (!m || !t || 'rejected' in t) throw new HttpError(404, 'member not found', 'share.memberNotFound');
     return m;
   }
+
+  /** 작업 설정 봉인본(작업 id)과 결과 봉인본(자산 id). O(작업 + 결과). */
+  function dropOutcomes(m: MemberRecord): void {
+    for (const id of m.jobs) {
+      store.sealed.remove(id);
+      for (const asset of store.getJob(id)?.assetIds ?? []) store.sealed.remove(asset);
+      store.removeJob(id); // SHARE-007 3: 지우기는 작업 기록까지
+    }
+  }
+  function dropAccount(id: string): void {
+    store.shareMembers.remove(id);
+    for (const p of store.sharePasskeys.list()) if (p.member === id) store.sharePasskeys.remove(p.id);
+  }
+  const withoutLegacySession = ({ session: _legacy, ...rest }: MemberRecord): MemberRecord => rest;
+
+  /** SHARE-001 9·SHARE-007 2~5: 나가기·내보내기 공통 정리. 세션 끊기·봉인본·계정·공용 사본을 한 번에, 대기 작업은 뒤에 취소. */
+  async function retire(m: MemberRecord, c: LeaveCleanup, kind: 'kick' | 'leave'): Promise<void> {
+    for (const job of m.jobs) await cancel(job).catch(() => undefined);
+    store.transaction(() => {
+      if (c.outcomes) dropOutcomes(m);
+      if (c.account) dropAccount(m.id);
+      else store.shareMembers.save({ ...withoutLegacySession(m), revoked: true, sessions: [] });
+      releaseShared(store, m.id, c.shared);
+    });
+    audit(kind, { member: m.id, ref: c.account ? 'erased' : 'kept' }); // 7: 지운 사실만
+  }
+
+  /** SHARE-007 3: 남겨 두기로 나간 계정의 닉네임도 다시 못 쓴다. */
+  const nameHeld = (name: string) => store.shareMembers.list().some((m) => m.account && m.name === name);
 
   return {
     async state(): Promise<ShareStateDto> {
@@ -116,7 +161,7 @@ export function createSharePolicy({ store, now, remote, cancel, ownerLogin = asy
       if (!invite || invite.revoked || invite.expiresAt <= now())
         throw new HttpError(410, 'invite expired', 'share.inviteExpired');
       if (invite.usedBy) throw new HttpError(409, 'invite used', 'share.inviteUsed');
-      if (dto.account && accountOf(name.ok)) throw new HttpError(409, 'name taken', 'share.nameTaken');
+      if (dto.account && nameHeld(name.ok)) throw new HttpError(409, 'name taken', 'share.nameTaken');
       const session = token();
       const member: MemberRecord = {
         id: token(),
@@ -204,16 +249,18 @@ export function createSharePolicy({ store, now, remote, cancel, ownerLogin = asy
     ensureOn,
     published: () => config().published,
 
-    /** 9: 세션 폐기 → 대기 작업 취소. 이후 그 쿠키는 401. */
+    /** 9: 내보내기. 세션 폐기·대기 작업 취소·공용 사본 내리기, 봉인본은 둔다. 이후 그 쿠키는 401. */
     async kick(id: string): Promise<void> {
-      const m = liveMember(id);
-      store.shareMembers.save({ ...m, revoked: true });
-      for (const job of m.jobs) await cancel(job).catch(() => undefined);
-      audit('kick', { member: id });
+      await retire(move(id, 'kick', { host: true }), KICK_CLEANUP, 'kick');
+    },
+
+    /** SHARE-007: 참여자 스스로 나가기(비밀번호 확인은 계정 쪽). */
+    async leave(id: string, choice: LeaveChoice): Promise<void> {
+      await retire(move(id, 'leave', { host: false }), leaveCleanup(choice), 'leave');
     },
 
     setPaused(id: string, paused: boolean): void {
-      store.shareMembers.save({ ...liveMember(id), paused });
+      store.shareMembers.save({ ...move(id, paused ? 'pause' : 'resume', { host: true }), paused });
       audit('pause', { member: id, ref: String(paused) });
     },
 
