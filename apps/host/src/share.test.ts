@@ -64,7 +64,12 @@ async function start(remote: RemoteDto = { tailscale: 'running' }) {
   const invite = async () => ((await (await call('POST', '/api/share/invites')).json()) as { code: string }).code;
   /** 참여자 세션 쿠키를 받아 그 사람으로 부르는 함수. */
   const join = async (name = '민지', origin = 'friend@example') => {
-    const res = await call('POST', '/api/share/join', { code: await invite(), name }, { 'x-forwarded-for': origin });
+    const res = await call(
+      'POST',
+      '/api/share/memberships',
+      { code: await invite(), name },
+      { 'x-forwarded-for': origin },
+    );
     const cookie = (res.headers.get('set-cookie') ?? '').split(';')[0] ?? '';
     const as = (method: string, path: string, body?: unknown) => call(method, path, body, { cookie });
     return { res, cookie, as };
@@ -77,12 +82,14 @@ describe('SHARE-001 함께 쓰기 1차 host', () => {
     const h = await start();
     const code = await h.invite();
     const tries = await Promise.all(
-      [1, 2, 3].map((i) => h.call('POST', '/api/share/join', { code, name: `n${i}` }, { 'x-forwarded-for': `o${i}` })),
+      [1, 2, 3].map((i) =>
+        h.call('POST', '/api/share/memberships', { code, name: `n${i}` }, { 'x-forwarded-for': `o${i}` }),
+      ),
     );
     expect(tries.map((r) => r.status).sort()).toEqual([200, 409, 409]);
     const late = await h.invite();
     h.clock.advance(24 * 3_600_000);
-    expect((await h.call('POST', '/api/share/join', { code: late, name: 'x' })).status).toBe(410);
+    expect((await h.call('POST', '/api/share/memberships', { code: late, name: 'x' })).status).toBe(410);
   });
 
   it('share_001_invite_hash_only: 저장소·감사 기록 어디에도 코드 평문이 없다', async () => {
@@ -97,7 +104,7 @@ describe('SHARE-001 함께 쓰기 1차 host', () => {
   it('share_001_invite_rate_limit: 출발지별 분당 5회 초과는 429, 다른 출발지는 영향 없음', async () => {
     const h = await start();
     const bad = (o: string) =>
-      h.call('POST', '/api/share/join', { code: 'guess', name: 'x' }, { 'x-forwarded-for': o });
+      h.call('POST', '/api/share/memberships', { code: 'guess', name: 'x' }, { 'x-forwarded-for': o });
     const codes = [];
     for (let i = 0; i < 6; i++) codes.push((await bad('attacker')).status);
     expect(codes).toEqual([410, 410, 410, 410, 410, 429]);
@@ -127,7 +134,7 @@ describe('SHARE-001 함께 쓰기 1차 host', () => {
       (await m.as('POST', '/api/member/runs', { workflowId: id, values: { '6.text': '비밀 프롬프트' } })).status,
     ).toBe(200);
     const member = h.store.shareMembers.list()[0]?.id ?? '';
-    await h.call('POST', `/api/share/members/${member}/kick`);
+    await h.call('POST', `/api/share/members/${member}/removal`);
     const audit = h.store.shareAudit.list();
     expect(new Set(audit.map((a) => a.kind))).toEqual(new Set(['enable', 'publish', 'invite', 'join', 'run', 'kick']));
     expect(JSON.stringify(audit)).not.toContain('비밀 프롬프트');
@@ -156,7 +163,7 @@ describe('SHARE-001 함께 쓰기 1차 host', () => {
       ['GET', '/api/engines'],
       ['POST', '/api/share/invites'],
       ['GET', '/api/events'],
-      ['POST', '/api/engines/a/models/download'],
+      ['POST', '/api/engines/a/model-downloads'],
       ['GET', '/api/workflows'],
     ] as const)
       expect((await m.as(method, path)).status, `${method} ${path}`).toBe(403);
@@ -183,9 +190,9 @@ describe('SHARE-001 함께 쓰기 1차 host', () => {
     const other = await h.join('나', 'o2');
     expect((await other.as('POST', '/api/member/runs', { workflowId: id, values: {} })).status).toBe(200);
     const otherId = h.store.shareMembers.list().find((x) => x.name === '나')?.id ?? '';
-    await h.call('POST', `/api/share/members/${otherId}/pause`, { paused: true });
+    await h.call('POST', `/api/share/members/${otherId}/suspension`, { paused: true });
     expect((await other.as('POST', '/api/member/runs', { workflowId: id, values: {} })).status).toBe(503);
-    await h.call('POST', `/api/share/members/${otherId}/pause`, { paused: false });
+    await h.call('POST', `/api/share/members/${otherId}/suspension`, { paused: false });
     await h.enable(false);
     expect((await other.as('POST', '/api/member/runs', { workflowId: id, values: {} })).status).toBe(503);
     expect((await h.call('POST', '/api/share/invites')).status).toBe(503);
@@ -212,7 +219,7 @@ describe('SHARE-001 함께 쓰기 1차 host', () => {
     h.net.remote = { tailscale: 'running' };
     const code = await h.invite();
     h.net.remote = { tailscale: 'running', funnel: true };
-    expect((await h.call('POST', '/api/share/join', { code, name: 'x' })).status).toBe(503);
+    expect((await h.call('POST', '/api/share/memberships', { code, name: 'x' })).status).toBe(503);
   });
 
   it('share_001_kick_revokes: 내보내면 대기 작업 취소, 그 세션은 이후 401', async () => {
@@ -221,7 +228,7 @@ describe('SHARE-001 함께 쓰기 1차 host', () => {
     const m = await h.join();
     await m.as('POST', '/api/member/runs', { workflowId: id, values: { '6.text': 'a' } });
     const member = h.store.shareMembers.list()[0]?.id ?? '';
-    expect((await h.call('POST', `/api/share/members/${member}/kick`)).status).toBe(204);
+    expect((await h.call('POST', `/api/share/members/${member}/removal`)).status).toBe(204);
     expect(h.store.listJobs().map((j) => j.status)).toEqual(['canceled']);
     expect((await m.as('GET', '/api/member/workflows')).status).toBe(401);
     expect((await m.as('GET', '/api/vault')).status).toBe(401);
@@ -238,9 +245,9 @@ describe('SHARE-001 함께 쓰기 1차 host', () => {
     expect((await h.call('GET', '/api/share', undefined, via('friend@example.com'))).status).toBe(401);
     expect((await h.call('GET', '/api/vault', undefined, via())).status).toBe(401);
     const { code } = (await (await h.call('POST', '/api/share/invites')).json()) as { code: string };
-    expect((await h.call('POST', '/api/share/join', { code, name: '민지' }, via('friend@example.com'))).status).toBe(
-      200,
-    );
+    expect(
+      (await h.call('POST', '/api/share/memberships', { code, name: '민지' }, via('friend@example.com'))).status,
+    ).toBe(200);
     expect(ownerFrom({ BackendState: 'Running', Self: { UserID: 7 }, User: { '7': { LoginName: 'o@x' } } })).toBe(
       'o@x',
     );

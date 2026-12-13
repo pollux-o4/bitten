@@ -55,7 +55,7 @@ async function seedAsset(store: ReturnType<typeof createMemoryStore>, id = 'asse
 describe('GAL-003 비밀 폴더', () => {
   it('gal_003_no_plaintext_stored: PIN·복구 비밀번호 평문이 SQLite에 저장되지 않는다', async () => {
     const { base, store } = await startApp();
-    const res = await fetch(`${base}/api/vault/setup`, {
+    const res = await fetch(`${base}/api/vault/pin`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ pin: '1234', recovery: '654321', acknowledged: true }),
@@ -76,19 +76,19 @@ describe('GAL-003 비밀 폴더', () => {
     const { base, store } = await startApp({ storeDir: dir, vaultDir });
     await seedAsset(store, 'img-1');
 
-    await fetch(`${base}/api/vault/setup`, {
+    await fetch(`${base}/api/vault/pin`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ pin: '1234', recovery: '654321', acknowledged: true }),
     });
-    const unlock = await fetch(`${base}/api/vault/unlock`, {
+    const unlock = await fetch(`${base}/api/vault/sessions`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ pin: '1234' }),
     });
     const cookie = unlock.headers.get('set-cookie')?.split(';')[0] ?? '';
 
-    const move = await fetch(`${base}/api/assets/vault`, {
+    const move = await fetch(`${base}/api/vault/entries`, {
       method: 'POST',
       headers: { 'content-type': 'application/json', cookie },
       body: JSON.stringify({ ids: ['img-1'] }),
@@ -105,21 +105,21 @@ describe('GAL-003 비밀 폴더', () => {
     const t = 10_000;
     const first = await startApp({ storeDir: dir, now: () => t });
 
-    await fetch(`${first.base}/api/vault/setup`, {
+    await fetch(`${first.base}/api/vault/pin`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ pin: '1234', recovery: '654321', acknowledged: true }),
     });
 
     for (let i = 0; i < 2; i++) {
-      const r = await fetch(`${first.base}/api/vault/unlock`, {
+      const r = await fetch(`${first.base}/api/vault/sessions`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ pin: '0000' }),
       });
       expect(r.status).toBe(401);
     }
-    const r3 = await fetch(`${first.base}/api/vault/unlock`, {
+    const r3 = await fetch(`${first.base}/api/vault/sessions`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ pin: '0000' }),
@@ -133,7 +133,7 @@ describe('GAL-003 비밀 폴더', () => {
     const second = await startApp({ storeDir: dir, now: () => t });
     const status = await (await fetch(`${second.base}/api/vault`)).json();
     expect(status.retryAt).toBeGreaterThan(t);
-    const r4 = await fetch(`${second.base}/api/vault/unlock`, {
+    const r4 = await fetch(`${second.base}/api/vault/sessions`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ pin: '1234' }),
@@ -145,31 +145,31 @@ describe('GAL-003 비밀 폴더', () => {
     const { base, store } = await startApp();
     await seedAsset(store, 'img-2');
 
-    await fetch(`${base}/api/vault/setup`, {
+    await fetch(`${base}/api/vault/pin`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ pin: '1234', recovery: '654321', acknowledged: true }),
     });
-    const u1 = await fetch(`${base}/api/vault/unlock`, {
+    const u1 = await fetch(`${base}/api/vault/sessions`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ pin: '1234' }),
     });
     const c1 = u1.headers.get('set-cookie')?.split(';')[0] ?? '';
-    await fetch(`${base}/api/assets/vault`, {
+    await fetch(`${base}/api/vault/entries`, {
       method: 'POST',
       headers: { 'content-type': 'application/json', cookie: c1 },
       body: JSON.stringify({ ids: ['img-2'] }),
     });
 
-    const reset = await fetch(`${base}/api/vault/reset-pin`, {
+    const reset = await fetch(`${base}/api/vault/pin-resets`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ recovery: '654321', pin: '9999' }),
     });
     expect(reset.status).toBe(204);
 
-    const u2 = await fetch(`${base}/api/vault/unlock`, {
+    const u2 = await fetch(`${base}/api/vault/sessions`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ pin: '9999' }),
@@ -185,19 +185,19 @@ describe('GAL-003 비밀 폴더', () => {
   it('gal_003_session_a_unlock_does_not_unlock_session_b: 세션 A 해제가 세션 B를 열지 않는다', async () => {
     const { base, store } = await startApp();
     await seedAsset(store, 'img-3');
-    await fetch(`${base}/api/vault/setup`, {
+    await fetch(`${base}/api/vault/pin`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ pin: '1234', recovery: '654321', acknowledged: true }),
     });
-    const uA = await fetch(`${base}/api/vault/unlock`, {
+    const uA = await fetch(`${base}/api/vault/sessions`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ pin: '1234' }),
     });
     const cookieA = uA.headers.get('set-cookie')?.split(';')[0] ?? '';
 
-    await fetch(`${base}/api/assets/vault`, {
+    await fetch(`${base}/api/vault/entries`, {
       method: 'POST',
       headers: { 'content-type': 'application/json', cookie: cookieA },
       body: JSON.stringify({ ids: ['img-3'] }),
@@ -210,18 +210,18 @@ describe('GAL-003 비밀 폴더', () => {
   it('gal_003_locked_blocks_list_file_and_mcp: 잠긴 상태에서 목록·파일·MCP 노출이 0이다', async () => {
     const { base, store } = await startApp();
     await seedAsset(store, 'img-4');
-    await fetch(`${base}/api/vault/setup`, {
+    await fetch(`${base}/api/vault/pin`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ pin: '1234', recovery: '654321', acknowledged: true }),
     });
-    const u = await fetch(`${base}/api/vault/unlock`, {
+    const u = await fetch(`${base}/api/vault/sessions`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ pin: '1234' }),
     });
     const cookie = u.headers.get('set-cookie')?.split(';')[0] ?? '';
-    await fetch(`${base}/api/assets/vault`, {
+    await fetch(`${base}/api/vault/entries`, {
       method: 'POST',
       headers: { 'content-type': 'application/json', cookie },
       body: JSON.stringify({ ids: ['img-4'] }),

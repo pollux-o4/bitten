@@ -47,7 +47,7 @@ const runBody = (prompt: string, extra: Record<string, unknown> = {}) => ({
   headers: { 'content-type': 'application/json' },
   body: JSON.stringify({ values: { '5.text': prompt }, ...extra }),
 });
-const runPath = (engine: string) => `/api/workflows/${encodeURIComponent(`${engine}:w.json`)}/run`;
+const runPath = (engine: string) => `/api/workflows/${encodeURIComponent(`${engine}:w.json`)}/runs`;
 
 const servers: Array<{ close: () => void }> = [];
 afterEach(() => {
@@ -101,7 +101,7 @@ describe('gen_001_and_job_001', () => {
     expect(failJob?.error).toBe('fake failure');
   });
 
-  it('job_001_cancel: POST /api/jobs/:id/cancel로 작업을 취소한다', async () => {
+  it('job_001_cancel: POST /api/jobs/:id/cancellations로 작업을 취소한다', async () => {
     const { server, url } = await startTestApp([engineOf('amd')]);
     servers.push(server);
 
@@ -109,7 +109,7 @@ describe('gen_001_and_job_001', () => {
 
     const canceled = v.parse(
       JobDto,
-      await (await fetch(url(`/api/jobs/${job?.id}/cancel`), { method: 'POST' })).json(),
+      await (await fetch(url(`/api/jobs/${job?.id}/cancellations`), { method: 'POST' })).json(),
     );
     expect(canceled.status).toBe('canceled');
   });
@@ -154,7 +154,7 @@ describe('gal_001_and_gal_002', () => {
 
     const restored = v.parse(
       AssetDto,
-      await (await fetch(url(`/api/assets/${asset.id}/restore`), { method: 'POST' })).json(),
+      await (await fetch(url(`/api/assets/${asset.id}/restoration`), { method: 'POST' })).json(),
     );
     expect(restored.id).toBe(asset.id);
     expect(await (await fetch(url('/api/assets'))).json()).toHaveLength(1);

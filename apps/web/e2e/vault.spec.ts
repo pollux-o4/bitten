@@ -49,7 +49,7 @@ test('gal_003_vault_setup_requires_acknowledgement_and_unlocks', async ({ page, 
   const target = assets.find((a) => a.prompt === `비밀 ${tag}`);
   expect(target).toBeDefined();
   if (!target) throw new Error('target asset not found');
-  await request.post('/api/assets/vault', { data: { ids: [target.id] } });
+  await request.post('/api/vault/entries', { data: { ids: [target.id] } });
 
   await page.getByRole('button', { name: '비밀 폴더' }).click();
   await expect(page.locator(`img[alt="비밀 ${tag}"]`)).toBeVisible();

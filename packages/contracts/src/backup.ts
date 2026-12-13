@@ -13,9 +13,9 @@ export const BackupPreviewDto = v.object({
 });
 export type BackupPreviewDto = v.InferOutput<typeof BackupPreviewDto>;
 
-/** POST /api/backup/restore?mode=merge|replace (파일 바이트) → BackupResultDto. */
+/** POST /api/backup/restorations?mode=merge|replace (파일 바이트) → BackupResultDto. */
 export const RestoreMode = v.picklist(['merge', 'replace']);
 export const BackupResultDto = v.object({ added: v.number(), skipped: v.number(), customs: v.number() });
 export type BackupResultDto = v.InferOutput<typeof BackupResultDto>;
 
-/** POST /api/assets/export (AssetIdsDto) → zip: 'YYYY-MM 생성/날짜_시간_모델.png', PNG에 workflow·prompt 청크. */
+/** POST /api/assets/exports (AssetIdsDto) → zip: 'YYYY-MM 생성/날짜_시간_모델.png', PNG에 workflow·prompt 청크. */

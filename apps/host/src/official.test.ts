@@ -227,7 +227,7 @@ describe('wf_002_official', () => {
     expect(ids).toContain(`${comfy.id}:comfyui_official/image/flux.json`);
   });
 
-  it('wf_002_official_routes: GET /api/engines/:id/official and POST /api/engines/:id/official/sync', async () => {
+  it('wf_002_official_routes: GET /api/engines/:id/official and POST /api/engines/:id/official/syncs', async () => {
     const { store, comfy, engines } = setupEnv();
     const server = createApp({
       engines,
@@ -254,7 +254,7 @@ describe('wf_002_official', () => {
     expect(listBody[0]?.state).toBe('new');
     expect(listBody[0]?.models).toHaveLength(1);
 
-    const syncRes = await fetch(`${base}/api/engines/${comfy.id}/official/sync`, {
+    const syncRes = await fetch(`${base}/api/engines/${comfy.id}/official/syncs`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ paths: ['image/flux.json'] }),

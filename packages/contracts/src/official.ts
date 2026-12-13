@@ -55,11 +55,11 @@ export const OfficialWorkflowDto = v.object({
 });
 export type OfficialWorkflowDto = v.InferOutput<typeof OfficialWorkflowDto>;
 
-/** POST /api/engines/:id/official/sync → OfficialWorkflowDto[](바뀐 뒤 상태). 고른 경로만 받기·갱신. */
+/** POST /api/engines/:id/official/syncs → OfficialWorkflowDto[](바뀐 뒤 상태). 고른 경로만 받기·갱신. */
 export const OfficialSyncDto = v.object({ paths: v.pipe(v.array(v.string()), v.minLength(1)) });
 export type OfficialSyncDto = v.InferInput<typeof OfficialSyncDto>;
 
-/** POST /api/engines/:id/models/download → ModelDownloadState. 공간이 모자라면 시작 전에 507. */
+/** POST /api/engines/:id/model-downloads → ModelDownloadState. 공간이 모자라면 시작 전에 507. */
 export const ModelDownloadDto = v.object({
   name: v.pipe(v.string(), v.minLength(1)),
   url: v.pipe(v.string(), v.startsWith('https://')),
@@ -67,7 +67,7 @@ export const ModelDownloadDto = v.object({
 });
 export type ModelDownloadDto = v.InferInput<typeof ModelDownloadDto>;
 
-/** POST /api/engines/:id/models/download/cancel → 204. 받는 중인 모델을 취소하고 임시 파일을 지운다. */
+/** POST /api/engines/:id/model-downloads/cancellations → 204. 받는 중인 모델을 취소하고 임시 파일을 지운다. */
 export const ModelDownloadCancelDto = v.object({
   name: v.pipe(v.string(), v.minLength(1)),
   directory: v.pipe(v.string(), v.minLength(1)),

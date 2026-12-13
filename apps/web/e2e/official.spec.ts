@@ -75,7 +75,7 @@ test('wf_002_official_workflows_sync_and_missing_model_license', async ({ page }
     route.fulfill({ json: synced ? SYNCED_OFFICIAL : INITIAL_OFFICIAL }),
   );
 
-  await page.route(`**/api/engines/${ENGINE_ID}/official/sync`, async (route) => {
+  await page.route(`**/api/engines/${ENGINE_ID}/official/syncs`, async (route) => {
     const body = route.request().postDataJSON() as { paths?: string[] };
     expect(body.paths).toEqual(['image/flux_dev.json']);
     synced = true;
@@ -158,7 +158,7 @@ test('core_m2_missing_model_download_in_app_with_space_check', async ({ page }) 
       json: [{ ...INITIAL_OFFICIAL[0], state: 'current', models: [{ ...model, present: phase === 'done' }] }],
     }),
   );
-  await page.route(`**/api/engines/${ENGINE_ID}/models/download`, async (route) => {
+  await page.route(`**/api/engines/${ENGINE_ID}/model-downloads`, async (route) => {
     expect(route.request().postDataJSON()).toEqual({ name: model.name, url: model.url, directory: model.directory });
     if (phase === 'full') {
       phase = 'missing';
@@ -237,7 +237,7 @@ test('wf_002_model_download_cancel', async ({ page }) => {
       json: [{ ...INITIAL_OFFICIAL[0], state: 'new', models }],
     }),
   );
-  await page.route(`**/api/engines/${ENGINE_ID}/models/download`, (route) => {
+  await page.route(`**/api/engines/${ENGINE_ID}/model-downloads`, (route) => {
     running = true;
     return route.fulfill({
       status: 202,
@@ -251,7 +251,7 @@ test('wf_002_model_download_cancel', async ({ page }) => {
       },
     });
   });
-  await page.route(`**/api/engines/${ENGINE_ID}/models/download/cancel`, (route) => {
+  await page.route(`**/api/engines/${ENGINE_ID}/model-downloads/cancellations`, (route) => {
     expect(route.request().postDataJSON()).toEqual({ name: target.name, directory: target.directory });
     running = false;
     return route.fulfill({ status: 204 });

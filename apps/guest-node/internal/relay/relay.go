@@ -12,7 +12,7 @@ import (
 )
 
 // Allowed는 중계하는 경로 접두. 정본: packages/contracts `API.shareJoin`·`MEMBER_API_PREFIX`(교차 검사: relay-contract.test.ts).
-var Allowed = []string{"/api/share/join", "/api/member/"}
+var Allowed = []string{"/api/share/memberships", "/api/member/"}
 
 // spoofable은 손님이 보내면 주인인 척할 수 있는 머리글. 받은 값은 모두 버린다.
 var spoofable = []string{

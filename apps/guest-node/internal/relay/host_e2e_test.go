@@ -88,7 +88,7 @@ func TestShare002GuestHostE2E(t *testing.T) {
 	request(t, remote, "GET", guest.URL+"/api/settings", "", 403, nil)
 	request(t, remote, "GET", guest.URL+"/api/share", "", 403, nil)
 	request(t, remote, "GET", guest.URL+"/api/member/me", "", 401, nil)
-	res = request(t, remote, "POST", guest.URL+"/api/share/join", `{"code":"`+invite.Code+`","name":"Guest"}`, 200, nil)
+	res = request(t, remote, "POST", guest.URL+"/api/share/memberships", `{"code":"`+invite.Code+`","name":"Guest"}`, 200, nil)
 	cookies := res.Cookies()
 	if len(cookies) != 1 || !cookies[0].Secure || !cookies[0].HttpOnly {
 		t.Fatal("보안 참여자 쿠키 누락")

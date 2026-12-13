@@ -146,7 +146,7 @@ describe('MCP-001', () => {
         arguments: { id: 'wf-1', body: { seed: 42 } },
       },
     });
-    expect(call).toHaveBeenLastCalledWith('POST', '/api/workflows/wf-1/run', {
+    expect(call).toHaveBeenLastCalledWith('POST', '/api/workflows/wf-1/runs', {
       seed: 42,
     });
 

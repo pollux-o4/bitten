@@ -8,12 +8,12 @@ export async function seedJob(request: APIRequestContext, prompt: string): Promi
     '10': { class_type: 'SaveImage', inputs: { images: ['8', 0], filename_prefix: 'x' } },
   };
   const name = `seed-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.json`;
-  const imported = await request.post(`/api/workflows/import?name=${encodeURIComponent(name)}`, {
+  const imported = await request.post(`/api/workflows/imports?name=${encodeURIComponent(name)}`, {
     headers: { 'content-type': 'application/json' },
     data: Buffer.from(JSON.stringify(graph)),
   });
   if (!imported.ok()) throw new Error(`workflow import failed: ${imported.status()}`);
   const { id } = (await imported.json()) as { id: string };
-  const res = await request.post(`/api/workflows/${encodeURIComponent(id)}/run`, { data: {} });
+  const res = await request.post(`/api/workflows/${encodeURIComponent(id)}/runs`, { data: {} });
   if (!res.ok()) throw new Error(`workflow run failed: ${res.status()}`);
 }

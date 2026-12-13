@@ -69,7 +69,7 @@ test('host_004_found_server_connects_real_host', async ({ page, baseURL }) => {
   // 등록은 가로채지 않는다: 실제 host가 가짜 ComfyUI에 연결을 확인하고 저장한다.
   const live = fakeComfyUrl(baseURL ?? '');
   await page.route('**/api/health', (r) => r.fulfill({ json: health([]) }));
-  await page.route('**/api/engines/discover', (r) =>
+  await page.route('**/api/engines/candidates', (r) =>
     r.fulfill({ json: [{ url: live, device: 'cuda:0 Example GPU : native' }] }),
   );
   await page.route('**/api/engines', (r) => (r.request().method() === 'GET' ? r.fulfill({ json: [] }) : r.fallback()));
@@ -95,7 +95,7 @@ test('host_004_found_server_shows_error_on_failure', async ({ page }) => {
   // 등록 요청은 가로채지 않는다: 실제 host가 응답 없는 주소를 확인하고 422로 거절해야 한다.
   const dead = 'http://127.0.0.1:9';
   await page.route('**/api/health', (r) => r.fulfill({ json: health([]) }));
-  await page.route('**/api/engines/discover', (r) => r.fulfill({ json: [{ url: dead, device: 'GPU' }] }));
+  await page.route('**/api/engines/candidates', (r) => r.fulfill({ json: [{ url: dead, device: 'GPU' }] }));
   await page.route('**/api/engines', (r) => (r.request().method() === 'GET' ? r.fulfill({ json: [] }) : r.fallback()));
   await page.goto('/#settings');
   await page.locator('.found').getByRole('button').click();
@@ -110,7 +110,7 @@ test('host_004_found_server_shows_error_on_failure', async ({ page }) => {
 test('host_004_address_form_shows_host_error', async ({ page }) => {
   // 주소 정책(400)과 연결 확인(422) 문구가 실제 host에서 와 주소 폼 안에 보인다.
   await page.route('**/api/health', (r) => r.fulfill({ json: health([]) }));
-  await page.route('**/api/engines/discover', (r) => r.fulfill({ json: [] }));
+  await page.route('**/api/engines/candidates', (r) => r.fulfill({ json: [] }));
   await page.route('**/api/engines', (r) => (r.request().method() === 'GET' ? r.fulfill({ json: [] }) : r.fallback()));
   await page.goto('/#settings');
   await page.getByRole('button', { name: '주소로 연결' }).click();

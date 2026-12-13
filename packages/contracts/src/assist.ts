@@ -44,7 +44,7 @@ export type AssistSettingsDto = v.InferOutput<typeof AssistSettingsDto>;
 
 const Name = v.pipe(v.string(), v.maxLength(80));
 
-/** POST /api/assist/probe · 저장 전 주소 확인. key가 없으면 linkId 연결의 저장된 키를 쓴다. */
+/** POST /api/assist/probes · 저장 전 주소 확인. key가 없으면 linkId 연결의 저장된 키를 쓴다. */
 export const AssistProbeDto = v.object({
   url: HttpUrl,
   key: v.optional(v.string()),

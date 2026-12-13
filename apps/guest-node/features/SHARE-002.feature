@@ -7,7 +7,7 @@ Feature: 보호 모드 게스트 노드
 
     Examples:
       | 경로                       | 결과 |
-      | /api/share/join            | 중계 |
+      | /api/share/memberships            | 중계 |
       | /api/member/me             | 중계 |
       | /api/member/runs           | 중계 |
       | /                          | 화면 |
@@ -18,7 +18,7 @@ Feature: 보호 모드 게스트 노드
       | /assets/../guest.html      | 없음 |
       | /%2e%2e/etc/passwd         | 없음 |
       | /api/assets                | 거절 |
-      | /api/vault/unlock          | 거절 |
+      | /api/vault/sessions          | 거절 |
       | /api/share/invites         | 거절 |
       | /api/share/joinx           | 거절 |
       | /api/member/../assets      | 거절 |

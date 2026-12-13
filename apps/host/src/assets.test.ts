@@ -221,7 +221,7 @@ describe('GAL-001·002 자산 수명주기', () => {
       await expect(missing.json()).resolves.toMatchObject({ code: 'asset.notFound' });
 
       // empty-trash
-      const emptyRes = await fetch(url('/api/assets/empty-trash'), { method: 'POST' });
+      const emptyRes = await fetch(url('/api/assets/trash/purges'), { method: 'POST' });
       expect(emptyRes.status).toBe(204);
       await expect((await fetch(url('/api/assets?location=trash'))).json()).resolves.toEqual([]);
     } finally {
@@ -267,7 +267,7 @@ describe('GAL-001·002 자산 수명주기', () => {
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ ids: ['parent'] }),
       });
-      await fetch(url('/api/assets/purge'), {
+      await fetch(url('/api/assets/purges'), {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ ids: ['parent'] }),

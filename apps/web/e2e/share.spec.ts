@@ -12,7 +12,7 @@ test('share_002_settings_wired 설정에서 켜고 만든 초대 링크로 들�
   tag: '@global',
 }, async ({ page, browser, request }) => {
   const tag = `${Date.now()}`;
-  const wf = await request.post(`/api/workflows/import?name=share-${tag}.json`, { data: GRAPH });
+  const wf = await request.post(`/api/workflows/imports?name=share-${tag}.json`, { data: GRAPH });
   expect(wf.ok()).toBe(true);
   const name = `같이 쓰기 ${tag}`;
   const custom = await request.post('/api/customs', {

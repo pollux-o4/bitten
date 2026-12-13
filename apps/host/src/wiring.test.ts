@@ -29,7 +29,7 @@ const rpc = (body: unknown, headers: Record<string, string> = {}) =>
 
 describe('연결', () => {
   it('host_004_discover_route_excludes_known', async () => {
-    const res = await (await fetch(url('/api/engines/discover'))).json();
+    const res = await (await fetch(url('/api/engines/candidates'))).json();
     expect(res).toEqual([{ url: 'http://127.0.0.1:8188', device: 'GPU' }]);
     expect(seenKnown).toContain('http://127.0.0.1:9001');
   });

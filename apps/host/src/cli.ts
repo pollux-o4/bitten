@@ -3,7 +3,7 @@
 import { readFile } from 'node:fs/promises';
 import { basename } from 'node:path';
 import { parseArgs } from 'node:util';
-import { API } from '@bitten/contracts';
+import { API, apiPath } from '@bitten/contracts';
 
 const HELP = `bitten <명령> [인자]   (host: BITTEN_URL, 기본 http://127.0.0.1:7860)
   workflow list
@@ -91,7 +91,7 @@ export async function runCli(argv: string[], deps: { fetch: Fetch; base: string 
     case 'workflow import': {
       const file = need(arg, '파일');
       const bytes = new Uint8Array(await readFile(file));
-      return call('POST', `${base}/import?name=${encodeURIComponent(basename(file))}`, undefined, bytes);
+      return call('POST', `${API.workflowImport}?name=${encodeURIComponent(basename(file))}`, undefined, bytes);
     }
     case 'workflow set':
       return call('PATCH', `${base}/${encodeURIComponent(need(arg, 'id'))}`, {
@@ -110,9 +110,9 @@ export async function runCli(argv: string[], deps: { fetch: Fetch; base: string 
         ...(o.set ? { values: sets() } : {}),
       });
     case 'workflow run':
-      return call('POST', `${base}/${encodeURIComponent(need(arg, 'id'))}/run`, await runBody());
+      return call('POST', apiPath(API.workflowRun, { workflowId: need(arg, 'id') }), await runBody());
     case 'custom run':
-      return call('POST', `${base}/${need(arg, 'id')}/run`, await runBody());
+      return call('POST', apiPath(API.customRun, { id: need(arg, 'id') }), await runBody());
     case 'workflow rm':
       return call('DELETE', `${base}/${encodeURIComponent(need(arg, 'id'))}`);
     case 'custom rm':

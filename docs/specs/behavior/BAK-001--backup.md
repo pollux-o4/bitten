@@ -13,10 +13,10 @@
    - zip CRC32와 `manifest.json` 버전을 검증해 `BackupPreviewDto`를 반환한다. 저장소는 변경하지 않는다.
    - 손상된 zip이나 알 수 없는 버전은 `400 backup.invalid`로 거부한다.
 
-3. **되살리기** (`POST /api/backup/restore?mode=merge|replace`)
+3. **되살리기** (`POST /api/backup/restorations?mode=merge|replace`)
    - `sha256`이 이미 있으면 건너뛰고 새 자산만 `store.assets.put`으로 넣는다.
    - 중간 실패 시 Command 목록을 역순 실행해 이번에 들인 것을 되돌린다.
 
-4. **사진 내보내기** (`POST /api/assets/export`)
+4. **사진 내보내기** (`POST /api/assets/exports`)
    - `YYYY-MM 생성/YYYY-MM-DD_HH-MM_모델.png` 경로로 zip을 만든다.
    - PNG `IEND` 앞에 `tEXt` 청크(`workflow`, `prompt`)를 넣어 ComfyUI(`getWorkflowDataFromFile`)에서 바로 읽히게 한다.

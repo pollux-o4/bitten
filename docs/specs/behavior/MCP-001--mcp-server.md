@@ -16,19 +16,19 @@
 | ------------------ | ------------------------------------------ | ----------------------- |
 | `health_get`       | `GET /api/health`                          | readOnly                |
 | `engines_list`     | `GET /api/engines`                         | readOnly                |
-| `engines_discover` | `GET /api/engines/discover`                | readOnly                |
+| `engines_discover` | `GET /api/engines/candidates`                | readOnly                |
 | `engines_add`      | `POST /api/engines`                        | 비멱등                  |
 | `engines_remove`   | `DELETE /api/engines/{id}`                 | destructive             |
 | `workflows_list`   | `GET /api/workflows`                       | readOnly                |
 | `workflows_get`    | `GET /api/workflows/{id}`                  | readOnly                |
-| `workflows_run`    | `POST /api/workflows/{id}/run`             | 비멱등                  |
+| `workflows_run`    | `POST /api/workflows/{id}/runs`             | 비멱등                  |
 | `customs_list`     | `GET /api/customs`                         | readOnly                |
 | `customs_create`   | `POST /api/customs`                        | 비멱등                  |
 | `customs_update`   | `PATCH /api/customs/{id}`                  | idempotent              |
-| `customs_run`      | `POST /api/customs/{id}/run`               | 비멱등                  |
+| `customs_run`      | `POST /api/customs/{id}/runs`               | 비멱등                  |
 | `customs_delete`   | `DELETE /api/customs/{id}`                 | destructive             |
 | `jobs_list`        | `GET /api/jobs`                            | readOnly                |
-| `jobs_cancel`      | `POST /api/jobs/{id}/cancel`               | idempotent, destructive |
+| `jobs_cancel`      | `POST /api/jobs/{id}/cancellations`               | idempotent, destructive |
 | `assets_list`      | `GET /api/assets`                          | readOnly                |
 | `storage_get`      | `GET /api/storage`                         | readOnly                |
 | `model_kinds_list` | `GET /api/model-kinds`                     | readOnly                |

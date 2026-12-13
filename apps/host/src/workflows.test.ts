@@ -101,7 +101,7 @@ async function start(engines: ComfyPort[]) {
     });
   const importBytes = (name: string, bytes: Uint8Array, engine?: string) => {
     const q = new URLSearchParams({ name, ...(engine ? { engine } : {}) });
-    return fetch(`${base}/api/workflows/import?${q}`, { method: 'POST', body: bytes as never });
+    return fetch(`${base}/api/workflows/imports?${q}`, { method: 'POST', body: bytes as never });
   };
   return { store, call, importBytes };
 }
@@ -113,7 +113,7 @@ describe('WF-002 워크플로', () => {
     const { call } = await start([engine]);
     await call('PUT', '/api/engines/a/model-links', { name: 'ae.safetensors', file: 'mine/ae-v2.safetensors' });
     const id = encodeURIComponent('a:x.json');
-    expect((await call('POST', `/api/workflows/${id}/run`, { values: {} })).status).toBe(200);
+    expect((await call('POST', `/api/workflows/${id}/runs`, { values: {} })).status).toBe(200);
     expect(graphs[0]?.['1']?.inputs.vae_name).toBe('mine/ae-v2.safetensors');
     expect(files.get('x.json')?.data).toEqual(graph);
   });
@@ -169,8 +169,8 @@ describe('WF-002 워크플로', () => {
     const { call } = await start([engine]);
     const id = encodeURIComponent('a:sub/인물.json');
 
-    const one = v.parse(WorkflowDetailDto, await (await call('POST', `/api/workflows/${id}/duplicate`)).json());
-    const two = v.parse(WorkflowDetailDto, await (await call('POST', `/api/workflows/${id}/duplicate`)).json());
+    const one = v.parse(WorkflowDetailDto, await (await call('POST', `/api/workflows/${id}/copies`)).json());
+    const two = v.parse(WorkflowDetailDto, await (await call('POST', `/api/workflows/${id}/copies`)).json());
     expect([one.id, two.id]).toEqual(['a:sub/인물 복사본.json', 'a:sub/인물 복사본 2.json']);
     expect(files.get('sub/인물 복사본.json')?.data).toEqual(GRAPH);
 
@@ -290,7 +290,7 @@ describe('WF-002 워크플로', () => {
     engine.interpret = async () => ({ ...READ, prompt: GRAPH as never });
     const { call } = await start([engine]);
     const id = encodeURIComponent('a:ui.json');
-    const p = v.parse(PlacementDto, await (await call('GET', `/api/workflows/${id}/arrange`)).json());
+    const p = v.parse(PlacementDto, await (await call('GET', `/api/workflows/${id}/arrangement`)).json());
     expect((p.nodes['1'] ?? [0])[0]).toBeLessThan((p.nodes['2'] ?? [0])[0]);
     expect(files.get('ui.json')?.data).toBe(ui);
 
@@ -325,7 +325,7 @@ describe('WF-002 워크플로', () => {
     const id = encodeURIComponent('a:인물.json');
     const jobs = v.parse(
       v.array(JobDto),
-      await (await call('POST', `/api/workflows/${id}/run`, { values: { '8.steps': 20 }, count: 2 })).json(),
+      await (await call('POST', `/api/workflows/${id}/runs`, { values: { '8.steps': 20 }, count: 2 })).json(),
     );
     expect(jobs).toHaveLength(2);
     expect(jobs[0]).toMatchObject({ workflow: 'a:인물.json', prompt: '고양이', width: 832, height: 1216 });
@@ -351,14 +351,14 @@ describe('CUS-001 커스텀', () => {
       await (await call('POST', '/api/customs', { workflow: wfId, name: '빠른 인물', exposed: ['5.text'] })).json(),
     );
     await call('PATCH', `/api/customs/${c.id}`, { values: { '8.cfg': 2.5, '8.seed': 7 } });
-    const ok = await call('POST', `/api/customs/${c.id}/run`, { values: { '5.text': '강아지' } });
+    const ok = await call('POST', `/api/customs/${c.id}/runs`, { values: { '5.text': '강아지' } });
     expect(v.parse(v.array(JobDto), await ok.json())[0]).toMatchObject({ custom: c.id, model: '빠른 인물' });
     expect(graphs[0]?.['8']?.inputs).toMatchObject({ cfg: 2.5, seed: 7 });
     expect(graphs[0]?.['5']?.inputs.text).toBe('강아지');
-    expect((await call('POST', `/api/customs/${c.id}/run`, { values: { '8.cfg': 9 } })).status).toBe(400);
+    expect((await call('POST', `/api/customs/${c.id}/runs`, { values: { '8.cfg': 9 } })).status).toBe(400);
     expect((await call('POST', '/api/customs', { workflow: wfId, name: 'x', exposed: ['8.model'] })).status).toBe(400);
 
     await call('DELETE', `/api/workflows/${encodeURIComponent(wfId)}`);
-    expect((await call('POST', `/api/customs/${c.id}/run`, {})).status).toBe(404);
+    expect((await call('POST', `/api/customs/${c.id}/runs`, {})).status).toBe(404);
   });
 });

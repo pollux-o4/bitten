@@ -13,13 +13,13 @@ export const VaultStatusDto = v.object({
 });
 export type VaultStatusDto = v.InferOutput<typeof VaultStatusDto>;
 
-/** POST /api/vault/setup. acknowledged: "둘 다 잊으면 복구 불가" 경고 확인(없으면 400). */
+/** POST /api/vault/pin. acknowledged: "둘 다 잊으면 복구 불가" 경고 확인(없으면 400). */
 export const VaultSetupDto = v.object({ pin: Pin, recovery: RecoveryCode, acknowledged: v.literal(true) });
 export type VaultSetupDto = v.InferInput<typeof VaultSetupDto>;
-/** POST /api/vault/unlock → 204 + HttpOnly 세션 쿠키. POST /api/vault/lock → 204. */
+/** POST /api/vault/sessions → 204 + HttpOnly 세션 쿠키. POST /api/vault/session-ends → 204. */
 export const VaultUnlockDto = v.object({ pin: Pin });
 export type VaultUnlockDto = v.InferInput<typeof VaultUnlockDto>;
-/** POST /api/vault/reset-pin: 복구 비밀번호로 새 PIN. POST /api/vault/check-recovery: 맞는지만 확인(→ {ok}). */
+/** POST /api/vault/pin-resets: 복구 비밀번호로 새 PIN. POST /api/vault/recovery-checks: 맞는지만 확인(→ {ok}). */
 export const VaultResetPinDto = v.object({ recovery: RecoveryCode, pin: Pin });
 export type VaultResetPinDto = v.InferInput<typeof VaultResetPinDto>;
 export const VaultCheckRecoveryDto = v.object({ recovery: RecoveryCode });
