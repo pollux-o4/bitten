@@ -10,7 +10,10 @@ export type PlanStatus =
   | { error: 'double-source' | 'untracked' };
 
 /** 마일스톤에 허용되는 머리 필드. 이 밖의 글 줄은 설계 글로 센다. */
-const FIELD = /^- (목표|선행|후행|근거|계약|검사|승인):/;
+const FIELD = /^- (목표|선행|후행|근거|계약|화면|검사|승인):/;
+const SCREEN_LINE = /^- 화면:\s*(.+)$/m;
+/** 검수 화면(Storybook 제목) 검사. 화면이 실제로 있어야 done이 된다. */
+const SCREEN = /`(App\/[^`]+)`/g;
 const CHECK_LINE = /^- 검사:\s*(.+)$/m;
 const MANUAL = /상태:\s*(todo|in-progress|done|blocked)/;
 
@@ -28,10 +31,15 @@ export function planStatus(md: string, exists: (check: string) => boolean): Plan
     .split(',')
     .map((c) => c.trim().replace(/`/g, ''))
     .filter(Boolean);
+  const screens = [...(SCREEN_LINE.exec(md)?.[1] ?? '').matchAll(SCREEN)].map(([, t]) => t ?? '');
+  checks.push(...screens);
   const missing = checks.filter((c) => !exists(c));
   const status: Status = !missing.length ? 'done' : missing.length === checks.length ? 'todo' : 'in-progress';
   return { status, source: 'tests', missing };
 }
+
+/** 화면 줄이 없는 마일스톤: 검수 화면을 적거나 `- 화면: 없음(<이유>)`로 밝힌다. */
+export const lacksScreen = (md: string): boolean => !SCREEN_LINE.test(md);
 
 /** 마일스톤 파일 하나의 경로·상태. */
 export interface PlanRow {

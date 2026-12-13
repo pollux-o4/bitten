@@ -1,6 +1,6 @@
 import { describeFeature, loadFeature } from '@amiceli/vitest-cucumber';
 import { expect } from 'vitest';
-import { type PlanStatus, planStatus, proseLines } from './plan.ts';
+import { lacksScreen, type PlanStatus, planStatus, proseLines } from './plan.ts';
 
 // PLAN-001 사례의 정본은 features/PLAN-001.feature.
 const feature = await loadFeature('scripts/quality/features/PLAN-001.feature');
@@ -50,5 +50,27 @@ describeFeature(feature, ({ Scenario, ScenarioOutline }) => {
       got = proseLines(md).length;
     });
     Then('설명 글 줄은 <개수>개다', () => expect(got).toBe(Number(v.개수)));
+  });
+
+  Scenario('화면 줄에 적은 검수 화면도 있어야 done이다', ({ Given, And, When, Then }) => {
+    let got: PlanStatus;
+    const md = '- 화면: `App/갤러리/공용`\n- 검사: gal_001\n';
+    Given('검사 줄이 "gal_001"이고 화면 줄이 "`App/갤러리/공용`"인 마일스톤', () => {});
+    And('저장소 테스트 이름에 "gal_001_list"가 있고 그 화면은 없다', () => {});
+    When('상태를 계산하면', () => {
+      got = planStatus(md, has('gal_001_list'));
+    });
+    Then('상태는 "in-progress"이고 남은 검사는 "App/갤러리/공용"이다', () =>
+      expect(got).toMatchObject({ status: 'in-progress', missing: ['App/갤러리/공용'] }),
+    );
+  });
+
+  Scenario('화면 줄이 없는 마일스톤은 거부한다', ({ Given, When, Then }) => {
+    let got = false;
+    Given('화면 줄 없이 검사 줄만 있는 마일스톤', () => {});
+    When('형식을 검사하면', () => {
+      got = lacksScreen('- 검사: gal_001\n');
+    });
+    Then('화면 줄 없음이다', () => expect(got).toBe(true));
   });
 });
