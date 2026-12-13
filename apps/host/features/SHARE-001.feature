@@ -53,3 +53,30 @@ Feature: 함께 쓰기 1차 — 허용한 것만
     Given 참여자 쿠키도 주인 로그인도 없는 요청이다
     When 설정을 읽으려 하면
     Then 응답은 "401"이고 초대 참여 경로는 열려 있다
+
+  Scenario Outline: 방 이름표는 영문·숫자 1~3자만 받는다
+    When 제공자가 방 이름표 "<입력>"을 넣으면
+    Then 이름표 결과는 "<결과>"다
+
+    Examples:
+      | 입력  | 결과    |
+      | KKA   | KKA     |
+      | 공백K | K       |
+      | KKAB  | invalid |
+      | 민수  | invalid |
+      | 공백만 | invalid |
+
+  Scenario: 처음 켜면 무작위 이름표가 생기고 다시 켜도 그대로다
+    When 제공자가 함께 쓰기를 처음 켜면
+    Then 이름표는 영문·숫자 3자이고 껐다 켜도 바뀌지 않는다
+
+  Scenario Outline: 홈 화면 이름은 주인에게 bitten, 그 밖에는 bitten-이름표다
+    Given 방 이름표가 "KKA"다
+    When "<누구>"가 앱 정보를 받으면
+    Then 홈 화면 이름은 "<이름>"이다
+
+    Examples:
+      | 누구   | 이름       |
+      | owner  | bitten     |
+      | member | bitten-KKA |
+      | guest  | bitten-KKA |

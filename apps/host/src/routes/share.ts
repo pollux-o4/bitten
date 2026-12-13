@@ -2,6 +2,7 @@
 
 import {
   API,
+  appManifest,
   GuestNodeSetDto,
   MEMBER_BODY_MAX,
   MemberRunDto,
@@ -9,6 +10,7 @@ import {
   ShareJoinDto,
   SharePauseDto,
   SharePublishedDto,
+  ShareTagDto,
 } from '@bitten/contracts';
 import { HttpError } from '../errors.ts';
 import { parseDto, type Route, readJson, route } from '../http/route.ts';
@@ -30,6 +32,10 @@ export const shareRoutes: Route[] = [
     share.setEnabled(parseDto(ShareEnabledDto, await readJson(req)).enabled);
     return { status: 204 };
   }),
+  route('PUT', API.shareTag, async ({ share, req }) => {
+    share.setTag(parseDto(ShareTagDto, await readJson(req)).tag);
+    return { status: 204 };
+  }),
   route('GET', API.shareGuestNode, ({ guestNode }) => ({ json: guestNode.state() })),
   route('PUT', API.shareGuestNode, async ({ guestNode, req }) => {
     guestNode.set(parseDto(GuestNodeSetDto, await readJson(req)).on);
@@ -47,6 +53,12 @@ export const shareRoutes: Route[] = [
     await share.kick(params.id ?? '');
     return { status: 204 };
   }),
+
+  // 누구나: 홈 화면 이름이 요청한 사람에 따라 다르므로 공유 캐시에 남기지 않는다.
+  route('GET', API.appManifest, ({ share, who }) => ({
+    json: appManifest(share.homeNameFor(who)),
+    headers: { 'content-type': 'application/manifest+json', 'cache-control': 'private, no-cache' },
+  })),
 
   // 참여자
   route('POST', API.shareJoin, async ({ share, req }) => {

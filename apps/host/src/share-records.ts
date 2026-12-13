@@ -21,7 +21,7 @@ export interface MemberRecord {
 export interface AuditRecord {
   id: string;
   createdAt: number;
-  kind: 'enable' | 'invite' | 'join' | 'run' | 'kick' | 'pause' | 'publish';
+  kind: 'enable' | 'tag' | 'invite' | 'join' | 'run' | 'kick' | 'pause' | 'publish';
   member?: string;
   ref?: string;
 }
@@ -29,5 +29,7 @@ export interface ShareConfig {
   id: 'config';
   createdAt: number;
   enabled: boolean;
+  /** 12: 방 이름표. 처음 켤 때 무작위로 정한다. */
+  tag?: string;
   published: string[];
 }

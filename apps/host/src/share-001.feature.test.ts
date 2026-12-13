@@ -1,6 +1,6 @@
 import type { IncomingMessage } from 'node:http';
 import { describeFeature, loadFeature } from '@amiceli/vitest-cucumber';
-import { API, memberName } from '@bitten/contracts';
+import { API, appManifest, memberName, roomTag } from '@bitten/contracts';
 import { type MemberValues, memberValues } from '@bitten/domain';
 import { expect } from 'vitest';
 import { HttpError } from './errors.ts';
@@ -15,6 +15,7 @@ const input: Record<string, string> = {
   공백만: '   ',
   '21자': '가'.repeat(21),
   이모지20: '😀'.repeat(20),
+  공백K: ' K ',
 };
 
 describeFeature(feature, ({ Scenario, ScenarioOutline }) => {
@@ -123,5 +124,43 @@ describeFeature(feature, ({ Scenario, ScenarioOutline }) => {
       expect(String(status)).toBe(s);
       expect(() => share.admit({ kind: 'guest' }, 'POST', API.shareJoin)).not.toThrow();
     });
+  });
+
+  ScenarioOutline('방 이름표는 영문·숫자 1~3자만 받는다', ({ When, Then }, ex) => {
+    let tag: ReturnType<typeof roomTag>;
+    When('제공자가 방 이름표 "<입력>"을 넣으면', () => {
+      tag = roomTag(input[ex.입력] ?? ex.입력);
+    });
+    Then('이름표 결과는 "<결과>"다', () =>
+      expect(tag).toEqual(ex.결과 === 'invalid' ? { rejected: 'invalid' } : { ok: ex.결과 }),
+    );
+  });
+
+  Scenario('처음 켜면 무작위 이름표가 생기고 다시 켜도 그대로다', ({ When, Then }) => {
+    const share = policy();
+    let first: string | undefined;
+    When('제공자가 함께 쓰기를 처음 켜면', async () => {
+      first = (await share.state()).tag;
+    });
+    Then('이름표는 영문·숫자 3자이고 껐다 켜도 바뀌지 않는다', async () => {
+      expect(first).toMatch(/^[A-Z0-9]{3}$/);
+      share.setEnabled(false);
+      share.setEnabled(true);
+      expect((await share.state()).tag).toBe(first);
+    });
+  });
+
+  ScenarioOutline('홈 화면 이름은 주인에게 bitten, 그 밖에는 bitten-이름표다', ({ Given, When, Then }, ex) => {
+    const share = policy();
+    let name = '';
+    Given('방 이름표가 {string}다', (_, tag: string) => share.setTag(tag));
+    When('"<누구>"가 앱 정보를 받으면', () => {
+      const who =
+        ex.누구 === 'member'
+          ? { kind: 'member' as const, member: {} as never }
+          : { kind: ex.누구 as 'owner' | 'guest' };
+      name = appManifest(share.homeNameFor(who)).short_name;
+    });
+    Then('홈 화면 이름은 "<이름>"이다', () => expect(name).toBe(ex.이름));
   });
 });

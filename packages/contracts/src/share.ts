@@ -12,6 +12,20 @@ export function memberName(raw: string): MemberName {
   return [...name].length > MEMBER_NAME_MAX ? { rejected: 'long' } : { ok: name };
 }
 
+// SHARE-001 12: 방 이름표. 홈 화면 이름 `bitten-<이름표>`가 10자를 넘지 않게 영문·숫자 1~3자.
+
+export const APP_NAME = 'bitten';
+const ROOM_TAG = /^[A-Za-z0-9]{1,3}$/;
+export type RoomTag = { ok: string } | { rejected: 'invalid' };
+
+/** 방 이름표 판정. web(입력 중 미리보기)과 host(400 판정)가 같은 함수를 쓴다. */
+export function roomTag(raw: string): RoomTag {
+  const tag = raw.trim();
+  return ROOM_TAG.test(tag) ? { ok: tag } : { rejected: 'invalid' };
+}
+/** 홈 화면 이름. 이름표가 없으면(주인 기기) 앱 이름 그대로. */
+export const homeName = (tag?: string): string => (tag ? `${APP_NAME}-${tag}` : APP_NAME);
+
 // SHARE-001: 함께 쓰기 HTTP 계약. 엄격 스키마(모르는 필드는 400).
 
 /** 7: 참여자 문자열 값 상한(바이트). 본문 상한은 MEMBER_BODY_MAX. */
@@ -27,6 +41,7 @@ export const MemberRunDto = v.strictObject({
 export type MemberRunDto = v.InferOutput<typeof MemberRunDto>;
 export const SharePauseDto = v.strictObject({ paused: v.boolean() });
 export const ShareEnabledDto = v.strictObject({ enabled: v.boolean() });
+export const ShareTagDto = v.strictObject({ tag: v.pipe(v.string(), v.maxLength(16)) });
 /**
  * SHARE-002 보호 모드 상태. unavailable = 노드 실행 파일·인증 키가 설정되지 않음,
  * starting = 켰지만 친구용 주소를 아직 모름, stopped = 노드가 스스로 끝남.
@@ -57,6 +72,8 @@ export interface ShareStateDto {
   off?: 'funnel';
   /** 제공자가 함께 쓰기를 켰는가. 끄면 초대·참여·생성이 모두 503. */
   enabled: boolean;
+  /** 12: 방 이름표. 처음 켤 때 생긴다. */
+  tag?: string;
   published: string[];
   members: ShareMemberDto[];
 }

@@ -1,4 +1,5 @@
 // web ↔ host 경계 계약. 런타임 검증 스키마가 타입의 원본이다(명세 docs/specs).
+export * from './app-manifest.ts';
 export * from './assets.ts';
 export * from './assist.ts';
 export * from './backup.ts';

@@ -1,15 +1,17 @@
 // SHARE-001 · ADR-0016: 함께 쓰기 참여자 정책. 초대·세션·허용 목록·한도 판정을 이 한 곳에서만 한다
 // (라우트·화면에 참여자 분기를 흩지 않는다, VaultGuard와 같은 방식).
 
-import { createHash, randomBytes } from 'node:crypto';
+import { createHash, randomBytes, randomInt } from 'node:crypto';
 import type { IncomingMessage } from 'node:http';
 import {
   API,
+  homeName,
   MEMBER_API_PREFIX,
   MEMBER_STRING_MAX,
   type MemberRunDto,
   type MemberWorkflowDto,
   memberName,
+  roomTag,
   type ShareInviteDto,
   type ShareJoinDto,
   type ShareStateDto,
@@ -52,6 +54,11 @@ export function callerOf(headers: IncomingMessage['headers'], ownerLogin: string
 
 const sha256 = (s: string) => createHash('sha256').update(s).digest('hex');
 const token = () => randomBytes(16).toString('base64url'); // 128비트
+/** 12: 무작위 이름표. 헷갈리는 글자(0·O·1·I)는 뺀다. */
+const TAG_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const randomTag = () => Array.from({ length: 3 }, () => TAG_CHARS[randomInt(TAG_CHARS.length)]).join('');
+/** 세션 없이도 열리는 경로: 초대 참여, 앱 정보(브라우저가 쿠키 없이 받는다). */
+const OPEN_PATHS: ReadonlySet<string> = new Set([API.shareJoin, API.appManifest]);
 
 /** 8: 참여자 세션이 부를 수 있는 경로. 그 밖은 전부 403(허용 목록). */
 const MEMBER_ROUTES: ReadonlyArray<{ method: string; path: RegExp }> = [
@@ -111,10 +118,11 @@ export function createSharePolicy({ store, now, remote, cancel, ownerLogin = asy
   return {
     async state(): Promise<ShareStateDto> {
       const off = (await remote()).funnel ? ('funnel' as const) : undefined;
-      const { enabled, published } = config();
+      const { enabled, tag, published } = config();
       return {
         ...(off ? { off } : {}),
         enabled,
+        ...(tag ? { tag } : {}),
         published,
         members: live().map((m) => ({ id: m.id, name: m.name, joinedAt: m.createdAt, paused: !!m.paused })),
       };
@@ -162,8 +170,8 @@ export function createSharePolicy({ store, now, remote, cancel, ownerLogin = asy
 
     /** 8: 허용 목록 판정. 업로드는 1차에서 받지 않는다(415). 참여자 경로는 참여자만. */
     admit(who: Who, method: string, path: string): void {
+      if (OPEN_PATHS.has(path)) return;
       if (who.kind === 'guest') {
-        if (path === API.shareJoin) return;
         throw new HttpError(401, 'owner or member session required', 'share.ownerOnly');
       }
       if (who.kind === 'owner') {
@@ -218,8 +226,22 @@ export function createSharePolicy({ store, now, remote, cancel, ownerLogin = asy
     },
 
     setEnabled(enabled: boolean): void {
-      store.shareConfig.save({ ...config(), enabled });
+      const c = config();
+      store.shareConfig.save({ ...c, enabled, ...(enabled && !c.tag ? { tag: randomTag() } : {}) });
       audit('enable', { ref: String(enabled) });
+    },
+
+    /** 12: 방 이름표 바꾸기. 규칙 밖은 400. */
+    setTag(raw: string): void {
+      const tag = roomTag(raw);
+      if ('rejected' in tag) throw new HttpError(400, 'invalid room tag', 'request.invalid');
+      store.shareConfig.save({ ...config(), tag: tag.ok });
+      audit('tag', { ref: tag.ok });
+    },
+
+    /** 12: 홈 화면 이름. 주인 기기는 앱 이름, 그 밖(참여자·손님)은 이름표를 붙인다. */
+    homeNameFor(who: Who): string {
+      return homeName(who.kind === 'owner' ? undefined : config().tag);
     },
 
     setPublished(ids: readonly string[]): void {

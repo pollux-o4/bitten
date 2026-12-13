@@ -103,10 +103,13 @@ export const API = {
   shareKick: '/api/share/members/:id/kick',
   sharePause: '/api/share/members/:id/pause',
   shareEnabled: '/api/share/enabled',
+  shareTag: '/api/share/tag',
   // SHARE-002 보호 모드: 게스트 노드 켜기·끄기.
   shareGuestNode: '/api/share/guest-node',
   // SHARE-001: 참여자 쪽(참여자 세션의 허용 목록은 host 참여자 정책이 정한다).
   shareJoin: '/api/share/join',
+  // SHARE-001 12: 앱 정보(manifest). 누가 받느냐에 따라 홈 화면 이름이 다르다.
+  appManifest: '/api/app.webmanifest',
   memberMe: '/api/member/me',
   memberWorkflows: '/api/member/workflows',
   memberRuns: '/api/member/runs',
