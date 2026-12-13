@@ -17,6 +17,9 @@ const specWrittenAsName = (check: string): boolean => {
 
 export const planRows = (): PlanRow[] => plans().map((file) => ({ file, result: planStatus(read(file), checkExists) }));
 
+/** 남겨 둘 목표 수 상한: 끝난 오래된 목표는 Git 기록에 두고 지운다. */
+export const GOAL_MAX = 3;
+
 export const plan: Rule = {
   name: 'plan',
   spec: 'PLAN-001',
@@ -35,7 +38,12 @@ export const plan: Rule = {
       .filter((g) => !goals.has(g));
     // 설계 글이 남은 마일스톤 수: 래칫으로 묶고 손볼 때마다 명세·ADR로 옮긴다(보이스카우트).
     const thick = plans().filter((f) => proseLines(read(f)).length);
+    const goalCount = new Set(plans().map((f) => f.split('/')[1])).size;
     return {
+      errors:
+        goalCount > GOAL_MAX
+          ? [`목표 ${goalCount}개 > 상한 ${GOAL_MAX}: 오래된 목표 폴더를 지운다(Git 기록에 남음)`]
+          : [],
       counts: {
         milestoneProse: thick.length,
         doubleSource: double.length,

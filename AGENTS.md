@@ -37,7 +37,7 @@
 
 ## 실행·검증
 
-- 환경·실행: mise + pnpm 워크스페이스 · 1회 세팅: `mise install && pnpm install` (스캐폴딩은 `goal-foundation/m1`)
+- 환경·실행: mise + pnpm 워크스페이스 · 1회 세팅: `mise install && pnpm install`
 - 작업 중 검사: `pnpm check:changed` · 완료 전 검사: `mise run verify` · 선택·시간 기준: `TEST-001`
 - 빌드 산출물 TTL: 7일(`mise run clean:build`, verify 끝에 자동, `RULE-BUILD`)
 - GPU 실행 규칙: `GPU-001`(승인·최소 단위·사이 정리·실패 시 중단). (Biome · tsc · knip · depcruise · Vitest · Playwright)
