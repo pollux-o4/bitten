@@ -75,20 +75,17 @@ describeFeature(feature, ({ Scenario, ScenarioOutline }) => {
     });
   });
 
-  type Step = (s: string, f: (_: unknown, v: string) => void) => void;
-  const flowToOrigin = ({ Given, And, When, Then }: { Given: Step; And: Step; When: Step; Then: Step }) => {
+  ScenarioOutline('보호 모드가 켜져도 초대 링크 주소는 믿음 수준을 따른다', ({ Given, And, When, Then }, ex) => {
     given(Given);
-    And('보호 모드가 {string} 주소로 켜졌다', (_, url) => {
-      guest = { state: 'on', url };
+    And('보호 모드가 "https://bitten.guest.ts.net" 주소로 켜졌다', () => {
+      guest = { state: 'on', url: 'https://bitten.guest.ts.net' };
     });
-    When('믿음 수준 {string}를 고르면', (_, t) => pick(t as Trust));
-    Then('초대 링크 주소는 {string}이다', (_, v) => {
+    When('믿음 수준 "<수준>"를 고르면', () => pick(ex.수준 as Trust));
+    Then('초대 링크 주소는 "<주소>"이다', () => {
       expect(reach.ready).toBe(true);
-      expect(inviteOrigin(trust, guest, 'https://pc.mine.ts.net')).toBe(v);
+      expect(inviteOrigin(trust, guest, 'https://pc.mine.ts.net')).toBe(ex.주소);
     });
-  };
-  Scenario('보호 모드가 켜지면 초대 링크는 친구용 주소로 간다', flowToOrigin);
-  Scenario('가족에게는 보호 모드와 상관없이 이 PC 주소로 초대한다', flowToOrigin);
+  });
 
   ScenarioOutline('안내 단계는 확인된 사실로만 끝남 표시가 된다', ({ Given, And, When, Then }, ex) => {
     let invited = false;
