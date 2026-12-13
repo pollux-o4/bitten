@@ -36,10 +36,10 @@ describeFeature(feature, ({ Scenario }) => {
     When('라이선스를 요청하면', async () => {
       got = await issue(backer);
     });
-    Then('받은 토큰은 앱의 확인기를 통과하고 35일 뒤에 만료된다', () => {
+    Then('받은 토큰은 앱의 확인기를 통과하고 31일 뒤에 만료된다', () => {
       if (!('token' in got)) throw new Error('발급 실패');
       expect(verify(got.token)).toEqual({
-        ok: { plan: 'pro', holder: 'discord:42', issuedAt: 1_000, expiresAt: 1_000 + 35 * DAY },
+        ok: { plan: 'pro', holder: 'discord:42', issuedAt: 1_000, expiresAt: 1_000 + 31 * DAY },
       });
     });
   });

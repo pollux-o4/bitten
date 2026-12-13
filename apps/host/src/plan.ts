@@ -1,7 +1,16 @@
 // LIC-001·LIC-002·REP-001 · 이용 등급·Pro 잠금·오류 보고 동의. 판정은 domain(tierOf·lockedFeatures) — 여기는 저장과 조립만.
 import type { PatchPlanDto, PlanDto } from '@bitten/contracts';
 import { createLicenseVerifier } from '@bitten/contracts/license-token';
-import { lockedFeatures, PAYWALL, type Paywall, type ProFeature, type Tier, TRIAL_MS, tierOf } from '@bitten/domain';
+import {
+  graceEndsAt,
+  lockedFeatures,
+  PAYWALL,
+  type Paywall,
+  type ProFeature,
+  type Tier,
+  TRIAL_MS,
+  tierOf,
+} from '@bitten/domain';
 import { HttpError } from './errors.ts';
 import type { PlanRecord, Store } from './store.ts';
 
@@ -37,6 +46,8 @@ function patchRecord(r: PlanRecord, patch: PatchPlanDto): PlanRecord {
   };
 }
 
+const HOUR_MS = 60 * 60 * 1000;
+
 export function createPlanService({
   store,
   now,
@@ -67,14 +78,24 @@ export function createPlanService({
     return next;
   };
 
+  /** LIC-001 9: 본 시각을 앞으로만 기록한다. 쓰기는 한 시간에 한 번까지. */
+  const seen = (r: PlanRecord): number => {
+    const t = now();
+    if (r.seenAt === undefined || t > r.seenAt + HOUR_MS) store.plan.save({ ...r, seenAt: Math.max(t, r.seenAt ?? t) });
+    return Math.max(t, r.seenAt ?? t);
+  };
+
   const view = (r: PlanRecord): PlanDto => {
     const check = r.license ? verify(r.license) : undefined;
     const license = check && 'ok' in check ? check.ok : undefined;
-    const tier = dev.tier ?? tierOf({ license, firstImageAt: r.firstImageAt, now: now() });
+    const input = { license, firstImageAt: r.firstImageAt, now: now(), seenAt: seen(r) };
+    const tier = dev.tier ?? tierOf(input);
+    const grace = dev.tier ? undefined : graceEndsAt(input);
     const paywall = dev.paywall ?? PAYWALL;
     return {
       tier,
       ...(tier === 'trial' && r.firstImageAt !== undefined ? { trialEndsAt: r.firstImageAt + TRIAL_MS } : {}),
+      ...(grace !== undefined ? { graceEndsAt: grace } : {}),
       reportConsent: r.reportConsent,
       locked: lockedFeatures(tier, paywall),
       ...(devBuild ? { dev: { ...(dev.tier ? { tier: dev.tier } : {}), paywall } } : {}),

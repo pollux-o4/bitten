@@ -4,7 +4,7 @@ Feature: 베타 라이선스 발급 봇
   Scenario: 후원 역할이 있으면 앱이 받아 주는 토큰을 준다
     Given 후원 역할이 있는 Discord 사용자
     When 라이선스를 요청하면
-    Then 받은 토큰은 앱의 확인기를 통과하고 35일 뒤에 만료된다
+    Then 받은 토큰은 앱의 확인기를 통과하고 31일 뒤에 만료된다
 
   Scenario: 후원 역할이 없으면 주지 않는다
     Given 후원 역할이 없는 Discord 사용자

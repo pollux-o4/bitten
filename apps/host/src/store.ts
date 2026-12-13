@@ -94,6 +94,8 @@ export interface PlanRecord {
   createdAt: number;
   license?: string;
   firstImageAt?: number;
+  /** LIC-001 9: 이 기기가 본 가장 늦은 시각(시계 되돌림 방지). */
+  seenAt?: number;
   reportConsent: 'unasked' | 'granted' | 'denied';
 }
 

@@ -1,7 +1,7 @@
 import { generateKeyPairSync } from 'node:crypto';
 import { describeFeature, loadFeature } from '@amiceli/vitest-cucumber';
 import { createLicenseSigner, createLicenseVerifier, type LicenseCheck } from '@bitten/contracts/license-token';
-import { type LicenseTerm, type Tier, TRIAL_MS, tierOf } from '@bitten/domain';
+import { GRACE_MS, graceEndsAt, type LicenseTerm, type Tier, TRIAL_MS, tierOf } from '@bitten/domain';
 import { afterEach, expect, vi } from 'vitest';
 import { createPlanService } from './plan.ts';
 import { createMemoryStore } from './store.ts';
@@ -27,7 +27,8 @@ const tokens: Record<string, string> = {
 const licenses: Record<string, LicenseTerm | undefined> = {
   없음: undefined,
   유효: { expiresAt: NOW + DAY },
-  만료: { expiresAt: NOW - DAY },
+  '유예 중': { expiresAt: NOW - DAY },
+  만료: { expiresAt: NOW - 4 * DAY },
 };
 const firstImages: Record<string, number | undefined> = {
   아직: undefined,
@@ -96,5 +97,29 @@ describeFeature(feature, ({ Scenario, ScenarioOutline }) => {
       tier = tierOf({ license: licenses[ex.라이선스], firstImageAt: firstImages[ex['첫 이미지']], now: NOW });
     });
     Then('등급은 "<등급>"이다', () => expect(tier).toBe(ex.등급));
+  });
+
+  Scenario('결제 기간이 끝나면 3일 유예 동안 Pro이고 유예 끝을 알린다', ({ Given, When, Then }) => {
+    const license = { expiresAt: NOW - DAY };
+    let tier: Tier;
+    Given('결제 기간이 하루 전에 끝난 라이선스', () => expect(GRACE_MS).toBe(3 * DAY));
+    When('등급을 정하면', () => {
+      tier = tierOf({ license, now: NOW });
+    });
+    Then('등급은 pro이고 유예는 이틀 뒤에 끝난다', () => {
+      expect(tier).toBe('pro');
+      expect(graceEndsAt({ license, now: NOW })).toBe(NOW + 2 * DAY);
+    });
+  });
+
+  Scenario('시계를 되돌려도 라이선스 만료가 늦춰지지 않는다', ({ Given, When, Then }) => {
+    const license = { expiresAt: NOW };
+    const seenAt = NOW + 4 * DAY;
+    let tier: Tier;
+    Given('유예까지 끝난 라이선스를 이 기기가 이미 확인했다', () => {});
+    When('시계를 결제 기간 안으로 되돌리고 등급을 정하면', () => {
+      tier = tierOf({ license, now: NOW - DAY, seenAt });
+    });
+    Then('등급은 pro가 아니다', () => expect(tier).not.toBe('pro'));
   });
 });

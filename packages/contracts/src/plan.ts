@@ -11,6 +11,8 @@ export const PlanDto = v.object({
   tier: Tier,
   /** 체험 중일 때만: 체험이 끝나는 시각(ms). */
   trialEndsAt: v.optional(v.number()),
+  /** LIC-001 8: 결제 기간이 끝나 유예 중일 때만: 유예가 끝나는 시각(ms). 화면은 "결제 확인이 필요해요" 배너. */
+  graceEndsAt: v.optional(v.number()),
   reportConsent: Consent,
   /** LIC-002: 지금 등급에서 잠긴 Pro 기능(domain PRO_FEATURES). */
   locked: v.array(v.picklist(['multiEngine', 'mcp', 'share'])),
