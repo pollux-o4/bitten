@@ -35,3 +35,15 @@ export async function accountKeys(password: string, salt: BufferSource, iteratio
     wrap,
   };
 }
+
+/** SHARE-005 2: 기기가 만드는 복구 비밀번호(영문·숫자 20자, 무작위). 치우침 없게 62의 배수 밖 바이트는 버린다. */
+const RECOVERY_CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+export function newRecoveryPassword(length = 20): string {
+  let out = '';
+  while (out.length < length) {
+    for (const b of crypto.getRandomValues(new Uint8Array(length * 2))) {
+      if (b < 248 && out.length < length) out += RECOVERY_CHARS[b % 62];
+    }
+  }
+  return out;
+}

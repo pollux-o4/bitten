@@ -121,6 +121,10 @@ export const API = {
   memberPasskeys: '/api/member/passkeys',
   memberSessionChallenges: '/api/member/sessions/challenges',
   memberSessions: '/api/member/sessions',
+  // SHARE-005: 닉네임·비밀번호 로그인(솔트 받기 → 인증값 보내기)과 이 기기 로그아웃.
+  memberSalts: '/api/member/sessions/salts',
+  memberPasswordSessions: '/api/member/sessions/passwords',
+  memberSessionCurrent: '/api/member/sessions/current',
 } as const;
 
 /** 경로 패턴 속 파라미터 이름(`/api/jobs/:id/cancellations` → `id`). */

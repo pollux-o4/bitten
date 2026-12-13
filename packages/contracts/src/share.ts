@@ -44,7 +44,44 @@ export const homeName = (tag?: string): string => (tag ? `${APP_NAME}-${tag}` : 
 export const MEMBER_STRING_MAX = 4 * 1024;
 export const MEMBER_BODY_MAX = 32 * 1024;
 
-export const ShareJoinDto = v.strictObject({ code: v.pipe(v.string(), v.maxLength(128)), name: v.string() });
+// SHARE-005: 방 계정. 솔트·감싸인 키는 base64url, 인증값은 accountKeys().auth. 비밀번호 평문은 보내지 않는다.
+const B64 = /^[\w-]+$/;
+const b64 = (max: number) => v.pipe(v.string(), v.regex(B64), v.maxLength(max));
+/** 16바이트 솔트의 base64url 길이. */
+export const ACCOUNT_SALT_LENGTH = 22;
+const Salt = v.pipe(v.string(), v.regex(B64), v.length(ACCOUNT_SALT_LENGTH));
+const Auth = b64(64);
+export const AccountDto = v.strictObject({
+  auth: Auth,
+  authSalt: Salt,
+  wrapSalt: Salt,
+  /** 복구 비밀번호에서 나눈 감싸기 키로 AES-256-GCM 감싼 데이터 키(SHARE-005 6). host는 풀 수 없다. */
+  wrappedKey: b64(4096),
+  /** 2·3: 잃으면 못 찾는다는 경고와 방 규칙에 동의. */
+  acknowledged: v.literal(true),
+});
+export type AccountDto = v.InferOutput<typeof AccountDto>;
+export const ShareJoinDto = v.strictObject({
+  code: v.pipe(v.string(), v.maxLength(128)),
+  name: v.string(),
+  /** SHARE-005 1: 있으면 닉네임·비밀번호 계정으로 만든다(겹치는 닉네임 409). */
+  account: v.optional(AccountDto),
+});
+/** POST memberSalts: 닉네임으로 솔트 받기(없는 닉네임도 정해진 가짜 솔트). */
+export const MemberSaltsDto = v.strictObject({ name: v.pipe(v.string(), v.maxLength(64)) });
+export interface MemberSaltsResultDto {
+  authSalt: string;
+  wrapSalt: string;
+}
+/** POST memberPasswordSessions: 실패 401(이유 구분 없음), 대기 중 429 + params.retryAt(ms). */
+export const PasswordSigninDto = v.strictObject({ name: v.pipe(v.string(), v.maxLength(64)), auth: Auth });
+export type PasswordSigninDto = v.InferOutput<typeof PasswordSigninDto>;
+/** 로그인 성공. 새 기기는 wrappedKey를 복구 비밀번호로 풀어 그 기기에만 둔다(SHARE-005 9). */
+export interface MemberSigninResultDto {
+  name: string;
+  wrapSalt: string;
+  wrappedKey: string;
+}
 export type ShareJoinDto = v.InferOutput<typeof ShareJoinDto>;
 export const MemberRunDto = v.strictObject({
   workflowId: v.pipe(v.string(), v.maxLength(64)),
