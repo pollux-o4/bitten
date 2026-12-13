@@ -10,10 +10,13 @@ import {
   type MemberSaltsResultDto,
   type MemberSigninResultDto,
   type MemberWorkflowDto,
+  type PublishSharedDto,
+  type SealKeyDto,
+  type SharedItemDto,
   type ShareInviteDto,
   type ShareStateDto,
 } from '@bitten/contracts';
-import { request } from './api';
+import { request, requestBytes } from './api';
 
 /** 제공자(이 PC 주인) 쪽. */
 export const shareApi = {
@@ -30,8 +33,8 @@ export const shareApi = {
 
 /** 참여자 쪽. 세션은 HttpOnly 쿠키라 화면은 들어왔다는 표시만 기억한다. */
 export const memberApi = {
-  join: (code: string, name: string, account?: AccountDto) =>
-    request<MemberMeDto>(API.shareJoin, 'POST', { code, name, ...(account ? { account } : {}) }),
+  join: (code: string, name: string, body?: { account: AccountDto; sealKey: SealKeyDto }) =>
+    request<MemberMeDto>(API.shareJoin, 'POST', { code, name, ...body }),
   salts: (name: string) => request<MemberSaltsResultDto>(API.memberSalts, 'POST', { name }),
   signin: (name: string, auth: string) =>
     request<MemberSigninResultDto>(API.memberPasswordSessions, 'POST', { name, auth }),
@@ -40,7 +43,29 @@ export const memberApi = {
   workflows: () => request<MemberWorkflowDto[]>(API.memberWorkflows),
   run: (dto: MemberRunDto) => request<JobDto[]>(API.memberRuns, 'POST', dto),
   jobs: () => request<JobDto[]>(API.memberJobs),
-  fileUrl: (id: string) => apiPath(API.memberAssetFile, { id }),
+  /** SHARE-008: 봉인본. 이 기기 열쇠로 풀어야 그림이 된다. */
+  sealed: (id: string) => requestBytes(apiPath(API.memberAssetFile, { id })),
+};
+
+/** SHARE-006 공용 갤러리: 방장·참여자가 경로만 다르고 계약은 같다(Strategy의 재료). */
+export interface SharedGalleryApi {
+  list: (q?: { offset?: number; limit?: number; order?: 'new' | 'old'; only?: 'mine' }) => Promise<SharedItemDto[]>;
+  publish: (dto: PublishSharedDto) => Promise<SharedItemDto>;
+  remove: (id: string) => Promise<void>;
+  fileUrl: (id: string) => string;
+}
+const sharedGalleryAt = (list: string, item: string, file: string): SharedGalleryApi => ({
+  list: (q = {}) => {
+    const qs = new URLSearchParams(Object.entries(q).map(([k, v]) => [k, String(v)])).toString();
+    return request<SharedItemDto[]>(qs ? `${list}?${qs}` : list);
+  },
+  publish: (dto) => request<SharedItemDto>(list, 'POST', dto),
+  remove: (id) => request<void>(apiPath(item, { id }), 'DELETE'),
+  fileUrl: (id) => apiPath(file, { id }),
+});
+export const sharedGalleryApi = {
+  owner: sharedGalleryAt(API.sharedGallery, API.sharedItem, API.sharedItemFile),
+  member: sharedGalleryAt(API.memberGallery, API.memberGalleryItem, API.memberGalleryItemFile),
 };
 
 /** 초대 링크: 이 화면을 보낸 주소(tailnet HTTPS) + 1회용 코드. */

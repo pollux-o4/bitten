@@ -2,6 +2,7 @@
 import { type JobDto, type MemberWorkflowDto, newRecoveryPassword } from '@bitten/contracts';
 import { onMounted, onUnmounted, reactive, ref } from 'vue';
 import { accountBody, signInWithPassword } from './member-account';
+import { deviceKey } from './member-keys';
 import { addPasskey, signInWithPasskey } from './member-passkey';
 import { afterError, type MemberStep, startPhase } from './member-session';
 import { inviteCode, joinedBefore, markJoined, memberApi } from './share-api';
@@ -72,6 +73,7 @@ export function useMemberSession(hash = location.hash) {
   const signout = () =>
     act(async () => {
       await memberApi.signout();
+      await deviceKey.forget();
       markJoined(false);
       step.value = { phase: 'signin' };
     });

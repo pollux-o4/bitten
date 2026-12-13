@@ -113,6 +113,12 @@ export async function request<T>(path: string, method = 'GET', body?: unknown): 
   return (res.status === 204 ? undefined : await res.json()) as T;
 }
 
+/** 바이너리 응답(봉인본·그림). 실패 갈래는 request와 같다. */
+export async function requestBytes(path: string): Promise<Uint8Array> {
+  const res = await send(path, { credentials: 'same-origin' });
+  return new Uint8Array(await res.arrayBuffer());
+}
+
 async function call<S extends v.GenericSchema>(
   schema: S,
   path: string,
