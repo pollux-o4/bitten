@@ -80,32 +80,17 @@ async function start(remote: RemoteDto = { tailscale: 'running' }) {
   return { store, clock, net, base, call, enable, publish, invite, join };
 }
 
+// 위협 하나당 HTTP 매핑 1건(ADR-0016 표). 1회용 409·내보낸 세션 401·주인 판정은 SHARE-001.feature가 잰다.
 describe('SHARE-001 함께 쓰기 1차 host', () => {
-  it('share_001_invite_single_use: 코드 하나 = 계정 하나, 동시 요청도 성공 1건, 만료는 410', async () => {
-    const h = await start();
-    const code = await h.invite();
-    const tries = await Promise.all(
-      [1, 2, 3].map((i) =>
-        h.call('POST', '/api/share/memberships', { code, name: `n${i}` }, { 'x-forwarded-for': `o${i}` }),
-      ),
-    );
-    expect(tries.map((r) => r.status).sort()).toEqual([200, 409, 409]);
-    const late = await h.invite();
-    h.clock.advance(24 * 3_600_000);
-    expect((await h.call('POST', '/api/share/memberships', { code: late, name: 'x' })).status).toBe(410);
-  });
-
-  it('share_001_invite_hash_only: 저장소·감사 기록 어디에도 코드 평문이 없다', async () => {
+  it('share_001_invite_guard: 코드는 해시로만 저장, 24시간 뒤 410, 출발지별 분당 5회 초과는 429', async () => {
     const h = await start();
     const code = await h.invite();
     expect(code.length).toBeGreaterThanOrEqual(22); // 16바이트 base64url
     const saved = JSON.stringify([h.store.shareInvites.list(), h.store.shareAudit.list()]);
     expect(saved).not.toContain(code);
     expect(h.store.shareInvites.list()[0]?.id).toMatch(/^[0-9a-f]{64}$/);
-  });
-
-  it('share_001_invite_rate_limit: 출발지별 분당 5회 초과는 429, 다른 출발지는 영향 없음', async () => {
-    const h = await start();
+    h.clock.advance(24 * 3_600_000);
+    expect((await h.call('POST', '/api/share/memberships', { code, name: 'x' })).status).toBe(410);
     const bad = (o: string) =>
       h.call('POST', '/api/share/memberships', { code: 'guess', name: 'x' }, { 'x-forwarded-for': o });
     const codes = [];
@@ -116,20 +101,34 @@ describe('SHARE-001 함께 쓰기 1차 host', () => {
     expect((await bad('attacker')).status).toBe(410);
   });
 
-  it('share_001_rejects_graph_fields: 그래프·class_type·모델 경로·숨은 키는 400, 제공자 고정값은 그대로', async () => {
+  it('share_001_input_guard: 그래프·모델 경로·숨은 키 400, 문자열 4KB·본문 32KB 상한, 업로드 415', async () => {
     const h = await start();
     const id = await h.publish();
     const m = await h.join();
+    for (const values of [
+      { '6.text': 'a', '4.ckpt_name': '../../evil.safetensors' },
+      { '6.text': { class_type: 'Exec' } },
+    ])
+      expect((await m.as('POST', '/api/member/runs', { workflowId: id, values })).status).toBe(400);
     const graph = { workflowId: id, values: { '6.text': 'a' }, graph: GRAPH };
     expect((await m.as('POST', '/api/member/runs', graph)).status).toBe(400);
-    const model = { workflowId: id, values: { '6.text': 'a', '4.ckpt_name': '../../evil.safetensors' } };
-    expect((await m.as('POST', '/api/member/runs', model)).status).toBe(400);
-    const nested = { workflowId: id, values: { '6.text': { class_type: 'Exec' } } };
-    expect((await m.as('POST', '/api/member/runs', nested)).status).toBe(400);
+    const long = { workflowId: id, values: { '6.text': 'a'.repeat(4 * 1024 + 1) } };
+    expect((await m.as('POST', '/api/member/runs', long)).status).toBe(400);
+    const huge = JSON.stringify({ workflowId: id, values: { '6.text': 'a' }, pad: 'x'.repeat(33 * 1024) });
+    expect((await m.as('POST', '/api/member/runs', huge)).status).toBe(413);
     expect(h.store.listJobs()).toEqual([]);
+    // 제공자에게는 받아지는 진짜 PNG(1×1): 거절 사유가 형식이 아니라 참여자라서임을 확인한다.
+    const png = Buffer.from(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+      'base64',
+    );
+    const upload = (headers: Record<string, string>) =>
+      fetch(`${h.base}/api/uploads`, { method: 'POST', body: png, headers });
+    expect((await upload({})).status).toBe(200);
+    expect((await upload({ cookie: m.cookie })).status).toBe(415);
   });
 
-  it('share_001_audit_without_prompt: 초대·참여·생성·내보내기가 남고 프롬프트 원문은 없다', async () => {
+  it('share_001_audit_and_kick: 감사 기록에 프롬프트 원문이 없고, 내보내면 대기 작업 취소·세션 401', async () => {
     const h = await start();
     const id = await h.publish();
     const m = await h.join();
@@ -137,13 +136,15 @@ describe('SHARE-001 함께 쓰기 1차 host', () => {
       (await m.as('POST', '/api/member/runs', { workflowId: id, values: { '6.text': '비밀 프롬프트' } })).status,
     ).toBe(200);
     const member = h.store.shareMembers.list()[0]?.id ?? '';
-    await h.call('POST', `/api/share/members/${member}/removal`);
+    expect((await h.call('POST', `/api/share/members/${member}/removal`)).status).toBe(204);
+    expect(h.store.listJobs().map((j) => j.status)).toEqual(['canceled']);
+    expect((await m.as('GET', '/api/vault')).status).toBe(401);
     const audit = h.store.shareAudit.list();
     expect(new Set(audit.map((a) => a.kind))).toEqual(new Set(['enable', 'publish', 'invite', 'join', 'run', 'kick']));
     expect(JSON.stringify(audit)).not.toContain('비밀 프롬프트');
   });
 
-  it('share_001_member_scope: 작업·결과는 내 것만, 남의 결과는 404', async () => {
+  it('share_001_member_scope: 내 작업·결과만, 남의 결과 404, 허용 목록 밖 403, 원격 손님 401', async () => {
     const h = await start();
     const id = await h.publish();
     const a = await h.join('가', 'o1');
@@ -156,11 +157,6 @@ describe('SHARE-001 함께 쓰기 1차 host', () => {
     expect(mine.map((j) => j.id)).toEqual(ran.map((j) => j.id));
     expect((await a.as('GET', '/api/member/assets/someone-else/file')).status).toBe(404);
     expect((await a.as('GET', '/api/member/workflows')).status).toBe(200);
-  });
-
-  it('share_001_member_forbidden_routes: 비밀 폴더·설정·모델 설치·엔진·작업 목록은 403', async () => {
-    const h = await start();
-    const m = await h.join();
     for (const [method, path] of [
       ['GET', '/api/vault'],
       ['GET', '/api/assets'],
@@ -171,22 +167,18 @@ describe('SHARE-001 함께 쓰기 1차 host', () => {
       ['POST', '/api/engines/a/model-downloads'],
       ['GET', '/api/workflows'],
     ] as const)
-      expect((await m.as(method, path)).status, `${method} ${path}`).toBe(403);
-    // 참여자 경로는 참여자 세션 없이는 401.
+      expect((await a.as(method, path)).status, `${method} ${path}`).toBe(403);
     expect((await h.call('GET', '/api/member/workflows')).status).toBe(401);
+    // fetch는 Host를 못 바꾼다: serve를 거친 표시(X-Forwarded-For)로 원격 요청을 흉내 낸다.
+    const via = (login: string) => ({ 'x-forwarded-for': '100.64.0.9', 'tailscale-user-login': login });
+    expect((await h.call('GET', '/api/share', undefined, via('owner@example.com'))).status).toBe(200);
+    expect((await h.call('GET', '/api/share', undefined, via('friend@example.com'))).status).toBe(401);
+    expect(ownerFrom({ BackendState: 'Running', Self: { UserID: 7 }, User: { '7': { LoginName: 'o@x' } } })).toBe(
+      'o@x',
+    );
   });
 
-  it('share_001_body_limits: 문자열 4KB·본문 32KB 상한', async () => {
-    const h = await start();
-    const id = await h.publish();
-    const m = await h.join();
-    const long = { workflowId: id, values: { '6.text': 'a'.repeat(4 * 1024 + 1) } };
-    expect((await m.as('POST', '/api/member/runs', long)).status).toBe(400);
-    const huge = JSON.stringify({ workflowId: id, values: { '6.text': 'a' }, pad: 'x'.repeat(33 * 1024) });
-    expect((await m.as('POST', '/api/member/runs', huge)).status).toBe(413);
-  });
-
-  it('share_001_queue_cap: 참여자별 대기 2건, 잠시 멈춘 사람·함께 쓰기 끔은 503', async () => {
+  it('share_001_queue_cap: 참여자별 대기 2건, 잠시 멈춘 사람·함께 쓰기 끔·funnel 켜짐은 503', async () => {
     const h = await start();
     const id = await h.publish();
     const m = await h.join();
@@ -198,6 +190,12 @@ describe('SHARE-001 함께 쓰기 1차 host', () => {
     await h.call('POST', `/api/share/members/${otherId}/suspension`, { paused: true });
     expect((await other.as('POST', '/api/member/runs', { workflowId: id, values: {} })).status).toBe(503);
     await h.call('POST', `/api/share/members/${otherId}/suspension`, { paused: false });
+    const code = await h.invite();
+    h.net.remote = { tailscale: 'running', funnel: true };
+    expect((await h.call('POST', '/api/share/invites')).status).toBe(503);
+    expect((await h.call('POST', '/api/share/memberships', { code, name: 'x' })).status).toBe(503);
+    expect(((await (await h.call('GET', '/api/share')).json()) as { off?: string }).off).toBe('funnel');
+    h.net.remote = { tailscale: 'running' };
     await h.enable(false);
     expect((await other.as('POST', '/api/member/runs', { workflowId: id, values: {} })).status).toBe(503);
     expect((await h.call('POST', '/api/share/invites')).status).toBe(503);
@@ -214,60 +212,5 @@ describe('SHARE-001 함께 쓰기 1차 host', () => {
     const jobs = await m.as('GET', '/api/member/jobs');
     expect(jobs.status).toBe(200);
     expect(((await jobs.json()) as unknown[]).length).toBe(1);
-  });
-
-  it('share_001_no_upload: 참여자의 이미지 업로드는 415', async () => {
-    const h = await start();
-    const m = await h.join();
-    // 제공자에게는 받아지는 진짜 PNG(1×1): 거절 사유가 형식이 아니라 참여자라서임을 확인한다.
-    const png = Buffer.from(
-      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
-      'base64',
-    );
-    const upload = (headers: Record<string, string>) =>
-      fetch(`${h.base}/api/uploads`, { method: 'POST', body: png, headers });
-    expect((await upload({})).status).toBe(200);
-    expect((await upload({ cookie: m.cookie })).status).toBe(415);
-  });
-
-  it('share_001_off_when_funnel: funnel이 켜져 있으면 초대·참여 모두 503, 끄면 다시 된다', async () => {
-    const h = await start({ tailscale: 'running', funnel: true });
-    expect((await h.call('POST', '/api/share/invites')).status).toBe(503);
-    expect(((await (await h.call('GET', '/api/share')).json()) as { off?: string }).off).toBe('funnel');
-    h.net.remote = { tailscale: 'running' };
-    const code = await h.invite();
-    h.net.remote = { tailscale: 'running', funnel: true };
-    expect((await h.call('POST', '/api/share/memberships', { code, name: 'x' })).status).toBe(503);
-  });
-
-  it('share_001_kick_revokes: 내보내면 대기 작업 취소, 그 세션은 이후 401', async () => {
-    const h = await start();
-    const id = await h.publish();
-    const m = await h.join();
-    await m.as('POST', '/api/member/runs', { workflowId: id, values: { '6.text': 'a' } });
-    const member = h.store.shareMembers.list()[0]?.id ?? '';
-    expect((await h.call('POST', `/api/share/members/${member}/removal`)).status).toBe(204);
-    expect(h.store.listJobs().map((j) => j.status)).toEqual(['canceled']);
-    expect((await m.as('GET', '/api/member/workflows')).status).toBe(401);
-    expect((await m.as('GET', '/api/vault')).status).toBe(401);
-  });
-
-  it('share_001_owner_by_tailnet_login: 쿠키 없는 원격 요청은 주인 로그인만 제공자, 나머지는 참여만', async () => {
-    const h = await start();
-    // fetch는 Host를 못 바꾼다: serve를 거친 표시(X-Forwarded-For)로 원격 요청을 흉내 낸다.
-    const via = (login?: string) => ({
-      'x-forwarded-for': '100.64.0.9',
-      ...(login ? { 'tailscale-user-login': login } : {}),
-    });
-    expect((await h.call('GET', '/api/share', undefined, via('owner@example.com'))).status).toBe(200);
-    expect((await h.call('GET', '/api/share', undefined, via('friend@example.com'))).status).toBe(401);
-    expect((await h.call('GET', '/api/vault', undefined, via())).status).toBe(401);
-    const { code } = (await (await h.call('POST', '/api/share/invites')).json()) as { code: string };
-    expect(
-      (await h.call('POST', '/api/share/memberships', { code, name: '민지' }, via('friend@example.com'))).status,
-    ).toBe(200);
-    expect(ownerFrom({ BackendState: 'Running', Self: { UserID: 7 }, User: { '7': { LoginName: 'o@x' } } })).toBe(
-      'o@x',
-    );
   });
 });
