@@ -30,5 +30,5 @@
 ## 검증
 
 - `ui_012_confirm_irreversible_only`: 문구 사전의 확인 본문(`*confirm*Body`)은 모두 "되돌릴 수 없음"을 담는다.
-- `ui_012_error_has_next_step`(래칫): " · 할 일"이 없는 `error.*` 문구 수가 상한(`ERROR_WITHOUT_STEP_MAX`)을 넘지 않는다. 고칠 때마다 상한을 내린다.
+- `ui_012_error_has_next_step`: 모든 `error.*` 문구가 " · 할 일"을 담는다(상한 0).
 - 1·2·4는 화면 검수(Storybook 스토리)와 e2e가 확인한다. 같은 지적이 두 번 나오면 검사로 옮긴다.

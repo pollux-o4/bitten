@@ -61,7 +61,7 @@ describe('copy SSoT', () => {
 
   // UI-012 3.3 래칫: 오류 문구 = 무슨 일 · 할 일. 고칠 때마다 상한을 내린다.
   it('ui_012_error_has_next_step', () => {
-    const ERROR_WITHOUT_STEP_MAX = 29;
+    const ERROR_WITHOUT_STEP_MAX = 0;
     const bare = Object.entries(ko).filter(([k, v]) => k.startsWith('error.') && !v.includes(' · '));
     expect(bare.length).toBeLessThanOrEqual(ERROR_WITHOUT_STEP_MAX);
   });
