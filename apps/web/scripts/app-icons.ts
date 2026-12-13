@@ -1,6 +1,6 @@
 // UI-010 · 앱 아이콘: 마크 기하 하나 + 브랜드 색에서 모든 플랫폼 아이콘을 파생한다. manifest 정본은 contracts(appManifest), ui_010이 이 표와 대조.
 // 실행: pnpm --filter @bitten/web icons (마크·색·표를 바꾼 뒤). 검사: ui-010.feature.test.ts가 파생 결과와 저장본이 같은지 본다.
-import { readFileSync, writeFileSync } from 'node:fs';
+import { writeFileSync } from 'node:fs';
 import { brand } from '@bitten/ui/tokens';
 
 /** 마크 기하(64 격자): 원 → 원으로 한 입 깎음 → 떨어져 나온 둥근 사각 조각 하나. */
