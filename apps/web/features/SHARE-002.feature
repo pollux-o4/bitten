@@ -52,3 +52,16 @@ Feature: 믿음 수준별 접속 방식
     And 보호 모드가 "https://bitten.guest.ts.net" 주소로 켜졌다
     When 믿음 수준 "close"를 고르면
     Then 초대 링크 주소는 "https://pc.mine.ts.net"이다
+
+  Scenario Outline: 안내 단계는 확인된 사실로만 끝남 표시가 된다
+    Given 이 PC의 tailnet 주소가 "100.64.0.7"이다
+    And 보호 모드가 "<보호>" 상태다
+    When 믿음 수준 "stranger"를 고르고 사람이 할 단계를 "<확인>", 초대 링크를 "<링크>"
+    Then 단계 상태는 "<상태>"다
+
+    Examples:
+      | 보호 | 확인    | 링크        | 상태              |
+      | off  | 안 했다 | 안 만들었다 | current,next,next |
+      | on   | 안 했다 | 안 만들었다 | done,current,next |
+      | on   | 했다    | 안 만들었다 | done,done,current |
+      | on   | 안 했다 | 만들었다    | done,done,done    |

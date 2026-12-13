@@ -2,7 +2,7 @@
 import type { GuestNodeDto } from '@bitten/contracts';
 
 /** 안내 한 단계 = 문구 사전 키(인자 없는 문장). */
-type ReachStep =
+export type ReachStep =
   | 'share.reach.selfOnly'
   | 'share.reach.shareDevice'
   | 'share.reach.pasteRule'
@@ -108,4 +108,29 @@ export function saveTrust(
   } catch {
     // 기억 실패: 다음에 다시 고르면 된다.
   }
+}
+
+export type StepState = 'done' | 'current' | 'next';
+interface StepFacts {
+  guestOn: boolean;
+  invited: boolean;
+  /** 본인이 「완료」로 확인한 사람 단계. */
+  acked: ReadonlySet<string>;
+}
+/** 시스템이 끝남을 아는 단계 → 그 사실(정본). 표에 없는 단계는 사람이 하는 단계라 「완료」로 확인한다. */
+const STEP_FACT: Partial<Record<ReachStep, 'guestOn' | 'invited'>> = {
+  'share.reach.guestOn': 'guestOn',
+  'share.reach.sendInvite': 'invited',
+};
+export const isManual = (step: ReachStep) => !STEP_FACT[step];
+
+/** 단계 진행(체크리스트). 뒤 단계가 끝나면 앞 단계도 끝남, 첫 미완료가 지금 단계. O(단계 수). */
+export function stepStates(steps: readonly ReachStep[], facts: StepFacts): StepState[] {
+  const done = (s: ReachStep) => {
+    const f = STEP_FACT[s];
+    return f ? facts[f] : facts.acked.has(s);
+  };
+  const last = steps.findLastIndex(done);
+  const cur = last + 1;
+  return steps.map((_, i) => (i <= last ? 'done' : i === cur ? 'current' : 'next'));
 }

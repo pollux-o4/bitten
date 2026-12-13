@@ -24,6 +24,8 @@ test('share_002_settings_wired 설정에서 켜고 만든 초대 링크로 들�
   await page.getByRole('switch', { name: '함께 쓰기 켜기' }).click();
   await page.getByRole('checkbox', { name: new RegExp(name) }).click();
   await page.getByRole('checkbox', { name: /가족·믿는 지인/ }).click();
+  // 사람이 하는 단계(Tailscale에서 이 PC 공유)는 본인 확인으로 넘어간다(SHARE-002 9).
+  await page.getByRole('button', { name: '완료' }).click();
   await page.getByRole('button', { name: '초대 링크 만들기' }).click();
   const link = (await page.getByText(/#join\//).textContent())?.trim() ?? '';
   expect(link).toMatch(/#join\/[\w-]{16,}$/);

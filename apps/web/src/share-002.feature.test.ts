@@ -1,7 +1,7 @@
 import { describeFeature, loadFeature } from '@amiceli/vitest-cucumber';
 import type { GuestNodeDto, GuestNodeState } from '@bitten/contracts';
 import { expect } from 'vitest';
-import { inviteOrigin, type Reach, reachFor, type Trust } from './lib/share-reach';
+import { inviteOrigin, isManual, type Reach, reachFor, stepStates, type Trust } from './lib/share-reach';
 
 // SHARE-002 사례의 정본은 features/SHARE-002.feature.
 const feature = await loadFeature('apps/web/features/SHARE-002.feature');
@@ -89,4 +89,21 @@ describeFeature(feature, ({ Scenario, ScenarioOutline }) => {
   };
   Scenario('보호 모드가 켜지면 초대 링크는 친구용 주소로 간다', flowToOrigin);
   Scenario('가족에게는 보호 모드와 상관없이 이 PC 주소로 초대한다', flowToOrigin);
+
+  ScenarioOutline('안내 단계는 확인된 사실로만 끝남 표시가 된다', ({ Given, And, When, Then }, ex) => {
+    let invited = false;
+    given(Given);
+    And('보호 모드가 "<보호>" 상태다', () => {
+      guest = { state: ex.보호 as GuestNodeState };
+    });
+    let acked = new Set<string>();
+    When('믿음 수준 "stranger"를 고르고 사람이 할 단계를 "<확인>", 초대 링크를 "<링크>"', () => {
+      pick('stranger');
+      invited = ex.링크 === '만들었다';
+      acked = new Set(ex.확인 === '했다' ? reach.steps.filter(isManual) : []);
+    });
+    Then('단계 상태는 "<상태>"다', () => {
+      expect(stepStates(reach.steps, { guestOn: guest?.state === 'on', invited, acked }).join(',')).toBe(ex.상태);
+    });
+  });
 });

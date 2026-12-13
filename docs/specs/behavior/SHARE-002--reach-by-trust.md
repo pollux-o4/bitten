@@ -23,6 +23,7 @@
 6. 인증 키(`BITTEN_GUEST_AUTHKEY`)·실행 파일(`BITTEN_GUEST_NODE_BIN`)은 환경 변수(`CFG-001`). 둘 중 하나라도 없으면 `unavailable`. 노드 상태 폴더는 데이터 폴더의 `guest-node/`.
 7. 주인만 `API.shareGuestNode`로 켜고 끈다. 켜면 `starting`, 노드가 친구용 주소(표준 출력 `url https://…`)를 알리면 `on`+`url`. 상태 사례 정본: `apps/host/features/SHARE-002.feature`.
 8. 「잘 모르는 사람」은 보호 모드가 준비됐으면(`unavailable` 아님) 보호 모드 단계로 안내하고 `on`일 때만 초대 링크를 만든다. 링크 주소는 친구용 주소. 준비 전이면 접근 규칙 단계로 가고 보호 모드 준비를 알린다. 믿음 수준·친구용 주소가 바뀌면 만든 링크를 버린다. 흐름 사례 정본: `apps/web/features/SHARE-002.feature`.
+9. 단계 안내는 세로 체크리스트(`BStepList`, 상태 낱말은 `BStepper`와 같음). 지금 단계만 동작을 펼친다. 끝남은 확인된 사실(보호 모드 켜짐·링크 만듦)이나 본인 「완료」로만 표시하고, 뒤 단계가 끝나면 앞 단계도 끝남. 보호 모드 스위치는 끝난 뒤에도 남는다(되돌리기).
 
 ## 범위 밖
 

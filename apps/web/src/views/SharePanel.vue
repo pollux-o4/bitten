@@ -1,8 +1,19 @@
 <script setup lang="ts">
 import type { GuestNodeDto, GuestNodeState } from '@bitten/contracts';
-import { BActionRow, BEmpty, BIcon, BListGroup, BListRow, BPressButton, BTile, BToggle, t } from '@bitten/ui';
-import { computed } from 'vue';
-import { reachFor, type Trust } from '../lib/share-reach';
+import {
+  BActionRow,
+  BEmpty,
+  BIcon,
+  BListGroup,
+  BListRow,
+  BPressButton,
+  BStepList,
+  BTile,
+  BToggle,
+  t,
+} from '@bitten/ui';
+import { computed, ref, watch } from 'vue';
+import { isManual, type ReachStep, reachFor, stepStates, type Trust } from '../lib/share-reach';
 import ShareReach from './ShareReach.vue';
 
 /**
@@ -52,6 +63,22 @@ const guarded = computed(() =>
 );
 /** 잘 모르는 사람인데 보호 모드 준비 전: 지금 길(접근 규칙)로 가되 더 안전한 길이 있다고 알린다. */
 const later = computed(() => trust.value === 'stranger' && props.guest?.state === 'unavailable');
+/** 본인이 「했어요」로 확인한 단계. 믿음 수준을 바꾸면 새 안내라 비운다. */
+const acked = ref<ReadonlySet<string>>(new Set());
+watch(trust, () => {
+  acked.value = new Set();
+});
+/** 전용 동작이 있는 단계. 나머지 사람 단계는 「완료」 단추 하나. */
+const OWN: ReadonlySet<ReachStep> = new Set(['share.reach.guestOn', 'share.reach.pasteRule', 'share.reach.sendInvite']);
+const manual = computed(() => reach.value.steps.filter((s) => isManual(s) && !OWN.has(s)));
+const ack = (id: string) => {
+  acked.value = new Set([...acked.value, id]);
+};
+const steps = computed(() => {
+  const ids = reach.value.steps;
+  const states = stepStates(ids, { guestOn: props.guest?.state === 'on', invited: !!props.invite, acked: acked.value });
+  return ids.map((id, i) => ({ id, label: t(id), state: states[i] ?? 'next' }));
+});
 const inviteNote = computed(() =>
   !anyShared.value ? 'share.workflow.none' : reach.value.ready ? 'share.invite.note' : 'share.invite.needGuest',
 );
@@ -73,22 +100,33 @@ const inviteNote = computed(() =>
           @select="emit('publish', w.id, !w.shared)"
         />
       </BListGroup>
-      <ShareReach v-model:trust="trust" :reach="reach" @copy="emit('copy', $event)" />
+      <ShareReach v-model:trust="trust" />
+      <BStepList v-if="steps.length" class="share__steps" :label="t('share.reach.title')" :steps="steps" :keep="['share.reach.guestOn']">
+        <template #['share.reach.guestOn']>
+          <BToggle
+            v-if="guarded"
+            :model-value="guarded === 'on' || guarded === 'starting'"
+            :label="t('share.guest.title')"
+            @update:model-value="emit('guest', $event)"
+          />
+          <span v-if="guarded" class="share__note">{{ t(GUEST_NOTE[guarded]) }}</span>
+        </template>
+        <template #['share.reach.pasteRule']>
+          <BPressButton v-if="reach.acl" variant="secondary" @click="emit('copy', reach.acl)">{{ t('share.reach.copyRule') }}</BPressButton>
+          <BPressButton variant="plain" @click="ack('share.reach.pasteRule')">{{ t('share.reach.didIt') }}</BPressButton>
+          <span class="share__note">{{ t('share.reach.ruleNote') }}</span>
+        </template>
+        <template #['share.reach.sendInvite']>
+          <BPressButton variant="primary" :disabled="!anyShared || !reach.ready" @click="emit('invite')">{{ t('share.invite.make') }}</BPressButton>
+          <span class="share__note">{{ t(inviteNote) }}</span>
+        </template>
+        <template v-for="id in manual" :key="id" #[id]>
+          <BPressButton variant="secondary" @click="ack(id)">{{ t('share.reach.didIt') }}</BPressButton>
+        </template>
+      </BStepList>
       <p v-if="later" class="share__hint">{{ t('share.reach.guestLater') }}</p>
-      <BActionRow v-if="guarded" :title="t('share.guest.title')" :note="t(GUEST_NOTE[guarded])">
-        <BToggle
-          :model-value="guarded === 'on' || guarded === 'starting'"
-          :label="t('share.guest.title')"
-          @update:model-value="emit('guest', $event)"
-        />
-      </BActionRow>
-      <BActionRow
-        v-if="reach.invite"
-        :title="invite ?? t('share.invite.title')"
-        :note="t(inviteNote)"
-      >
-        <BPressButton v-if="invite" variant="primary" @click="emit('copy', invite)">{{ t('share.invite.copy') }}</BPressButton>
-        <BPressButton v-else variant="primary" :disabled="!anyShared || !reach.ready" @click="emit('invite')">{{ t('share.invite.make') }}</BPressButton>
+      <BActionRow v-if="invite" :title="invite" :note="t('share.invite.note')">
+        <BPressButton variant="primary" @click="emit('copy', invite)">{{ t('share.invite.copy') }}</BPressButton>
       </BActionRow>
       <BListGroup :title="t('share.member.title')" icon="person" :count="members.length">
         <BListRow
@@ -115,5 +153,7 @@ const inviteNote = computed(() =>
 </template>
 <style scoped>
 .share__body{padding-top:var(--gap-tile)}
+.share__steps{margin:var(--gap-tile) 0}
 .share__hint{margin:0 0 var(--gap-tile);color:var(--ink-muted)}
+.share__note{color:var(--ink-muted);font-size:var(--fs-footnote)}
 </style>
