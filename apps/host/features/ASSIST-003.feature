@@ -6,7 +6,7 @@ Feature: AI 도우미 연결 관리(host)
     When 닿지 않는 주소로 연결을 추가하면
     Then assist.unreachable로 거절되고 목록은 비어 있다
     When 닿는 주소를 키와 함께 추가하면
-    Then 그 연결이 쓰는 연결이 되고 이름은 주소 호스트이며 키는 hasKey로만 보인다
+    Then 그 연결이 쓰는 연결이 되고 이름은 주소 호스트이며 키는 끝 4자 표시로만 보인다
 
   Scenario: 켜진 채 연결을 바꾸면 바꿀 연결을 다시 확인한다
     Given 연결 둘 중 첫째로 켜져 있다

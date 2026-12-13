@@ -9,7 +9,7 @@
 - 서버 종류에 묶이지 않도록 LLM은 포트(`LlmPort`) 뒤에 두고, 어댑터는 `GET /v1/models`(확인)와 `POST /v1/chat/completions`(대화) 두 경로만 쓴다. Ollama·LM Studio·llama.cpp·vLLM·클라우드가 같은 코드로 붙는다.
 - 설정값: `url`(필수), `key`(선택, `Authorization: Bearer`), `model`(선택, 없으면 요청에서 뺀다). 기본값은 꺼짐·주소 없음(`CFG-001`).
 - 호출은 host가 대신한다(web → `/api/assist/*` → LLM). 휴대폰은 PC의 localhost에 닿지 않고, 키를 브라우저에 두지 않기 위해서다.
-- 키는 host 저장소(`data/`)에만 두고 응답에는 `hasKey`만 싣는다. 키·대화 내용은 로그에 남기지 않는다.
+- 키는 host 저장소(`data/`)에만 두고 응답에는 끝 4자 표시 `keyHint`만 싣는다(`ASSIST-003`). 키·대화 내용은 로그에 남기지 않는다.
 
 ## 켜기
 

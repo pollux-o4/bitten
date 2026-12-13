@@ -4,7 +4,7 @@
 
 ## 모델
 
-- 연결(`AssistLink`): `id` · `name`(비면 주소의 호스트, 규칙은 contracts `assistLinkName` 하나) · `url` · `key?` · `model?`. 응답에는 키 대신 `hasKey`.
+- 연결(`AssistLink`): `id` · `name`(비면 주소의 호스트, 규칙은 contracts `assistLinkName` 하나) · `url` · `key?` · `model?`. 응답에는 키 대신 `keyHint`(끝 4자, 12자 미만 키는 끝자리 없이 `••••`만, 규칙은 contracts `assistKeyHint` 하나). 있으면 키가 저장된 것.
 - 설정: `enabled` · `activeId?`(쓰는 연결) · `links[]`(만든 순서).
 - 저장: 연결은 `assistLinks` 모음, 설정은 `assist` 모음 `default` 한 벌. 옛 한 벌(`assist.default`에 `url`)은 처음 읽을 때 연결 하나로 옮기고 쓰는 연결로 둔다.
 
@@ -27,6 +27,7 @@
 - 행을 누르면 그 연결로 바꾼다. 고치기·추가는 같은 폼(주소 → 키 → 연결 확인 → 모델)을 쓴다.
 - 모델 칸: 추가는 연결 확인 뒤에 열린다. 고치기는 폼을 열 때 저장된 모델을 바로 보이고, 저장된 키로 목록을 받아 고르게 한다(현재 값 표시·인지 우선, 숨은 기능 없음). 목록을 못 받으면 저장된 모델만 보인다. 고른 모델은 바로 저장한다.
 - 모델 고르기 규칙(`modelChoice`): 저장된 모델이 목록에 있으면 유지, 없으면 첫 모델. 고를 것이 둘 이상일 때만 선택 칸을 연다.
+- 키 칸: 저장된 키는 다시 보이지 않고 `keyHint`를 자리 글로 보인다(업계 관례: 키는 만들 때 한 번만 보임). 눈 단추는 새로 입력한 키만 보인다.
 - 지우기는 되돌릴 수 없으므로 한 번 더 묻는다.
 - 화면 규칙의 정본은 `assistLinkRows`, 폼은 `AssistLinkForm` 하나가 추가·고치기를 맡는다.
 - 사례: host `apps/host/features/ASSIST-003.feature` · web `apps/web/features/ASSIST-003.feature`.
