@@ -10,7 +10,7 @@ import { EMPTY, PHOTO_FLOW, type Range, ROW_GAP, rowSpan, rowWindow, sameRange, 
 const props = defineProps<{ label: string; cells: readonly T[] }>();
 defineSlots<{ actions?: () => VNode[]; default: (p: { cell: T }) => VNode[] }>();
 const flow = inject(PHOTO_FLOW);
-if (!flow) throw new Error('BPhotoGroup은 BPhotoFlow 안에서만 쓴다');
+if (!flow) throw new Error('BPhotoGroup must be inside BPhotoFlow');
 
 const k = computed(() => rowSpan(props.cells.length, flow.cols.value));
 const rows = computed(() => Math.ceil(props.cells.length / k.value));
