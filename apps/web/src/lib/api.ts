@@ -73,6 +73,8 @@ export class ApiError extends Error {
     message: string,
     readonly status: number,
     readonly code?: ErrorCode,
+    /** host가 함께 보낸 값(예: 잠금 해제 시각 retryAt). 화면이 남은 시간 같은 것을 직접 그릴 때 쓴다. */
+    readonly params?: Readonly<Record<string, string | number>>,
   ) {
     super(message);
   }
@@ -83,7 +85,12 @@ async function failure(res: Response, fallback: string): Promise<ApiError> {
   const body = (await res.json().catch(() => ({}))) as Partial<ErrorBody> & { error?: string; code?: string };
   if (body.code && (ERROR_CODES as readonly string[]).includes(body.code)) {
     const code = body.code as ErrorCode;
-    return new ApiError(tError({ code, ...(body.params ? { params: body.params } : {}) }), res.status, code);
+    return new ApiError(
+      tError({ code, ...(body.params ? { params: body.params } : {}) }),
+      res.status,
+      code,
+      body.params,
+    );
   }
   return new ApiError(body.error ?? fallback, res.status);
 }

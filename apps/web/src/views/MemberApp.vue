@@ -5,16 +5,33 @@ import { passkeySupported } from '../lib/member-passkey';
 import { hostName, memberApi } from '../lib/share-api';
 import { navOf, sectionsOf, type Tab } from '../lib/surfaces';
 import { useMemberSession } from '../lib/use-member-session';
+import AccountPanel from './AccountPanel.vue';
 import JoinPanel from './JoinPanel.vue';
 
 /** SHARE-001·003 참여자 앱(그리기만). 탭·칸은 surfaces 표, 갈래·호출은 useMemberSession. 제공자 화면(App)과 섞지 않는다. */
 const host = hostName();
-const { step, busy, name, workflows, values, jobs, join, make, retry, passkey, link, linked } = useMemberSession();
+const {
+  step,
+  busy,
+  name,
+  workflows,
+  values,
+  jobs,
+  recovery,
+  join,
+  signin,
+  toSignin,
+  signout,
+  make,
+  retry,
+  passkey,
+  link,
+  linked,
+} = useMemberSession();
 const canPasskey = passkeySupported();
 const phase = computed(() => step.value.phase);
-const gate = computed(() =>
-  phase.value === 'invite' || phase.value === 'expired' || phase.value === 'offline' ? phase.value : undefined,
-);
+const gate = computed(() => (phase.value === 'expired' || phase.value === 'offline' ? phase.value : undefined));
+const notice = computed(() => step.value.notice && t(step.value.notice));
 
 // SHARE-003: 탭 목록 정본은 surfaces 표(역할별).
 const nav = navOf('owner');
@@ -32,8 +49,11 @@ const use = (id: string) => {
 </script>
 <template>
   <main class="member">
-    <BBentoGrid v-if="gate" class="gate">
-      <JoinPanel :state="gate" :host="host" :busy="busy" :passkey="canPasskey" :notice="step.notice && t(step.notice)" @join="join" @retry="retry" @passkey="passkey" />
+    <BBentoGrid v-if="phase === 'invite' || phase === 'signin'" class="gate">
+      <AccountPanel :mode="phase === 'invite' ? 'create' : 'signin'" :host="host" :recovery="recovery" :busy="busy" :passkey="canPasskey" :notice="notice" :retry-at="step.retryAt" @create="join" @signin="signin" @passkey="passkey" />
+    </BBentoGrid>
+    <BBentoGrid v-else-if="gate" class="gate">
+      <JoinPanel :state="gate" :host="host" :busy="busy" :passkey="canPasskey" :notice="notice" @retry="retry" @passkey="passkey" @signin="toSignin" />
     </BBentoGrid>
     <template v-else-if="phase === 'in'">
       <section v-if="tab === 'home' && has('personal')" class="view">
@@ -76,6 +96,10 @@ const use = (id: string) => {
           <BTile v-if="canPasskey" :span="4" :label="t('share.mine.passkeyAdd')">
             <p class="b-meta">{{ linked ? t('share.mine.passkeyAdded') : t('share.mine.passkeyNote') }}</p>
             <BPressButton v-if="!linked" variant="secondary" :loading="busy" @click="link">{{ t('share.mine.passkeyAdd') }}</BPressButton>
+          </BTile>
+          <BTile :span="4" :label="t('share.account.signout')">
+            <p class="b-meta">{{ t('share.account.signoutNote') }}</p>
+            <BPressButton variant="secondary" :loading="busy" @click="signout">{{ t('share.account.signout') }}</BPressButton>
           </BTile>
         </BBentoGrid>
       </section>

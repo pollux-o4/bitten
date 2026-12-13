@@ -1,6 +1,7 @@
 // SHARE-001 참여자 세션: 화면 갈래(member-session)에 host 호출·기억·폴링을 붙인다. 화면(MemberApp)은 그리기만.
-import type { JobDto, MemberWorkflowDto } from '@bitten/contracts';
+import { type JobDto, type MemberWorkflowDto, newRecoveryPassword } from '@bitten/contracts';
 import { onMounted, onUnmounted, reactive, ref } from 'vue';
+import { accountBody, signInWithPassword } from './member-account';
 import { addPasskey, signInWithPasskey } from './member-passkey';
 import { afterError, type MemberStep, startPhase } from './member-session';
 import { inviteCode, joinedBefore, markJoined, memberApi } from './share-api';
@@ -44,13 +45,35 @@ export function useMemberSession(hash = location.hash) {
     step.value = { phase: 'in' };
   }
 
-  const join = (who: string) =>
+  /** SHARE-005 2: 기기가 만든 복구 비밀번호. 만들기 화면이 한 번 보여 준다. */
+  const recovery = newRecoveryPassword();
+  const signedIn = async () => {
+    markJoined(true);
+    await enter();
+  };
+  /** SHARE-005 1~3: 초대 코드 + 닉네임·비밀번호 계정. */
+  const join = (who: string, password: string) =>
     act(async () => {
       if (!code) return;
-      await memberApi.join(code, who);
-      markJoined(true);
+      await memberApi.join(code, who, await accountBody(password, recovery));
       history.replaceState(null, '', location.pathname); // 1회용 코드를 주소에 남기지 않는다
-      await enter();
+      await signedIn();
+    });
+  /** SHARE-005 7: 다른 기기에서 닉네임·비밀번호로. */
+  const signin = (who: string, password: string) =>
+    act(async () => {
+      await signInWithPassword(who, password);
+      await signedIn();
+    });
+  const toSignin = () => {
+    step.value = { phase: 'signin' };
+  };
+  /** 이 기기 세션만 끝낸다(다른 기기는 그대로). */
+  const signout = () =>
+    act(async () => {
+      await memberApi.signout();
+      markJoined(false);
+      step.value = { phase: 'signin' };
     });
   /** SHARE-004: 기기 확인 창을 거치는 동작. 실패·취소는 화면을 그대로 두고 알리기만 한다(다시 초대받을 일이 아니다). */
   async function withDevice(task: () => Promise<void>): Promise<void> {
@@ -67,8 +90,7 @@ export function useMemberSession(hash = location.hash) {
   const passkey = () =>
     withDevice(async () => {
       await signInWithPasskey();
-      markJoined(true);
-      await enter();
+      await signedIn();
     });
   /** 1: 이 참여자에게 이 기기 패스키를 더한다. */
   const linked = ref(false);
@@ -99,5 +121,22 @@ export function useMemberSession(hash = location.hash) {
   });
   onUnmounted(() => clearInterval(timer));
 
-  return { step, busy, name, workflows, values, jobs, join, make, retry, passkey, link, linked };
+  return {
+    step,
+    busy,
+    name,
+    workflows,
+    values,
+    jobs,
+    linked,
+    recovery,
+    join,
+    signin,
+    toSignin,
+    signout,
+    make,
+    retry,
+    passkey,
+    link,
+  };
 }

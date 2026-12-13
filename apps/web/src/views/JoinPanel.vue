@@ -1,49 +1,35 @@
 <script setup lang="ts">
-import { memberName } from '@bitten/contracts';
-import { BEmpty, BPressButton, BTile, BWell, t } from '@bitten/ui';
-import { computed, ref } from 'vue';
+import { BEmpty, BPressButton, BTile, t } from '@bitten/ui';
+import { ref } from 'vue';
 import { shareOrCopy } from '../lib/clipboard';
 
 /**
- * SHARE-001 4 참여자 첫 화면: 링크를 열면 이름 하나만 묻는다(계정·설치·로그인 없음).
- * 이름 규칙의 정본은 contracts `memberName`(host도 같은 함수로 다시 검사).
+ * SHARE-001 4 참여자 입구의 막힌 갈래: 초대 만료·PC 꺼짐. 초대가 살아 있으면 계정 만들기(AccountPanel, SHARE-005).
+ * 만료 화면에서도 계정이 있으면 로그인으로 들어온다(다른 기기).
  */
-type JoinState = 'invite' | 'expired' | 'offline';
+type GateState = 'expired' | 'offline';
 const props = defineProps<{
-  state: JoinState;
+  state: GateState;
   host: string;
   busy?: boolean;
   passkey?: boolean;
   notice?: string | undefined;
 }>();
-const emit = defineEmits<{ join: [name: string]; retry: []; passkey: [] }>();
-const name = ref('');
-const checked = computed(() => memberName(name.value));
-const ready = computed(() => 'ok' in checked.value);
+const emit = defineEmits<{ retry: []; passkey: []; signin: [] }>();
 /** 만료 화면의 다음 행동: 방장에게 보낼 부탁 문장을 공유 시트로(없으면 복사). */
 const asked = ref(false);
 async function askAgain() {
   asked.value = (await shareOrCopy(t('share.join.askText', { host: props.host }))) === 'copied';
 }
-function join() {
-  if ('ok' in checked.value && !props.busy) emit('join', checked.value.ok);
-}
 </script>
 <template>
   <BTile :span="4" :label="t('share.join.title', { host })">
-    <form v-if="state === 'invite'" class="join" @submit.prevent="join">
-      <label class="field">
-        <span class="b-meta">{{ t('share.join.nameLabel') }}</span>
-        <BWell v-model="name" :label="t('share.join.nameLabel')" :rows="1" :placeholder="t('share.join.namePlaceholder')" @enter="join" />
-        <span class="b-meta">{{ t('share.join.nameNote', { host }) }}</span>
-      </label>
-      <BPressButton variant="primary" :disabled="!ready" :loading="busy" @click="join">{{ t('share.join.enter') }}</BPressButton>
-    </form>
-    <BEmpty v-else-if="state === 'expired'" icon="lock" :title="t('share.join.expired')" size="inline">
+    <BEmpty v-if="state === 'expired'" icon="lock" :title="t('share.join.expired')" size="inline">
       {{ t('share.join.expiredNote', { host }) }}
       <template #action>
         <div class="acts">
           <BPressButton variant="primary" @click="askAgain">{{ asked ? t('share.join.askCopied') : t('share.join.ask') }}</BPressButton>
+          <BPressButton variant="secondary" @click="emit('signin')">{{ t('share.join.signin') }}</BPressButton>
           <BPressButton v-if="passkey" variant="secondary" :loading="busy" @click="emit('passkey')">{{ t('share.join.passkey') }}</BPressButton>
         </div>
         <p v-if="notice" class="b-err" role="alert">{{ notice }}</p>
@@ -58,7 +44,5 @@ function join() {
   </BTile>
 </template>
 <style scoped>
-.join{display:grid;gap:var(--gap-tile)}
-.field{display:grid;gap:calc(var(--gap-tile) / 2)}
 .acts{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
 </style>

@@ -4,19 +4,24 @@ import type { ErrorCode } from '@bitten/contracts';
 import { ApiError } from './api';
 import { inviteCode } from './share-api';
 
-export type MemberPhase = 'loading' | 'invite' | 'expired' | 'offline' | 'in';
+export type MemberPhase = 'loading' | 'invite' | 'signin' | 'expired' | 'offline' | 'in';
 /** 한 번의 전이 결과: 다음 화면 · 들어온 기억을 지울지 · 화면을 바꾸지 않고 띄울 알림. */
 export interface MemberStep {
   phase: MemberPhase;
   forget?: boolean;
   notice?: NoticeKey;
+  /** 로그인 잠금이 풀리는 시각(ms, SHARE-005 8). 있으면 화면이 남은 시간을 보인다. */
+  retryAt?: number;
 }
 
 type NoticeKey =
   | 'share.mine.queueFull'
   | 'error.share.paused'
   | 'error.share.notPublished'
-  | 'error.share.passkeyFailed';
+  | 'error.share.passkeyFailed'
+  | 'error.share.signinFailed'
+  | 'error.share.signinLocked'
+  | 'error.share.nameTaken';
 
 /** 다시 초대받아야 하는 코드. */
 const REINVITE: ReadonlySet<ErrorCode> = new Set([
@@ -30,7 +35,13 @@ const NOTICE: Partial<Record<ErrorCode, NoticeKey>> = {
   'share.queueFull': 'share.mine.queueFull',
   'share.paused': 'error.share.paused',
   'share.notPublished': 'error.share.notPublished',
+  'share.signinFailed': 'error.share.signinFailed',
+  'share.signinLocked': 'error.share.signinLocked',
+  'share.nameTaken': 'error.share.nameTaken',
 };
+/** 입력 화면(계정 만들기·로그인)에서 그 자리에 알리는 코드: 다시 고쳐 쓰면 되는 일이다. */
+const FORM: ReadonlySet<ErrorCode> = new Set(['share.signinFailed', 'share.signinLocked', 'share.nameTaken']);
+const onForm = (phase: MemberPhase) => phase === 'invite' || phase === 'signin';
 
 export const startPhase = (hash: string, joined: boolean): MemberPhase =>
   inviteCode(hash) ? 'invite' : joined ? 'loading' : 'expired';
@@ -40,6 +51,9 @@ export function afterError(phase: MemberPhase, err: unknown): MemberStep {
   const code = err instanceof ApiError ? err.code : undefined;
   if (code && REINVITE.has(code)) return { phase: 'expired', forget: true };
   const notice = code && NOTICE[code];
-  if (notice && phase === 'in') return { phase, notice };
+  if (notice && (phase === 'in' || (FORM.has(code) && onForm(phase)))) {
+    const retryAt = Number((err as ApiError).params?.retryAt);
+    return { phase, notice, ...(Number.isFinite(retryAt) ? { retryAt } : {}) };
+  }
   return { phase: 'offline' };
 }

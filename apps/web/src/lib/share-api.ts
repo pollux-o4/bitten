@@ -1,11 +1,14 @@
 // SHARE-001: 함께 쓰기 host 클라이언트. 전송·오류는 api.ts 한 길(ApiError), 여기는 경로와 DTO만.
 import {
+  type AccountDto,
   API,
   apiPath,
   type GuestNodeDto,
   type JobDto,
   type MemberMeDto,
   type MemberRunDto,
+  type MemberSaltsResultDto,
+  type MemberSigninResultDto,
   type MemberWorkflowDto,
   type ShareInviteDto,
   type ShareStateDto,
@@ -27,7 +30,12 @@ export const shareApi = {
 
 /** 참여자 쪽. 세션은 HttpOnly 쿠키라 화면은 들어왔다는 표시만 기억한다. */
 export const memberApi = {
-  join: (code: string, name: string) => request<MemberMeDto>(API.shareJoin, 'POST', { code, name }),
+  join: (code: string, name: string, account?: AccountDto) =>
+    request<MemberMeDto>(API.shareJoin, 'POST', { code, name, ...(account ? { account } : {}) }),
+  salts: (name: string) => request<MemberSaltsResultDto>(API.memberSalts, 'POST', { name }),
+  signin: (name: string, auth: string) =>
+    request<MemberSigninResultDto>(API.memberPasswordSessions, 'POST', { name, auth }),
+  signout: () => request<void>(API.memberSessionCurrent, 'DELETE'),
   me: () => request<MemberMeDto>(API.memberMe),
   workflows: () => request<MemberWorkflowDto[]>(API.memberWorkflows),
   run: (dto: MemberRunDto) => request<JobDto[]>(API.memberRuns, 'POST', dto),
