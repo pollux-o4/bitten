@@ -61,11 +61,17 @@ export const AccountDto = v.strictObject({
   acknowledged: v.literal(true),
 });
 export type AccountDto = v.InferOutput<typeof AccountDto>;
+/** SHARE-008 5: 참여자 봉인 공개키(JWK, P-256). 개인키는 참여자 기기에만 있다. */
+const Coord = v.pipe(v.string(), v.regex(B64), v.length(43));
+export const SealKeyDto = v.strictObject({ kty: v.literal('EC'), crv: v.literal('P-256'), x: Coord, y: Coord });
+export type SealKeyDto = v.InferOutput<typeof SealKeyDto>;
 export const ShareJoinDto = v.strictObject({
   code: v.pipe(v.string(), v.maxLength(128)),
   name: v.string(),
   /** SHARE-005 1: 있으면 닉네임·비밀번호 계정으로 만든다(겹치는 닉네임 409). */
   account: v.optional(AccountDto),
+  /** SHARE-008 5: 없으면 그 참여자의 실행은 409. */
+  sealKey: v.optional(SealKeyDto),
 });
 /** POST memberSalts: 닉네임으로 솔트 받기(없는 닉네임도 정해진 가짜 솔트). */
 export const MemberSaltsDto = v.strictObject({ name: v.pipe(v.string(), v.maxLength(64)) });
