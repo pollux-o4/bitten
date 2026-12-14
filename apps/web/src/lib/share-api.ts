@@ -80,6 +80,16 @@ const JOINED = 'bitten-member';
 const INVITE = /^#join\/([\w-]{16,128})$/;
 /** 주소의 1회용 초대 코드(없으면 undefined). */
 export const inviteCode = (hash: string): string | undefined => INVITE.exec(hash)?.[1];
+const BARE_CODE = /^[\w-]{16,128}$/;
+/** SHARE-001 4a: 붙여넣은 글(전체 주소·`#join/…`·코드만)에서 초대 코드. 못 찾으면 undefined. */
+export function inviteCodeFrom(text: string): string | undefined {
+  const s = text.trim();
+  if (BARE_CODE.test(s)) return s;
+  const at = s.indexOf('#join/');
+  return at < 0 ? undefined : inviteCode(s.slice(at));
+}
+/** SHARE-001 4a: 초대 없이 처음 온 사람의 참여자 입구. */
+export const WELCOME_HASH = '#welcome';
 
 /** 이 기기가 참여자로 들어온 적이 있는가. */
 export function joinedBefore(): boolean {
@@ -90,7 +100,8 @@ export function joinedBefore(): boolean {
   }
 }
 /** 이 브라우저가 참여자로 열리는가: 초대 링크로 왔거나 이미 들어온 적이 있다. */
-export const isMemberEntry = (hash = location.hash): boolean => !!inviteCode(hash) || joinedBefore();
+export const isMemberEntry = (hash = location.hash): boolean =>
+  !!inviteCode(hash) || hash === WELCOME_HASH || joinedBefore();
 
 export function markJoined(joined: boolean): void {
   try {

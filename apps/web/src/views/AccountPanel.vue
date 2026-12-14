@@ -29,6 +29,8 @@ const emit = defineEmits<{
   create: [name: string, password: string];
   signin: [name: string, password: string];
   passkey: [];
+  /** SHARE-001 4a: 처음이라 계정이 없을 때 환영 화면으로. */
+  first: [];
 }>();
 
 const name = ref('');
@@ -113,6 +115,7 @@ function submit() {
         <BPressButton v-if="mode === 'signin' && passkey" variant="secondary" :loading="busy" @click="emit('passkey')">{{ t('share.account.passkey') }}</BPressButton>
       </div>
       <p v-if="mode === 'signin'" class="b-meta">{{ t('share.account.forgot') }}</p>
+      <BPressButton v-if="mode === 'signin'" variant="plain" @click="emit('first')">{{ t('share.account.first') }}</BPressButton>
     </form>
   </BTile>
 </template>

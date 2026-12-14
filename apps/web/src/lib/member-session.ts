@@ -2,9 +2,9 @@
 
 import type { ErrorCode } from '@bitten/contracts';
 import { ApiError } from './http';
-import { inviteCode } from './share-api';
+import { inviteCode, WELCOME_HASH } from './share-api';
 
-export type MemberPhase = 'loading' | 'invite' | 'signin' | 'expired' | 'offline' | 'in';
+export type MemberPhase = 'loading' | 'welcome' | 'invite' | 'signin' | 'expired' | 'offline' | 'in';
 /** 한 번의 전이 결과: 다음 화면 · 들어온 기억을 지울지 · 화면을 바꾸지 않고 띄울 알림. */
 export interface MemberStep {
   phase: MemberPhase;
@@ -42,15 +42,19 @@ const NOTICE: Partial<Record<ErrorCode, NoticeKey>> = {
 };
 /** 입력 화면(계정 만들기·로그인)에서 그 자리에 알리는 코드: 다시 고쳐 쓰면 되는 일이다. */
 const FORM: ReadonlySet<ErrorCode> = new Set(['share.signinFailed', 'share.signinLocked', 'share.nameTaken']);
-const onForm = (phase: MemberPhase) => phase === 'invite' || phase === 'signin';
+const onForm = (phase: MemberPhase) => phase === 'welcome' || phase === 'invite' || phase === 'signin';
 
 /** 세션이 없다는 답(로그인 안 된 tailnet 사람). 참여자 화면에선 로그인, 방장 화면에선 참여자 화면으로 다시 열기. */
 const NO_SESSION: ErrorCode = 'share.ownerOnly';
 const codeOf = (err: unknown) => (err instanceof ApiError ? err.code : undefined);
 export const reopenAsMember = (err: unknown): boolean => codeOf(err) === NO_SESSION;
 
-export const startPhase = (hash: string, joined: boolean): MemberPhase =>
-  inviteCode(hash) ? 'invite' : joined ? 'loading' : 'expired';
+/** 초대 코드 → 만들기, 들어온 적 있음 → 들어가기, 처음 온 사람 → 환영(4a), 그 밖(쓰던 링크가 사라짐) → 만료. */
+export function startPhase(hash: string, joined: boolean): MemberPhase {
+  if (inviteCode(hash)) return 'invite';
+  if (joined) return 'loading';
+  return hash === WELCOME_HASH ? 'welcome' : 'expired';
+}
 
 /** 오류 → 다음 화면. 코드가 정하고, 코드 없는 실패(네트워크·꺼진 PC)는 오프라인. */
 export function afterError(phase: MemberPhase, err: unknown): MemberStep {

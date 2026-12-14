@@ -13,3 +13,8 @@ export default {
 };
 export const Expired = { name: '링크 만료', args: { state: 'expired', host: '지훈' } };
 export const Offline = { name: 'PC 꺼짐', args: { state: 'offline', host: '지훈' } };
+export const Welcome = { name: '처음 온 사람', args: { state: 'welcome', host: '지훈', passkey: true } };
+export const WelcomeBad = {
+  name: '처음 온 사람 · 링크 못 알아봄',
+  args: { state: 'welcome', host: '지훈', bad: true },
+};

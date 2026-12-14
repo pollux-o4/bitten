@@ -25,6 +25,8 @@ const {
   join,
   signin,
   toSignin,
+  toWelcome,
+  usePasted,
   signout,
   leave,
   runWith,
@@ -36,7 +38,14 @@ const {
 } = useMemberSession();
 const canPasskey = passkeySupported();
 const phase = computed(() => step.value.phase);
-const gate = computed(() => (phase.value === 'expired' || phase.value === 'offline' ? phase.value : undefined));
+const gate = computed(() =>
+  phase.value === 'welcome' || phase.value === 'expired' || phase.value === 'offline' ? phase.value : undefined,
+);
+/** 4a: 붙여넣은 글에서 초대 코드를 못 찾음. */
+const pasteBad = ref(false);
+const paste = (text: string) => {
+  pasteBad.value = !usePasted(text);
+};
 const notice = computed(() => step.value.notice && t(step.value.notice));
 
 // SHARE-003: 탭 목록 정본은 surfaces 표(역할별).
@@ -65,10 +74,10 @@ const use = () => {
     <section v-if="phase === 'invite' || phase === 'signin' || gate" class="gate">
       <header><BMark :size="52" wordmark="stack" /></header>
     <BBentoGrid v-if="phase === 'invite' || phase === 'signin'">
-      <AccountPanel :mode="phase === 'invite' ? 'create' : 'signin'" :host="host" :recovery="recovery" :busy="busy" :passkey="canPasskey" :notice="notice" :retry-at="step.retryAt" @create="join" @signin="signin" @passkey="passkey" />
+      <AccountPanel :mode="phase === 'invite' ? 'create' : 'signin'" :host="host" :recovery="recovery" :busy="busy" :passkey="canPasskey" :notice="notice" :retry-at="step.retryAt" @create="join" @signin="signin" @passkey="passkey" @first="toWelcome" />
     </BBentoGrid>
     <BBentoGrid v-else>
-      <JoinPanel :state="gate!" :host="host" :busy="busy" :passkey="canPasskey" :notice="notice" @retry="retry" @passkey="passkey" @signin="toSignin" />
+      <JoinPanel v-model:bad="pasteBad" :state="gate!" :host="host" :busy="busy" :passkey="canPasskey" :notice="notice" @retry="retry" @passkey="passkey" @signin="toSignin" @paste="paste" />
     </BBentoGrid>
     </section>
     <template v-else-if="phase === 'in'">

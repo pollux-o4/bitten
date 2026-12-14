@@ -4,7 +4,7 @@ import { boot } from './lib/boot';
 import { watchFailures } from './lib/http';
 import { startInstall } from './lib/install';
 import { reopenAsMember } from './lib/member-session';
-import { isMemberEntry, markJoined } from './lib/share-api';
+import { isMemberEntry, WELCOME_HASH } from './lib/share-api';
 
 boot();
 startInstall(); // 설치 신호(beforeinstallprompt)는 설정을 열기 전에 온다
@@ -12,12 +12,12 @@ startInstall(); // 설치 신호(beforeinstallprompt)는 설정을 열기 전에
 // SHARE-001: 초대 링크로 왔거나 이미 들어온 참여자는 제공자 화면 대신 참여자 앱만 연다(같은 주소로 들어온 경우).
 if (isMemberEntry()) void import('./views/MemberApp.vue').then((m) => createApp(m.default).mount('#app'));
 else {
-  // 세션 없는 tailnet 사람이 주소만 열면 방장 화면은 401뿐: 연결 끊김으로 보이지 않게 참여자 로그인으로 다시 연다(한 번).
+  // 세션 없는 tailnet 사람이 주소만 열면 방장 화면은 401뿐: 연결 끊김으로 보이지 않게 참여자 환영 화면으로 다시 연다(한 번, SHARE-001 4a).
   let reopening = false;
   watchFailures((err) => {
     if (reopening || !reopenAsMember(err)) return;
     reopening = true;
-    markJoined(true);
+    location.hash = WELCOME_HASH;
     location.reload();
   });
   createApp(App).mount('#app');

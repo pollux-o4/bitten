@@ -5,6 +5,7 @@ import { type ShareResult, shareOrCopy } from './lib/clipboard';
 import { keepOrPick, needsPicker } from './lib/engine-choice';
 import { ApiError } from './lib/http';
 import { afterError, inlineRunError, type MemberStep, reopenAsMember, startPhase } from './lib/member-session';
+import { inviteCodeFrom } from './lib/share-api';
 import { type TagField, tagField, tagSavedMessage } from './lib/share-tag';
 import { useMemberSession } from './lib/use-member-session';
 
@@ -37,7 +38,26 @@ describeFeature(feature, ({ Scenario, ScenarioOutline }) => {
     Then('화면은 {string}이다', (_, p: string) => expect(step.phase).toBe(p));
   });
 
-  Scenario('세션 없는 tailnet 사람이 주소만 열면 연결 끊김 대신 참여자 로그인으로 간다', ({ Given, When, Then }) => {
+  Scenario('초대 없이 처음 온 사람은 만료·로그인 대신 환영 화면을 본다', ({ Given, When, Then }) => {
+    let hash = '';
+    Given('주소가 {string}이다', (_, h: string) => {
+      hash = h;
+    });
+    When('참여자 화면을 열면', () => {
+      step = { phase: startPhase(hash, false) };
+    });
+    Then('화면은 {string}이다', (_, p: string) => expect(step.phase).toBe(p));
+  });
+
+  ScenarioOutline('환영 화면에 붙여넣은 글에서 초대 코드를 찾는다', ({ When, Then }, ex) => {
+    let found: string | undefined;
+    When('환영 화면에 "<글>"을 붙여넣으면', () => {
+      found = inviteCodeFrom(ex.글 as string);
+    });
+    Then('초대 코드는 "<코드>"이다', () => expect(found ?? '없음').toBe(ex.코드));
+  });
+
+  Scenario('세션 없는 tailnet 사람이 주소만 열면 연결 끊김 대신 참여자 환영 화면으로 간다', ({ Given, When, Then }) => {
     let reopen = false;
     Given('방장 화면이 열렸다', () => {});
     When('host가 {string} 오류로 답하면', (_, code: string) => {

@@ -13,12 +13,12 @@ import { accountBody, type LeaveChoice, leaveWithPassword, signInWithPassword } 
 import { deviceKey } from './member-keys';
 import { addPasskey, signInWithPasskey } from './member-passkey';
 import { afterError, inlineRunError, type MemberStep, startPhase } from './member-session';
-import { inviteCode, joinedBefore, markJoined, memberApi, roomName } from './share-api';
+import { inviteCode, inviteCodeFrom, joinedBefore, markJoined, memberApi, roomName, WELCOME_HASH } from './share-api';
 
 const POLL_MS = 2_000;
 
 export function useMemberSession(hash = location.hash) {
-  const code = inviteCode(hash);
+  let code = inviteCode(hash);
   const step = ref<MemberStep>({ phase: startPhase(hash, joinedBefore()) });
   const busy = ref(false);
   const name = ref('');
@@ -86,6 +86,19 @@ export function useMemberSession(hash = location.hash) {
     });
   const toSignin = () => {
     step.value = { phase: 'signin' };
+  };
+  /** SHARE-001 4a: 로그인 화면에서 처음 온 사람의 길로 돌아간다. */
+  const toWelcome = () => {
+    history.replaceState(null, '', WELCOME_HASH);
+    step.value = { phase: 'welcome' };
+  };
+  /** 4a: 붙여넣은 초대 링크로 계정 만들기. 코드를 못 찾으면 false(화면이 그 자리에 알린다). */
+  const usePasted = (text: string): boolean => {
+    const found = inviteCodeFrom(text);
+    if (!found) return false;
+    code = found;
+    step.value = { phase: 'invite' };
+    return true;
   };
   /** 이 기기 세션만 끝낸다(다른 기기는 그대로). */
   const signout = () =>
@@ -182,6 +195,8 @@ export function useMemberSession(hash = location.hash) {
     join,
     signin,
     toSignin,
+    toWelcome,
+    usePasted,
     signout,
     leave,
     runWith,
