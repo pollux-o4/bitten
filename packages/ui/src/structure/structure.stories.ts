@@ -54,6 +54,11 @@ export const Split: StoryObj = {
     components: { BBentoGrid, BSplitStage, BStatTile, BTile },
     setup: () => ({
       split: ref(false),
+      ratio: ref('3/4'),
+      wide: (r: string) => {
+        const [w, h] = r.split('/').map(Number);
+        return (w ?? 1) > (h ?? 1);
+      },
       stats: [
         { label: '대기열', value: 2, tone: 'active' },
         { label: 'VRAM · RTX 4090', value: 18.4, unit: '/24GB', progress: 0.77 },
@@ -61,11 +66,11 @@ export const Split: StoryObj = {
       ],
     }),
     template: `<div style="max-width:420px">
-      <button data-testid="toggle" style="margin-bottom:12px" @click="split = !split">{{ split ? '대기로' : '실행' }}</button>
+      <div style="display:flex;gap:8px;margin-bottom:12px"><button data-testid="toggle" @click="split = !split">{{ split ? '대기로' : '실행' }}</button><button v-for="r in ['3/4','1/1','4/3']" :key="r" :data-testid="'ratio-' + r" :aria-pressed="ratio === r" @click="ratio = r">{{ r.replace('/', ':') }}</button></div>
       <BBentoGrid>
-        <BSplitStage :split="split">
-          <BTile :span="2" :rows="2" style="aspect-ratio:3/4;padding:0;background:linear-gradient(160deg,#c9879a,#4a2b36)" />
-          <BStatTile :stats="stats" :span="2" :rows="2" />
+        <BSplitStage :split="split" :axis="wide(ratio) ? 'y' : 'x'">
+          <BTile :span="wide(ratio) ? 4 : 2" :rows="2" :style="{ aspectRatio: ratio }" style="padding:0;overflow:hidden"><div style="height:100%;background:linear-gradient(160deg,#c9879a,#4a2b36)" /></BTile>
+          <BStatTile :stats="stats" :span="wide(ratio) ? 4 : 2" :rows="wide(ratio) ? 1 : 2" />
         </BSplitStage>
       </BBentoGrid>
     </div>`,

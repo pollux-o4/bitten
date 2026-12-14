@@ -91,14 +91,11 @@ onMounted(async () => {
       <!-- 만들기 칸: 역할과 무관하게 같은 커스텀 타일(데이터는 GenPort). -->
       <CustomTile v-else :source-asset="sourceAsset" :prompt="seedPrompt" :focus="focusCustom" />
       <!-- 세로·정사각(나란히)과 대기: 두 칸을 한 무대에. 대기면 붙어서 그림 한 장, 실행하면 갈라짐. -->
-      <BSplitStage v-if="layout.results && !wide" :split="!idle">
-        <HomeHero :wide="false" :now="now" :latest="latest" :gen="gen" @open="(id) => emit('open', id)" />
-        <BStatTile :stats="stats" :span="2" :rows="2" />
+      <BSplitStage v-if="layout.results" :split="!idle" :axis="wide ? 'y' : 'x'">
+        <HomeHero :wide="wide" :now="now" :latest="latest" :gen="gen" @open="(id) => emit('open', id)" />
+        <BStatTile :stats="stats" :span="wide ? 4 : 2" :rows="wide ? 1 : 2" />
       </BSplitStage>
-      <template v-else>
-        <HomeHero v-if="layout.results" :wide="wide" :now="now" :latest="latest" :gen="gen" @open="(id) => emit('open', id)" />
-        <BStatTile :stats="stats" :span="4" :rows="1" />
-      </template>
+      <BStatTile v-else :stats="stats" :span="4" :rows="1" />
       <BTile v-if="failed" :key="failed.id" :span="4" class="failed">
         <BIcon name="alert" />
         <p><b>{{ statusText[failed.status] }}</b> {{ gen.failText(failed) }}</p>
