@@ -1,5 +1,5 @@
 import { describeFeature, loadFeature } from '@amiceli/vitest-cucumber';
-import { stageSteps } from '@bitten/ui';
+import { createStageSequencer, stageSteps } from '@bitten/ui';
 import { expect } from 'vitest';
 import { STAGE_ORDER, stageShape } from './lib/home-layout';
 
@@ -25,6 +25,18 @@ describeFeature(feature, ({ Scenario, ScenarioOutline }) => {
       got = stageSteps(from, parse(ex.원함)).map(show).join(' > ');
     });
     Then('단계는 "<단계>"이다', () => expect(got).toBe(ex.단계));
+  });
+  ScenarioOutline('다음 단계는 앞 전환이 끝났다는 신호를 받고서야 보인다', ({ Given, When, Then }, ex) => {
+    let seq = createStageSequencer(parse(''));
+    Given('무대가 "실행·3/4"로 보인다', () => {
+      seq = createStageSequencer(parse('실행·3/4'));
+    });
+    When('"실행·1/1"을 원하고 전환 끝 신호를 <신호>번 받으면', () => {
+      seq.want(parse('실행·1/1'));
+      for (let i = 0; i < Number(ex.신호); i++) seq.settled();
+      got = show(seq.shown());
+    });
+    Then('보이는 무대는 "<보임>"이다', () => expect(got).toBe(ex.보임));
   });
   ScenarioOutline('그림 비율이 무대 모양 하나를 정한다', ({ When, Then }, ex) => {
     When('그림 비율이 <비율>이면', () => {

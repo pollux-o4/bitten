@@ -43,7 +43,7 @@ const latest = computed(() => shelf.value.latest);
 /** 무대 모양 정본은 stageShape: 지금 만드는 그림 → 없으면 마지막 그림의 비율. */
 const shape = computed(() => stageShape(now.value ? ratioOf(now.value.aspect) : latest.value?.ratio));
 /** 보이는 무대: 모양이 바뀌면 붙었다가 새 모양으로 갈라짐(stageSteps). 같은 모양 = 같은 축·결과 비율. */
-const stage = useStageSequence(
+const { stage, settled } = useStageSequence(
   () => ({ split: !idle.value, shape: shape.value }),
   (a, b) => a.axis === b.axis && a.result.ratio === b.result.ratio,
 );
@@ -93,7 +93,7 @@ onMounted(async () => {
       <!-- 만들기 칸: 역할과 무관하게 같은 커스텀 타일(데이터는 GenPort). -->
       <CustomTile v-if="!layout.connect" :source-asset="sourceAsset" :prompt="seedPrompt" :focus="focusCustom" />
       <!-- 작업 흐름 순서: 입력(만들기 칸) → 상태 → 결과. 무대는 대기엔 한 장, 실행하면 결과·상태로 갈라짐. -->
-      <BSplitStage v-if="layout.results" :split="stage.split" :axis="stage.shape.axis">
+      <BSplitStage v-if="layout.results" :split="stage.split" :axis="stage.shape.axis" @settled="settled">
         <BStatTile :stats="stats" v-bind="stage.shape.status" />
         <HomeHero :cell="stage.shape.result" :now="now" :latest="latest" :gen="gen" @open="(id) => emit('open', id)" />
       </BSplitStage>

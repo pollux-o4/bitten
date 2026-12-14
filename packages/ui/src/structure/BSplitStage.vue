@@ -10,9 +10,25 @@ import { type Box, cornersOf, idlePieces, naturalHeight, windowOf } from './spli
  * 모든 비율 전환이 이 사각형을 거쳐서 칸 배치가 바뀌어도 모양이 튀지 않음. axis x = 나란히(각 span 2), y = 위아래(각 span 4).
  */
 const props = withDefaults(defineProps<{ split: boolean; axis?: 'x' | 'y' }>(), { axis: 'x' });
+/** 붙기·갈라지기·모양 교체가 화면에서 다 끝났음(단계 진행 신호, useStageSequence). */
+const emit = defineEmits<{ settled: [] }>();
 const IDLE_RATIO = 3 / 4;
 
 const stage = ref<HTMLElement>();
+const veils = ref<HTMLElement[]>([]);
+/**
+ * 바뀐 상태가 그려진 뒤 조각들의 전환(창 모양·투명도)이 실제로 끝나면 알림. 시간을 추측하지 않는다.
+ * 도중에 또 바뀌면 앞 기다림은 버린다(차례 번호). 전환이 없으면 다음 프레임에 바로 알림.
+ */
+let turn = 0;
+const frame = () => new Promise((r) => requestAnimationFrame(r));
+const announce = async () => {
+  const mine = ++turn;
+  await frame();
+  await frame();
+  await Promise.allSettled(veils.value.flatMap((v) => v.getAnimations()).map((a) => a.finished));
+  if (mine === turn) emit('settled');
+};
 const tiles = ref<[Box, Box]>();
 const width = ref(0);
 /** 첫 측정 전 0 크기에서 자라나는 전환을 막음: 측정이 그려진 다음 프레임부터 움직임. */
@@ -65,6 +81,7 @@ watch(
 );
 onBeforeUnmount(() => clearTimeout(toggleTimer));
 
+watch(() => [props.split, props.axis], announce);
 watch(
   () => props.axis,
   () => {
@@ -117,8 +134,7 @@ const veil = (i: 0 | 1): StyleValue => {
 <template>
   <div ref="stage" class="stage" :class="[axis, { merged: !split, ready, live: live && !swapping, toggling }]" :style="stageStyle">
     <slot />
-    <div class="veil a" aria-hidden="true" :style="veil(0)"><BIdleArt uid="veil-a" :w="width" :h="idleH" /></div>
-    <div class="veil b" aria-hidden="true" :style="veil(1)"><BIdleArt uid="veil-b" :w="width" :h="idleH" /></div>
+    <div v-for="i in [0, 1] as const" :key="i" ref="veils" class="veil" aria-hidden="true" :style="veil(i)"><BIdleArt :uid="`veil-${i}`" :w="width" :h="idleH" /></div>
   </div>
 </template>
 <style scoped>
