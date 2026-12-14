@@ -30,8 +30,6 @@ export interface GenPort {
   /** 만들기(CUS-001): 같은 CustomTile·CustomRun이 역할과 무관하게 이 넷만 쓴다. */
   customs: ComputedRef<readonly CustomDto[]>;
   options: (workflow: string) => readonly WorkflowOptionDto[] | undefined;
-  /** 고정 글이 이 사람의 프롬프트보다 그림을 더 정하는가(promptOverridden). */
-  overridden: (custom: CustomDto) => boolean;
   load: (workflow: string) => Promise<unknown>;
   run: (custom: string, req: RunDto) => Promise<unknown>;
   /** 만들 때 고를 수 있는 엔진(잠긴 Pro 기능이면 첫 엔진만). */

@@ -83,17 +83,6 @@ Feature: 커스텀 편집 시트
       | 9.text:owner               |                 |
       | 9.text:member,25.s#/0/text:member,25.s#/1/text:member |  |
 
-  Scenario Outline: 고정 글이 프롬프트보다 그림을 더 정하면 상태를 알린다
-    Given 칸이 "9.text=,25.s#/0/text=MOSS,26.seed=1"이고 프롬프트 역할은 "9.text,25.s#/0/text"이다
-    When 바꿀 칸이 "<바꿀 칸>"이면
-    Then 고정 글 상태는 "<상태>"이다
-
-    Examples:
-      | 바꿀 칸             | 상태 |
-      | 9.text              | 알림 |
-      | 9.text,25.s#/0/text | 없음 |
-      | 26.seed             | 없음 |
-
   Scenario Outline: 실행 칸에 친 값은 목록이 새로 와도 남는다
     Given 실행 칸 "<칸>"을 "<친 값>"으로 고쳤다
     When 커스텀 목록이 새로 와서 칸을 다시 채운다

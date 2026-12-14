@@ -23,8 +23,6 @@ const opts = computed(() => gen.options(props.custom.workflow) ?? []);
 const keys = computed(() => props.custom.exposed);
 const exposed = computed(() => keys.value.flatMap((k) => opts.value.find((o) => o.key === k) ?? []));
 const labels = computed(() => homeLabels(exposed.value));
-/** 상태: 고정 글이 프롬프트보다 그림을 더 정함. 못 바꾸는 글 목록은 보이지 않고 기대만 맞춘다(방장은 「편집」에서 고침). */
-const overridden = computed(() => gen.overridden(props.custom));
 watchEffect(() => void gen.load(props.custom.workflow));
 /** 사람이 고친 칸. 목록·옵션이 새로 와서 다시 채워도 이 칸의 값은 지키고, 홈 진입 이유가 바뀌면 그 칸만 놓아준다. */
 const touched = new Set<string>();
@@ -62,7 +60,6 @@ async function submit() {
       <OptionField :model-value="values[item.key]" :option="item" @update:model-value="(v: unknown) => edit(item.key, v)" :label="labels[item.key]" :shut="3" />
     </FoldList>
     <p v-if="!exposed.length" class="b-meta">{{ t('custom.run.none') }}</p>
-    <p v-if="overridden" class="b-meta" role="status">{{ t(gen.role === 'owner' ? 'custom.run.overriddenOwner' : 'custom.run.overridden') }}</p>
     <EnginePicker v-model="gen.engine.value" :engines="gen.pickable.value" />
     <PickRow :label="t('custom.run.count')"><BSegmented v-model="count" :label="t('custom.run.count')" :options="counts" even /></PickRow>
     <div class="actions">

@@ -1,5 +1,5 @@
 import { describeFeature, loadFeature } from '@amiceli/vitest-cucumber';
-import { promptOverridden, type WorkflowOptionDto } from '@bitten/contracts';
+import type { WorkflowOptionDto } from '@bitten/contracts';
 import { expect } from 'vitest';
 import { draftOf, isDirty, type Reach, savedFields, withReach } from './lib/custom-draft';
 import { keepIntent } from './lib/home-intent';
@@ -134,21 +134,6 @@ describeFeature(feature, ({ Scenario, ScenarioOutline }) => {
     Then('열린 칸은 {string}이다', () => expect(open).toEqual(list(ex['열림'] ?? '')));
   });
 
-  ScenarioOutline('고정 글이 프롬프트보다 그림을 더 정하면 상태를 알린다', ({ Given, When, Then }, ex) => {
-    let opts: WorkflowOptionDto[] = [];
-    let got = false;
-    Given('칸이 {string}이고 프롬프트 역할은 {string}이다', (_, s: string, roles: string) => {
-      const prompt = new Set(list(roles));
-      opts = list(s).map((x) => {
-        const [key = '', value = ''] = x.split('=');
-        return { key, kind: 'text', value, ...(prompt.has(key) ? { role: 'prompt' } : {}) } as WorkflowOptionDto;
-      });
-    });
-    When('바꿀 칸이 {string}이면', () => {
-      got = promptOverridden(opts, list(ex['바꿀 칸'] ?? ''));
-    });
-    Then('고정 글 상태는 {string}이다', () => expect(got).toBe(ex['상태'] === '알림'));
-  });
   ScenarioOutline(
     '친구 프롬프트보다 결과를 정하는 고정 글이 있으면 같이 열자고 권한다',
     ({ Given, When, Then }, ex) => {

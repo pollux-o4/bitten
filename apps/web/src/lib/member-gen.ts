@@ -60,8 +60,6 @@ export function memberGen(s: {
       })),
     ),
     options: (id) => s.workflows.value.find((w) => w.id === id)?.options,
-    // 판정은 host가(친구에게는 고정 글이 오지 않는다).
-    overridden: (c) => !!s.workflows.value.find((w) => w.id === c.id)?.overridden,
     load: async () => undefined,
     run: s.run,
     pickable: engines,

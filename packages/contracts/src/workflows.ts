@@ -189,34 +189,6 @@ export function memberKeysOf(c: Pick<CustomDto, 'exposed' | 'memberExposed'>): s
   const open = new Set(c.memberExposed);
   return c.exposed.filter((k) => open.has(k));
 }
-/**
- * CUS-001 고정 글: 프롬프트 역할인데 이 사람이 못 바꾸는 칸(값이 있는 것만). 그림을 크게 정하므로 실행 화면에 읽기 전용으로 보인다.
- * 친구가 친 프롬프트가 결과를 다 정한다고 착각하지 않게. O(n).
- */
-function fixedPrompts<T extends { key: string; role?: string | undefined; value?: unknown }>(
-  options: readonly T[],
-  open: readonly string[],
-  values: Readonly<Record<string, unknown>> = {},
-): T[] {
-  const can = new Set(open);
-  return options.flatMap((o) => {
-    if (o.role !== 'prompt' || can.has(o.key)) return [];
-    const value = o.key in values ? values[o.key] : o.value;
-    return typeof value === 'string' && value.trim() ? [{ ...o, value }] : [];
-  });
-}
-/**
- * 프롬프트가 결과를 다 못 정하는 상태: 이 사람이 바꿀 프롬프트가 있는데, 못 바꾸는 프롬프트 글도 남았다.
- * 실행 화면은 기대를 맞추는 상태 한 줄을, 방장 공유 목록은 고칠 곳을 보인다(같은 규칙). O(n).
- */
-export function promptOverridden(
-  options: readonly { key: string; role?: string | undefined; value?: unknown }[],
-  open: readonly string[],
-  values: Readonly<Record<string, unknown>> = {},
-): boolean {
-  const can = new Set(open);
-  return options.some((o) => o.role === 'prompt' && can.has(o.key)) && fixedPrompts(options, open, values).length > 0;
-}
 export const CreateCustomDto = v.object({
   workflow: v.pipe(v.string(), v.minLength(1), v.maxLength(512)),
   name: Name,

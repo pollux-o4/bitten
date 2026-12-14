@@ -25,7 +25,7 @@ import { enginesFor, jobsFor } from '../jobs/view.ts';
 import { MEMBER_COOKIE, memberTokenOf, originOf, type Who } from '../share-access.ts';
 import type { MemberRecord } from '../share-records.ts';
 import { memberRun } from '../share-run.ts';
-import { memberView } from '../workflow-run.ts';
+import { memberOptions } from '../workflow-run.ts';
 import { previewReply } from './jobs.ts';
 import { engineStatuses } from './system.ts';
 
@@ -126,7 +126,7 @@ export const shareRoutes: Route[] = [
     memberOf(who);
     // 엔진이 상세를 못 주는 워크플로만 빠진다(하나 때문에 목록 전체가 깨지지 않게). 실행도 그때는 못 한다.
     const read = await Promise.allSettled(
-      share.workflows().map(async (w) => ({ ...w, ...(await memberView(deps, w.id)) })),
+      share.workflows().map(async (w) => ({ ...w, options: await memberOptions(deps, w.id) })),
     );
     const json: MemberWorkflowDto[] = read.flatMap((r) =>
       r.status === 'fulfilled' ? [{ ...r.value, exposed: r.value.options.map((o) => o.key) }] : [],
