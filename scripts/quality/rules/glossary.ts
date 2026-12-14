@@ -15,11 +15,18 @@ export const avoidTerms = (md: string): string[] =>
     .map((t) => t.trim())
     .filter(Boolean);
 
+/** 찾기 관련어(`*.keywords.*`)는 피할 말로 찾아도 바른 칸이 나오게 하는 자리라 세지 않는다. */
+export const countedCopy = (copy: string): string =>
+  copy
+    .split('\n')
+    .filter((l) => !/^\s*'[\w.]*\.keywords\.[\w.]+'\s*:/.test(l))
+    .join('\n');
+
 export const glossary: Rule = {
   name: 'glossary',
   spec: 'GLOSSARY',
   measure() {
-    const copy = stripComments(read(COPY));
+    const copy = countedCopy(stripComments(read(COPY)));
     const hits = avoidTerms(read(GLOSSARY))
       .map((t) => [t, copy.split(t).length - 1] as const)
       .filter(([, n]) => n > 0);
