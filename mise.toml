@@ -100,7 +100,10 @@ if pgrep -f "$PWD/apps/web/.*vite" >/dev/null 2>&1; then
   pkill -TERM -f "$PWD/apps/web/.*vite" >/dev/null 2>&1 || true
   for _ in 1 2 3 4 5 6 7 8 9 10; do pgrep -f "$PWD/apps/web/.*vite" >/dev/null 2>&1 || break; sleep 0.3; done
 fi
-exec pnpm -r --parallel --filter @bitten/web --filter @bitten/host dev
+# 폰(adb) 실기기 확인: 재연결돼도 localhost 포트가 이 PC로 가게 유지한다.
+bash scripts/dev/adb-reverse.sh "${BITTEN_WEB_PORT:-5310}" "${BITTEN_PORT:-7860}" &
+trap 'kill $! 2>/dev/null' EXIT
+pnpm -r --parallel --filter @bitten/web --filter @bitten/host run dev
 '''
 
 [tasks.proto]
