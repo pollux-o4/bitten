@@ -28,10 +28,15 @@ async function download(ids: readonly string[]) {
   }
 }
 
-async function toFile(id: string): Promise<File> {
+/** 이 PC 원본 한 장(공유 시트·공용 올리기가 함께 쓴다). */
+export async function assetBlob(id: string): Promise<Blob> {
   const res = await fetch(api.fileUrl(id));
   if (!res.ok) throw new Error(`${res.status}`);
-  const blob = await res.blob();
+  return res.blob();
+}
+
+async function toFile(id: string): Promise<File> {
+  const blob = await assetBlob(id);
   return new File([blob], fileName(id, blob.type), { type: blob.type || 'image/png' });
 }
 

@@ -1,7 +1,9 @@
 // 사진 목록·보기 한 부품(PhotoShelf)의 데이터 소스(Strategy). 비밀 폴더·참여자 내 그림·공용 갤러리가 소스만 바꿔 같은 화면을 쓴다.
 // 상태 갈래(불러오는 중·빈·실패·잠김·닫힘)는 usePhotoList 한 곳에서 정한다(UI-012).
-import type { JobDto, SharedItemDto } from '@bitten/contracts';
+import type { JobDto, PublishSharedDto, SharedItemDto } from '@bitten/contracts';
+import { t } from '@bitten/ui';
 import { getCurrentInstance, onBeforeUnmount, type Ref, ref, watch } from 'vue';
+import { b64url } from './bytes';
 import { altText } from './format';
 import { ApiError } from './http';
 import { deviceKey } from './member-keys';
@@ -16,6 +18,8 @@ export interface Photo {
   by?: string | undefined;
   /** 공용: 이 사람이 내릴 수 있음. */
   removable?: boolean;
+  /** 공용: 내가 올림. */
+  mine?: boolean;
   /** 참여자 내 그림: 그 결과를 만든 값(「설정값도 함께」). */
   settings?: Record<string, unknown>;
 }
@@ -38,10 +42,10 @@ export const heldSource = (name: string, items: readonly Photo[], src: (id: stri
   src: (p) => src(p.id),
 });
 
-/** SHARE-006: 공용 갤러리. 방장·참여자는 api만 다르다. */
-export const sharedSource = (api: SharedGalleryApi): PhotoSource => ({
-  key: 'shared',
-  list: async () => (await api.list({ order: 'new' })).map(sharedPhoto),
+/** SHARE-006: 공용 갤러리. 방장·참여자는 api만 다르다. only='mine'이면 내가 올린 것만. */
+export const sharedSource = (api: SharedGalleryApi, only?: 'mine'): PhotoSource => ({
+  key: `shared:${only ?? 'all'}`,
+  list: async () => (await api.list({ order: 'new', ...(only ? { only } : {}) })).map(sharedPhoto),
   src: (p) => api.fileUrl(p.id),
 });
 const sharedPhoto = (s: SharedItemDto): Photo => ({
@@ -50,7 +54,35 @@ const sharedPhoto = (s: SharedItemDto): Photo => ({
   alt: s.name ?? '',
   by: s.name,
   removable: s.removable,
+  mine: s.mine,
+  ...(s.settings ? { settings: s.settings } : {}),
 });
+
+/** 공용 항목의 올린 사람(SSoT): 내 것 「나」, 닉네임 없음 = 방장. key는 사람을 세는 데 쓴다. */
+export function author(p: Photo): { kind: 'me' | 'host' | 'member'; key: string; label: string } {
+  if (p.mine) return { kind: 'me', key: '@me', label: t('gallery.shared.me') };
+  if (p.by === undefined) return { kind: 'host', key: '@host', label: t('gallery.shelf.host') };
+  return { kind: 'member', key: p.by, label: p.by };
+}
+/** 공용 머리 요약: 몇 장·몇 명. O(n). */
+export const shelfSummary = (items: readonly Photo[]) => ({
+  count: items.length,
+  people: new Set(items.map((p) => author(p).key)).size,
+});
+/** 함께 보낸 프롬프트(없거나 빈 글이면 undefined). */
+export function photoPrompt(p: Photo): string | undefined {
+  const v = p.settings?.prompt;
+  return typeof v === 'string' && v.trim() ? v : undefined;
+}
+/** SHARE-006 2·3: 올리기 본문 정본. 그림만, 「설정값도 함께」를 고른 때만 프롬프트. 동의는 카드가 막는다. */
+export function publishBody(image: Uint8Array, settings: Photo['settings'], withSettings: boolean): PublishSharedDto {
+  const prompt = withSettings ? settings?.prompt : undefined;
+  return {
+    image: b64url(image),
+    agreed: true,
+    ...(typeof prompt === 'string' && prompt ? { settings: { prompt } } : {}),
+  };
+}
 
 /** SHARE-008: 참여자 내 그림. 봉인본을 받아 이 기기 열쇠로 풀어 그린다(host에는 평문이 없다). */
 export async function openMine(id: string): Promise<Uint8Array> {
