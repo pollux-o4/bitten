@@ -22,6 +22,7 @@ import {
   nearestAspect,
   optionsOf,
   type ProFeature,
+  promptShadows,
   relinkGraph,
   type WorkflowOption,
   withoutDiskOutputs,
@@ -108,11 +109,18 @@ function customPlan(store: Store, id: string, values: Record<string, unknown> = 
 export const runCustom = (deps: Deps, id: string, dto: RunDto, requirePro: RequirePro = () => {}) =>
   execute(deps, { ...customPlan(deps.store, id, dto.values), ...asked(deps, dto) }, requirePro);
 
-/** SHARE-001: 참여자가 바꿀 칸. 방장 옵션 시트와 같은 읽기(getWorkflowDetail)에서 안전한 것만 거른다. */
-export async function memberOptions(deps: Deps, id: string): Promise<WorkflowOptionDto[]> {
+/**
+ * SHARE-001: 참여자가 바꿀 칸. 방장 옵션 시트와 같은 읽기(getWorkflowDetail)에서 안전한 것만 거른다.
+ * 6: 공개 프롬프트를 고정 글이 가로막으면 공개하지 않은 것과 같다(undefined). 목록·실행이 이 판정 하나를 쓴다.
+ */
+export async function memberOptions(deps: Deps, id: string): Promise<WorkflowOptionDto[] | undefined> {
   const c = getCustom(deps.store, id);
   const detail = await getWorkflowDetail(deps, c.workflow, c.values);
-  return memberEditable(detail.options, c.exposed);
+  const options = memberEditable(detail.options, c.exposed);
+  const combos = Object.fromEntries(detail.options.flatMap((o) => (o.choices ? [[o.key, o.choices]] : [])));
+  const prompts = options.filter((o) => o.role === 'prompt').map((o) => o.key);
+  const exposed = options.map((o) => o.key);
+  return promptShadows(detail.graph as ApiGraph, prompts, { exposed, combos }).length ? undefined : options;
 }
 
 /** SHARE-008: 참여자 실행. 봉인 공개키가 없으면 409(5). 바꿀 수 있는 칸은 memberOptions와 같다. */
@@ -123,8 +131,14 @@ export async function runMember(
   requirePro: RequirePro,
 ) {
   if (!sealKey) throw new HttpError(409, 'member seal key required', 'share.notAllowed');
-  const open = (await memberOptions(deps, dto.workflowId)).map((o) => o.key);
-  const plan = customPlan(deps.store, dto.workflowId, dto.values, open);
+  const open = await memberOptions(deps, dto.workflowId);
+  if (!open) throw new HttpError(404, `prompt shadowed: ${dto.workflowId}`, 'share.notPublished');
+  const plan = customPlan(
+    deps.store,
+    dto.workflowId,
+    dto.values,
+    open.map((o) => o.key),
+  );
   return execute(deps, { ...plan, ...asked(deps, dto), sealTo: sealKey }, requirePro);
 }
 

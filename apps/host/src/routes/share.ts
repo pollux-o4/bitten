@@ -130,12 +130,13 @@ export const shareRoutes: Route[] = [
   }),
   route('GET', API.memberWorkflows, async ({ deps, share, who }) => {
     memberOf(who);
-    const json: MemberWorkflowDto[] = await Promise.all(
+    const offered = await Promise.all(
       share.workflows().map(async (w) => {
         const options = await memberOptions(deps, w.id);
-        return { ...w, exposed: options.map((o) => o.key), options };
+        return options && { ...w, exposed: options.map((o) => o.key), options };
       }),
     );
+    const json: MemberWorkflowDto[] = offered.filter((w) => w !== undefined);
     return { json };
   }),
   route('POST', API.memberRuns, async ({ deps, plan, share, who, req }) => {
