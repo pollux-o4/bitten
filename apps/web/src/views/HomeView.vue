@@ -40,7 +40,7 @@ const idle = computed(() => layout.value.results && !now.value && !layout.value.
 const shelf = computed(() => sharePictures(gen.pictures.value, !!now.value || idle.value));
 const latest = computed(() => shelf.value.latest);
 /** 친구 결과에 실제로 쓴 프롬프트(SHARE-008). 방장은 자기가 친 글이라 비움. */
-const used = computed(() => (gen.role === 'member' && !now.value ? latest.value?.prompt : undefined) || undefined);
+const used = computed(() => (gen.role === 'member' && !now.value ? gen.pictures.value[0]?.prompt : undefined) || undefined);
 /** 무대 모양 정본은 stageShape: 지금 만드는 그림 → 없으면 마지막 그림의 비율. */
 const shape = computed(() => stageShape(now.value ? ratioOf(now.value.aspect) : latest.value?.ratio));
 /** 보이는 무대: 모양이 바뀌면 붙었다가 새 모양으로 갈라짐(stageSteps). 같은 모양 = 같은 축·결과 비율. */
@@ -99,14 +99,14 @@ onMounted(async () => {
         <HomeHero :cell="stage.shape.result" :now="now" :latest="latest" :gen="gen" @open="(id) => emit('open', id)" />
       </BSplitStage>
       <BStatTile v-else :stats="stats" :span="4" :rows="1" />
-      <!-- 친구 결과: 실제로 쓴 프롬프트(봉인을 이 기기에서 푼 값). 결과 바로 아래, 두 줄까지. -->
-      <p v-if="used" class="b-meta used" data-testid="home-used">{{ t('home.result.used', { prompt: used }) }}</p>
       <!-- 실패는 결과 바로 아래: 무슨 일이 났는지 결과 자리에서 이어 읽음. -->
       <BTile v-if="failed" :key="failed.id" :span="4" class="failed">
         <BIcon name="alert" />
         <p><b>{{ statusText[failed.status] }}</b> {{ gen.failText(failed) }}</p>
       </BTile>
       <RecentStrip v-if="layout.results" :items="recent" @select="(id) => emit('open', id)" />
+      <!-- 친구: 가장 최근 그림(결과 자리든 「최근」 맨 앞이든)에 실제로 쓴 프롬프트. 두 줄까지. -->
+      <p v-if="used" class="b-meta used" data-testid="home-used">{{ t('home.result.used', { prompt: used }) }}</p>
     </BBentoGrid>
   </section>
 </template>

@@ -49,7 +49,6 @@ export const SCENARIOS = [
   'member-waiting-extreme',
   'owner-waiting',
   'member-failed',
-  'member-boxes',
   'member-two-engines',
 ] as const;
 type Scenario = (typeof SCENARIOS)[number];
@@ -515,9 +514,9 @@ const sharedItems = (s: Scenario) =>
         },
       ];
 
-/** CUS-001 친구에게 연 칸: 기본은 프롬프트 하나, 'member-boxes'는 박스 글까지 연 방(WF-002 객체 안 칸). */
+/** CUS-001 친구에게 연 칸: 기본은 프롬프트 하나, 엔진 둘 방은 박스 글까지 연 워크플로(WF-002 객체 안 칸). */
 function memberOptions(s: Scenario): { exposed: string[]; options: WorkflowDetailDto['options'] } {
-  if (s !== 'member-boxes') return { exposed: ['프롬프트'], options: [] };
+  if (s !== 'member-two-engines') return { exposed: ['프롬프트'], options: [] };
   const options = workflow.options.filter((o) => o.kind === 'text');
   return { exposed: options.map((o) => o.key), options };
 }

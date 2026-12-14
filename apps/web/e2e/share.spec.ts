@@ -51,9 +51,10 @@ test('share_002_settings_wired 설정에서 켜고 만든 초대 링크로 들�
   await member.getByRole('textbox', { name: '프롬프트' }).fill(`참여자 그림 ${tag}`);
   await member.getByRole('button', { name: '실행' }).click();
   // 방장 홈처럼 끝난 그림이 홈에 뜨고(이 기기에서 푼 봉인본), 누르면 갤러리로 간다.
-  // 봉인본이라 그림 이름은 프롬프트가 아닌 워크플로 이름.
-  const made = member.getByRole('img', { name: `같이 쓰기 ${tag}` }).first();
+  // 그림 이름·결과 아래 줄은 이 기기에서 푼 실행 값의 프롬프트(SHARE-008).
+  const made = member.getByRole('img', { name: `참여자 그림 ${tag}` }).first();
   await expect(made).toBeVisible({ timeout: 20_000 });
+  await expect(member.getByTestId('home-used')).toHaveText(`방금 쓴 프롬프트 · 참여자 그림 ${tag}`);
   // 폴링이 타일을 다시 그리는 순간의 누르기는 놓칠 수 있다: 갤러리가 뜰 때까지 다시 누른다.
   await expect(async () => {
     await made.click();
