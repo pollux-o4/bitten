@@ -757,6 +757,8 @@ export const ko = {
   'job.wait.owner': '방장 생성 중',
   'job.wait.member': '{name}님 생성 중',
   'job.wait.memberAnon': '다른 참여자 생성 중',
+  'job.wait.starting': '준비 중',
+  'metric.busy.unit': '/{steps}단계',
   'gallery.day.today': '오늘',
   'gallery.day.yesterday': '어제',
   'gallery.day.week': '이번 주',

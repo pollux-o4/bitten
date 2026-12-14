@@ -755,6 +755,8 @@ const dict = {
   'job.wait.owner': 'Host is creating',
   'job.wait.member': '{name} is creating',
   'job.wait.memberAnon': 'Another member is creating',
+  'job.wait.starting': 'Starting',
+  'metric.busy.unit': '/{steps} steps',
   'gallery.day.today': 'Today',
   'gallery.day.yesterday': 'Yesterday',
   'gallery.day.week': 'This week',

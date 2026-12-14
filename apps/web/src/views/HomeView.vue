@@ -9,7 +9,7 @@ export type HomeIntent =
 import { BAura, BBentoGrid, BIcon, BPressButton, BStatTile, BTile, type Stat, t } from '@bitten/ui';
 import { computed, onMounted, ref } from 'vue';
 import { altText, bytes, statusText } from '../lib/format';
-import { engineMetric, ramMetric } from '../lib/metrics';
+import { busyMetric, engineMetric, ramMetric } from '../lib/metrics';
 import { useGen } from '../lib/gen-port';
 import { homeLayout, lastFailure, sharePictures } from '../lib/home-layout';
 import CustomTile from './CustomTile.vue';
@@ -47,6 +47,8 @@ const stats = computed<Stat[]>(() => {
   return [
     // 대기 중인 작업이 있을 때만 강조색: 지금 일하고 있다는 신호.
     { label: t('home.stat.queue'), value: waiting.value, tone: waiting.value > 0 ? 'active' : 'default' },
+    // JOB-002 엔진 점유: 대기열 바로 아래에 '왜 바로 안 되는지'(누가·몇 단계). 내 작업이면 결과 칸이 말한다.
+    ...engines.value.flatMap((e) => busyMetric(e, engines.value.length > 1) ?? []),
     ...engines.value.filter((e) => e.vram).map(engineMetric),
     ...(ram ? [ramMetric(ram)] : []),
     ...(layout.value.engineOff ? [{ label: t('home.stat.engine'), value: t('home.stat.off'), tone: 'danger' as const }] : []),

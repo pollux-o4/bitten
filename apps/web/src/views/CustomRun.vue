@@ -1,8 +1,7 @@
 <script setup lang="ts">
 import type { CustomDto } from '@bitten/contracts';
-import { BIcon, BPressButton, BSegmented, t } from '@bitten/ui';
+import { BPressButton, BSegmented, t } from '@bitten/ui';
 import { computed, ref, watchEffect } from 'vue';
-import { busyText } from '../lib/format';
 import { useGen } from '../lib/gen-port';
 import { homeLabels, initialValues } from '../lib/options';
 import { useTask } from '../lib/task';
@@ -40,11 +39,6 @@ async function submit() {
     gen.run(props.custom.id, { values: values.value, count: count.value, ...(engine ? { engine } : {}) }),
   );
 }
-/** 고른 엔진의 점유 한 줄(남의 작업만, 단계까지). 실행 단추 아래라 생기고 사라져도 단추는 밀리지 않는다. */
-const occupied = computed(() => {
-  const e = gen.engines.value.find((x) => x.id === gen.engine.value);
-  return e ? busyText(e) : undefined;
-});
 </script>
 <template>
   <form class="b-form" @submit.prevent="submit">
@@ -58,15 +52,10 @@ const occupied = computed(() => {
       <BPressButton v-if="gen.role === 'owner'" variant="secondary" type="button" @click="emit('setup')">{{ t('custom.run.options') }}</BPressButton>
       <BPressButton variant="primary" type="submit" class="go" :loading="busy">{{ t('custom.run.go') }}</BPressButton>
     </div>
-    <!-- JOB-002 엔진 점유: 고른 엔진을 남이 쓰는 중이면 실행 전에도 보인다(바로 시작 안 되는 이유). -->
-    <p class="occupied b-meta" data-testid="engine-busy" aria-live="polite"><template v-if="occupied"><BIcon name="person" :size="14" /> {{ occupied }}</template></p>
   </form>
 </template>
 <style scoped>
 /* 주 동작은 남은 폭을 다 쓰는 캡슐: 칸의 끝에서 가장 먼저 보인다. */
 .actions{display:flex;gap:10px;align-items:center;justify-content:space-between}
 .go{flex:1;max-width:320px;margin-left:auto}
-/* 긴 이름은 말줄임 대신 줄바꿈: '누가'가 이 줄의 핵심이다. 비면 자리도 없다(aria-live 영역은 남김). */
-.occupied{display:flex;gap:6px;align-items:flex-start;margin:0;overflow-wrap:anywhere;min-width:0}
-.occupied:empty{display:none}
 </style>

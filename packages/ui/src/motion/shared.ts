@@ -16,7 +16,35 @@ export const shared = {
     if (nodes.get(id) === el) nodes.delete(id);
   },
   rect: (id: string) => nodes.get(id)?.getBoundingClientRect(),
+  /** 사라지기 직전 자리를 남긴다(목록 줄이 지워지는 같은 틱에 다른 칸이 이어받을 때). */
+  leave(id: string, el: HTMLElement) {
+    if (nodes.get(id) !== el) return;
+    left.set(id, { rect: el.getBoundingClientRect(), at: performance.now() });
+    nodes.delete(id);
+  },
 };
+
+/** 방금 사라진 자리(id → 자리·시각). 이어받기는 짧은 창 안에서만 — 오래된 자리에서 날아오면 엉뚱한 연결이 된다. */
+const left = new Map<string, { rect: DOMRect; at: number }>();
+const LEAVE_WINDOW_MS = 1500;
+
+/**
+ * 모프(공유 요소 이어받기): id 줄이 방금 사라졌으면 그 자리에서 el이 커지며 나온다(크기 다른 요소끼리, 폭 기준).
+ * 동작 줄이기면 제자리. 한 번 쓰면 지운다.
+ */
+export async function morphFrom(id: string, el: HTMLElement) {
+  const hit = left.get(id);
+  left.delete(id);
+  // 줄이 아직 있으면(다시 그리기 중 잠깐 빠졌다 돌아온 것) 이어받기가 아니다.
+  if (nodes.has(id) || !hit || performance.now() - hit.at > LEAVE_WINDOW_MS || reduced()) return;
+  const v = invert(hit.rect, el.getBoundingClientRect(), 'width');
+  if (!v) return;
+  await animate(
+    el,
+    { x: [v.x, 0], y: [v.y, 0], scale: [v.s, 1], opacity: [0.4, 1] },
+    { type: 'spring', bounce: 0.12, visualDuration: 0.45 },
+  );
+}
 
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 

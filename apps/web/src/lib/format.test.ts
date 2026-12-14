@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ago, altText, busyText, bytes, dayGroups, gpuName, looksStructured, progressText, ratioOf } from './format';
+import { ago, altText, bytes, dayGroups, gpuName, looksStructured, progressText, ratioOf } from './format';
 
 describe('format', () => {
   it('host_003 bytes는 GB(2^30 단위) 한 자리, 1GB 미만은 MB', () => {
@@ -33,15 +33,6 @@ describe('JOB-002 진행 문구', () => {
   it('job_002_wait_text_keeps_own_job_and_ahead', () => {
     expect(progressText({ status: 'queued', ahead: 2 }, 'AMD')).toBe('앞에 2건 · AMD');
     expect(progressText({ status: 'queued', ahead: 0 }, 'AMD')).toBe('AMD 대기열');
-  });
-
-  it('job_002_busy_text_shows_engine_who_and_steps_only', () => {
-    expect(busyText({ label: 'AMD', busy: { by: 'member', name: 'B', step: 12, steps: 30 } })).toBe(
-      'AMD · B님 생성 중 · 12/30단계',
-    );
-    expect(busyText({ label: 'AMD', busy: { by: 'owner' } })).toBe('AMD · 방장 생성 중');
-    expect(busyText({ label: 'AMD', busy: { by: 'member' } })).toBe('AMD · 다른 참여자 생성 중');
-    expect(busyText({ label: 'AMD' })).toBeUndefined();
   });
 });
 
