@@ -3,6 +3,7 @@ import { BGlassBar, BIcon, BPressButton, BSideBar, BTile, BTooltip, type NavItem
 import { computed, onMounted, ref, watch, watchEffect } from 'vue';
 import { useAssetFlow } from './lib/asset-flow';
 import { useHostRecovery } from './lib/desktop';
+import { keepIntent } from './lib/home-intent';
 import { copyText, guide, here, install, installStatus, run, steps } from './lib/install';
 import { SCREEN, useMedia } from './lib/media';
 import { drillInto } from './lib/nav';
@@ -72,6 +73,9 @@ const open = (id: string, list?: 'assets' | 'vault') => {
 const closeViewer = () => (viewing.value = undefined);
 /** 뷰어는 연 화면에 속한다: 다른 화면으로 가면 닫는다(뷰어가 새 화면을 가리지 않게). */
 watch(cur, closeViewer);
+watch(cur, (v) => {
+  intent.value = keepIntent(v, intent.value);
+});
 const toHome = (next: HomeIntent) => {
   viewing.value = undefined;
   intent.value = next;
