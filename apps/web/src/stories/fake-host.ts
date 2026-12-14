@@ -49,6 +49,7 @@ export const SCENARIOS = [
   'member-waiting-extreme',
   'owner-waiting',
   'member-failed',
+  'member-boxes',
   'member-two-engines',
 ] as const;
 type Scenario = (typeof SCENARIOS)[number];
@@ -514,6 +515,12 @@ const sharedItems = (s: Scenario) =>
         },
       ];
 
+/** CUS-001 친구에게 연 칸: 기본은 프롬프트 하나, 'member-boxes'는 박스 글까지 연 방(WF-002 객체 안 칸). */
+function memberOptions(s: Scenario): { exposed: string[]; options: WorkflowDetailDto['options'] } {
+  if (s !== 'member-boxes') return { exposed: ['프롬프트'], options: [] };
+  const options = workflow.options.filter((o) => o.kind === 'text');
+  return { exposed: options.map((o) => o.key), options };
+}
 /** SHARE-001 참여자 작업: 시나리오 이름이 곧 맨 앞 작업의 상태(기본은 다 만든 것 1장). */
 const doneJob: JobDto = { ...running, id: 'mj1', status: 'done', assetIds: assets.slice(0, 1).map((a) => a.id) };
 const memberJobs = (s: Scenario): JobDto[] =>
@@ -542,7 +549,7 @@ export const ROUTES = {
     {
       id: 'w1',
       name: s === 'member-waiting-extreme' ? OCCUPANCY_EXTREME.workflow : '인물 사진',
-      exposed: ['프롬프트'],
+      ...memberOptions(s),
     },
   ],
   [API.memberJobs]: (s: Scenario) => memberJobs(s),

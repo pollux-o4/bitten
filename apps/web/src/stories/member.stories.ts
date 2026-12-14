@@ -18,5 +18,6 @@ export const WaitingExtreme = {
   name: '홈 · 대기 중(극한: 긴 이름·큰 수, 보통 값은 App/홈/생성)',
   loaders: [joined('member-waiting-extreme')],
 };
+export const Boxes = { name: '홈 · 박스 글까지 연 워크플로', loaders: [joined('member-boxes')] };
 export const Failed = { name: '홈 · 그림 안 나옴', loaders: [joined('member-failed')] };
 export const TwoEngines = { name: '홈 · 엔진 둘(하나 꺼짐)', loaders: [joined('member-two-engines')] };
