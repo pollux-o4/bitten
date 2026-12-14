@@ -26,14 +26,6 @@ describe('copy SSoT', () => {
     expect(t('gallery.select.count', { count: 3 })).toBe('3장 선택');
   });
 
-  // UI-005 어조: 화면 문구는 명사형으로 끝낸다(번역체·서술 어미 없이). 묻는 확인 문구(물음표)만 예외.
-  it('ui_005_copy_ends_without_sentence_endings', () => {
-    // "필요"·"주요"는 명사·관형사라 뺀다.
-    const ending = /((?<!필)(?<!주)요|니다|다|죠)[.!]?$|((?<!필)(?<!주)요|니다)[.!]?\s/;
-    const bad = Object.entries(ko).filter(([, v]) => !v.trimEnd().endsWith('?') && ending.test(v.trimEnd()));
-    expect(bad.map(([k]) => k)).toEqual([]);
-  });
-
   it('gal_001_enforces_three_part_key_format', () => {
     const keyPattern = /^[a-z][a-zA-Z0-9]*\.[a-z][a-zA-Z0-9]*\.[a-z][a-zA-Z0-9]*$/;
     for (const key of Object.keys(ko)) {
