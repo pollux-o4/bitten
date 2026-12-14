@@ -4,7 +4,7 @@ import { computed, type Ref, shallowRef, watch } from 'vue';
 import { labelOf } from './engine-choice';
 import { engineChoice, type GenPort } from './gen-port';
 import { failText } from './member-job';
-import { mineSource, usePhotoList } from './photo-source';
+import { mineSource, photoPrompt, usePhotoList } from './photo-source';
 import { memberApi } from './share-api';
 
 export function memberGen(s: {
@@ -35,7 +35,13 @@ export function memberGen(s: {
         if (!src) return [];
         const j = s.jobs.value.find((x) => x.assetIds.includes(p.id));
         return [
-          { id: p.id, prompt: p.alt, src, thumb: src, ...(j?.width && j.height ? { ratio: j.width / j.height } : {}) },
+          {
+            id: p.id,
+            prompt: photoPrompt(p) ?? p.alt,
+            src,
+            thumb: src,
+            ...(j?.width && j.height ? { ratio: j.width / j.height } : {}),
+          },
         ];
       }),
     ),

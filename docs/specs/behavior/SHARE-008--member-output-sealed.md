@@ -30,3 +30,4 @@
 ## 검증
 
 - `SHARE-008.feature`(host Gherkin): 출력 노드 바꾸기, 봉인·열기 왕복과 다른 키로 못 엶.
+- 실행 값(프롬프트·바꾼 값)도 그 작업 id로 봉인해 두고, 참여자 기기만 `GET /api/member/jobs/:id/settings`로 받아 푼다. 친구 홈 결과 아래 「쓴 프롬프트」로 보인다.

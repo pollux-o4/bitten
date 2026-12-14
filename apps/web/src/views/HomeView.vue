@@ -39,6 +39,8 @@ const idle = computed(() => layout.value.results && !now.value && !layout.value.
 /** 결과 자리·「최근」 그림 나눔과 최근 실패는 home-layout의 규칙 하나를 따른다. */
 const shelf = computed(() => sharePictures(gen.pictures.value, !!now.value || idle.value));
 const latest = computed(() => shelf.value.latest);
+/** 친구 결과에 실제로 쓴 프롬프트(SHARE-008). 방장은 자기가 친 글이라 비움. */
+const used = computed(() => (gen.role === 'member' && !now.value ? latest.value?.prompt : undefined) || undefined);
 /** 무대 모양 정본은 stageShape: 지금 만드는 그림 → 없으면 마지막 그림의 비율. */
 const shape = computed(() => stageShape(now.value ? ratioOf(now.value.aspect) : latest.value?.ratio));
 /** 보이는 무대: 모양이 바뀌면 붙었다가 새 모양으로 갈라짐(stageSteps). 같은 모양 = 같은 축·결과 비율. */
@@ -97,6 +99,8 @@ onMounted(async () => {
         <HomeHero :cell="stage.shape.result" :now="now" :latest="latest" :gen="gen" @open="(id) => emit('open', id)" />
       </BSplitStage>
       <BStatTile v-else :stats="stats" :span="4" :rows="1" />
+      <!-- 친구 결과: 실제로 쓴 프롬프트(봉인을 이 기기에서 푼 값). 결과 바로 아래, 두 줄까지. -->
+      <p v-if="used" class="b-meta used" data-testid="home-used">{{ t('home.result.used', { prompt: used }) }}</p>
       <!-- 실패는 결과 바로 아래: 무슨 일이 났는지 결과 자리에서 이어 읽음. -->
       <BTile v-if="failed" :key="failed.id" :span="4" class="failed">
         <BIcon name="alert" />
@@ -113,5 +117,6 @@ onMounted(async () => {
 .failed{display:flex;gap:10px;align-items:center;color:var(--danger)}
 .failed p{margin:0;color:var(--ink-muted);font-size:var(--fs-footnote)}
 .failed b{color:var(--danger)}
+.used{grid-column:1/-1;margin:-4px 0 0;padding:0 var(--pad-tile);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 </style>
 

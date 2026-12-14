@@ -107,6 +107,13 @@ it('share_008_member_run_wiring', async () => {
     JSON.parse(Buffer.from(open(minji.privateKey, Buffer.from(settings?.data ?? '', 'base64url'))).toString()),
   ).toMatchObject({ values: { '6.text': '비밀 프롬프트' } });
 
+  // 실행 값도 같은 봉인본으로 받는다(결과 옆 「쓴 프롬프트」). 다른 참여자는 404.
+  const usedRes = await as('GET', `/api/member/jobs/${job?.id}/settings`);
+  expect(usedRes.status).toBe(200);
+  const used = new Uint8Array(await usedRes.arrayBuffer());
+  expect(JSON.parse(Buffer.from(open(minji.privateKey, used)).toString())).toMatchObject({
+    values: { '6.text': '비밀 프롬프트' },
+  });
   // 참여자만 연다: 받은 봉인본은 민지 키로 PNG, 방장 자산 API는 404, 다른 참여자도 404
   const outcome = done?.assetIds[0] ?? '';
   const file = new Uint8Array(await (await as('GET', `/api/member/assets/${outcome}/file`)).arrayBuffer());
@@ -117,6 +124,7 @@ it('share_008_member_run_wiring', async () => {
     generateKeyPairSync('ec', { namedCurve: 'P-256' }).publicKey.export({ format: 'jwk' }) as MemberPublicKey,
   );
   expect((await other('GET', `/api/member/assets/${outcome}/file`)).status).toBe(404);
+  expect((await other('GET', `/api/member/jobs/${job?.id}/settings`)).status).toBe(404);
   // JOB-002: 미리보기도 자기 작업만. 남의 작업은 없는 것처럼 404.
   expect((await other('GET', `/api/member/jobs/${job?.id}/preview`)).status).toBe(404);
 

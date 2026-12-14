@@ -27,6 +27,7 @@ const dict = {
   'home.connect.cta': 'Connect ComfyUI',
   'home.recent.title': 'Recent',
   'home.recent.none': 'No earlier pictures',
+  'home.result.used': 'Prompt used · {prompt}',
   'home.empty.note': 'No pictures yet',
   'viewer.dialog.label': 'Image viewer',
   'viewer.close.label': 'Close',

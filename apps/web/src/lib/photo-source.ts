@@ -90,12 +90,42 @@ export async function openMine(id: string): Promise<Uint8Array> {
   if (!key) throw new NeedsKey();
   return openSealed(key, await memberApi.sealed(id));
 }
+/** SHARE-008: 봉인을 푼 실행 값. 깨졌거나 모양이 다르면 빈 값(그림은 그대로 보인다). */
+export function runSettings(plain: Uint8Array): { prompt?: string; values?: Record<string, unknown> } {
+  try {
+    const v: unknown = JSON.parse(new TextDecoder().decode(plain));
+    if (!v || typeof v !== 'object') return {};
+    const { prompt, values } = v as Record<string, unknown>;
+    return {
+      ...(typeof prompt === 'string' ? { prompt } : {}),
+      ...(values && typeof values === 'object' ? { values: values as Record<string, unknown> } : {}),
+    };
+  } catch {
+    return {};
+  }
+}
+/** 그 작업에 실제로 쓴 값(없으면 host가 준 이름표). */
+async function usedSettings(j: JobDto): Promise<Record<string, unknown>> {
+  const key = await deviceKey.get();
+  const got = key
+    ? runSettings(await openSealed(key, await memberApi.settings(j.id)).catch(() => new Uint8Array()))
+    : {};
+  return { prompt: j.prompt, ...got };
+}
 export const mineSource = (jobs: readonly JobDto[]): PhotoSource => ({
   key: `mine:${jobs.map((j) => `${j.id}${j.assetIds.length}`).join()}`,
   list: async () =>
-    jobs.flatMap((j) =>
-      j.assetIds.map((id) => ({ id, createdAt: j.createdAt, alt: altText(j.prompt), settings: { prompt: j.prompt } })),
-    ),
+    (
+      await Promise.all(
+        jobs
+          .filter((j) => j.assetIds.length)
+          .map(async (j) => {
+            const settings = await usedSettings(j).catch(() => ({ prompt: j.prompt }));
+            const prompt = typeof settings.prompt === 'string' ? settings.prompt : j.prompt;
+            return j.assetIds.map((id) => ({ id, createdAt: j.createdAt, alt: altText(prompt), settings }));
+          }),
+      )
+    ).flat(),
   src: async (p) => URL.createObjectURL(new Blob([new Uint8Array(await openMine(p.id))])),
 });
 

@@ -48,6 +48,8 @@ export const memberApi = {
   previewUrl: (id: string, step = 0) => `${apiPath(API.memberJobPreview, { id })}?s=${step}`,
   /** SHARE-008: 봉인본. 이 기기 열쇠로 풀어야 그림이 된다. */
   sealed: (id: string) => requestBytes(apiPath(API.memberAssetFile, { id })),
+  /** SHARE-008: 그 작업에 쓴 값의 봉인본. */
+  settings: (jobId: string) => requestBytes(apiPath(API.memberJobSettings, { id: jobId })),
   /** SHARE-007: 204. 비밀번호 틀림 401 share.signinFailed. */
   leave: (dto: MemberLeaveDto) => request<void>(API.memberLeave, 'POST', dto),
 };

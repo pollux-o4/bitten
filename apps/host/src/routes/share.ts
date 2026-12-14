@@ -158,6 +158,16 @@ export const shareRoutes: Route[] = [
     if (!memberOf(who).jobs.includes(id)) throw new HttpError(404, 'no preview', 'request.invalid');
     return previewReply(deps, id);
   }),
+  route('GET', API.memberJobSettings, ({ deps, who, params }) => {
+    const id = params.id ?? '';
+    const sealed = memberOf(who).jobs.includes(id) ? deps.store.sealed.get(id) : undefined;
+    if (!sealed) throw new HttpError(404, 'settings not found', 'asset.notFound');
+    return {
+      file: Buffer.from(sealed.data, 'base64url'),
+      type: 'application/octet-stream',
+      cache: 'private, no-store',
+    };
+  }),
   // SHARE-008 3·7: 참여자 결과는 봉인본 그대로 준다. 여는 것은 참여자 기기(host는 못 푼다).
   route('GET', API.memberAssetFile, ({ deps, who, params }) => {
     const id = params.id ?? '';

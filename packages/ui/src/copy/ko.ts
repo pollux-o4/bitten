@@ -24,6 +24,7 @@ export const ko = {
   'home.connect.cta': 'ComfyUI 연결',
   'home.recent.title': '최근',
   'home.recent.none': '이전 그림 없음',
+  'home.result.used': '쓴 프롬프트 · {prompt}',
   'home.empty.note': '아직 만든 그림 없음',
   'viewer.dialog.label': '이미지 보기',
   'viewer.close.label': '닫기',

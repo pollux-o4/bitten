@@ -121,6 +121,8 @@ export const API = {
   memberRuns: '/api/member/runs',
   memberJobs: '/api/member/jobs',
   memberJobPreview: '/api/member/jobs/:id/preview',
+  /** SHARE-008: 그 실행에 쓴 값(prompt·values)의 봉인본. 여는 것은 참여자 기기. */
+  memberJobSettings: '/api/member/jobs/:id/settings',
   /** HOST-001 엔진 상태(EngineDto[], 주소·경로 없음)를 참여자에게. 방장 /api/health의 engines와 같은 값. */
   memberEngines: '/api/member/engines',
   memberAssetFile: '/api/member/assets/:id/file',
