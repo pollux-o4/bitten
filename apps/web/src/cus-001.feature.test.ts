@@ -2,11 +2,10 @@ import { describeFeature, loadFeature } from '@amiceli/vitest-cucumber';
 import type { WorkflowOptionDto } from '@bitten/contracts';
 import { expect } from 'vitest';
 import { draftOf, isDirty, type Reach, savedFields, withReach, withValue } from './lib/custom-draft';
-import { filterSections, sheetSections } from './lib/custom-sheet';
+import { filterSections, reachChoices, rowPreview, rowsReach, type SheetRow, sheetSections } from './lib/custom-sheet';
 import { keepIntent } from './lib/home-intent';
 import { groupsOf, withGroupReach } from './lib/option-groups';
 import { homeLabels, keepTouched, nameOf, setupLabels } from './lib/options';
-import { keyFirst } from './lib/workflowSections';
 
 // CUS-001 편집 시트 규칙의 정본은 features/CUS-001.feature.
 const feature = await loadFeature('apps/web/features/CUS-001.feature');
@@ -99,21 +98,6 @@ describeFeature(feature, ({ Scenario, ScenarioOutline }) => {
     Then('편집 열기가 {string}', () => expect(kept).toEqual(ex['남음'] === '남는다' ? intent : undefined));
   });
 
-  Scenario('편집 목록은 자주 바꾸는 칸을 먼저 둔다', ({ Given, When, Then }) => {
-    let roles: Array<{ key: string; role: WorkflowOptionDto['role'] }> = [];
-    let shown: string[] = [];
-    Given('칸 역할이 그래프 순서로 {string}이다', (_, s: string) => {
-      roles = list(s).map((x) => {
-        const [key = '', role] = x.split(':');
-        return { key, role: role as WorkflowOptionDto['role'] };
-      });
-    });
-    When('편집 목록을 만들면', () => {
-      shown = keyFirst(roles).map((o) => o.key);
-    });
-    Then('칸 순서는 {string}이다', (_, s: string) => expect(shown).toEqual(list(s)));
-  });
-
   /** "key:role=value" 목록 → 칸. node는 키의 앞부분. */
   const optionsFrom = (spec: string): WorkflowOptionDto[] =>
     list(spec).map((item) => {
@@ -121,7 +105,16 @@ describeFeature(feature, ({ Scenario, ScenarioOutline }) => {
       const [key = '', role = 'etc'] = head.split(':');
       const node = key.split('.')[0] ?? '';
       const input = key.slice(node.length + 1).replace(/#.*$/, '');
-      return { key, node, input, type: 'T', kind: 'text', value, role: role as WorkflowOptionDto['role'] };
+      const image = role === 'image';
+      return {
+        key,
+        node,
+        input,
+        type: 'T',
+        kind: image ? 'image' : 'text',
+        value,
+        role: (image ? 'etc' : role) as WorkflowOptionDto['role'],
+      };
     });
 
   Scenario(
@@ -142,6 +135,31 @@ describeFeature(feature, ({ Scenario, ScenarioOutline }) => {
       Then('묶음별 줄은 {string}이다', (_, want: string) => expect(shown).toBe(want));
     },
   );
+
+  ScenarioOutline('줄은 편집본의 지금 값과 범위를 보이고 이미지는 친구 범위를 막는다', ({ Given, When, Then }, ex) => {
+    let rows: SheetRow[] = [];
+    let draft = draftOf({ name: 'c', exposed: [] });
+    let seen = { value: '', reach: '', member: '' };
+    Given('칸이 {string}이고 편집본은 {string}이다', () => {
+      rows = sheetSections(optionsFrom(ex['칸']), []).flatMap((s) => s.rows);
+      for (const e of list(ex['편집'])) {
+        const [head = '', value] = e.split('=');
+        const [key = '', reach] = head.split(':');
+        draft = value === undefined ? withReach(draft, key, reach as Reach) : withValue(draft, key, value);
+      }
+    });
+    When('줄 {string}을 보면', () => {
+      const picked = ex['줄'] === '*' ? rows : rows.filter((r) => r.id === ex['줄']);
+      seen = {
+        value: picked.length === 1 ? rowPreview(picked[0] as SheetRow, draft.values) : '',
+        reach: rowsReach(draft, picked) ?? '-',
+        member: reachChoices(picked).find((c) => c.value === 'member')?.disabled ? '막힘' : '됨',
+      };
+    });
+    Then('지금 값은 {string}, 범위는 {string}, 친구 고르기는 {string}다', () =>
+      expect(seen).toEqual({ value: ex['값'], reach: ex['범위'], member: ex['친구'] }),
+    );
+  });
 
   ScenarioOutline('편집 목록은 칸 이름·지금 값으로 찾는다', ({ Given, When, Then }, ex) => {
     let options: WorkflowOptionDto[] = [];

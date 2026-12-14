@@ -55,15 +55,23 @@ Feature: 커스텀 편집 시트
       | home     | 남는다 |
       | workflow | 버려진다 |
 
-  Scenario: 편집 목록은 자주 바꾸는 칸을 먼저 둔다
-    Given 칸 역할이 그래프 순서로 "x:etc,w:size,t:prompt,s:seed"이다
-    When 편집 목록을 만들면
-    Then 칸 순서는 "t,s,x,w"이다
-
   Scenario: 편집 목록은 홈에 보이는 칸을 맨 위 칸 묶음에 두고 나머지는 값 배치 묶음을 따른다
     Given 칸이 "25.s#/0/text:prompt,25.s#/1/text:prompt,27.prompt:prompt,8.steps:sampling"이고 저장된 노출은 "27.prompt"다
     When 편집 목록을 만들면
     Then 묶음별 줄은 "open=27.prompt | key=25.s#/0,25.s#/1 | g-1=8.steps"이다
+
+  Scenario Outline: 줄은 편집본의 지금 값과 범위를 보이고 이미지는 친구 범위를 막는다
+    Given 칸이 "<칸>"이고 편집본은 "<편집>"이다
+    When 줄 "<줄>"을 보면
+    Then 지금 값은 "<값>", 범위는 "<범위>", 친구 고르기는 "<친구>"다
+
+    Examples:
+      | 칸                         | 편집                 | 줄        | 값        | 범위  | 친구 |
+      | 27.prompt=cat              | 27.prompt=dog        | 27.prompt | dog       | fixed | 됨   |
+      | 27.prompt=cat              | 27.prompt=           | 27.prompt | 빈 값     | fixed | 됨   |
+      | 27.prompt=cat              | 27.prompt:member     | 27.prompt | cat       | member| 됨   |
+      | 3.image:image=a.png        | 3.image:member       | 3.image   | a.png     | owner | 막힘 |
+      | 27.prompt=cat,8.steps=20   | 27.prompt:owner      | *         |           | -     | 됨   |
 
   Scenario Outline: 편집 목록은 칸 이름·지금 값으로 찾는다
     Given 칸이 "27.prompt:prompt=korean cat,8.steps:sampling=20,8.cfg:sampling=7"이다

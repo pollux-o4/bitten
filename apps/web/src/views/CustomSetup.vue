@@ -2,9 +2,18 @@
 import type { CustomDto } from '@bitten/contracts';
 import { BChoiceList, BConfirm, BListGroup, BListRow, BModalSheet, BPressButton, BSearch, BWell, t } from '@bitten/ui';
 import { computed, ref, watchEffect } from 'vue';
-import { draftOf, isDirty, openCount, REACHES, type Reach, savedFields, withValue } from '../lib/custom-draft';
-import { filterSections, rowPreview, type SheetRow, sheetSections } from '../lib/custom-sheet';
-import { groupReach, withGroupReach } from '../lib/option-groups';
+import { draftOf, isDirty, openCount, type Reach, savedFields, withValue } from '../lib/custom-draft';
+import {
+  currentOf,
+  filterSections,
+  reachChoices,
+  reachTag,
+  rowPreview,
+  rowsReach,
+  type SheetRow,
+  sheetSections,
+} from '../lib/custom-sheet';
+import { withGroupReach } from '../lib/option-groups';
 import { useBitten } from '../lib/store';
 import OptionField from './OptionField.vue';
 
@@ -26,15 +35,6 @@ const rowCount = computed(() => sections.value.reduce((n, s) => n + s.rows.lengt
 /** 찾기는 한 화면(4±1 묶음)을 넘을 때만. */
 const searchable = computed(() => rowCount.value > 8);
 
-const hasImage = (rows: readonly SheetRow[]) => rows.some((r) => r.group.members.some((o) => o.kind === 'image'));
-const reachOfRows = (rows: readonly SheetRow[]): Reach | undefined => {
-  const [first, ...rest] = rows.map((r) => groupReach(draft.value, r.group));
-  return rest.every((r) => r === first) ? first : undefined;
-};
-const shownReach = (rows: readonly SheetRow[]) => {
-  const r = reachOfRows(rows);
-  return hasImage(rows) && r === 'member' ? 'owner' : r;
-};
 function setReach(rows: readonly SheetRow[], reach: Reach) {
   draft.value = rows.reduce((d, r) => withGroupReach(d, r.group, reach), draft.value);
 }
@@ -42,33 +42,14 @@ function setReach(rows: readonly SheetRow[], reach: Reach) {
 /** 열린 칸 시트: 줄 하나(값 + 범위) 또는 묶음 전체(범위만). */
 const target = ref<{ title: string; rows: readonly SheetRow[] }>();
 const single = computed(() => (target.value?.rows.length === 1 ? target.value.rows[0] : undefined));
-const current = (key: string, fallback: unknown) => (key in draft.value.values ? draft.value.values[key] : fallback);
 const setValue = (key: string, v: unknown) => {
   draft.value = withValue(draft.value, key, v);
 };
 
-/** 줄에 보일 지금 값. 비운 글은 「빈 값」으로 알린다(노드 종류로 대신하면 비운 줄 모른다). */
-const previewOf = (r: SheetRow) =>
-  rowPreview(r, draft.value.values) ||
-  (r.group.members.some((o) => current(o.key, o.value) === '') ? t('custom.setup.blank') : '');
-
-const REACH = {
-  fixed: ['custom.reach.fixed', 'custom.reach.fixedMeaning'],
-  owner: ['custom.reach.owner', 'custom.reach.ownerMeaning'],
-  member: ['custom.reach.member', 'custom.reach.memberMeaning'],
-} as const;
-const TONE = { fixed: 'quiet', owner: 'soft', member: 'solid' } as const;
-const tagOf = (r: Reach | undefined) => (r ? t(REACH[r][0]) : '—');
-const choices = (rows: readonly SheetRow[]) =>
-  REACHES.map((value) => {
-    const off = value === 'member' && hasImage(rows);
-    return {
-      value,
-      label: t(REACH[value][0]),
-      desc: off ? t('custom.reach.imageOnly') : t(REACH[value][1]),
-      disabled: off,
-    };
-  });
+const tagProps = (r: SheetRow) => {
+  const { tag, tone } = reachTag(rowsReach(draft.value, [r]));
+  return { tag, tagTone: tone };
+};
 
 const ask = ref<'delete' | 'discard'>();
 function close() {
@@ -99,7 +80,7 @@ async function remove() {
             {{ t('custom.setup.all') }}
           </BPressButton>
         </template>
-        <BListRow v-for="r in s.rows" :key="r.id" :title="r.title" :meta="previewOf(r) || r.type" :tag="tagOf(shownReach([r]))" :tag-tone="TONE[shownReach([r]) ?? 'fixed']"
+        <BListRow v-for="r in s.rows" :key="r.id" :title="r.title" :meta="rowPreview(r, draft.values) || r.type" v-bind="tagProps(r)"
           @select="target = { title: r.title, rows: [r] }" />
       </BListGroup>
       <p v-if="!shown.length" class="b-meta empty">{{ t('custom.setup.empty') }}</p>
@@ -115,9 +96,9 @@ async function remove() {
         <div class="b-form field">
           <template v-if="single">
             <OptionField v-for="o in single.group.members" :key="o.key" :option="o" :label="single.group.members.length > 1 ? o.input : t('custom.setup.value')"
-              :model-value="current(o.key, o.value)" @update:model-value="(v: unknown) => setValue(o.key, v)" />
+              :model-value="currentOf(o, draft.values)" @update:model-value="(v: unknown) => setValue(o.key, v)" />
           </template>
-          <BChoiceList :model-value="shownReach(target.rows)" :label="target.title" :options="choices(target.rows)" @update:model-value="(r: Reach) => target && setReach(target.rows, r)" />
+          <BChoiceList :model-value="rowsReach(draft, target.rows)" :label="target.title" :options="reachChoices(target.rows)" @update:model-value="(r: Reach) => target && setReach(target.rows, r)" />
         </div>
         <template #foot>
           <BPressButton variant="primary" class="primary" type="button" @click="target = undefined">{{ t('custom.setup.done') }}</BPressButton>

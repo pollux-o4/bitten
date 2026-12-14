@@ -2,7 +2,8 @@
 // 워크플로마다 다른 규칙은 두지 않는다: 순서·묶음·찾기 모두 옵션의 역할·키·이름만 본다.
 import type { WorkflowLayoutDto, WorkflowOptionDto } from '@bitten/contracts';
 import { t } from '@bitten/ui';
-import { groupPreview, groupsOf, type OptionGroup } from './option-groups';
+import { type CustomDraft, REACHES, type Reach } from './custom-draft';
+import { groupPreview, groupReach, groupsOf, type OptionGroup } from './option-groups';
 import { homeLabels, inputName } from './options';
 import { keyFirst, sectionsOf } from './workflowSections';
 
@@ -19,7 +20,6 @@ export interface SheetRow {
 export interface SheetSection {
   readonly key: string;
   readonly title: string;
-  readonly color?: string | undefined;
   readonly rows: readonly SheetRow[];
 }
 
@@ -50,19 +50,18 @@ export function sheetSections(
 ): SheetSection[] {
   const open = new Set(exposed);
   const labels = homeLabels(options);
-  const home = new Map<string, { title: string; color?: string | undefined; index: number }>();
+  const home = new Map<string, { title: string; index: number }>();
   const sections = sectionsOf(options, layout, titles);
   sections.forEach((s, index) => {
-    for (const n of s.nodes) for (const o of n.options) home.set(o.key, { title: s.title, color: s.color, index });
+    for (const n of s.nodes) for (const o of n.options) home.set(o.key, { title: s.title, index });
   });
-  const out = new Map<string, { title: string; color?: string | undefined; index: number; rows: SheetRow[] }>();
+  const out = new Map<string, { title: string; index: number; rows: SheetRow[] }>();
   for (const g of groupsOf(keyFirst(options))) {
     const isOpen = g.members.some((o) => open.has(o.key));
     const at = home.get(g.members[0]?.key ?? '');
     const key = isOpen ? OPEN : String(at?.index ?? 'etc');
     const bucket = out.get(key) ?? {
       title: isOpen ? t('custom.setup.open') : (at?.title ?? ''),
-      color: isOpen ? undefined : at?.color,
       index: isOpen ? -1 : (at?.index ?? Number.MAX_SAFE_INTEGER),
       rows: [],
     };
@@ -74,25 +73,61 @@ export function sheetSections(
     .map(([k, b]) => ({
       key: k === OPEN ? OPEN : (sections[Number(k)]?.key ?? k),
       title: b.title,
-      color: b.color,
       rows: b.rows,
     }));
 }
 
-/** 줄의 지금 값 한 줄(객체 안 묶음은 글 칸, 아니면 값). 편집본 값이 있으면 그것. */
-export function rowPreview(row: SheetRow, values: Readonly<Record<string, unknown>> = {}): string {
-  const members = row.group.members.map((o) => (o.key in values ? { ...o, value: values[o.key] } : o));
-  if (members.length > 1 || members[0]?.key !== row.id) return groupPreview({ id: row.id, members }) ?? '';
-  const v = members[0]?.value;
-  return v === undefined || v === null ? '' : String(v).replace(/\s+/g, ' ').trim();
+type Values = Readonly<Record<string, unknown>>;
+
+/** 칸의 지금 값: 편집본에 있으면 그것, 없으면 워크플로 값. 값 덮어쓰기의 단일 출처. */
+export const currentOf = (o: Pick<WorkflowOptionDto, 'key' | 'value'>, values: Values): unknown =>
+  o.key in values ? values[o.key] : o.value;
+
+/** 줄의 지금 값 한 줄(객체 안 묶음은 글 칸, 아니면 값). 비운 글은 「빈 값」(비운 줄을 알아보게). */
+export function rowPreview(row: SheetRow, values: Values = {}): string {
+  const members = row.group.members.map((o) => ({ ...o, value: currentOf(o, values) }));
+  const text =
+    members.length > 1 || members[0]?.key !== row.id
+      ? (groupPreview({ id: row.id, members }) ?? '')
+      : String(members[0]?.value ?? '')
+          .replace(/\s+/g, ' ')
+          .trim();
+  return text || (members.some((o) => o.value === '') ? t('custom.setup.blank') : '');
 }
 
+const hasImage = (rows: readonly SheetRow[]) => rows.some((r) => r.group.members.some((o) => o.kind === 'image'));
+
+/** 줄들의 범위: 모두 같으면 그것, 섞였으면 없음. 이미지는 친구가 못 바꾸므로 친구여도 「나」로 보인다. */
+export function rowsReach(d: CustomDraft, rows: readonly SheetRow[]): Reach | undefined {
+  const [first, ...rest] = rows.map((r) => groupReach(d, r.group));
+  const r = rest.every((x) => x === first) ? first : undefined;
+  return r === 'member' && hasImage(rows) ? 'owner' : r;
+}
+
+const REACH_COPY = {
+  fixed: ['custom.reach.fixed', 'custom.reach.fixedMeaning'],
+  owner: ['custom.reach.owner', 'custom.reach.ownerMeaning'],
+  member: ['custom.reach.member', 'custom.reach.memberMeaning'],
+} as const;
+/** 범위 → 꼬리표 이름·강조 정도(고정 < 나 < 친구). */
+export const reachTag = (r: Reach | undefined) => ({
+  tag: r ? t(REACH_COPY[r][0]) : '—',
+  tone: ({ fixed: 'quiet', owner: 'soft', member: 'solid' } as const)[r ?? 'fixed'],
+});
+/** 범위 고르기 선택지. 이미지가 든 줄은 친구를 막고 까닭을 뜻 자리에 쓴다. */
+export const reachChoices = (rows: readonly SheetRow[]) =>
+  REACHES.map((value) => {
+    const off = value === 'member' && hasImage(rows);
+    return {
+      value,
+      label: t(REACH_COPY[value][0]),
+      desc: t(off ? 'custom.reach.imageOnly' : REACH_COPY[value][1]),
+      disabled: off,
+    };
+  });
+
 /** 찾기: 띄어 쓴 낱말이 모두 이름·종류·키·지금 값 어딘가에 있으면 남긴다. 빈 묶음은 뺀다. O(n·q). */
-export function filterSections(
-  sections: readonly SheetSection[],
-  query: string,
-  values: Readonly<Record<string, unknown>> = {},
-): SheetSection[] {
+export function filterSections(sections: readonly SheetSection[], query: string, values: Values = {}): SheetSection[] {
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
   if (!words.length) return [...sections];
   const hit = (r: SheetRow) => {
