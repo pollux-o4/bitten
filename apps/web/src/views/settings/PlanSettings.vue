@@ -23,6 +23,40 @@ const onOff = [
   { value: 'off' as const, label: t('plan.dev.off') },
 ];
 const setDev = (dev: NonNullable<PatchPlanDto['dev']>) => patch({ dev });
+
+/** 개발용 스위치 표: 줄 하나 = 이름·지금 값·고를 값·바꾸기. 새 스위치는 표에 한 줄. */
+interface DevSwitch {
+  label: string;
+  value: string;
+  options: readonly { value: string; label: string }[];
+  set(value: string): void;
+}
+const switches = computed((): DevSwitch[] => {
+  const dev = plan.value?.dev;
+  if (!dev) return [];
+  return [
+    {
+      label: t('plan.dev.title'),
+      value: dev.tier ?? 'auto',
+      options: tiers,
+      set: (v) => setDev({ tier: v as DevTier }),
+    },
+    {
+      label: t('plan.dev.paywall'),
+      value: dev.paywall,
+      options: onOff,
+      set: (v) => setDev({ paywall: v as 'on' | 'off' }),
+    },
+    {
+      label: t('plan.dev.installGuide'),
+      value: guide.muted.value ? 'off' : 'on',
+      options: onOff,
+      set: (v) => {
+        guide.muted.value = v === 'off';
+      },
+    },
+  ];
+});
 </script>
 <template>
   <BTile v-if="plan && view" :span="4" :label="t('plan.panel.label')" class="plan">
@@ -39,17 +73,9 @@ const setDev = (dev: NonNullable<PatchPlanDto['dev']>) => patch({ dev });
     </section>
     <section v-if="plan.dev" class="dev" :aria-label="t('plan.dev.badge')">
       <p class="dev__head"><span class="dev__badge">{{ t('plan.dev.badge') }}</span><span class="dev__note">{{ t('plan.dev.note') }}</span></p>
-      <div class="dev__row">
-        <p class="dev__title">{{ t('plan.dev.title') }}</p>
-        <BSegmented even :model-value="plan.dev.tier ?? 'auto'" :label="t('plan.dev.title')" :options="tiers" @update:model-value="(tier) => setDev({ tier })" />
-      </div>
-      <div class="dev__row">
-        <p class="dev__title">{{ t('plan.dev.paywall') }}</p>
-        <BSegmented even :model-value="plan.dev.paywall" :label="t('plan.dev.paywall')" :options="onOff" @update:model-value="(paywall) => setDev({ paywall })" />
-      </div>
-      <div class="dev__row">
-        <p class="dev__title">{{ t('plan.dev.installGuide') }}</p>
-        <BSegmented even :model-value="guide.muted.value ? 'off' : 'on'" :label="t('plan.dev.installGuide')" :options="onOff" @update:model-value="(v) => (guide.muted.value = v === 'off')" />
+      <div v-for="sw in switches" :key="sw.label" class="dev__row">
+        <p class="dev__title">{{ sw.label }}</p>
+        <BSegmented even :model-value="sw.value" :label="sw.label" :options="sw.options" @update:model-value="sw.set" />
       </div>
     </section>
   </BTile>
