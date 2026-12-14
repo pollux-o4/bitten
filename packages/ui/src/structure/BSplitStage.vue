@@ -116,7 +116,7 @@ const frame = (i: 0 | 1): StyleValue => {
 .stage{
   --spring:linear(0,.009,.035 2.1%,.141,.281 6.7%,.723 12.9%,.938 16.7%,1.017,1.077,1.121,1.149 24.3%,1.159,1.163,1.161,1.154 29.9%,1.129 32.8%,1.051 39.6%,1.017 43.1%,.991,.977 51%,.974 53.8%,.975 57.1%,.997 69.8%,1.003 76.9%,1);
   --dur:680ms;
-  grid-column:1 / -1;display:grid;grid-template-columns:subgrid;position:relative;isolation:isolate
+  grid-column:1 / -1;display:grid;grid-template-columns:subgrid;row-gap:inherit;position:relative;isolation:isolate
 }
 .stage.live.toggling{transition:margin-bottom var(--dur) var(--spring)}
 .stage:not(.live) .veil,.stage:not(.live) .frame,.stage:not(.live)>:deep(*){transition:none}
