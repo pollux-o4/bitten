@@ -10,7 +10,7 @@ const dict = {
   'nav.workflow.label': 'Workflows',
   'nav.settings.label': 'Settings',
   'nav.sidebar.toggle': 'Collapse or expand sidebar',
-  'app.offline.message': 'Not connected to bitten host',
+  'app.offline.message': 'Not connected to the bitten server',
   'app.offline.retry': 'Reconnect',
   'app.offline.settings': 'Settings',
   'app.offline.restart': 'Restart',

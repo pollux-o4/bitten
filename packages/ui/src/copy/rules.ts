@@ -10,6 +10,7 @@ export const PLAIN_WORDS: Readonly<Record<string, string>> = {
   빌드: '개발용 앱',
   버블: '단추',
   '설정 글': '설정 코드',
+  'bitten host': 'bitten 서버',
 };
 
 const literal = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');

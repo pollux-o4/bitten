@@ -7,7 +7,7 @@ export const ko = {
   'nav.workflow.label': '워크플로',
   'nav.settings.label': '설정',
   'nav.sidebar.toggle': '사이드바 접기·펼치기',
-  'app.offline.message': 'bitten host 연결 안 됨',
+  'app.offline.message': 'bitten 서버와 연결 안 됨',
   'app.offline.retry': '다시 연결',
   'app.offline.settings': '설정',
   'app.offline.restart': '다시 시작',
