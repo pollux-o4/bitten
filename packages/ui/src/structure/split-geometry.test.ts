@@ -14,11 +14,14 @@ describe('job_002 분할 무대 기하', () => {
     expect(idlePieces('y', 400, 300, tiles)[0].height).toBeCloseTo(225);
   });
 
-  it('창은 조각 자리를 층 가장자리에서 잘라 내고, 붙은 조각은 맞닿은 모서리만 각진다', () => {
-    const piece = { left: 200, top: 0, width: 200, height: 300 };
-    expect(windowOf(piece, 400, 412, cornersOf('x', 1, true), '26px')).toBe(
-      'inset(0px 0px 112px 200px round 0px 26px 26px 0px)',
-    );
+  it('붙은 두 창은 폭이 소수여도 같은 경계를 공유하고, 맞닿은 모서리만 각진다', () => {
+    const w = 415.5;
+    const [a, b] = idlePieces('x', w, 311.625);
+    const edge = (s: string) => s.match(/[\d.]+px/g)?.map(parseFloat) ?? [];
+    const [, right] = edge(windowOf(a, w, 400, cornersOf('x', 0, true), '26px'));
+    const [, , , left] = edge(windowOf(b, w, 400, cornersOf('x', 1, true), '26px'));
+    expect(w - (right ?? 0)).toBe(left);
+    expect(windowOf(b, w, 400, cornersOf('x', 1, true), '26px')).toMatch(/round 0px 26px 26px 0px\)$/);
     expect(cornersOf('y', 0, false)).toEqual([true, true, true, true]);
   });
 });

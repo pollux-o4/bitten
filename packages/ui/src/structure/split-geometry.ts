@@ -35,8 +35,11 @@ export const cornersOf = (axis: Axis, i: 0 | 1, merged: boolean): [boolean, bool
  * 창 모양만 전환해 레이아웃 없이 움직인다. 층 크기는 w × h.
  */
 export const windowOf = (piece: Box, w: number, h: number, round: readonly boolean[], r: string): string => {
-  // 정수 픽셀: 붙은 두 창의 경계가 같은 픽셀에 떨어져 이음선에 반투명 줄이 생기지 않는다.
-  const f = (n: number) => `${Math.max(0, Math.round(n))}px`;
+  // 모서리 좌표를 정수 픽셀로 맞춘 뒤 여백을 잰다: 맞닿은 두 창이 같은 경계 좌표를 공유해 틈·겹침이 0이 된다.
+  const [x1, x2, y1, y2] = [piece.left, piece.left + piece.width, piece.top, piece.top + piece.height].map(
+    Math.round,
+  ) as [number, number, number, number];
+  const f = (n: number) => `${Math.max(0, n)}px`;
   const radii = round.map((on) => (on ? r : '0px')).join(' ');
-  return `inset(${f(piece.top)} ${f(w - piece.left - piece.width)} ${f(h - piece.top - piece.height)} ${f(piece.left)} round ${radii})`;
+  return `inset(${f(y1)} ${f(w - x2)} ${f(h - y2)} ${f(x1)} round ${radii})`;
 };
