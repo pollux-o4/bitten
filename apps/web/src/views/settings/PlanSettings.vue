@@ -1,22 +1,15 @@
 <script setup lang="ts">
 import type { PatchPlanDto } from '@bitten/contracts';
-import { BActionRow, BIcon, BSegmented, BTile, BToggle, t } from '@bitten/ui';
+import { BActionRow, BIcon, BSegmented, BTile, t } from '@bitten/ui';
 import { computed } from 'vue';
 import { planView, usePlan } from '../../lib/plan';
 
 /**
- * LIC-001·REP-001: 이용 등급(무료·체험·Pro)과 오류 보고 동의. 판정은 host가 하고 여기는 보여 주기만 한다.
+ * LIC-001: 이용 등급(무료·체험·Pro). 판정은 host가 하고 여기는 보여 주기만 한다. 오류 보고 동의(REP-001)는 개인정보 칸.
  * LIC-002 개발자 스위치는 host가 `dev`를 줄 때(개발 빌드)만 보인다 — 무료·Pro 화면을 재시작 없이 번갈아 비교.
- * 동의 스위치는 켜기 전까지 아무것도 보내지 않는다는 약속을 바로 옆 설명으로 보인다.
  */
 const { plan, patch } = usePlan();
 const view = computed(() => plan.value && planView(plan.value));
-const consent = computed({
-  get: () => plan.value?.reportConsent === 'granted',
-  set: async (on: boolean) => {
-    await patch({ reportConsent: on ? 'granted' : 'denied' });
-  },
-});
 type DevTier = NonNullable<NonNullable<PatchPlanDto['dev']>['tier']>;
 const tiers: { value: DevTier; label: string }[] = [
   { value: 'auto', label: t('plan.dev.auto') },
@@ -54,9 +47,6 @@ const setDev = (dev: NonNullable<PatchPlanDto['dev']>) => patch({ dev });
         <BSegmented even :model-value="plan.dev.paywall" :label="t('plan.dev.paywall')" :options="paywalls" @update:model-value="(paywall) => setDev({ paywall })" />
       </div>
     </section>
-    <BActionRow :title="t('plan.report.title')" :note="t('plan.report.note')">
-      <BToggle v-model="consent" :label="t('plan.report.title')" />
-    </BActionRow>
   </BTile>
 </template>
 <style scoped>

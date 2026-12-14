@@ -16,8 +16,8 @@ async function openSettings(page: Page, list: Engine[] | undefined) {
       r.request().method() === 'GET' ? r.fulfill({ json: configs(list) }) : r.fallback(),
     );
   }
-  await page.goto('/#settings');
-  await expect(page.getByRole('heading', { name: '설정' })).toBeVisible();
+  await page.goto('/#settings/engine');
+  await expect(page.getByRole('heading', { name: '생성 엔진', level: 1 })).toBeVisible();
 }
 
 const picker = (page: Page) => page.getByRole('radiogroup', { name: '기본 실행 엔진' });
@@ -59,7 +59,7 @@ test('host_004_home_without_engines_points_to_settings', async ({ page }) => {
   await expect(page.getByText('ComfyUI 연결 필요')).toBeVisible();
   await expect(page.getByText('꺼짐', { exact: true })).toHaveCount(0); // 없는 것과 꺼진 것은 다르다
   await page.getByRole('link', { name: 'ComfyUI 연결' }).click();
-  await expect(page.getByRole('heading', { name: '설정' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '생성 엔진', level: 1 })).toBeVisible();
 });
 
 /** playwright.config의 가짜 ComfyUI 포트 규칙: 웹 포트 +2. */
@@ -77,7 +77,7 @@ test('host_004_found_server_connects_real_host', async ({ page, baseURL }) => {
   page.on('response', (res) => {
     if (res.request().method() === 'POST' && res.url().endsWith('/api/engines')) status = res.status();
   });
-  await page.goto('/#settings');
+  await page.goto('/#settings/engine');
   await expect(page.getByText('이 PC에서 ComfyUI 찾음')).toBeVisible();
   await page.locator('.found').getByRole('button').click();
   try {
@@ -97,7 +97,7 @@ test('host_004_found_server_shows_error_on_failure', async ({ page }) => {
   await page.route('**/api/health', (r) => r.fulfill({ json: health([]) }));
   await page.route('**/api/engines/candidates', (r) => r.fulfill({ json: [{ url: dead, device: 'GPU' }] }));
   await page.route('**/api/engines', (r) => (r.request().method() === 'GET' ? r.fulfill({ json: [] }) : r.fallback()));
-  await page.goto('/#settings');
+  await page.goto('/#settings/engine');
   await page.locator('.found').getByRole('button').click();
   const alert = page.locator('.found [role="alert"]');
   await expect(alert).toContainText('연결할 수 없음', { timeout: 10_000 });
@@ -112,7 +112,7 @@ test('host_004_address_form_shows_host_error', async ({ page }) => {
   await page.route('**/api/health', (r) => r.fulfill({ json: health([]) }));
   await page.route('**/api/engines/candidates', (r) => r.fulfill({ json: [] }));
   await page.route('**/api/engines', (r) => (r.request().method() === 'GET' ? r.fulfill({ json: [] }) : r.fallback()));
-  await page.goto('/#settings');
+  await page.goto('/#settings/engine');
   await page.getByRole('button', { name: '주소로 연결' }).click();
   // 설정에는 주소 폼이 여럿(엔진·도우미)이라 엔진 이름 예시가 있는 폼으로 좁힌다.
   const form = page.locator('form.subform').filter({ has: page.getByPlaceholder('예: 작업실 PC') });
@@ -180,7 +180,7 @@ test('host_003_summary_drills_into_library', { tag: '@layout' }, async ({ page }
   await page.getByRole('button', { name: '종류로' }).click();
   await expect(page.getByRole('heading', { name: '모델 라이브러리' })).toBeVisible();
   await page.goBack();
-  await expect(page.getByRole('heading', { name: '설정' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '생성 엔진', level: 1 })).toBeVisible();
 });
 
 test('host_003_library_search_asks_host', async ({ page }) => {
@@ -202,5 +202,5 @@ test('host_003_library_search_asks_host', async ({ page }) => {
   await search.fill('없는모델');
   await expect(page.getByRole('status').filter({ hasText: '맞는 파일 없음' })).toBeVisible();
   await page.getByRole('button', { name: '설정으로' }).click(); // 바로 연 주소에서도 앱 안 위 화면으로
-  await expect(page.getByRole('heading', { name: '설정' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '생성 엔진', level: 1 })).toBeVisible();
 });

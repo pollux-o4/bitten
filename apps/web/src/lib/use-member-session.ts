@@ -1,6 +1,6 @@
 // SHARE-001 참여자 세션: 화면 갈래(member-session)에 host 호출·기억·폴링을 붙인다. 화면(MemberApp)은 그리기만.
 import { type JobDto, type MemberWorkflowDto, newRecoveryPassword } from '@bitten/contracts';
-import { onMounted, onUnmounted, reactive, ref } from 'vue';
+import { computed, onMounted, onUnmounted, reactive, ref } from 'vue';
 import { accountBody, type LeaveChoice, leaveWithPassword, signInWithPassword } from './member-account';
 import { deviceKey } from './member-keys';
 import { addPasskey, signInWithPasskey } from './member-passkey';
@@ -19,6 +19,9 @@ export function useMemberSession(hash = location.hash) {
   /** 워크플로별 입력 값. 키는 host가 공개한 exposed 그대로. */
   const values = reactive<Record<string, Record<string, string>>>({});
   const jobs = ref<JobDto[]>([]);
+  /** 이 화면에서 방금 만든 것: 홈이 그 자리에서 진행·완료를 보여 준다(누른 뒤 아무 일 없는 화면 금지). */
+  const latestId = ref<string>();
+  const latest = computed(() => jobs.value.find((j) => j.id === latestId.value));
 
   const fail = (err: unknown) => {
     const next = afterError(step.value.phase, err);
@@ -111,8 +114,10 @@ export function useMemberSession(hash = location.hash) {
   const make = (w: MemberWorkflowDto) =>
     act(async () => {
       step.value = { phase: 'in' };
+      const before = new Set(jobs.value.map((j) => j.id));
       await memberApi.run({ workflowId: w.id, values: { ...values[w.id] } });
       jobs.value = await memberApi.jobs();
+      latestId.value = jobs.value.find((j) => !before.has(j.id))?.id;
     });
   async function retry(): Promise<void> {
     if (code) step.value = { phase: 'invite' };
@@ -137,6 +142,7 @@ export function useMemberSession(hash = location.hash) {
     workflows,
     values,
     jobs,
+    latest,
     linked,
     recovery,
     join,

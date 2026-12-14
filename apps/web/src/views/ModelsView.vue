@@ -51,7 +51,7 @@ function setKind(k: string | undefined) {
 }
 function back() {
   if (kind.value) setKind(undefined);
-  else backTo('settings');
+  else backTo('settings/engine'); // 모델 라이브러리는 엔진 상세 아래
 }
 function clearFilters() {
   dir.value = undefined;

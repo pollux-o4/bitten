@@ -16,9 +16,9 @@ const reset = () => {
   state.open = false;
 };
 /** 대화를 비우고 도우미 켜짐 시나리오로. */
-const fresh = (view: 'home' | 'settings' = 'home') => {
+const fresh = (view: 'home' | 'settings' = 'home', item = '') => {
   reset();
-  return scenario('assist', view)();
+  return scenario('assist', view, item)();
 };
 export const Closed = { name: '닫힘(떠 있는 단추)', loaders: [() => fresh()] };
 export const Open = {
@@ -38,7 +38,7 @@ export const Answered = {
     await a.ask('노을 진 바닷가 풍경 프롬프트 써 줘');
   },
 };
-export const Settings = { name: '설정 · 켜짐', loaders: [() => fresh('settings')] };
+export const Settings = { name: '설정 · 켜짐', loaders: [() => fresh('settings', 'assist')] };
 // 도우미만 따로: 셸 없이 떠 있는 단추와 패널.
 export const DockOnly = {
   name: '도우미만',

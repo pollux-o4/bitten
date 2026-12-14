@@ -72,5 +72,5 @@ export const useProLock = (feature: ProFeature | undefined) => {
   const { plan } = usePlan();
   return computed(() => !!feature && !!plan.value?.locked.includes(feature));
 };
-/** 「Pro 켜기」가 데려갈 이용 칸 묶음의 고정 id. */
-export const PLAN_ANCHOR = 'settings-plan';
+/** 「Pro 켜기」·유예 배너가 데려갈 설정 상세(#settings/plan). */
+export const PLAN_PAGE = 'plan';

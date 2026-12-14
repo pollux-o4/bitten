@@ -11,7 +11,7 @@ test('bak_001_settings_backup_restore_summary', async ({ page, request }) => {
     )
     .toBe(true);
 
-  await page.goto('/#settings');
+  await page.goto('/#settings/engine');
   const panel = page.locator('.backup-panel');
   const download = page.waitForEvent('download');
   await panel.getByRole('button', { name: '백업 만들기' }).click();

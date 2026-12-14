@@ -26,11 +26,12 @@ test.beforeEach(async ({ page }) => {
 });
 
 test('ui_006_view_swap ui_006_grid_enter 탭을 옮기면 화면이 바뀌어 들어오고 격자가 차례로 뜬다', async ({ page }) => {
-  await page.goto('/#home');
+  // 설정 첫 화면은 행 목록(칸 격자 없음)이라 칸 격자가 있는 홈으로 옮겨 본다.
+  await page.goto('/#gallery');
   await page.waitForTimeout(600);
   await expectMotion(
     page,
-    () => page.getByRole('button', { name: '설정' }).first().click(),
+    () => page.getByRole('button', { name: '홈' }).first().click(),
     { cls: /v-view-leave-active/, prop: 'opacity' },
     { cls: /v-view-enter-active/, prop: 'transform' },
     { cls: /b-tile/, name: /^b-in$/ },
@@ -40,13 +41,14 @@ test('ui_006_view_swap ui_006_grid_enter 탭을 옮기면 화면이 바뀌어 �
 test('ui_006_toggle ui_006_indicator ui_006_disclosure 토글 손잡이·세그먼트 표시줄·펼침 화살표가 움직인다', async ({
   page,
 }) => {
-  await page.goto('/#settings');
+  await page.goto('/#settings/privacy');
   await page.waitForTimeout(600);
   await expectMotion(page, () => page.getByRole('switch', { name: '오류 보고 보내기' }).click(), {
     cls: /track/,
     prop: 'transform',
     pseudo: '::after',
   });
+  await page.goto('/#settings/plan');
   // 공유 host라 이전 값이 남는다: 지금 고르지 않은 값을 골랐다가 되돌린다.
   const tier = page.getByRole('radiogroup', { name: '등급 바꿔 보기' });
   const was = tier.locator('[aria-checked="true"]');
@@ -56,6 +58,7 @@ test('ui_006_toggle ui_006_indicator ui_006_disclosure 토글 손잡이·세그�
     prop: 'transform',
   });
   await tier.getByRole('radio', { name: before ?? '' }).click();
+  await page.goto('/#settings/assist');
   await expectMotion(page, () => page.locator('.dc__title').first().click(), { cls: /dc__chev/, prop: 'transform' });
   // 좁은 화면의 아래 탭 바도 같은 표시줄 이동을 쓴다.
   await page.setViewportSize({ width: 390, height: 800 });
@@ -67,7 +70,7 @@ test('ui_006_toggle ui_006_indicator ui_006_disclosure 토글 손잡이·세그�
 });
 
 test('ui_006_theme_fade 테마를 바꾸면 화면 전체가 한 번에 교차 페이드한다', async ({ page }) => {
-  await page.goto('/#settings');
+  await page.goto('/#settings/look');
   await page.waitForTimeout(600);
   await expectMotion(
     page,

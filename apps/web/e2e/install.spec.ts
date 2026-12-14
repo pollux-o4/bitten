@@ -31,7 +31,7 @@ test('ui_002_install_notice ui_006_notice_drop: 알림이 화면을 가리거나
 test('ui_008_steps_flow: 서버 PC에서 다른 기기 준비를 사람이 확인하며 끝까지 간다', { tag: '@layout' }, async ({
   page,
 }) => {
-  await page.goto('/#settings');
+  await page.goto('/#settings/device');
   const notice = page.getByRole('region', { name: NOTICE });
   await notice.getByRole('button', { name: '닫기' }).click();
   await expect(notice).toHaveCount(0);
@@ -47,7 +47,7 @@ test('ui_008_steps_flow: 서버 PC에서 다른 기기 준비를 사람이 확�
   await expect(sheet.getByRole('status')).toContainText('다른 기기 준비 완료');
   await expect(sheet.locator('[aria-current="step"]')).toHaveCount(0);
   await sheet.getByRole('button', { name: '완료' }).click();
-  await expect(page).toHaveURL(/#settings$/);
+  await expect(page).toHaveURL(/#settings\/device$/);
   // 끝까지 마친 서버 PC에는 다시 접속해도 알림이 뜨지 않는다.
   await page.reload();
   await expect(notice).toHaveCount(0);

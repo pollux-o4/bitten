@@ -5,11 +5,13 @@ import { useAssetFlow } from './lib/asset-flow';
 import { useHostRecovery } from './lib/desktop';
 import { copyText, guide, here, install, installStatus, run, steps } from './lib/install';
 import { SCREEN, useMedia } from './lib/media';
+import { drillInto } from './lib/nav';
 import { usePersisted } from './lib/persisted';
+import { PLAN_PAGE } from './lib/plan';
 import { useBitten } from './lib/store';
 import { navOf } from './lib/surfaces';
 import { useToast } from './lib/toast';
-import { parseRoute, VIEWS, type View } from './lib/views';
+import { parseRoute, routeHash, VIEWS, type View } from './lib/views';
 import AssistDock from './views/AssistDock.vue';
 import GalleryView from './views/GalleryView.vue';
 import GraceNotice from './views/GraceNotice.vue';
@@ -108,7 +110,7 @@ onMounted(() => {
       </BTile>
     </Transition>
     <Transition name="v-rise">
-      <GraceNotice v-if="!state.offline && cur !== 'settings'" @renew="go('settings')" />
+      <GraceNotice v-if="!state.offline && cur !== 'settings'" @renew="drillInto(routeHash('settings', PLAN_PAGE))" />
     </Transition>
     <Transition name="v-view" mode="out-in" @before-enter="toTop">
       <HomeView v-if="cur === 'home'" :key="JSON.stringify(intent ?? {})" :intent="intent" @open="open" />

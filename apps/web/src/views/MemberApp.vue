@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { BBentoGrid, BEmpty, BGlassBar, BPressButton, BTile, BWell, type NavItem, t } from '@bitten/ui';
+import { BBentoGrid, BEmpty, BGlassBar, BIcon, BPressButton, BTile, BWell, type NavItem, t } from '@bitten/ui';
 import { computed, ref } from 'vue';
 import { passkeySupported } from '../lib/member-passkey';
 import { hostName } from '../lib/share-api';
@@ -19,6 +19,7 @@ const {
   workflows,
   values,
   jobs,
+  latest,
   recovery,
   join,
   signin,
@@ -69,6 +70,11 @@ const use = (id: string) => {
               <BPressButton variant="primary" :loading="busy" @click="make(w)">{{ t('share.mine.make') }}</BPressButton>
             </form>
           </BTile>
+          <BTile v-if="latest" :span="4" class="made" role="status">
+            <BIcon :name="latest.status === 'done' ? 'check' : latest.status === 'failed' ? 'alert' : 'sparkles'" :size="20" :class="{ spin: latest.status === 'queued' || latest.status === 'running' }" />
+            <span class="made__text">{{ t(latest.status === 'done' ? 'share.mine.done' : latest.status === 'failed' ? 'share.mine.failed' : 'share.mine.waiting') }}</span>
+            <BPressButton v-if="latest.status === 'done'" variant="secondary" @click="tab = 'gallery'">{{ t('share.mine.see') }}</BPressButton>
+          </BTile>
           <p v-if="step.notice" class="b-meta" role="alert">{{ t(step.notice) }}</p>
         </BBentoGrid>
       </section>
@@ -106,6 +112,12 @@ const use = (id: string) => {
   </main>
 </template>
 <style scoped>
+/* 방금 만든 것: 상태 아이콘 · 한 줄 · 끝나면 갤러리로 가는 단추. 진행 중엔 아이콘만 천천히 돈다. */
+.made{display:flex;align-items:center;gap:12px}
+.made__text{flex:1;min-width:0;font-weight:600}
+.spin{animation:made-spin var(--dur-loop) linear infinite}
+@keyframes made-spin{to{transform:rotate(1turn)}}
+@media (prefers-reduced-motion:reduce){.spin{animation:none}}
 .member{min-height:100dvh;padding:calc(var(--shell-top) + 8px) var(--pad-screen) var(--shell-bottom);max-width:720px;margin:0 auto;box-sizing:border-box}
 .gate{min-height:calc(100dvh - var(--shell-top) - var(--shell-bottom));display:grid;align-content:center}
 .head{margin:8px 4px 16px}

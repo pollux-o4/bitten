@@ -16,7 +16,7 @@ test('core_m2_space 설정에 공간 막대 표시 및 휴지통 비우기 바�
   // 지우면 뷰어는 다음 사진으로 넘어가거나(사진 앱) 마지막 한 장이면 닫힌다.
   await expect(img).toHaveCount(0);
 
-  await page.goto('/#settings');
+  await page.goto('/#settings/engine');
   const spaceBar = page.getByTestId('space-bar');
   await expect(spaceBar).toBeVisible();
 

@@ -20,7 +20,7 @@ test('share_002_settings_wired 설정에서 켜고 만든 초대 링크로 들�
   });
   expect(custom.ok()).toBe(true);
 
-  await page.goto('/#settings');
+  await page.goto('/#settings/share');
   await page.getByRole('switch', { name: '함께 쓰기 켜기' }).click();
   await page.getByRole('checkbox', { name: new RegExp(name) }).click();
   await page.getByRole('checkbox', { name: /가족·믿는 지인/ }).click();
@@ -35,14 +35,24 @@ test('share_002_settings_wired 설정에서 켜고 만든 초대 링크로 들�
   const guest = await browser.newContext({ locale: 'ko-KR' });
   const member = await guest.newPage();
   await member.goto(local);
-  await member.getByRole('textbox', { name: '뭐라고 불러 드릴까요?' }).fill('민지');
+  // SHARE-005: 닉네임·비밀번호 → 복구 비밀번호 보관 확인 → 들어가기.
+  await member.getByRole('textbox', { name: '닉네임' }).fill('민지');
+  await member.getByLabel('비밀번호', { exact: true }).fill('minji-pass');
+  await member.getByRole('button', { name: '다음' }).click();
+  await member.getByRole('switch', { name: '복구 비밀번호를 적어 두거나 저장함' }).click();
+  await member
+    .getByRole('switch', { name: '비밀번호와 복구 비밀번호를 잃으면 계정과 그림을 다시 찾을 수 없음' })
+    .click();
   await member.getByRole('button', { name: '들어가기' }).click();
   await expect(member.getByRole('heading', { name: /민지님/ })).toBeVisible();
   await expect(member).not.toHaveURL(/#join/);
   await member.getByRole('textbox', { name: '5.text' }).fill(`참여자 그림 ${tag}`);
   await member.getByRole('button', { name: '만들기' }).click();
+  // 누른 자리에서 진행·완료를 보이고, 끝나면 갤러리로 데려간다.
+  await member.getByRole('button', { name: '갤러리에서 보기' }).click({ timeout: 15_000 });
   await expect(member.getByRole('heading', { name: '내가 만든 그림' })).toBeVisible();
-  await expect(member.locator(`img[alt="참여자 그림 ${tag}"]`).first()).toBeVisible({ timeout: 15_000 });
+  // 봉인본이라 그림 이름은 프롬프트가 아닌 워크플로 이름.
+  await expect(member.getByRole('img', { name: `같이 쓰기 ${tag}` }).first()).toBeVisible({ timeout: 15_000 });
 
   // 끄고 정리: 다른 @global 테스트에 영향 없게.
   await request.put('/api/share/enabled', { data: { enabled: false } });

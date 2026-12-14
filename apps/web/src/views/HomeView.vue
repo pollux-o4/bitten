@@ -69,7 +69,7 @@ onMounted(async () => {
       <BTile v-if="unconnected" :span="4" class="connect">
         <p class="connect-title">{{ t('home.connect.title') }}</p>
         <p class="connect-note">{{ t('home.connect.note') }}</p>
-        <BPressButton variant="primary" href="#settings">{{ t('home.connect.cta') }}</BPressButton>
+        <BPressButton variant="primary" href="#settings/engine">{{ t('home.connect.cta') }}</BPressButton>
       </BTile>
       <CustomTile v-else :source-asset="sourceAsset" :prompt="seedPrompt" :focus="focusCustom" />
       <BMediaTile v-if="now" :rows="2" :ratio="ratioOf(now.aspect)" :alt="altText(now.prompt)" loading v-bind="preview(now)">
