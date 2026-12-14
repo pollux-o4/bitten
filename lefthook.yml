@@ -5,9 +5,6 @@ pre-commit:
     biome:
       glob: "*.{ts,vue,json,cjs}"
       run: pnpm biome check --no-errors-on-unmatched {staged_files}
-    gofmt:
-      glob: "*.go"
-      run: gofmt -l {staged_files} | (! grep .)
     gitleaks:
       run: gitleaks protect --staged --redact --no-banner
     typos:

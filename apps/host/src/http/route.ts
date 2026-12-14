@@ -7,7 +7,6 @@ import type { AssetService } from '../assets.ts';
 import type { AssistService } from '../assist.ts';
 import type { HostDeps } from '../deps.ts';
 import { HttpError } from '../errors.ts';
-import type { GuestNode } from '../guest-node.ts';
 import type { MemberPasskeys } from '../member-passkey.ts';
 import type { Catalog } from '../model-catalog.ts';
 import type { PlanService } from '../plan.ts';
@@ -45,7 +44,6 @@ interface RouteCtx {
   catalog: () => Promise<Catalog>;
   /** SHARE-001: 참여자 정책과 이 요청의 주체(제공자·참여자). */
   share: SharePolicy;
-  guestNode: GuestNode;
   /** SHARE-004: 방 안 패스키. */
   passkeys: MemberPasskeys;
   accounts: MemberAccounts;

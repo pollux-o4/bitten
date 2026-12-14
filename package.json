@@ -15,10 +15,10 @@
     "test": "vitest run",
     "e2e": "playwright test",
     "static": "pnpm lint && pnpm typecheck && pnpm knip && pnpm depcruise && pnpm quality",
-    "check": "pnpm static && pnpm check:go && pnpm test:coverage && pnpm test:desktop",
+    "check": "pnpm static && pnpm test:coverage && pnpm test:desktop",
     "ci:render": "node scripts/ci/render.ts",
     "quality": "node scripts/quality/check.ts",
-    "check:changed": "bash scripts/quality/lint-changed.sh && pnpm typecheck && vitest run && pnpm check:go",
+    "check:changed": "bash scripts/quality/lint-changed.sh && pnpm typecheck && vitest run",
     "bitten": "node apps/host/src/cli.ts",
     "check:conversion": "node --env-file-if-exists=.env apps/host/scripts/check-conversion.ts",
     "device-neutral": "node scripts/quality/check.ts device-neutral",
@@ -29,9 +29,7 @@
     "mutation": "stryker run",
     "duplication": "node scripts/quality/check.ts duplication",
     "plan": "node scripts/quality/plan-status.ts",
-    "screens": "node scripts/quality/screens-status.ts",
-    "check:go": "cd apps/guest-node && golangci-lint run ./... && golangci-lint fmt --diff ./... && go test ./...",
-    "guest:node": "node scripts/ops/guest-node.mjs"
+    "screens": "node scripts/quality/screens-status.ts"
   },
   "devDependencies": {
     "@amiceli/vitest-cucumber": "^8.0.1",

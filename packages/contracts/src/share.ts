@@ -109,18 +109,6 @@ export type MemberRunDto = v.InferOutput<typeof MemberRunDto>;
 export const SharePauseDto = v.strictObject({ paused: v.boolean() });
 export const ShareEnabledDto = v.strictObject({ enabled: v.boolean() });
 export const ShareTagDto = v.strictObject({ tag: v.pipe(v.string(), v.maxLength(16)) });
-/**
- * SHARE-002 보호 모드 상태. unavailable = 노드 실행 파일·인증 키가 설정되지 않음,
- * starting = 켰지만 친구용 주소를 아직 모름, stopped = 노드가 스스로 끝남.
- */
-export const GUEST_NODE_STATES = ['unavailable', 'off', 'starting', 'on', 'stopped'] as const;
-export type GuestNodeState = (typeof GUEST_NODE_STATES)[number];
-export interface GuestNodeDto {
-  state: GuestNodeState;
-  /** 친구용 HTTPS 주소(`on`일 때만). 초대 링크가 이 주소로 간다. */
-  url?: string;
-}
-export const GuestNodeSetDto = v.strictObject({ on: v.boolean() });
 export const SharePublishedDto = v.strictObject({ customIds: v.pipe(v.array(v.string()), v.maxLength(100)) });
 
 export interface ShareInviteDto {

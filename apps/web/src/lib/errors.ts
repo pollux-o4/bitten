@@ -47,7 +47,6 @@ export const errorCopy: Record<ErrorCode, CopyKey> = {
   'share.notPublished': 'error.share.notPublished',
   'share.queueFull': 'error.share.queueFull',
   'share.memberNotFound': 'error.share.memberNotFound',
-  'share.guestNodeUnavailable': 'error.share.guestNodeUnavailable',
   'share.passkeyFailed': 'error.share.passkeyFailed',
   'share.passkeyLimit': 'error.share.passkeyLimit',
   'share.signinFailed': 'error.share.signinFailed',

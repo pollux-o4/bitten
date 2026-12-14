@@ -9,7 +9,6 @@ import { createFileBlobStore } from './blob-store.ts';
 import { removeEngineOutput } from './comfy-import.ts';
 import { withDefaults } from './defaults.ts';
 import type { HostDeps } from './deps.ts';
-import { createGuestNode } from './guest-node.ts';
 import { streamEvents } from './http/events.ts';
 import { admitBrowser, admitHost } from './http/guard.ts';
 import { writeError, writeResult } from './http/route.ts';
@@ -76,7 +75,6 @@ export function createApp(rawDeps: HostDeps): Server {
   const passkeys = createMemberPasskeys({ store: deps.store, now: deps.now, crypto: webauthn, share });
   const accounts = createMemberAccounts({ now: deps.now, share });
   const gallery = createSharedGallery({ store: deps.store, now: deps.now, plan, note: share.note });
-  const guestNode = createGuestNode(rawDeps.guestNode);
   void assets.recoverPending().catch((err) => console.error('asset recover failed', err));
   const purgeExpired = () => assets.purgeExpired().catch((err) => console.error('trash purge failed', err));
   void purgeExpired();
@@ -135,7 +133,6 @@ export function createApp(rawDeps: HostDeps): Server {
         plan,
         catalog,
         share,
-        guestNode,
         passkeys,
         accounts,
         mcpStatus: mcp.status,

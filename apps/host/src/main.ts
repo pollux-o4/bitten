@@ -5,7 +5,6 @@ import { createComfyImporter } from './comfy-import.ts';
 import { engineSpecs } from './config.ts';
 import { createEngineRegistry } from './engine-registry.ts';
 import { seedEngines } from './engine-seed.ts';
-import { guestLauncherFromEnv } from './guest-node.ts';
 import { createReconciler } from './jobs/reconcile.ts';
 import { createHttpTemplateSource } from './official-source.ts';
 import { devPlanFromEnv } from './plan.ts';
@@ -59,7 +58,6 @@ const loop = async (): Promise<void> => {
 };
 void loop();
 
-const guestNode = guestLauncherFromEnv(process.env, dataDir, () => `http://127.0.0.1:${port}`);
 const server = createApp({
   engines,
   store,
@@ -77,7 +75,6 @@ const server = createApp({
   ...(process.env.BITTEN_MCP_TOKEN ? { mcpToken: process.env.BITTEN_MCP_TOKEN } : {}),
   ...(process.env.BITTEN_LICENSE_KEY ? { licenseKey: process.env.BITTEN_LICENSE_KEY } : {}),
   devPlan: devPlanFromEnv(process.env),
-  ...(guestNode ? { guestNode } : {}),
 });
 server.listen(port, '127.0.0.1', () => {
   const address = server.address();

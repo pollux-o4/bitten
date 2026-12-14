@@ -5,7 +5,6 @@
   "ignore": [
     "**/*.test.ts",
     "**/*.spec.ts",
-    "**/*_test.go",
     "**/*.stories.ts",
     "**/stories/**",
     "**/*.feature",

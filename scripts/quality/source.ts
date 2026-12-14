@@ -2,7 +2,7 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 
-const TEST = /\.(test|spec)\.ts$|_test\.go$|^apps\/[^/]+\/src-tauri\/tests\/.+\.rs$/;
+const TEST = /\.(test|spec)\.ts$|^apps\/[^/]+\/src-tauri\/tests\/.+\.rs$/;
 const STORY = /\.stories\.ts$|\/stories\//;
 
 let listed: string[] | undefined;

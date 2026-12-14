@@ -3,7 +3,6 @@
 import {
   API,
   appManifest,
-  GuestNodeSetDto,
   MEMBER_BODY_MAX,
   MemberLeaveDto,
   type MemberMeDto,
@@ -51,11 +50,6 @@ export const shareRoutes: Route[] = [
   }),
   route('PUT', API.shareTag, async ({ share, req }) => {
     share.setTag(parseDto(ShareTagDto, await readJson(req)).tag);
-    return { status: 204 };
-  }),
-  route('GET', API.shareGuestNode, ({ guestNode }) => ({ json: guestNode.state() })),
-  route('PUT', API.shareGuestNode, async ({ guestNode, req }) => {
-    guestNode.set(parseDto(GuestNodeSetDto, await readJson(req)).on);
     return { status: 204 };
   }),
   route('POST', API.sharePause, async ({ share, params, req }) => {

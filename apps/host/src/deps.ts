@@ -5,7 +5,6 @@ import type { ComfyPort } from '@bitten/domain';
 import type { LlmFactory } from './assist-llm.ts';
 import type { EngineRegistry } from './engine-registry.ts';
 import type { LookupFn } from './engine-url.ts';
-import type { GuestLauncher } from './guest-node.ts';
 import type { ModelDownloads } from './model-download.ts';
 import type { TemplateSource } from './official-source.ts';
 import type { DevPlan } from './plan.ts';
@@ -52,8 +51,6 @@ export interface HostDeps {
   remote?: RemoteProbe;
   /** SHARE-001 13: 이 PC의 tailnet 로그인(주인 판정). 테스트가 바꿔 끼운다. */
   ownerLogin?: OwnerProbe;
-  /** SHARE-002 보호 모드: 게스트 노드 실행기. 없으면 unavailable. */
-  guestNode?: GuestLauncher;
   /** WF-002: 공식 템플릿 원격 소스. 테스트가 로컬 픽스처로 바꾼다. */
   templateSourceFor?: (engineId: string) => TemplateSource;
   /** WF-002: 빠진 모델 받기. 테스트가 가짜 fetch·공간으로 바꿔 끼운다. */

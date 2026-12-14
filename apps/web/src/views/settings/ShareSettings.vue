@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import type { CustomDto, GuestNodeDto, RemoteDto, ShareStateDto } from '@bitten/contracts';
+import type { CustomDto, RemoteDto, ShareStateDto } from '@bitten/contracts';
 import { t } from '@bitten/ui';
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import { api } from '../../lib/api';
 import { copyText } from '../../lib/clipboard';
 import { inviteUrl, shareApi } from '../../lib/share-api';
-import { inviteOrigin, loadTrust, saveTrust, type Trust } from '../../lib/share-reach';
+import { loadTrust, saveTrust, type Trust } from '../../lib/share-reach';
 import { tagSavedMessage } from '../../lib/share-tag';
 import { notify } from '../../lib/toast';
 import SharePanel from '../SharePanel.vue';
@@ -15,34 +15,17 @@ const state = ref<ShareStateDto>();
 const customs = ref<CustomDto[]>([]);
 const remote = ref<RemoteDto>();
 const invite = ref<string>();
-const guest = ref<GuestNodeDto>();
 const trust = ref<Trust | undefined>(loadTrust());
 watch(trust, (v) => saveTrust(v));
 
 async function reload(): Promise<void> {
-  [state.value, customs.value, remote.value, guest.value] = await Promise.all([
-    shareApi.state(),
-    api.customs(),
-    api.remote(),
-    shareApi.guestNode(),
-  ]);
+  [state.value, customs.value, remote.value] = await Promise.all([shareApi.state(), api.customs(), api.remote()]);
 }
 onMounted(() => void reload().catch(() => undefined));
 
-/** 보호 모드 연결 중에는 친구용 주소가 올 때까지 다시 읽는다(상태 표시). */
-const POLL_MS = 2000;
-let poll: ReturnType<typeof setTimeout> | undefined;
-watch(
-  () => guest.value?.state,
-  (s) => {
-    clearTimeout(poll);
-    if (s === 'starting') poll = setTimeout(() => void reload().catch(() => undefined), POLL_MS);
-  },
-);
-onUnmounted(() => clearTimeout(poll));
-/** 받을 주소가 바뀌면(믿음 수준·친구용 주소) 만들어 둔 링크는 더 이상 맞지 않아 버린다. */
-const origin = computed(() => inviteOrigin(trust.value, guest.value, remote.value?.url ?? location.origin));
-watch(origin, () => {
+/** 믿음 수준이나 이 PC 주소가 바뀌면 만들어 둔 링크는 더 이상 맞지 않아 버린다. */
+const origin = computed(() => remote.value?.url ?? location.origin);
+watch([trust, origin], () => {
   invite.value = undefined;
 });
 
@@ -60,7 +43,6 @@ const publish = (id: string, shared: boolean) =>
   act(() => shareApi.publish([...(state.value?.published ?? []).filter((p) => p !== id), ...(shared ? [id] : [])]));
 const pause = (id: string, paused: boolean) => act(() => shareApi.pause(id, paused));
 const remove = (id: string) => act(() => shareApi.kick(id));
-const setGuest = (v: boolean) => act(() => shareApi.setGuestNode(v));
 const setTag = (tag: string) =>
   act(async () => {
     await shareApi.setTag(tag);
@@ -84,14 +66,12 @@ const copy = (text: string) => void copyText(text);
     :members="members"
     :invite="invite"
     :ip="remote?.ip"
-    :guest="guest"
     :tag="state.tag"
     @publish="publish"
     @invite="makeInvite"
     @copy="copy"
     @pause="pause"
     @remove="remove"
-    @guest="setGuest"
     @tag="setTag"
   />
 </template>

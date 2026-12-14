@@ -561,7 +561,6 @@ function respond(s: Scenario, path: string, qs: URLSearchParams): { type: string
     };
   // 방 이름 정본(참여자 화면의 {host}): 매니페스트 name.
   if (path === API.appManifest) return { type: 'application/json', body: JSON.stringify({ name: 'bitten-KKA' }) };
-  if (path === API.shareGuestNode) return { type: 'application/json', body: JSON.stringify({ state: 'off' }) };
   if (path === API.assetsChildren) return { type: 'application/json', body: JSON.stringify({ count: 1 }) };
   if (path === VAULT_PATH) return { type: 'application/json', body: JSON.stringify(vault(s)) };
   if (path === apiPath(API.workflow, { workflowId: workflow.id }))

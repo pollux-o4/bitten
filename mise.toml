@@ -5,8 +5,6 @@ rust = "1.99"
 lefthook = "latest"
 gitleaks = "latest"
 typos = "latest"
-go = "1.27"
-golangci-lint = "2.15.0"
 "cargo:cargo-sweep" = "0.8"
 
 [vars]
@@ -44,7 +42,7 @@ description = "1회 세팅: 의존성 설치 + git 훅"
 run = ["pnpm install", "lefthook install"]
 
 [tasks.check]
-description = "완료 전 검사: Biome · tsc · knip · depcruise · golangci-lint · Vitest · go test"
+description = "완료 전 검사: Biome · tsc · knip · depcruise · Vitest"
 run = "pnpm check"
 
 [tasks.verify]
