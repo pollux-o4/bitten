@@ -14,5 +14,9 @@ export default {
 };
 export const Home = { name: '홈 · 다 만듦', loaders: [joined('idle')] };
 export const Running = { name: '홈 · 만드는 중(미리보기)', loaders: [joined('member-running')] };
+export const WaitingExtreme = {
+  name: '홈 · 대기 중(극한: 긴 이름·큰 수, 보통 값은 App/홈/생성)',
+  loaders: [joined('member-waiting-extreme')],
+};
 export const Failed = { name: '홈 · 그림 안 나옴', loaders: [joined('member-failed')] };
 export const TwoEngines = { name: '홈 · 엔진 둘(하나 꺼짐)', loaders: [joined('member-two-engines')] };

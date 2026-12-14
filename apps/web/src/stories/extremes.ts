@@ -19,6 +19,15 @@ const LONG_MODEL = 'very-long-model-name-without-any-breaks-'.repeat(4);
 const PANORAMA = { width: 4096, height: 256 } as const;
 const TOWER = { width: 256, height: 4096 } as const;
 
+/** 함께 쓰기 극한(JOB-002 엔진 점유): 이름 상한(MEMBER_NAME_MAX=20) 무공백 · 긴 엔진 이름 · 큰 수. */
+export const OCCUPANCY_EXTREME = {
+  name: 'Wolfeschlegelsteinha',
+  engine: 'Radeon RX 9070 XT Workstation Edition 16GB',
+  ahead: 128,
+  step: 9999,
+  steps: 10000,
+} as const;
+
 /** 뷰어 극한 세트: 앞에서부터 JSON 프롬프트 → 무공백 파노라마 → 세로 사진. */
 export const VIEWER_EXTREMES = [
   { prompt: WORKFLOW_PROMPT, model: LONG_MODEL },

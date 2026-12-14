@@ -1,5 +1,5 @@
 // 화면 표시용 순수 함수.
-import type { Aspect, JobDto } from '@bitten/contracts';
+import type { Aspect, EngineDto, JobDto } from '@bitten/contracts';
 import { t } from '@bitten/ui';
 
 export const ratioOf = (a: Aspect) => {
@@ -35,14 +35,28 @@ const duration = (s: number) => {
   return s % 60 ? t('time.duration.minSec', { m, s: s % 60 }) : t('time.duration.minutes', { m });
 };
 
-/** JOB-002: HUD 보조 문구. 단계 · 남은 시간 · 엔진. 대기 중이면 어느 엔진 대기열인지만. */
-export function progressText(j: Pick<JobDto, 'status' | 'step' | 'steps' | 'eta'>, engine: string): string {
-  if (j.status === 'queued') return t('job.progress.queue', { engine });
+const WHO = { owner: 'job.wait.owner', member: 'job.wait.memberAnon' } as const;
+/** JOB-002 엔진 점유 한 줄: 엔진 · 누가 생성 중 · 단계. 남의 작업 내용(프롬프트·워크플로·그림)은 받지도 않는다. */
+export function busyText(e: Pick<EngineDto, 'label' | 'busy'>): string | undefined {
+  const b = e.busy;
+  if (!b) return undefined;
+  const who = b.by === 'member' && b.name ? t('job.wait.member', { name: b.name }) : t(WHO[b.by]);
+  return [e.label, who, ...stepEta(b)].join(' · ');
+}
+
+/** JOB-002: HUD 보조 문구. 단계 · 남은 시간 · 엔진. 대기 중이면 앞선 작업 수와 엔진만(내 작업 칸은 내 작업 이야기만). */
+export function progressText(j: Pick<JobDto, 'status' | 'step' | 'steps' | 'eta' | 'ahead'>, engine: string): string {
+  if (j.status === 'queued')
+    return j.ahead ? [t('job.wait.ahead', { n: j.ahead }), engine].join(' · ') : t('job.progress.queue', { engine });
+  return [...stepEta(j), engine].join(' · ');
+}
+
+function stepEta(j: Pick<JobDto, 'step' | 'steps' | 'eta'>): string[] {
   const parts: string[] = [];
   if (j.step !== undefined && j.steps) parts.push(t('job.progress.step', { step: j.step, steps: j.steps }));
   if (j.eta !== undefined)
     parts.push(j.eta <= 0 ? t('queue.eta.soon') : t('job.progress.eta', { time: duration(j.eta) }));
-  return [...parts, engine].join(' · ');
+  return parts;
 }
 
 /** 이진 단위. host가 주는 메모리 GB(domain toGB)와 같아야 한 화면의 GB가 같은 뜻이 된다. */
