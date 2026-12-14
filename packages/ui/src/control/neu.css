@@ -20,7 +20,7 @@
 }
 
 .neu:disabled {
-  opacity: 0.45;
+  opacity: var(--dim-disabled);
   cursor: default;
 }
 

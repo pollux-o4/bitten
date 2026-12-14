@@ -14,9 +14,13 @@ import { contentHeight, foldHeight } from './fold';
  * secret이면 한 줄 비밀 칸(API 키): 글자를 가리고 눈 단추로 잠깐 보인다. 비밀번호 관리자 자동 채움은 막는다.
  * field-sizing은 Firefox 미지원이라 숨은 거울 칸으로 재서 높이를 직접 정한다(높이 전환이 그대로 애니메이션된다).
  */
-const props = withDefaults(defineProps<{ placeholder?: string; label: string; rows?: number; secret?: boolean }>(), {
-  rows: 2,
-});
+const props = withDefaults(
+  defineProps<{ placeholder?: string; label: string; rows?: number; secret?: boolean; shut?: number }>(),
+  {
+    rows: 2,
+    shut: 8,
+  },
+);
 const emit = defineEmits<{ enter: [] }>();
 const text = defineModel<string>({ required: true });
 const el = ref<HTMLTextAreaElement | null>(null);
@@ -37,7 +41,7 @@ function fit() {
     line,
     pad,
     rows: props.rows,
-    shut: 8,
+    shut: props.shut,
     viewport: window.innerHeight,
     open: open.value,
   });
@@ -98,7 +102,7 @@ function key(e: KeyboardEvent) {
 .well::placeholder{color:var(--ink-muted)}
 /* 접힌 칸은 안쪽 스크롤이 없다(휠은 바깥 칸으로). 펼치면 b-scroll-y가 안쪽 스크롤을 연다. */
 .multi .well:not(.b-scroll-y){overflow:hidden}
-/* 여러 줄: 내용만큼 자라고 8줄에서 멈춤. 펼치면 화면 높이의 60%까지. 높이 변화는 제자리 재배치 곡선. */
+/* 여러 줄: 내용만큼 자라고 shut줄(기본 8)에서 멈춤. 펼치면 화면 높이의 60%까지. 높이 변화는 제자리 재배치 곡선. */
 .multi .well{scrollbar-gutter:stable;transition:height var(--dur-slow) var(--ease-in-out)}
 /* 접힌 긴 글: 아래 끝을 칸 바탕색으로 흐려 "더 있음"을 알린다. 편집(포커스) 중에는 걷는다. */
 .toggle .field::after{content:'';opacity:0;position:absolute;inset:auto 1px 1px;height:40px;border-bottom-left-radius:var(--r-control);border-bottom-right-radius:var(--r-control);background:linear-gradient(transparent,var(--field));pointer-events:none;transition:opacity var(--dur-fade) var(--ease-out)}

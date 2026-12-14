@@ -106,3 +106,8 @@ h2 {
   outline: 2px solid color-mix(in srgb, var(--tint) 45%, transparent);
   outline-offset: 2px;
 }
+
+/* 넘치는 칩 줄은 오른쪽 끝을 흐려 「더 있음」을 알린다(딱 잘린 칩 금지). 칩 줄 여백(12px) 안에서 시작해 마지막 칩은 다 보일 때 흐리지 않는다. */
+.b-chips.b-scroll-x {
+  mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+}

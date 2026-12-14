@@ -73,6 +73,8 @@ export const scale = {
   /** 떠 있는 도우미 단추(BFloatDock) 크기와, 옆·위 내용이 비워 둘 폭(단추+간격). */
   'fab-size': '56px',
   'fab-clear': 'calc(var(--fab-size) + 12px)',
+  /** 고를 수 없는 조작(disabled)의 흐림. 모든 조작이 같은 값. */
+  'dim-disabled': '0.45',
   'dur-fast': '120ms',
   'dur-base': '280ms',
   'dur-slow': '420ms',

@@ -7,7 +7,8 @@ import './neu.css';
 /** Control: 여러 값 중 하나를 고르는 세그먼트. well은 움푹한 홈 안에서 선택 항목만 돌출하고, ink는 종이 위 낱말처럼 놓고 고른 낱말에 붓으로 밑줄을 긋는다(Surface 위). ←/→로 이동. */
 const props = defineProps<{
   label: string;
-  options: readonly { value: T; label: string; icon?: IconName }[];
+  /** disabled: 보이되 고를 수 없는 칸(예: 꺼진 엔진). 화살표 이동도 건너뛴다. */
+  options: readonly { value: T; label: string; icon?: IconName; disabled?: boolean }[];
   look?: 'well' | 'ink';
   /** 칸을 같은 폭으로 나눈다(좁은 자리에 나란히 둘 때: 글 길이로 칸이 들쭉날쭉하지 않게). */
   even?: boolean;
@@ -36,8 +37,9 @@ watch(model, async () => {
   selected()?.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: reduced ? 'auto' : 'smooth' });
 });
 const move = (delta: number) => {
-  const i = props.options.findIndex((o) => o.value === model.value);
-  const next = props.options[(i + delta + props.options.length) % props.options.length];
+  const open = props.options.filter((o) => !o.disabled);
+  const i = open.findIndex((o) => o.value === model.value);
+  const next = open[(i + delta + open.length) % open.length];
   if (!next) return;
   model.value = next.value;
   // 화살표로 고르면 포커스도 따라간다(로빙 tabindex: 이전 항목은 -1이 되어 포커스를 잃는다).
@@ -51,7 +53,7 @@ const move = (delta: number) => {
     </span>
     <button v-for="o in options" :key="o.value" type="button" role="radio" class="seg__opt"
       :class="{ on: o.value === model }" :aria-checked="o.value === model" :tabindex="o.value === model ? 0 : -1"
-      @click="model = o.value">
+      :disabled="o.disabled" @click="model = o.value">
       <slot name="option" :option="o" :selected="o.value === model"><BIcon v-if="o.icon" :name="o.icon" :size="look === 'ink' ? 24 : 18" :class="{ 'b-ink': o.value === model }" />{{ o.label }}</slot>
     </button>
   </div>
@@ -62,6 +64,7 @@ const move = (delta: number) => {
 .seg__opt{flex:1 0 auto;min-height:var(--touch);padding:0 12px;border:1px solid transparent;border-radius:calc(var(--r-control) - 3px);background:none;color:var(--ink-muted);font:500 var(--fs-footnote) var(--font-sans);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;scroll-snap-align:center;transition:color var(--dur-fast),box-shadow var(--dur-fast),background var(--dur-fast)}
 .seg__thumb{position:absolute;top:3px;bottom:3px;left:0;border-radius:calc(var(--r-control) - 3px);background:var(--control);box-shadow:var(--raise-sm);transition:transform var(--dur-base) var(--ease-in-out),width var(--dur-base) var(--ease-in-out);pointer-events:none}
 .seg__opt{position:relative}
+.seg__opt:disabled{opacity:var(--dim-disabled);cursor:not-allowed}
 .seg__opt.on{color:var(--tint-ink);font-weight:700}
 .seg__opt:focus-visible{outline-offset:-2px}
 .even .seg__opt{flex:1 1 0;min-width:0;padding:0 2px;white-space:nowrap}

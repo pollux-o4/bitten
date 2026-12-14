@@ -51,6 +51,7 @@
   --side-w: 0px;
   --fab-size: 56px;
   --fab-clear: calc(var(--fab-size) + 12px);
+  --dim-disabled: 0.45;
   --dur-fast: 120ms;
   --dur-base: 280ms;
   --dur-slow: 420ms;
