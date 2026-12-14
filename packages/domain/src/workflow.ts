@@ -45,9 +45,29 @@ function* leaves(value: unknown, path: readonly string[] = []): Generator<[path:
   if (typeof value !== 'object' || value === null) yield [path, value];
   else for (const [k, v] of Object.entries(value)) yield* leaves(v, [...path, k]);
 }
-/** 화면 이름용 경로: 감싸는 `__value__`는 빼고 순번은 1부터. */
+/** 화면 이름: 입력 · 순번(1부터) · 끝 이름. 감싸는 키(`__value__`·`metadata` 등)는 뺀다. */
 const readable = (input: string, path: readonly string[]) =>
-  [input, ...path.filter((p) => p !== '__value__').map((p) => (/^\d+$/.test(p) ? String(Number(p) + 1) : p))].join(' ');
+  [
+    input,
+    ...path.flatMap((p, i) => (/^\d+$/.test(p) ? [String(Number(p) + 1)] : i === path.length - 1 ? [p] : [])),
+  ].join(' ');
+
+/**
+ * 거울 입력: 같은 노드에서 앞 입력과 같은 객체 값을 든 입력(박스 편집의 last_incoming 등 화면 내부 상태).
+ * 칸은 앞 입력(원본)에만 만들고, 값을 넣으면 거울에도 같은 자리에 넣는다. 거울 → 원본. O(노드 값 크기).
+ */
+function mirrorsOf(node: ApiNode): ReadonlyMap<string, string> {
+  const seen = new Map<string, string>();
+  const out = new Map<string, string>();
+  for (const [input, value] of Object.entries(node.inputs)) {
+    if (typeof value !== 'object' || value === null || isLink(value)) continue;
+    const sig = JSON.stringify(value);
+    const first = seen.get(sig);
+    if (first === undefined) seen.set(sig, input);
+    else out.set(input, first);
+  }
+  return out;
+}
 
 interface Scan {
   readonly combos: Readonly<Record<string, unknown>>;
@@ -91,8 +111,9 @@ export function optionsOf(
     .sort(byId)
     .flatMap((node) => {
       const n = graph[node] as ApiNode;
+      const mirrors = mirrorsOf(n);
       return Object.entries(n.inputs).flatMap(([input, value]) =>
-        isLink(value) ? [] : [...inputOptions(n, node, input, value, scan)],
+        isLink(value) || mirrors.has(input) ? [] : [...inputOptions(n, node, input, value, scan)],
       );
     });
 }
@@ -132,13 +153,20 @@ function setAt(root: unknown, path: readonly string[], value: unknown): unknown 
 export function applyValues(graph: ApiGraph, values: Readonly<Record<string, unknown>>): ApiGraph {
   const next: Record<string, ApiNode> = {};
   for (const [id, n] of Object.entries(graph)) next[id] = { class_type: n.class_type, inputs: { ...n.inputs } };
+  // 거울은 원본(바꾸기 전 그래프) 기준으로 노드마다 한 번만 잰다.
+  const mirrors = new Map<string, ReadonlyMap<string, string>>();
+  const mirrorsAt = (id: string) =>
+    mirrors.get(id) ?? mirrors.set(id, mirrorsOf(graph[id] as ApiNode)).get(id) ?? new Map();
   for (const [key, value] of Object.entries(values)) {
     const [id, input, path] = optionPath(key);
-    const node = next[id];
-    if (!node || !(input in node.inputs) || isLink(node.inputs[input])) throw new Error(`unknown option: ${key}`);
-    const put = setAt(node.inputs[input], path, value);
+    const inputs = next[id]?.inputs as Record<string, unknown> | undefined;
+    if (!inputs || !(input in inputs) || isLink(inputs[input])) throw new Error(`unknown option: ${key}`);
+    const put = setAt(inputs[input], path, value);
     if (put === undefined) throw new Error(`unknown option: ${key}`);
-    (node.inputs as Record<string, unknown>)[input] = put;
+    inputs[input] = put;
+    if (!path.length) continue;
+    for (const [mirror, origin] of mirrorsAt(id))
+      if (origin === input) inputs[mirror] = setAt(inputs[mirror], path, value);
   }
   return next;
 }

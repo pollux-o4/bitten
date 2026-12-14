@@ -13,3 +13,15 @@ Feature: 워크플로 옵션 — ComfyUI가 고칠 수 있는 값은 모두 칸�
     When 칸 "25.editor_state#/__value__/0/metadata/text"에 "CAT"을 넣으면
     Then 새 그래프의 박스 글은 "CAT"이고 박스 위치는 그대로다
     And 원본 그래프의 박스 글은 "MOSS"다
+
+  Scenario: 같은 값을 비춰 든 입력은 칸을 한 번만 만들고 함께 바뀐다
+    Given 박스 편집 노드 25의 editor_state에 박스 하나 "MOSS"가 있다
+    And last_incoming이 editor_state와 같은 값을 들고 있다
+    When 칸 "25.editor_state#/__value__/0/metadata/text"에 "CAT"을 넣으면
+    Then last_incoming 칸은 따로 없다
+    And last_incoming의 박스 글도 "CAT"이다
+
+  Scenario: 객체 안 칸 이름은 입력·순번·끝 이름만 쓴다
+    Given 박스 편집 노드 25의 editor_state에 박스 하나 "MOSS"가 있다
+    When 옵션을 뽑으면
+    Then 칸 "25.editor_state#/__value__/0/metadata/text"의 이름은 "editor_state 1 text"다

@@ -39,4 +39,35 @@ describeFeature(feature, ({ Scenario }) => {
     });
     And('원본 그래프의 박스 글은 "MOSS"다', () => expect(box(graph).metadata.text).toBe('MOSS'));
   });
+
+  Scenario('같은 값을 비춰 든 입력은 칸을 한 번만 만들고 함께 바뀐다', ({ Given, And, When, Then }) => {
+    let next: ApiGraph;
+    Given('박스 편집 노드 25의 editor_state에 박스 하나 "MOSS"가 있다', given);
+    And('last_incoming이 editor_state와 같은 값을 들고 있다', () => {
+      const n = graph['25'];
+      if (n)
+        graph = {
+          ...graph,
+          '25': { ...n, inputs: { ...n.inputs, last_incoming: structuredClone(n.inputs.editor_state) } },
+        };
+    });
+    When('칸 {string}에 {string}을 넣으면', (_, key: string, v: string) => {
+      next = applyValues(graph, { [key]: v });
+    });
+    Then('last_incoming 칸은 따로 없다', () =>
+      expect(optionsOf(graph).filter((o) => o.key.startsWith('25.last_incoming'))).toEqual([]),
+    );
+    And('last_incoming의 박스 글도 "CAT"이다', () =>
+      expect(inputAt(next, '25.last_incoming#/__value__/0/metadata/text')).toBe('CAT'),
+    );
+  });
+
+  Scenario('객체 안 칸 이름은 입력·순번·끝 이름만 쓴다', ({ Given, When, Then }) => {
+    let names: Map<string, string>;
+    Given('박스 편집 노드 25의 editor_state에 박스 하나 "MOSS"가 있다', given);
+    When('옵션을 뽑으면', () => {
+      names = new Map(optionsOf(graph).map((o) => [o.key, o.input]));
+    });
+    Then('칸 {string}의 이름은 {string}다', (_, key: string, name: string) => expect(names.get(key)).toBe(name));
+  });
 });
