@@ -14,6 +14,7 @@ describe('WF-002 옵션', () => {
       '3.steps:number',
       '3.cfg:number',
       '3.add_noise:boolean',
+      '3.extra#/a:number',
       '10.filename_prefix:text',
     ]);
   });

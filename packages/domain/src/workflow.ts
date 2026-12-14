@@ -1,6 +1,6 @@
 // WF-002 · CUS-001: ComfyUI API 그래프의 옵션 추출과 값 적용. 그래프는 원본 그대로 두고 복사본에 값을 쓴다.
 
-import { type ApiGraph, type ApiNode, isLink, splitKey } from './graph.ts';
+import { type ApiGraph, type ApiNode, isLink, optionPath } from './graph.ts';
 import { negativeNodes, type OptionRole, roleOf } from './option-role.ts';
 
 export type OptionKind = 'text' | 'number' | 'boolean' | 'image';
@@ -37,8 +37,47 @@ function kindOf(node: ApiNode, input: string, value: unknown): OptionKind | unde
 const byId = (a: string, b: string) => Number(a) - Number(b) || a.localeCompare(b);
 
 /**
- * 링크가 아닌 입력값마다 옵션 하나(키 `<노드>.<입력>`). 노드 id 순.
- * combos: 목록에서 고르는 칸, except: 여기서 고칠 수 없는 칸(ComfyUI 전용).
+ * 객체·배열 값 안의 칸(키 `<노드>.<입력>#/<경로>`, 경로는 JSON Pointer). 박스 편집처럼 ComfyUI 화면이 객체로 들고 있는 값도
+ * 글·숫자·참거짓 하나하나가 칸이 된다. 깊이 우선 한 번 — O(값 크기).
+ */
+const encodeSegment = (s: string) => s.replace(/~/g, '~0').replace(/\//g, '~1');
+function* leaves(value: unknown, path: readonly string[] = []): Generator<[path: readonly string[], value: unknown]> {
+  if (typeof value !== 'object' || value === null) yield [path, value];
+  else for (const [k, v] of Object.entries(value)) yield* leaves(v, [...path, k]);
+}
+/** 화면 이름용 경로: 감싸는 `__value__`는 빼고 순번은 1부터. */
+const readable = (input: string, path: readonly string[]) =>
+  [input, ...path.filter((p) => p !== '__value__').map((p) => (/^\d+$/.test(p) ? String(Number(p) + 1) : p))].join(' ');
+
+interface Scan {
+  readonly combos: Readonly<Record<string, unknown>>;
+  readonly skip: ReadonlySet<string>;
+  readonly negatives: ReadonlySet<string>;
+}
+
+/** 입력 하나 → 칸들. 객체면 안의 글·숫자·참거짓마다. ComfyUI 전용 칸 자체는 빼되 그 안의 칸은 남긴다. */
+function* inputOptions(n: ApiNode, node: string, input: string, value: unknown, s: Scan): Generator<WorkflowOption> {
+  const key = `${node}.${input}`;
+  for (const [path, leaf] of leaves(value)) {
+    if (!path.length && s.skip.has(key)) continue;
+    const kind = kindOf(n, input, leaf);
+    if (!kind) continue;
+    const at = path.length ? `${key}#/${path.map(encodeSegment).join('/')}` : key;
+    const role = roleOf({
+      kind,
+      type: n.class_type,
+      input: path.at(-1) ?? input,
+      value: leaf,
+      combo: at in s.combos,
+      negative: s.negatives.has(node),
+    });
+    yield { key: at, node, input: path.length ? readable(input, path) : input, kind, value: leaf, role };
+  }
+}
+
+/**
+ * 링크가 아닌 입력값마다 옵션(키 `<노드>.<입력>`, 객체 안은 `#/<경로>`). 노드 id 순.
+ * combos: 목록에서 고르는 칸, except: 여기서 고칠 수 없는 칸(ComfyUI 전용). O(그래프 값 크기).
  */
 export function optionsOf(
   graph: ApiGraph,
@@ -47,28 +86,15 @@ export function optionsOf(
     except = [],
   }: { combos?: Readonly<Record<string, unknown>> | undefined; except?: readonly string[] } = {},
 ): WorkflowOption[] {
-  const out: WorkflowOption[] = [];
-  const negatives = negativeNodes(graph);
-  const skip = new Set(except);
-  for (const node of Object.keys(graph).sort(byId)) {
-    const n = graph[node] as ApiNode;
-    for (const [input, value] of Object.entries(n.inputs)) {
-      const key = `${node}.${input}`;
-      if (isLink(value) || skip.has(key)) continue;
-      const kind = kindOf(n, input, value);
-      if (!kind) continue;
-      const role = roleOf({
-        kind,
-        type: n.class_type,
-        input,
-        value,
-        combo: key in combos,
-        negative: negatives.has(node),
-      });
-      out.push({ key, node, input, kind, value, role });
-    }
-  }
-  return out;
+  const scan: Scan = { combos, skip: new Set(except), negatives: negativeNodes(graph) };
+  return Object.keys(graph)
+    .sort(byId)
+    .flatMap((node) => {
+      const n = graph[node] as ApiNode;
+      return Object.entries(n.inputs).flatMap(([input, value]) =>
+        isLink(value) ? [] : [...inputOptions(n, node, input, value, scan)],
+      );
+    });
 }
 
 export interface SpecialInput {
@@ -92,15 +118,27 @@ export function specialsOf(graph: ApiGraph, marked: readonly string[]): SpecialI
   );
 }
 
-/** 값을 덮어쓴 새 그래프. 없는 키는 이름을 담아 던진다. */
+/** 경로 자리에 값을 넣은 사본(경로 위의 객체만 복사 — 나머지는 공유). 없는 경로는 undefined. O(경로 깊이 × 형제 수). */
+function setAt(root: unknown, path: readonly string[], value: unknown): unknown {
+  if (!path.length) return value;
+  const [head = '', ...rest] = path;
+  if (typeof root !== 'object' || root === null || !(head in root)) return undefined;
+  const child = setAt((root as Record<string, unknown>)[head], rest, value);
+  if (child === undefined) return undefined;
+  return Array.isArray(root) ? root.map((v, i) => (String(i) === head ? child : v)) : { ...root, [head]: child };
+}
+
+/** 값을 덮어쓴 새 그래프. 없는 키는 이름을 담아 던진다. 원본은 건드리지 않는다. */
 export function applyValues(graph: ApiGraph, values: Readonly<Record<string, unknown>>): ApiGraph {
   const next: Record<string, ApiNode> = {};
   for (const [id, n] of Object.entries(graph)) next[id] = { class_type: n.class_type, inputs: { ...n.inputs } };
   for (const [key, value] of Object.entries(values)) {
-    const [id, input] = splitKey(key);
+    const [id, input, path] = optionPath(key);
     const node = next[id];
     if (!node || !(input in node.inputs) || isLink(node.inputs[input])) throw new Error(`unknown option: ${key}`);
-    (node.inputs as Record<string, unknown>)[input] = value;
+    const put = setAt(node.inputs[input], path, value);
+    if (put === undefined) throw new Error(`unknown option: ${key}`);
+    (node.inputs as Record<string, unknown>)[input] = put;
   }
   return next;
 }
