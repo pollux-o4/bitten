@@ -18,7 +18,7 @@
 ## 후속 순서
 
 4. 참가자 결과 봉인(`SHARE-008`) → 공용 갤러리(`SHARE-006`) → 개인 값 묶음. 참가자 개인 암호 칸은 비밀 폴더(`SHARE-005` 비밀 폴더). 봉인은 방장을, 비밀 폴더는 참가자 폰 곁의 사람을 막는다.
-5. 참가자 화면 묶음은 입구 `apps/web/src/guest.ts`에서만 만든다(`build:guest`). 이 입구에서 방장 화면에 닿으면 depcruise `guest-no-owner` 실패. 게스트 노드 서빙 규칙은 `SHARE-002` 4항.
+5. 참가자 화면 묶음은 입구 `apps/web/src/guest.ts`에서만 만든다(`build:guest`). 이 입구에서 방장 셸(`App`)이나 방장 포트(`owner-gen`)에 닿으면 depcruise `guest-no-owner` 실패. 공용 화면은 역할 데이터를 GenPort로만 받는다. 예외: 이미지 입력 칸(`OptionField`)은 아직 방장 스토어를 직접 쓴다 — 참가자 이미지 입력을 열 때 GenPort로 옮긴다. 게스트 노드 서빙 규칙은 `SHARE-002` 4항.
 
 ## 검증
 

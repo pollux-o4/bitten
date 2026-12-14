@@ -8,7 +8,6 @@ export type HomeIntent =
 <script setup lang="ts">
 import { BAura, BBentoGrid, BIcon, BMediaTile, BPressButton, BStatTile, BTile, type Stat, t } from '@bitten/ui';
 import { computed, onMounted, ref } from 'vue';
-import { api } from '../lib/api';
 import { altText, bytes, statusText } from '../lib/format';
 import { engineMetric, ramMetric } from '../lib/metrics';
 import { useGen } from '../lib/gen-port';
@@ -58,9 +57,9 @@ const hero = computed(() => !!(now.value || latest.value));
 const lowSpace = ref(false);
 const lowFreeLabel = ref('');
 onMounted(async () => {
-  if (gen.role !== 'owner') return; // 저장 공간은 방장 PC 일
+  if (!gen.space) return; // 저장 공간은 방장 PC 일(방장 포트만 준다)
   try {
-    const s = await api.space();
+    const s = await gen.space();
     lowSpace.value = s.low;
     lowFreeLabel.value = bytes(s.free);
   } catch {

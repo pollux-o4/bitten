@@ -1,11 +1,7 @@
 // SHARE-003 역할 포트: 홈·갤러리 화면은 하나(SSoT), 데이터만 역할별로 꽂는다(Port/Adapter). 무엇을 숨길지는 surfaces 표.
 import type { CustomDto, EngineDto, HealthDto, JobDto, RunDto, WorkflowOptionDto } from '@bitten/contracts';
-import { type ComputedRef, computed, type InjectionKey, inject, provide, type Ref, ref, watch } from 'vue';
-import { api } from './api';
+import { type ComputedRef, type InjectionKey, inject, provide, type Ref, ref, watch } from 'vue';
 import { keepOrPick } from './engine-choice';
-import { useProLock } from './plan';
-import { useBitten } from './store';
-import { active, details, engineLabel, state } from './store/state';
 
 /** 홈이 그리는 그림 한 장(방장 에셋 · 참여자 봉인본을 같은 모양으로). */
 interface GenPicture {
@@ -39,6 +35,8 @@ export interface GenPort {
   engine: Ref<string>;
   /** 만들기 자리의 오류 한 줄. */
   error: ComputedRef<string>;
+  /** 저장 공간 부족 알림(방장 PC 일). 참여자 포트에는 없다. */
+  space?: () => Promise<{ low: boolean; free: number }>;
 }
 
 /** 엔진 목록이 바뀌면 고른 것을 지키거나 가장 한가한 것으로. */
@@ -51,45 +49,9 @@ export function engineChoice(engines: ComputedRef<readonly EngineDto[]>): Ref<st
 const KEY: InjectionKey<GenPort> = Symbol('gen-port');
 export const provideGen = (port: GenPort) => provide(KEY, port);
 
-/** 방장: 전역 스토어와 api 그대로. 주입이 없으면 방장으로 본다(기존 화면·스토리 호환). */
-const ownerGen = (): GenPort => {
-  const { detail, runCustom } = useBitten();
-  const engines = computed(() => state.health?.engines ?? []);
-  // LIC-002: 여러 엔진은 Pro. 잠겼으면 첫 엔진만 고를 수 있다(host 402 전에 막는다).
-  const locked = useProLock('multiEngine');
-  const pickable = computed(() => (locked.value ? engines.value.slice(0, 1) : engines.value));
-  return {
-    role: 'owner',
-    loaded: computed(() => state.loaded),
-    engines,
-    ram: computed(() => state.health?.ram),
-    jobs: computed(() => state.jobs),
-    active,
-    pictures: computed(() =>
-      state.assets.map((a) => ({
-        id: a.id,
-        prompt: a.prompt,
-        src: api.fileUrl(a.id),
-        thumb: api.fileUrl(a.id, 'thumb'),
-      })),
-    ),
-    engineLabel,
-    previewUrl: api.previewUrl,
-    failText: (j) => j.error ?? '',
-    customs: computed(() => state.customs),
-    options: (w) => details.get(w)?.options,
-    load: detail,
-    run: runCustom,
-    pickable,
-    engine: engineChoice(pickable),
-    error: computed(() => state.error),
-  };
-};
-// 방장 포트는 하나(고른 엔진을 홈 여러 칸이 함께 본다).
-let owner: GenPort | undefined;
+/** 홈·만들기 화면은 주입된 역할 포트만 쓴다(DIP). 방장은 App, 참여자는 MemberApp이 꽂는다. */
 export function useGen(): GenPort {
   const port = inject(KEY, null);
-  if (port) return port;
-  owner ??= ownerGen();
-  return owner;
+  if (!port) throw new Error('GenPort not provided: App(owner-gen) or MemberApp(member-gen) must provideGen');
+  return port;
 }

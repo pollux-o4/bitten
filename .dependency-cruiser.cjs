@@ -32,11 +32,12 @@ module.exports = {
     },
     {
       name: 'guest-no-owner',
-      comment: 'ADR-0022: 참가자 묶음(guest.ts)에서 방장 화면(App·방장 전용 화면)에 닿지 않는다',
+      comment:
+        'ADR-0022: 참가자 묶음(guest.ts)은 방장 셸(App)과 방장 포트(owner-gen)에 닿지 않는다. 공용 화면은 GenPort로만 역할 데이터를 받는다',
       severity: 'error',
       from: { path: '^apps/web/src/guest\\.ts$' },
       to: {
-        path: '^apps/web/src/(App\\.vue|views/(?!(MemberApp|JoinPanel|AccountPanel|FormField|MemberGallery|SharedGallery|PhotoShelf)\\.vue))',
+        path: '^apps/web/src/(App\\.vue|lib/owner-gen\\.ts)$',
         reachable: true,
       },
     },

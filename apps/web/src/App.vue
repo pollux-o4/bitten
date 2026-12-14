@@ -3,10 +3,12 @@ import { BGlassBar, BIcon, BPressButton, BSideBar, BTile, BTooltip, type NavItem
 import { computed, onMounted, ref, watch, watchEffect } from 'vue';
 import { useAssetFlow } from './lib/asset-flow';
 import { useHostRecovery } from './lib/desktop';
+import { provideGen } from './lib/gen-port';
 import { keepIntent } from './lib/home-intent';
 import { copyText, guide, here, install, installStatus, run, steps } from './lib/install';
 import { SCREEN, useMedia } from './lib/media';
 import { drillInto } from './lib/nav';
+import { ownerGen } from './lib/owner-gen';
 import { usePersisted } from './lib/persisted';
 import { PLAN_PAGE } from './lib/plan';
 import { useBitten } from './lib/store';
@@ -26,6 +28,8 @@ import UndoToast from './views/UndoToast.vue';
 import VaultView from './views/VaultView.vue';
 import ViewerOverlay from './views/ViewerOverlay.vue';
 import WorkflowView from './views/WorkflowView.vue';
+
+provideGen(ownerGen());
 
 const views = VIEWS;
 /** 넓은 화면은 왼쪽 사이드바, 좁은 화면은 아래 유리 탭 바(같은 목록 nav). 접힘은 이 기기에 남긴다. */
