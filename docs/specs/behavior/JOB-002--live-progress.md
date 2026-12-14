@@ -9,5 +9,6 @@
   - `step`·`steps`: 현재/전체 단계(실행 중일 때).
   - `eta`: 남은 초. 첫 단계 이후 관측 속도로 계산, 모르면 없음.
   - `preview`: 미리보기가 있으면 `true`. 파일은 `GET /api/jobs/:id/preview`(image/jpeg, 캐시 금지).
+  - 참여자(`SHARE-008`)는 자기 작업만 `GET /api/member/jobs/:id/preview`(같은 응답). 남의 작업은 `404`.
 - 전달: `GET /api/events`(SSE)가 작업 목록이 바뀔 때마다 `jobs` 이벤트로 전체 목록을 보낸다. 웹은 SSE가 없거나 끊기면 적응형 폴링으로 돌아간다.
 - 검증: `job_002_*`.

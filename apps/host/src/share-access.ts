@@ -60,9 +60,10 @@ const OPEN_PATHS: ReadonlySet<string> = new Set([
 
 /** 8: 참여자 세션이 부를 수 있는 경로. 그 밖은 전부 403(허용 목록). */
 const MEMBER_ROUTES: ReadonlyArray<{ method: string; path: RegExp }> = [
-  { method: 'GET', path: /^\/api\/member\/(?:me|workflows|jobs)$/ },
+  { method: 'GET', path: /^\/api\/member\/(?:me|workflows|jobs|engines)$/ },
   { method: 'POST', path: /^\/api\/member\/(?:runs|departures|passkeys(?:\/challenges)?)$/ },
   { method: 'GET', path: /^\/api\/member\/assets\/[\w-]{1,64}\/file$/ },
+  { method: 'GET', path: /^\/api\/member\/jobs\/[\w-]{1,64}\/preview$/ },
   // SHARE-006: 공용 갤러리 보기·올리기·내리기.
   { method: 'GET', path: /^\/api\/member\/gallery(?:\/[\w-]{1,64}\/file)?$/ },
   { method: 'POST', path: /^\/api\/member\/gallery$/ },

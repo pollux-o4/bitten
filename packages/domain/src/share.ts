@@ -1,5 +1,21 @@
 // SHARE-001: 함께 쓰기 1차. 참여자는 제공자가 공개한 워크플로의 바꿀 값(exposed)만 보낸다.
 import type { ApiGraph } from './graph.ts';
+import type { WorkflowOption } from './workflow.ts';
+
+/** 참여자가 바꿔도 되는 역할: 글과 시드. 모델·이미지(파일)·크기·샘플링은 방장 PC 자원·파일을 건드리므로 뺀다. */
+const MEMBER_SAFE_ROLES: ReadonlySet<string> = new Set(['prompt', 'negative', 'seed']);
+
+/**
+ * 참여자가 바꿀 칸. 방장이 고른 칸(exposed)이 있으면 그것, 없으면 방장 옵션 전체에서 안전한 것만.
+ * 방장 옵션 시트와 같은 목록(SSoT)에서 거르므로 순서·모양이 같다. O(옵션 수).
+ */
+export function memberEditable<T extends Pick<WorkflowOption, 'key' | 'role' | 'kind'>>(
+  options: readonly T[],
+  exposed: readonly string[],
+): T[] {
+  const chosen = new Set(exposed);
+  return options.filter((o) => chosen.has(o.key) && MEMBER_SAFE_ROLES.has(o.role) && o.kind !== 'image');
+}
 
 export interface Published {
   readonly exposed: readonly string[];
@@ -104,3 +120,14 @@ export const canLeave = (actor: { readonly host: boolean }): boolean =>
 
 /** SHARE-007 5: 내보내기는 고를 수 없다. 봉인본은 두고(SHARE-001 9) 공용 사본은 내린다. */
 export const KICK_CLEANUP: LeaveCleanup = leaveCleanup({ keepOutcomes: true, keepShared: false });
+
+/** CUS-001: 홈에 처음 올릴 때 고를 칸. 프롬프트 중 기본 글이 가장 긴 것 하나(주 프롬프트). */
+export function mainPromptKeys(options: readonly Pick<WorkflowOption, 'key' | 'role' | 'value'>[]): string[] {
+  let best: { key: string; len: number } | undefined;
+  for (const o of options) {
+    if (o.role !== 'prompt') continue;
+    const len = typeof o.value === 'string' ? o.value.length : 0;
+    if (!best || len > best.len) best = { key: o.key, len };
+  }
+  return best ? [best.key] : [];
+}

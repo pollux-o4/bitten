@@ -20,22 +20,30 @@ afterEach(() => {
   while (servers.length) servers.pop()?.close();
 });
 
-async function startHost() {
+async function startHost(ids: readonly string[] = ['a']) {
   const submitted: ApiGraph[] = [];
   const forgotten: string[] = [];
-  const fake = createFakeComfy('a');
-  const engine: ComfyPort = {
-    ...fake,
-    readWorkflow: async () => GRAPH,
-    interpret: async (wf) => ({ notes: [], widgets: {}, shape: [], special: [], prompt: wf as never }),
-    submitGraph: (g) => {
-      submitted.push(g);
-      return fake.submitGraph(g);
-    },
-    forget: async (pid) => void forgotten.push(pid),
+  const ran: string[] = [];
+  const make = (id: string): ComfyPort => {
+    const fake = createFakeComfy(id);
+    return {
+      ...fake,
+      // 워크플로 파일은 첫 엔진에만 있다(실기기: amd에만 있고 nvidia에는 없음).
+      readWorkflow: async () => {
+        if (id !== ids[0]) throw new Error('ENOENT');
+        return GRAPH;
+      },
+      interpret: async (wf) => ({ notes: [], widgets: {}, shape: [], special: [], prompt: wf as never }),
+      submitGraph: (g) => {
+        submitted.push(g);
+        ran.push(id);
+        return fake.submitGraph(g);
+      },
+      forget: async (pid) => void forgotten.push(pid),
+    };
   };
   const store = createMemoryStore();
-  const engines = createEngineRegistry([engine]);
+  const engines = createEngineRegistry(ids.map(make));
   const server = createApp({ engines, store, now: () => 1_000, remote: async () => ({ tailscale: 'running' }) });
   await new Promise<void>((ok) => server.listen(0, '127.0.0.1', ok));
   servers.push(server);
@@ -46,7 +54,7 @@ async function startHost() {
       headers: { 'content-type': 'application/json', ...headers },
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     });
-  return { store, call, submitted, forgotten, reconciler: createReconciler(store, engines, () => 2_000) };
+  return { store, call, submitted, forgotten, ran, reconciler: createReconciler(store, engines, () => 2_000) };
 }
 
 it('share_008_member_run_wiring', async () => {
@@ -99,4 +107,51 @@ it('share_008_member_run_wiring', async () => {
     generateKeyPairSync('ec', { namedCurve: 'P-256' }).publicKey.export({ format: 'jwk' }) as MemberPublicKey,
   );
   expect((await other('GET', `/api/member/assets/${outcome}/file`)).status).toBe(404);
+  // JOB-002: 미리보기도 자기 작업만. 남의 작업은 없는 것처럼 404.
+  expect((await other('GET', `/api/member/jobs/${job?.id}/preview`)).status).toBe(404);
+
+  // SHARE-001: 방 이름은 홈 화면 이름과 같은 값. 로그인 전에는 공개 manifest의 name.
+  const { room } = (await (await as('GET', '/api/member/me')).json()) as { room: string };
+  expect(room).toMatch(/^bitten-/);
+  expect(
+    (
+      (await (await h.call('GET', '/api/app.webmanifest', undefined, { 'x-forwarded-for': 'x' })).json()) as {
+        name: string;
+      }
+    ).name,
+  ).toBe(room);
+
+  // HOST-001: 엔진 목록은 방장 상태와 같은 값, 주소 없음. 고른 엔진은 목록 안에서만.
+  const engines = await (await as('GET', '/api/member/engines')).json();
+  expect(engines).toMatchObject([{ id: 'a', state: 'up' }]);
+  expect(JSON.stringify(engines)).not.toMatch(/https?:/);
+  expect((await as('POST', '/api/member/runs', { ...run, engine: 'zz' })).status).toBe(400);
+  expect((await as('POST', '/api/member/runs', { ...run, engine: 'a' })).status).toBe(200);
+});
+
+// SHARE-008 · HOST-001: 워크플로는 놓인 엔진에서 읽고 고른 엔진에서 실행. engine이 없으면 놓인 엔진(기본 규칙).
+it('share_008_member_run_on_chosen_engine', async () => {
+  const h = await startHost(['a', 'b']);
+  await h.call('PUT', '/api/share/enabled', { enabled: true });
+  const { id } = (await (await h.call('POST', '/api/customs', { workflow: 'a:p.json', name: '인물' })).json()) as {
+    id: string;
+  };
+  await h.call('PUT', '/api/share/published', { customIds: [id] });
+  const { code } = (await (await h.call('POST', '/api/share/invites')).json()) as { code: string };
+  const sealKey = generateKeyPairSync('ec', { namedCurve: 'P-256' }).publicKey.export({ format: 'jwk' });
+  const res = await h.call('POST', '/api/share/memberships', { code, name: '민지', sealKey });
+  const cookie = (res.headers.get('set-cookie') ?? '').split(';')[0] ?? '';
+  const run = (body: { values?: object; engine?: string }) =>
+    h.call('POST', '/api/member/runs', { workflowId: id, values: {}, ...body }, { cookie, 'x-forwarded-for': 'm' });
+
+  // CUS-001·SHARE-001: 처음 올릴 때 주 프롬프트 한 칸이 골라지고, 참여자도 그 칸만 바꾼다. 그 밖의 키는 400.
+  const [wf] = (await (
+    await h.call('GET', '/api/member/workflows', undefined, { cookie, 'x-forwarded-for': 'm' })
+  ).json()) as Array<{ exposed: string[]; options: Array<{ key: string; role: string }> }>;
+  expect(wf?.exposed).toEqual(['6.text']);
+  expect(wf?.options[0]).toMatchObject({ key: '6.text', role: 'prompt' });
+  expect((await run({ values: { '9.filename_prefix': 'x' } })).status).toBe(400);
+  expect((await run({ engine: 'b', values: { '6.text': '고양이' } })).status).toBe(200);
+  expect((await run({})).status).toBe(200);
+  expect(h.ran).toEqual(['b', 'a']);
 });

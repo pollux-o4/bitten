@@ -6,9 +6,11 @@ import {
   GuestNodeSetDto,
   MEMBER_BODY_MAX,
   MemberLeaveDto,
+  type MemberMeDto,
   MemberRunDto,
   MemberSaltsDto,
   type MemberSigninResultDto,
+  type MemberWorkflowDto,
   PASSKEY_BODY_MAX,
   PasskeyResponseDto,
   PasswordSigninDto,
@@ -24,6 +26,9 @@ import { toJobDto } from '../jobs/record.ts';
 import { MEMBER_COOKIE, memberTokenOf, originOf, type Who } from '../share-access.ts';
 import type { MemberRecord } from '../share-records.ts';
 import { memberRun } from '../share-run.ts';
+import { memberOptions } from '../workflow-run.ts';
+import { previewReply } from './jobs.ts';
+import { engineStatuses } from './system.ts';
 
 const memberCookie = (session: string, extra = '') =>
   `${MEMBER_COOKIE}=${session}; HttpOnly; Secure; SameSite=Strict; Path=/${extra}`;
@@ -119,10 +124,19 @@ export const shareRoutes: Route[] = [
     await share.leave(member.id, { keepOutcomes, keepShared });
     return { status: 204, headers: { 'set-cookie': memberCookie('', '; Max-Age=0') } };
   }),
-  route('GET', API.memberMe, ({ who }) => ({ json: { name: memberOf(who).name } })),
-  route('GET', API.memberWorkflows, ({ share, who }) => {
+  route('GET', API.memberMe, ({ share, who }) => {
+    const json: MemberMeDto = { name: memberOf(who).name, room: share.homeNameFor(who) };
+    return { json };
+  }),
+  route('GET', API.memberWorkflows, async ({ deps, share, who }) => {
     memberOf(who);
-    return { json: share.workflows() };
+    const json: MemberWorkflowDto[] = await Promise.all(
+      share.workflows().map(async (w) => {
+        const options = await memberOptions(deps, w.id);
+        return { ...w, exposed: options.map((o) => o.key), options };
+      }),
+    );
+    return { json };
   }),
   route('POST', API.memberRuns, async ({ deps, plan, share, who, req }) => {
     const member = memberOf(who);
@@ -140,6 +154,16 @@ export const shareRoutes: Route[] = [
         .filter((j) => mine.has(j.id))
         .map(toJobDto),
     };
+  }),
+  route('GET', API.memberEngines, async ({ deps, who }) => {
+    memberOf(who);
+    return { json: await engineStatuses(deps.engines) };
+  }),
+  // JOB-002 · 8: 참여자 미리보기. 자기 작업만, 남의 것은 없는 것처럼(404).
+  route('GET', API.memberJobPreview, ({ deps, who, params }) => {
+    const id = params.id ?? '';
+    if (!memberOf(who).jobs.includes(id)) throw new HttpError(404, 'no preview', 'request.invalid');
+    return previewReply(deps, id);
   }),
   // SHARE-008 3·7: 참여자 결과는 봉인본 그대로 준다. 여는 것은 참여자 기기(host는 못 푼다).
   route('GET', API.memberAssetFile, ({ deps, who, params }) => {

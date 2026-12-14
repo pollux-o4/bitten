@@ -122,6 +122,9 @@ export const API = {
   memberWorkflows: '/api/member/workflows',
   memberRuns: '/api/member/runs',
   memberJobs: '/api/member/jobs',
+  memberJobPreview: '/api/member/jobs/:id/preview',
+  /** HOST-001 엔진 상태(EngineDto[], 주소·경로 없음)를 참여자에게. 방장 /api/health의 engines와 같은 값. */
+  memberEngines: '/api/member/engines',
   memberAssetFile: '/api/member/assets/:id/file',
   memberGallery: '/api/member/gallery',
   memberGalleryItem: '/api/member/gallery/:id',

@@ -176,7 +176,8 @@ export type CustomDto = v.InferOutput<typeof CustomDto>;
 export const CreateCustomDto = v.object({
   workflow: v.pipe(v.string(), v.minLength(1), v.maxLength(512)),
   name: Name,
-  exposed: v.optional(v.array(v.string()), []),
+  /** 없으면 주 프롬프트 한 칸(CUS-001). */
+  exposed: v.optional(v.array(v.string())),
 });
 export type CreateCustomDto = v.InferInput<typeof CreateCustomDto>;
 export const PatchCustomDto = v.object({

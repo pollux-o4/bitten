@@ -237,7 +237,7 @@ export function createSharePolicy({ store, now, remote, cancel, ownerLogin = asy
     /** 8: 허용 목록 판정(share-access). */
     admit,
 
-    workflows(): MemberWorkflowDto[] {
+    workflows(): Omit<MemberWorkflowDto, 'options'>[] {
       const open = new Set(config().published);
       return store.customs
         .list()

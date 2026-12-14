@@ -133,9 +133,16 @@ const toSealed =
       return id;
     });
 
+/** SHARE-008: 봉인 실행인데 웹소켓 결과를 하나도 받지 못함(소켓 끊김·호스트 재시작 등). */
+export const NO_OUTPUT_ERROR = 'job.noOutput';
+
 /** 완료 결과(파일 + 웹소켓으로 받은 그림)를 모두 저장한 뒤 기록을 done으로 바꾼다. */
 async function saveDone(store: Store, engine: ComfyPort, job: JobRecord, state: RunState, at: number): Promise<void> {
   const images = [...(await Promise.all(state.images.map((ref) => engine.image(ref)))), ...(state.streamed ?? [])];
+  if (job.sealTo && images.length === 0) {
+    store.saveJob({ ...idle(job), status: 'failed', error: NO_OUTPUT_ERROR });
+    return release(engine, job);
+  }
   const assetIds = await (job.sealTo ? toSealed(job.sealTo) : toAssets)(store, job, images, at);
   store.saveJob({ ...idle(job), status: 'done', progress: 1, assetIds });
   await release(engine, job);

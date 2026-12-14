@@ -1,4 +1,5 @@
 import * as v from 'valibot';
+import type { WorkflowOptionDto } from './workflows.ts';
 
 // SHARE-001 4: 참여 이름 규칙. web(입력 중 단추 막기)과 host(400 판정)가 같은 함수를 쓴다.
 
@@ -99,6 +100,10 @@ export type ShareJoinDto = v.InferOutput<typeof ShareJoinDto>;
 export const MemberRunDto = v.strictObject({
   workflowId: v.pipe(v.string(), v.maxLength(64)),
   values: v.record(v.string(), v.union([v.string(), v.number(), v.boolean()])),
+  /** SHARE-008 · HOST-001: 고른 엔진 id(GET /api/member/engines). 없으면 공개한 워크플로의 엔진. */
+  engine: v.optional(v.pipe(v.string(), v.maxLength(64))),
+  /** 방장 실행(RunDto.count)과 같은 한도. */
+  count: v.optional(v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(4))),
 });
 export type MemberRunDto = v.InferOutput<typeof MemberRunDto>;
 export const SharePauseDto = v.strictObject({ paused: v.boolean() });
@@ -141,12 +146,17 @@ export interface ShareStateDto {
 }
 export interface MemberMeDto {
   name: string;
+  /** 방 이름 = homeName(tag). 방장 홈 화면 이름과 같은 값(주소 hostname 대신 보인다). 로그인 전에는 GET appManifest의 name. */
+  room: string;
 }
 /** 참여자에게 보이는 공개 워크플로: 이름과 바꿀 값 키만. */
 export interface MemberWorkflowDto {
   id: string;
   name: string;
+  /** 참여자가 바꿀 칸 키 = options의 key. 방장 exposed가 있으면 그중, 없으면 방장 옵션 중 안전한 것(글·시드). */
   exposed: string[];
+  /** 그 칸들의 옵션. 방장 옵션 시트(WorkflowDetailDto.options)와 같은 모양. */
+  options: WorkflowOptionDto[];
 }
 
 // SHARE-004: 방 안 패스키. 브라우저가 만든 WebAuthn 응답을 그대로 실어 보낸다(검증은 host).

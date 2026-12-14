@@ -2,6 +2,7 @@
 
 import { randomUUID } from 'node:crypto';
 import { API, type UploadDto } from '@bitten/contracts';
+import type { HostDeps } from '../deps.ts';
 import { HttpError } from '../errors.ts';
 import { MAX_UPLOAD, type Route, readBytes, route } from '../http/route.ts';
 import { imageInfo } from '../image.ts';
@@ -26,10 +27,13 @@ export const jobsRoutes: Route[] = [
     json: await cancelJob(deps.store, deps.engines, params.id ?? ''),
   })),
 
-  route('GET', API.jobPreview, ({ deps, params }) => {
-    const job = deps.store.getJob(params.id ?? '');
-    const bytes = job && deps.engines.get(job.engine)?.preview(job.promptId);
-    if (!job?.preview || !bytes) throw new HttpError(404, 'no preview', 'request.invalid');
-    return { file: bytes, type: 'image/jpeg', cache: 'no-store' };
-  }),
+  route('GET', API.jobPreview, ({ deps, params }) => previewReply(deps, params.id ?? '')),
 ];
+
+/** JOB-002: 실행 중 미리보기 응답. 방장·참여자 경로가 함께 쓴다(참여자는 자기 작업인지 먼저 거른다). */
+export function previewReply(deps: Pick<Required<HostDeps>, 'store' | 'engines'>, id: string) {
+  const job = deps.store.getJob(id);
+  const bytes = job && deps.engines.get(job.engine)?.preview(job.promptId);
+  if (!job?.preview || !bytes) throw new HttpError(404, 'no preview', 'request.invalid');
+  return { file: bytes, type: 'image/jpeg', cache: 'no-store' } as const;
+}
