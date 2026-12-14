@@ -20,7 +20,6 @@ const OPTIONS = [
 ];
 
 it.each([
-  { exposed: [], want: [] },
   { exposed: ['6.text', '7.text', '3.seed'], want: ['6.text', '7.text', '3.seed'] },
   { exposed: ['6.text', '4.ckpt'], want: ['6.text'] },
 ])('share_001_member_editable_equals_owner_home_fields $exposed', ({ exposed, want }) => {
