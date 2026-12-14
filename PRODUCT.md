@@ -4,7 +4,7 @@
 
 ## Platform
 
-adaptive — PWA(`apps/web`)를 데스크톱 앱(Tauri)과 휴대폰 홈 화면에서 같은 화면으로 쓴다. 세로 휴대폰(360px)이 기준 폭(`UI-002`).
+web — PWA(`apps/web`)를 데스크톱 앱(Tauri)과 휴대폰 홈 화면에서 같은 화면으로 쓴다. 세로 휴대폰(360px)이 기준 폭(`UI-002`).
 
 ## Stack
 
