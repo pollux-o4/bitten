@@ -17,7 +17,7 @@ const pick = computed(() => props.checked !== undefined);
       <span v-if="icon" class="lr__glyph"><BIcon :name="icon" :size="20" /></span>
       <span class="lr__text">
         <b class="lr__title" :data-tip="title">{{ title }}</b>
-        <span v-if="meta" class="lr__meta">{{ meta }}</span>
+        <span v-if="meta" class="lr__meta" :title="meta">{{ meta }}</span>
       </span>
       <span v-if="pick" class="lr__check" :class="{ on: checked }" aria-hidden="true"><BIcon v-if="checked" name="check" :size="16" class="b-ink" /></span>
       <BIcon v-else-if="!$slots.actions" class="lr__go" name="chevron" :size="16" />
@@ -38,7 +38,8 @@ const pick = computed(() => props.checked !== undefined);
 .lr__glyph{flex:none;display:grid;place-items:center;width:var(--glyph, 36px);height:var(--glyph, 36px);border-radius:10px;background:var(--canvas);border:1px solid var(--tile-edge);color:var(--ink-muted)}
 .lr__text{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
 .lr__title{font-size:var(--fs-body);font-weight:600;letter-spacing:var(--track-tight);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.lr__meta{font-size:var(--fs-footnote);color:var(--ink-muted)}
+/* 부가 글줄은 두 줄까지: 긴 주소·모델 이름이 줄을 세로로 늘이지 않게(전체는 data-tip). */
+.lr__meta{font-size:var(--fs-footnote);color:var(--ink-muted);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
 .lr__go{color:var(--ink-muted);opacity:.6;transition:transform var(--dur-fast) var(--ease-out),opacity var(--dur-fast) var(--ease-out)}
 /* 마우스 올림은 포인터 기기에서만(UI-006 규칙 7). */
 @media (hover:hover){.lr__btn:hover{background:color-mix(in srgb,var(--ink) 4%,transparent)}.lr__btn:hover .lr__glyph{color:var(--tint-ink)}.lr__btn:hover .lr__go{transform:translateX(2px);opacity:1}}

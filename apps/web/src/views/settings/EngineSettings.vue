@@ -93,7 +93,7 @@ const COMFY_INSTALL_URL = 'https://www.comfy.org/download';
     </div>
     <ul v-if="state.engines.length" class="list">
       <ConnectionRow v-for="e in state.engines" :key="e.id" class="engine" :name="e.label" :url="e.url" :state="engineState(e.id)" :error="errorAt(e.id)">
-        <RowActions :busy="busy" :removing="pending === e.id" :remove-label="t('settings.engine.deleteAria', { label: e.label })" @edit="open(e)" @remove="remove(e.id)" />
+        <RowActions :busy="busy" :removing="pending === e.id" :edit-label="t('settings.engine.editAria', { label: e.label })" :remove-label="t('settings.engine.deleteAria', { label: e.label })" @edit="open(e)" @remove="remove(e.id)" />
       </ConnectionRow>
     </ul>
     <div v-else-if="!form && found.length" class="first-connect">
