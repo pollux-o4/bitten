@@ -163,16 +163,26 @@ export const RunDto = v.object({
 });
 export type RunDto = v.InferInput<typeof RunDto>;
 
-/** CUS-001: 홈에 승격한 워크플로. exposed = 홈에서 바꿀 옵션 키, values = 고정값. */
+/**
+ * CUS-001: 홈에 승격한 워크플로. 칸은 세 겹: 워크플로 옵션 ⊇ exposed(방장이 바꿀 칸) ⊇ memberExposed(친구도 바꿀 칸).
+ * values = 고정값. memberExposed가 없으면 exposed 전부(memberKeysOf).
+ */
 export const CustomDto = v.object({
   id: v.string(),
   name: v.string(),
   workflow: v.string(),
   exposed: v.array(v.string()),
+  memberExposed: v.optional(v.array(v.string())),
   values: Values,
   createdAt: v.number(),
 });
 export type CustomDto = v.InferOutput<typeof CustomDto>;
+/** SHARE-001 6: 친구가 바꿀 칸. 늘 exposed의 부분집합(exposed 순서). 정하지 않았으면 exposed 전부. O(칸 수). */
+export function memberKeysOf(c: Pick<CustomDto, 'exposed' | 'memberExposed'>): string[] {
+  if (!c.memberExposed) return [...c.exposed];
+  const open = new Set(c.memberExposed);
+  return c.exposed.filter((k) => open.has(k));
+}
 export const CreateCustomDto = v.object({
   workflow: v.pipe(v.string(), v.minLength(1), v.maxLength(512)),
   name: Name,
@@ -183,6 +193,7 @@ export type CreateCustomDto = v.InferInput<typeof CreateCustomDto>;
 export const PatchCustomDto = v.object({
   name: v.optional(Name),
   exposed: v.optional(v.array(v.string())),
+  memberExposed: v.optional(v.array(v.string())),
   values: v.optional(Values),
 });
 export type PatchCustomDto = v.InferInput<typeof PatchCustomDto>;

@@ -141,7 +141,7 @@ export interface MemberMeDto {
 export interface MemberWorkflowDto {
   id: string;
   name: string;
-  /** 참여자가 바꿀 칸 키 = options의 key. 방장 exposed가 있으면 그중, 없으면 방장 옵션 중 안전한 것(글·시드). */
+  /** 참여자가 바꿀 칸 키 = options의 key = 방장이 친구에게 연 칸(memberKeysOf). */
   exposed: string[];
   /** 그 칸들의 옵션. 방장 옵션 시트(WorkflowDetailDto.options)와 같은 모양. */
   options: WorkflowOptionDto[];

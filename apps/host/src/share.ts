@@ -239,12 +239,12 @@ export function createSharePolicy({ store, now, remote, cancel, ownerLogin = asy
     /** 8: 허용 목록 판정(share-access). */
     admit,
 
-    workflows(): Omit<MemberWorkflowDto, 'options'>[] {
+    workflows(): Pick<MemberWorkflowDto, 'id' | 'name'>[] {
       const open = new Set(config().published);
       return store.customs
         .list()
         .filter((c) => open.has(c.id))
-        .map((c) => ({ id: c.id, name: c.name, exposed: c.exposed }));
+        .map((c) => ({ id: c.id, name: c.name }));
     },
 
     /** 3: 켜져 있고 funnel이 아닐 때만(실행 판정 share-run이 쓴다). */

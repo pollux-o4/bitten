@@ -56,6 +56,10 @@ export async function patchCustom(
   const { engine, path } = parseWorkflowId(deps.engines, c.workflow);
   const loaded = await loadPrompt(deps.store, engine, path, c.workflow, { ...c.values, ...dto.values });
   if (dto.exposed) checkKeys(loaded, dto.exposed);
+  // SHARE-001 6: 친구 칸은 방장 칸의 부분집합. 밖의 키는 저장 전에 막는다.
+  const exposed = dto.exposed ?? c.exposed;
+  const outside = (dto.memberExposed ?? []).filter((k) => !exposed.includes(k));
+  if (outside.length) throw new HttpError(400, `not exposed: ${outside.join(', ')}`, 'request.invalid');
   if (dto.values)
     checkKeys(
       loaded,
@@ -65,6 +69,7 @@ export async function patchCustom(
     ...c,
     ...(dto.name ? { name: dto.name } : {}),
     ...(dto.exposed ? { exposed: dto.exposed } : {}),
+    ...(dto.memberExposed ? { memberExposed: dto.memberExposed } : {}),
     ...(dto.values ? { values: { ...c.values, ...dto.values } } : {}),
   };
   deps.store.customs.save(next);

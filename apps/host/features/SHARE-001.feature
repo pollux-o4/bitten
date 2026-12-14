@@ -16,15 +16,17 @@ Feature: 함께 쓰기 1차 — 허용한 것만
       | 4.ckpt_name  |
       | 3.steps      |
 
-  Scenario: 참여자 프롬프트가 결과 주제를 정한다
-    Given 제공자가 박스 배치 설명을 고정한 채 배치 프롬프트만 공개했다
-    When 참여자 실행 조건을 판정하면
-    Then 공개하지 않은 박스 배치 설명이 가로막는 칸으로 돌아온다
+  Scenario Outline: 친구가 바꿀 칸은 방장이 친구에게 연 칸뿐이다
+    Given 방장이 바꿀 칸이 "6.text,3.seed,4.ckpt,10.image"이다
+    When 친구에게 "<친구 칸>"을 열면
+    Then 친구가 바꿀 칸은 "<결과>"다
 
-  Scenario: 모델 연결 상류의 값은 프롬프트를 가로막지 않는다
-    Given 제공자가 일반 텍스트 인코더의 프롬프트만 공개했다
-    When 참여자 실행 조건을 판정하면
-    Then 가로막는 칸이 없다
+    Examples:
+      | 친구 칸     | 결과                |
+      | 6.text      | 6.text              |
+      | 정하지 않음 | 6.text,3.seed,4.ckpt |
+      | 9.text      |                     |
+      | 10.image    |                     |
 
   Scenario Outline: 참여는 이름 하나만 묻는다
     When 참여자가 이름 "<입력>"을 넣으면

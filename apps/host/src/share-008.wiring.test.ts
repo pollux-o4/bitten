@@ -154,4 +154,12 @@ it('share_008_member_run_on_chosen_engine', async () => {
   expect((await run({ engine: 'b', values: { '6.text': '고양이' } })).status).toBe(200);
   expect((await run({})).status).toBe(200);
   expect(h.ran).toEqual(['b', 'a']);
+
+  // SHARE-001 6: 친구 칸은 방장 칸의 부분집합. 밖의 키는 400, 비우면 친구는 바꿀 칸 없이 고정값으로만 쓴다.
+  expect((await h.call('PATCH', `/api/customs/${id}`, { memberExposed: ['9.filename_prefix'] })).status).toBe(400);
+  expect((await h.call('PATCH', `/api/customs/${id}`, { memberExposed: [] })).status).toBe(200);
+  const [closed] = (await (
+    await h.call('GET', '/api/member/workflows', undefined, { cookie, 'x-forwarded-for': 'm' })
+  ).json()) as Array<{ exposed: string[] }>;
+  expect(closed?.exposed).toEqual([]);
 });

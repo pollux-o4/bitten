@@ -1,54 +1,17 @@
 // SHARE-001: 함께 쓰기 1차. 참여자는 제공자가 공개한 워크플로의 바꿀 값(exposed)만 보낸다.
-import { type ApiGraph, isLink } from './graph.ts';
-import { MODEL_FILE } from './option-role.ts';
+import type { ApiGraph } from './graph.ts';
 import type { WorkflowOption } from './workflow.ts';
 
-/** 참여자가 바꿔도 되는 역할: 글과 시드. 모델·이미지(파일)·크기·샘플링은 방장 PC 자원·파일을 건드리므로 뺀다. */
-const MEMBER_SAFE_ROLES: ReadonlySet<string> = new Set(['prompt', 'negative', 'seed']);
-
 /**
- * 참여자가 바꿀 칸. 방장이 고른 칸(exposed)이 있으면 그것, 없으면 방장 옵션 전체에서 안전한 것만.
- * 방장 옵션 시트와 같은 목록(SSoT)에서 거르므로 순서·모양이 같다. O(옵션 수).
+ * SHARE-001 6: 참여자가 바꿀 칸 = 방장이 친구에게 연 칸(keys). 방장 옵션 시트와 같은 목록에서 거르므로 순서·모양이 같다.
+ * 이미지 칸은 빼는 것은 능력 경계: 참여자는 파일을 올리지 않는다(7). O(옵션 수).
  */
-export function memberEditable<T extends Pick<WorkflowOption, 'key' | 'role' | 'kind'>>(
+export function memberEditable<T extends Pick<WorkflowOption, 'key' | 'kind'>>(
   options: readonly T[],
-  exposed: readonly string[],
+  keys: readonly string[],
 ): T[] {
-  const chosen = new Set(exposed);
-  return options.filter((o) => chosen.has(o.key) && MEMBER_SAFE_ROLES.has(o.role) && o.kind !== 'image');
-}
-
-/** 사람이 쓴 글이 들어 있는 값: 빈 글·모델 파일 이름이 아닌 문자열이 하나라도 있으면(배열·객체는 안까지). */
-function authored(v: unknown): boolean {
-  if (typeof v === 'string') return v.trim() !== '' && !MODEL_FILE.test(v);
-  if (Array.isArray(v)) return v.some(authored);
-  return typeof v === 'object' && v !== null && Object.values(v).some(authored);
-}
-
-/**
- * SHARE-001 6: 공개한 프롬프트를 가로막는 고정 글. 그 노드의 상류(로더에서 멈춤)에서 공개하지 않은 글 칸 키.
- * 목록 값(combos)은 사람이 쓴 글이 아니라 뺀다. 노드마다 한 번 방문 — O(노드 + 연결).
- */
-export function promptShadows(
-  graph: ApiGraph,
-  prompts: readonly string[],
-  { exposed = prompts, combos = {} }: { exposed?: readonly string[]; combos?: Readonly<Record<string, unknown>> } = {},
-): string[] {
-  const open = new Set(exposed);
-  const seen = new Set<string>();
-  const out: string[] = [];
-  const stack = prompts.map((k) => k.slice(0, k.indexOf('.')));
-  for (let id = stack.pop(); id !== undefined; id = stack.pop()) {
-    const node = graph[id];
-    if (seen.has(id) || !node || /loader/i.test(node.class_type)) continue;
-    seen.add(id);
-    for (const [input, value] of Object.entries(node.inputs)) {
-      const key = `${id}.${input}`;
-      if (isLink(value)) stack.push(value[0]);
-      else if (!open.has(key) && !(key in combos) && authored(value)) out.push(key);
-    }
-  }
-  return out.sort();
+  const open = new Set(keys);
+  return options.filter((o) => open.has(o.key) && o.kind !== 'image');
 }
 
 export interface Published {

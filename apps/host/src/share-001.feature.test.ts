@@ -1,7 +1,7 @@
 import type { IncomingMessage } from 'node:http';
 import { describeFeature, loadFeature } from '@amiceli/vitest-cucumber';
-import { API, appManifest, memberName, roomTag } from '@bitten/contracts';
-import { type ApiGraph, type MemberValues, memberValues, promptShadows } from '@bitten/domain';
+import { API, appManifest, memberKeysOf, memberName, roomTag } from '@bitten/contracts';
+import { type MemberValues, memberEditable, memberValues } from '@bitten/domain';
 import { expect } from 'vitest';
 import { HttpError } from './errors.ts';
 import { callerOf, createSharePolicy, MEMBER_COOKIE } from './share.ts';
@@ -18,32 +18,23 @@ const input: Record<string, string> = {
   공백K: ' K ',
 };
 
-// 박스 배치형(MOSS): 박스 설명 → 배치 프롬프트 노드. 일반형: 로더 → 텍스트 인코더.
-const layout: ApiGraph = {
-  '25': { class_type: 'CreateBoundingBoxes', inputs: { width: 1024, boxes: [{ x: 0, metadata: { text: 'knight' } }] } },
-  '27': { class_type: 'MOSSImageLayoutPrompt', inputs: { prompt: 'knight', bboxes: ['25', 0] } },
-};
-const plain: ApiGraph = {
-  '4': { class_type: 'CLIPLoader', inputs: { clip_name: 'qwen.safetensors', type: 'moss_image' } },
-  '6': { class_type: 'CLIPTextEncode', inputs: { text: 'cat', clip: ['4', 0] } },
-};
+const list = (x: string) => x.split(',').filter(Boolean);
+const kindOf = (key: string) => (key.endsWith('image') ? ('image' as const) : ('text' as const));
 
 describeFeature(feature, ({ Scenario, ScenarioOutline }) => {
   let got: MemberValues;
-  let shadows: string[];
-  Scenario('참여자 프롬프트가 결과 주제를 정한다', ({ Given, When, Then }) => {
-    Given('제공자가 박스 배치 설명을 고정한 채 배치 프롬프트만 공개했다', () => {});
-    When('참여자 실행 조건을 판정하면', () => {
-      shadows = promptShadows(layout, ['27.prompt']);
+  ScenarioOutline('친구가 바꿀 칸은 방장이 친구에게 연 칸뿐이다', ({ Given, When, Then }, ex) => {
+    let exposed: string[] = [];
+    let keys: string[] = [];
+    Given('방장이 바꿀 칸이 {string}이다', (_, k: string) => {
+      exposed = list(k);
     });
-    Then('공개하지 않은 박스 배치 설명이 가로막는 칸으로 돌아온다', () => expect(shadows).toEqual(['25.boxes']));
-  });
-  Scenario('모델 연결 상류의 값은 프롬프트를 가로막지 않는다', ({ Given, When, Then }) => {
-    Given('제공자가 일반 텍스트 인코더의 프롬프트만 공개했다', () => {});
-    When('참여자 실행 조건을 판정하면', () => {
-      shadows = promptShadows(plain, ['6.text']);
+    When('친구에게 {string}을 열면', () => {
+      const chosen = ex['친구 칸'] === '정하지 않음' ? undefined : list(ex['친구 칸'] ?? '');
+      const options = exposed.map((key) => ({ key, kind: kindOf(key) }));
+      keys = memberEditable(options, memberKeysOf({ exposed, memberExposed: chosen })).map((o) => o.key);
     });
-    Then('가로막는 칸이 없다', () => expect(shadows).toEqual([]));
+    Then('친구가 바꿀 칸은 {string}다', () => expect(keys).toEqual(list(ex['결과'] ?? '')));
   });
   Scenario('참여자는 공개된 바꿀 값만 보낸다', ({ Given, When, Then }) => {
     Given('제공자가 프롬프트·시드를 공개하고 단계 수를 고정했다', () => {});
