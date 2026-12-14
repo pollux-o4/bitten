@@ -1,9 +1,10 @@
 import { describeFeature, loadFeature } from '@amiceli/vitest-cucumber';
 import type { WorkflowOptionDto } from '@bitten/contracts';
 import { expect } from 'vitest';
-import { draftOf, isDirty, type Reach, savedFields, withReach } from './lib/custom-draft';
+import { draftOf, isDirty, type Reach, savedFields, withReach, withValue } from './lib/custom-draft';
+import { filterSections, sheetSections } from './lib/custom-sheet';
 import { keepIntent } from './lib/home-intent';
-import { groupsOf, openFirst, withGroupReach } from './lib/option-groups';
+import { groupsOf, withGroupReach } from './lib/option-groups';
 import { homeLabels, keepTouched, nameOf, setupLabels } from './lib/options';
 import { keyFirst } from './lib/workflowSections';
 
@@ -113,18 +114,63 @@ describeFeature(feature, ({ Scenario, ScenarioOutline }) => {
     Then('칸 순서는 {string}이다', (_, s: string) => expect(shown).toEqual(list(s)));
   });
 
-  Scenario('편집 목록은 홈에 보이는 칸(나·친구)을 고정 칸보다 먼저 둔다', ({ Given, When, Then }) => {
-    let groups: { id: string; members: { key: string }[] }[] = [];
-    let exposed: string[] = [];
-    let shown: string[] = [];
-    Given('묶음이 {string}이고 저장된 노출은 {string}다', (_, g: string, e: string) => {
-      groups = list(g).map((id) => ({ id, members: [{ key: id }] }));
-      exposed = list(e);
+  /** "key:role=value" 목록 → 칸. node는 키의 앞부분. */
+  const optionsFrom = (spec: string): WorkflowOptionDto[] =>
+    list(spec).map((item) => {
+      const [head = '', value = ''] = item.split('=');
+      const [key = '', role = 'etc'] = head.split(':');
+      const node = key.split('.')[0] ?? '';
+      const input = key.slice(node.length + 1).replace(/#.*$/, '');
+      return { key, node, input, type: 'T', kind: 'text', value, role: role as WorkflowOptionDto['role'] };
     });
-    When('편집 목록을 정렬하면', () => {
-      shown = openFirst(groups, exposed).map((g) => g.id);
+
+  Scenario(
+    '편집 목록은 홈에 보이는 칸을 맨 위 칸 묶음에 두고 나머지는 값 배치 묶음을 따른다',
+    ({ Given, When, Then }) => {
+      let options: WorkflowOptionDto[] = [];
+      let exposed: string[] = [];
+      let shown = '';
+      Given('칸이 {string}이고 저장된 노출은 {string}다', (_, o: string, e: string) => {
+        options = optionsFrom(o);
+        exposed = list(e);
+      });
+      When('편집 목록을 만들면', () => {
+        shown = sheetSections(options, exposed)
+          .map((sec) => `${sec.key}=${sec.rows.map((r) => r.id).join(',')}`)
+          .join(' | ');
+      });
+      Then('묶음별 줄은 {string}이다', (_, want: string) => expect(shown).toBe(want));
+    },
+  );
+
+  ScenarioOutline('편집 목록은 칸 이름·지금 값으로 찾는다', ({ Given, When, Then }, ex) => {
+    let options: WorkflowOptionDto[] = [];
+    let left: string[] = [];
+    Given('칸이 {string}이다', (_, o: string) => {
+      options = optionsFrom(o);
     });
-    Then('묶음 순서는 {string}이다', (_, s: string) => expect(shown).toEqual(list(s)));
+    When('{string}로 거르면', () => {
+      left = filterSections(sheetSections(options, []), ex['찾기']).flatMap((sec) => sec.rows.map((r) => r.id));
+    });
+    Then('남는 줄은 {string}이다', () => expect(left).toEqual(list(ex['남음'])));
+  });
+
+  Scenario('고정 칸 값을 고치면 저장 값에 들어가고 노출은 그대로다', ({ Given, When, Then, And }) => {
+    const saved = { name: 'c', exposed: [] as string[], values: {} };
+    let draft = draftOf(saved);
+    let fields: ReturnType<typeof savedFields>;
+    Given('편집본에서 고정 칸 {string}를 {string}로 고쳤다', (_, key: string, v: string) => {
+      draft = withValue(draft, key, v);
+    });
+    When('저장 값을 만들면', () => {
+      fields = savedFields(draft, ['25.s#/0/text']);
+    });
+    Then('저장 값은 {string}이고 노출은 {string}이다', (_, v: string, e: string) => {
+      const [k = '', val = ''] = v.split('=');
+      expect(fields?.values).toEqual({ [k]: val });
+      expect(fields?.exposed).toEqual(list(e));
+    });
+    And('편집본은 고친 것이다', () => expect(isDirty(saved, draft)).toBe(true));
   });
 
   ScenarioOutline('객체 안 칸은 원소 하나가 한 줄로 묶이고 글 칸만 함께 열린다', ({ Given, When, Then }, ex) => {

@@ -60,10 +60,28 @@ Feature: 커스텀 편집 시트
     When 편집 목록을 만들면
     Then 칸 순서는 "t,s,x,w"이다
 
-  Scenario: 편집 목록은 홈에 보이는 칸(나·친구)을 고정 칸보다 먼저 둔다
-    Given 묶음이 "박스1,박스2,27.prompt"이고 저장된 노출은 "27.prompt"다
-    When 편집 목록을 정렬하면
-    Then 묶음 순서는 "27.prompt,박스1,박스2"이다
+  Scenario: 편집 목록은 홈에 보이는 칸을 맨 위 칸 묶음에 두고 나머지는 값 배치 묶음을 따른다
+    Given 칸이 "25.s#/0/text:prompt,25.s#/1/text:prompt,27.prompt:prompt,8.steps:sampling"이고 저장된 노출은 "27.prompt"다
+    When 편집 목록을 만들면
+    Then 묶음별 줄은 "open=27.prompt | key=25.s#/0,25.s#/1 | g-1=8.steps"이다
+
+  Scenario Outline: 편집 목록은 칸 이름·지금 값으로 찾는다
+    Given 칸이 "27.prompt:prompt=korean cat,8.steps:sampling=20,8.cfg:sampling=7"이다
+    When "<찾기>"로 거르면
+    Then 남는 줄은 "<남음>"이다
+
+    Examples:
+      | 찾기   | 남음                     |
+      |        | 27.prompt,8.steps,8.cfg |
+      | CFG    | 8.cfg                    |
+      | korean | 27.prompt                |
+      | 없는말 |                          |
+
+  Scenario: 고정 칸 값을 고치면 저장 값에 들어가고 노출은 그대로다
+    Given 편집본에서 고정 칸 "25.s#/0/text"를 ""로 고쳤다
+    When 저장 값을 만들면
+    Then 저장 값은 "25.s#/0/text="이고 노출은 ""이다
+    And 편집본은 고친 것이다
 
   Scenario Outline: 객체 안 칸은 원소 하나가 한 줄로 묶이고 글 칸만 함께 열린다
     Given 칸이 "<칸>"이다
