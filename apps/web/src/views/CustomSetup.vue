@@ -5,6 +5,7 @@ import { computed, ref, watchEffect } from 'vue';
 import { draftOf, isDirty, REACHES, type Reach, reachOf, savedFields, withReach } from '../lib/custom-draft';
 import { setupLabels } from '../lib/options';
 import { useBitten } from '../lib/store';
+import { keyFirst } from '../lib/workflowSections';
 import FoldList from './FoldList.vue';
 
 /** CUS-001 설정: 이름과 칸마다 누가 바꾸는가(고정·나·친구). 고정 칸은 지금 값으로 실행된다. 편집본(draft)에만 쓰고 저장할 때 반영, 취소는 편집본을 버리고 실행 화면으로. */
@@ -13,7 +14,7 @@ const emit = defineEmits<{ done: [] }>();
 const { details, detail, saveCustom, removeCustom } = useBitten();
 const draft = ref(draftOf(props.custom));
 watchEffect(() => void detail(props.custom.workflow));
-const options = computed(() => details.get(props.custom.workflow)?.options ?? []);
+const options = computed(() => keyFirst(details.get(props.custom.workflow)?.options ?? []));
 const labels = computed(() => setupLabels(options.value));
 const REACH_LABEL = {
   fixed: 'custom.reach.fixed',

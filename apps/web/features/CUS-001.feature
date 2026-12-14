@@ -54,3 +54,8 @@ Feature: 커스텀 편집 시트
       | 화면     | 남음   |
       | home     | 남는다 |
       | workflow | 버려진다 |
+
+  Scenario: 편집 목록은 자주 바꾸는 칸을 먼저 둔다
+    Given 칸 역할이 그래프 순서로 "x:etc,w:size,t:prompt,s:seed"이다
+    When 편집 목록을 만들면
+    Then 칸 순서는 "t,s,x,w"이다

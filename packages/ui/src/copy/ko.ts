@@ -814,6 +814,8 @@ export const ko = {
   'option.input.image': '이미지',
   'option.input.sampler': '샘플러',
   'option.input.scheduler': '스케줄러',
+  'option.input.box': '박스',
+  'option.input.description': '설명',
   'models.page.title': '모델 라이브러리',
   'models.kind.count': '{count}개',
   'models.kind.meta': '{count}개 · {size}',

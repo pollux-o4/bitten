@@ -1,8 +1,10 @@
 import { describeFeature, loadFeature } from '@amiceli/vitest-cucumber';
+import type { WorkflowOptionDto } from '@bitten/contracts';
 import { expect } from 'vitest';
 import { draftOf, isDirty, type Reach, savedFields, withReach } from './lib/custom-draft';
 import { keepIntent } from './lib/home-intent';
 import { homeLabels, setupLabels } from './lib/options';
+import { keyFirst } from './lib/workflowSections';
 
 // CUS-001 편집 시트 규칙의 정본은 features/CUS-001.feature.
 const feature = await loadFeature('apps/web/features/CUS-001.feature');
@@ -93,5 +95,20 @@ describeFeature(feature, ({ Scenario, ScenarioOutline }) => {
       kept = keepIntent(ex['화면'], intent);
     });
     Then('편집 열기가 {string}', () => expect(kept).toEqual(ex['남음'] === '남는다' ? intent : undefined));
+  });
+
+  Scenario('편집 목록은 자주 바꾸는 칸을 먼저 둔다', ({ Given, When, Then }) => {
+    let roles: Array<{ key: string; role: WorkflowOptionDto['role'] }> = [];
+    let shown: string[] = [];
+    Given('칸 역할이 그래프 순서로 {string}이다', (_, s: string) => {
+      roles = list(s).map((x) => {
+        const [key = '', role] = x.split(':');
+        return { key, role: role as WorkflowOptionDto['role'] };
+      });
+    });
+    When('편집 목록을 만들면', () => {
+      shown = keyFirst(roles).map((o) => o.key);
+    });
+    Then('칸 순서는 {string}이다', (_, s: string) => expect(shown).toEqual(list(s)));
   });
 });

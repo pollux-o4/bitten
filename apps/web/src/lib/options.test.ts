@@ -5,6 +5,9 @@ describe('CUS-001 옵션 표시', () => {
   it('cus_001_이름은 입력 이름 + 노드 종류', () => {
     expect(optionLabel({ input: 'steps', type: 'KSampler' })).toBe('단계 수 · KSampler');
     expect(optionLabel({ input: 'shift', type: 'ModelSamplingAuraFlow' })).toBe('shift · ModelSamplingAuraFlow');
+    expect(optionLabel({ input: 'editor_state 2 text', type: 'CreateBoundingBoxes' })).toBe(
+      '박스 2 프롬프트 · CreateBoundingBoxes',
+    );
   });
   it('cus_001_5개까지는 다 펼치고 넘으면 4개만', () => {
     expect([3, 5, 6, 12].map(visibleCount)).toEqual([3, 5, 4, 4]);

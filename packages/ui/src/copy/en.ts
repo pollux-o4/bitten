@@ -813,6 +813,8 @@ const dict = {
   'option.input.image': 'Image',
   'option.input.sampler': 'Sampler',
   'option.input.scheduler': 'Scheduler',
+  'option.input.box': 'Box',
+  'option.input.description': 'Description',
   'models.page.title': 'Model library',
   'models.kind.count': '{count} files',
   'models.kind.meta': '{count} files · {size}',

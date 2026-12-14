@@ -22,6 +22,13 @@ export interface Section {
 type Role = WorkflowOptionDto['role'];
 /** 자주 바꾸는 값과 그 순서. 부정 프롬프트는 드물게 고쳐 끝에 둔다. */
 const KEY_ROLES: readonly Role[] = ['image', 'prompt', 'seed', 'negative'];
+const keyRank = (o: Pick<WorkflowOptionDto, 'role'>) => {
+  const i = KEY_ROLES.indexOf(o.role);
+  return i < 0 ? KEY_ROLES.length : i;
+};
+/** 자주 바꾸는 칸 먼저(안정 정렬, 나머지는 원래 순서). 접힌 목록에서도 핵심 칸이 앞 4개에 보인다. O(n log n). */
+export const keyFirst = <T extends Pick<WorkflowOptionDto, 'role'>>(options: readonly T[]): T[] =>
+  [...options].sort((a, b) => keyRank(a) - keyRank(b));
 /** 묶음 밖 노드를 나누는 용도. 앞쪽이 화면 순서. */
 const PURPOSES = [
   ['model', 'workflow.section.model'],
@@ -51,7 +58,7 @@ const reading = (a: Pt, b: Pt) => a.x - b.x || a.y - b.y;
 
 function keySection(options: readonly WorkflowOptionDto[]): Section[] {
   if (!options.length) return [];
-  const sorted = [...options].sort((a, b) => KEY_ROLES.indexOf(a.role) - KEY_ROLES.indexOf(b.role));
+  const sorted = keyFirst(options);
   return [{ key: 'key', title: t('workflow.section.key'), nodes: [{ id: '', title: '', options: sorted }] }];
 }
 

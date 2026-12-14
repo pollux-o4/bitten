@@ -17,10 +17,16 @@ const NAMES: Record<string, string> = {
   image: t('option.input.image'),
   sampler_name: t('option.input.sampler'),
   scheduler: t('option.input.scheduler'),
+  editor_state: t('option.input.box'),
+  desc: t('option.input.description'),
 };
 
-/** 입력 이름만(노드 칸 안에서 쓴다). */
-export const inputName = (input: string) => NAMES[input] ?? input;
+/** 입력 이름만(노드 칸 안에서 쓴다). 객체 안 칸(`editor_state 1 text`)은 낱말마다 바꾼다 → `박스 1 프롬프트`. */
+export const inputName = (input: string) =>
+  input
+    .split(' ')
+    .map((w) => NAMES[w] ?? w)
+    .join(' ');
 export const optionLabel = (o: Pick<WorkflowOptionDto, 'input' | 'type'>) => `${inputName(o.input)} · ${o.type}`;
 type Labeled = Pick<WorkflowOptionDto, 'key' | 'node' | 'input' | 'type'>;
 /** 이름 단계: 짧은 이름부터 자세한 이름 순. */
