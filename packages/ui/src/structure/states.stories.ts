@@ -26,7 +26,7 @@ export const EmptyAndError: StoryObj = {
     template: `<div style="display:grid;gap:24px"><BError text="같은 이름의 파일이 이미 있어요." />
       <BEmpty icon="search">'아주긴검색어아주긴검색어아주긴검색어아주긴검색어아주긴검색어'에 맞는 파일 없음</BEmpty>
       <BEmpty icon="workflow" title="아직 워크플로 없음">ComfyUI에서 저장하면 여기에 자동 표시</BEmpty>
-      <BEmpty icon="photos" size="page">아직 결과가 없어요.<template #action><button type="button">이미지 만들기</button></template></BEmpty></div>`,
+      <BEmpty icon="photos" size="page">아직 결과가 없어요.<template #action><button type="button">이미지 만들기</button></template></BEmpty><BEmpty icon="photos" size="row">이전 그림 없음</BEmpty></div>`,
   }),
 };
 // 불러오는 동안의 자리: 곧 나타날 행 모양.
