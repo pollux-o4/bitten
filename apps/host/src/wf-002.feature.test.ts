@@ -1,6 +1,7 @@
 import { describeFeature, loadFeature } from '@amiceli/vitest-cucumber';
-import { type ApiGraph, applyValues, inputAt, optionsOf } from '@bitten/domain';
+import { type ApiGraph, applyValues, inputAt, layoutOf, optionsOf, type WorkflowLayout } from '@bitten/domain';
 import { expect } from 'vitest';
+import { fakeReading } from '../../../packages/comfy/src/fake-reading.ts';
 import { runGraph, shownPrompt } from './workflow-run.ts';
 
 // WF-002 옵션 사례의 정본은 features/WF-002.feature.
@@ -102,6 +103,87 @@ describeFeature(feature, ({ Scenario, ScenarioOutline }) => {
     Then('주 프롬프트는 {string}이고 박스 글은 {string}이다', () => {
       expect(inputAt(out, '27.prompt')).toBe(ex['프롬프트']);
       expect(inputAt(out, '25.s#/0/text')).toBe(ex['박스']);
+    });
+  });
+
+  Scenario(
+    'wf_002_widget_kind 빈 프롬프트·스위치·숫자·고르기 위젯이 종류와 함께 지도 줄로 온다',
+    ({ Given, When, Then, And }) => {
+      let wf: Record<string, unknown>;
+      let reading: ReturnType<typeof fakeReading>;
+      let layout: WorkflowLayout | undefined;
+      Given('빈 프롬프트 CLIPTextEncode, 숫자·고르기 KSampler, 이미지 올리기 LoadImage가 있는 워크플로가 있다', () => {
+        wf = {
+          nodes: [
+            { id: 1, type: 'CLIPTextEncode', pos: [0, 0], size: [200, 100] },
+            { id: 2, type: 'KSampler', pos: [250, 0], size: [200, 200] },
+            { id: 3, type: 'LoadImage', pos: [500, 0], size: [200, 150] },
+          ],
+          links: [],
+        };
+      });
+      When('fake reading과 layoutOf로 지도를 만들면', () => {
+        reading = fakeReading(wf);
+        layout = layoutOf(wf, reading.widgets);
+      });
+      Then('CLIPTextEncode의 "text" 위젯은 빈 글이고 종류가 "textarea"다', () => {
+        const w = layout?.nodes.find((n) => n.id === '1')?.widgets?.find((x) => x.name === 'text');
+        expect(w).toMatchObject({ name: 'text', value: '', kind: 'textarea' });
+      });
+      And('KSampler의 "seed" 위젯은 종류가 "number"이고 "sampler_name"은 "combo"다', () => {
+        const node = layout?.nodes.find((n) => n.id === '2');
+        expect(node?.widgets?.find((x) => x.name === 'seed')?.kind).toBe('number');
+        expect(node?.widgets?.find((x) => x.name === 'sampler_name')?.kind).toBe('combo');
+      });
+      And('LoadImage의 "image" 위젯은 종류가 "upload"이고 uploads에 "3.image"가 있다', () => {
+        const node = layout?.nodes.find((n) => n.id === '3');
+        expect(node?.widgets?.find((x) => x.name === 'image')?.kind).toBe('upload');
+        expect(reading.uploads).toContain('3.image');
+      });
+    },
+  );
+
+  Scenario('wf_002_widget_sockets 선 꽂힌 위젯은 linked, 소켓·출력이 순서대로 온다', ({ Given, When, Then, And }) => {
+    let wf: Record<string, unknown>;
+    let layout: WorkflowLayout | undefined;
+    Given('위젯에 선이 꽂히고 입력 소켓과 출력이 있는 KSampler 워크플로가 있다', () => {
+      wf = {
+        nodes: [
+          {
+            id: 2,
+            type: 'KSampler',
+            pos: [250, 0],
+            size: [200, 200],
+            inputs: [
+              { name: 'model', type: 'MODEL', link: 1 },
+              { name: 'positive', type: 'CONDITIONING', link: null },
+              { name: 'negative', type: 'CONDITIONING', link: null },
+              { name: 'latent_image', type: 'LATENT', link: 2 },
+              { name: 'seed', type: 'INT', link: 3, widget: { name: 'seed' } },
+            ],
+            outputs: [{ name: 'LATENT', type: 'LATENT', links: [4] }],
+          },
+        ],
+        links: [],
+      };
+    });
+    When('fake reading과 layoutOf로 지도를 만들면', () => {
+      const reading = fakeReading(wf);
+      layout = layoutOf(wf, reading.widgets);
+    });
+    Then('선이 꽂힌 "seed" 위젯은 linked가 true다', () => {
+      const w = layout?.nodes.find((n) => n.id === '2')?.widgets?.find((x) => x.name === 'seed');
+      expect(w?.linked).toBe(true);
+    });
+    And('KSampler의 입력 소켓은 "model", "positive", "negative", "latent_image" 순서다', () => {
+      const inputs = layout?.nodes.find((n) => n.id === '2')?.inputs;
+      expect(inputs?.map((i) => i.name)).toEqual(['model', 'positive', 'negative', 'latent_image']);
+      expect(inputs?.[0]?.linked).toBe(true);
+      expect(inputs?.[1]?.linked).toBeUndefined();
+    });
+    And('KSampler의 출력은 "LATENT"다', () => {
+      const outputs = layout?.nodes.find((n) => n.id === '2')?.outputs;
+      expect(outputs).toEqual([{ name: 'LATENT', type: 'LATENT', linked: true }]);
     });
   });
 });

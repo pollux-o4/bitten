@@ -1,6 +1,6 @@
 // WF-002: ComfyUI 편집기 형식(UI JSON)의 노드 배치. 미리보기 지도를 그리는 데만 쓰고 실행 그래프와는 무관하다.
 import { num, pair, rec, str } from './json-shape.ts';
-import type { NodeWidgets } from './types.ts';
+import type { NodeSocket, NodeWidgets, WidgetKind } from './types.ts';
 
 export interface LayoutNode {
   id: string;
@@ -15,7 +15,19 @@ export interface LayoutNode {
   /** 0 켜짐 · 2 꺼짐(mute) · 4 건너뜀(bypass) — ComfyUI 값 그대로. */
   mode: number;
   /** 노드 본문 위젯 줄(엔진이 이름을 붙인 값). 없으면 빈 노드. */
-  widgets?: { name: string; value: unknown; from?: string | undefined }[] | undefined;
+  widgets?:
+    | {
+        name: string;
+        value: unknown;
+        from?: string | undefined;
+        label?: string | undefined;
+        kind?: WidgetKind | undefined;
+        linked?: true | undefined;
+      }[]
+    | undefined;
+  /** 위젯이 아닌 입력 소켓(왼쪽) · 출력(오른쪽). */
+  inputs?: NodeSocket[] | undefined;
+  outputs?: NodeSocket[] | undefined;
   /** 엔진에 없는 노드. */
   missing?: true | undefined;
   /** 서브그래프 컨테이너(제목은 정의의 이름). */
@@ -107,6 +119,8 @@ function nodeOf(
     type,
     title: str(n.title) ?? sub?.name ?? type,
     ...(facts?.widgets.length ? { widgets: [...facts.widgets] } : {}),
+    ...(facts?.inputs?.length ? { inputs: [...facts.inputs] } : {}),
+    ...(facts?.outputs?.length ? { outputs: [...facts.outputs] } : {}),
     ...(facts?.missing ? { missing: true } : {}),
     ...(sub ? { subgraph: true } : {}),
     x: pos[0],

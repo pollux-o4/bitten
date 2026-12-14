@@ -101,7 +101,35 @@ const bittenPage = (() => {
     if (isDynamic(node, w.name)) acc.shape.push(key);
   }
 
-  /** 위젯 하나를 칸(slots)·shape·special에 올리고, 보일 값이면 행을 돌려준다. */
+  const KIND_MAP = {
+    customtext: 'textarea',
+    textarea: 'textarea',
+    markdown: 'textarea',
+    text: 'text',
+    string: 'text',
+    number: 'number',
+    slider: 'number',
+    gradientslider: 'number',
+    knob: 'number',
+    int: 'number',
+    float: 'number',
+    toggle: 'toggle',
+    boolean: 'toggle',
+  };
+  const hasUploadButton = (node) => (node.widgets ?? []).some((x) => x.type === 'button' && x.name === 'upload');
+  const hasUploadOpt = (spec) => {
+    const opts = spec?.[1];
+    return Boolean(opts?.image_upload || opts?.video_upload || opts?.audio_upload);
+  };
+  const kindOf = (node, w) => {
+    if (isSpecial(w)) return 'special';
+    const t = String(w.type ?? '').toLowerCase();
+    if (t === 'combo') return hasUploadOpt(specOf(node, w.name)) || hasUploadButton(node) ? 'upload' : 'combo';
+    return KIND_MAP[t] ?? 'text';
+  };
+  const isWidgetLinked = (node, name) => (node.inputs ?? []).some((i) => i.widget?.name === name && i.link != null);
+
+  /** 위젯 하나를 칸(slots)·shape·special·uploads에 올리고, 보일 값이면 행을 돌려준다. */
   function visitWidget(acc, id, node, w) {
     if (w.hidden && !node.subgraph) {
       register(acc, `${id}.${w.name}`, node, w);
@@ -112,38 +140,57 @@ const bittenPage = (() => {
     const key = origin ? `${origin.from}.${origin.name}` : `${id}.${w.name}`;
     register(acc, key, node, w);
     if (skipped(w)) return undefined;
-    if (isSpecial(w)) acc.special.push(key);
+    const kind = kindOf(node, w);
+    if (kind === 'special') acc.special.push(key);
+    if (kind === 'upload') acc.uploads.push(key);
     const value = plain(w.value);
-    if (value === null || value === '') return undefined;
-    return rowOf(w, origin, value);
+    if (value === null) return undefined;
+    return rowOf(node, w, origin, value, kind);
   }
+
+  const socketsIn = (node) =>
+    (node.inputs ?? [])
+      .filter((i) => !i.widget)
+      .map((i) => ({ name: i.label ?? i.name, type: String(i.type), ...(i.link != null ? { linked: true } : {}) }));
+  const socketsOut = (node) =>
+    (node.outputs ?? []).map((o) => ({
+      name: o.label ?? o.name,
+      type: String(o.type),
+      ...(o.links?.length ? { linked: true } : {}),
+    }));
 
   function visitNode(acc, id, node) {
     if (!known(node)) return noteUnknown(acc, id, node);
-    const rows = [];
-    for (const w of node.widgets ?? []) {
-      const row = visitWidget(acc, id, node, w);
-      if (row) rows.push(row);
-    }
-    if (rows.length) acc.widgets[id] = { widgets: rows };
+    const widgets = (node.widgets ?? []).map((w) => visitWidget(acc, id, node, w)).filter(Boolean);
+    const inputs = socketsIn(node);
+    const outputs = socketsOut(node);
+    if (!widgets.length && !inputs.length && !outputs.length) return;
+    acc.widgets[id] = {
+      widgets,
+      ...(inputs.length ? { inputs } : {}),
+      ...(outputs.length ? { outputs } : {}),
+    };
   }
 
   // 상자 위젯의 label = 서브그래프 입력에 붙인 이름(같은 위젯 이름 switch 둘을 구분, WF-002).
-  function rowOf(w, origin, value) {
+  function rowOf(node, w, origin, value, kind) {
     const label = origin && typeof w.label === 'string' && w.label !== origin.name ? w.label : undefined;
+    const linked = isWidgetLinked(node, w.name);
     return {
       name: origin?.name ?? w.name,
       value,
+      kind,
+      ...(linked ? { linked: true } : {}),
       ...(origin ? { from: origin.from } : {}),
       ...(label ? { label } : {}),
     };
   }
 
   function survey() {
-    const acc = { widgets: {}, slots: new Map(), shape: [], special: [], missing: new Set(), notes: [] };
+    const acc = { widgets: {}, slots: new Map(), shape: [], uploads: [], special: [], missing: new Set(), notes: [] };
     for (const { id, node } of walk(app.rootGraph ?? app.graph)) visitNode(acc, id, node);
-    const { widgets, slots, shape, special, missing, notes } = acc;
-    return { widgets, slots, shape, special, missing: [...missing].sort(), notes };
+    const { widgets, slots, shape, uploads, special, missing, notes } = acc;
+    return { widgets, slots, shape, uploads, special, missing: [...missing].sort(), notes };
   }
 
   async function load(workflow) {

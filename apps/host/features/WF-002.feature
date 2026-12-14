@@ -46,3 +46,17 @@ Feature: 워크플로 옵션 — ComfyUI가 고칠 수 있는 값은 모두 칸�
       | 27.prompt=korean cat                     | korean cat | MOSS   |
       | 25.s#/0/text=고양이                      | poster     | 고양이 |
       | 27.prompt=korean cat,25.s#/0/text=고양이 | korean cat | 고양이 |
+
+  Scenario: wf_002_widget_kind 빈 프롬프트·스위치·숫자·고르기 위젯이 종류와 함께 지도 줄로 온다
+    Given 빈 프롬프트 CLIPTextEncode, 숫자·고르기 KSampler, 이미지 올리기 LoadImage가 있는 워크플로가 있다
+    When fake reading과 layoutOf로 지도를 만들면
+    Then CLIPTextEncode의 "text" 위젯은 빈 글이고 종류가 "textarea"다
+    And KSampler의 "seed" 위젯은 종류가 "number"이고 "sampler_name"은 "combo"다
+    And LoadImage의 "image" 위젯은 종류가 "upload"이고 uploads에 "3.image"가 있다
+
+  Scenario: wf_002_widget_sockets 선 꽂힌 위젯은 linked, 소켓·출력이 순서대로 온다
+    Given 위젯에 선이 꽂히고 입력 소켓과 출력이 있는 KSampler 워크플로가 있다
+    When fake reading과 layoutOf로 지도를 만들면
+    Then 선이 꽂힌 "seed" 위젯은 linked가 true다
+    And KSampler의 입력 소켓은 "model", "positive", "negative", "latent_image" 순서다
+    And KSampler의 출력은 "LATENT"다
