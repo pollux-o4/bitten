@@ -21,8 +21,11 @@ const strayJosa = (v: string) =>
 
 const DEV_WORDS = Object.keys(PLAIN_WORDS);
 
+/** 묻지 않은 안심 꼬리말("~하지 않음"). 칸 아래에는 형식·할 일만 두고, 공개 범위는 긍정형("~만 전송")으로 적는다. */
+const REASSURING = /보내지 않|밖으로 보내|남지 않음/;
+
 export function copyViolations(dict: Readonly<Record<string, string>>): string[] {
   return Object.entries(dict)
-    .filter(([, v]) => strayJosa(v) || DEV_WORDS.some((w) => v.includes(w)))
+    .filter(([, v]) => strayJosa(v) || REASSURING.test(v) || DEV_WORDS.some((w) => v.includes(w)))
     .map(([k]) => k);
 }

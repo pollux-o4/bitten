@@ -20,7 +20,7 @@ describeFeature(feature, ({ Scenario, ScenarioOutline }) => {
     Then('"<결과>"로 보인다', () => expect(got).toBe(v.결과));
   });
 
-  Scenario('사전 문구는 이름 없는 조사 표시나 개발 용어를 보이지 않는다', ({ Given, When, Then }) => {
+  Scenario('사전 문구에는 이름 없는 조사 표시·개발 용어·묻지 않은 안심 꼬리말이 없다', ({ Given, When, Then }) => {
     let dict: Record<string, string> = {};
     let bad: string[] = [];
     Given('한국어 사전', () => {
