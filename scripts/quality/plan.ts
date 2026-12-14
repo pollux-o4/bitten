@@ -54,7 +54,7 @@ export const staleGoalRefs = (text: string, live: ReadonlySet<string>): string[]
 
 /** 명세가 `검수:`로 선언한 화면(Storybook 경로). 명세가 화면의 정본이라 계획은 따로 적지 않는다. */
 /** 검수 화면은 명세의 `## 화면(검수: …)` 제목 줄에만 선언한다(본문에서 「검수:」를 말해도 화면이 아니다). */
-export const REVIEW_HEADING = /^## 화면\(검수:/;
+const REVIEW_HEADING = /^## 화면\(검수:/;
 export const screensOf = (spec: string): string[] =>
   spec
     .split('\n')

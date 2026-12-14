@@ -9,7 +9,7 @@ import { api } from './api';
  */
 const DAY_MS = 86_400_000;
 /** Pro 기능 목록: contracts `locked` picklist(= domain PRO_FEATURES의 계약 사본)에서 생성. web은 domain을 직접 쓰지 않는다. */
-export const PRO_FEATURES = PlanDto.entries.locked.item.options;
+const PRO_FEATURES = PlanDto.entries.locked.item.options;
 export type ProFeature = (typeof PRO_FEATURES)[number];
 
 /** 문구 키 표(키 검사가 문구 사용처를 찾게 리터럴로). 기능이 늘면 Record가 타입 오류로 알린다. */

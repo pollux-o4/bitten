@@ -59,7 +59,7 @@ function rpOf(origin: string | undefined): { origin: string; rpID: string } {
 }
 
 /** 서명 횟수: 둘 다 0이면 횟수를 세지 않는 인증기(대부분의 동기화 패스키), 그 밖은 늘어야 한다. */
-export const counterOk = (stored: number, next: number): boolean => (stored === 0 && next === 0) || next > stored;
+const counterOk = (stored: number, next: number): boolean => (stored === 0 && next === 0) || next > stored;
 
 export type MemberPasskeys = ReturnType<typeof createMemberPasskeys>;
 

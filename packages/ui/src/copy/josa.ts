@@ -15,7 +15,7 @@ const DIGIT: Record<string, Coda> = {
 };
 const LATIN: Record<string, Coda> = { l: 'rieul', r: 'rieul', m: 'other', n: 'other' };
 
-export function codaOf(word: string): Coda {
+function codaOf(word: string): Coda {
   const last = word.trimEnd().at(-1) ?? '';
   const code = last.charCodeAt(0) - 0xac00;
   if (code >= 0 && code < 11172) {

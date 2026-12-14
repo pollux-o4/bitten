@@ -5,7 +5,7 @@ export interface Story {
   readonly title: string;
   readonly specs: readonly string[];
 }
-export type ScreenState = '있음' | '개정 예정' | '추가 예정';
+type ScreenState = '있음' | '개정 예정' | '추가 예정';
 export interface ScreenRow {
   readonly screen: string;
   readonly state: ScreenState;

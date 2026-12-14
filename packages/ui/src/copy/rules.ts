@@ -6,7 +6,7 @@ import { JOSA_MARKS } from './josa';
  */
 
 /** 개발 용어 → 화면 말. 왼쪽 낱말이 화면 문구에 나오면 오른쪽 말로 바꾼다. */
-export const PLAIN_WORDS: Readonly<Record<string, string>> = {
+const PLAIN_WORDS: Readonly<Record<string, string>> = {
   빌드: '개발용 앱',
   버블: '단추',
   '설정 글': '설정 코드',
@@ -22,7 +22,7 @@ const SENTENCE_END = /((?<!필)(?<!주)요|니다|다|죠)[.!]?$|((?<!필)(?<!�
 /** 묻지 않은 안심 꼬리말. 칸 아래는 형식·할 일만, 공개 범위는 긍정형("~만 전송")으로. */
 const REASSURING = /보내지 않|밖으로 보내|남지 않음/;
 
-export const COPY_RULES: Readonly<Record<string, (value: string) => boolean>> = {
+const COPY_RULES: Readonly<Record<string, (value: string) => boolean>> = {
   devWord: (v) => DEV_WORD.test(v),
   strayJosa: (v) => STRAY_JOSA.test(v),
   sentenceEnd: (v) => !v.trimEnd().endsWith('?') && SENTENCE_END.test(v.trimEnd()),

@@ -1,7 +1,7 @@
 // 목록 조회 한 골격(GAL 내 갤러리 · SHARE-006 공용 갤러리): 최신 순 원본 → 거르기(Strategy 표) → 순서 → 쪽.
 import { HttpError } from './errors.ts';
 
-export type ListOrder = 'new' | 'old';
+type ListOrder = 'new' | 'old';
 export interface ListQuery<F extends string> {
   readonly offset: number;
   /** 없으면 끝까지(기존 전체 목록 호출과 같다). */
@@ -12,7 +12,7 @@ export interface ListQuery<F extends string> {
 /** 자원마다 `only=<이름>`으로 고를 거르기 전략. */
 export type ListFilters<T, F extends string> = Readonly<Record<F, (item: T) => boolean>>;
 
-export const LIST_LIMIT_MAX = 200;
+const LIST_LIMIT_MAX = 200;
 const bad = (what: string) => new HttpError(400, `invalid list query: ${what}`, 'request.invalid');
 
 /** 쿼리 문자열 → 질의. 모르는 값은 400(조용히 다른 목록을 주지 않는다). */

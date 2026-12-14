@@ -33,7 +33,7 @@ const specWrittenAsName = (check: string): boolean => {
 export const planRows = (): PlanRow[] => plans().map((file) => ({ file, result: planStatus(read(file), checkExists) }));
 
 /** 남겨 둘 목표 수 상한: 진행 중인 목표만 둔다. */
-export const GOAL_MAX = 3;
+const GOAL_MAX = 3;
 
 export const plan: Rule = {
   name: 'plan',

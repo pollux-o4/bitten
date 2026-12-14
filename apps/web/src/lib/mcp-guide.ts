@@ -18,7 +18,7 @@ const NAME = 'bitten';
 const LOOPBACK = /^(127\.0\.0\.1|localhost|\[::1\])$/;
 
 /** 2: 이 PC용은 이 화면이 loopback으로 열렸을 때만 안다(포트를 지어내지 않는다). 원격은 tailnet 주소. */
-export function mcpAddresses(page: Pick<Location, 'hostname' | 'port' | 'protocol'>, remote?: RemoteDto) {
+function mcpAddresses(page: Pick<Location, 'hostname' | 'port' | 'protocol'>, remote?: RemoteDto) {
   const port = page.port ? `:${page.port}` : '';
   return {
     local: LOOPBACK.test(page.hostname) ? `${page.protocol}//127.0.0.1${port}${API.mcp}` : undefined,

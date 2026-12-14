@@ -31,7 +31,7 @@ const withNode: Namer = (o) => `${optionLabel(o)} #${o.node}`;
  * 같은 목록에서 겹치지 않는 가장 짧은 이름(Chain of Responsibility). 각 칸은 자기 이름이 목록에서 하나뿐인 첫 단계를 쓰고,
  * 끝까지 겹치면 마지막 단계. 시간 O(n·k), 공간 O(n·k) — n 칸, k 단계.
  */
-export function distinctLabels(options: readonly Labeled[], namers: readonly Namer[]): Record<string, string> {
+function distinctLabels(options: readonly Labeled[], namers: readonly Namer[]): Record<string, string> {
   const names = namers.map((name) => options.map(name));
   const counts = names.map((level) => {
     const seen = new Map<string, number>();

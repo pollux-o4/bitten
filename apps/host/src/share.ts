@@ -38,7 +38,7 @@ const JOIN_WINDOW_MS = 60_000;
 /** 폐기·모르는 참여자 세션(identify·openSession 공통). */
 const sessionEnded = () => new HttpError(401, 'member session ended', 'share.sessionEnded');
 
-export { callerOf, MEMBER_COOKIE, originOf, type Who } from './share-access.ts';
+export { callerOf, MEMBER_COOKIE, type Who } from './share-access.ts';
 
 const sha256 = (s: string) => createHash('sha256').update(s).digest('hex');
 const token = () => randomBytes(16).toString('base64url'); // 128비트
