@@ -126,13 +126,17 @@ export const canLeave = (actor: { readonly host: boolean }): boolean =>
 /** SHARE-007 5: 내보내기는 고를 수 없다. 봉인본은 두고(SHARE-001 9) 공용 사본은 내린다. */
 export const KICK_CLEANUP: LeaveCleanup = leaveCleanup({ keepOutcomes: true, keepShared: false });
 
-/** CUS-001: 홈에 처음 올릴 때 고를 칸. 프롬프트 중 기본 글이 가장 긴 것 하나(주 프롬프트). */
+/**
+ * CUS-001: 홈에 처음 올릴 때 고를 칸(주 프롬프트). 노드 입력 그 자체인 글이 객체 안 글(박스 글 등 `#/`)보다 먼저,
+ * 같은 층이면 기본 글이 가장 긴 것 하나. O(n).
+ */
 export function mainPromptKeys(options: readonly Pick<WorkflowOption, 'key' | 'role' | 'value'>[]): string[] {
-  let best: { key: string; len: number } | undefined;
+  let best: { key: string; rank: number } | undefined;
   for (const o of options) {
     if (o.role !== 'prompt') continue;
     const len = typeof o.value === 'string' ? o.value.length : 0;
-    if (!best || len > best.len) best = { key: o.key, len };
+    const rank = (o.key.includes('#') ? 0 : 1e9) + len;
+    if (!best || rank > best.rank) best = { key: o.key, rank };
   }
   return best ? [best.key] : [];
 }

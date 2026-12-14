@@ -15,6 +15,7 @@ it('cus_001_new_custom_exposes_main_prompt_only', () => {
   const opts = [
     { ...opt('6.text', 'prompt'), value: 'bad' },
     { ...opt('9.text', 'prompt'), value: 'a long main prompt' },
+    { ...opt('25.s#/0/text', 'prompt'), value: 'an even longer box caption inside an object' },
     opt('3.seed', 'seed', 'number'),
   ];
   expect(mainPromptKeys(opts)).toEqual(['9.text']);
