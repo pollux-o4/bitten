@@ -121,13 +121,14 @@ const frame = (i: 0 | 1): StyleValue => {
 .stage.live.toggling{transition:margin-bottom var(--dur) var(--spring)}
 .stage:not(.live) .veil,.stage:not(.live) .frame,.stage:not(.live)>:deep(*){transition:none}
 /* 칸은 제자리에 그대로 두고 보이기만: 조각이 도착한 뒤 드러나고, 붙을 땐 먼저 사라짐. */
-.stage>:deep(:nth-child(-n+2)){transition:opacity 280ms var(--ease-out) 380ms}
-.merged>:deep(:nth-child(-n+2)){opacity:0;pointer-events:none;transition-delay:0s;transition-duration:140ms}
+/* 드러날 땐 살짝 작았다 제 크기로(스프링), 그림 조각은 그 아래에서 흐려지며 교차. */
+.stage>:deep(:nth-child(-n+2)){transition:opacity 320ms var(--ease-out) 360ms,transform 560ms var(--ease-out) 360ms}
+.merged>:deep(:nth-child(-n+2)){opacity:0;transform:scale(.97);pointer-events:none;transition-delay:0s;transition-duration:140ms}
 /* 나란히일 때 짧은 칸은 높이만 늘림: 폭을 못 박아 비율이 폭을 키우지 않게. 칸 순서는 쓰는 쪽이 정함(홈 = 상태 → 결과). */
 .x>:deep(:nth-child(-n+2)){width:100%;min-height:100%;box-sizing:border-box}
 
 .veil{position:absolute;z-index:1;overflow:hidden;contain:layout paint;border-radius:var(--r-tile);background:color-mix(in srgb,var(--tile) 92%,var(--tint) 3%);pointer-events:none;
-  opacity:0;transition:left var(--dur) var(--spring),top var(--dur) var(--spring),width var(--dur) var(--spring),height var(--dur) var(--spring),border-radius var(--dur) var(--spring),opacity 260ms var(--ease-out) 520ms}
+  opacity:0;transition:left var(--dur) var(--spring),top var(--dur) var(--spring),width var(--dur) var(--spring),height var(--dur) var(--spring),border-radius var(--dur) var(--spring),opacity 360ms var(--ease-out) 460ms}
 .merged .veil{opacity:1;transition-delay:0s;transition-duration:var(--dur),var(--dur),var(--dur),var(--dur),var(--dur),120ms}
 /* 붙은 조각은 맞닿은 모서리가 각져 한 장으로 보임. */
 .x.merged .veil.a{border-start-end-radius:0;border-end-end-radius:0}
@@ -136,5 +137,5 @@ const frame = (i: 0 | 1): StyleValue => {
 .y.merged .veil.b{border-start-start-radius:0;border-start-end-radius:0}
 .frame{position:absolute;transition:left var(--dur) var(--spring),top var(--dur) var(--spring),height var(--dur) var(--spring)}
 
-@media (prefers-reduced-motion: reduce){.stage.live{transition:none}.veil{transition-property:opacity}}
+@media (prefers-reduced-motion: reduce){.stage.live{transition:none}.merged>:deep(:nth-child(-n+2)){transform:none}.veil{transition-property:opacity}}
 </style>
