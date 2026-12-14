@@ -1,7 +1,7 @@
 import { describeFeature, loadFeature } from '@amiceli/vitest-cucumber';
 import { createStageSequencer, stageSteps } from '@bitten/ui';
 import { expect } from 'vitest';
-import { STAGE_ORDER, stageShape } from './lib/home-layout';
+import { STAGE_ORDER, stageShape, waitingCount } from './lib/home-layout';
 
 // JOB-002 홈 무대 모양 정본은 features/JOB-002.feature, 규칙 정본은 lib/home-layout.ts stageShape.
 const feature = await loadFeature('apps/web/features/JOB-002.feature');
@@ -52,5 +52,14 @@ describeFeature(feature, ({ Scenario, ScenarioOutline }) => {
       got = STAGE_ORDER.join(',');
     });
     Then('순서는 {string}이다', (_, want: string) => expect(got).toBe(want));
+  });
+
+  ScenarioOutline('홈 대기열 수는 내 작업을 엔진 대기열과 두 번 세지 않는다', ({ Given, Then }, ex) => {
+    let n = 0;
+    Given('엔진 대기열이 <엔진>개이고 이 엔진에서 도는 내 작업이 <내 작업>개다', () => {
+      const mine = Array.from({ length: Number(ex['내 작업']) }, () => ({ engine: 'a' }));
+      n = waitingCount([{ id: 'a', queue: Number(ex['엔진']) }], mine);
+    });
+    Then('홈 대기열 수는 <수>다', () => expect(n).toBe(Number(ex['수'])));
   });
 });

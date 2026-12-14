@@ -11,7 +11,7 @@ import { computed, onMounted, ref } from 'vue';
 import { altText, bytes, ratioOf, statusText } from '../lib/format';
 import { busyMetric, engineMetric, ramMetric } from '../lib/metrics';
 import { useGen } from '../lib/gen-port';
-import { homeLayout, lastFailure, sharePictures, stageShape } from '../lib/home-layout';
+import { homeLayout, lastFailure, sharePictures, stageShape, waitingCount } from '../lib/home-layout';
 import CustomTile from './CustomTile.vue';
 import HomeHero from './HomeHero.vue';
 import RecentStrip from './RecentStrip.vue';
@@ -30,7 +30,6 @@ const engines = computed(() => gen.engines.value.filter((e) => e.state === 'up')
 const layout = computed(() =>
   homeLayout(gen.role, { loaded: gen.loaded.value, registered: gen.engines.value.length, up: engines.value.length }),
 );
-const queue = computed(() => engines.value.reduce((n, e) => n + e.queue, 0));
 const now = computed(() => active.value[0]);
 /**
  * 대기: 돌고 있는 내 작업이 없으면 수치 대신 그림 한 장 덮인 사각형 하나, 마지막 그림은 「최근」 맨 앞으로. 엔진 꺼짐은 위험이라 숨기지 않음.
@@ -53,7 +52,7 @@ const recent = computed(() =>
     .map((a) => ({ id: a.id, src: a.thumb, alt: altText(a.prompt), ...(gen.role === 'owner' ? { shareId: a.id } : {}) })),
 );
 /** 홈 상태의 단일 목록: 대기열 · 켜진 엔진 VRAM · RAM. 엔진이 하나도 없으면 꺼짐을 같은 목록에 위험으로 둔다. */
-const waiting = computed(() => queue.value + active.value.length);
+const waiting = computed(() => waitingCount(engines.value, active.value));
 const stats = computed<Stat[]>(() => {
   const ram = gen.ram.value;
   return [

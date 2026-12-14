@@ -48,3 +48,22 @@ export function stageShape(ratio: number | undefined): StageShape {
   const wide = r > 1;
   return { axis: wide ? 'y' : 'x', status: wide ? ROW : SIDE, result: { ...(wide ? ROW : SIDE), ratio: r } };
 }
+
+/**
+ * JOB-002 홈 대기열 수: 엔진마다 max(엔진 대기열, 그 엔진의 내 작업). 엔진 대기열(ComfyUI 실행+대기)에는
+ * 이미 보낸 내 작업이 들어 있어 더하면 두 번 센다. 아직 못 보낸 내 작업만큼은 엔진 수보다 클 수 있다. O(엔진+작업).
+ */
+export function waitingCount(
+  engines: readonly { id: string; queue: number }[],
+  mine: readonly { engine: string }[],
+): number {
+  const per = new Map<string, number>();
+  for (const j of mine) per.set(j.engine, (per.get(j.engine) ?? 0) + 1);
+  let n = 0;
+  for (const e of engines) {
+    n += Math.max(e.queue, per.get(e.id) ?? 0);
+    per.delete(e.id);
+  }
+  for (const k of per.values()) n += k; // 꺼진 엔진에 걸린 내 작업
+  return n;
+}
