@@ -48,19 +48,18 @@ async function pick(file: File) {
     <ImageSourcePicker v-if="option.kind === 'image'" :label="label" :src="src" :busy="busy" :engine-id="engineId" :hint="hint"
       :assets="state.assets" @pick-file="pick" @pick-input="(input) => (value = input)" @clear="value = option.value" />
     <template v-else-if="option.choices?.length">
-      <span class="name">{{ label }}</span>
+      <span class="b-label">{{ label }}</span>
       <BCombo v-model="selected" :label="label" :options="option.choices" />
     </template>
     <template v-else-if="option.kind === 'boolean'">
-      <span class="name">{{ label }}</span><BToggle v-model="on" :label="label" />
+      <span class="b-label">{{ label }}</span><BToggle v-model="on" :label="label" />
     </template>
     <template v-else>
-      <span class="name">{{ label }}</span>
+      <span class="b-label">{{ label }}</span>
       <BWell v-model="text" :label="label" :rows="option.kind === 'text' ? 2 : 1" v-bind="shut ? { shut } : {}" />
     </template>
   </div>
 </template>
 <style scoped>
 .field{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;min-width:0}
-.name{font-size:var(--fs-caption);color:var(--ink-muted)}
 </style>
