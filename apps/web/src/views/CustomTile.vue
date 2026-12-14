@@ -64,7 +64,7 @@ const created = (id: string) => {
         <BChip v-if="owner" :pressed="mode === 'add'" @toggle="mode = 'add'"><BIcon name="plus" :size="14" /> {{ t('custom.tile.add') }}</BChip>
       </div>
       <component :is="editors.add" v-if="editors && mode === 'add'" @created="created" @cancel="mode = 'run'" />
-      <CustomRun v-else-if="custom" :key="custom.id + custom.exposed.join()" :custom="custom" :image="sourceAsset" :prompt="prompt" @setup="mode = 'setup'" />
+      <CustomRun v-else-if="custom" :key="custom.id" :custom="custom" :image="sourceAsset" :prompt="prompt" @setup="mode = 'setup'" />
       <div v-else class="empty">
         <p class="b-meta">{{ t('custom.tile.empty') }}</p>
         <BPressButton v-if="owner" variant="primary" href="#workflow">{{ t('custom.tile.pick') }}</BPressButton>

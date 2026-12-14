@@ -2,7 +2,7 @@
 import type { WorkflowOptionDto } from '@bitten/contracts';
 import { BDisclosure, BInfo, t } from '@bitten/ui';
 import { reactive } from 'vue';
-import { inputName } from '../lib/options';
+import { inputName, nameOf } from '../lib/options';
 import type { Section } from '../lib/workflowSections';
 import NodeFields from './NodeFields.vue';
 
@@ -25,13 +25,13 @@ const open = reactive(new Set<string>(['key']));
 const toggle = (k: string) => (open.has(k) ? open.delete(k) : open.add(k));
 /** 주요 값 이름: '입력 · 노드 제목'(둘이 같으면 하나만, 이미지는 노드 제목만). */
 function keyLabel(o: WorkflowOptionDto) {
-  const name = inputName(o.input);
+  const name = nameOf(o);
   const node = props.titles.get(o.node) ?? o.type;
   if (o.kind === 'image') return node;
   if (o.role === 'negative') return inputName('negative_prompt');
   return name === node ? name : `${name} · ${node}`;
 }
-const plainLabel = (o: WorkflowOptionDto) => inputName(o.input);
+const plainLabel = (o: WorkflowOptionDto) => nameOf(o);
 const nodeAt = (e: Event) => (e.target as Element).closest<HTMLElement>('[data-values-node]')?.dataset.valuesNode ?? '';
 const enter = (e: Event) => (hover.value = nodeAt(e));
 const leave = () => (hover.value = '');

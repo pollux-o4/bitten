@@ -4,7 +4,7 @@ import { expect } from 'vitest';
 import { draftOf, isDirty, type Reach, savedFields, withReach } from './lib/custom-draft';
 import { keepIntent } from './lib/home-intent';
 import { groupsOf, suggestedGroups, withGroupReach } from './lib/option-groups';
-import { homeLabels, setupLabels } from './lib/options';
+import { homeLabels, keepTouched, nameOf, setupLabels } from './lib/options';
 import { keyFirst } from './lib/workflowSections';
 
 // CUS-001 편집 시트 규칙의 정본은 features/CUS-001.feature.
@@ -122,7 +122,7 @@ describeFeature(feature, ({ Scenario, ScenarioOutline }) => {
         key,
         kind: key.endsWith('/x') ? 'number' : 'text',
         role: 'etc',
-        value: '',
+        value: key.endsWith('/type') ? 'text' : key,
       }));
     });
     When('묶음 {string}을 {string}로 고르면', () => {
@@ -158,6 +158,35 @@ describeFeature(feature, ({ Scenario, ScenarioOutline }) => {
         got = suggestedGroups(d, groups).map((g) => g.id);
       });
       Then('권하는 묶음은 {string}이다', () => expect(got).toEqual(list(ex['권함'] ?? '')));
+    },
+  );
+
+  ScenarioOutline('실행 칸에 친 값은 목록이 새로 와도 남는다', ({ Given, When, Then }, ex) => {
+    let current: Record<string, unknown> = { '5.text': '기본' };
+    const touched = new Set<string>();
+    let got: Record<string, unknown> = {};
+    Given('실행 칸 {string}을 {string}으로 고쳤다', () => {
+      const key = ex['칸'] === '없음' ? '9.gone' : ex['칸'];
+      touched.add(key);
+      current = { ...current, [key]: ex['친 값'] };
+    });
+    When('커스텀 목록이 새로 와서 칸을 다시 채운다', () => {
+      got = keepTouched({ '5.text': '기본' }, current, touched);
+    });
+    Then('{string}의 값은 {string}이다', () => {
+      expect(got['5.text']).toBe(ex['남는 값']);
+      expect(Object.keys(got)).toEqual(['5.text']);
+    });
+  });
+
+  ScenarioOutline(
+    '칸 이름은 엔진이 준 이름, 없으면 bitten 이름, 그것도 없으면 원래 이름이다',
+    ({ Given, Then }, ex) => {
+      let name = '';
+      Given('입력이 {string}이고 엔진 이름이 {string}이다', () => {
+        name = nameOf({ input: ex['입력'] ?? '', ...(ex['엔진'] ? { label: ex['엔진'] } : {}) });
+      });
+      Then('칸 이름은 {string}이다', () => expect(name).toBe(ex['이름']));
     },
   );
 });

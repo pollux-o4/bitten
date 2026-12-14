@@ -3,7 +3,7 @@ import type { WorkflowOptionDto } from '@bitten/contracts';
 import { BDetentSheet, BDisclosure, BError, BIcon, BPressButton, type Detent, t, useHeight } from '@bitten/ui';
 import { computed, nextTick, ref, watch } from 'vue';
 import type { SelectedNode } from '../lib/nodeSelection';
-import { inputName } from '../lib/options';
+import { nameOf } from '../lib/options';
 import type { WorkflowNote } from '../lib/workflowNotes';
 import type { Section } from '../lib/workflowSections';
 import ComfyEdit from './ComfyEdit.vue';
@@ -62,7 +62,7 @@ watch(detent, (d) => {
   if (d > 0) folded.value = false;
 });
 const foldStyle = computed(() => ({ '--head-h': `${headH.value}px` }));
-const label = (o: WorkflowOptionDto) => props.node?.labels?.get(o.key) ?? inputName(o.input);
+const label = (o: WorkflowOptionDto) => props.node?.labels?.get(o.key) ?? nameOf(o);
 
 /** 노드를 고르면 그 값이 보이도록 살짝에서 반으로 올리고, 맨 위에서 시작한다. */
 watch(

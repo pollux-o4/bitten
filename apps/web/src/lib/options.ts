@@ -21,14 +21,19 @@ const NAMES: Record<string, string> = {
   desc: t('option.input.description'),
 };
 
-/** 입력 이름만(노드 칸 안에서 쓴다). 객체 안 칸(`editor_state 1 text`)은 낱말마다 바꾼다 → `박스 1 프롬프트`. */
-export const inputName = (input: string) =>
+/**
+ * 입력 이름(노드 칸 안에서 쓴다). 첫 낱말 = 입력: 엔진이 준 이름(label) → bitten 한국어 이름 → 원래 이름.
+ * 객체 안 칸(`editor_state 1 text`)은 나머지 낱말도 바꾼다 → `박스 1 프롬프트`.
+ */
+export const inputName = (input: string, label?: string) =>
   input
     .split(' ')
-    .map((w) => NAMES[w] ?? w)
+    .map((w, i) => (i === 0 && label) || NAMES[w] || w)
     .join(' ');
-export const optionLabel = (o: Pick<WorkflowOptionDto, 'input' | 'type'>) => `${inputName(o.input)} · ${o.type}`;
-type Labeled = Pick<WorkflowOptionDto, 'key' | 'node' | 'input' | 'type'>;
+type Named = Pick<WorkflowOptionDto, 'input' | 'label'>;
+export const nameOf = (o: Named) => inputName(o.input, o.label);
+export const optionLabel = (o: Named & Pick<WorkflowOptionDto, 'type'>) => `${nameOf(o)} · ${o.type}`;
+type Labeled = Pick<WorkflowOptionDto, 'key' | 'node' | 'input' | 'type' | 'label'>;
 /** 이름 단계: 짧은 이름부터 자세한 이름 순. */
 type Namer = (o: Labeled) => string;
 const withNode: Namer = (o) => `${optionLabel(o)} #${o.node}`;
@@ -52,8 +57,7 @@ function distinctLabels(options: readonly Labeled[], namers: readonly Namer[]): 
   );
 }
 /** 홈 칸 이름: 사람 말 이름, 겹치면 노드 종류, 그래도 겹치면 노드 번호. */
-export const homeLabels = (options: readonly Labeled[]) =>
-  distinctLabels(options, [(o) => inputName(o.input), optionLabel, withNode]);
+export const homeLabels = (options: readonly Labeled[]) => distinctLabels(options, [nameOf, optionLabel, withNode]);
 /** 설정 목록 이름: 노드 종류까지 늘 보이고(무엇을 켜는지), 겹치면 노드 번호. */
 export const setupLabels = (options: readonly Labeled[]) => distinctLabels(options, [optionLabel, withNode]);
 
@@ -79,6 +83,17 @@ export function initialValues(
 ): Record<string, unknown> {
   const pick = keys ? keys.flatMap((k) => options.find((o) => o.key === k) ?? []) : options;
   return Object.fromEntries(pick.map((o) => [o.key, o.key in overrides ? overrides[o.key] : o.value]));
+}
+
+/** 다시 채운 값(fresh)에 사람이 이미 고친 칸(touched)의 지금 값을 얹는다. 사라진 칸은 버린다. O(n). */
+export function keepTouched(
+  fresh: Readonly<Record<string, unknown>>,
+  current: Readonly<Record<string, unknown>>,
+  touched: ReadonlySet<string>,
+): Record<string, unknown> {
+  const out = { ...fresh };
+  for (const k of touched) if (k in fresh && k in current) out[k] = current[k];
+  return out;
 }
 
 /** 원본과 다른 값만(저장할 차이). */

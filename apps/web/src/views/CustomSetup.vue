@@ -31,7 +31,7 @@ function title(g: OptionGroup): string {
   const [first] = g.members;
   if (!first) return g.id;
   if (first.key === g.id) return labels.value[first.key] ?? first.key;
-  const base = inputName((first.input ?? '').split(' ').slice(0, 2).join(' '));
+  const base = inputName((first.input ?? '').split(' ').slice(0, 2).join(' '), first.label);
   const text = groupPreview(g);
   return text ? `${base} · ${text}` : base;
 }
@@ -85,7 +85,7 @@ async function remove() {
       </div>
       <FoldList v-slot="{ item }" :items="groups" :noun="t('custom.option.noun')">
         <div class="toggle">
-          <span class="name">{{ title(item) }}</span>
+          <span class="name" :title="item.members[0]?.hint">{{ title(item) }}</span>
           <BSegmented :model-value="shownReach(item)" :label="title(item)" :options="imageOnly(item) ? ownerOnly : reaches" look="ink" even @update:model-value="(r: Reach) => setReach(item, r)" />
         </div>
       </FoldList>

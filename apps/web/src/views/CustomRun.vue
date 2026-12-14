@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import type { CustomDto } from '@bitten/contracts';
 import { BPressButton, BSegmented, t } from '@bitten/ui';
-import { computed, ref, watchEffect } from 'vue';
+import { computed, ref, watch, watchEffect } from 'vue';
 import { useGen } from '../lib/gen-port';
-import { homeLabels, initialValues } from '../lib/options';
+import { homeLabels, initialValues, keepTouched } from '../lib/options';
 import { useTask } from '../lib/task';
 import EnginePicker from './EnginePicker.vue';
 import FoldList from './FoldList.vue';
@@ -24,14 +24,28 @@ const keys = computed(() => props.custom.exposed);
 const exposed = computed(() => keys.value.flatMap((k) => opts.value.find((o) => o.key === k) ?? []));
 const labels = computed(() => homeLabels(exposed.value));
 watchEffect(() => void gen.load(props.custom.workflow));
-watchEffect(() => {
-  const next = initialValues(opts.value, keys.value, props.custom.values);
-  const slot = exposed.value.find((o) => o.kind === 'image');
-  if (props.image && slot) next[slot.key] = { asset: props.image };
-  const text = exposed.value.find((o) => o.role === 'prompt');
-  if (props.prompt && text) next[text.key] = props.prompt;
-  values.value = next;
-});
+/** 사람이 고친 칸. 목록·옵션이 새로 와서 다시 채워도 이 칸의 값은 지키고, 홈 진입 이유가 바뀌면 그 칸만 놓아준다. */
+const touched = new Set<string>();
+const edit = (key: string, v: unknown) => {
+  touched.add(key);
+  values.value = { ...values.value, [key]: v };
+};
+watch(
+  () => [props.image, props.prompt],
+  () => touched.clear(),
+);
+watch(
+  [opts, keys, () => props.custom.values, () => props.image, () => props.prompt],
+  () => {
+    const next = initialValues(opts.value, keys.value, props.custom.values);
+    const slot = exposed.value.find((o) => o.kind === 'image');
+    if (props.image && slot) next[slot.key] = { asset: props.image };
+    const text = exposed.value.find((o) => o.role === 'prompt');
+    if (props.prompt && text) next[text.key] = props.prompt;
+    values.value = keepTouched(next, values.value, touched);
+  },
+  { immediate: true },
+);
 
 async function submit() {
   const engine = gen.engine.value;
@@ -43,7 +57,7 @@ async function submit() {
 <template>
   <form class="b-form" @submit.prevent="submit">
     <FoldList v-slot="{ item }" :items="exposed" :noun="t('custom.option.noun')">
-      <OptionField v-model="values[item.key]" :option="item" :label="labels[item.key]" :shut="3" />
+      <OptionField :model-value="values[item.key]" :option="item" @update:model-value="(v: unknown) => edit(item.key, v)" :label="labels[item.key]" :shut="3" />
     </FoldList>
     <p v-if="!exposed.length" class="b-meta">{{ t('custom.run.none') }}</p>
     <EnginePicker v-model="gen.engine.value" :engines="gen.pickable.value" />

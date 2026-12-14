@@ -67,7 +67,7 @@ Feature: 커스텀 편집 시트
 
     Examples:
       | 칸                                                       | 묶음        | 범위   | 열림                  |
-      | 9.text,25.s#/0/text,25.s#/0/desc,25.s#/0/x,25.s#/0/type  | 25.s#/0     | member | 25.s#/0/text,25.s#/0/desc |
+      | 9.text,25.s#/0/text,25.s#/0/desc,25.s#/0/x,25.s#/0/type,25.s#/1/type | 25.s#/0 | member | 25.s#/0/text,25.s#/0/desc |
       | 9.text,25.s#/0/text,25.s#/1/text                          | 25.s#/1     | owner  | 25.s#/1/text          |
       | 9.text,25.s#/0/text                                       | 9.text      | member | 9.text                |
 
@@ -82,3 +82,24 @@ Feature: 커스텀 편집 시트
       | 9.text:member,25.s#/0/text:member | 25.s#/1  |
       | 9.text:owner               |                 |
       | 9.text:member,25.s#/0/text:member,25.s#/1/text:member |  |
+
+  Scenario Outline: 실행 칸에 친 값은 목록이 새로 와도 남는다
+    Given 실행 칸 "<칸>"을 "<친 값>"으로 고쳤다
+    When 커스텀 목록이 새로 와서 칸을 다시 채운다
+    Then "<칸>"의 값은 "<남는 값>"이다
+
+    Examples:
+      | 칸     | 친 값  | 남는 값 |
+      | 5.text | 고양이 | 고양이  |
+      | 없음   | 고양이 | 기본    |
+
+  Scenario Outline: 칸 이름은 엔진이 준 이름, 없으면 bitten 이름, 그것도 없으면 원래 이름이다
+    Given 입력이 "<입력>"이고 엔진 이름이 "<엔진>"이다
+    Then 칸 이름은 "<이름>"이다
+
+    Examples:
+      | 입력                | 엔진       | 이름            |
+      | steps               | Steps      | Steps           |
+      | steps               |            | 단계 수         |
+      | my_knob             |            | my_knob         |
+      | editor_state 1 text | 상자 편집 | 상자 편집 1 프롬프트 |
