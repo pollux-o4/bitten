@@ -457,7 +457,15 @@ const sharedItems = (s: Scenario) =>
   s === 'shared-empty'
     ? []
     : [
-        { id: 's1', createdAt: T0, name: '민지', host: false, mine: true, removable: true },
+        {
+          id: 's1',
+          createdAt: T0,
+          name: '민지',
+          host: false,
+          mine: true,
+          removable: true,
+          settings: { prompt: '노을 지는 바닷가, 필름 사진' },
+        },
         { id: 's2', createdAt: T0 - 6e5, host: true, mine: false, removable: false },
         {
           id: 's3',
@@ -575,7 +583,7 @@ const DOWNLOADS_PATH = API.modelDownloads;
 const LINKS_PATH = apiPath(API.modelLinks, { id: 'local' });
 
 const FILE = new RegExp(
-  `^(${API.assets}/[\\w-]+/file|${API.memberAssetFile.replace(':id', '[\\w-]+')}|${API.memberGalleryItemFile.replace(':id', '[\\w-]+')}|${API.jobs}/[\\w-]+/preview|${API.memberJobPreview.replace(':id', '[\\w-]+')}|${OFFICIAL_PATH}/thumb/[\\w.-]+)`,
+  `^(${API.assets}/[\\w-]+/file|${API.memberAssetFile.replace(':id', '[\\w-]+')}|${API.memberGalleryItemFile.replace(':id', '[\\w-]+')}|${API.sharedItemFile.replace(':id', '[\\w-]+')}|${API.jobs}/[\\w-]+/preview|${API.memberJobPreview.replace(':id', '[\\w-]+')}|${OFFICIAL_PATH}/thumb/[\\w.-]+)`,
 );
 
 function respond(s: Scenario, path: string, qs: URLSearchParams): { type: string; body: string } | undefined {
@@ -592,7 +600,11 @@ function respond(s: Scenario, path: string, qs: URLSearchParams): { type: string
       }),
     };
   // SHARE-006 공용 갤러리(스키마 없는 응답이라 표 밖): 내 것 1 · 방장 1 · 긴 닉네임 1.
-  if (path === API.memberGallery) return { type: 'application/json', body: JSON.stringify(sharedItems(s)) };
+  if (path === API.memberGallery || path === API.sharedGallery)
+    return {
+      type: 'application/json',
+      body: JSON.stringify(sharedItems(s).filter((i) => qs.get('only') !== 'mine' || i.mine)),
+    };
   // MCP-001 4: 스키마 없는 응답이라 표 밖.
   if (path === API.mcpStatus)
     return {
@@ -663,7 +675,7 @@ const middleware: Connect.NextHandleFunction = (req, res, next) => {
   if (url.startsWith(API.events)) return void res.writeHead(204).end(); // SSE 없음 → 폴링
   const s = (req.headers.cookie?.match(/bitten-scenario=([\w-]+)/)?.[1] ?? 'idle') as Scenario;
   // SHARE-006 10: 방장 Pro가 끝나면 공용 갤러리는 402.
-  if (s === 'shared-closed' && url.startsWith(API.memberGallery))
+  if (s === 'shared-closed' && (url.startsWith(API.memberGallery) || url.startsWith(API.sharedGallery)))
     return void res
       .writeHead(402, { 'content-type': 'application/json' })
       .end(JSON.stringify({ code: 'plan.proRequired', message: 'pro' }));
