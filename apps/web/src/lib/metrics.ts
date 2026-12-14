@@ -40,12 +40,32 @@ export const engineName = (e: Pick<EngineDto, 'device' | 'label'>) => gpuName(e.
  * VRAM은 ComfyUI가 일부러 채우므로 사용률로 경고하지 않고, 작업 중일 때만 강조색(active)으로 켠다. */
 export function engineMetric(e: EngineDto): Metric {
   if (e.state === 'up' && e.vram)
-    return memoryMetric(`VRAM · ${engineName(e)}`, e.vram, e.queue > 0 ? 'active' : 'default');
+    // 엔진 이름은 사용자가 고른 이름이라 길 수 있다: 말줄임 대신 줄바꿈(어느 엔진인지가 이 줄의 요점).
+    return { ...memoryMetric(`VRAM · ${engineName(e)}`, e.vram, e.queue > 0 ? 'active' : 'default'), wrap: true };
   return {
+    wrap: true,
     label: t('metric.engine.label', { name: engineName(e) }),
     value: STATE[e.state].text,
     tone: STATE[e.state].tone,
   };
+}
+
+const WHO = { owner: 'job.wait.owner', member: 'job.wait.memberAnon' } as const;
+/** 점유 줄과 이어 나올 요소가 같은 id를 쓴다(motion/shared). */
+export const busyShareId = (engine: string) => `busy:${engine}`;
+/**
+ * JOB-002 엔진 점유: 상태 칸 한 줄 「민지님 생성 중 · 7/28단계」(막대 = 단계). 남의 작업 내용은 받지도 않는다.
+ * 엔진이 여럿일 때만 엔진 이름을 붙인다. 단계를 모르면(첫 단계 전) '준비 중'.
+ */
+export function busyMetric(e: EngineDto, many: boolean): Metric | undefined {
+  const b = e.busy;
+  if (!b) return undefined;
+  const who = b.by === 'member' && b.name ? t('job.wait.member', { name: b.name }) : t(WHO[b.by]);
+  const label = many ? `${who} · ${engineName(e)}` : who;
+  const base = { label, tone: 'active' as const, wrap: true, shareId: busyShareId(e.id) };
+  return b.step !== undefined && b.steps
+    ? { ...base, value: b.step, unit: t('metric.busy.unit', { steps: b.steps }), progress: ratio(b.step, b.steps) }
+    : { ...base, value: t('job.wait.starting') };
 }
 
 /** HOST-001: host 기기의 시스템 메모리. */

@@ -1,7 +1,7 @@
 // JOB-002: 작업 목록·자산 변경을 SSE로 보낸다. 연결 즉시 jobs를 한 번, 이후 바뀔 때마다.
 import type { ServerResponse } from 'node:http';
 import type { AssetService } from '../assets.ts';
-import { toJobDto } from '../jobs/record.ts';
+import { jobsFor } from '../jobs/view.ts';
 import type { Store } from '../store.ts';
 
 const PING_MS = 25_000;
@@ -21,7 +21,8 @@ function coalesce(fn: () => void): () => void {
 
 export function streamEvents(store: Store, assets: AssetService, res: ServerResponse): void {
   res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-store', connection: 'keep-alive' });
-  const send = () => res.write(`event: jobs\ndata: ${JSON.stringify(store.listJobs().map(toJobDto))}\n\n`);
+  const send = () =>
+    res.write(`event: jobs\ndata: ${JSON.stringify(jobsFor(store.listJobs(), { kind: 'owner' }))}\n\n`);
   const off = store.subscribe(coalesce(send));
   const offAssets = assets.subscribe(coalesce(() => res.write('event: assets\ndata: \n\n')));
   // 프록시가 유휴 연결을 끊지 않도록 주석 줄로 깨운다.

@@ -1,5 +1,6 @@
+import { t } from '@bitten/ui';
 import { describe, expect, it } from 'vitest';
-import { ago, altText, bytes, dayGroups, gpuName, looksStructured, progressText, ratioOf } from './format';
+import { ago, altText, bytes, dayGroups, gpuName, looksStructured, progressText, ratioOf, softBreaks } from './format';
 
 describe('format', () => {
   it('host_003 bytes는 GB(2^30 단위) 한 자리, 1GB 미만은 MB', () => {
@@ -13,6 +14,13 @@ describe('format', () => {
     expect(gpuName('cuda:0 AMD Radeon RX 9060 XT : native')).toBe('Radeon RX 9060 XT');
     expect(gpuName('cuda:0 NVIDIA GeForce RTX 4060 : cudaMallocAsync')).toBe('RTX 4060');
     expect(gpuName()).toBe('');
+  });
+  it('job_002_progress_text_drops_engine_when_single', () => {
+    expect(progressText({ status: 'queued', progress: 0, ahead: 3 } as never, '')).toBe(t('job.wait.ahead', { n: 3 }));
+    expect(progressText({ status: 'queued', progress: 0 } as never, '')).toBe('');
+  });
+  it('job_002_soft_breaks_at_name_joints', () => {
+    expect(softBreaks('SDXL_FaceDetailer-v2')).toBe('SDXL_\u200BFace\u200BDetailer-\u200Bv2');
   });
   it('ratioOf·ago', () => {
     expect(ratioOf('16:9')).toBeCloseTo(16 / 9);
@@ -28,6 +36,11 @@ describe('JOB-002 진행 문구', () => {
     expect(progressText({ ...base, step: 8, steps: 8, eta: 0 }, 'AMD')).toBe('8/8단계 · 곧 완료 · AMD');
     expect(progressText({ ...base, eta: 75 }, 'AMD')).toBe('약 1분 15초 · AMD');
     expect(progressText({ ...base, status: 'queued' }, 'NVIDIA')).toBe('NVIDIA 대기열');
+  });
+
+  it('job_002_wait_text_keeps_own_job_and_ahead', () => {
+    expect(progressText({ status: 'queued', ahead: 2 }, 'AMD')).toBe('앞에 2건 · AMD');
+    expect(progressText({ status: 'queued', ahead: 0 }, 'AMD')).toBe('AMD 대기열');
   });
 });
 

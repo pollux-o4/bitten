@@ -6,12 +6,12 @@ export type HomeIntent =
   | { kind: 'custom'; custom: string };
 </script>
 <script setup lang="ts">
-import { BAura, BBentoGrid, BIcon, BPressButton, BStatTile, BTile, type Stat, t } from '@bitten/ui';
+import { BAura, BBentoGrid, BIcon, BPressButton, BSplitStage, BStatTile, BTile, type Stat, t, useStageSequence } from '@bitten/ui';
 import { computed, onMounted, ref } from 'vue';
-import { altText, bytes, statusText } from '../lib/format';
-import { engineMetric, ramMetric } from '../lib/metrics';
+import { altText, bytes, ratioOf, statusText } from '../lib/format';
+import { busyMetric, engineMetric, ramMetric } from '../lib/metrics';
 import { useGen } from '../lib/gen-port';
-import { homeLayout, lastFailure, sharePictures } from '../lib/home-layout';
+import { homeLayout, lastFailure, sharePictures, stageShape } from '../lib/home-layout';
 import CustomTile from './CustomTile.vue';
 import HomeHero from './HomeHero.vue';
 import RecentStrip from './RecentStrip.vue';
@@ -32,9 +32,21 @@ const layout = computed(() =>
 );
 const queue = computed(() => engines.value.reduce((n, e) => n + e.queue, 0));
 const now = computed(() => active.value[0]);
+/**
+ * 대기: 돌고 있는 내 작업이 없으면 수치 대신 그림 한 장 덮인 사각형 하나, 마지막 그림은 「최근」 맨 앞으로. 엔진 꺼짐은 위험이라 숨기지 않음.
+ * 실행하면 그 사각형이 결과·상태 칸으로 갈라지고, 끝나면 다시 붙는다(BSplitStage).
+ */
+const idle = computed(() => layout.value.results && !now.value && !layout.value.engineOff);
 /** 결과 자리·「최근」 그림 나눔과 최근 실패는 home-layout의 규칙 하나를 따른다. */
-const shelf = computed(() => sharePictures(gen.pictures.value, !!now.value));
+const shelf = computed(() => sharePictures(gen.pictures.value, !!now.value || idle.value));
 const latest = computed(() => shelf.value.latest);
+/** 무대 모양 정본은 stageShape: 지금 만드는 그림 → 없으면 마지막 그림의 비율. */
+const shape = computed(() => stageShape(now.value ? ratioOf(now.value.aspect) : latest.value?.ratio));
+/** 보이는 무대: 모양이 바뀌면 붙었다가 새 모양으로 갈라짐(stageSteps). 같은 모양 = 같은 축·결과 비율. */
+const { stage, settled } = useStageSequence(
+  () => ({ split: !idle.value, shape: shape.value }),
+  (a, b) => a.axis === b.axis && a.result.ratio === b.result.ratio,
+);
 const failed = computed(() => lastFailure(gen.jobs.value));
 const recent = computed(() =>
   shelf.value.recent
@@ -47,6 +59,8 @@ const stats = computed<Stat[]>(() => {
   return [
     // 대기 중인 작업이 있을 때만 강조색: 지금 일하고 있다는 신호.
     { label: t('home.stat.queue'), value: waiting.value, tone: waiting.value > 0 ? 'active' : 'default' },
+    // JOB-002 엔진 점유: 대기열 바로 아래에 '왜 바로 안 되는지'(누가·몇 단계). 내 작업이면 결과 칸이 말한다.
+    ...engines.value.flatMap((e) => busyMetric(e, engines.value.length > 1) ?? []),
     ...engines.value.filter((e) => e.vram).map(engineMetric),
     ...(ram ? [ramMetric(ram)] : []),
     ...(layout.value.engineOff ? [{ label: t('home.stat.engine'), value: t('home.stat.off'), tone: 'danger' as const }] : []),
@@ -77,9 +91,14 @@ onMounted(async () => {
         <BPressButton variant="primary" href="#settings/engine">{{ t('home.connect.cta') }}</BPressButton>
       </BTile>
       <!-- 만들기 칸: 역할과 무관하게 같은 커스텀 타일(데이터는 GenPort). -->
-      <CustomTile v-else :source-asset="sourceAsset" :prompt="seedPrompt" :focus="focusCustom" />
-      <HomeHero v-if="layout.results" :now="now" :latest="latest" :gen="gen" @open="(id) => emit('open', id)" />
-      <BStatTile :stats="stats" :span="layout.results ? 2 : 4" :rows="layout.results ? 2 : 1" />
+      <CustomTile v-if="!layout.connect" :source-asset="sourceAsset" :prompt="seedPrompt" :focus="focusCustom" />
+      <!-- 작업 흐름 순서: 입력(만들기 칸) → 상태 → 결과. 무대는 대기엔 한 장, 실행하면 결과·상태로 갈라짐. -->
+      <BSplitStage v-if="layout.results" :split="stage.split" :axis="stage.shape.axis" @settled="settled">
+        <BStatTile :stats="stats" v-bind="stage.shape.status" />
+        <HomeHero :cell="stage.shape.result" :now="now" :latest="latest" :gen="gen" @open="(id) => emit('open', id)" />
+      </BSplitStage>
+      <BStatTile v-else :stats="stats" :span="4" :rows="1" />
+      <!-- 실패는 결과 바로 아래: 무슨 일이 났는지 결과 자리에서 이어 읽음. -->
       <BTile v-if="failed" :key="failed.id" :span="4" class="failed">
         <BIcon name="alert" />
         <p><b>{{ statusText[failed.status] }}</b> {{ gen.failText(failed) }}</p>
@@ -96,3 +115,4 @@ onMounted(async () => {
 .failed p{margin:0;color:var(--ink-muted);font-size:var(--fs-footnote)}
 .failed b{color:var(--danger)}
 </style>
+

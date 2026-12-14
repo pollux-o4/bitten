@@ -1,6 +1,6 @@
 import type { DiskDto, EngineDto } from '@bitten/contracts';
 import { describe, expect, it } from 'vitest';
-import { diskMetric, engineMetric, ramMetric, ratio, usageTone } from './metrics';
+import { busyMetric, diskMetric, engineMetric, ramMetric, ratio, usageTone } from './metrics';
 
 const engine = (over: Partial<EngineDto> = {}): EngineDto => ({
   id: 'a',
@@ -25,6 +25,7 @@ describe('지표 타일 어댑터(HOST-001·HOST-003)', () => {
       unit: '/16GB',
       progress: 6.2 / 16,
       tone: 'default',
+      wrap: true,
     });
     expect(engineMetric(engine({ state: 'down', vram: undefined }))).toMatchObject({
       label: '엔진 · Radeon RX 9060 XT',
@@ -66,5 +67,25 @@ describe('지표 타일 어댑터(HOST-001·HOST-003)', () => {
       tone: 'danger',
     });
     expect(diskMetric({ ...d, free: 500 * G }).tone).toBe('default');
+  });
+});
+
+describe('JOB-002 엔진 점유', () => {
+  const up = { id: 'amd', label: 'AMD', state: 'up', queue: 1 } as const;
+  it('job_002_busy_metric_shows_who_and_steps_only', () => {
+    expect(busyMetric({ ...up, busy: { by: 'member', name: 'B', step: 7, steps: 28 } }, false)).toMatchObject({
+      label: 'B님 생성 중',
+      value: 7,
+      unit: '/28단계',
+      progress: 0.25,
+      wrap: true,
+      shareId: 'busy:amd',
+    });
+    expect(busyMetric({ ...up, busy: { by: 'owner' } }, true)).toMatchObject({
+      label: '방장 생성 중 · AMD',
+      value: '준비 중',
+    });
+    expect(busyMetric({ ...up, busy: { by: 'member' } }, false)?.label).toBe('다른 참여자 생성 중');
+    expect(busyMetric(up, false)).toBeUndefined();
   });
 });

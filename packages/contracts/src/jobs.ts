@@ -49,5 +49,7 @@ export const JobDto = v.object({
   custom: v.optional(v.string()),
   assetIds: v.array(v.string()),
   createdAt: v.number(),
+  /** JOB-002 대기 사유: 내 작업이 queued일 때 같은 엔진에서 먼저 들어온 대기·실행 작업 수. */
+  ahead: v.optional(v.pipe(v.number(), v.integer(), v.minValue(0))),
 });
 export type JobDto = v.InferOutput<typeof JobDto>;

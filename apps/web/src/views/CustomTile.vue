@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { BChip, BError, BIcon, BPressButton, BTile, t } from '@bitten/ui';
 import { computed, ref, watch } from 'vue';
+import { softBreaks } from '../lib/format';
 import { useGen } from '../lib/gen-port';
 import CustomRun from './CustomRun.vue';
 
@@ -59,7 +60,7 @@ const created = (id: string) => {
   <BTile :span="4">
     <div class="b-form">
       <div class="b-chips b-scroll-x" role="group" :aria-label="t('custom.tile.group')">
-        <BChip v-for="c in gen.customs.value" :key="c.id" :pressed="mode !== 'add' && picked === c.id" @toggle="select(c.id)">{{ c.name }}</BChip>
+        <BChip v-for="c in gen.customs.value" :key="c.id" :pressed="mode !== 'add' && picked === c.id" @toggle="select(c.id)">{{ softBreaks(c.name) }}</BChip>
         <BChip v-if="owner" :pressed="mode === 'add'" @toggle="mode = 'add'"><BIcon name="plus" :size="14" /> {{ t('custom.tile.add') }}</BChip>
       </div>
       <component :is="editors.add" v-if="editors && mode === 'add'" @created="created" @cancel="mode = 'run'" />

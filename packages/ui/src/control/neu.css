@@ -28,10 +28,15 @@
   transform: scale(0.97);
 }
 
-/* 눌림·켜짐: 그림자 + 강조색으로 이중 표시(DESIGN.md §5). */
-.neu:active:not(:disabled),
-.neu[aria-pressed="true"] {
+/* 문법 하나(DESIGN.md §2): 누르는 순간 = 들어감(inset) · 켜진 상태 = 강조색 옅은 채움 + 강조색 글자.
+   켜짐을 inset으로 그리면 켜진 쪽이 덜 두드러져 위계가 뒤집힌다(세그먼트는 고른 칸이 떠오름과 같은 방향). */
+.neu:active:not(:disabled) {
   box-shadow: var(--sink);
+}
+.neu[aria-pressed="true"] {
+  border-color: color-mix(in srgb, var(--tint) 32%, var(--control-edge));
+  background: color-mix(in srgb, var(--tint) 12%, var(--control));
+  box-shadow: none;
   color: var(--tint-ink);
 }
 

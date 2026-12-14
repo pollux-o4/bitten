@@ -6,6 +6,10 @@ export const ratioOf = (a: Aspect) => {
   const [w = 1, h = 1] = a.split(':').map(Number);
   return w / h;
 };
+/** 홈 결과 칸 모양: 생성 비율을 세로(3:4)·정사각(1:1)·가로(4:3) 셋으로 묶는다. 칸이 비율마다 출렁이지 않고, 원본 비율은 크게 보기가 맡는다. */
+export const shapeOf = (r: number) => (r < 0.9 ? 3 / 4 : r > 1.1 ? 4 / 3 : 1);
+/** 파일식 이름(밑줄·하이픈·점·카멜)에 줄바꿈 기회(ZWSP)를 넣어 낱말 중간이 아닌 마디에서 접히게 한다. */
+export const softBreaks = (s: string) => s.replace(/([_\-./])/g, '$1\u200B').replace(/([a-z])([A-Z])/g, '$1\u200B$2');
 export const ago = (at: number, now = Date.now()) => {
   const s = Math.max(0, Math.round((now - at) / 1000));
   if (s < 60) return t('time.ago.now');
@@ -35,14 +39,23 @@ const duration = (s: number) => {
   return s % 60 ? t('time.duration.minSec', { m, s: s % 60 }) : t('time.duration.minutes', { m });
 };
 
-/** JOB-002: HUD 보조 문구. 단계 · 남은 시간 · 엔진. 대기 중이면 어느 엔진 대기열인지만. */
-export function progressText(j: Pick<JobDto, 'status' | 'step' | 'steps' | 'eta'>, engine: string): string {
-  if (j.status === 'queued') return t('job.progress.queue', { engine });
+/** JOB-002: HUD 보조 문구. 단계 · 남은 시간 · 엔진. 대기 중이면 앞선 작업 수와 엔진만(내 작업 칸은 내 작업 이야기만). */
+export function progressText(j: Pick<JobDto, 'status' | 'step' | 'steps' | 'eta' | 'ahead'>, engine: string): string {
+  if (j.status === 'queued')
+    return j.ahead
+      ? [t('job.wait.ahead', { n: j.ahead }), engine].filter(Boolean).join(' · ')
+      : engine
+        ? t('job.progress.queue', { engine })
+        : '';
+  return [...stepEta(j), engine].filter(Boolean).join(' · ');
+}
+
+function stepEta(j: Pick<JobDto, 'step' | 'steps' | 'eta'>): string[] {
   const parts: string[] = [];
   if (j.step !== undefined && j.steps) parts.push(t('job.progress.step', { step: j.step, steps: j.steps }));
   if (j.eta !== undefined)
     parts.push(j.eta <= 0 ? t('queue.eta.soon') : t('job.progress.eta', { time: duration(j.eta) }));
-  return [...parts, engine].join(' · ');
+  return parts;
 }
 
 /** 이진 단위. host가 주는 메모리 GB(domain toGB)와 같아야 한 화면의 GB가 같은 뜻이 된다. */

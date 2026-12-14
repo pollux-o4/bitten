@@ -8,7 +8,9 @@ import { MAX_UPLOAD, type Route, readBytes, route } from '../http/route.ts';
 import { imageInfo } from '../image.ts';
 import { UPLOAD_PREFIX } from '../jobs/input.ts';
 import { cancelJob } from '../jobs/reconcile.ts';
-import { toJobDto } from '../jobs/record.ts';
+import { jobsFor } from '../jobs/view.ts';
+
+const OWNER = { kind: 'owner' } as const;
 
 export const jobsRoutes: Route[] = [
   route('POST', API.uploads, async ({ deps, req }) => {
@@ -21,13 +23,19 @@ export const jobsRoutes: Route[] = [
     return { json: body };
   }),
 
-  route('GET', API.jobs, ({ deps }) => ({ json: deps.store.listJobs().map(toJobDto) })),
+  // SHARE-008 7: 방장 목록에도 참여자 작업은 없다(대기 사유의 요약으로만 보인다).
+  route('GET', API.jobs, ({ deps }) => ({ json: jobsFor(deps.store.listJobs(), OWNER) })),
 
   route('POST', API.jobCancel, async ({ deps, params }) => ({
     json: await cancelJob(deps.store, deps.engines, params.id ?? ''),
   })),
 
-  route('GET', API.jobPreview, ({ deps, params }) => previewReply(deps, params.id ?? '')),
+  route('GET', API.jobPreview, ({ deps, params }) => {
+    const id = params.id ?? '';
+    // SHARE-008 7: 참여자 작업의 미리보기는 방장에게도 없는 것처럼(404).
+    if (deps.store.getJob(id)?.sealTo) throw new HttpError(404, 'no preview', 'request.invalid');
+    return previewReply(deps, id);
+  }),
 ];
 
 /** JOB-002: 실행 중 미리보기 응답. 방장·참여자 경로가 함께 쓴다(참여자는 자기 작업인지 먼저 거른다). */

@@ -6,6 +6,7 @@ import {
   apiPath,
   type CustomDto,
   type EngineConfigDto,
+  type EngineDto,
   type HealthDto,
   type JobDto,
   MODEL_FILE_ORDER,
@@ -19,6 +20,7 @@ import {
   type WorkflowDetailDto,
 } from '@bitten/contracts';
 import type { Connect, Plugin } from 'vite';
+import { OCCUPANCY_EXTREME } from './extremes';
 
 export const SCENARIOS = [
   'generating',
@@ -44,6 +46,8 @@ export const SCENARIOS = [
   'shared-empty',
   'shared-closed',
   'member-running',
+  'member-waiting-extreme',
+  'owner-waiting',
   'member-failed',
   'member-two-engines',
 ] as const;
@@ -295,17 +299,40 @@ const engines: EngineConfigDto[] = [
 /** HOST-004: 엔진 수별 첫 연결 상태. 0대 시나리오는 등록 엔진이 없다. */
 const NO_ENGINE: readonly Scenario[] = ['engines-none', 'engines-found'];
 const enginesOf = (s: Scenario) => (NO_ENGINE.includes(s) ? [] : s === 'engines-one' ? engines.slice(0, 1) : engines);
-const health = (busy: boolean, none = false): HealthDto => ({
+/** JOB-002 대기 중인 내 작업(앞선 작업 수만, 남의 작업 내용 없음). */
+const waitingJob = (id: string, ahead: number): JobDto => ({
+  ...running,
+  id,
+  status: 'queued',
+  progress: 0,
+  step: undefined,
+  steps: undefined,
+  eta: undefined,
+  preview: undefined,
+  ahead,
+});
+/** 엔진 점유(남이 쓰는 중): 극한(참여자 화면) · 보통(방장 화면에서 본 참여자). */
+const BUSY: Partial<Record<Scenario, NonNullable<EngineDto['busy']>>> = {
+  'member-waiting-extreme': {
+    by: 'member',
+    name: OCCUPANCY_EXTREME.name,
+    step: OCCUPANCY_EXTREME.step,
+    steps: OCCUPANCY_EXTREME.steps,
+  },
+  'owner-waiting': { by: 'member', name: '민지', step: 7, steps: 28 },
+};
+const health = (busy: boolean, none = false, s?: Scenario): HealthDto => ({
   ok: true,
   engines: none
     ? []
     : [
         {
           id: 'local',
-          label: 'RTX 4090',
+          label: s === 'member-waiting-extreme' ? OCCUPANCY_EXTREME.engine : 'RTX 4090',
           state: 'up',
           queue: busy ? 1 : 0,
           vram: { used: busy ? 18.4 : 6.1, total: 24 },
+          ...(s && BUSY[s] ? { busy: BUSY[s] } : {}),
         },
       ],
   ram: { used: busy ? 21.7 : 12.3, total: 31.3 },
@@ -447,9 +474,11 @@ const doneJob: JobDto = { ...running, id: 'mj1', status: 'done', assetIds: asset
 const memberJobs = (s: Scenario): JobDto[] =>
   s === 'member-running' || s === 'member-two-engines'
     ? [{ ...running, id: 'mj2', preview: true }, doneJob]
-    : s === 'member-failed'
-      ? [{ ...running, id: 'mj3', status: 'failed', error: 'job.noOutput', progress: 1 }, doneJob]
-      : [doneJob];
+    : s === 'member-waiting-extreme'
+      ? [{ ...waitingJob('mj4', OCCUPANCY_EXTREME.ahead), custom: 'w1', aspect: OCCUPANCY_EXTREME.aspect }, doneJob]
+      : s === 'member-failed'
+        ? [{ ...running, id: 'mj3', status: 'failed', error: 'job.noOutput', progress: 1 }, doneJob]
+        : [doneJob];
 /** HOST-001 참여자에게 보이는 엔진: 기본 1대(고르기 없음), 2대 시나리오는 하나가 바쁘고 하나는 꺼짐. */
 const memberEngines = (s: Scenario) =>
   s === 'member-two-engines'
@@ -458,21 +487,32 @@ const memberEngines = (s: Scenario) =>
         { id: 'eng-sub', label: '서브 GPU', state: 'up', queue: 0, vram: { used: 3.2, total: 12 } },
         { id: 'eng-off', label: '노트북', state: 'down', queue: 0 },
       ]
-    : health(s === 'member-running').engines;
+    : health(s === 'member-running' || !!BUSY[s], false, s).engines;
 
 /** 경로는 contracts의 API 표가 원본. 시나리오별 응답만 여기서 정한다(표 기반, 분기 없음). */
 export const ROUTES = {
   // SHARE-003 참여자 앱: 공개 워크플로 하나, 내 작업 하나(결과 1장).
   [API.memberMe]: () => ({ name: '민지', room: 'bitten-KKA' }),
-  [API.memberWorkflows]: () => [{ id: 'w1', name: '인물 사진', exposed: ['프롬프트'] }],
+  [API.memberWorkflows]: (s: Scenario) => [
+    {
+      id: 'w1',
+      name: s === 'member-waiting-extreme' ? OCCUPANCY_EXTREME.workflow : '인물 사진',
+      exposed: ['프롬프트'],
+    },
+  ],
   [API.memberJobs]: (s: Scenario) => memberJobs(s),
   [API.memberEngines]: (s: Scenario) => memberEngines(s),
-  [API.health]: (s: Scenario) => health(s === 'generating', NO_ENGINE.includes(s)),
+  [API.health]: (s: Scenario) => health(s === 'generating' || !!BUSY[s], NO_ENGINE.includes(s), s),
   [API.engines]: (s: Scenario) => enginesOf(s),
   [API.discover]: (s: Scenario) => (s === 'engines-found' ? [{ url: 'http://127.0.0.1:8188', version: '0.3.60' }] : []),
   [API.workflows]: (s: Scenario) => (s === 'workflows-empty' ? [] : s === 'workflows-long' ? longRows : [workflowRow]),
   [API.customs]: () => customs,
-  [API.jobs]: (s: Scenario) => (s === 'generating' ? [running] : []),
+  [API.jobs]: (s: Scenario) =>
+    s === 'generating'
+      ? [running]
+      : s === 'owner-waiting'
+        ? [{ ...waitingJob('jw', 1), custom: 'c1', aspect: '16:9', width: 1344, height: 768 }]
+        : [],
   [API.assets]: (_s: Scenario, qs?: URLSearchParams) =>
     qs?.get('location') === 'trash'
       ? assets.slice(4).map((a) => ({ ...a, location: 'trash' as const, trashedAt: T0 }))

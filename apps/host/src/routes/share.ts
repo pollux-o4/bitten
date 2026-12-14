@@ -21,7 +21,7 @@ import {
 } from '@bitten/contracts';
 import { HttpError } from '../errors.ts';
 import { parseDto, type Route, readJson, route } from '../http/route.ts';
-import { toJobDto } from '../jobs/record.ts';
+import { enginesFor, jobsFor } from '../jobs/view.ts';
 import { MEMBER_COOKIE, memberTokenOf, originOf, type Who } from '../share-access.ts';
 import type { MemberRecord } from '../share-records.ts';
 import { memberRun } from '../share-run.ts';
@@ -142,17 +142,15 @@ export const shareRoutes: Route[] = [
   }),
   // 8: 참여자 범위 조회. 남의 작업·결과는 없는 것처럼(404).
   route('GET', API.memberJobs, ({ deps, who }) => {
-    const mine = new Set(memberOf(who).jobs);
-    return {
-      json: deps.store
-        .listJobs()
-        .filter((j) => mine.has(j.id))
-        .map(toJobDto),
-    };
+    const { jobs } = memberOf(who);
+    return { json: jobsFor(deps.store.listJobs(), { kind: 'member', jobs }) };
   }),
   route('GET', API.memberEngines, async ({ deps, who }) => {
-    memberOf(who);
-    return { json: await engineStatuses(deps.engines) };
+    const { jobs } = memberOf(who);
+    const engines = await engineStatuses(deps.engines);
+    return {
+      json: enginesFor(engines, deps.store.listJobs(), deps.store.shareMembers.list(), { kind: 'member', jobs }),
+    };
   }),
   // JOB-002 · 8: 참여자 미리보기. 자기 작업만, 남의 것은 없는 것처럼(404).
   route('GET', API.memberJobPreview, ({ deps, who, params }) => {

@@ -6,6 +6,13 @@ html {
   scrollbar-width: thin;
   scrollbar-color: color-mix(in srgb, var(--ink) 22%, transparent) transparent;
   caret-color: var(--tint);
+  /* 기다림 바닥의 유일한 원본: 대기 그림 배경과 생성 중 칸이 같은 색으로 이어진다(UI-006). */
+  --idle-in: color-mix(in oklab, var(--tint) 14%, var(--canvas));
+  --idle-out: color-mix(in oklab, var(--tint) 30%, var(--canvas));
+  /* 기다림 바닥: 가운데가 밝고 가장자리가 짙은 강조색 안개 + 아래에서 번지는 호박빛. */
+  --idle-surface:
+    radial-gradient(45% 35% at 50% 62%, color-mix(in srgb, var(--p-amber-400) 16%, transparent), transparent),
+    radial-gradient(70% 70% at 50% 50%, var(--idle-in), var(--idle-out));
 }
 
 ::selection {
@@ -66,6 +73,13 @@ html {
 /* 넘기는 칩 줄: 오른쪽 끝을 흐려 더 있음을 알린다(잘린 글자가 칸 끝에 부딪히지 않게). */
 .b-chips.b-scroll-x {
   mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent);
+}
+/* 입력 이름표의 유일한 꼴: 늘 칸 위, 같은 크기·색·들여쓰기. */
+.b-label {
+  margin: 0;
+  padding-inline: 4px;
+  color: var(--ink-muted);
+  font-size: var(--fs-caption);
 }
 .b-meta {
   margin: 0;
