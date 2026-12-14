@@ -2,6 +2,7 @@
 import type { PatchPlanDto } from '@bitten/contracts';
 import { BActionRow, BIcon, BSegmented, BTile, t } from '@bitten/ui';
 import { computed } from 'vue';
+import { guide } from '../../lib/install';
 import { planView, usePlan } from '../../lib/plan';
 
 /**
@@ -17,7 +18,7 @@ const tiers: { value: DevTier; label: string }[] = [
   { value: 'trial', label: t('plan.dev.trial') },
   { value: 'pro', label: t('plan.tier.pro') },
 ];
-const paywalls = [
+const onOff = [
   { value: 'on' as const, label: t('plan.dev.on') },
   { value: 'off' as const, label: t('plan.dev.off') },
 ];
@@ -44,7 +45,11 @@ const setDev = (dev: NonNullable<PatchPlanDto['dev']>) => patch({ dev });
       </div>
       <div class="dev__row">
         <p class="dev__title">{{ t('plan.dev.paywall') }}</p>
-        <BSegmented even :model-value="plan.dev.paywall" :label="t('plan.dev.paywall')" :options="paywalls" @update:model-value="(paywall) => setDev({ paywall })" />
+        <BSegmented even :model-value="plan.dev.paywall" :label="t('plan.dev.paywall')" :options="onOff" @update:model-value="(paywall) => setDev({ paywall })" />
+      </div>
+      <div class="dev__row">
+        <p class="dev__title">{{ t('plan.dev.installGuide') }}</p>
+        <BSegmented even :model-value="guide.muted.value ? 'off' : 'on'" :label="t('plan.dev.installGuide')" :options="onOff" @update:model-value="(v) => (guide.muted.value = v === 'off')" />
       </div>
     </section>
   </BTile>

@@ -22,9 +22,18 @@ export function createGuide({ auto, rest, onDismiss, now = Date.now }: GuideDeps
   const close = () => {
     closed.value = true;
   };
+  /** 저절로 띄우지 않음('다시 보지 않기'와 같은 기억). 개발용 패널이 켜고 끈다: 끄면 바로 다시 뜬다. */
+  const muted = computed({
+    get: () => rest.value === NEVER,
+    set: (on: boolean) => {
+      rest.value = on ? NEVER : '';
+      closed.value = false;
+    },
+  });
   return {
     shown,
     close,
+    muted,
     /** 그냥 닫으면 1주일 쉰다. '다시 보지 않기'만 설정에서 다시 할 수 있다고 알린다. */
     dismiss(choice: Rest = 'week') {
       if (shown.value && choice === 'never') onDismiss();
