@@ -21,6 +21,7 @@ export { default as BIcon } from './icons/BIcon.vue';
 export { default as BMark } from './icons/BMark.vue';
 export type { IconName } from './icons/paths';
 export { useHeight, useOverflow } from './measure/size';
+export { useLayoutMorph } from './motion/layout';
 export { morphFrom, useSharedEnter } from './motion/shared';
 export { default as BActionRow } from './structure/BActionRow.vue';
 export { default as BAura } from './structure/BAura.vue';

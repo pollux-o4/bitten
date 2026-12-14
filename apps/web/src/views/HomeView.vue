@@ -6,7 +6,7 @@ export type HomeIntent =
   | { kind: 'custom'; custom: string };
 </script>
 <script setup lang="ts">
-import { BAura, BBentoGrid, BIcon, BPressButton, BStatTile, BTile, type Stat, t } from '@bitten/ui';
+import { BAura, BBentoGrid, useLayoutMorph, BIcon, BPressButton, BStatTile, BTile, type Stat, t } from '@bitten/ui';
 import { computed, onMounted, ref } from 'vue';
 import { altText, bytes, ratioOf, shapeOf, statusText } from '../lib/format';
 import { busyMetric, engineMetric, ramMetric } from '../lib/metrics';
@@ -32,14 +32,16 @@ const layout = computed(() =>
 );
 const queue = computed(() => engines.value.reduce((n, e) => n + e.queue, 0));
 const now = computed(() => active.value[0]);
-/** 결과 칸 모양: 가로 그림(4:3 묶음)이면 폭 전체로 넓히고 상태 칸은 아래 한 줄. 세로·정사각은 상태 칸과 나란히. */
-const wide = computed(() => {
-  const r = now.value ? ratioOf(now.value.aspect) : latest.value?.ratio;
-  return r !== undefined && shapeOf(r) > 1;
-});
 /** 결과 자리·「최근」 그림 나눔과 최근 실패는 home-layout의 규칙 하나를 따른다. */
 const shelf = computed(() => sharePictures(gen.pictures.value, !!now.value));
 const latest = computed(() => shelf.value.latest);
+/** 결과 칸 모양: 가로 그림(4:3 묶음)이면 폭 전체로 넓히고 상태 칸은 아래 한 줄. 세로·정사각은 상태 칸과 나란히. */
+const wideNow = computed(() => {
+  const r = now.value ? ratioOf(now.value.aspect) : latest.value?.ratio;
+  return r !== undefined && shapeOf(r) > 1;
+});
+/** 나란히 ↔ 위아래 전환은 두 칸이 옛 자리에서 새 자리로 이어 모프(갈라지고 합쳐지는 한 덩어리). */
+const wide = useLayoutMorph(wideNow);
 const failed = computed(() => lastFailure(gen.jobs.value));
 const recent = computed(() =>
   shelf.value.recent
@@ -85,13 +87,13 @@ onMounted(async () => {
       </BTile>
       <!-- 만들기 칸: 역할과 무관하게 같은 커스텀 타일(데이터는 GenPort). -->
       <CustomTile v-else :source-asset="sourceAsset" :prompt="seedPrompt" :focus="focusCustom" />
-      <HomeHero v-if="layout.results" :wide="wide" :now="now" :latest="latest" :gen="gen" @open="(id) => emit('open', id)" />
-      <BStatTile :stats="stats" :span="layout.results && !wide ? 2 : 4" :rows="layout.results && !wide ? 2 : 1" />
+      <HomeHero v-if="layout.results" class="vt-hero" :wide="wide" :now="now" :latest="latest" :gen="gen" @open="(id) => emit('open', id)" />
+      <BStatTile class="vt-stat" :stats="stats" :span="layout.results && !wide ? 2 : 4" :rows="layout.results && !wide ? 2 : 1" />
       <BTile v-if="failed" :key="failed.id" :span="4" class="failed">
         <BIcon name="alert" />
         <p><b>{{ statusText[failed.status] }}</b> {{ gen.failText(failed) }}</p>
       </BTile>
-      <RecentStrip v-if="layout.results" :items="recent" @select="(id) => emit('open', id)" />
+      <RecentStrip v-if="layout.results" class="vt-recent" :items="recent" @select="(id) => emit('open', id)" />
     </BBentoGrid>
   </section>
 </template>
@@ -103,3 +105,21 @@ onMounted(async () => {
 .failed p{margin:0;color:var(--ink-muted);font-size:var(--fs-footnote)}
 .failed b{color:var(--danger)}
 </style>
+<style>
+/* 홈 배치 모프(emil: 화면 안 이동 = 강한 ease-in-out, 300ms 미만, 크기 바뀌는 동안 2px 블러로 두 장면을 한 물체로 섞음). */
+.vt-hero{view-transition-name:home-hero}.vt-stat{view-transition-name:home-stat}.vt-recent{view-transition-name:home-recent}
+::view-transition-old(home-hero),::view-transition-new(home-hero){object-fit:cover}
+/* 주변은 제자리: 페이지 전체 크로스페이드를 끈다(움직이는 건 이름 붙은 칸뿐). */
+::view-transition-old(root),::view-transition-new(root){animation:none}
+::view-transition-group(home-recent){animation-duration:280ms;animation-timing-function:cubic-bezier(.77,0,.175,1)}
+/* 상태 칸: 글자는 제 크기 그대로, 칸 테두리만 늘고 준다(글자가 늘어나 보이지 않게). */
+::view-transition-image-pair(home-stat){overflow:hidden;border-radius:var(--r-tile)}
+::view-transition-old(home-stat),::view-transition-new(home-stat){object-fit:none;object-position:left top}
+::view-transition-group(home-hero),::view-transition-group(home-stat){animation-duration:280ms;animation-timing-function:cubic-bezier(.77,0,.175,1)}
+::view-transition-old(home-hero),::view-transition-old(home-stat),::view-transition-new(home-hero),::view-transition-new(home-stat){height:100%;animation-duration:280ms;animation-timing-function:cubic-bezier(.77,0,.175,1)}
+::view-transition-old(home-hero),::view-transition-old(home-stat){animation-name:vt-blur-out}
+::view-transition-new(home-hero),::view-transition-new(home-stat){animation-name:vt-blur-in}
+@keyframes vt-blur-out{to{opacity:0;filter:blur(2px)}}
+@keyframes vt-blur-in{from{opacity:0;filter:blur(2px)}}
+</style>
+
