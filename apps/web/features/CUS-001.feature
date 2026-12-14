@@ -23,11 +23,23 @@ Feature: 커스텀 편집 시트
       | b    | p    | 예     |
       | a    | p,i  | 예     |
       | a    |      | 예     |
+      | a    | p:member | 예 |
 
   Scenario: 저장은 이름을 다듬고 노출을 그래프 순서로 둔다
     Given 그래프 칸 순서가 "i,p,s"이다
     When 이름 "  새 이름 "과 노출 "s,i"로 저장하면
     Then 저장 값은 이름 "새 이름", 노출 "i,s"이다
+
+  Scenario Outline: 칸마다 누가 바꾸는지 고르면 친구 칸은 늘 내 칸 안에 있다
+    Given 그래프 칸 순서가 "p,s,m"이다
+    When 칸 범위를 "<범위>"로 저장하면
+    Then 내 칸은 "<내 칸>", 친구 칸은 "<친구 칸>"이다
+
+    Examples:
+      | 범위                 | 내 칸 | 친구 칸 |
+      | p:member,s:owner     | p,s   | p       |
+      | p:member,p:fixed     |       |         |
+      | m:owner,s:member     | s,m   | s       |
 
   Scenario: 이름이 비면 저장하지 않는다
     When 이름 "   "과 노출 "p"로 저장하면

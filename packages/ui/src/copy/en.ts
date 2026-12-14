@@ -623,7 +623,11 @@ const dict = {
   'workflow.list.drop': 'Drop to import',
   'workflow.graph.note': 'The ComfyUI workflow as-is · Fix wiring in ComfyUI, then import again',
   'custom.run.none': 'No exposed options · Runs with the current values',
-  'custom.setup.hint': 'Turn on only the options to change from Home · Others stay at their current value',
+  'custom.reach.fixed': 'Fixed',
+  'custom.reach.owner': 'Me',
+  'custom.reach.member': 'Friends',
+  'custom.setup.hint':
+    'Me and Friends fields show on Home · Friends can also change Friends fields · Fixed fields run as they are now',
   'custom.add.empty': 'Import a workflow in the Workflows tab first',
   'custom.tile.empty': 'Nothing to make with yet · Pick an official template to start',
   'custom.tile.pick': 'Choose a workflow',

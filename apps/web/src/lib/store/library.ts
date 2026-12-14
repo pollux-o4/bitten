@@ -8,6 +8,7 @@ import type {
   SaveLayoutDto,
   WorkflowDetailDto,
 } from '@bitten/contracts';
+import { memberKeysOf } from '@bitten/contracts';
 import { api } from '../api';
 import { attempt, type Outcome, run } from './outcome';
 import { details, land, state } from './state';
@@ -84,7 +85,12 @@ export const library = {
     }),
   saveCustom: (c: CustomDto) =>
     run(async () => {
-      const next = await api.patchCustom(c.id, { name: c.name, exposed: c.exposed, values: c.values });
+      const next = await api.patchCustom(c.id, {
+        name: c.name,
+        exposed: c.exposed,
+        memberExposed: memberKeysOf(c),
+        values: c.values,
+      });
       state.customs = state.customs.map((x) => (x.id === next.id ? next : x));
       return next;
     }),

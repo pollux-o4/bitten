@@ -1,6 +1,6 @@
 import { describeFeature, loadFeature } from '@amiceli/vitest-cucumber';
 import { expect } from 'vitest';
-import { draftOf, isDirty, savedFields } from './lib/custom-draft';
+import { draftOf, isDirty, type Reach, savedFields, withReach } from './lib/custom-draft';
 import { keepIntent } from './lib/home-intent';
 import { homeLabels, setupLabels } from './lib/options';
 
@@ -11,6 +11,16 @@ const list = (s: string) =>
     .split(',')
     .map((x) => x.trim())
     .filter(Boolean);
+
+/** "p" → 나, "p:member" → 친구. 같은 키를 다시 주면 뒤의 것으로 바뀐다(편집 순서 그대로). */
+const draftWith = (name: string, spec: string) =>
+  list(spec).reduce(
+    (d, item) => {
+      const [key = '', reach = 'owner'] = item.split(':');
+      return withReach(d, key, reach as Reach);
+    },
+    draftOf({ name, exposed: [] }),
+  );
 
 describeFeature(feature, ({ Scenario, ScenarioOutline }) => {
   ScenarioOutline('겹치는 칸 이름은 겹치지 않을 때까지만 자세히 쓴다', ({ Given, When, Then }, ex) => {
@@ -30,11 +40,11 @@ describeFeature(feature, ({ Scenario, ScenarioOutline }) => {
   });
 
   ScenarioOutline('고친 게 있을 때만 닫기 전에 버릴지 묻는다', ({ Given, When, Then }, ex) => {
-    const custom = { name: 'a', exposed: ['p'] };
+    const custom = { name: 'a', exposed: ['p'], memberExposed: [] };
     let asks = false;
     Given('커스텀 {string}가 칸 {string}만 노출한다', () => {});
     When('이름을 {string}으로, 노출을 {string}로 두고 닫으면', () => {
-      asks = isDirty(custom, { name: ex['이름'], exposed: new Set(list(ex['노출'] ?? '')) });
+      asks = isDirty(custom, draftWith(ex['이름'] ?? '', ex['노출'] ?? ''));
     });
     Then('버릴지 묻는다: {string}', () => expect(asks).toBe(ex['묻기'] === '예'));
   });
@@ -46,17 +56,31 @@ describeFeature(feature, ({ Scenario, ScenarioOutline }) => {
       order = list(o);
     });
     When('이름 {string}과 노출 {string}로 저장하면', (_, name: string, keys: string) => {
-      saved = savedFields({ ...draftOf({ name, exposed: list(keys) }) }, order);
+      saved = savedFields(draftWith(name, keys), order);
     });
     Then('저장 값은 이름 {string}, 노출 {string}이다', (_, name: string, keys: string) =>
-      expect(saved).toEqual({ name, exposed: list(keys) }),
+      expect(saved).toMatchObject({ name, exposed: list(keys) }),
+    );
+  });
+
+  ScenarioOutline('칸마다 누가 바꾸는지 고르면 친구 칸은 늘 내 칸 안에 있다', ({ Given, When, Then }, ex) => {
+    let order: string[] = [];
+    let saved: ReturnType<typeof savedFields>;
+    Given('그래프 칸 순서가 {string}이다', (_, o: string) => {
+      order = list(o);
+    });
+    When('칸 범위를 {string}로 저장하면', () => {
+      saved = savedFields(draftWith('a', ex['범위'] ?? ''), order);
+    });
+    Then('내 칸은 {string}, 친구 칸은 {string}이다', () =>
+      expect(saved).toMatchObject({ exposed: list(ex['내 칸'] ?? ''), memberExposed: list(ex['친구 칸'] ?? '') }),
     );
   });
 
   Scenario('이름이 비면 저장하지 않는다', ({ When, Then }) => {
     let saved: ReturnType<typeof savedFields>;
     When('이름 {string}과 노출 {string}로 저장하면', (_, name: string, keys: string) => {
-      saved = savedFields(draftOf({ name, exposed: list(keys) }), list(keys));
+      saved = savedFields(draftWith(name, keys), list(keys));
     });
     Then('저장하지 않는다', () => expect(saved).toBeUndefined());
   });
