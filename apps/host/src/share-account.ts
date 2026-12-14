@@ -3,10 +3,9 @@
 
 import { createHmac, randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
 import type { AccountDto, MemberSaltsResultDto, PasswordSigninDto } from '@bitten/contracts';
-import { afterSignin, SIGNIN_FRESH, signinBlockedUntil } from '@bitten/domain';
+import { afterSignin, SIGNIN_FRESH, type SigninState, signinBlockedUntil } from '@bitten/domain';
 import { HttpError } from './errors.ts';
-import type { SharePolicy } from './share.ts';
-import type { AccountRecord, MemberRecord } from './share-records.ts';
+import type { AccountRecord, AuditRecord, MemberRecord } from './share-records.ts';
 
 const SCRYPT = { N: 16384, r: 8, p: 1 } as const;
 const hashAuth = (auth: string, salt: string) => scryptSync(auth, Buffer.from(salt, 'base64url'), 32, SCRYPT);
@@ -37,7 +36,17 @@ const locked = (retryAt: number) =>
 
 interface Deps {
   now: () => number;
-  share: Pick<SharePolicy, 'gate' | 'accountOf' | 'saltKey' | 'saveSignin' | 'openSession' | 'note'>;
+  share: AccountPolicy;
+}
+
+/** 계정 확인에 필요한 참여자 정책 기능만(ISP). share.ts가 이 모양을 채우고, 이 파일은 share.ts를 모른다(순환 없음). */
+interface AccountPolicy {
+  gate(origin: string): Promise<void>;
+  accountOf(name: string): (MemberRecord & { account: AccountRecord }) | undefined;
+  saltKey(): string;
+  saveSignin(memberId: string, signin: SigninState): void;
+  openSession(memberId: string): { member: MemberRecord; session: string };
+  note(kind: AuditRecord['kind'], member?: string, ref?: string): void;
 }
 
 export type MemberAccounts = ReturnType<typeof createMemberAccounts>;

@@ -1,4 +1,4 @@
-// CUS-001 · WF-002 · SHARE-008: 워크플로·커스텀·참여자 실행과 커스텀 저장.
+// CUS-001 · WF-002 · SHARE-008: 워크플로·커스텀·참여자 실행. 커스텀 저장은 customs, 실행 형식 읽기는 workflow-prompt.
 import { randomUUID } from 'node:crypto';
 import { basename, extname } from 'node:path';
 import {
@@ -27,6 +27,7 @@ import {
   withoutDiskOutputs,
 } from '@bitten/domain';
 import * as v from 'valibot';
+import { getCustom } from './customs.ts';
 import type { EngineSource } from './engine-registry.ts';
 import { HttpError, messageOf } from './errors.ts';
 import { createInputUploader } from './input-upload.ts';
@@ -36,6 +37,7 @@ import { linksOf } from './model-links.ts';
 import { saveSealed } from './seal.ts';
 import type { Store } from './store.ts';
 import { parseWorkflowId, readRaw } from './workflow-files.ts';
+import { type Loaded, loadPrompt } from './workflow-prompt.ts';
 import { readWith } from './workflow-reading.ts';
 import { getWorkflowDetail } from './workflows.ts';
 
@@ -46,103 +48,12 @@ interface Deps {
   random: () => number;
 }
 
-interface Loaded {
-  prompt: ApiGraph;
-  /** bitten에서 고칠 수 있는 칸. */
-  options: readonly WorkflowOption[];
-  /** 입력 칸이 사라져 쓸 곳이 없는 값은 뺐다. */
-  values: Record<string, unknown>;
-}
-
 function apply(graph: ApiGraph, values: Record<string, unknown>): ApiGraph {
   try {
     return applyValues(graph, values);
   } catch (err) {
     throw new HttpError(400, messageOf(err), 'request.invalid');
   }
-}
-
-const unreadable = (reason = 'unknown') => new HttpError(422, reason, 'workflow.unreadable', { reason });
-
-/** 실행 형식(WF-002). 실행·커스텀이 같은 길로 지나 모델 연결이 빠지지 않는다. */
-async function loadPrompt(
-  store: Pick<Store, 'modelLinks'>,
-  engine: ComfyPort,
-  path: string,
-  id: string,
-  values: Record<string, unknown> = {},
-): Promise<Loaded> {
-  const raw = await readRaw(engine, path, id);
-  const { reading, dropped } = await readWith(engine, raw, values).catch((err: unknown) => {
-    throw unreadable(messageOf(err));
-  });
-  if (!reading.prompt) throw unreadable(reading.blocked);
-  const prompt = relinkGraph(reading.prompt, linksOf(store, engine.id), reading.choices);
-  return {
-    prompt,
-    options: optionsOf(prompt, { combos: reading.choices, except: reading.special }),
-    values: Object.fromEntries(Object.entries(values).filter(([k]) => !dropped(k))),
-  };
-}
-
-/** 키가 그래프 옵션인지 확인한다(CUS-001: 없는 키는 저장 전에 막는다). */
-function checkKeys({ options }: Loaded, keys: readonly string[]): void {
-  const known = new Set(options.map((o) => o.key));
-  const bad = keys.filter((k) => !known.has(k));
-  if (bad.length) throw new HttpError(400, `unknown option: ${bad.join(', ')}`, 'request.invalid');
-}
-
-export async function createCustom(deps: Deps, dto: CreateCustomDto): Promise<CustomDto> {
-  const { engine, path } = parseWorkflowId(deps.engines, dto.workflow);
-  const loaded = await loadPrompt(deps.store, engine, path, dto.workflow);
-  // CUS-001: 홈은 고른 칸만 그린다. 처음 올릴 때는 주 프롬프트 한 칸을 골라 둔다(최소 입력으로 바로 만들기).
-  const exposed = dto.exposed ?? mainPromptKeys((await getWorkflowDetail(deps, dto.workflow, {})).options);
-  checkKeys(loaded, exposed);
-  const c: CustomDto = {
-    id: randomUUID(),
-    name: dto.name,
-    workflow: dto.workflow,
-    exposed,
-    values: {},
-    createdAt: deps.now(),
-  };
-  deps.store.customs.save(c);
-  return c;
-}
-
-function getCustom(store: Store, id: string): CustomDto {
-  const c = store.customs.get(id);
-  if (!c) throw new HttpError(404, `custom not found: ${id}`, 'workflow.notFound');
-  return c;
-}
-
-export async function patchCustom(
-  deps: Pick<Deps, 'engines' | 'store'>,
-  id: string,
-  dto: PatchCustomDto,
-): Promise<CustomDto> {
-  const c = getCustom(deps.store, id);
-  const { engine, path } = parseWorkflowId(deps.engines, c.workflow);
-  const loaded = await loadPrompt(deps.store, engine, path, c.workflow, { ...c.values, ...dto.values });
-  if (dto.exposed) checkKeys(loaded, dto.exposed);
-  if (dto.values)
-    checkKeys(
-      loaded,
-      Object.keys(dto.values).filter((k) => k in loaded.values),
-    );
-  const next: CustomDto = {
-    ...c,
-    ...(dto.name ? { name: dto.name } : {}),
-    ...(dto.exposed ? { exposed: dto.exposed } : {}),
-    ...(dto.values ? { values: { ...c.values, ...dto.values } } : {}),
-  };
-  deps.store.customs.save(next);
-  return next;
-}
-
-export function removeCustom(store: Store, id: string): void {
-  getCustom(store, id);
-  store.customs.remove(id);
 }
 
 /** LIC-002 3: 두 번째 이후 엔진(등록 순서, HOST-002)에서 실행하는 순간이 `multiEngine` 사용이다. 첫 엔진은 늘 무료. */
@@ -164,10 +75,10 @@ interface RunPlan {
 
 const STREAMED_OUTPUT = 'SaveImageWebsocket';
 
-async function execute(deps: Deps, plan: RunPlan, require: RequirePro): Promise<JobDto[]> {
+async function execute(deps: Deps, plan: RunPlan, requirePro: RequirePro): Promise<JobDto[]> {
   const { engine: source, path } = parseWorkflowId(deps.engines, plan.workflow);
   const engine = plan.runOn ?? source;
-  if (deps.engines.list()[0]?.id !== engine.id) require('multiEngine');
+  if (deps.engines.list()[0]?.id !== engine.id) requirePro('multiEngine');
   // SHARE-008 1: 디스크로 대신 쓰지 않는다.
   if (plan.sealTo && !(await engine.hasNode?.(STREAMED_OUTPUT).catch(() => false)))
     throw new HttpError(503, `engine lacks ${STREAMED_OUTPUT}`, 'engine.unreachable');
@@ -182,8 +93,8 @@ const asked = (deps: Deps, dto: Pick<RunDto, 'count' | 'engine'>) => ({
   count: dto.count,
 });
 
-export const runWorkflow = (deps: Deps, id: string, dto: RunDto, require: RequirePro = () => {}) =>
-  execute(deps, { workflow: id, values: dto.values ?? {}, ...asked(deps, dto) }, require);
+export const runWorkflow = (deps: Deps, id: string, dto: RunDto, requirePro: RequirePro = () => {}) =>
+  execute(deps, { workflow: id, values: dto.values ?? {}, ...asked(deps, dto) }, requirePro);
 
 /** CUS-001: 공개한 칸(exposed)만 바꿀 수 있다. */
 function customPlan(store: Store, id: string, values: Record<string, unknown> = {}, open?: readonly string[]): RunPlan {
@@ -194,8 +105,8 @@ function customPlan(store: Store, id: string, values: Record<string, unknown> = 
   return { workflow: c.workflow, values: { ...c.values, ...values }, label: c.name, custom: c.id };
 }
 
-export const runCustom = (deps: Deps, id: string, dto: RunDto, require: RequirePro = () => {}) =>
-  execute(deps, { ...customPlan(deps.store, id, dto.values), ...asked(deps, dto) }, require);
+export const runCustom = (deps: Deps, id: string, dto: RunDto, requirePro: RequirePro = () => {}) =>
+  execute(deps, { ...customPlan(deps.store, id, dto.values), ...asked(deps, dto) }, requirePro);
 
 /** SHARE-001: 참여자가 바꿀 칸. 방장 옵션 시트와 같은 읽기(getWorkflowDetail)에서 안전한 것만 거른다. */
 export async function memberOptions(deps: Deps, id: string): Promise<WorkflowOptionDto[]> {
@@ -205,11 +116,16 @@ export async function memberOptions(deps: Deps, id: string): Promise<WorkflowOpt
 }
 
 /** SHARE-008: 참여자 실행. 봉인 공개키가 없으면 409(5). 바꿀 수 있는 칸은 memberOptions와 같다. */
-export async function runMember(deps: Deps, sealKey: SealKeyDto | undefined, dto: MemberRunDto, require: RequirePro) {
+export async function runMember(
+  deps: Deps,
+  sealKey: SealKeyDto | undefined,
+  dto: MemberRunDto,
+  requirePro: RequirePro,
+) {
   if (!sealKey) throw new HttpError(409, 'member seal key required', 'share.notAllowed');
   const open = (await memberOptions(deps, dto.workflowId)).map((o) => o.key);
   const plan = customPlan(deps.store, dto.workflowId, dto.values, open);
-  return execute(deps, { ...plan, ...asked(deps, dto), sealTo: sealKey }, require);
+  return execute(deps, { ...plan, ...asked(deps, dto), sealTo: sealKey }, requirePro);
 }
 
 /** 고른 엔진. 없으면 워크플로가 놓인 엔진. 등록되지 않은 엔진은 400(목록 밖 id는 거절). */
