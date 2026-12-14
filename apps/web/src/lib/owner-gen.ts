@@ -1,4 +1,5 @@
 // SHARE-003 방장 포트: 전역 스토어와 api를 GenPort 모양으로. 방장 묶음(App)만 import한다(참가자 묶음 경계: guest-no-owner).
+import { promptOverridden } from '@bitten/contracts';
 import { computed } from 'vue';
 import CustomAdd from '../views/CustomAdd.vue';
 import CustomSetup from '../views/CustomSetup.vue';
@@ -37,6 +38,7 @@ export const ownerGen = (): GenPort => {
     failText: (j) => j.error ?? '',
     customs: computed(() => state.customs),
     options: (w) => details.get(w)?.options,
+    overridden: (c) => promptOverridden(details.get(c.workflow)?.options ?? [], c.exposed, c.values),
     load: detail,
     run: runCustom,
     pickable,

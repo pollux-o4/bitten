@@ -147,8 +147,8 @@ export interface MemberWorkflowDto {
   exposed: string[];
   /** 그 칸들의 옵션. 방장 옵션 시트(WorkflowDetailDto.options)와 같은 모양. */
   options: WorkflowOptionDto[];
-  /** 친구가 못 바꾸는 프롬프트 역할 글(fixedPrompts). 실행 화면에 읽기 전용으로 보인다. */
-  fixed: WorkflowOptionDto[];
+  /** 친구 프롬프트보다 고정 글이 그림을 더 정하는가(promptOverridden). 글 자체는 보내지 않는다. */
+  overridden: boolean;
 }
 
 // SHARE-004: 방 안 패스키. 브라우저가 만든 WebAuthn 응답을 그대로 실어 보낸다(검증은 host).

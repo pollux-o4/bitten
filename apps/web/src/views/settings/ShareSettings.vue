@@ -1,5 +1,12 @@
 <script setup lang="ts">
-import type { CustomDto, RemoteDto, ShareStateDto } from '@bitten/contracts';
+import {
+  type CustomDto,
+  memberKeysOf,
+  promptOverridden,
+  type RemoteDto,
+  type ShareStateDto,
+  type WorkflowDetailDto,
+} from '@bitten/contracts';
 import { t } from '@bitten/ui';
 import { computed, onMounted, ref, watch } from 'vue';
 import { api } from '../../lib/api';
@@ -35,21 +42,22 @@ const act = (task: () => Promise<unknown>) => void task().then(reload).catch(fai
 
 const on = computed({ get: () => !!state.value?.enabled, set: (v) => act(() => shareApi.enable(v)) });
 /** 워크플로마다 그림을 만드는지(host 판정). 못 읽은 워크플로는 모른다로 두어 막지 않는다. */
-const pictures = ref<Record<string, boolean | undefined>>({});
+const details = ref<Record<string, WorkflowDetailDto | undefined>>({});
 watch(customs, async (list) => {
   const read = await Promise.all(
     [...new Set(list.map((c) => c.workflow))].map(
-      async (w) => [w, (await api.workflow(w).catch(() => undefined))?.picture] as const,
+      async (w) => [w, await api.workflow(w).catch(() => undefined)] as const,
     ),
   );
-  pictures.value = Object.fromEntries(read);
+  details.value = Object.fromEntries(read);
 });
 const workflows = computed(() =>
   customs.value.map((c) => ({
     id: c.id,
     name: c.name,
     shared: !!state.value?.published.includes(c.id),
-    picture: pictures.value[c.workflow],
+    picture: details.value[c.workflow]?.picture,
+    overridden: promptOverridden(details.value[c.workflow]?.options ?? [], memberKeysOf(c), c.values),
   })),
 );
 const members = computed(() => state.value?.members ?? []);
