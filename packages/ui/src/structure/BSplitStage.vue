@@ -26,8 +26,11 @@ const announce = async () => {
   const mine = ++turn;
   await frame();
   await frame();
-  await Promise.allSettled(veils.value.flatMap((v) => v.getAnimations()).map((a) => a.finished));
-  if (mine === turn) emit('settled');
+  const moving = [stage.value, ...veils.value].flatMap((el) => el?.getAnimations() ?? []);
+  await Promise.allSettled(moving.map((a) => a.finished));
+  if (mine !== turn) return;
+  toggling.value = false;
+  emit('settled');
 };
 const tiles = ref<[Box, Box]>();
 const width = ref(0);
@@ -53,7 +56,9 @@ onMounted(() => {
   const el = stage.value;
   if (!el) return;
   measure();
-  requestAnimationFrame(() => requestAnimationFrame(() => (live.value = true)));
+  void frame()
+    .then(frame)
+    .then(() => (live.value = true));
   if (typeof ResizeObserver === 'undefined') return;
   ro = new ResizeObserver(measure);
   ro.observe(el);
@@ -67,19 +72,15 @@ onUpdated(measure);
  * 전환을 두면 칸 높이는 즉시, 아래 여백 보정은 스프링으로 따라가 무대 외곽이 꺼졌다 튀고(아래 내용 출렁임) 이음선이 미끄러짐.
  */
 const swapping = ref(false);
-/** 외곽 높이 보정(아래 여백)은 갈라짐·붙음이 바뀌는 동안만 움직임: 붙은 채 모양이 바뀌면 외곽은 대기 사각형 그대로. */
+/** 외곽 높이 보정(아래 여백)은 갈라짐·붙음이 바뀐 뒤 그 전환이 끝날 때(settled)까지만 움직임. */
 const toggling = ref(false);
-let toggleTimer: ReturnType<typeof setTimeout> | undefined;
 watch(
   () => props.split,
   () => {
     toggling.value = true;
-    clearTimeout(toggleTimer);
-    toggleTimer = setTimeout(() => (toggling.value = false), 700);
   },
   { flush: 'sync' },
 );
-onBeforeUnmount(() => clearTimeout(toggleTimer));
 
 watch(() => [props.split, props.axis], announce);
 watch(
@@ -87,7 +88,9 @@ watch(
   () => {
     if (props.split) return;
     swapping.value = true;
-    requestAnimationFrame(() => requestAnimationFrame(() => (swapping.value = false)));
+    void frame()
+      .then(frame)
+      .then(() => (swapping.value = false));
   },
   { flush: 'sync' },
 );
@@ -101,7 +104,6 @@ watch(
   natural,
   () => {
     if (props.split) return;
-    clearTimeout(toggleTimer);
     toggling.value = false;
   },
   { flush: 'sync' },
