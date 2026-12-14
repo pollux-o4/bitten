@@ -8,6 +8,7 @@ import { useTask } from '../lib/task';
 import EnginePicker from './EnginePicker.vue';
 import FoldList from './FoldList.vue';
 import OptionField from './OptionField.vue';
+import PickRow from './PickRow.vue';
 
 /** CUS-001 실행: 노출 옵션만 채운다. image는 첫 이미지 옵션, prompt는 첫 프롬프트 옵션에 넣는다(뷰어 "편집"·"이 프롬프트로"). */
 const props = defineProps<{ custom: CustomDto; image?: string | undefined; prompt?: string | undefined }>();
@@ -46,11 +47,7 @@ async function submit() {
     </FoldList>
     <p v-if="!exposed.length" class="b-meta">{{ t('custom.run.none') }}</p>
     <EnginePicker v-model="gen.engine.value" :engines="gen.pickable.value" />
-    <!-- 장수는 엔진 줄과 같은 꼴(라벨 + 세그먼트): 고르는 값이 한눈에 보인다. -->
-    <div class="pick">
-      <span class="pick__label" aria-hidden="true">{{ t('custom.run.count') }}</span>
-      <BSegmented v-model="count" :label="t('custom.run.count')" :options="counts" even />
-    </div>
+    <PickRow :label="t('custom.run.count')"><BSegmented v-model="count" :label="t('custom.run.count')" :options="counts" even /></PickRow>
     <div class="actions">
       <BPressButton v-if="gen.role === 'owner'" variant="secondary" type="button" @click="emit('setup')">{{ t('custom.run.options') }}</BPressButton>
       <BPressButton variant="primary" type="submit" class="go" :loading="busy">{{ t('custom.run.go') }}</BPressButton>
@@ -58,8 +55,6 @@ async function submit() {
   </form>
 </template>
 <style scoped>
-.pick{display:grid;grid-template-columns:auto minmax(0,420px);align-items:center;gap:12px}
-.pick__label{min-width:4.5em;font-size:var(--fs-footnote);color:var(--ink-muted);margin:0 4px}
 /* 주 동작은 남은 폭을 다 쓰는 캡슐: 칸의 끝에서 가장 먼저 보인다. */
 .actions{display:flex;gap:10px;align-items:center;justify-content:space-between}
 .go{flex:1;max-width:320px;margin-left:auto}
