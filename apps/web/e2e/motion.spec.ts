@@ -50,7 +50,7 @@ test('ui_006_toggle ui_006_indicator ui_006_disclosure 토글 손잡이·세그�
   });
   await page.goto('/#settings/plan');
   // 공유 host라 이전 값이 남는다: 지금 고르지 않은 값을 골랐다가 되돌린다.
-  const tier = page.getByRole('radiogroup', { name: '등급 바꿔 보기' });
+  const tier = page.getByRole('radiogroup', { name: '다른 등급으로 미리 보기' });
   const was = tier.locator('[aria-checked="true"]');
   const before = await was.textContent();
   await expectMotion(page, () => tier.locator('[aria-checked="false"]').first().click(), {
