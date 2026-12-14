@@ -40,7 +40,7 @@ describeFeature(feature, ({ Scenario }) => {
     And('원본 그래프의 박스 글은 "MOSS"다', () => expect(box(graph).metadata.text).toBe('MOSS'));
   });
 
-  Scenario('같은 값을 비춰 든 입력은 칸을 한 번만 만들고 함께 바뀐다', ({ Given, And, When, Then }) => {
+  Scenario('같은 값을 비춰 든 입력은 칸을 만들지 않고 값 넣기에도 그대로다', ({ Given, And, When, Then }) => {
     let next: ApiGraph;
     Given('박스 편집 노드 25의 editor_state에 박스 하나 "MOSS"가 있다', given);
     And('last_incoming이 editor_state와 같은 값을 들고 있다', () => {
@@ -57,8 +57,8 @@ describeFeature(feature, ({ Scenario }) => {
     Then('last_incoming 칸은 따로 없다', () =>
       expect(optionsOf(graph).filter((o) => o.key.startsWith('25.last_incoming'))).toEqual([]),
     );
-    And('last_incoming의 박스 글도 "CAT"이다', () =>
-      expect(inputAt(next, '25.last_incoming#/__value__/0/metadata/text')).toBe('CAT'),
+    And('last_incoming의 박스 글은 "MOSS" 그대로다', () =>
+      expect(inputAt(next, '25.last_incoming#/__value__/0/metadata/text')).toBe('MOSS'),
     );
   });
 

@@ -54,7 +54,8 @@ const readable = (input: string, path: readonly string[]) =>
 
 /**
  * 거울 입력: 같은 노드에서 앞 입력과 같은 객체 값을 든 입력(박스 편집의 last_incoming 등 화면 내부 상태).
- * 칸은 앞 입력(원본)에만 만들고, 값을 넣으면 거울에도 같은 자리에 넣는다. 거울 → 원본. O(노드 값 크기).
+ * 칸은 앞 입력(원본)에만 만든다. 값을 넣을 때 거울은 그대로 둔다: last_incoming은 '마지막으로 받은 위쪽 값'이라
+ * 고친 값으로 맞추면 ComfyUI가 위쪽 값이 바뀐 줄 알고 고친 박스를 버린다. 거울 → 원본. O(노드 값 크기).
  */
 function mirrorsOf(node: ApiNode): ReadonlyMap<string, string> {
   const seen = new Map<string, string>();
@@ -153,10 +154,6 @@ function setAt(root: unknown, path: readonly string[], value: unknown): unknown 
 export function applyValues(graph: ApiGraph, values: Readonly<Record<string, unknown>>): ApiGraph {
   const next: Record<string, ApiNode> = {};
   for (const [id, n] of Object.entries(graph)) next[id] = { class_type: n.class_type, inputs: { ...n.inputs } };
-  // 거울은 원본(바꾸기 전 그래프) 기준으로 노드마다 한 번만 잰다.
-  const mirrors = new Map<string, ReadonlyMap<string, string>>();
-  const mirrorsAt = (id: string) =>
-    mirrors.get(id) ?? mirrors.set(id, mirrorsOf(graph[id] as ApiNode)).get(id) ?? new Map();
   for (const [key, value] of Object.entries(values)) {
     const [id, input, path] = optionPath(key);
     const inputs = next[id]?.inputs as Record<string, unknown> | undefined;
@@ -164,9 +161,6 @@ export function applyValues(graph: ApiGraph, values: Readonly<Record<string, unk
     const put = setAt(inputs[input], path, value);
     if (put === undefined) throw new Error(`unknown option: ${key}`);
     inputs[input] = put;
-    if (!path.length) continue;
-    for (const [mirror, origin] of mirrorsAt(id))
-      if (origin === input) inputs[mirror] = setAt(inputs[mirror], path, value);
   }
   return next;
 }
