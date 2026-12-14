@@ -10,16 +10,40 @@ function listOf(spec: unknown): string[] | undefined {
   return raw?.filter((x): x is string => typeof x === 'string');
 }
 
-/** 키 `<노드>.<입력>` → 선택지. 링크 입력과 콤보가 아닌 입력은 빠진다. */
-export function choicesOf(graph: ApiGraph, info: ObjectInfo): Record<string, string[]> {
-  const out: Record<string, string[]> = {};
+function collectInputs<T>(
+  graph: ApiGraph,
+  info: ObjectInfo,
+  pick: (spec: unknown) => T | undefined,
+): Record<string, T> {
+  const out: Record<string, T> = {};
   for (const [id, node] of Object.entries(graph)) {
     const spec = info[node.class_type]?.input;
     if (!spec) continue;
     for (const input of Object.keys(node.inputs)) {
-      const list = listOf(spec.required?.[input] ?? spec.optional?.[input]);
-      if (list?.length) out[`${id}.${input}`] = list;
+      const value = pick(spec.required?.[input] ?? spec.optional?.[input]);
+      if (value !== undefined) out[`${id}.${input}`] = value;
     }
   }
   return out;
+}
+
+/** 키 `<노드>.<입력>` → 선택지. 링크 입력과 콤보가 아닌 입력은 빠진다. */
+export function choicesOf(graph: ApiGraph, info: ObjectInfo): Record<string, string[]> {
+  return collectInputs(graph, info, (spec) => {
+    const list = listOf(spec);
+    return list?.length ? list : undefined;
+  });
+}
+
+function labelOf(spec: unknown): { label?: string; hint?: string } | undefined {
+  if (!Array.isArray(spec)) return undefined;
+  const opts = spec[1] as Record<string, unknown> | undefined;
+  const label = typeof opts?.display_name === 'string' && opts.display_name ? opts.display_name : undefined;
+  const hint = typeof opts?.tooltip === 'string' && opts.tooltip ? opts.tooltip : undefined;
+  return label || hint ? { ...(label ? { label } : {}), ...(hint ? { hint } : {}) } : undefined;
+}
+
+/** 키 `<노드>.<입력>` → ComfyUI 입력 이름·설명(object_info display_name·tooltip). */
+export function labelsOf(graph: ApiGraph, info: ObjectInfo): Record<string, { label?: string; hint?: string }> {
+  return collectInputs(graph, info, labelOf);
 }

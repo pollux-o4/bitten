@@ -74,7 +74,7 @@ function spy(id = 'a', initial: Record<string, unknown> = {}) {
     interpret: async (wf) => {
       const obj = wf as Record<string, unknown>;
       if (obj && typeof obj === 'object' && 'bad' in obj) throw new Error('unsupported node');
-      return { ...READ, prompt: obj as never };
+      return { ...READ, prompt: obj as never, labels: { '8.steps': { label: 'Steps', hint: 'Sampling steps' } } };
     },
     submitGraph: async (g) => {
       graphs.push(g as never);
@@ -131,6 +131,7 @@ describe('WF-002 워크플로', () => {
       await (await call('GET', `/api/workflows/${encodeURIComponent('a:sub/portrait.json')}`)).json(),
     );
     expect(detail.options.map((o) => o.key)).toContain('8.steps');
+    expect(detail.options.find((o) => o.key === '8.steps')?.label).toBe('Steps');
     expect(detail.groups.map((g) => g.stage)).toEqual(['input', 'condition', 'sample', 'output']);
 
     const bad = v.parse(

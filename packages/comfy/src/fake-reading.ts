@@ -1,6 +1,6 @@
 // 테스트·E2E 전용: 브라우저 없이 UI 워크플로를 읽은 척한다. 연결과 저장값은 보지 않고 노드 정의의 기본값으로 채운다.
 import { type ApiGraph, type ApiNode, isApiGraph, type NodeWidgets, type WorkflowReading } from '@bitten/domain';
-import { choicesOf } from './choices.ts';
+import { choicesOf, labelsOf } from './choices.ts';
 import objectInfo from './fixtures/object-info.json' with { type: 'json' };
 import { type ObjectInfo, type Spec, WIDGET_TYPES } from './object-info.ts';
 
@@ -32,5 +32,5 @@ export function fakeReading(wf: unknown): WorkflowReading {
     prompt[n.id] = { class_type: n.type, inputs: Object.fromEntries(values.map((x) => [x.name, x.value])) };
     widgets[n.id] = { widgets: values };
   }
-  return { ...base, prompt, widgets, choices: choicesOf(prompt, INFO) };
+  return { ...base, prompt, widgets, choices: choicesOf(prompt, INFO), labels: labelsOf(prompt, INFO) };
 }

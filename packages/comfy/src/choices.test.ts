@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { choicesOf } from './choices.ts';
+import { choicesOf, labelsOf } from './choices.ts';
 import type { ObjectInfo } from './object-info.ts';
 
 const info = {
@@ -31,6 +31,32 @@ describe('choicesOf', () => {
       '1.unet_name': ['a.safetensors', 'b/c.safetensors'],
       '1.weight_dtype': ['default', 'fp8'],
       '2.sampler_name': ['euler', 'dpmpp_2m'],
+    });
+  });
+
+  it('wf_002_labels_from_object_info', () => {
+    const labelInfo = {
+      KSampler: {
+        input: {
+          required: {
+            steps: ['INT', { display_name: 'Steps', tooltip: 'Sampling steps' }],
+            cfg: ['FLOAT', {}],
+            model: ['MODEL', {}],
+          },
+        },
+        output: [],
+        output_name: [],
+      },
+    } as unknown as ObjectInfo;
+
+    const labels = labelsOf(
+      {
+        '2': { class_type: 'KSampler', inputs: { steps: 20, cfg: 7, model: ['1', 0] } },
+      },
+      labelInfo,
+    );
+    expect(labels).toEqual({
+      '2.steps': { label: 'Steps', hint: 'Sampling steps' },
     });
   });
 });

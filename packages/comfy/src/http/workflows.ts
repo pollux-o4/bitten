@@ -1,6 +1,6 @@
 // WF-002: 엔진 workflows/ 폴더의 파일과 워크플로 읽기.
 import { type ApiGraph, type ComfyPort, isApiGraph, type WorkflowFile, type WorkflowReading } from '@bitten/domain';
-import { choicesOf } from '../choices.ts';
+import { choicesOf, labelsOf } from '../choices.ts';
 import type { FrontendReader } from '../frontend/reader.ts';
 import { nodesVersion } from '../nodes-version.ts';
 import type { ObjectInfo } from '../object-info.ts';
@@ -72,13 +72,15 @@ export function createWorkflows(client: ComfyClient, baseUrl: string, reader?: F
         const prompt = wf as ApiGraph;
         const defs = await definitions().catch(() => undefined);
         const base = { prompt, notes: [], widgets: {}, shape: [], special: [] };
-        return defs ? { ...base, choices: choicesOf(prompt, defs.info) } : base;
+        return defs ? { ...base, choices: choicesOf(prompt, defs.info), labels: labelsOf(prompt, defs.info) } : base;
       }
       if (!reader) throw new Error('workflow reader not configured');
       const { info, version } = await definitions();
       const reading = await reader.read({ url: baseUrl, version, workflow: wf, values });
       // 선택지(모델·입력 파일 목록)는 자주 바뀌므로 읽은 결과와 따로 늘 새로 붙인다.
-      return reading.prompt ? { ...reading, choices: choicesOf(reading.prompt, info) } : reading;
+      return reading.prompt
+        ? { ...reading, choices: choicesOf(reading.prompt, info), labels: labelsOf(reading.prompt, info) }
+        : reading;
     },
   };
 }

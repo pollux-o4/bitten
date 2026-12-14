@@ -15,6 +15,10 @@ export const WorkflowOptionDto = v.object({
   kind: v.picklist(OPTION_KINDS),
   value: v.unknown(),
   role: v.picklist(OPTION_ROLES),
+  /** ComfyUI가 보여 주는 입력 이름(object_info display_name). 없으면 비움. */
+  label: v.optional(v.string()),
+  /** ComfyUI 입력 설명(object_info tooltip). */
+  hint: v.optional(v.string()),
   /** 콤보(모델 파일·샘플러 등)면 엔진이 아는 선택지. ComfyUI 드롭다운과 같은 목록이다. */
   choices: v.optional(v.array(v.string())),
 });

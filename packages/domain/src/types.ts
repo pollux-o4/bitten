@@ -81,6 +81,8 @@ export interface WorkflowReading {
   readonly special: readonly string[];
   /** 콤보 입력 `<노드>.<입력>`의 선택지. 엔진이 알려 주지 못하면 없다. */
   readonly choices?: Readonly<Record<string, readonly string[]>>;
+  /** ComfyUI 입력 이름·설명(`<노드>.<입력>`). 엔진이 알려 주지 못하면 없다. */
+  readonly labels?: Readonly<Record<string, { readonly label?: string; readonly hint?: string }>>;
 }
 
 export interface HistoryItem {
