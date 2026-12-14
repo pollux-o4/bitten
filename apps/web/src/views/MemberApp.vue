@@ -1,10 +1,12 @@
 <script setup lang="ts">
-import { BBentoGrid, BEmpty, BGlassBar, BMark, BPressButton, BTile, t } from '@bitten/ui';
+import { BBentoGrid, BEmpty, BGlassBar, BMark, BPressButton, BSearch, BTile, t } from '@bitten/ui';
 import { computed, ref } from 'vue';
 import { provideGen } from '../lib/gen-port';
 import { memberGen } from '../lib/member-gen';
 import { passkeySupported } from '../lib/member-passkey';
 import { screenOf } from '../lib/member-session';
+import { type MemberSetting, memberSettings } from '../lib/member-settings';
+import { useSettingsSearch } from '../lib/settings-search';
 import { navOf, sectionsOf, type Tab } from '../lib/surfaces';
 import { useMemberSession } from '../lib/use-member-session';
 import AccountPanel from './AccountPanel.vue';
@@ -59,6 +61,9 @@ provideGen(
     run: runWith,
   }),
 );
+// UI-002 찾기: 방장 설정과 같은 엔진. 찾는 중에는 맞는 칸만 남긴다(차례는 그대로).
+const { query, searching, hits } = useSettingsSearch(() => memberSettings(canPasskey));
+const shows = (id: MemberSetting) => !searching.value || hits.value.includes(id);
 const use = () => {
   tab.value = 'home';
 };
@@ -91,18 +96,20 @@ const use = () => {
       </section>
       <section v-else-if="tab === 'settings' && has('personal')" class="view">
         <header class="head"><h1 class="b-tab-title">{{ t('nav.settings.label') }}</h1></header>
+        <BSearch v-model="query" class="find" :label="t('settings.search.label')" :placeholder="t('settings.search.label')" />
+        <p v-if="searching && !hits.length" class="b-meta none" role="status">{{ t('settings.search.none', { query: query.trim() }) }}</p>
         <BBentoGrid>
-          <BTile :span="4" :label="t('share.mine.me')">{{ name }}</BTile>
-          <BTile v-if="canPasskey" :span="4" :label="t('share.mine.passkeyAdd')">
+          <BTile v-if="shows('me')" :span="4" :label="t('share.mine.me')">{{ name }}</BTile>
+          <BTile v-if="canPasskey && shows('passkey')" :span="4" :label="t('share.mine.passkeyAdd')">
             <p class="b-meta">{{ linked ? t('share.mine.passkeyAdded') : t('share.mine.passkeyNote') }}</p>
             <BPressButton v-if="!linked" variant="secondary" :loading="busy" @click="link">{{ t('share.mine.passkeyAdd') }}</BPressButton>
           </BTile>
-          <BTile :span="4" :label="t('share.account.signout')">
+          <BTile v-if="shows('signout')" :span="4" :label="t('share.account.signout')">
             <p class="b-meta">{{ t('share.account.signoutNote') }}</p>
             <BPressButton variant="secondary" :loading="busy" @click="signout">{{ t('share.account.signout') }}</BPressButton>
           </BTile>
           <!-- SHARE-007 4: 「내 그림 받기」는 내 그림 탭에서 한 장씩 받는다(봉인본 일괄 받기는 SHARE-008). -->
-          <LeavePanel :host="host" :busy="busy" :notice="notice" @download="tab = 'gallery'" @leave="leave" />
+          <LeavePanel v-if="shows('leave')" :host="host" :busy="busy" :notice="notice" @download="tab = 'gallery'" @leave="leave" />
         </BBentoGrid>
       </section>
       <BGlassBar class="tab" :items="nav" :current="tab" @select="(id: string) => (tab = id as Tab)" />
@@ -115,6 +122,8 @@ const use = () => {
 .head{margin:8px 4px 16px}
 h1{font-size:var(--fs-display);font-weight:800;letter-spacing:var(--track-display);line-height:1.05;margin:0;overflow-wrap:anywhere}
 .b-meta{margin:0 4px 12px}
+.find{margin:0 0 16px}
+.none{text-align:center}
 .run{display:grid;gap:var(--gap-tile)}
 .tab{position:fixed;left:16px;right:16px;bottom:calc(14px + env(safe-area-inset-bottom));max-width:480px;margin:0 auto;z-index:5}
 </style>

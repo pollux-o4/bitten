@@ -4,6 +4,7 @@ import {
   BListGroup,
   BListRow,
   BPressButton,
+  BSearch,
   BSegmented,
   BTile,
   type Locale,
@@ -16,7 +17,8 @@ import { useAssist } from '../lib/assist';
 import { here, installStatus, run, steps } from '../lib/install';
 import { useRouteItem } from '../lib/nav';
 import { planView, usePlan } from '../lib/plan';
-import { type SettingsPage, settingsPage, visibleMap } from '../lib/settings-pages';
+import { groupTitle, pageTitle, type SettingsPage, searchItems, settingsPage, visibleMap } from '../lib/settings-pages';
+import { useSettingsSearch } from '../lib/settings-search';
 import { useBitten } from '../lib/store';
 import { loadTheme, saveTheme, switchTheme, type Theme } from '../lib/theme';
 import BackupPanel from './BackupPanel.vue';
@@ -53,23 +55,21 @@ const meta = computed<Record<SettingsPage, string>>(() => ({
   plan: plan.value ? planView(plan.value).title : '',
   privacy: t('settings.meta.report', { state: onOff(plan.value?.reportConsent === 'granted') }),
 }));
-// 문구 키는 글자 그대로 둔다(쓰이지 않는 키 검사가 원문에서 찾는다).
-const TITLES: Record<SettingsPage, string> = {
-  engine: t('settings.section.engine'),
-  assist: t('settings.section.assist'),
-  share: t('settings.section.share'),
-  mcp: t('settings.section.mcp'),
-  device: t('settings.section.device'),
-  look: t('settings.section.look'),
-  plan: t('settings.section.plan'),
-  privacy: t('settings.section.privacy'),
-};
-const GROUPS = {
-  make: t('settings.group.make'),
-  connect: t('settings.group.connect'),
-  general: t('settings.group.general'),
-} as const;
-const pageTitle = (id: SettingsPage) => TITLES[id];
+// UI-002 찾기: 제목·행 끝 값·관련어. 결과는 한 묶음으로 모으고 행 끝에 원래 묶음을 붙인다(iOS·Android 설정 관례).
+const { query, searching, hits } = useSettingsSearch(() => searchItems(state.offline, meta.value));
+/** 결과 행: 원래 묶음 이름을 행 끝 값 앞에 붙인다. 찾기는 보이는 행만 하니 모두 지도에 있다. */
+const hitRows = computed(() => {
+  const rows = new Map(groups.value.flatMap((g) => g.rows.map((r) => [r.id, { ...r, group: g.group }] as const)));
+  return hits.value.flatMap((id) => {
+    const r = rows.get(id);
+    return r ? [{ ...r, meta: [groupTitle(r.group), meta.value[id]].filter(Boolean).join(' · ') }] : [];
+  });
+});
+/** Enter는 첫 결과를 연다(키보드로 끝까지). */
+function openFirst() {
+  const id = hitRows.value[0]?.id;
+  if (id) route.open(id);
+}
 const theme = ref<Theme>(loadTheme());
 watch(theme, (value) => {
   saveTheme(value);
@@ -111,12 +111,19 @@ watch(() => state.offline, loadAll);
     <template v-if="!page">
       <header class="head">
         <h1 class="b-tab-title">{{ t('settings.title.default') }}</h1>
-        <span />
+        <!-- 찾기는 머리글 한 줄 안에(제목이 숨는 좁은 화면에서 빈 줄을 만들지 않는다). -->
+        <BSearch v-model="query" class="find" :label="t('settings.search.label')" :placeholder="t('settings.search.label')" @keydown.enter="openFirst" />
         <!-- HELP-001: 도움말 진입점은 이 버튼 하나(연결 없이도 열림). -->
         <BPressButton shape="round" href="#help" :label="t('settings.help.open')"><BIcon name="help" :size="20" /></BPressButton>
       </header>
-      <div class="map">
-        <BListGroup v-for="g in groups" :key="g.group" :title="GROUPS[g.group]">
+      <div v-if="searching" class="map">
+        <BListGroup v-if="hitRows.length" :title="t('settings.search.label')" :count="hitRows.length">
+          <BListRow v-for="r in hitRows" :key="r.id" :title="pageTitle(r.id)" :meta="r.meta" :icon="r.icon" @select="route.open(r.id)" />
+        </BListGroup>
+        <p v-else class="b-meta none" role="status">{{ t('settings.search.none', { query: query.trim() }) }}</p>
+      </div>
+      <div v-else class="map">
+        <BListGroup v-for="g in groups" :key="g.group" :title="groupTitle(g.group)">
           <BListRow v-for="r in g.rows" :key="r.id" :title="pageTitle(r.id)" :meta="meta[r.id]" :icon="r.icon" @select="route.open(r.id)" />
         </BListGroup>
       </div>
@@ -162,7 +169,9 @@ watch(() => state.offline, loadAll);
 .head{margin-bottom:8px;display:flex;align-items:center;justify-content:space-between;gap:12px}
 .head__title{flex:1;min-width:0;margin:0;}
 .back{transform:rotate(180deg)}
+.find{flex:1;min-width:0}
 .map{display:grid;gap:28px;margin-top:20px}
+.none{margin:8px 6px;text-align:center}
 .theme{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
 .theme__label{font-size:var(--fs-body);font-weight:650}
 .theme__seg{flex:0 1 320px;min-width:240px}
