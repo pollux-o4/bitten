@@ -11,11 +11,7 @@ html {
   --idle-out: color-mix(in oklab, var(--tint) 30%, var(--canvas));
   /* 기다림 바닥: 가운데가 밝고 가장자리가 짙은 강조색 안개 + 아래에서 번지는 호박빛. */
   --idle-surface:
-    radial-gradient(
-      45% 35% at 50% 62%,
-      color-mix(in srgb, var(--p-amber-400) 16%, transparent),
-      transparent
-    ),
+    radial-gradient(45% 35% at 50% 62%, color-mix(in srgb, var(--p-amber-400) 16%, transparent), transparent),
     radial-gradient(70% 70% at 50% 50%, var(--idle-in), var(--idle-out));
 }
 
