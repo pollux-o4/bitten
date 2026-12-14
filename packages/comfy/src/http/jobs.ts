@@ -56,12 +56,29 @@ function rejectOnErrors(data: PromptResponse): void {
 type JobsPort = Pick<ComfyPort, 'submitGraph' | 'observe' | 'cancel' | 'preview' | 'history' | 'hasNode' | 'forget'>;
 const STREAMED_OUTPUT = 'SaveImageWebsocket';
 
-export function createJobs(client: ComfyClient, id: string, socket?: SocketFactory): JobsPort {
+/** SHARE-008: 그래프에서 웹소켓으로 결과를 내는 노드 id. */
+const streamedNodes = (graph: ApiGraph) => Object.keys(graph).filter((k) => graph[k]?.class_type === STREAMED_OUTPUT);
+
+export function createJobs(client: ComfyClient, id: string, socket?: SocketFactory, openTimeoutMs = 5_000): JobsPort {
+  // 인스턴스마다 다른 clientId. ComfyUI는 clientId당 소켓 하나만 기억하므로, 같은 이름을 쓰는 다른 인스턴스가
+  // 붙으면 결과 프레임을 빼앗긴다(SHARE-008).
   const clientId = `bitten-${id}-${Math.random().toString(36).slice(2, 10)}`;
+  const awaiting = new Map<string, number>();
+  const streamGraceMs = 15_000;
   const live = createLiveFeed(`${client.base.replace(/^http/, 'ws')}/ws?clientId=${clientId}`, socket);
 
+  /** 재시작 뒤: 대기열 항목 [번호, id, 그래프]에서 스트림 결과 노드를 다시 잡는다. */
+  function recapture(items: ReadonlyArray<readonly unknown[]> | undefined): void {
+    for (const [, pid, graph] of items ?? []) {
+      if (typeof pid !== 'string' || live.captured(pid) || typeof graph !== 'object' || !graph) continue;
+      live.capture(pid, streamedNodes(graph as ApiGraph));
+    }
+  }
+
   async function queue(graph: ApiGraph): Promise<string> {
-    live.connect();
+    const outputs = streamedNodes(graph);
+    if (outputs.length) await live.ready(openTimeoutMs);
+    else live.connect();
     const res = await client.request('/prompt', jsonBody({ prompt: graph, client_id: clientId }));
     if (res.status === 400) {
       const body = await res.json().catch(() => undefined);
@@ -71,10 +88,7 @@ export function createJobs(client: ComfyClient, id: string, socket?: SocketFacto
     const data = (await res.json()) as PromptResponse;
     rejectOnErrors(data);
     if (!data.prompt_id) throw new Error('Missing prompt_id from /prompt');
-    live.capture(
-      data.prompt_id,
-      Object.keys(graph).filter((k) => graph[k]?.class_type === STREAMED_OUTPUT),
-    );
+    live.capture(data.prompt_id, outputs);
     return data.prompt_id;
   }
 
@@ -89,6 +103,14 @@ export function createJobs(client: ComfyClient, id: string, socket?: SocketFacto
     const history = await client.json<Record<string, HistoryEntry>>(`/history/${encodeURIComponent(id)}`);
     const entry = history[id];
     if (!entry) return undefined;
+    // SHARE-008: ComfyUI는 기록을 쓴 뒤 결과 프레임을 이벤트 루프로 보낸다. 실행 끝 메시지(프레임 뒤)를 받을 때까지
+    // 완료로 보지 않는다. 소켓을 잃었으면(재시작) 한도 뒤 넘어가고, 빈 결과는 host가 job.noOutput으로 실패 처리.
+    if (live.captured(id) && !live.ended(id)) {
+      const since = awaiting.get(id) ?? Date.now();
+      awaiting.set(id, since);
+      if (Date.now() - since < streamGraceMs) return runningState(id);
+    }
+    awaiting.delete(id);
     const streamed = live.streamed(id);
     live.forget(id);
     if (entry.status?.status_str === 'error')
@@ -105,6 +127,9 @@ export function createJobs(client: ComfyClient, id: string, socket?: SocketFacto
      */
     async observe(promptIds: readonly string[]): Promise<ReadonlyMap<string, RunState>> {
       const queue = await client.json<QueueResponse>('/queue');
+      live.connect();
+      recapture(queue.queue_running);
+      recapture(queue.queue_pending);
       const pending = idsOf(queue.queue_pending);
       const running = idsOf(queue.queue_running);
       const seen = await Promise.all(

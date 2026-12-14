@@ -7,6 +7,7 @@ interface SocketLike {
   onmessage: ((e: { data: unknown }) => void) | null;
   onclose: (() => void) | null;
   onerror: (() => void) | null;
+  onopen?: (() => void) | null;
   close(): void;
 }
 export type SocketFactory = (url: string) => SocketLike;
@@ -18,6 +19,8 @@ interface Live {
   /** 결과로 받을 노드 id(capture). */
   outputs?: ReadonlySet<string>;
   streamed?: Uint8Array[];
+  /** 이 작업의 실행 끝 메시지를 받았다(결과 프레임은 그보다 먼저 온다). */
+  ended?: boolean;
 }
 
 const PREVIEW_IMAGE = 1;
@@ -31,6 +34,8 @@ export function createLiveFeed(url: string, make: SocketFactory = defaultSocket)
   let executing: string | null = null;
   let node: string | null = null;
   let socket: SocketLike | null = null;
+  let open = false;
+  let waiters: Array<() => void> = [];
   let backoff = 1000;
 
   const entry = (id: string) => {
@@ -44,20 +49,25 @@ export function createLiveFeed(url: string, make: SocketFactory = defaultSocket)
     executing = null;
     node = null;
   };
+  const end = ({ pid }: Msg) => {
+    if (pid) entry(pid).ended = true;
+    clear();
+  };
   // 메시지 종류별 처리 표(Command). 모르는 종류는 무시.
   const textHandlers: Record<string, (m: Msg) => void> = {
     execution_start: ({ pid }) => {
       executing = pid;
     },
     executing: ({ pid, d }) => {
+      if (d.node === null && pid) entry(pid).ended = true;
       executing = d.node === null ? null : (pid ?? executing);
       node = typeof d.node === 'string' ? d.node : null;
     },
     progress: ({ pid, d }) => {
       if (pid) Object.assign(entry(pid), { step: Number(d.value), steps: Number(d.max) });
     },
-    execution_error: clear,
-    execution_interrupted: clear,
+    execution_error: (m) => end(m),
+    execution_interrupted: (m) => end(m),
   };
 
   function onText(raw: string) {
@@ -91,6 +101,11 @@ export function createLiveFeed(url: string, make: SocketFactory = defaultSocket)
       return;
     }
     socket.binaryType = 'arraybuffer';
+    socket.onopen = () => {
+      open = true;
+      for (const w of waiters) w();
+      waiters = [];
+    };
     socket.onmessage = (e) => {
       backoff = 1000;
       try {
@@ -103,6 +118,7 @@ export function createLiveFeed(url: string, make: SocketFactory = defaultSocket)
     socket.onerror = () => socket?.close();
     socket.onclose = () => {
       socket = null;
+      open = false;
       clear();
       // 지수 백오프로 다시 붙는다. 프로세스 종료를 막지 않는다.
       setTimeout(connect, backoff).unref?.();
@@ -110,8 +126,26 @@ export function createLiveFeed(url: string, make: SocketFactory = defaultSocket)
     };
   }
 
+  /** SHARE-008: 스트림 결과는 연결 전에 보내면 사라지므로, 열릴 때까지 기다린다. 시간 안에 못 열면 던진다. */
+  function ready(timeoutMs: number): Promise<void> {
+    connect();
+    if (open) return Promise.resolve();
+    return new Promise((resolve, reject) => {
+      const timer = setTimeout(() => {
+        waiters = waiters.filter((w) => w !== done);
+        reject(new Error(`live socket not open within ${timeoutMs}ms`));
+      }, timeoutMs);
+      const done = () => {
+        clearTimeout(timer);
+        resolve();
+      };
+      waiters.push(done);
+    });
+  }
+
   return {
     connect,
+    ready,
     progress(id: string): { step: number; steps: number } | undefined {
       const e = jobs.get(id);
       return e && e.steps > 0 ? { step: e.step, steps: e.steps } : undefined;
@@ -121,6 +155,8 @@ export function createLiveFeed(url: string, make: SocketFactory = defaultSocket)
     capture(id: string, nodeIds: readonly string[]): void {
       if (nodeIds.length) entry(id).outputs = new Set(nodeIds);
     },
+    captured: (id: string) => jobs.get(id)?.outputs !== undefined,
+    ended: (id: string) => jobs.get(id)?.ended === true,
     streamed: (id: string) => jobs.get(id)?.streamed,
     forget: (id: string) => void jobs.delete(id),
   };

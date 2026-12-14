@@ -15,10 +15,12 @@ class FakeSocket {
   onmessage: ((e: { data: unknown }) => void) | null = null;
   onclose: (() => void) | null = null;
   onerror: (() => void) | null = null;
+  onopen: (() => void) | null = null;
   readonly url: string;
-  constructor(url: string) {
+  constructor(url: string, opens = true) {
     this.url = url;
     FakeSocket.last = this;
+    if (opens) queueMicrotask(() => this.onopen?.());
   }
   close() {}
   text(type: string, data: unknown) {
@@ -256,6 +258,7 @@ describe('createComfyHttp', () => {
     ws.preview([7]);
     ws.text('executing', { node: '9', prompt_id: 'p-1' });
     ws.preview([137, 80]);
+    ws.text('executing', { node: null, prompt_id: 'p-1' });
     done = true;
     expect(await runOf(engine, 'p-1')).toEqual({
       status: 'done',
@@ -267,6 +270,77 @@ describe('createComfyHttp', () => {
     expect(await engine.hasNode?.('SaveImageWebsocket')).toBe(true);
     await engine.forget?.('p-1');
     expect(calls).toContain('POST http://127.0.0.1:18188/history');
+  });
+});
+
+describe('SHARE-008 스트림 출력 연결', () => {
+  const STREAM = { '9': { class_type: 'SaveImageWebsocket', inputs: { images: ['3', 0] } } };
+
+  it('share_008_streamed_submit_waits_for_socket_or_fails_clearly', async () => {
+    const calls: string[] = [];
+    const engine = createComfyHttp({
+      id: 'ws',
+      label: 'WS',
+      baseUrl: 'http://127.0.0.1:18188',
+      socket: (url) => new FakeSocket(url, false),
+      liveOpenTimeoutMs: 10,
+      fetch: routeFetch(calls, [['POST', '/prompt', () => jsonRes({ prompt_id: 'p-1', node_errors: {} })]]),
+    });
+    await expect(engine.submitGraph(STREAM)).rejects.toThrow(/live socket/);
+    expect(calls).not.toContain('POST http://127.0.0.1:18188/prompt');
+  });
+
+  it('share_008_recaptures_streamed_outputs_from_queue_after_restart', async () => {
+    const graph = { '9': { class_type: 'SaveImageWebsocket', inputs: {} } };
+    let done = false;
+    // 새 프로세스: submitGraph 없이 관측만으로 대기열 그래프에서 결과 노드를 다시 잡는다.
+    const engine = createComfyHttp({
+      id: 'ws',
+      label: 'WS',
+      baseUrl: 'http://127.0.0.1:18188',
+      socket: (url) => new FakeSocket(url),
+      fetch: routeFetch(
+        [],
+        [
+          ['GET', '/queue', () => jsonRes(done ? {} : { queue_running: [[0, 'p-1', graph]] })],
+          ['GET', '/history/p-1', () => jsonRes({ 'p-1': { status: { status_str: 'success' }, outputs: {} } })],
+        ],
+      ),
+    });
+    await runOf(engine, 'p-1');
+    const ws = FakeSocket.last ?? never();
+    ws.text('executing', { node: '9', prompt_id: 'p-1' });
+    ws.preview([137, 80]);
+    ws.text('executing', { node: null, prompt_id: 'p-1' });
+    done = true;
+    expect((await runOf(engine, 'p-1')).streamed).toEqual([new Uint8Array([137, 80])]);
+  });
+});
+
+describe('SHARE-008 기록이 웹소켓 결과보다 먼저 보임', () => {
+  it('share_008_waits_for_execution_end_frame_before_done', async () => {
+    const engine = createComfyHttp({
+      id: 'ws',
+      label: 'WS',
+      baseUrl: 'http://127.0.0.1:18188',
+      socket: (url) => new FakeSocket(url),
+      fetch: routeFetch(
+        [],
+        [
+          ['POST', '/prompt', () => jsonRes({ prompt_id: 'p-1', node_errors: {} })],
+          ['GET', '/queue', () => jsonRes({})],
+          ['GET', '/history/p-1', () => jsonRes({ 'p-1': { status: { status_str: 'success' }, outputs: {} } })],
+        ],
+      ),
+    });
+    await engine.submitGraph({ '9': { class_type: 'SaveImageWebsocket', inputs: { images: ['3', 0] } } });
+    const ws = FakeSocket.last ?? never();
+    ws.text('executing', { node: '9', prompt_id: 'p-1' });
+    // ComfyUI는 기록을 먼저 쓰고 결과 프레임은 이벤트 루프로 나중에 보낸다.
+    expect((await runOf(engine, 'p-1')).status).toBe('running');
+    ws.preview([137, 80]);
+    ws.text('executing', { node: null, prompt_id: 'p-1' });
+    expect(await runOf(engine, 'p-1')).toMatchObject({ status: 'done', streamed: [new Uint8Array([137, 80])] });
   });
 });
 

@@ -18,6 +18,8 @@ export interface ComfyHttpOptions {
   readonly fetch?: typeof fetch;
   /** 진행 웹소켓 생성기(JOB-002). 기본은 전역 WebSocket. */
   readonly socket?: SocketFactory;
+  /** SHARE-008: 스트림 결과 그래프를 넣기 전 웹소켓 연결을 기다리는 한도(기본 5초). */
+  readonly liveOpenTimeoutMs?: number;
   /** UI 형식 워크플로를 읽는 쪽(ADR-0009). 엔진들이 하나를 함께 쓴다. 없으면 API 형식만 읽는다. */
   readonly reader?: FrontendReader;
 }
@@ -29,7 +31,7 @@ export function createComfyHttp(opts: ComfyHttpOptions): ComfyPort {
     label: opts.label,
     url: opts.baseUrl,
     health: () => readHealth(client),
-    ...createJobs(client, opts.id, opts.socket),
+    ...createJobs(client, opts.id, opts.socket, opts.liveOpenTimeoutMs),
     ...createFiles(client),
     ...createModels(client),
     ...createWorkflows(client, opts.baseUrl.replace(/\/+$/, ''), opts.reader),
