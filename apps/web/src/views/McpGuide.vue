@@ -32,7 +32,8 @@ function copy(key: string, text: string) {
   emit('copy', text);
   copied.value = key;
 }
-const copyLabel = (key: string) => t(copied.value === key ? 'mcp.guide.copied' : 'mcp.guide.copy');
+const copyLabel = (key: string) =>
+  t(copied.value === key ? 'mcp.guide.copied' : key === 'config' ? 'mcp.guide.copyConfig' : 'mcp.guide.copy');
 </script>
 <template>
   <BTile :span="4" :label="t('mcp.guide.label')" class="mcp">
@@ -49,11 +50,15 @@ const copyLabel = (key: string) => t(copied.value === key ? 'mcp.guide.copied' :
     </section>
     <section v-if="config" class="mcp__part" :aria-label="t('mcp.guide.config')">
       <BSegmented v-model="client" :label="t('mcp.guide.client')" :options="MCP_CLIENTS" />
-      <pre class="mcp__code">{{ config }}</pre>
+      <!-- 할 일은 복사 하나: 단추를 앞에, 긴 설정 글은 펼쳐 볼 때만(점진 공개). -->
       <div class="mcp__row">
         <p v-if="config.includes(TOKEN_SLOT)" class="b-meta mcp__note">{{ t('mcp.guide.tokenNote') }}</p>
         <BPressButton variant="secondary" @click="copy('config', config)">{{ copyLabel('config') }}</BPressButton>
       </div>
+      <details class="mcp__more">
+        <summary class="mcp__summary"><BIcon name="chevron" :size="16" class="mcp__chev" />{{ t('mcp.guide.preview') }}</summary>
+        <pre class="mcp__code">{{ config }}</pre>
+      </details>
     </section>
   </BTile>
 </template>
@@ -66,5 +71,11 @@ const copyLabel = (key: string) => t(copied.value === key ? 'mcp.guide.copied' :
 .mcp__row{display:flex;align-items:center;justify-content:space-between;gap:8px 12px;flex-wrap:wrap}
 .mcp__note{flex:1 1 20ch;margin:0}
 .mcp__code{margin:0;padding:12px;border-radius:var(--r-control);background:color-mix(in srgb,var(--ink) 7%,transparent);font:500 var(--fs-footnote)/1.5 var(--font-mono);white-space:pre-wrap;overflow-wrap:anywhere}
+.mcp__more{display:grid;gap:10px}
+.mcp__summary{display:flex;align-items:center;gap:6px;min-height:44px;cursor:pointer;list-style:none;font-size:var(--fs-body);color:var(--ink-muted)}
+.mcp__summary::-webkit-details-marker{display:none}
+.mcp__chev{transition:transform var(--dur-fast) var(--ease-out)}
+.mcp__more[open] .mcp__chev{transform:rotate(90deg)}
+.mcp__more[open] > .mcp__code{margin-top:4px}
 .mcp__code--line{flex:1 1 24ch;min-width:0;padding:8px 12px}
 </style>
