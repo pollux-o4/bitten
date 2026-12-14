@@ -43,7 +43,8 @@ onBeforeUnmount(() => {
 .stat{display:flex;flex-direction:column;container-type:inline-size}
 .s-list{margin:4px 0 0;display:flex;flex-direction:column;gap:18px}
 /* 넓은 타일: 수치를 가로로 나란히 둔다(긴 막대 한 줄 대신 비교 가능한 열). */
-@container (min-width:560px){.s-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));column-gap:32px}}
+/* 휴대폰 전체 폭(~320px)부터 2열: 결과 칸이 가로 그림으로 넓어져 상태 칸이 아래 한 줄이 될 때 세로로 길게 늘어지지 않게. */
+@container (min-width:280px){.s-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));column-gap:24px}}
 .s-row{display:grid;row-gap:4px;min-width:0}
 .s-row dt{font-size:var(--fs-footnote);font-weight:500;color:var(--ink-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .s-row dd{margin:0;font-size:var(--fs-title)}

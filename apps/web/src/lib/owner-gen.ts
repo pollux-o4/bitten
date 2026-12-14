@@ -26,6 +26,7 @@ export const ownerGen = (): GenPort => {
         prompt: a.prompt,
         src: api.fileUrl(a.id),
         thumb: api.fileUrl(a.id, 'thumb'),
+        ...(a.width && a.height ? { ratio: a.width / a.height } : {}),
       })),
     ),
     engineLabel,

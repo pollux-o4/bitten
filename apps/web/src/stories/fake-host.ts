@@ -508,7 +508,11 @@ export const ROUTES = {
   [API.workflows]: (s: Scenario) => (s === 'workflows-empty' ? [] : s === 'workflows-long' ? longRows : [workflowRow]),
   [API.customs]: () => customs,
   [API.jobs]: (s: Scenario) =>
-    s === 'generating' ? [running] : s === 'owner-waiting' ? [{ ...waitingJob('jw', 1), custom: 'c1' }] : [],
+    s === 'generating'
+      ? [running]
+      : s === 'owner-waiting'
+        ? [{ ...waitingJob('jw', 1), custom: 'c1', aspect: '16:9', width: 1344, height: 768 }]
+        : [],
   [API.assets]: (_s: Scenario, qs?: URLSearchParams) =>
     qs?.get('location') === 'trash'
       ? assets.slice(4).map((a) => ({ ...a, location: 'trash' as const, trashedAt: T0 }))

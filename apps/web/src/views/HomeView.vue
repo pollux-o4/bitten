@@ -8,7 +8,7 @@ export type HomeIntent =
 <script setup lang="ts">
 import { BAura, BBentoGrid, BIcon, BPressButton, BStatTile, BTile, type Stat, t } from '@bitten/ui';
 import { computed, onMounted, ref } from 'vue';
-import { altText, bytes, statusText } from '../lib/format';
+import { altText, bytes, ratioOf, shapeOf, statusText } from '../lib/format';
 import { busyMetric, engineMetric, ramMetric } from '../lib/metrics';
 import { useGen } from '../lib/gen-port';
 import { homeLayout, lastFailure, sharePictures } from '../lib/home-layout';
@@ -32,6 +32,11 @@ const layout = computed(() =>
 );
 const queue = computed(() => engines.value.reduce((n, e) => n + e.queue, 0));
 const now = computed(() => active.value[0]);
+/** 결과 칸 모양: 가로 그림(4:3 묶음)이면 폭 전체로 넓히고 상태 칸은 아래 한 줄. 세로·정사각은 상태 칸과 나란히. */
+const wide = computed(() => {
+  const r = now.value ? ratioOf(now.value.aspect) : latest.value?.ratio;
+  return r !== undefined && shapeOf(r) > 1;
+});
 /** 결과 자리·「최근」 그림 나눔과 최근 실패는 home-layout의 규칙 하나를 따른다. */
 const shelf = computed(() => sharePictures(gen.pictures.value, !!now.value));
 const latest = computed(() => shelf.value.latest);
@@ -80,8 +85,8 @@ onMounted(async () => {
       </BTile>
       <!-- 만들기 칸: 역할과 무관하게 같은 커스텀 타일(데이터는 GenPort). -->
       <CustomTile v-else :source-asset="sourceAsset" :prompt="seedPrompt" :focus="focusCustom" />
-      <HomeHero v-if="layout.results" :now="now" :latest="latest" :gen="gen" @open="(id) => emit('open', id)" />
-      <BStatTile :stats="stats" :span="layout.results ? 2 : 4" :rows="layout.results ? 2 : 1" />
+      <HomeHero v-if="layout.results" :wide="wide" :now="now" :latest="latest" :gen="gen" @open="(id) => emit('open', id)" />
+      <BStatTile :stats="stats" :span="layout.results && !wide ? 2 : 4" :rows="layout.results && !wide ? 2 : 1" />
       <BTile v-if="failed" :key="failed.id" :span="4" class="failed">
         <BIcon name="alert" />
         <p><b>{{ statusText[failed.status] }}</b> {{ gen.failText(failed) }}</p>

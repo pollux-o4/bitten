@@ -10,6 +10,7 @@ import { busyShareId } from '../lib/metrics';
  * 방장 홈과 참여자 홈이 같이 쓴다(SSoT). 역할마다 다른 것은 미리보기 주소뿐이라 함수로 받는다(Port).
  */
 const props = defineProps<{
+  wide?: boolean;
   job: JobDto;
   engine: string;
   previewUrl: (id: string, step?: number) => string;
@@ -35,7 +36,7 @@ const preview = computed(() =>
 );
 </script>
 <template>
-  <BMediaTile :rows="2" :ratio="tileRatio(job.aspect)" :alt="altText(job.prompt)" loading v-bind="preview">
+  <BMediaTile :span="wide ? 4 : 2" :rows="wide ? 1 : 2" :ratio="tileRatio(job.aspect)" :alt="altText(job.prompt)" loading v-bind="preview">
     <BHud ref="hud" :title="title" :detail="detail" :progress="job.progress" />
   </BMediaTile>
 </template>

@@ -25,6 +25,7 @@ describe('지표 타일 어댑터(HOST-001·HOST-003)', () => {
       unit: '/16GB',
       progress: 6.2 / 16,
       tone: 'default',
+      wrap: true,
     });
     expect(engineMetric(engine({ state: 'down', vram: undefined }))).toMatchObject({
       label: '엔진 · Radeon RX 9060 XT',

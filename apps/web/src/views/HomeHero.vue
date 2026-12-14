@@ -12,6 +12,7 @@ import JobProgressTile from './JobProgressTile.vue';
  * 계정마다 다른 데이터(그림 출처·미리보기 주소·공유 id)는 GenPort가 감춘다.
  */
 const props = defineProps<{
+  wide?: boolean;
   now: JobDto | undefined;
   latest: GenPort['pictures']['value'][number] | undefined;
   gen: GenPort;
@@ -32,8 +33,8 @@ const engine = computed(() =>
 );
 </script>
 <template>
-  <JobProgressTile v-if="now" :job="now" :name="name" :engine="engine" :preview-url="gen.previewUrl" />
-  <BMediaTile v-else-if="latest" :rows="2" :src="latest.src" :placeholder="latest.thumb" :alt="altText(latest.prompt)" v-bind="gen.role === 'owner' ? { shareId: latest.id } : {}" @select="$emit('open', latest.id)" />
+  <JobProgressTile v-if="now" :job="now" :name="name" :engine="engine" :preview-url="gen.previewUrl" :wide="wide" />
+  <BMediaTile v-else-if="latest" :span="wide ? 4 : 2" :rows="wide ? 1 : 2" :ratio="wide ? 4 / 3 : 0" :src="latest.src" :placeholder="latest.thumb" :alt="altText(latest.prompt)" v-bind="gen.role === 'owner' ? { shareId: latest.id } : {}" @select="$emit('open', latest.id)" />
   <BTile v-else data-testid="home-empty" :rows="2" class="empty"><BEmpty icon="photos">{{ t('home.empty.note') }}</BEmpty></BTile>
 </template>
 <style scoped>

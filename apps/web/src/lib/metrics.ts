@@ -40,8 +40,10 @@ export const engineName = (e: Pick<EngineDto, 'device' | 'label'>) => gpuName(e.
  * VRAM은 ComfyUI가 일부러 채우므로 사용률로 경고하지 않고, 작업 중일 때만 강조색(active)으로 켠다. */
 export function engineMetric(e: EngineDto): Metric {
   if (e.state === 'up' && e.vram)
-    return memoryMetric(`VRAM · ${engineName(e)}`, e.vram, e.queue > 0 ? 'active' : 'default');
+    // 엔진 이름은 사용자가 고른 이름이라 길 수 있다: 말줄임 대신 줄바꿈(어느 엔진인지가 이 줄의 요점).
+    return { ...memoryMetric(`VRAM · ${engineName(e)}`, e.vram, e.queue > 0 ? 'active' : 'default'), wrap: true };
   return {
+    wrap: true,
     label: t('metric.engine.label', { name: engineName(e) }),
     value: STATE[e.state].text,
     tone: STATE[e.state].tone,

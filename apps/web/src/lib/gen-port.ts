@@ -10,6 +10,8 @@ interface GenPicture {
   /** 큰 그림·썸네일 주소. 참여자는 이 기기에서 푼 blob 주소. */
   src: string;
   thumb: string;
+  /** 가로÷세로. 홈 결과 칸 모양(가로면 넓게)에 쓴다. 모르면 비움. */
+  ratio?: number;
 }
 export interface GenPort {
   role: 'owner' | 'member';

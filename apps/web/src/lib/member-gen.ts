@@ -32,7 +32,11 @@ export function memberGen(s: {
     pictures: computed(() =>
       items.value.flatMap((p) => {
         const src = srcs.value[p.id];
-        return src ? [{ id: p.id, prompt: p.alt, src, thumb: src }] : [];
+        if (!src) return [];
+        const j = s.jobs.value.find((x) => x.assetIds.includes(p.id));
+        return [
+          { id: p.id, prompt: p.alt, src, thumb: src, ...(j?.width && j.height ? { ratio: j.width / j.height } : {}) },
+        ];
       }),
     ),
     engineLabel: (id) => labelOf(s.engines.value, id),
