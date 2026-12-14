@@ -1,5 +1,5 @@
 import { describeFeature, loadFeature } from '@amiceli/vitest-cucumber';
-import { type ApiGraph, applyValues, inputAt, optionsOf } from '@bitten/domain';
+import { type ApiGraph, applyValues, clearExamples, inputAt, optionsOf } from '@bitten/domain';
 import { expect } from 'vitest';
 import { shownPrompt } from './workflow-run.ts';
 
@@ -87,5 +87,29 @@ describeFeature(feature, ({ Scenario, ScenarioOutline }) => {
       sent = ex['보낸 칸'] ? { [ex['보낸 칸']]: ex['그래프 값'] } : {};
     });
     Then('그림 이름은 {string}이다', () => expect(shownPrompt(g, options, sent)).toBe(ex['이름']));
+  });
+
+  ScenarioOutline('사용자가 프롬프트를 새로 쓰면 건드리지 않은 예시 박스 글은 비운다', ({ Given, When, Then }, ex) => {
+    const g: ApiGraph = {
+      '25': { class_type: 'CreateBoundingBoxes', inputs: { s: [{ text: 'MOSS' }] } },
+      '27': { class_type: 'MOSSImageLayoutPrompt', inputs: { prompt: 'poster' } },
+    };
+    const options = [
+      { key: '27.prompt', role: 'prompt', value: 'poster' },
+      { key: '25.s#/0/text', role: 'prompt', value: 'MOSS' },
+    ] as const;
+    let out: ApiGraph = g;
+    Given(
+      '주 프롬프트 {string}의 기본 글이 {string}이고 박스 입력 {string}에 예시 글 {string}가 있다',
+      () => undefined,
+    );
+    When('{string}으로 실행한다', () => {
+      const sent = Object.fromEntries(ex['보낸 값'].split(',').map((kv: string) => kv.split('=')));
+      out = applyValues(g, clearExamples(g, options, sent));
+    });
+    Then('박스 입력은 {string}이다', () => {
+      const want = { 비움: [], 그대로: [{ text: 'MOSS' }] }[ex['박스'] as '비움' | '그대로'] ?? [{ text: ex['박스'] }];
+      expect(out['25']?.inputs.s).toEqual(want);
+    });
   });
 });

@@ -17,6 +17,7 @@ import {
   type ApiGraph,
   applyValues,
   type ComfyPort,
+  clearExamples,
   inputAt,
   mainPromptKeys,
   makesPicture,
@@ -170,7 +171,8 @@ async function run(
   plan: RunPlan & { label: string },
 ): Promise<JobDto[]> {
   const { plain, images } = await splitInputs(deps, options, values);
-  const base = apply(prompt, plain);
+  // WF-002: 사용자가 쓴 프롬프트가 정본. 건드리지 않은 예시 레이아웃 글은 비운다(clearExamples).
+  const base = apply(prompt, clearExamples(prompt, options, plain));
   const seeds = options.filter((o) => o.role === 'seed' && !(o.key in values)).map((o) => o.key);
   const first = images.values().next().value;
   const size = sizeOf(base, first);

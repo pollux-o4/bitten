@@ -33,6 +33,7 @@ export { toGB } from './units.ts';
 export {
   applyValues,
   checkGraph,
+  clearExamples,
   type OptionKind,
   optionsOf,
   type SpecialInput,
