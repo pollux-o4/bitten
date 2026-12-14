@@ -102,11 +102,19 @@ test('ui_006_press ui_006_viewer_zoom ui_006_toast_rise 칸을 누르면 줄고,
 });
 
 test('ui_006_generating 생성 중 칸은 빛 고리가 돈다', async ({ page, request }) => {
-  // 가짜 엔진이 끝내지 못하게 진행 상태를 붙잡아 둔다: 결과가 오면 고리가 사라져 측정이 흔들린다.
+  // 이 작업은 화면에서 계속 진행 중으로 붙잡는다: 진행 스트림도, 다른 테스트의 그림 알림 뒤 다시 읽는 목록도.
+  // 그러지 않으면 가짜 엔진이 끝낸 결과가 먼저 와 고리가 사라져 측정이 흔들린다.
+  const prompt = `생성 중 ${Date.now()}`;
   await page.route('**/api/jobs/*/events', () => {});
+  await page.route('**/api/jobs', async (route) => {
+    const res = await route.fetch();
+    const jobs = (await res.json()) as { prompt?: string; status: string }[];
+    const held = jobs.map((j) => (j.prompt === prompt ? { ...j, status: 'running', progress: 0.3 } : j));
+    await route.fulfill({ response: res, json: held });
+  });
   await page.goto('/#home');
   await page.waitForTimeout(600);
-  await expectMotion(page, () => seedJob(request, `생성 중 ${Date.now()}`), { cls: /mt__ring|mt__sheen/, name: /mt-/ });
+  await expectMotion(page, () => seedJob(request, prompt), { cls: /mt__ring|mt__sheen/, name: /mt-/ });
 });
 
 test('ui_006_palette ui_006_ink_list 분류 팔레트와 필터 목록이 고른 표시를 그린다', async ({ page }) => {
