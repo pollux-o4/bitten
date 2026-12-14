@@ -1,14 +1,14 @@
 <script setup lang="ts">
 import type { JobDto } from '@bitten/contracts';
-import { BBentoGrid, BMediaTile, BPressButton, BSegmented, BTile, BToggle, t } from '@bitten/ui';
+import { BPressButton, BSegmented, t } from '@bitten/ui';
 import { computed, ref } from 'vue';
-import { b64url } from '../lib/bytes';
 import { deviceKey } from '../lib/member-keys';
-import { mineSource, openMine, type Photo } from '../lib/photo-source';
+import { mineSource, openMine, type Photo, publishBody } from '../lib/photo-source';
 import { sharedGalleryApi } from '../lib/share-api';
 import { useTask } from '../lib/task';
 import FormField from './FormField.vue';
 import PhotoShelf from './PhotoShelf.vue';
+import PublishCard from './PublishCard.vue';
 import SharedGallery from './SharedGallery.vue';
 
 /**
@@ -35,26 +35,13 @@ const unlock = () =>
   });
 
 const picked = ref<Photo & { src: string }>();
-const agreed = ref(false);
-const withSettings = ref(false);
 const pick = (p: Photo, src: string) => {
   picked.value = { ...p, src };
-  agreed.value = false;
-  withSettings.value = false;
 };
-/** 2·3: 동의는 맨 아래(누르기 바로 위), 설정값은 기본 꺼짐. */
-const options = computed(() => [
-  { key: 'settings', model: withSettings, label: t('gallery.shared.withSettings') },
-  { key: 'agree', model: agreed, label: t('gallery.shared.agree') },
-]);
-const publish = (p: Photo) =>
+/** 2: 풀어서 그림만, 「설정값도 함께」를 고른 때만 값도. */
+const publish = (p: Photo, withSettings: boolean) =>
   run(async () => {
-    const image = b64url(await openMine(p.id));
-    await sharedGalleryApi.member.publish({
-      image,
-      agreed: agreed.value,
-      ...(withSettings.value && p.settings ? { settings: p.settings } : {}),
-    });
+    await sharedGalleryApi.member.publish(publishBody(await openMine(p.id), p.settings, withSettings));
     picked.value = undefined;
     shelfOf.value = 'shared';
   });
@@ -64,15 +51,7 @@ const publish = (p: Photo) =>
     <BSegmented v-model="shelfOf" look="ink" class="seg" :label="t('gallery.filter.label')" :options="shelves" />
     <template v-if="shelfOf === 'mine'">
       <p class="b-meta">{{ t('share.mine.room', { host }) }}</p>
-      <BTile v-if="picked" :span="4" class="publish" :label="t('gallery.shared.publish')">
-        <BMediaTile bleed :span="4" :src="picked.src" :alt="picked.alt" />
-        <label v-for="o in options" :key="o.key" class="opt"><BToggle v-model="o.model.value" :label="o.label" /><span aria-hidden="true">{{ o.label }}</span></label>
-        <p v-if="error" class="b-err" role="alert">{{ error }}</p>
-        <div class="acts">
-          <BPressButton variant="secondary" @click="picked = undefined">{{ t('common.action.cancel') }}</BPressButton>
-          <BPressButton variant="primary" :disabled="!agreed" :loading="busy" @click="publish(picked)">{{ t('gallery.shared.publish') }}</BPressButton>
-        </div>
-      </BTile>
+      <PublishCard v-if="picked" :src="picked.src" :alt="picked.alt" :can-settings="!!picked.settings" :busy="busy" :error="error" @cancel="picked = undefined" @publish="(w) => picked && publish(picked, w)" />
       <PhotoShelf ref="mine" :source="source" icon="photos" :empty="t('share.mine.none')" @select="pick">
         <template #locked>
           <form class="unlock" @submit.prevent="unlock">
@@ -88,8 +67,5 @@ const publish = (p: Photo) =>
 <style scoped>
 .mg{display:grid;gap:var(--gap-tile)}
 .seg{max-width:360px}
-.publish{display:grid;gap:12px}
-.acts{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
-.opt{display:flex;align-items:center;gap:12px;cursor:pointer}
 .unlock{display:grid;gap:12px;width:min(100%,320px);text-align:left}
 </style>

@@ -21,18 +21,29 @@ import { useGalleryBulk } from '../lib/galleryBulk';
 import { type Cell, galleryCells } from '../lib/galleryCells';
 import { useGalleryGestures } from '../lib/galleryGestures';
 import { useGallerySelection } from '../lib/gallerySelection';
+import { shareApi } from '../lib/share-api';
 import { useStackRoute } from '../lib/stackRoute';
 import { useBitten } from '../lib/store';
+import OwnerSharedGallery from './OwnerSharedGallery.vue';
 import StackView from './StackView.vue';
 import TrashView from './TrashView.vue';
 
 const { state } = useBitten();
 const emit = defineEmits<{ open: [id: string]; go: [view: string] }>();
-type Filter = 'all' | 'fav' | 'trash';
+type Filter = 'all' | 'fav' | 'shared' | 'trash';
 const filter = ref<Filter>('all');
+/** SHARE-006: 함께 쓰기가 켜져 있으면 방 공용 갤러리를 같은 자리의 보기 하나로 둔다. */
+const sharing = ref(false);
+onMounted(() => {
+  shareApi
+    .state()
+    .then((s) => (sharing.value = s.enabled))
+    .catch(() => undefined);
+});
 const filters = computed(() => [
   { value: 'all' as const, label: t('gallery.filter.all') },
   { value: 'fav' as const, label: t('gallery.filter.favorite') },
+  ...(sharing.value ? [{ value: 'shared' as const, label: t('gallery.shelf.shared') }] : []),
   { value: 'trash' as const, label: t('gallery.filter.trash') },
 ]);
 const items = computed(() => (filter.value === 'fav' ? state.assets.filter((a) => a.favorite) : state.assets));
@@ -96,7 +107,8 @@ const { busy, move, fav, share } = useGalleryBulk(sel);
 
 // 격자 밀도: 핀치·Ctrl+휠·+/− 키·버튼. 폭은 흐름(BPhotoFlow)이 재어 알린다.
 const width = ref(0);
-const tools = computed(() => filter.value !== 'trash' && items.value.length > 0);
+const own = computed(() => filter.value === 'all' || filter.value === 'fav');
+const tools = computed(() => own.value && items.value.length > 0);
 const density = useDensity('bitten.gallery.density', width, 4);
 const { cols, can } = density;
 const changeDensity = density.change;
@@ -106,7 +118,7 @@ function ignoresKey(e: KeyboardEvent) {
   const target = e.target instanceof Element ? e.target : null;
   return (
     e.defaultPrevented ||
-    filter.value === 'trash' ||
+    !own.value ||
     !!target?.closest('input,textarea,select,[contenteditable],[aria-modal="true"]') ||
     !!document.querySelector('[aria-modal="true"]')
   );
@@ -142,7 +154,7 @@ onBeforeUnmount(() => {
   <StackView v-if="stackItems" :items="stackItems" @back="route.close" @open="(id) => emit('open', id)" />
   <section v-else class="view gal" :class="{ selecting }">
     <header class="head">
-      <h1 class="b-tab-title">{{ t('gallery.title.default') }}</h1><span class="count" :class="{ gone: filter === 'trash' || !items.length }" :aria-hidden="filter === 'trash' || !items.length">{{ t('gallery.count.label', { count: items.length }) }}</span>
+      <h1 class="b-tab-title">{{ t('gallery.title.default') }}</h1><span class="count" :class="{ gone: !own || !items.length }" :aria-hidden="!own || !items.length">{{ t('gallery.count.label', { count: items.length }) }}</span>
       <!-- 서로 배타적인 보기 셋: 칩 묶음 대신 분할 선택. -->
       <BSegmented v-model="filter" look="ink" class="filter" :label="t('gallery.filter.label')" :options="filters" />
       <div class="head-end">
@@ -153,11 +165,12 @@ onBeforeUnmount(() => {
         </div>
         <!-- 고르기 진입(사진 앱 '선택'). 끝내기는 엄지 닿는 아래 작업 바의 취소. -->
         <BPressButton variant="plain" class="select" :class="{ off: !tools || selecting }" :inert="!tools || selecting" @click="selecting = true">{{ t('gallery.select.start') }}</BPressButton>
-        <!-- 비밀 폴더는 거르개가 아니라 다른 장소: 자물쇠 + 화살표로 '들어간다'를 보인다(사진 앱 '가려진 항목'). -->
-        <BPressButton v-if="!selecting" variant="plain" class="vault-link" :label="t('gallery.filter.vault')" @click="emit('go', 'vault')"><BIcon name="lock" :size="16" /><span class="vault-text">{{ t('gallery.filter.vault') }}</span><BIcon class="vault-chev" name="chevron" :size="14" /></BPressButton>
+        <!-- 비밀 폴더는 거르개가 아니라 다른 장소: 자물쇠 + 화살표로 '들어간다'를 보인다(사진 앱 '가려진 항목'). 숨길 땐 자리를 남겨 머리가 밀리지 않게(.off). -->
+        <BPressButton variant="plain" class="vault-link" :class="{ off: selecting || !own }" :inert="selecting || !own" :label="t('gallery.filter.vault')" @click="emit('go', 'vault')"><BIcon name="lock" :size="16" /><span class="vault-text">{{ t('gallery.filter.vault') }}</span><BIcon class="vault-chev" name="chevron" :size="14" /></BPressButton>
       </div>
     </header>
     <TrashView v-if="filter === 'trash'" />
+    <OwnerSharedGallery v-else-if="filter === 'shared'" />
     <BEmpty v-else-if="!items.length" size="page" :icon="filter === 'fav' ? 'heart' : 'photos'">
       {{ filter === 'fav' ? t('gallery.empty.favorite') : t('gallery.empty.all') }}
       <template v-if="filter === 'all'" #action><BPressButton variant="primary" @click="emit('go', 'home')">{{ t('gallery.empty.cta') }}</BPressButton></template>
@@ -201,7 +214,7 @@ onBeforeUnmount(() => {
 .head-end{margin-left:auto;display:flex;align-items:center;gap:2px}
 .zoom{display:flex;border-radius:var(--r-pill);background:color-mix(in srgb,var(--ink) 6%,transparent);margin-right:4px}
 .select{font-weight:600;color:var(--tint-ink)}
-.filter{order:3;flex-basis:100%;max-width:360px}
+.filter{order:3;flex-basis:100%;max-width:440px}
 @container (min-width:720px){.filter{order:0;flex-basis:auto;min-width:300px}}
 .count{min-width:4.5em;font-size:var(--fs-footnote);font-weight:500;letter-spacing:0;color:var(--ink-muted);font-variant-numeric:tabular-nums;transition:opacity var(--dur-fade) var(--ease-out)}
 .count.gone{opacity:0}
