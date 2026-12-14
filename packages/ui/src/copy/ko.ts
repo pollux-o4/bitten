@@ -884,6 +884,8 @@ export const ko = {
   'workflow.graph.nodes': '노드 {count}개',
   'custom.setup.nameLabel': '커스텀 이름',
   'custom.option.noun': '옵션',
+  'custom.setup.suggest': '고정된 글 {count}개가 친구 프롬프트보다 그림을 더 크게 정함',
+  'custom.setup.suggestAction': '이 글도 친구에게 열기',
   'custom.action.delete': '삭제',
   'custom.action.save': '저장',
   'custom.run.options': '편집',

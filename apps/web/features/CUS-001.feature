@@ -59,3 +59,26 @@ Feature: 커스텀 편집 시트
     Given 칸 역할이 그래프 순서로 "x:etc,w:size,t:prompt,s:seed"이다
     When 편집 목록을 만들면
     Then 칸 순서는 "t,s,x,w"이다
+
+  Scenario Outline: 객체 안 칸은 원소 하나가 한 줄로 묶이고 글 칸만 함께 열린다
+    Given 칸이 "<칸>"이다
+    When 묶음 "<묶음>"을 "<범위>"로 고르면
+    Then 열린 칸은 "<열림>"이다
+
+    Examples:
+      | 칸                                                       | 묶음        | 범위   | 열림                  |
+      | 9.text,25.s#/0/text,25.s#/0/desc,25.s#/0/x,25.s#/0/type  | 25.s#/0     | member | 25.s#/0/text,25.s#/0/desc |
+      | 9.text,25.s#/0/text,25.s#/1/text                          | 25.s#/1     | owner  | 25.s#/1/text          |
+      | 9.text,25.s#/0/text                                       | 9.text      | member | 9.text                |
+
+  Scenario Outline: 친구 프롬프트보다 결과를 정하는 고정 글이 있으면 같이 열자고 권한다
+    Given 칸 역할이 "9.text:prompt,25.s#/0/text:prompt,25.s#/1/text:prompt"이다
+    When 범위가 "<범위>"이면
+    Then 권하는 묶음은 "<권함>"이다
+
+    Examples:
+      | 범위                       | 권함            |
+      | 9.text:member              | 25.s#/0,25.s#/1 |
+      | 9.text:member,25.s#/0/text:member | 25.s#/1  |
+      | 9.text:owner               |                 |
+      | 9.text:member,25.s#/0/text:member,25.s#/1/text:member |  |

@@ -3,6 +3,7 @@ import type { WorkflowOptionDto } from '@bitten/contracts';
 import { expect } from 'vitest';
 import { draftOf, isDirty, type Reach, savedFields, withReach } from './lib/custom-draft';
 import { keepIntent } from './lib/home-intent';
+import { groupsOf, suggestedGroups, withGroupReach } from './lib/option-groups';
 import { homeLabels, setupLabels } from './lib/options';
 import { keyFirst } from './lib/workflowSections';
 
@@ -111,4 +112,52 @@ describeFeature(feature, ({ Scenario, ScenarioOutline }) => {
     });
     Then('칸 순서는 {string}이다', (_, s: string) => expect(shown).toEqual(list(s)));
   });
+
+  ScenarioOutline('객체 안 칸은 원소 하나가 한 줄로 묶이고 글 칸만 함께 열린다', ({ Given, When, Then }, ex) => {
+    let opts: Array<{ key: string; kind: WorkflowOptionDto['kind']; role: WorkflowOptionDto['role']; value: unknown }> =
+      [];
+    let open: string[] = [];
+    Given('칸이 {string}이다', () => {
+      opts = list(ex['칸'] ?? '').map((key) => ({
+        key,
+        kind: key.endsWith('/x') ? 'number' : 'text',
+        role: 'etc',
+        value: '',
+      }));
+    });
+    When('묶음 {string}을 {string}로 고르면', () => {
+      const g = groupsOf(opts).find((x) => x.id === ex['묶음']);
+      if (!g) throw new Error('no group');
+      const d = withGroupReach(draftWith('a', ''), g, ex['범위'] as Reach);
+      open = [...d.reach.keys()];
+    });
+    Then('열린 칸은 {string}이다', () => expect(open).toEqual(list(ex['열림'] ?? '')));
+  });
+
+  ScenarioOutline(
+    '친구 프롬프트보다 결과를 정하는 고정 글이 있으면 같이 열자고 권한다',
+    ({ Given, When, Then }, ex) => {
+      let groups: ReturnType<typeof groupsOf> = [];
+      let got: string[] = [];
+      Given('칸 역할이 {string}이다', (_, s: string) => {
+        groups = groupsOf(
+          list(s).map((x) => {
+            const [key = '', role] = x.split(':');
+            return { key, kind: 'text' as const, role: role as WorkflowOptionDto['role'], value: 'v' };
+          }),
+        );
+      });
+      When('범위가 {string}이면', () => {
+        const d = list(ex['범위'] ?? '').reduce(
+          (acc, x) => {
+            const [key = '', r] = x.split(':');
+            return withReach(acc, key, r as Reach);
+          },
+          draftWith('a', ''),
+        );
+        got = suggestedGroups(d, groups).map((g) => g.id);
+      });
+      Then('권하는 묶음은 {string}이다', () => expect(got).toEqual(list(ex['권함'] ?? '')));
+    },
+  );
 });

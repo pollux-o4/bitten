@@ -128,6 +128,15 @@ const workflow: WorkflowDetailDto = {
       role: 'prompt',
     },
     {
+      key: '11.editor_state#/__value__/0/metadata/desc',
+      node: '11',
+      input: 'editor_state 1 desc',
+      type: 'CreateBoundingBoxes',
+      kind: 'text',
+      value: '포스터 맨 위 큰 제목',
+      role: 'etc',
+    },
+    {
       key: '11.editor_state#/__value__/0/width',
       node: '11',
       input: 'editor_state 1 width',

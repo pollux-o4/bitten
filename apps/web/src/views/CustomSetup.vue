@@ -2,8 +2,16 @@
 import type { CustomDto } from '@bitten/contracts';
 import { BConfirm, BModalSheet, BPressButton, BSegmented, BWell, t } from '@bitten/ui';
 import { computed, ref, watchEffect } from 'vue';
-import { draftOf, isDirty, REACHES, type Reach, reachOf, savedFields, withReach } from '../lib/custom-draft';
-import { setupLabels } from '../lib/options';
+import { draftOf, isDirty, REACHES, type Reach, savedFields } from '../lib/custom-draft';
+import {
+  groupPreview,
+  groupReach,
+  groupsOf,
+  type OptionGroup,
+  suggestedGroups,
+  withGroupReach,
+} from '../lib/option-groups';
+import { inputName, setupLabels } from '../lib/options';
 import { useBitten } from '../lib/store';
 import { keyFirst } from '../lib/workflowSections';
 import FoldList from './FoldList.vue';
@@ -16,6 +24,21 @@ const draft = ref(draftOf(props.custom));
 watchEffect(() => void detail(props.custom.workflow));
 const options = computed(() => keyFirst(details.get(props.custom.workflow)?.options ?? []));
 const labels = computed(() => setupLabels(options.value));
+/** 한 줄 = 한 묶음(박스 하나). 자주 바꾸는 칸이 먼저 나온 순서를 그대로 따른다. */
+const groups = computed(() => groupsOf(options.value));
+/** 묶음 이름: 객체 안이면 「박스 1 · 지금 글」, 아니면 칸 이름. */
+function title(g: OptionGroup): string {
+  const [first] = g.members;
+  if (!first) return g.id;
+  if (first.key === g.id) return labels.value[first.key] ?? first.key;
+  const base = inputName((first.input ?? '').split(' ').slice(0, 2).join(' '));
+  const text = groupPreview(g);
+  return text ? `${base} · ${text}` : base;
+}
+const suggested = computed(() => suggestedGroups(draft.value, groups.value));
+const openSuggested = () => {
+  draft.value = suggested.value.reduce((d, g) => withGroupReach(d, g, 'member'), draft.value);
+};
 const REACH_LABEL = {
   fixed: 'custom.reach.fixed',
   owner: 'custom.reach.owner',
@@ -24,9 +47,10 @@ const REACH_LABEL = {
 const reaches = REACHES.map((value) => ({ value, label: t(REACH_LABEL[value]) }));
 /** 이미지 칸은 친구가 고칠 수 없다(SHARE-001 7: 참여자는 파일을 올리지 않는다). 고를 수 없게 하고 표시는 나까지. */
 const ownerOnly = reaches.map((r) => (r.value === 'member' ? { ...r, disabled: true } : r));
-const shownReach = (key: string, kind: string): Reach => {
-  const r = reachOf(draft.value, key);
-  return kind === 'image' && r === 'member' ? 'owner' : r;
+const imageOnly = (g: OptionGroup) => g.members.some((o) => o.kind === 'image');
+const shownReach = (g: OptionGroup): Reach | undefined => {
+  const r = groupReach(draft.value, g);
+  return imageOnly(g) && r === 'member' ? 'owner' : r;
 };
 const ask = ref<'delete' | 'discard'>();
 function close() {
@@ -34,8 +58,8 @@ function close() {
   else emit('done');
 }
 
-const setReach = (key: string, reach: Reach) => {
-  draft.value = withReach(draft.value, key, reach);
+const setReach = (g: OptionGroup, reach: Reach) => {
+  draft.value = withGroupReach(draft.value, g, reach);
 };
 async function save() {
   const fields = savedFields(
@@ -55,10 +79,14 @@ async function remove() {
     <form id="custom-setup" class="b-form" @submit.prevent="save">
       <BWell v-model="draft.name" :label="t('custom.setup.nameLabel')" :rows="1" />
       <p class="b-meta">{{ t('custom.setup.hint') }}</p>
-      <FoldList v-slot="{ item }" :items="options" :noun="t('custom.option.noun')">
+      <div v-if="suggested.length" class="suggest">
+        <p class="b-meta">{{ t('custom.setup.suggest', { count: suggested.length }) }}</p>
+        <BPressButton variant="plain" type="button" @click="openSuggested">{{ t('custom.setup.suggestAction') }}</BPressButton>
+      </div>
+      <FoldList v-slot="{ item }" :items="groups" :noun="t('custom.option.noun')">
         <div class="toggle">
-          <span>{{ labels[item.key] ?? item.key }}</span>
-          <BSegmented :model-value="shownReach(item.key, item.kind)" :label="labels[item.key] ?? item.key" :options="item.kind === 'image' ? ownerOnly : reaches" look="ink" even @update:model-value="setReach(item.key, $event)" />
+          <span class="name">{{ title(item) }}</span>
+          <BSegmented :model-value="shownReach(item)" :label="title(item)" :options="imageOnly(item) ? ownerOnly : reaches" look="ink" even @update:model-value="(r: Reach) => setReach(item, r)" />
         </div>
       </FoldList>
       <BPressButton variant="plain" type="button" class="del" @click="ask = 'delete'">{{ t('custom.action.delete') }}</BPressButton>
@@ -77,4 +105,6 @@ async function remove() {
 <style scoped>
 .del{color:var(--danger);justify-self:center}
 .toggle{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:var(--fs-footnote)}
+.name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.suggest{display:grid;gap:4px;justify-items:start;font-size:var(--fs-footnote);color:var(--ink-muted)}
 </style>
