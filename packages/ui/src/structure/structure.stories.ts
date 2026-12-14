@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite';
 import { onUnmounted, ref } from 'vue';
-import { BBentoGrid, BGlassTag, BHud, BMediaTile, BMetricTile, BStatTile, BTile } from '../index';
+import { BBentoGrid, BGlassTag, BHud, BMediaTile, BMetricTile, BSplitStage, BStatTile, BTile } from '../index';
 
 const meta: Meta = { title: 'Components/Structure/Tiles' };
 export default meta;
@@ -48,11 +48,26 @@ export const Plain: StoryObj = {
     template: `<BTile label="빈 상태" style="max-width:300px">아직 만든 결과가 없어요.</BTile>`,
   }),
 };
-export const Photos: StoryObj = {
-  name: 'Photos (갤러리 격자)',
+/** 대기 ↔ 실행: 붙은 두 칸이 그림 한 장 → 버튼을 누르면 세포처럼 갈라져 내용이 드러남(JOB-002). */
+export const Split: StoryObj = {
   render: () => ({
-    components: { BBentoGrid, BMediaTile },
-    setup: () => ({ n: Array.from({ length: 9 }, (_, i) => i) }),
-    template: `<BBentoGrid photos style="max-width:360px"><BMediaTile v-for="i in n" :key="i" :alt="'사진 ' + i" :span="1" :ratio="1" /></BBentoGrid>`,
+    components: { BBentoGrid, BSplitStage, BStatTile, BTile },
+    setup: () => ({
+      split: ref(false),
+      stats: [
+        { label: '대기열', value: 2, tone: 'active' },
+        { label: 'VRAM · RTX 4090', value: 18.4, unit: '/24GB', progress: 0.77 },
+        { label: 'RAM', value: 21.7, unit: '/31.3GB', progress: 0.69 },
+      ],
+    }),
+    template: `<div style="max-width:420px">
+      <button data-testid="toggle" style="margin-bottom:12px" @click="split = !split">{{ split ? '대기로' : '실행' }}</button>
+      <BBentoGrid>
+        <BSplitStage :split="split">
+          <BTile :span="2" :rows="2" style="aspect-ratio:3/4;padding:0;background:linear-gradient(160deg,#c9879a,#4a2b36)" />
+          <BStatTile :stats="stats" :span="2" :rows="2" />
+        </BSplitStage>
+      </BBentoGrid>
+    </div>`,
   }),
 };

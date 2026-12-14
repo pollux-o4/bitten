@@ -1,6 +1,15 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite';
 import { type Component, ref } from 'vue';
-import { BIcon, BMediaTile, BPhotoFlow, BPhotoGroup, BPressButton, BSelectionBar, BStackTile } from '../index';
+import {
+  BBentoGrid,
+  BIcon,
+  BMediaTile,
+  BPhotoFlow,
+  BPhotoGroup,
+  BPressButton,
+  BSelectionBar,
+  BStackTile,
+} from '../index';
 import { src } from './story-photo';
 
 /** 사진 흐름 격자: 날짜 묶음이 적으면 한 줄에 이어지고, 같은 프롬프트는 더미로 접힌다. 고르기 상태(on·mixed·off)와 작업 바. */
@@ -60,5 +69,13 @@ export const Selecting: StoryObj = {
         <BPressButton variant="on-glass" shape="round" label="휴지통"><BIcon name="trash" /></BPressButton>
       </BSelectionBar>
     </div>`,
+  }),
+};
+export const Grid: StoryObj = {
+  name: 'Photos (갤러리 격자)',
+  render: () => ({
+    components: { BBentoGrid, BMediaTile },
+    setup: () => ({ n: Array.from({ length: 9 }, (_, i) => i) }),
+    template: `<BBentoGrid photos style="max-width:360px"><BMediaTile v-for="i in n" :key="i" :alt="'사진 ' + i" :span="1" :ratio="1" /></BBentoGrid>`,
   }),
 };
