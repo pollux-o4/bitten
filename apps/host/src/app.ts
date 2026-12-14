@@ -110,7 +110,7 @@ export function createApp(rawDeps: HostDeps): Server {
   // SHARE-001 8: 라우트보다 먼저, 참여자는 허용 목록 안에서만. 거절이면 응답을 쓰고 undefined.
   const identify = async (req: IncomingMessage, res: ServerResponse, path: string): Promise<Who | undefined> => {
     try {
-      const who = await share.identify(req);
+      const who = await share.identify(req, path);
       share.admit(who, req.method ?? 'GET', path);
       return who;
     } catch (err) {

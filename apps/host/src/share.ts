@@ -24,7 +24,7 @@ import {
 } from '@bitten/domain';
 import { HttpError } from './errors.ts';
 import type { RemoteProbe } from './remote.ts';
-import { admit, callerOf, createWindowLimit, memberTokenOf, type Who } from './share-access.ts';
+import { admit, callerOf, createWindowLimit, isOpenPath, memberTokenOf, type Who } from './share-access.ts';
 import { accountRecord } from './share-account.ts';
 import { type AuditRecord, type MemberRecord, memberSessions, type ShareConfig } from './share-records.ts';
 import { releaseShared } from './shared-gallery.ts';
@@ -224,14 +224,16 @@ export function createSharePolicy({ store, now, remote, cancel, ownerLogin = asy
       audit(kind, { ...(member ? { member } : {}), ...(ref ? { ref } : {}) });
     },
 
-    /** 쿠키에 참여자 세션이 있으면 참여자(폐기·모르는 세션은 401), 없으면 주인 판정(13). */
-    async identify(req: IncomingMessage): Promise<Who> {
+    /** 쿠키에 참여자 세션이 있으면 참여자(폐기·모르는 세션은 401), 없으면 주인 판정(13).
+     *  열린 경로(참여·들어가기)는 지난 세션 쿠키를 없는 것으로 본다: 내보낸 기기도 새 초대로 다시 들어온다. */
+    async identify(req: IncomingMessage, path = ''): Promise<Who> {
       const raw = memberTokenOf(req.headers);
-      if (!raw) return { kind: callerOf(req.headers, await ownerLogin()) };
-      const hash = sha256(raw);
-      const member = store.shareMembers.list().find((m) => memberSessions(m).includes(hash));
-      if (!member || member.revoked) throw sessionEnded();
-      return { kind: 'member', member };
+      const hash = raw ? sha256(raw) : undefined;
+      const member = hash ? store.shareMembers.list().find((m) => memberSessions(m).includes(hash)) : undefined;
+      const live = member && !member.revoked ? member : undefined;
+      if (!live && (!raw || isOpenPath(path))) return { kind: callerOf(req.headers, await ownerLogin()) };
+      if (!live) throw sessionEnded();
+      return { kind: 'member', member: live };
     },
 
     /** 8: 허용 목록 판정(share-access). */

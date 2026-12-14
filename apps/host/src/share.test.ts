@@ -143,6 +143,25 @@ describe('SHARE-001 함께 쓰기 1차 host', () => {
     expect(JSON.stringify(audit)).not.toContain('비밀 프롬프트');
   });
 
+  it('share_001_rejoin_stale_cookie: 내보낸 세션 쿠키가 남은 기기도 새 초대로 다시 참여, 참여자 경로는 그대로 401', async () => {
+    const h = await start();
+    const old = await h.join('민지');
+    const member = h.store.shareMembers.list()[0]?.id ?? '';
+    await h.call('POST', `/api/share/members/${member}/removal`);
+    expect((await old.as('GET', '/api/member/me')).status).toBe(401);
+    const again = await h.call(
+      'POST',
+      '/api/share/memberships',
+      { code: await h.invite(), name: '민지2', sealKey },
+      {
+        cookie: old.cookie,
+        'x-forwarded-for': 'friend@example',
+      },
+    );
+    expect(again.status).toBe(200);
+    expect(again.headers.get('set-cookie')).toContain('bitten-member=');
+  });
+
   it('share_001_member_scope: 내 작업·결과만, 남의 결과 404, 허용 목록 밖 403, 원격 손님 401', async () => {
     const h = await start();
     const id = await h.publish();

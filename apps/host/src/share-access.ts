@@ -71,6 +71,9 @@ const MEMBER_ROUTES: ReadonlyArray<{ method: string; path: RegExp }> = [
   { method: 'DELETE', path: /^\/api\/member\/sessions\/current$/ },
 ];
 
+/** 세션 없이 열리는 경로인가(지난 세션 쿠키가 남아도 막지 않는다). */
+export const isOpenPath = (path: string): boolean => OPEN_PATHS.has(path);
+
 /** 8: 허용 목록 판정. 업로드는 1차에서 받지 않는다(415). 참여자 경로는 참여자만. */
 export function admit(who: Who, method: string, path: string): void {
   if (OPEN_PATHS.has(path)) return;
