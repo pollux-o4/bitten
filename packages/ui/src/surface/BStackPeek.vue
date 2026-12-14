@@ -102,5 +102,4 @@ defineExpose({ close });
 .on .peek__act{opacity:1;transform:translateX(-50%);transition:opacity var(--dur-fade) var(--ease-out),transform var(--dur-base) var(--ease-out);transition-delay:280ms}
 .peek__all{font-size:var(--fs-footnote)}
 .peek__cap{margin:0;overflow-wrap:anywhere;max-width:100%;font-size:var(--fs-footnote);line-height:1.4;color:var(--ink-muted);text-align:center;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-@media (prefers-reduced-motion:reduce){.peek__card{transform:rotate(var(--rot)) scale(var(--s))}}
 </style>

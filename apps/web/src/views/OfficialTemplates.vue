@@ -153,7 +153,6 @@ const thumb = (i: OfficialWorkflowDto) => (i.thumb ? api.officialThumbUrl(props.
 .sk-line{height:12px;margin:10px 2px 0;width:85%}
 .sk-line.short{width:45%;margin-top:6px}
 @keyframes sk{from{background-position:120% 0}to{background-position:-120% 0}}
-@media (prefers-reduced-motion:reduce){.sk{animation:none}}
 .more{display:flex;margin:20px auto 0}
 @media (min-width:720px){.grid{grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:24px 16px}}
 </style>

@@ -41,5 +41,4 @@ const meta = (m: ModelRow) => [rowDir(m.dir), m.only].filter(Boolean).join(' · 
 .meta{font-size:var(--fs-footnote);color:var(--ink-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .size{font-variant-numeric:tabular-nums;color:var(--ink-muted);white-space:nowrap;font-size:var(--fs-footnote)}
 .more{margin-top:8px}
-@media (prefers-reduced-motion:reduce){.list{transition:none}}
 </style>

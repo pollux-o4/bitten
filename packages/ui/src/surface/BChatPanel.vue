@@ -267,5 +267,4 @@ textarea::placeholder{color:var(--ink-muted)}
 .swap-enter-active,.swap-leave-active{transition:transform var(--dur-fast) var(--ease-out),opacity var(--dur-fast) var(--ease-out),filter var(--dur-fast) var(--ease-out)}
 .swap-enter-from,.swap-leave-to{transform:scale(.8);opacity:0;filter:blur(2px)}
 .fine{margin:7px 0 0;text-align:center;font-size:var(--fs-caption);color:var(--ink-muted)}
-@media (prefers-reduced-motion:reduce){.art,.starters li,.dot.on,.wait i{animation:none}}
 </style>

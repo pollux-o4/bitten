@@ -80,5 +80,4 @@ const open = (s: Step) => s.state === 'current' || (s.state === 'done' && !!prop
 .action{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-top:8px}
 /* 좁은 칸(폰 320px 타일 안): 바깥 여백을 줄여 단계 동작 단추가 한 줄에 들어갈 폭을 만든다 */
 @container (max-width:280px){.sl__steps{padding:4px}.step{gap:10px;padding:8px}.step:not(:last-child)::after{left:19px;top:36px}}
-@media (prefers-reduced-motion:reduce){.step,.mark,.sl__bar i{transition:none}}
 </style>

@@ -113,5 +113,4 @@ onMounted(async () => {
 .add-key{justify-self:start;margin:-8px 0 -4px;padding-inline:4px;color:var(--tint-ink);font-size:var(--fs-footnote)}
 .reveal{transition:opacity var(--dur-fade) var(--ease-out),transform var(--dur-fade) var(--ease-out)}
 @starting-style{.reveal{opacity:0;transform:translateY(6px)}}
-@media (prefers-reduced-motion:reduce){@starting-style{.reveal{transform:none}}}
 </style>

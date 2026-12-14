@@ -54,7 +54,7 @@ token-format: W3C DTCG 2025.10 개념(타입·별칭·테마) · 파일 형식 =
 ## 6. 경계 (검사로 강제)
 
 - primitive·임의 색 하드코딩 ✕ · `backdrop-filter` = 떠 있는 표면만, `prefers-reduced-transparency` → 불투명
-- `prefers-reduced-motion` → 길이 0 · ComfyUI 노드·위젯 모양 재정의 ✕
+- ComfyUI 노드·위젯 모양 재정의 ✕
 - 접근성: WCAG 2.2 AA · 글자 4.5:1 · 강조·진행 3:1(`tokens.test.ts`) · 터치 44px · 포커스 링 · 키보드
 - 스토리: 부품 `Components/<묶음>` · 화면 `App/<기능>` · 라이트·다크 둘 다 · 한 단계 5개 초과 → 하위 묶음(`UI-001`)
 - 버전: 토큰 삭제·개명 major · 추가 minor · 값 조정 patch · 반복 지적 = 문장 대신 검사

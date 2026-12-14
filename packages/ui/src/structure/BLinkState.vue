@@ -46,5 +46,4 @@ const badge = computed(() =>
 @keyframes r-spin{to{transform:rotate(270deg)}}
 @keyframes r-pop{from{transform:scale(.6);opacity:0}}
 @keyframes r-glow{50%{opacity:.55}}
-@media (prefers-reduced-motion:reduce){.avatar *{animation:none !important}}
 </style>

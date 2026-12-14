@@ -97,5 +97,4 @@ watch(
 .mt__sheen::before{content:'';position:absolute;inset:0;background:linear-gradient(110deg,transparent 35%,color-mix(in srgb,white 28%,transparent) 50%,transparent 65%);animation:mt-sweep var(--dur-loop) linear infinite}
 @keyframes mt-spin{to{--mt-a:360deg}}
 @keyframes mt-sweep{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
-@media (prefers-reduced-motion:reduce){.mt__ph.loading,.mt__ph.wait::before,.mt__ring,.mt__sheen::before{animation:none}.mt__ph.wait::before,.mt__sheen{display:none}}
 </style>

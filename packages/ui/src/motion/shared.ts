@@ -18,11 +18,9 @@ export const shared = {
   rect: (id: string) => nodes.get(id)?.getBoundingClientRect(),
 };
 
-const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-
 /** el을 from 자리에서 지금 자리로 스프링으로 옮긴다. 움직이는 동안 data-flying이 붙어 CSS 전환과 겹치지 않게 한다. */
 async function flipFrom(el: HTMLElement, from: DOMRect | undefined) {
-  const v = from && !reduced() ? invert(from, el.getBoundingClientRect(), 'cover') : null;
+  const v = from ? invert(from, el.getBoundingClientRect(), 'cover') : null;
   if (!v) return;
   el.dataset.flying = '';
   await animate(

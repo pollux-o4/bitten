@@ -101,5 +101,4 @@ const cls = computed(() => (props.floating ? 'float' : `dock d${detent.value}`))
 .grab:focus-visible i{opacity:.8}
 @media (hover:hover){.grab:hover i{opacity:.8}}
 .grab:focus-visible{outline:none}
-@media (prefers-reduced-motion: reduce){.dock{transition:none}}
 </style>
