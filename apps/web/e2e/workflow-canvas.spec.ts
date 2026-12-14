@@ -71,6 +71,8 @@ test('wf_003_e2e 노드를 끌면 옮겨지고, 저장 안 하고 나가려면 �
 }) => {
   await open(page);
   await page.getByRole('button', { name: '배치 편집' }).click();
+  // 들어갈 때는 값 있는 첫 노드에 맞춘다 — 끌 노드가 보이게 전체로.
+  await page.getByRole('button', { name: '화면에 맞추기 (Shift+1)' }).click();
   const before = await nodeX(page, '2');
   const [gx, gy] = await grab(page, '2');
   await page.mouse.move(gx, gy);
@@ -286,4 +288,73 @@ test('wf_002_e2e_run_status 실행하면 그 자리에서 끝남을 알리고 �
   await page.getByRole('button', { name: '실행', exact: true }).click();
   await page.getByRole('button', { name: '결과 보기' }).click();
   await expect(page.getByRole('dialog', { name: '이미지 보기' })).toBeVisible();
+});
+
+// WF-002 지도 노드 모양: ComfyUI 편집기처럼 소켓 줄, 위젯 종류별 칸(글 상자·숫자·고르기·스위치), 빈 프롬프트 칸도 보인다.
+const SHAPE = {
+  nodes: [
+    {
+      id: 4,
+      type: 'CheckpointLoaderSimple',
+      pos: [0, 0],
+      size: [315, 98],
+      outputs: [
+        { name: 'MODEL', type: 'MODEL', links: [2] },
+        { name: 'CLIP', type: 'CLIP', links: [1] },
+        { name: 'VAE', type: 'VAE', links: [] },
+      ],
+      widgets_values: ['sd15.safetensors'],
+    },
+    {
+      id: 6,
+      type: 'CLIPTextEncode',
+      pos: [400, 0],
+      size: [400, 200],
+      inputs: [{ name: 'clip', type: 'CLIP', link: 1 }],
+      outputs: [{ name: 'CONDITIONING', type: 'CONDITIONING', links: [3] }],
+      widgets_values: [''],
+    },
+    {
+      id: 3,
+      type: 'KSampler',
+      pos: [900, 0],
+      size: [315, 262],
+      inputs: [
+        { name: 'model', type: 'MODEL', link: 2 },
+        { name: 'positive', type: 'CONDITIONING', link: 3 },
+        { name: 'negative', type: 'CONDITIONING', link: null },
+        { name: 'latent_image', type: 'LATENT', link: null },
+      ],
+      outputs: [{ name: 'LATENT', type: 'LATENT', links: [] }],
+      widgets_values: [42, 'fixed', 20, 7, 'euler', 'normal', 1],
+    },
+  ],
+  links: [
+    [1, 4, 1, 6, 0, 'CLIP'],
+    [2, 4, 0, 3, 0, 'MODEL'],
+    [3, 6, 0, 3, 1, 'CONDITIONING'],
+  ],
+  groups: [],
+};
+
+test('wf_002_map_shape_e2e 지도 노드는 ComfyUI처럼 소켓과 위젯 종류별 칸으로 그린다', async ({ page }) => {
+  await open(page, SHAPE);
+  await page.getByRole('button', { name: '100%로 (Shift+0)' }).click();
+  if (process.env.BITTEN_SHOTS)
+    await page.screenshot({ path: `${process.env.BITTEN_SHOTS}/map-${test.info().project.name}.png` });
+  const clip = page.locator('[data-node="6"]');
+  await expect(clip.locator('.wg-textarea')).toHaveCount(1); // 빈 프롬프트도 글 상자로 남는다
+  await expect(clip.locator('.socket')).toHaveCount(2); // clip 입력 · CONDITIONING 출력
+  const sampler = page.locator('[data-node="3"]');
+  await expect(sampler.locator('.wg-number').first()).toBeVisible();
+  await expect(sampler.locator('.wg-combo').first()).toBeVisible();
+  if (process.env.BITTEN_SHOTS) {
+    await page.mouse.move(800, 600);
+    await page.mouse.down();
+    await page.mouse.move(300, 650, { steps: 8 });
+    await page.mouse.up();
+    await page.screenshot({ path: `${process.env.BITTEN_SHOTS}/map2-${test.info().project.name}.png` });
+  }
+  if (process.env.BITTEN_SHOTS)
+    await page.screenshot({ path: `${process.env.BITTEN_SHOTS}/map-${test.info().project.name}.png` });
 });

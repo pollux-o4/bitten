@@ -6,6 +6,7 @@ import { NODE } from '../lib/comfyLook';
 import { groupOfNodes } from '../lib/mapGroups';
 import { fitTitle, type MapDetail, nodeAccess, notesOf, wiresOf } from '../lib/mapLook';
 import type { MapGraphProps } from '../lib/mapProps';
+import { faceOf } from '../lib/nodeFace';
 import type { MapRow } from '../lib/workflowLibrary';
 import MapNode from './MapNode.vue';
 
@@ -25,7 +26,9 @@ const emit = defineEmits<{ press: [id: string, pill: boolean] }>();
 const press = (id: string, pill: boolean) => emit('press', id, pill);
 
 const byId = computed(() => new Map(props.layout.nodes.map((n) => [n.id, n])));
-const wires = computed(() => wiresOf(props.layout.links, byId.value));
+/** 노드 본문 배치(소켓·위젯) 한 번: 선 끝과 노드 그림이 같은 것을 쓴다. */
+const faces = computed(() => new Map(props.layout.nodes.map((n) => [n.id, faceOf(n, props.rows?.get(n.id))])));
+const wires = computed(() => wiresOf(props.layout.links, byId.value, faces.value));
 const notes = computed(() => notesOf(props.layout.nodes));
 const access = computed(() => new Map(props.layout.nodes.map((n) => [n.id, nodeAccess(n.id, props)])));
 /** 이름 있는 묶음에 든 노드: 멀리서는 묶음 이름이 대신한다. */
@@ -44,7 +47,7 @@ const markOf = (id: string) => (id === props.focus ? 'focus' : id === props.hove
       <rect v-if="editing" :data-group="i" class="handle" :x="g.x" :y="g.y" :width="g.w" :height="Math.min(g.h, detail.group * 1.6)" fill="transparent" />
     </g>
     <path v-for="w in wires" :key="w.key" :d="w.d" :stroke="w.color" fill="none" stroke-width="3" :stroke-opacity="detail.far ? 0.3 : 0.9" class="wire" />
-    <MapNode v-for="n in layout.nodes" :key="n.id" :node="n" :label="labels.get(n.id) ?? n.title" :desc="descs.get(n.id)" :rows="detail.rows && !notes.has(n.id) ? rows.get(n.id) : undefined" :note="notes.get(n.id)"
+    <MapNode v-for="n in layout.nodes" :key="n.id" :node="n" :label="labels.get(n.id) ?? n.title" :desc="descs.get(n.id)" :face="detail.rows && !notes.has(n.id) ? faces.get(n.id) : undefined" :note="notes.get(n.id)"
       :detail="detail" :access="access.get(n.id) ?? open" :editing="editing" :mark="markOf(n.id)" :grouped="grouped.has(n.id)" @press="press" />
   </g>
 </template>

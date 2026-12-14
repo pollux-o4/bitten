@@ -3,9 +3,9 @@ import type { WorkflowLayoutDto } from '@bitten/contracts';
 import { splitPath, t } from '@bitten/ui';
 import { computed } from 'vue';
 import { svgRect } from '../lib/box';
-import { NODE, nodeBox, TITLE_H } from '../lib/comfyLook';
+import { linkColor, NODE, nodeBox, TITLE_H } from '../lib/comfyLook';
 import { fitTitle, type MapDetail, type NodeAccess } from '../lib/mapLook';
-import type { MapRow } from '../lib/workflowLibrary';
+import type { NodeFace } from '../lib/nodeFace';
 
 /**
  * WF-002 지도의 노드 하나: ComfyUI 편집기와 같은 모양(ADR-0001) 위에 값 있음(강조색 점·줄)·고름·들어가기만 얹는다.
@@ -16,8 +16,8 @@ const props = defineProps<{
   node: WorkflowLayoutDto['nodes'][number];
   label: string;
   desc?: string | undefined;
-  /** 위젯 줄(읽을 수 있는 배율이 아니면 없음). */
-  rows?: readonly MapRow[] | undefined;
+  /** 본문 배치(소켓·위젯). 읽을 수 있는 배율이 아니면 없음. */
+  face?: NodeFace | undefined;
   /** 작성자 노트 본문: ComfyUI처럼 노드 안에 글 전체를 그린다(마크다운 기호는 걷어냄). */
   note?: readonly string[] | undefined;
   detail: MapDetail;
@@ -30,17 +30,25 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{ press: [id: string, pill: boolean] }>();
 
-const ROW = 24;
-const clip = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
-const show = (v: unknown) => clip(typeof v === 'string' ? splitPath(v).name : JSON.stringify(v), 28);
+/** 글자 수로 자르기(폭 어림 7px/자). */
+const clip = (s: string, room: number) => {
+  const n = Math.max(3, Math.floor(room / 7));
+  return s.length > n ? `${s.slice(0, n - 1)}…` : s;
+};
+const show = (v: unknown) => (typeof v === 'string' ? splitPath(v).name : v == null ? '' : JSON.stringify(v));
+/** 여러 줄 글 상자 안 줄(상자 높이만큼). */
+const areaLines = (v: unknown, w: number, h: number) =>
+  String(v ?? '')
+    .split('\n')
+    .flatMap((l) => {
+      const n = Math.max(8, Math.floor((w - 16) / 6.4));
+      const out: string[] = [];
+      for (let i = 0; i < l.length || (!out.length && i === 0); i += n) out.push(l.slice(i, i + n));
+      return out;
+    })
+    .slice(0, Math.max(0, Math.floor((h - 18) / 14)));
 
 const box = computed(() => nodeBox(props.node));
-/** 본문 높이에 들어가는 줄만. */
-const lines = computed(() =>
-  (props.rows ?? [])
-    .slice(0, Math.max(0, Math.floor((props.node.h - 8) / ROW)))
-    .map((r) => ({ ...r, text: show(r.value) })),
-);
 const title = computed(() => fitTitle(props.label, (props.node.w - 34) / props.detail.title));
 /** 멀리서는 겹치지 않게: 고른 노드와, 묶음 밖에서 이름이 다 들어가는 노드만 이름을 보인다. */
 const named = computed(() => {
@@ -81,10 +89,32 @@ const press = (pill = false) => emit('press', props.node.id, pill);
     <rect v-if="node.mode === 4" v-bind="svgRect(box)" rx="8" :fill="NODE.bypass" fill-opacity=".3" />
     <circle :cx="node.x + 14" :cy="node.y - TITLE_H / 2" r="6" :fill="access.value ? undefined : NODE.dot" :class="{ editable: access.value }" />
     <rect v-if="node.subgraph" v-bind="svgRect({ ...box, x: box.x + 4, y: box.y + 4 })" rx="8" fill="none" :stroke="NODE.dim" stroke-opacity=".6" />
-    <g v-for="(r, i) in lines" :key="i">
-      <rect :x="node.x + 8" :y="node.y + 6 + i * ROW" :width="node.w - 16" :height="ROW - 4" rx="10" :fill="NODE.widget" :class="{ 'row-on': r.editable }" />
-      <text v-if="r.name" :x="node.x + 18" :y="node.y + 20 + i * ROW" class="widget" :fill="NODE.dim">{{ r.name }}</text>
-      <text :x="r.name ? node.x + node.w - 18 : node.x + 18" :y="node.y + 20 + i * ROW" class="widget" :text-anchor="r.name ? 'end' : 'start'" :fill="NODE.text">{{ r.text }}</text>
+    <g v-for="(s, i) in face?.sockets ?? []" :key="`s${i}`" class="socket">
+      <circle :cx="s.x" :cy="s.y" r="4.5" :fill="s.linked || s.type ? linkColor(s.type || '*') : NODE.dot" :fill-opacity="s.linked ? 1 : 0.85" />
+      <text v-if="s.side === 'in'" :x="s.x + 12" :y="s.y + 4" class="widget" :fill="NODE.dim">{{ clip(s.name, node.w / 2 - 16) }}</text>
+      <text v-else :x="s.x - 12" :y="s.y + 4" class="widget" text-anchor="end" :fill="NODE.dim">{{ clip(s.name, node.w / 2 - 16) }}</text>
+    </g>
+    <g v-for="(w, i) in face?.widgets ?? []" :key="`w${i}`" :class="['wg', `wg-${w.kind}`, { 'row-on': w.editable }]">
+      <template v-if="w.kind === 'textarea'">
+        <rect :x="w.x" :y="w.y" :width="w.w" :height="w.h" rx="6" :fill="NODE.widget" class="frame" />
+        <text :x="w.x + 8" :y="w.y + 13" class="label" :fill="NODE.dim">{{ w.name }}</text>
+        <text v-for="(l, j) in areaLines(w.value, w.w, w.h)" :key="j" :x="w.x + 8" :y="w.y + 28 + j * 14" class="area" :fill="NODE.text">{{ l }}</text>
+      </template>
+      <template v-else-if="w.kind === 'toggle'">
+        <text :x="w.x + 2" :y="w.y + 14" class="widget" :fill="NODE.dim">{{ w.name }}</text>
+        <rect :x="w.x + w.w - 30" :y="w.y + 2" width="30" height="16" rx="8" :fill="w.value ? 'var(--tint)' : '#555'" class="frame" />
+        <circle :cx="w.value ? w.x + w.w - 9 : w.x + w.w - 21" :cy="w.y + 10" r="6" fill="#eee" />
+      </template>
+      <template v-else>
+        <rect :x="w.x" :y="w.y" :width="w.w" :height="w.h" rx="10" :fill="NODE.widget" class="frame" />
+        <template v-if="w.kind === 'number'">
+          <text :x="w.x + 9" :y="w.y + 14" class="glyph" :fill="NODE.dim">−</text>
+          <text :x="w.x + w.w - 9" :y="w.y + 14" class="glyph" text-anchor="end" :fill="NODE.dim">+</text>
+        </template>
+        <text :x="w.x + (w.kind === 'number' ? 22 : 10)" :y="w.y + 14" class="widget" :fill="NODE.dim">{{ clip(w.name, w.w * 0.45) }}</text>
+        <text :x="w.x + w.w - (w.kind === 'number' ? 22 : w.kind === 'combo' || w.kind === 'upload' ? 20 : 10)" :y="w.y + 14" class="widget" text-anchor="end" :fill="NODE.text">{{ clip(show(w.value), w.w * 0.5) }}</text>
+        <text v-if="w.kind === 'combo' || w.kind === 'upload'" :x="w.x + w.w - 8" :y="w.y + 14" class="glyph" text-anchor="end" :fill="NODE.dim">▾</text>
+      </template>
     </g>
     <foreignObject v-if="note" :x="node.x + 10" :y="node.y + 8" :width="node.w - 20" :height="node.h - 16">
       <div class="note-body" :style="{ color: NODE.text }"><p v-for="(l, i) in note" :key="i">{{ l }}</p></div>
@@ -115,7 +145,10 @@ const press = (pill = false) => emit('press', props.node.id, pill);
 .ring{stroke:var(--tint);stroke-width:4px;vector-effect:non-scaling-stroke;pointer-events:none}
 .ring.soft{stroke-opacity:.55}
 .editable{fill:var(--tint-ink)}
-.row-on{stroke:var(--tint-ink);stroke-opacity:.7;stroke-width:1.5}
+.row-on .frame{stroke:var(--tint-ink);stroke-opacity:.4;stroke-width:1}
+.label{font:10px/1 var(--font-sans)}
+.area{font:11px/1 var(--font-mono, ui-monospace, monospace)}
+.glyph{font:13px/1 var(--font-sans)}
 .note-body{font:13px/1.5 var(--font-sans);overflow:hidden;height:100%;word-break:keep-all;overflow-wrap:anywhere}
 .note-body p{margin:0 0 6px;white-space:pre-wrap}
 .enter rect{fill:var(--tint);fill-opacity:.9}

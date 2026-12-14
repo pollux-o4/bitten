@@ -2,6 +2,7 @@
 import type { WorkflowLayoutDto } from '@bitten/contracts';
 import { boundsOf, clamp } from './box';
 import { linkColor, nodeBox } from './comfyLook';
+import { type NodeFace, socketAt } from './nodeFace';
 import { isNoteType, noteBlocks, plainLines } from './workflowNotes';
 
 type MapNode = WorkflowLayoutDto['nodes'][number];
@@ -18,16 +19,24 @@ export function fitTitle(s: string, room: number): string {
   return s;
 }
 
-/** ComfyUI처럼 출력(오른쪽)에서 입력(왼쪽)으로 휘는 곡선. 슬롯 위치는 근사(제목 막대 아래 첫 줄). */
-export function wiresOf(links: WorkflowLayoutDto['links'], byId: ReadonlyMap<string, MapNode>) {
+/**
+ * ComfyUI처럼 출력(오른쪽)에서 입력(왼쪽)으로 휘는 곡선. 끝은 같은 타입 소켓(faces), 소켓을 모르면 제목 아래 첫 줄.
+ */
+export function wiresOf(
+  links: WorkflowLayoutDto['links'],
+  byId: ReadonlyMap<string, MapNode>,
+  faces: ReadonlyMap<string, NodeFace> = new Map(),
+) {
   return links.flatMap((l, i) => {
     const a = byId.get(l.from);
     const b = byId.get(l.to);
     if (!a || !b) return [];
+    const out = socketAt(faces.get(l.from), 'out', l.type);
+    const into = socketAt(faces.get(l.to), 'in', l.type);
     const x1 = a.x + a.w;
-    const y1 = a.y + 14;
+    const y1 = out?.y ?? a.y + 14;
     const x2 = b.x;
-    const y2 = b.y + 14;
+    const y2 = into?.y ?? b.y + 14;
     const dx = Math.max(60, Math.abs(x2 - x1) * 0.5);
     return [{ key: i, d: `M${x1} ${y1}C${x1 + dx} ${y1} ${x2 - dx} ${y2} ${x2} ${y2}`, color: linkColor(l.type) }];
   });
