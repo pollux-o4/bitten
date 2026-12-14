@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { markShape as m } from '../tokens/tokens';
 import { idleFrames, idleInitial, idlePhase, syncToDocumentClock } from './idle/shared';
 
@@ -8,7 +8,11 @@ import { idleFrames, idleInitial, idlePhase, syncToDocumentClock } from './idle/
  * 움직임: 속에서 녹은 빛 하나가 모양을 바꾸며 색이 오가고(UI-006, `idle/`), 구슬이 숨 쉬듯 뜨고, 베어 나간 조각이 곁에서 떠돈다.
  * 이 파일은 그리기만 한다: 윤곽 계산·프레임·위상은 페이지 공유 장면이 정한다.
  */
-defineProps<{ uid: string }>();
+/** 그림 크기(px, 4:3). 배경은 놓인 층 전체를 채우고 중심은 그림 가운데. */
+const props = defineProps<{ uid: string; w: number; h: number }>();
+const fill = computed(() => ({
+  background: `radial-gradient(${props.w * 0.7}px ${props.h * 0.7}px at 50% ${props.h / 2}px,var(--idle-in),var(--idle-out))`,
+}));
 
 const S = 2.7;
 const OX = 200 - (m.view / 2) * S;
@@ -38,12 +42,9 @@ onMounted(() => {
 onBeforeUnmount(() => off());
 </script>
 <template>
-  <svg ref="art" class="art" :style="{ '--phase': idlePhase }" viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+  <div class="idle" :style="fill">
+  <svg ref="art" class="art" :width="w" :height="h" :style="{ '--phase': idlePhase }" viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
     <defs>
-      <radialGradient :id="`${uid}-bg`" cx="0.5" cy="0.5" r="0.7">
-        <stop offset="0" class="bg-in" />
-        <stop offset="1" class="bg-out" />
-      </radialGradient>
       <radialGradient :id="`${uid}-glow`">
         <stop offset="0.45" class="glow-in" />
         <stop offset="1" class="glow-out" />
@@ -81,14 +82,8 @@ onBeforeUnmount(() => off());
         <circle :cx="bite.cx" :cy="bite.cy" :r="bite.r" fill="#000" />
       </mask>
       <clipPath :id="`${uid}-body`"><circle :cx="body.cx" :cy="body.cy" :r="body.r" /></clipPath>
-      <!-- 결: 브라우저 그라데이션 디더링의 체크무늬를 무작위 입자로 덮는다. 정지 층이라 한 번만 그린다. -->
-      <filter :id="`${uid}-grain`" x="0" y="0" width="100%" height="100%">
-        <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" stitchTiles="stitch" />
-        <feColorMatrix type="saturate" values="0" />
-      </filter>
     </defs>
 
-    <rect width="400" height="300" :fill="`url(#${uid}-bg)`" />
 
     <g class="float" :style="at(body.cx, body.cy)">
       <!-- 바닥 번짐: 구슬 아래로 퍼지는 빛. 숨에 맞춰 옅어졌다 짙어진다. -->
@@ -120,15 +115,18 @@ onBeforeUnmount(() => off());
         <rect class="rim" :x="crumb.x + 0.5" :y="crumb.y + 0.5" :width="crumb.size - 1" :height="crumb.size - 1" :rx="crumb.rx" :stroke="`url(#${uid}-rim)`" />
       </g>
     </g>
-    <rect class="grain" width="400" height="300" :filter="`url(#${uid}-grain)`" />
   </svg>
+  <!-- 결: 그라데이션 디더링 체크무늬를 덮는 정지 노이즈. 따로 합성되는 층이라 그림이 바뀌어도 다시 그리지 않는다. -->
+  <div class="grain" />
+  </div>
 </template>
 
 <style scoped>
-.art{position:absolute;inset:0;width:100%;height:100%}
+.idle{position:absolute;inset:0;overflow:hidden}
+.art{position:absolute;left:0;top:0}
+.grain{position:absolute;inset:0;opacity:.07;will-change:transform;pointer-events:none;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
 .art *{transform-box:view-box}
-.bg-in{stop-color:var(--idle-in)}
-.bg-out{stop-color:var(--idle-out)}
 .glow-in{stop-color:var(--p-amber-400);stop-opacity:.32}
 .glow-out{stop-color:var(--p-wine-500);stop-opacity:0}
 .ba0{stop-color:var(--p-amber-400);stop-opacity:.95}
@@ -152,7 +150,6 @@ onBeforeUnmount(() => off());
 .spec{fill:var(--p-sand-50);opacity:.7}
 .crumb-core{fill:var(--p-amber-400);opacity:.7}
 .toneB{animation:tone 12s ease-in-out infinite;animation-delay:var(--phase)}
-.grain{opacity:.07;pointer-events:none}
 .float{animation:float 6s ease-in-out infinite}
 .glow{animation:glow 6s ease-in-out infinite}
 .crumb{animation:crumb 7s ease-in-out infinite}

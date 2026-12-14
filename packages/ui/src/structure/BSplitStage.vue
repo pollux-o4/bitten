@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, onUpdated, ref, type StyleValue, watch } from 'vue';
 import BIdleArt from './BIdleArt.vue';
-import { type Box, frameOf, idlePieces, naturalHeight } from './split-geometry';
+import { type Box, cornersOf, idlePieces, naturalHeight, windowOf } from './split-geometry';
 
 /**
  * Structure:
@@ -94,32 +94,42 @@ const stageStyle = computed((): StyleValue => {
   // 높이를 직접 정하면 칸의 격자 크기 계산이 흔들려서, 제 높이는 두고 아래 여백으로만 대기 사각형 높이를 맞춤.
   return { marginBottom: `${props.split ? 0 : idleH.value - natural.value}px` };
 });
-const px = (b: Box | undefined): StyleValue =>
-  b ? { left: `${b.left}px`, top: `${b.top}px`, width: `${b.width}px`, height: `${b.height}px` } : {};
 const piece = (i: 0 | 1) => (props.split ? tiles.value?.[i] : idleBoxes.value[i]);
-const veil = (i: 0 | 1): StyleValue => px(piece(i));
-/** 그림은 무대 기준에 고정하고 조각은 창처럼 움직임: 어느 순간에 맞닿아도 그림이 이어짐(frameOf). */
-const frame = (i: 0 | 1): StyleValue => {
+/** 그림 층 높이: 두 칸을 다 덮는 높이. 그림 자체는 대기 사각형 크기로 위에 고정. */
+const layerH = computed(() => Math.max(idleH.value, natural.value));
+const layer = computed(
+  (): StyleValue => ({
+    width: `${width.value}px`,
+    height: `${layerH.value}px`,
+  }),
+);
+/** 조각 = 고정된 그림 위의 창: 창 모양(clip-path)만 전환해 그림을 다시 그리지 않는다(windowOf). */
+const veil = (i: 0 | 1): StyleValue => {
   const b = piece(i);
-  return b ? px(frameOf(b, width.value, props.split ? Math.max(idleH.value, natural.value) : idleH.value)) : {};
+  return b
+    ? [
+        layer.value,
+        { clipPath: windowOf(b, width.value, layerH.value, cornersOf(props.axis, i, !props.split), 'var(--r-tile)') },
+      ]
+    : {};
 };
 </script>
 <template>
   <div ref="stage" class="stage" :class="[axis, { merged: !split, ready, live: live && !swapping, toggling }]" :style="stageStyle">
     <slot />
-    <div class="veil a" aria-hidden="true" :style="veil(0)"><div class="frame" :style="frame(0)"><BIdleArt uid="veil-a" /></div></div>
-    <div class="veil b" aria-hidden="true" :style="veil(1)"><div class="frame" :style="frame(1)"><BIdleArt uid="veil-b" /></div></div>
+    <div class="veil a" aria-hidden="true" :style="veil(0)"><BIdleArt uid="veil-a" :w="width" :h="idleH" /></div>
+    <div class="veil b" aria-hidden="true" :style="veil(1)"><BIdleArt uid="veil-b" :w="width" :h="idleH" /></div>
   </div>
 </template>
 <style scoped>
-/* Apple식 스프링(bounce ≈ .1): 끝에서 한 번 살짝 넘쳤다 자리 잡음. */
+/* 미끄러짐: 넘침 없는 감속(바운스 0 스프링 근사). 넘쳤다 돌아오는 흔들림·덜컹 없이 자리 잡음. */
 .stage{
-  --spring:linear(0,.009,.035 2.1%,.141,.281 6.7%,.723 12.9%,.938 16.7%,1.017,1.077,1.121,1.149 24.3%,1.159,1.163,1.161,1.154 29.9%,1.129 32.8%,1.051 39.6%,1.017 43.1%,.991,.977 51%,.974 53.8%,.975 57.1%,.997 69.8%,1.003 76.9%,1);
+  --glide:cubic-bezier(.32,.72,0,1);
   --dur:680ms;
   grid-column:1 / -1;display:grid;grid-template-columns:subgrid;row-gap:inherit;position:relative;isolation:isolate
 }
-.stage.live.toggling{transition:margin-bottom var(--dur) var(--spring)}
-.stage:not(.live) .veil,.stage:not(.live) .frame,.stage:not(.live)>:deep(*){transition:none}
+.stage.live.toggling{transition:margin-bottom var(--dur) var(--glide)}
+.stage:not(.live) .veil,.stage:not(.live)>:deep(*){transition:none}
 /* 칸은 제자리에 그대로 두고 보이기만: 조각이 도착한 뒤 드러나고, 붙을 땐 먼저 사라짐. */
 /* 드러날 땐 살짝 작았다 제 크기로(스프링), 그림 조각은 그 아래에서 흐려지며 교차. */
 .stage>:deep(:nth-child(-n+2)){transition:opacity 320ms var(--ease-out) 360ms,transform 560ms var(--ease-out) 360ms}
@@ -127,15 +137,9 @@ const frame = (i: 0 | 1): StyleValue => {
 /* 나란히일 때 짧은 칸은 높이만 늘림: 폭을 못 박아 비율이 폭을 키우지 않게. 칸 순서는 쓰는 쪽이 정함(홈 = 상태 → 결과). */
 .x>:deep(:nth-child(-n+2)){width:100%;min-height:100%;box-sizing:border-box}
 
-.veil{position:absolute;z-index:1;overflow:hidden;contain:layout paint;border-radius:var(--r-tile);background:color-mix(in srgb,var(--tile) 92%,var(--tint) 3%);pointer-events:none;
-  opacity:0;transition:left var(--dur) var(--spring),top var(--dur) var(--spring),width var(--dur) var(--spring),height var(--dur) var(--spring),border-radius var(--dur) var(--spring),opacity 360ms var(--ease-out) 460ms}
-.merged .veil{opacity:1;transition-delay:0s;transition-duration:var(--dur),var(--dur),var(--dur),var(--dur),var(--dur),120ms}
-/* 붙은 조각은 맞닿은 모서리가 각져 한 장으로 보임. */
-.x.merged .veil.a{border-start-end-radius:0;border-end-end-radius:0}
-.x.merged .veil.b{border-start-start-radius:0;border-end-start-radius:0}
-.y.merged .veil.a{border-end-start-radius:0;border-end-end-radius:0}
-.y.merged .veil.b{border-start-start-radius:0;border-start-end-radius:0}
-.frame{position:absolute;transition:left var(--dur) var(--spring),top var(--dur) var(--spring),height var(--dur) var(--spring)}
+.veil{position:absolute;z-index:1;left:0;top:0;pointer-events:none;
+  opacity:0;transition:clip-path var(--dur) var(--glide),opacity 360ms var(--ease-out) 460ms}
+.merged .veil{opacity:1;transition-delay:0s;transition-duration:var(--dur),120ms}
 
 @media (prefers-reduced-motion: reduce){.stage.live{transition:none}.merged>:deep(:nth-child(-n+2)){transform:none}.veil{transition-property:opacity}}
 </style>

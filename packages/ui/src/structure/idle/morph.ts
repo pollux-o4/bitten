@@ -54,7 +54,7 @@ const outline = (b: Blob, t: number): Point[] => {
 export const pointsAt = (scene: Scene, t: number): Point[][] => scene.blobs.map((b) => outline(b, scene.t0 + t));
 
 /** 닫힌 점 고리를 Catmull-Rom → 3차 베지어로 잇는 SVG 경로. */
-export const smoothClosedPath = (pts: readonly Point[]): string => {
+const smoothClosedPath = (pts: readonly Point[]): string => {
   const n = pts.length;
   const P = (i: number): Point => pts[(i + n) % n] ?? [0, 0];
   const f = (v: number) => v.toFixed(4);

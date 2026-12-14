@@ -23,10 +23,20 @@ export function idlePieces(axis: Axis, w: number, h: number, tiles?: readonly [B
 /** 두 칸이 차지하는 실제 높이(아래 끝). */
 export const naturalHeight = ([a, b]: readonly [Box, Box]) => Math.max(a.top + a.height, b.top + b.height);
 
-/** 조각 안 그림 틀: 무대 원점에 고정(조각 위치만큼 거꾸로 밀기). 갈라지면 두 칸을 다 덮게 늘어나 끊기지 않음. */
-export const frameOf = (piece: Box, w: number, h: number): Box => ({
-  left: -piece.left,
-  top: -piece.top,
-  width: w,
-  height: h,
-});
+/** 모서리 둥글림(왼위·오른위·오른아래·왼아래): 붙은 조각은 맞닿은 쪽이 각져 한 장으로 보인다. */
+export const cornersOf = (axis: Axis, i: 0 | 1, merged: boolean): [boolean, boolean, boolean, boolean] => {
+  if (!merged) return [true, true, true, true];
+  if (axis === 'x') return i === 0 ? [true, false, false, true] : [false, true, true, false];
+  return i === 0 ? [true, true, false, false] : [false, false, true, true];
+};
+
+/**
+ * 조각 = 무대에 고정된 그림 위의 창(clip-path inset). 그림은 크기·위치가 그대로라 다시 그리지 않고,
+ * 창 모양만 전환해 레이아웃 없이 움직인다. 층 크기는 w × h.
+ */
+export const windowOf = (piece: Box, w: number, h: number, round: readonly boolean[], r: string): string => {
+  // 정수 픽셀: 붙은 두 창의 경계가 같은 픽셀에 떨어져 이음선에 반투명 줄이 생기지 않는다.
+  const f = (n: number) => `${Math.max(0, Math.round(n))}px`;
+  const radii = round.map((on) => (on ? r : '0px')).join(' ');
+  return `inset(${f(piece.top)} ${f(w - piece.left - piece.width)} ${f(h - piece.top - piece.height)} ${f(piece.left)} round ${radii})`;
+};
