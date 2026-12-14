@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite';
 import { ref } from 'vue';
-import { BGlassBar, BSideBar, type NavItem } from '../index';
+import { BGlassBar, BMark, BSideBar, type NavItem } from '../index';
 
 /** 주요 화면 이동: 좁은 화면은 아래 유리 탭 바, 넓은 화면은 왼쪽 사이드바. */
 const meta: Meta = { title: 'Components/Surface/Glass/Nav' };
@@ -32,5 +32,12 @@ export const SideBar: StoryObj = {
       items: ITEMS,
     }),
     template: `<div :style="{ position: 'relative', height: '420px', transform: 'translateZ(0)', }" :data-nav="collapsed ? 'rail' : 'side'"><BSideBar v-model:collapsed="collapsed" :items="items" :current="cur" toggle-label="사이드바 접기·펼치기" @select="cur=$event" /></div>`,
+  }),
+};
+// 브랜드 마크: 글자색을 따른다(기본 강조색). 사이드바 머리·들어가기 화면이 쓴다.
+export const Mark: StoryObj = {
+  render: () => ({
+    components: { BMark },
+    template: `<div style="display:flex;gap:20px;align-items:center;padding:12px"><BMark :size="22" /><BMark :size="52" /><span style="display:flex;gap:9px;align-items:center;font-weight:700"><BMark :size="22" />bitten</span></div>`,
   }),
 };

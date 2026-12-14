@@ -31,6 +31,14 @@ export const brand = {
   splash: primitive['sand-850'],
 } as const;
 
+/** 브랜드 마크 기하(UI-010, 64 격자): 원 → 원으로 한 입 깎음 → 떨어져 나온 둥근 사각 조각. 앱 아이콘 생성기와 화면 마크(BMark)가 함께 읽는다. */
+export const markShape = {
+  view: 64,
+  body: { cx: 29, cy: 35, r: 27 },
+  bite: { cx: 50, cy: 15, r: 15 },
+  crumb: { x: 47, y: 5, size: 10, rx: 2.5 },
+} as const;
+
 const p = (name: Primitive) => `var(--p-${name})`;
 
 /** 테마와 무관한 값: 서체·크기·간격·모서리·모션. */

@@ -123,4 +123,6 @@ function submit() {
 .code{flex:1 1 14ch;font:600 var(--fs-body)/1.4 var(--font-mono, ui-monospace, monospace);letter-spacing:.06em;overflow-wrap:anywhere;padding:4px 0}
 .check{display:flex;align-items:center;gap:8px}
 .acts{display:flex;flex-wrap:wrap;gap:8px}
+/* 들어가기 카드의 동작은 폭을 채운다(로그인 화면 꼴: 누를 곳이 분명하게). */
+.acts > *{flex:1 1 140px}
 </style>

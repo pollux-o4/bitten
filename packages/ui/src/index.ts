@@ -18,6 +18,7 @@ export { default as BWell } from './control/BWell.vue';
 export { splitPath, wordFilter } from './control/path';
 export * from './copy';
 export { default as BIcon } from './icons/BIcon.vue';
+export { default as BMark } from './icons/BMark.vue';
 export type { IconName } from './icons/paths';
 export { useHeight, useOverflow } from './measure/size';
 export { useSharedEnter } from './motion/shared';

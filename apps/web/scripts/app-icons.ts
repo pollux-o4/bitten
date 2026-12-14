@@ -1,13 +1,10 @@
 // UI-010 · 앱 아이콘: 마크 기하 하나 + 브랜드 색에서 모든 플랫폼 아이콘을 파생한다. manifest 정본은 contracts(appManifest), ui_010이 이 표와 대조.
 // 실행: pnpm --filter @bitten/web icons (마크·색·표를 바꾼 뒤). 검사: ui-010.feature.test.ts가 파생 결과와 저장본이 같은지 본다.
 import { writeFileSync } from 'node:fs';
-import { brand } from '@bitten/ui/tokens';
+import { brand, markShape } from '@bitten/ui/tokens';
 
-/** 마크 기하(64 격자): 원 → 원으로 한 입 깎음 → 떨어져 나온 둥근 사각 조각 하나. */
-const VIEW = 64;
-const BODY = { cx: 29, cy: 35, r: 27 };
-const BITE = { cx: 50, cy: 15, r: 15 };
-const CRUMB = { x: 47, y: 5, size: 10, rx: 2.5 };
+/** 마크 기하 정본은 tokens(markShape): 화면 마크와 같은 값. */
+const { view: VIEW, body: BODY, bite: BITE, crumb: CRUMB } = markShape;
 
 export function markSvg(fill: string = brand.mark): string {
   const c = CRUMB;

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { BBentoGrid, BEmpty, BGlassBar, BPressButton, BTile, t } from '@bitten/ui';
+import { BBentoGrid, BEmpty, BGlassBar, BMark, BPressButton, BTile, t } from '@bitten/ui';
 import { computed, ref } from 'vue';
 import { provideGen } from '../lib/gen-port';
 import { memberGen } from '../lib/member-gen';
@@ -61,12 +61,16 @@ const use = () => {
 </script>
 <template>
   <main class="member">
-    <BBentoGrid v-if="phase === 'invite' || phase === 'signin'" class="gate">
+    <!-- 들어가기 화면: 앱 마크·이름을 위에 두고 좁은 카드 하나(로그인 화면의 업계 꼴). -->
+    <section v-if="phase === 'invite' || phase === 'signin' || gate" class="gate">
+      <header class="brand"><BMark :size="52" /><span class="wordmark">bitten</span></header>
+    <BBentoGrid v-if="phase === 'invite' || phase === 'signin'">
       <AccountPanel :mode="phase === 'invite' ? 'create' : 'signin'" :host="host" :recovery="recovery" :busy="busy" :passkey="canPasskey" :notice="notice" :retry-at="step.retryAt" @create="join" @signin="signin" @passkey="passkey" />
     </BBentoGrid>
-    <BBentoGrid v-else-if="gate" class="gate">
-      <JoinPanel :state="gate" :host="host" :busy="busy" :passkey="canPasskey" :notice="notice" @retry="retry" @passkey="passkey" @signin="toSignin" />
+    <BBentoGrid v-else>
+      <JoinPanel :state="gate!" :host="host" :busy="busy" :passkey="canPasskey" :notice="notice" @retry="retry" @passkey="passkey" @signin="toSignin" />
     </BBentoGrid>
+    </section>
     <template v-else-if="phase === 'in'">
       <HomeView v-if="tab === 'home' && has('personal')" @open="tab = 'gallery'" />
       <section v-else-if="tab === 'gallery' && has('personal')" class="view">
@@ -104,7 +108,9 @@ const use = () => {
 </template>
 <style scoped>
 .member{min-height:100dvh;padding:calc(var(--shell-top) + 8px) var(--pad-screen) var(--shell-bottom);max-width:720px;margin:0 auto;box-sizing:border-box}
-.gate{min-height:calc(100dvh - var(--shell-top) - var(--shell-bottom));display:grid;align-content:center}
+.gate{min-height:calc(100dvh - var(--shell-top) - var(--shell-bottom));display:grid;align-content:center;gap:24px;max-width:440px;margin:0 auto}
+.brand{display:grid;justify-items:center;gap:10px}
+.wordmark{font:800 var(--fs-headline) var(--font-sans);letter-spacing:var(--track-display);color:var(--ink)}
 .head{margin:8px 4px 16px}
 h1{font-size:var(--fs-display);font-weight:800;letter-spacing:var(--track-display);line-height:1.05;margin:0;overflow-wrap:anywhere}
 .b-meta{margin:0 4px 12px}
