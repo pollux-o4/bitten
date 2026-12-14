@@ -13,6 +13,18 @@ export const EngineDto = v.object({
   device: v.optional(v.string()),
   queue: v.pipe(v.number(), v.integer(), v.minValue(0)),
   vram: v.optional(MemoryDto),
+  /**
+   * JOB-002 엔진 점유: 보는 사람이 아닌 누가 지금 이 엔진으로 만드는 중인지와 단계만.
+   * 프롬프트·워크플로·미리보기는 담지 않는다. 내 작업이 돌고 있으면 없다(내 결과 칸이 보인다).
+   */
+  busy: v.optional(
+    v.object({
+      by: v.picklist(['owner', 'member']),
+      name: v.optional(v.string()),
+      step: v.optional(v.number()),
+      steps: v.optional(v.number()),
+    }),
+  ),
 });
 export type EngineDto = v.InferOutput<typeof EngineDto>;
 

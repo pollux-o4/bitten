@@ -5,6 +5,7 @@ import { API } from '@bitten/contracts';
 import { toGB } from '@bitten/domain';
 import type { EngineSource } from '../engine-registry.ts';
 import { type Route, route } from '../http/route.ts';
+import { enginesFor } from '../jobs/view.ts';
 import { summarize } from '../model-catalog.ts';
 import { getSpace } from '../space.ts';
 
@@ -23,7 +24,14 @@ export const engineStatuses = (engines: EngineSource): Promise<EngineDto[]> =>
 
 export const systemRoutes: Route[] = [
   route('GET', API.health, async ({ deps }) => {
-    const engines = await engineStatuses(deps.engines);
+    const engines = enginesFor(
+      await engineStatuses(deps.engines),
+      deps.store.listJobs(),
+      deps.store.shareMembers.list(),
+      {
+        kind: 'owner',
+      },
+    );
     const { total, free } = deps.memory();
     const ram = { used: toGB(total - free), total: toGB(total) };
     const body: HealthDto = { ok: engines.some((e) => e.state === 'up'), engines, ram };
