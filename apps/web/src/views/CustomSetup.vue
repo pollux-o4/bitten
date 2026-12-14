@@ -3,7 +3,7 @@ import type { CustomDto } from '@bitten/contracts';
 import { BConfirm, BModalSheet, BPressButton, BSegmented, BWell, t } from '@bitten/ui';
 import { computed, ref, watchEffect } from 'vue';
 import { draftOf, isDirty, REACHES, type Reach, savedFields } from '../lib/custom-draft';
-import { groupPreview, groupReach, groupsOf, type OptionGroup, withGroupReach } from '../lib/option-groups';
+import { groupPreview, groupReach, groupsOf, type OptionGroup, openFirst, withGroupReach } from '../lib/option-groups';
 import { inputName, setupLabels } from '../lib/options';
 import { useBitten } from '../lib/store';
 import { keyFirst } from '../lib/workflowSections';
@@ -17,8 +17,8 @@ const draft = ref(draftOf(props.custom));
 watchEffect(() => void detail(props.custom.workflow));
 const options = computed(() => keyFirst(details.get(props.custom.workflow)?.options ?? []));
 const labels = computed(() => setupLabels(options.value));
-/** 한 줄 = 한 묶음(박스 하나). 자주 바꾸는 칸이 먼저 나온 순서를 그대로 따른다. */
-const groups = computed(() => groupsOf(options.value));
+/** 한 줄 = 한 묶음(박스 하나). 홈에 보이는 칸(저장된 노출) 먼저, 그 안팎은 자주 바꾸는 칸 순서. */
+const groups = computed(() => openFirst(groupsOf(options.value), props.custom.exposed));
 /** 묶음 이름: 객체 안이면 「박스 1 · 지금 글」, 아니면 칸 이름. */
 function title(g: OptionGroup): string {
   const [first] = g.members;

@@ -71,3 +71,16 @@ export function groupPreview(g: OptionGroup): string | undefined {
   const text = g.members.find((o) => o.role === 'prompt' && typeof o.value === 'string' && o.value.trim());
   return text ? String(text.value).replace(/\s+/g, ' ').trim() : undefined;
 }
+
+/**
+ * 편집 목록 순서: 저장된 노출(홈에 보이는 나·친구 칸)이 든 묶음 먼저, 나머지(고정)는 뒤. 각 쪽은 원래 순서 유지.
+ * 기준은 저장본이라 시트에서 범위를 바꿔도 줄이 튀지 않는다. O(n).
+ */
+export function openFirst<G extends { members: readonly { key: string }[] }>(
+  groups: readonly G[],
+  exposed: readonly string[],
+): G[] {
+  const open = new Set(exposed);
+  const isOpen = (g: G) => g.members.some((o) => open.has(o.key));
+  return [...groups.filter(isOpen), ...groups.filter((g) => !isOpen(g))];
+}

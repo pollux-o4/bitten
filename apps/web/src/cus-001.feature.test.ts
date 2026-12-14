@@ -3,7 +3,7 @@ import type { WorkflowOptionDto } from '@bitten/contracts';
 import { expect } from 'vitest';
 import { draftOf, isDirty, type Reach, savedFields, withReach } from './lib/custom-draft';
 import { keepIntent } from './lib/home-intent';
-import { groupsOf, withGroupReach } from './lib/option-groups';
+import { groupsOf, openFirst, withGroupReach } from './lib/option-groups';
 import { homeLabels, keepTouched, nameOf, setupLabels } from './lib/options';
 import { keyFirst } from './lib/workflowSections';
 
@@ -111,6 +111,20 @@ describeFeature(feature, ({ Scenario, ScenarioOutline }) => {
       shown = keyFirst(roles).map((o) => o.key);
     });
     Then('칸 순서는 {string}이다', (_, s: string) => expect(shown).toEqual(list(s)));
+  });
+
+  Scenario('편집 목록은 홈에 보이는 칸(나·친구)을 고정 칸보다 먼저 둔다', ({ Given, When, Then }) => {
+    let groups: { id: string; members: { key: string }[] }[] = [];
+    let exposed: string[] = [];
+    let shown: string[] = [];
+    Given('묶음이 {string}이고 저장된 노출은 {string}다', (_, g: string, e: string) => {
+      groups = list(g).map((id) => ({ id, members: [{ key: id }] }));
+      exposed = list(e);
+    });
+    When('편집 목록을 정렬하면', () => {
+      shown = openFirst(groups, exposed).map((g) => g.id);
+    });
+    Then('묶음 순서는 {string}이다', (_, s: string) => expect(shown).toEqual(list(s)));
   });
 
   ScenarioOutline('객체 안 칸은 원소 하나가 한 줄로 묶이고 글 칸만 함께 열린다', ({ Given, When, Then }, ex) => {

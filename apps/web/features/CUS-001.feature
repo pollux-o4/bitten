@@ -60,6 +60,11 @@ Feature: 커스텀 편집 시트
     When 편집 목록을 만들면
     Then 칸 순서는 "t,s,x,w"이다
 
+  Scenario: 편집 목록은 홈에 보이는 칸(나·친구)을 고정 칸보다 먼저 둔다
+    Given 묶음이 "박스1,박스2,27.prompt"이고 저장된 노출은 "27.prompt"다
+    When 편집 목록을 정렬하면
+    Then 묶음 순서는 "27.prompt,박스1,박스2"이다
+
   Scenario Outline: 객체 안 칸은 원소 하나가 한 줄로 묶이고 글 칸만 함께 열린다
     Given 칸이 "<칸>"이다
     When 묶음 "<묶음>"을 "<범위>"로 고르면
