@@ -7,7 +7,7 @@ defineEmits<{ toggle: [] }>();
 </script>
 <template><button type="button" class="chip neu" :aria-pressed="!!pressed" @click="$emit('toggle')"><slot /><span v-if="count !== undefined" class="count">{{ count }}</span></button></template>
 <style scoped>
-.chip{--lift:var(--raise-md);--sink:var(--inset-sm);min-height:var(--touch);display:inline-flex;align-items:center;gap:6px;white-space:nowrap;padding:0 14px;border-radius:var(--r-pill);font-weight:500;font-size:var(--fs-footnote)}
+.chip{--lift:var(--raise-md);--sink:var(--inset-sm);min-height:var(--touch);display:inline-flex;align-items:center;gap:6px;max-width:100%;overflow-wrap:anywhere;text-align:start;padding:6px 14px;border-radius:calc(var(--touch) / 2);font-weight:500;font-size:var(--fs-footnote)}
 .chip[aria-pressed=true]{background:var(--field);font-weight:700}
 .count{color:var(--ink-muted);font-variant-numeric:tabular-nums;font-weight:500}
 </style>

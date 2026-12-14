@@ -26,6 +26,9 @@ export const OCCUPANCY_EXTREME = {
   ahead: 128,
   step: 9999,
   steps: 10000,
+  /** 워크플로 파일 이름 그대로(Name 상한 80자, 밑줄로 이어 줄바꿈 기회 없음) · 극단 세로 비율. */
+  workflow: 'SDXL_Portrait_FaceDetailer_HandFix_4xUltraSharpUpscale_FilmGrain_v2_experimental',
+  aspect: '9:16',
 } as const;
 
 /** 뷰어 극한 세트: 앞에서부터 JSON 프롬프트 → 무공백 파노라마 → 세로 사진. */

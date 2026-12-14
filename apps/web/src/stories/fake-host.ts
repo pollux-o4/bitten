@@ -475,7 +475,7 @@ const memberJobs = (s: Scenario): JobDto[] =>
   s === 'member-running' || s === 'member-two-engines'
     ? [{ ...running, id: 'mj2', preview: true }, doneJob]
     : s === 'member-waiting-extreme'
-      ? [waitingJob('mj4', OCCUPANCY_EXTREME.ahead), doneJob]
+      ? [{ ...waitingJob('mj4', OCCUPANCY_EXTREME.ahead), custom: 'w1', aspect: OCCUPANCY_EXTREME.aspect }, doneJob]
       : s === 'member-failed'
         ? [{ ...running, id: 'mj3', status: 'failed', error: 'job.noOutput', progress: 1 }, doneJob]
         : [doneJob];
@@ -493,7 +493,13 @@ const memberEngines = (s: Scenario) =>
 export const ROUTES = {
   // SHARE-003 참여자 앱: 공개 워크플로 하나, 내 작업 하나(결과 1장).
   [API.memberMe]: () => ({ name: '민지', room: 'bitten-KKA' }),
-  [API.memberWorkflows]: () => [{ id: 'w1', name: '인물 사진', exposed: ['프롬프트'] }],
+  [API.memberWorkflows]: (s: Scenario) => [
+    {
+      id: 'w1',
+      name: s === 'member-waiting-extreme' ? OCCUPANCY_EXTREME.workflow : '인물 사진',
+      exposed: ['프롬프트'],
+    },
+  ],
   [API.memberJobs]: (s: Scenario) => memberJobs(s),
   [API.memberEngines]: (s: Scenario) => memberEngines(s),
   [API.health]: (s: Scenario) => health(s === 'generating' || !!BUSY[s], NO_ENGINE.includes(s), s),
@@ -501,7 +507,8 @@ export const ROUTES = {
   [API.discover]: (s: Scenario) => (s === 'engines-found' ? [{ url: 'http://127.0.0.1:8188', version: '0.3.60' }] : []),
   [API.workflows]: (s: Scenario) => (s === 'workflows-empty' ? [] : s === 'workflows-long' ? longRows : [workflowRow]),
   [API.customs]: () => customs,
-  [API.jobs]: (s: Scenario) => (s === 'generating' ? [running] : s === 'owner-waiting' ? [waitingJob('jw', 1)] : []),
+  [API.jobs]: (s: Scenario) =>
+    s === 'generating' ? [running] : s === 'owner-waiting' ? [{ ...waitingJob('jw', 1), custom: 'c1' }] : [],
   [API.assets]: (_s: Scenario, qs?: URLSearchParams) =>
     qs?.get('location') === 'trash'
       ? assets.slice(4).map((a) => ({ ...a, location: 'trash' as const, trashedAt: T0 }))
