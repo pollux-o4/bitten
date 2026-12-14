@@ -1,6 +1,6 @@
 import { globSync, readFileSync } from 'node:fs';
-import { compileTemplate, parse } from 'vue/compiler-sfc';
 import { expect, it } from 'vitest';
+import { compileTemplate, parse } from 'vue/compiler-sfc';
 
 /** 타입 검사(vue-tsc)가 놓치는 템플릿 컴파일 오류(예: 한 요소에 v-bind 객체 둘)를 화면이 깨지기 전에 잡는다. */
 it('모든 .vue 템플릿이 컴파일된다', () => {

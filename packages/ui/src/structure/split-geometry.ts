@@ -24,4 +24,9 @@ export function idlePieces(axis: Axis, w: number, h: number, tiles?: readonly [B
 export const naturalHeight = ([a, b]: readonly [Box, Box]) => Math.max(a.top + a.height, b.top + b.height);
 
 /** 조각 안 그림 틀: 무대 원점에 고정(조각 위치만큼 거꾸로 밀기). 갈라지면 두 칸을 다 덮게 늘어나 끊기지 않음. */
-export const frameOf = (piece: Box, w: number, h: number): Box => ({ left: -piece.left, top: -piece.top, width: w, height: h });
+export const frameOf = (piece: Box, w: number, h: number): Box => ({
+  left: -piece.left,
+  top: -piece.top,
+  width: w,
+  height: h,
+});
