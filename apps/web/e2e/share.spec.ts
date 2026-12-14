@@ -61,6 +61,22 @@ test('share_002_settings_wired 설정에서 켜고 만든 초대 링크로 들�
     await expect(member.getByRole('heading', { name: '내가 만든 그림' })).toBeVisible({ timeout: 1_000 });
   }).toPass({ timeout: 10_000 });
 
+  // SHARE-006 · ADR-0028: 내 그림을 방에 올린다(그림 바이트는 protobuf 본문) → 공용 칸에 뜬다.
+  await member
+    .getByRole('img', { name: `참여자 그림 ${tag}` })
+    .first()
+    .click();
+  await member.getByRole('switch', { name: '방 사람 모두와 방장이 볼 수 있음에 동의' }).click();
+  const sent = member.waitForRequest((r) => r.method() === 'POST' && r.url().includes('/gallery'));
+  await member.getByRole('button', { name: '방에 올리기' }).last().click();
+  expect((await sent).headers()['content-type']).toBe('application/x-protobuf');
+  const shared = member.getByRole('img', { name: '민지' }).first();
+  await expect(shared).toBeVisible({ timeout: 10_000 });
+  // 올린 바이트가 그대로 돌아와 그림으로 풀린다(깨진 그림이면 0).
+  await expect.poll(() => shared.evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth)).toBeGreaterThan(0);
+  await member.waitForTimeout(600); // 나타나기 전환이 끝난 화면을 남긴다
+  await member.screenshot({ path: 'test-results/share-006-published.png' });
+
   // 끄고 정리: 다른 @global 테스트에 영향 없게.
   await request.put('/api/share/enabled', { data: { enabled: false } });
   await guest.close();

@@ -12,6 +12,7 @@ import {
   AssistProbeResultDto,
   AssistSettingsDto,
   apiPath,
+  assistChatWire,
   BackupPreviewDto,
   BackupResultDto,
   type CreateAssistLinkDto,
@@ -59,7 +60,7 @@ import {
 } from '@bitten/contracts';
 import { t } from '@bitten/ui';
 import * as v from 'valibot';
-import { request, send, url } from './http';
+import { request, send, url, wireInit } from './http';
 
 const HEALTH_TIMEOUT_MS = 4000;
 
@@ -91,7 +92,7 @@ const json = (method: string, body: unknown): RequestInit => ({ method, body: JS
 
 /** SSE 응답 → 계약 이벤트(Iterator). 실패 응답은 send가 화면 문구로 던진다. */
 async function* events<S extends v.GenericSchema>(schema: S, path: string, init: RequestInit) {
-  const res = await send(path, { ...init, headers: { 'content-type': 'application/json' } });
+  const res = await send(path, { headers: { 'content-type': 'application/json' }, ...init });
   if (!res.body) return;
   const decoder = createSseDecoder();
   const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
@@ -131,7 +132,7 @@ export const api = {
   removeAssistLink: (id: string) => remove(apiPath(API.assistLink, { id })),
   probeAssist: (req: AssistProbeDto) => call(AssistProbeResultDto, API.assistProbe, json('POST', req), 6000),
   assistChat: (req: AssistChatDto, signal: AbortSignal) =>
-    events(AssistEvent, API.assistChat, { ...json('POST', req), signal }),
+    events(AssistEvent, API.assistChat, { ...wireInit('POST', assistChatWire, req), signal }),
   modelKinds: () => call(v.array(ModelKindDto), API.modelKinds),
   /** HOST-003: 종류·검색어로 거른 모델 파일 한 쪽. 빈 값은 보내지 않는다. */
   modelFiles: (query: Partial<ModelFileQuery>) => {

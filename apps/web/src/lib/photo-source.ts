@@ -3,7 +3,6 @@
 import type { JobDto, PublishSharedDto, SharedItemDto } from '@bitten/contracts';
 import { t } from '@bitten/ui';
 import { getCurrentInstance, onBeforeUnmount, type Ref, ref, watch } from 'vue';
-import { b64url } from './bytes';
 import { altText } from './format';
 import { ApiError } from './http';
 import { deviceKey } from './member-keys';
@@ -78,7 +77,7 @@ export function photoPrompt(p: Photo): string | undefined {
 export function publishBody(image: Uint8Array, settings: Photo['settings'], withSettings: boolean): PublishSharedDto {
   const prompt = withSettings ? settings?.prompt : undefined;
   return {
-    image: b64url(image),
+    image,
     agreed: true,
     ...(typeof prompt === 'string' && prompt ? { settings: { prompt } } : {}),
   };

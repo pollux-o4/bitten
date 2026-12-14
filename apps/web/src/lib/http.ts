@@ -1,5 +1,5 @@
 // host HTTP 기본부: 보내기·실패(ApiError)·실패 옵저버. 방장(api)·참여자(share-api) 클라이언트가 같이 쓴다. 엔드포인트는 모른다.
-import { ERROR_CODES, type ErrorBody, type ErrorCode } from '@bitten/contracts';
+import { ERROR_CODES, type ErrorBody, type ErrorCode, PROTOBUF_TYPE, type Wire } from '@bitten/contracts';
 import { t } from '@bitten/ui';
 import { tError } from './errors';
 
@@ -61,6 +61,17 @@ export async function request<T>(path: string, method = 'GET', body?: unknown): 
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
   });
   return (res.status === 204 ? undefined : await res.json()) as T;
+}
+
+/** ADR-0028: 그림 바이트가 지나는 본문(protobuf). 받는 쪽 응답은 request·events와 같은 길로 읽는다. */
+export const wireInit = <T>(method: string, wire: Wire<T>, dto: T): RequestInit => ({
+  method,
+  credentials: 'same-origin',
+  headers: { 'content-type': PROTOBUF_TYPE },
+  body: wire.encode(dto) as BodyInit,
+});
+export async function requestWire<R, T>(path: string, method: string, wire: Wire<T>, dto: T): Promise<R> {
+  return (await (await send(path, wireInit(method, wire, dto))).json()) as R;
 }
 
 /** 바이너리 응답(봉인본·그림). 실패 갈래는 request와 같다. */

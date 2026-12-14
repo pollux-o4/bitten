@@ -23,7 +23,7 @@ export function applyEvent(turn: ChatTurn, event: AssistEvent): boolean {
   return event.type === 'done' || event.type === 'error';
 }
 
-/** 붙인 사진 한 장: 미리보기 주소 + 보낼 참조(갤러리 id 또는 줄인 data URL). */
+/** 붙인 사진 한 장: 미리보기 주소 + 보낼 참조(갤러리 id 또는 줄인 바이트). 기기 사진은 src(blob:)가 곧 신원. */
 export interface Shot {
   src: string;
   ref: AssistImage;
@@ -36,7 +36,7 @@ export const toView = (turn: Turn): ChatTurn =>
   turn.attached?.length ? { ...turn, images: turn.attached.map((s) => s.src) } : turn;
 
 const room = (tray: readonly Shot[]) => Math.max(0, ASSIST_IMAGE.max - tray.length);
-const keyOf = (ref: AssistImage) => (ref.kind === 'asset' ? `asset:${ref.id}` : ref.url);
+const keyOf = (s: Shot) => (s.ref.kind === 'asset' ? `asset:${s.ref.id}` : s.src);
 
 /**
  * 붙이기 규칙 한 곳(순수): 이미 붙은 것은 거르고 남은 칸만큼 받는다.
@@ -47,8 +47,8 @@ export function admit(
   incoming: readonly Shot[],
   { skipped = 0, failed = 0 } = {},
 ): { add: Shot[]; notice: 'assist.image.limit' | 'assist.error.image' | undefined } {
-  const seen = new Set(tray.map((s) => keyOf(s.ref)));
-  const fresh = incoming.filter((s) => !seen.has(keyOf(s.ref)) && seen.add(keyOf(s.ref)));
+  const seen = new Set(tray.map(keyOf));
+  const fresh = incoming.filter((s) => !seen.has(keyOf(s)) && seen.add(keyOf(s)));
   const add = fresh.slice(0, room(tray));
   const over = skipped > 0 || add.length < fresh.length;
   const notice = over ? 'assist.image.limit' : failed ? 'assist.error.image' : undefined;
@@ -69,8 +69,8 @@ export function history(turns: readonly Turn[]): AssistMessage[] {
   return out;
 }
 
-/** 기기 사진 → 긴 변 1024 JPEG data URL. 올리는 양만 줄이고, 최종 규칙은 host가 다시 맞춘다. */
-async function shrink(file: File): Promise<string> {
+/** 기기 사진 → 긴 변 1024 JPEG 바이트 + 미리보기 blob: 주소. 올리는 양만 줄이고, 최종 규칙은 host가 다시 맞춘다. */
+async function shrink(file: File): Promise<Shot> {
   const bitmap = await createImageBitmap(file);
   const scale = Math.min(1, ASSIST_IMAGE.edge / Math.max(bitmap.width, bitmap.height));
   const canvas = document.createElement('canvas');
@@ -78,8 +78,16 @@ async function shrink(file: File): Promise<string> {
   canvas.height = Math.round(bitmap.height * scale);
   canvas.getContext('2d')?.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
   bitmap.close();
-  return canvas.toDataURL('image/jpeg', 0.85);
+  const blob = await new Promise<Blob>((ok, no) =>
+    canvas.toBlob((b) => (b ? ok(b) : no(new Error('encode failed'))), 'image/jpeg', 0.85),
+  );
+  const bytes = new Uint8Array(await blob.arrayBuffer());
+  return { src: URL.createObjectURL(blob), ref: { kind: 'data', type: 'image/jpeg', bytes } };
 }
+/** blob: 미리보기는 대화가 지워질 때 함께 돌려준다. */
+const release = (shots: readonly Shot[]) => {
+  for (const s of shots) if (s.ref.kind === 'data') URL.revokeObjectURL(s.src);
+};
 
 const state = reactive({
   settings: undefined as AssistSettingsDto | undefined,
@@ -97,14 +105,13 @@ function put(incoming: readonly Shot[], counts?: { skipped?: number; failed?: nu
 }
 async function attachFiles(files: readonly File[]) {
   const take = files.slice(0, room(state.pending)); // 넘치는 파일은 줄이지도 않는다
-  const urls = await Promise.all(take.map((f) => shrink(f).catch(() => undefined)));
-  const shots = urls.flatMap((url) => (url ? [{ src: url, ref: { kind: 'data', url } as const }] : []));
+  const shots = (await Promise.all(take.map((f) => shrink(f).catch(() => undefined)))).filter((s) => s !== undefined);
   put(shots, { skipped: files.length - take.length, failed: take.length - shots.length });
 }
 /** 갤러리 사진은 id만 보낸다(원본 줄이기는 host). */
 const attachAsset = (id: string) => put([{ src: api.fileUrl(id, 'thumb'), ref: { kind: 'asset', id } }]);
 function detach(index: number) {
-  state.pending.splice(index, 1);
+  release(state.pending.splice(index, 1));
   state.notice = '';
 }
 let seq = 0;
@@ -156,6 +163,7 @@ async function ask(text: string) {
 const stop = () => controller?.abort();
 function reset() {
   stop();
+  release([...state.pending, ...state.turns.flatMap((x) => x.attached ?? [])]);
   state.turns = [];
   state.pending = [];
   state.notice = '';

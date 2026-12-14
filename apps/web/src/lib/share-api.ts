@@ -12,12 +12,13 @@ import {
   type MemberSigninResultDto,
   type MemberWorkflowDto,
   type PublishSharedDto,
+  publishSharedWire,
   type SealKeyDto,
   type SharedItemDto,
   type ShareInviteDto,
   type ShareStateDto,
 } from '@bitten/contracts';
-import { request, requestBytes } from './http';
+import { request, requestBytes, requestWire } from './http';
 
 /** 제공자(이 PC 주인) 쪽. */
 export const shareApi = {
@@ -66,7 +67,7 @@ const sharedGalleryAt = (list: string, item: string, file: string): SharedGaller
     const qs = new URLSearchParams(Object.entries(q).map(([k, v]) => [k, String(v)])).toString();
     return request<SharedItemDto[]>(qs ? `${list}?${qs}` : list);
   },
-  publish: (dto) => request<SharedItemDto>(list, 'POST', dto),
+  publish: (dto) => requestWire<SharedItemDto, PublishSharedDto>(list, 'POST', publishSharedWire, dto),
   remove: (id) => request<void>(apiPath(item, { id }), 'DELETE'),
   fileUrl: (id) => apiPath(file, { id }),
 });

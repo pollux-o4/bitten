@@ -128,7 +128,7 @@ describeFeature(feature, ({ Scenario }) => {
         body = publishBody(IMG, { prompt }, false);
       });
       Then('본문에 설정값이 없다', () => {
-        expect(body).toEqual({ image: 'AQID', agreed: true });
+        expect(body).toEqual({ image: IMG, agreed: true });
       });
       When('같은 그림을 설정값과 함께 올리면', () => {
         body = publishBody(IMG, { prompt: '노을' }, true);
