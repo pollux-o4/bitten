@@ -77,7 +77,8 @@ watch(
 .mt img.mt__live{opacity:1;filter:blur(calc((1 - var(--p)) * 10px + 2px)) saturate(calc(.7 + var(--p) * .3));transform:scale(1.06);transition:filter var(--dur-slow) linear}
 .mt img,.mt__img,.mt__ph{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .mt__ph{display:grid;place-items:center;background:var(--meter-track);color:var(--ink-muted)}
-.mt__ph.mood{background:radial-gradient(circle at 30% 30%,var(--tint),transparent 70%),conic-gradient(from 40deg,var(--media-bg),var(--tint),var(--media-bg))}
+/* 생성 중 바닥은 대기 그림 배경과 같은 원본: 막이 걷혀도 색이 이어진다. */
+.mt__ph.mood{background:var(--idle-surface)}
 .mt__pick{position:absolute;z-index:1;right:8px;bottom:8px;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;box-sizing:border-box;border:2px solid var(--on-tint);background:color-mix(in srgb,var(--media-bg) 30%,transparent)}
 .mt__pick.on{background:var(--tint);color:var(--on-tint)}
 .mt:has(.mt__pick.on)::after{content:'';position:absolute;inset:0;background:color-mix(in srgb,var(--canvas) 35%,transparent);pointer-events:none}

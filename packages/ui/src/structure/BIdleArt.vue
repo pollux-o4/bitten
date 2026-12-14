@@ -127,8 +127,8 @@ onBeforeUnmount(() => off());
 <style scoped>
 .art{position:absolute;inset:0;width:100%;height:100%}
 .art *{transform-box:view-box}
-.bg-in{stop-color:color-mix(in oklab,var(--tint) 14%,var(--canvas))}
-.bg-out{stop-color:color-mix(in oklab,var(--tint) 30%,var(--canvas))}
+.bg-in{stop-color:var(--idle-in)}
+.bg-out{stop-color:var(--idle-out)}
 .glow-in{stop-color:var(--p-amber-400);stop-opacity:.32}
 .glow-out{stop-color:var(--p-wine-500);stop-opacity:0}
 .ba0{stop-color:var(--p-amber-400);stop-opacity:.95}

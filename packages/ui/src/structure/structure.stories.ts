@@ -91,7 +91,7 @@ export const Split: StoryObj = {
       <div style="display:flex;gap:8px;margin-bottom:12px"><button data-testid="toggle" @click="split = !split">{{ split ? '대기로' : '실행' }}</button><button v-for="r in ['3/4','1/1','4/3']" :key="r" :data-testid="'ratio-' + r" :aria-pressed="ratio === r" @click="run(r)">{{ r.replace('/', ':') }}</button></div>
       <BBentoGrid>
         <BSplitStage :split="stage.split" :axis="wide(stage.shape) ? 'y' : 'x'">
-          <BTile :span="wide(stage.shape) ? 4 : 2" :rows="2" :style="{ aspectRatio: stage.shape }" style="padding:0;overflow:hidden"><div style="height:100%;background:linear-gradient(160deg,#c9879a,#4a2b36)" /></BTile>
+          <BTile :span="wide(stage.shape) ? 4 : 2" :rows="2" :style="{ aspectRatio: stage.shape }" style="padding:0;overflow:hidden"><div style="height:100%;background:var(--idle-surface)" /></BTile>
           <BStatTile :stats="stats" :span="wide(stage.shape) ? 4 : 2" :rows="wide(stage.shape) ? 1 : 2" />
         </BSplitStage>
       </BBentoGrid>
