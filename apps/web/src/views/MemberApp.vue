@@ -87,7 +87,7 @@ const use = () => {
         </BBentoGrid>
       </section>
       <section v-else-if="tab === 'settings' && has('personal')" class="view">
-        <header class="head"><h1>{{ t('nav.settings.label') }}</h1></header>
+        <header class="head"><h1 class="b-tab-title">{{ t('nav.settings.label') }}</h1></header>
         <BBentoGrid>
           <BTile :span="4" :label="t('share.mine.me')">{{ name }}</BTile>
           <BTile v-if="canPasskey" :span="4" :label="t('share.mine.passkeyAdd')">

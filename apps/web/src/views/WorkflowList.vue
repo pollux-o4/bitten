@@ -92,7 +92,8 @@ function drop(e: DragEvent) {
 <template>
   <section class="view list" :class="{ over }" @dragover.prevent="over = true" @dragleave.self="over = false" @drop.prevent="drop">
     <header class="head">
-      <h1 class="grow">{{ t('workflow.list.title') }}</h1>
+      <h1 class="b-tab-title">{{ t('workflow.list.title') }}</h1>
+      <span class="grow" />
       <BPressButton shape="round" :label="t('workflow.list.refresh')" :loading="busy.is('refresh')" @click="busy.during('refresh', bitten.loadLibrary)"><BIcon name="redo" :size="18" /></BPressButton>
       <BPressButton v-if="state.workflows.length" shape="round" :label="t('workflow.folder.new')" @click="manage($event, { kind: 'new' })"><BIcon name="folderPlus" :size="18" /></BPressButton>
       <BFileButton :label="t('workflow.import.pick')" :accept="ACCEPT" multiple :busy="busy.is('import')" @pick="take" @reject="reject"><BIcon name="upload" :size="18" />{{ t('workflow.import.upload') }}</BFileButton>

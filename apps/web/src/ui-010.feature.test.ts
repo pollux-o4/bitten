@@ -1,9 +1,12 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describeFeature, loadFeature } from '@amiceli/vitest-cucumber';
 import { appManifest } from '@bitten/contracts';
+import { type CopyKey, tKey } from '@bitten/ui';
 import { brand } from '@bitten/ui/tokens';
 import { expect } from 'vitest';
 import { fitsSafeZone, ICONS, iconManifest, markSvg } from '../scripts/app-icons.ts';
+import { navOf } from './lib/surfaces';
 
 // UI-010 동작 사례의 정본은 features/UI-010.feature.
 const feature = await loadFeature('apps/web/features/UI-010.feature');
@@ -47,5 +50,24 @@ describeFeature(feature, ({ Scenario }) => {
     Then('마크는 안전 영역(지름 80%) 안에 들어간다', () => {
       for (const i of plated) expect(fitsSafeZone(i.scale ?? 1), i.file).toBe(true);
     });
+  });
+
+  Scenario('탭 화면은 탭 이름을 큰 제목으로 되풀이하지 않는다', ({ Given, When, Then }) => {
+    let labels = new Set<string>();
+    let repeated: string[] = [];
+    Given('방장·참여자 탭 이름들', () => {
+      labels = new Set([...navOf('owner'), ...navOf('member')].map((n) => n.label));
+    });
+    When('화면 파일의 큰 제목(h1)을 훑으면', () => {
+      const dir = join(import.meta.dirname, 'views');
+      repeated = readdirSync(dir)
+        .filter((f) => f.endsWith('.vue'))
+        .flatMap((f) =>
+          [...readFileSync(join(dir, f), 'utf8').matchAll(/<h1([^>]*)>\{\{ t\('([\w.]+)'\) \}\}/g)]
+            .filter(([, attrs, key]) => labels.has(tKey(key as CopyKey)) && !attrs?.includes('b-tab-title'))
+            .map(([, , key]) => `${f}:${key}`),
+        );
+    });
+    Then('탭 이름과 같은 제목은 모두 눈에 보이지 않는 제목(b-tab-title)이다', () => expect(repeated).toEqual([]));
   });
 });

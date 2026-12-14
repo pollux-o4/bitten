@@ -71,7 +71,7 @@ onMounted(async () => {
 <template>
   <section class="view">
     <BAura :active="!!now" />
-    <header class="head"><h1>{{ t('home.title.default') }}</h1></header>
+    <header class="head"><h1 class="b-tab-title">{{ t('home.title.default') }}</h1></header>
     <p v-if="lowSpace" data-testid="home-space-low" class="b-meta">{{ t('space.low.banner', { free: lowFreeLabel }) }}</p>
     <BBentoGrid>
       <BTile v-if="unconnected && gen.role === 'owner'" :span="4" class="connect">

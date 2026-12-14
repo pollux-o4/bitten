@@ -142,7 +142,7 @@ onBeforeUnmount(() => {
   <StackView v-if="stackItems" :items="stackItems" @back="route.close" @open="(id) => emit('open', id)" />
   <section v-else class="view gal" :class="{ selecting }">
     <header class="head">
-      <h1>{{ t('gallery.title.default') }}<span class="count" :class="{ gone: filter === 'trash' || !items.length }" :aria-hidden="filter === 'trash' || !items.length">{{ t('gallery.count.label', { count: items.length }) }}</span></h1>
+      <h1 class="b-tab-title">{{ t('gallery.title.default') }}</h1><span class="count" :class="{ gone: filter === 'trash' || !items.length }" :aria-hidden="filter === 'trash' || !items.length">{{ t('gallery.count.label', { count: items.length }) }}</span>
       <!-- 서로 배타적인 보기 셋: 칩 묶음 대신 분할 선택. -->
       <BSegmented v-model="filter" look="ink" class="filter" :label="t('gallery.filter.label')" :options="filters" />
       <div class="head-end">

@@ -110,7 +110,8 @@ watch(() => state.offline, loadAll);
   <section class="view">
     <template v-if="!page">
       <header class="head">
-        <h1>{{ t('settings.title.default') }}</h1>
+        <h1 class="b-tab-title">{{ t('settings.title.default') }}</h1>
+        <span />
         <!-- HELP-001: 도움말 진입점은 이 버튼 하나(연결 없이도 열림). -->
         <BPressButton shape="round" href="#help" :label="t('settings.help.open')"><BIcon name="help" :size="20" /></BPressButton>
       </header>
