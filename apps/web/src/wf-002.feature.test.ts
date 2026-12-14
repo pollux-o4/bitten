@@ -74,4 +74,35 @@ describeFeature(feature, ({ Scenario, ScenarioOutline }) => {
       });
     },
   );
+
+  Scenario('같은 타입 입력이 둘이면 선은 칸 번호대로 붙는다', ({ Given, When, Then }) => {
+    let node = base;
+    let d = '';
+    Given('입력 소켓 "positive:CONDITIONING", "negative:CONDITIONING"인 노드', () => {
+      node = {
+        ...base,
+        id: '2',
+        x: 600,
+        inputs: [
+          { name: 'positive', type: 'CONDITIONING' },
+          { name: 'negative', type: 'CONDITIONING', linked: true },
+        ],
+      };
+    });
+    When('두 번째 칸으로 CONDITIONING 선이 들어오면', () => {
+      const [wire] = wiresOf(
+        [{ from: '1', to: '2', type: 'CONDITIONING', fromSlot: 0, toSlot: 1 }],
+        new Map([
+          ['1', base],
+          ['2', node],
+        ]),
+        new Map([['2', faceOf(node)]]),
+      );
+      d = wire?.d ?? '';
+    });
+    Then('선의 끝은 negative 소켓 높이다', () => {
+      const y = faceOf(node).sockets.find((s) => s.name === 'negative')?.y;
+      expect(d.endsWith(`600 ${y}`)).toBe(true);
+    });
+  });
 });

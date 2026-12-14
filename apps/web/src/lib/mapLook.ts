@@ -31,8 +31,8 @@ export function wiresOf(
     const a = byId.get(l.from);
     const b = byId.get(l.to);
     if (!a || !b) return [];
-    const out = socketAt(faces.get(l.from), 'out', l.type);
-    const into = socketAt(faces.get(l.to), 'in', l.type);
+    const out = socketAt(faces.get(l.from), 'out', l.type, l.fromSlot);
+    const into = socketAt(faces.get(l.to), 'in', l.type, l.toSlot);
     const x1 = a.x + a.w;
     const y1 = out?.y ?? a.y + 14;
     const x2 = b.x;

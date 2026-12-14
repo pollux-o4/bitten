@@ -96,8 +96,11 @@ export function faceOf(node: LayoutNode, overlays: readonly (RowOverlay | undefi
 }
 
 /** 선 끝: 같은 타입 소켓(없으면 첫 소켓, 그것도 없으면 제목 아래 첫 줄). */
-export function socketAt(face: NodeFace | undefined, side: 'in' | 'out', type: string) {
+export function socketAt(face: NodeFace | undefined, side: 'in' | 'out', type: string, slot?: number) {
   const mine = face?.sockets.filter((s) => s.side === side) ?? [];
   const up = type.toUpperCase();
-  return mine.find((s) => s.type.toUpperCase() === up) ?? mine[0];
+  const same = (s: FaceSocket | undefined) => s !== undefined && s.type.toUpperCase() === up;
+  // 칸 번호가 같은 타입 소켓을 가리키면 그 칸(같은 타입 둘: positive·negative), 아니면 첫 같은 타입.
+  const at = slot === undefined ? undefined : mine[slot];
+  return same(at) ? at : (mine.find(same) ?? mine[0]);
 }

@@ -86,7 +86,15 @@ const LayoutParts = {
       subgraph: v.optional(v.literal(true)),
     }),
   ),
-  links: v.array(v.object({ from: v.string(), to: v.string(), type: v.string() })),
+  links: v.array(
+    v.object({
+      from: v.string(),
+      to: v.string(),
+      type: v.string(),
+      fromSlot: v.optional(v.number()),
+      toSlot: v.optional(v.number()),
+    }),
+  ),
   groups: v.array(v.object({ title: v.string(), ...Box, color: v.optional(v.string()) })),
 };
 export const SubLayoutDto = v.object({ name: v.string(), ...LayoutParts });

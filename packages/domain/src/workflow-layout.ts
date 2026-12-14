@@ -37,6 +37,9 @@ export interface LayoutLink {
   from: string;
   to: string;
   type: string;
+  /** 엔진의 출력·입력 칸 번호(있을 때만). */
+  fromSlot?: number;
+  toSlot?: number;
 }
 export interface LayoutGroup {
   title: string;
@@ -133,10 +136,16 @@ function nodeOf(
   };
 }
 
-const linkEnds = (item: unknown): { from: unknown; to: unknown; type: unknown } => {
-  if (Array.isArray(item)) return { from: item[1], to: item[3], type: item[5] };
+const linkEnds = (item: unknown) => {
+  if (Array.isArray(item)) return { from: item[1], to: item[3], type: item[5], fromSlot: item[2], toSlot: item[4] };
   const r = rec(item);
-  return { from: r?.origin_id, to: r?.target_id, type: r?.type };
+  return { from: r?.origin_id, to: r?.target_id, type: r?.type, fromSlot: r?.origin_slot, toSlot: r?.target_slot };
+};
+const slot = (v: unknown) => (Number.isInteger(v) && (v as number) >= 0 ? (v as number) : undefined);
+/** 칸 번호가 있는 쪽만 싣는다. */
+const slotsOf = (l: { fromSlot: unknown; toSlot: unknown }) => {
+  const [fromSlot, toSlot] = [slot(l.fromSlot), slot(l.toSlot)];
+  return { ...(fromSlot === undefined ? {} : { fromSlot }), ...(toSlot === undefined ? {} : { toSlot }) };
 };
 
 /** 배열 [id, from, fromSlot, to, toSlot, type] 또는 객체 {origin_id, target_id, type}. alias는 경계 노드 id(-10·-20)를 바꾼다. */
@@ -152,7 +161,8 @@ function linksOf(
     if (l.from === undefined || l.to === undefined) continue;
     const from = alias.get(String(l.from)) ?? key(prefix, l.from);
     const to = alias.get(String(l.to)) ?? key(prefix, l.to);
-    if (known.has(from) && known.has(to)) links.push({ from, to, type: typeof l.type === 'string' ? l.type : '*' });
+    if (!known.has(from) || !known.has(to)) continue;
+    links.push({ from, to, type: typeof l.type === 'string' ? l.type : '*', ...slotsOf(l) });
   }
   return links;
 }

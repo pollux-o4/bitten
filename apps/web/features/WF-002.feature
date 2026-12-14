@@ -17,3 +17,8 @@ Feature: 그래프 지도 노드 모양
     When 노드 본문을 펼치면
     Then 입력 소켓은 "ref,width", 출력 소켓은 "IMAGE"이다
     And IMAGE 선의 끝은 출력 소켓 높이다
+
+  Scenario: 같은 타입 입력이 둘이면 선은 칸 번호대로 붙는다
+    Given 입력 소켓 "positive:CONDITIONING", "negative:CONDITIONING"인 노드
+    When 두 번째 칸으로 CONDITIONING 선이 들어오면
+    Then 선의 끝은 negative 소켓 높이다

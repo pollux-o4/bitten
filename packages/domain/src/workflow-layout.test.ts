@@ -23,7 +23,7 @@ describe('layoutOf', () => {
       groups: [{ title: '로드', bounding: [-10, -40, 340, 160], color: '#3f789e' }],
     });
     expect(l?.nodes[1]).toMatchObject({ id: '2', title: '샘플러', x: 400, w: 300, mode: 4, bgcolor: '#353' });
-    expect(l?.links).toEqual([{ from: '1', to: '2', type: 'MODEL' }]);
+    expect(l?.links).toEqual([{ from: '1', to: '2', type: 'MODEL', fromSlot: 0, toSlot: 0 }]);
     expect(l?.groups[0]).toMatchObject({ title: '로드', w: 340 });
   });
   it('wf_002_API 형식이나 빈 그래프는 배치가 없다', () => {
