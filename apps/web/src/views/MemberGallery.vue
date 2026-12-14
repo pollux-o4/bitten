@@ -22,8 +22,7 @@ const shelves = computed(() => [
   { value: 'shared' as const, label: t('gallery.shelf.shared') },
 ]);
 const source = computed(() => mineSource(props.jobs));
-/** 아직 그림이 없는 작업(만드는 중·실패)은 목록 위에 상태로만 보인다. */
-const pending = computed(() => props.jobs.filter((j) => !j.assetIds.length));
+// 만드는 중·실패는 홈(진행 칸·실패 줄)이 보인다. 갤러리는 방장처럼 그림만.
 const mine = ref<InstanceType<typeof PhotoShelf>>();
 const { busy, error, run } = useTask();
 
@@ -74,9 +73,6 @@ const publish = (p: Photo) =>
           <BPressButton variant="primary" :disabled="!agreed" :loading="busy" @click="publish(picked)">{{ t('gallery.shared.publish') }}</BPressButton>
         </div>
       </BTile>
-      <BBentoGrid v-if="pending.length" photos>
-        <BTile v-for="j in pending" :key="j.id" :span="1" class="wait" role="status">{{ t(j.status === 'failed' ? 'share.mine.failed' : 'share.mine.waiting') }}</BTile>
-      </BBentoGrid>
       <PhotoShelf ref="mine" :source="source" icon="photos" :empty="t('share.mine.none')" @select="pick">
         <template #locked>
           <form class="unlock" @submit.prevent="unlock">
@@ -94,7 +90,6 @@ const publish = (p: Photo) =>
 .seg{max-width:360px}
 .publish{display:grid;gap:12px}
 .acts{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
-.wait{aspect-ratio:1;display:grid;place-items:center;text-align:center;font-size:var(--fs-footnote);color:var(--ink-muted);padding:8px}
 .opt{display:flex;align-items:center;gap:12px;cursor:pointer}
 .unlock{display:grid;gap:12px;width:min(100%,320px);text-align:left}
 </style>

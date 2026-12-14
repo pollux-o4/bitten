@@ -44,15 +44,21 @@ test('share_002_settings_wired 설정에서 켜고 만든 초대 링크로 들�
     .getByRole('switch', { name: '비밀번호와 복구 비밀번호를 잃으면 계정과 그림을 다시 찾을 수 없음' })
     .click();
   await member.getByRole('button', { name: '들어가기' }).click();
-  await expect(member.getByRole('heading', { name: /민지님/ })).toBeVisible();
+  // 참여자 홈은 방장 홈과 같은 화면(SHARE-003).
+  await expect(member.getByRole('heading', { name: '홈', exact: true })).toBeVisible();
   await expect(member).not.toHaveURL(/#join/);
-  await member.getByRole('textbox', { name: '5.text' }).fill(`참여자 그림 ${tag}`);
-  await member.getByRole('button', { name: '만들기' }).click();
-  // 누른 자리에서 진행·완료를 보이고, 끝나면 갤러리로 데려간다.
-  await member.getByRole('button', { name: '갤러리에서 보기' }).click({ timeout: 15_000 });
-  await expect(member.getByRole('heading', { name: '내가 만든 그림' })).toBeVisible();
+  // 방장 홈과 같은 커스텀 칸: 이름은 사람 말(프롬프트), 실행 단추도 같다.
+  await member.getByRole('textbox', { name: '프롬프트' }).fill(`참여자 그림 ${tag}`);
+  await member.getByRole('button', { name: '실행' }).click();
+  // 방장 홈처럼 끝난 그림이 홈에 뜨고(이 기기에서 푼 봉인본), 누르면 갤러리로 간다.
   // 봉인본이라 그림 이름은 프롬프트가 아닌 워크플로 이름.
-  await expect(member.getByRole('img', { name: `같이 쓰기 ${tag}` }).first()).toBeVisible({ timeout: 15_000 });
+  const made = member.getByRole('img', { name: `같이 쓰기 ${tag}` }).first();
+  await expect(made).toBeVisible({ timeout: 20_000 });
+  // 폴링이 타일을 다시 그리는 순간의 누르기는 놓칠 수 있다: 갤러리가 뜰 때까지 다시 누른다.
+  await expect(async () => {
+    await made.click();
+    await expect(member.getByRole('heading', { name: '내가 만든 그림' })).toBeVisible({ timeout: 1_000 });
+  }).toPass({ timeout: 10_000 });
 
   // 끄고 정리: 다른 @global 테스트에 영향 없게.
   await request.put('/api/share/enabled', { data: { enabled: false } });

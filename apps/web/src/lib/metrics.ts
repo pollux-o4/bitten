@@ -33,12 +33,19 @@ const memoryMetric = (label: string, m: Memory, tone: Metric['tone'] = 'default'
   tone,
 });
 
+/** 엔진 하나의 사람 이름(SSoT): 장치 이름을 알면 그것, 아니면 방장이 붙인 이름. 고르기·상태 칸이 같은 이름을 쓴다. */
+export const engineName = (e: Pick<EngineDto, 'device' | 'label'>) => gpuName(e.device) || e.label;
+
 /** HOST-001: 켜져 있고 VRAM을 알면 사용량, 아니면 엔진 상태.
  * VRAM은 ComfyUI가 일부러 채우므로 사용률로 경고하지 않고, 작업 중일 때만 강조색(active)으로 켠다. */
 export function engineMetric(e: EngineDto): Metric {
   if (e.state === 'up' && e.vram)
-    return memoryMetric(`VRAM · ${gpuName(e.device) || e.label}`, e.vram, e.queue > 0 ? 'active' : 'default');
-  return { label: t('metric.engine.label', { name: e.label }), value: STATE[e.state].text, tone: STATE[e.state].tone };
+    return memoryMetric(`VRAM · ${engineName(e)}`, e.vram, e.queue > 0 ? 'active' : 'default');
+  return {
+    label: t('metric.engine.label', { name: engineName(e) }),
+    value: STATE[e.state].text,
+    tone: STATE[e.state].tone,
+  };
 }
 
 /** HOST-001: host 기기의 시스템 메모리. */

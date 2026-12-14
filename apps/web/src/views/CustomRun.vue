@@ -2,25 +2,28 @@
 import type { CustomDto } from '@bitten/contracts';
 import { BDial, BPressButton, t } from '@bitten/ui';
 import { computed, ref, watchEffect } from 'vue';
-import { initialValues } from '../lib/options';
-import { useBitten } from '../lib/store';
+import { useGen } from '../lib/gen-port';
+import { homeLabels, initialValues } from '../lib/options';
 import { useTask } from '../lib/task';
+import EnginePicker from './EnginePicker.vue';
 import FoldList from './FoldList.vue';
 import OptionField from './OptionField.vue';
 
 /** CUS-001 실행: 노출 옵션만 채운다. image는 첫 이미지 옵션, prompt는 첫 프롬프트 옵션에 넣는다(뷰어 "편집"·"이 프롬프트로"). */
 const props = defineProps<{ custom: CustomDto; image?: string | undefined; prompt?: string | undefined }>();
 const emit = defineEmits<{ setup: [] }>();
-const { details, detail, runCustom } = useBitten();
+const gen = useGen();
 const values = ref<Record<string, unknown>>({});
 const count = ref(1);
 const { busy, run } = useTask();
 
-const wf = computed(() => details.get(props.custom.workflow));
-const exposed = computed(() => props.custom.exposed.flatMap((k) => wf.value?.options.find((o) => o.key === k) ?? []));
-watchEffect(() => void detail(props.custom.workflow));
+const opts = computed(() => gen.options(props.custom.workflow) ?? []);
+const keys = computed(() => props.custom.exposed);
+const exposed = computed(() => keys.value.flatMap((k) => opts.value.find((o) => o.key === k) ?? []));
+const labels = computed(() => homeLabels(exposed.value));
+watchEffect(() => void gen.load(props.custom.workflow));
 watchEffect(() => {
-  const next = initialValues(wf.value?.options ?? [], props.custom.exposed, props.custom.values);
+  const next = initialValues(opts.value, keys.value, props.custom.values);
   const slot = exposed.value.find((o) => o.kind === 'image');
   if (props.image && slot) next[slot.key] = { asset: props.image };
   const text = exposed.value.find((o) => o.role === 'prompt');
@@ -29,17 +32,21 @@ watchEffect(() => {
 });
 
 async function submit() {
-  await run(() => runCustom(props.custom.id, { values: values.value, count: count.value }));
+  const engine = gen.engine.value;
+  await run(() =>
+    gen.run(props.custom.id, { values: values.value, count: count.value, ...(engine ? { engine } : {}) }),
+  );
 }
 </script>
 <template>
   <form class="b-form" @submit.prevent="submit">
     <FoldList v-slot="{ item }" :items="exposed" :noun="t('custom.option.noun')">
-      <OptionField v-model="values[item.key]" :option="item" />
+      <OptionField v-model="values[item.key]" :option="item" :label="labels[item.key]" :shut="3" />
     </FoldList>
     <p v-if="!exposed.length" class="b-meta">{{ t('custom.run.none') }}</p>
+    <EnginePicker v-model="gen.engine.value" :engines="gen.pickable.value" />
     <div class="b-row">
-      <BPressButton variant="secondary" type="button" @click="emit('setup')">{{ t('custom.run.options') }}</BPressButton>
+      <BPressButton v-if="gen.role === 'owner'" variant="secondary" type="button" @click="emit('setup')">{{ t('custom.run.options') }}</BPressButton>
       <BDial v-model="count" :label="t('custom.run.count')" :options="[1, 2, 3, 4]" />
       <BPressButton variant="primary" type="submit" class="b-go" :loading="busy">{{ t('custom.run.go') }}</BPressButton>
     </div>

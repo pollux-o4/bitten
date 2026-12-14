@@ -18,10 +18,11 @@ test('gen_001_e2e 기본 워크플로로 생성하면 갤러리와 뷰어에 결
     buffer: Buffer.from(JSON.stringify(GRAPH)),
   });
   await page.getByRole('button', { name: '커스텀으로' }).click();
-  await page.getByRole('switch', { name: '프롬프트 · CLIPTextEncode' }).click();
+  // CUS-001: 새 커스텀은 주 프롬프트 한 칸이 이미 골라져 있다.
+  await expect(page.getByRole('switch', { name: '프롬프트' })).toBeChecked();
   await page.getByRole('button', { name: '저장' }).click();
   await expect(page.getByRole('heading', { name: '홈' })).toBeVisible();
-  await page.getByRole('textbox', { name: '프롬프트 · CLIPTextEncode' }).fill(prompt);
+  await page.getByRole('textbox', { name: '프롬프트' }).fill(prompt);
   await page.getByRole('button', { name: '실행' }).click();
   // job_002: SSE로 단계 진행이 HUD에 보인다(가짜 엔진은 3단계).
   await expect(

@@ -10,7 +10,8 @@ import ImageSourcePicker from './ImageSourcePicker.vue';
 
 /** WF-002·CUS-001: 옵션 하나의 입력 칸. 종류별 Control 부품(엔진이 선택지를 주면 고르기), 값은 그래프 값(이미지는 ImageInput). */
 /** label: 칸 위에 보일 이름(없으면 '입력 · 노드 종류'). */
-const props = defineProps<{ option: WorkflowOptionDto; label?: string }>();
+/** shut: 접힌 글 칸의 줄 수(홈은 짧게). */
+const props = defineProps<{ option: WorkflowOptionDto; label?: string | undefined; shut?: number }>();
 const value = defineModel<unknown>({ required: true });
 const { upload, state } = useBitten();
 // EDIT-002: 엔진 input 탭은 고른 엔진(자동이면 첫 엔진)의 파일을 보여 준다.
@@ -55,7 +56,7 @@ async function pick(file: File) {
     </template>
     <template v-else>
       <span class="name">{{ label }}</span>
-      <BWell v-model="text" :label="label" :rows="option.kind === 'text' ? 2 : 1" />
+      <BWell v-model="text" :label="label" :rows="option.kind === 'text' ? 2 : 1" v-bind="shut ? { shut } : {}" />
     </template>
   </div>
 </template>

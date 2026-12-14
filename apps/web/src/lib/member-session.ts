@@ -58,3 +58,8 @@ export function afterError(phase: MemberPhase, err: unknown): MemberStep {
   }
   return { phase: 'offline' };
 }
+
+/** 만들기 실패 중 그 자리에서 알리는 것(방장 실행 오류와 같은 문구 = ApiError.message). 꺼진 PC·네트워크·세션 끝은 화면 갈래(afterError). */
+const RUN_INLINE: ReadonlySet<ErrorCode> = new Set(['request.invalid', 'run.rejected', 'workflow.notFound']);
+export const inlineRunError = (err: unknown): string | undefined =>
+  err instanceof ApiError && err.code && RUN_INLINE.has(err.code) ? err.message : undefined;

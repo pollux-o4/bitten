@@ -48,15 +48,16 @@ test('cus_001_e2e 워크플로를 커스텀으로 올려 필요한 옵션만 바
   await page.getByRole('button', { name: '커스텀으로' }).click();
   await expect(page.getByRole('heading', { name: '홈' })).toBeVisible();
   // 승격하면 바로 옵션 토글로 간다(CUS-001 추가 흐름).
-  await page.getByRole('switch', { name: '프롬프트 · CLIPTextEncode' }).click();
-  await page.getByRole('switch', { name: '이미지 · LoadImage' }).click();
+  // CUS-001: 새 커스텀은 주 프롬프트 한 칸이 이미 골라져 있다.
+  await expect(page.getByRole('switch', { name: '프롬프트' })).toBeChecked();
+  await page.getByRole('switch', { name: '이미지' }).click();
   await page.getByRole('button', { name: '저장' }).click();
 
-  await page.getByRole('textbox', { name: '프롬프트 · CLIPTextEncode' }).fill(prompt);
+  await page.getByRole('textbox', { name: '프롬프트' }).fill(prompt);
   await page
-    .getByLabel('이미지 · LoadImage 고르기')
+    .getByLabel('이미지 고르기')
     .setInputFiles({ name: 's.png', mimeType: 'image/png', buffer: png(30, 45, [200, 90, 60]) });
-  await expect(page.getByRole('img', { name: '이미지 · LoadImage' })).toBeVisible();
+  await expect(page.getByRole('img', { name: '이미지' })).toBeVisible();
   await expect(page.getByRole('switch')).toHaveCount(0); // 실행 화면에는 노출한 옵션만
   await page.getByRole('button', { name: '실행' }).click();
 
@@ -66,5 +67,5 @@ test('cus_001_e2e 워크플로를 커스텀으로 올려 필요한 옵션만 바
   await viewer.getByRole('button', { name: '입력으로 쓰기' }).click();
   await expect(viewer).toBeHidden();
   await expect(page.getByRole('heading', { name: '홈' })).toBeVisible();
-  await expect(page.getByRole('img', { name: '이미지 · LoadImage' })).toBeVisible();
+  await expect(page.getByRole('img', { name: '이미지' })).toBeVisible();
 });

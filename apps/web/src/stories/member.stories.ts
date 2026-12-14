@@ -1,16 +1,18 @@
 import MemberApp from '../views/MemberApp.vue';
 import { scenario } from './scenario';
 
-// 검수용(App): 참여자 앱 4탭(SHARE-003). 탭·칸은 surfaces 표가 정한다.
-const joined = async () => {
+// 검수용(App): 참여자 앱 4탭(SHARE-003). 탭·칸은 surfaces 표가 정한다. 진행 칸은 방장 홈과 같은 JobProgressTile(JOB-002).
+const joined = (s: Parameters<typeof scenario>[0]) => async () => {
   localStorage.setItem('bitten-member', '1');
-  await scenario('idle', 'home')();
+  await scenario(s, 'home')();
 };
 export default {
   title: 'App/홈/참여자',
   component: MemberApp,
   tags: ['review'],
   parameters: { layout: 'fullscreen', spec: 'SHARE-003' },
-  loaders: [joined],
 };
-export const Home = { name: '홈' };
+export const Home = { name: '홈 · 다 만듦', loaders: [joined('idle')] };
+export const Running = { name: '홈 · 만드는 중(미리보기)', loaders: [joined('member-running')] };
+export const Failed = { name: '홈 · 그림 안 나옴', loaders: [joined('member-failed')] };
+export const TwoEngines = { name: '홈 · 엔진 둘(하나 꺼짐)', loaders: [joined('member-two-engines')] };

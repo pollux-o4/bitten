@@ -39,6 +39,18 @@ Feature: 참여자 화면 갈래
     When host가 "share.queueFull" 오류로 답하면
     Then 화면은 "in"이고 알림은 "share.mine.queueFull"이다
 
+  Scenario Outline: 만들기 실패는 입력 문제면 그 자리에, PC 문제면 화면으로
+    When 만들기가 "<코드>" 오류로 실패하면
+    Then 만들기 자리 알림은 "<자리>"이다
+
+    Examples:
+      | 코드               | 자리 |
+      | run.rejected       | 있음 |
+      | request.invalid    | 있음 |
+      | workflow.notFound  | 있음 |
+      | engine.unreachable | 없음 |
+      | 없음               | 없음 |
+
   Scenario: 이름을 넣으면 들어가고 초대 코드는 주소에 남지 않는다
     Given 주소가 "#join/abcdefghijklmnop"이고 host가 참여를 받는다
     When 이름 "민지"로 들어가면

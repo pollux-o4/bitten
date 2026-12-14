@@ -23,7 +23,7 @@ defineExpose({ reload });
       {{ t('gallery.shelf.lockedNote') }}
       <template #action><slot name="locked" /></template>
     </BEmpty>
-    <BEmpty v-else-if="!items.length" :icon="icon">{{ empty }}</BEmpty>
+    <BEmpty v-else-if="!items.length && empty" :icon="icon">{{ empty }}</BEmpty>
     <BBentoGrid v-else photos>
       <template v-for="p in items" :key="p.id">
         <BMediaTile v-if="srcs[p.id]" :span="1" :ratio="1" :src="srcs[p.id] ?? undefined" :alt="p.alt" @select="emit('select', p, srcs[p.id] ?? '')">

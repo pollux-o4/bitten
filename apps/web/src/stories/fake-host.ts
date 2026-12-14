@@ -43,6 +43,9 @@ export const SCENARIOS = [
   'plan-grace',
   'shared-empty',
   'shared-closed',
+  'member-running',
+  'member-failed',
+  'member-two-engines',
 ] as const;
 type Scenario = (typeof SCENARIOS)[number];
 
@@ -439,12 +442,31 @@ const sharedItems = (s: Scenario) =>
         },
       ];
 
+/** SHARE-001 참여자 작업: 시나리오 이름이 곧 맨 앞 작업의 상태(기본은 다 만든 것 1장). */
+const doneJob: JobDto = { ...running, id: 'mj1', status: 'done', assetIds: assets.slice(0, 1).map((a) => a.id) };
+const memberJobs = (s: Scenario): JobDto[] =>
+  s === 'member-running' || s === 'member-two-engines'
+    ? [{ ...running, id: 'mj2', preview: true }, doneJob]
+    : s === 'member-failed'
+      ? [{ ...running, id: 'mj3', status: 'failed', error: 'job.noOutput', progress: 1 }, doneJob]
+      : [doneJob];
+/** HOST-001 참여자에게 보이는 엔진: 기본 1대(고르기 없음), 2대 시나리오는 하나가 바쁘고 하나는 꺼짐. */
+const memberEngines = (s: Scenario) =>
+  s === 'member-two-engines'
+    ? [
+        ...health(true).engines,
+        { id: 'eng-sub', label: '서브 GPU', state: 'up', queue: 0, vram: { used: 3.2, total: 12 } },
+        { id: 'eng-off', label: '노트북', state: 'down', queue: 0 },
+      ]
+    : health(s === 'member-running').engines;
+
 /** 경로는 contracts의 API 표가 원본. 시나리오별 응답만 여기서 정한다(표 기반, 분기 없음). */
 export const ROUTES = {
   // SHARE-003 참여자 앱: 공개 워크플로 하나, 내 작업 하나(결과 1장).
-  [API.memberMe]: () => ({ name: '민지' }),
+  [API.memberMe]: () => ({ name: '민지', room: 'bitten-KKA' }),
   [API.memberWorkflows]: () => [{ id: 'w1', name: '인물 사진', exposed: ['프롬프트'] }],
-  [API.memberJobs]: () => [{ ...running, id: 'mj1', status: 'done', assetIds: assets.slice(0, 1).map((a) => a.id) }],
+  [API.memberJobs]: (s: Scenario) => memberJobs(s),
+  [API.memberEngines]: (s: Scenario) => memberEngines(s),
   [API.health]: (s: Scenario) => health(s === 'generating', NO_ENGINE.includes(s)),
   [API.engines]: (s: Scenario) => enginesOf(s),
   [API.discover]: (s: Scenario) => (s === 'engines-found' ? [{ url: 'http://127.0.0.1:8188', version: '0.3.60' }] : []),
@@ -513,7 +535,7 @@ const DOWNLOADS_PATH = API.modelDownloads;
 const LINKS_PATH = apiPath(API.modelLinks, { id: 'local' });
 
 const FILE = new RegExp(
-  `^(${API.assets}/[\\w-]+/file|${API.memberAssetFile.replace(':id', '[\\w-]+')}|${API.memberGalleryItemFile.replace(':id', '[\\w-]+')}|${API.jobs}/[\\w-]+/preview|${OFFICIAL_PATH}/thumb/[\\w.-]+)`,
+  `^(${API.assets}/[\\w-]+/file|${API.memberAssetFile.replace(':id', '[\\w-]+')}|${API.memberGalleryItemFile.replace(':id', '[\\w-]+')}|${API.jobs}/[\\w-]+/preview|${API.memberJobPreview.replace(':id', '[\\w-]+')}|${OFFICIAL_PATH}/thumb/[\\w.-]+)`,
 );
 
 function respond(s: Scenario, path: string, qs: URLSearchParams): { type: string; body: string } | undefined {
@@ -537,6 +559,8 @@ function respond(s: Scenario, path: string, qs: URLSearchParams): { type: string
       type: 'application/json',
       body: JSON.stringify({ tokenSet: true, lastClient: { name: 'Claude Desktop', at: Date.now() - 180_000 } }),
     };
+  // 방 이름 정본(참여자 화면의 {host}): 매니페스트 name.
+  if (path === API.appManifest) return { type: 'application/json', body: JSON.stringify({ name: 'bitten-KKA' }) };
   if (path === API.shareGuestNode) return { type: 'application/json', body: JSON.stringify({ state: 'off' }) };
   if (path === API.assetsChildren) return { type: 'application/json', body: JSON.stringify({ count: 1 }) };
   if (path === VAULT_PATH) return { type: 'application/json', body: JSON.stringify(vault(s)) };

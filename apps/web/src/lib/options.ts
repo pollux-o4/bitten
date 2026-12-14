@@ -22,6 +22,16 @@ const NAMES: Record<string, string> = {
 /** 입력 이름만(노드 칸 안에서 쓴다). */
 export const inputName = (input: string) => NAMES[input] ?? input;
 export const optionLabel = (o: Pick<WorkflowOptionDto, 'input' | 'type'>) => `${inputName(o.input)} · ${o.type}`;
+/** 홈 칸 이름: 사람 말 이름만. 같은 이름이 둘 이상일 때만 노드 종류를 붙여 가린다. */
+export function homeLabels(
+  options: readonly Pick<WorkflowOptionDto, 'key' | 'input' | 'type'>[],
+): Record<string, string> {
+  const seen = new Map<string, number>();
+  for (const o of options) seen.set(inputName(o.input), (seen.get(inputName(o.input)) ?? 0) + 1);
+  return Object.fromEntries(
+    options.map((o) => [o.key, (seen.get(inputName(o.input)) ?? 0) > 1 ? optionLabel(o) : inputName(o.input)]),
+  );
+}
 
 /** CUS-001: 한 층에 4±1개. 5개 이하면 다 펼치고, 넘으면 앞 4개만 펼친다. */
 const FOLD_AFTER = 5;

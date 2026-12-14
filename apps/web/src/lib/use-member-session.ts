@@ -1,11 +1,20 @@
 // SHARE-001 참여자 세션: 화면 갈래(member-session)에 host 호출·기억·폴링을 붙인다. 화면(MemberApp)은 그리기만.
-import { type JobDto, type MemberWorkflowDto, newRecoveryPassword } from '@bitten/contracts';
-import { computed, onMounted, onUnmounted, reactive, ref } from 'vue';
+import {
+  type EngineDto,
+  type JobDto,
+  type MemberRunDto,
+  type MemberWorkflowDto,
+  newRecoveryPassword,
+  type RunDto,
+} from '@bitten/contracts';
+import { onMounted, onUnmounted, ref } from 'vue';
+import { keepOrPick } from './engine-choice';
 import { accountBody, type LeaveChoice, leaveWithPassword, signInWithPassword } from './member-account';
 import { deviceKey } from './member-keys';
 import { addPasskey, signInWithPasskey } from './member-passkey';
-import { afterError, type MemberStep, startPhase } from './member-session';
-import { inviteCode, joinedBefore, markJoined, memberApi } from './share-api';
+import { afterError, inlineRunError, type MemberStep, startPhase } from './member-session';
+import { engineName } from './metrics';
+import { inviteCode, joinedBefore, markJoined, memberApi, roomName } from './share-api';
 
 const POLL_MS = 2_000;
 const busyJob = (j: JobDto) => j.status === 'queued' || j.status === 'running';
@@ -15,13 +24,21 @@ export function useMemberSession(hash = location.hash) {
   const step = ref<MemberStep>({ phase: startPhase(hash, joinedBefore()) });
   const busy = ref(false);
   const name = ref('');
+  /** 방장이 정한 방 이름(SSoT). 들어오기 전엔 매니페스트, 들어온 뒤엔 me.room. */
+  const room = ref('');
   const workflows = ref<MemberWorkflowDto[]>([]);
-  /** 워크플로별 입력 값. 키는 host가 공개한 exposed 그대로. */
-  const values = reactive<Record<string, Record<string, string>>>({});
   const jobs = ref<JobDto[]>([]);
-  /** 이 화면에서 방금 만든 것: 홈이 그 자리에서 진행·완료를 보여 준다(누른 뒤 아무 일 없는 화면 금지). */
-  const latestId = ref<string>();
-  const latest = computed(() => jobs.value.find((j) => j.id === latestId.value));
+  /** HOST-001 · SHARE-008: 쓸 수 있는 엔진과 고른 것. 기본은 가장 한가한 켜진 엔진. */
+  const engines = ref<EngineDto[]>([]);
+  const engine = ref('');
+  const setEngines = (list: EngineDto[]) => {
+    engines.value = list;
+    engine.value = keepOrPick(list, engine.value) ?? '';
+  };
+  const engineLabel = (id: string) => {
+    const e = engines.value.find((x) => x.id === id);
+    return e ? engineName(e) : id;
+  };
 
   const fail = (err: unknown) => {
     const next = afterError(step.value.phase, err);
@@ -41,10 +58,16 @@ export function useMemberSession(hash = location.hash) {
   }
 
   async function enter(): Promise<void> {
-    const [me, list, mine] = await Promise.all([memberApi.me(), memberApi.workflows(), memberApi.jobs()]);
+    const [me, list, mine, eng] = await Promise.all([
+      memberApi.me(),
+      memberApi.workflows(),
+      memberApi.jobs(),
+      memberApi.engines(),
+    ]);
+    setEngines(eng);
     name.value = me.name;
+    room.value = me.room;
     workflows.value = list;
-    for (const w of list) values[w.id] ??= Object.fromEntries(w.exposed.map((k) => [k, '']));
     jobs.value = mine;
     step.value = { phase: 'in' };
   }
@@ -111,13 +134,27 @@ export function useMemberSession(hash = location.hash) {
       await addPasskey();
       linked.value = true;
     });
-  const make = (w: MemberWorkflowDto) =>
+  /** 만들기 자리의 오류 한 줄(입력·워크플로 문제). 화면 전체를 오프라인으로 바꾸지 않는다. */
+  const runError = ref('');
+  /** 홈 CustomRun(방장과 같은 칸)이 부르는 실행: 값·개수는 그 칸이, 엔진은 고른 것. */
+  const runWith = (workflowId: string, req: RunDto) =>
     act(async () => {
       step.value = { phase: 'in' };
-      const before = new Set(jobs.value.map((j) => j.id));
-      await memberApi.run({ workflowId: w.id, values: { ...values[w.id] } });
+      runError.value = '';
+      try {
+        await memberApi.run({
+          workflowId,
+          values: req.values as MemberRunDto['values'],
+          ...(req.count ? { count: req.count } : {}),
+          ...(engine.value ? { engine: engine.value } : {}),
+        });
+      } catch (err) {
+        const inline = inlineRunError(err);
+        if (inline === undefined) throw err;
+        runError.value = inline;
+        return;
+      }
       jobs.value = await memberApi.jobs();
-      latestId.value = jobs.value.find((j) => !before.has(j.id))?.id;
     });
   async function retry(): Promise<void> {
     if (code) step.value = { phase: 'invite' };
@@ -126,11 +163,16 @@ export function useMemberSession(hash = location.hash) {
 
   let timer: ReturnType<typeof setInterval> | undefined;
   onMounted(() => {
+    roomName().then(
+      (r) => (room.value ||= r),
+      () => undefined,
+    );
     if (step.value.phase === 'loading') void act(enter);
-    // 기다리는 그림이 있을 때만 묻는다(끝난 뒤엔 요청 없음).
     timer = setInterval(() => {
-      if (step.value.phase === 'in' && jobs.value.some(busyJob))
-        memberApi.jobs().then((list) => (jobs.value = list), fail);
+      if (step.value.phase !== 'in') return;
+      // 기다리는 그림이 있을 때만 작업을, 엔진 상태(대기열·VRAM)는 늘 본다(방장 홈과 같은 주기).
+      if (jobs.value.some(busyJob)) memberApi.jobs().then((list) => (jobs.value = list), fail);
+      memberApi.engines().then(setEngines, () => undefined);
     }, POLL_MS);
   });
   onUnmounted(() => clearInterval(timer));
@@ -139,10 +181,12 @@ export function useMemberSession(hash = location.hash) {
     step,
     busy,
     name,
+    room,
     workflows,
-    values,
     jobs,
-    latest,
+    engines,
+    engine,
+    engineLabel,
     linked,
     recovery,
     join,
@@ -150,7 +194,8 @@ export function useMemberSession(hash = location.hash) {
     toSignin,
     signout,
     leave,
-    make,
+    runWith,
+    runError,
     retry,
     passkey,
     link,

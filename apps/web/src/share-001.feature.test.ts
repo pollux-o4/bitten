@@ -3,7 +3,7 @@ import { API, type ErrorCode } from '@bitten/contracts';
 import { expect, vi } from 'vitest';
 import { ApiError } from './lib/api';
 import { type ShareResult, shareOrCopy } from './lib/clipboard';
-import { afterError, type MemberStep, startPhase } from './lib/member-session';
+import { afterError, inlineRunError, type MemberStep, startPhase } from './lib/member-session';
 import { type TagField, tagField, tagSavedMessage } from './lib/share-tag';
 import { useMemberSession } from './lib/use-member-session';
 
@@ -73,6 +73,16 @@ describeFeature(feature, ({ Scenario, ScenarioOutline }) => {
     Then('화면은 {string}이고 알림은 {string}이다', (_, p: string, n: string) => {
       expect(step.phase).toBe(p);
       expect(step.notice).toBe(n);
+    });
+  });
+
+  ScenarioOutline('만들기 실패는 입력 문제면 그 자리에, PC 문제면 화면으로', ({ When, Then }, vars) => {
+    let inline: string | undefined;
+    When('만들기가 {string} 오류로 실패하면', () => {
+      inline = inlineRunError(fail(vars.코드 as string));
+    });
+    Then('만들기 자리 알림은 {string}이다', () => {
+      expect(inline !== undefined).toBe(vars.자리 === '있음');
     });
   });
 

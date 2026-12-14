@@ -63,5 +63,5 @@ const setDev = (dev: NonNullable<PatchPlanDto['dev']>) => patch({ dev });
 .pro__list{margin:0;padding:0;list-style:none;display:grid;gap:6px}
 .pro__item{display:flex;align-items:center;gap:10px;font-size:var(--fs-body);word-break:keep-all}
 .pro__item.is-locked{color:var(--ink-muted)}
-.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 </style>

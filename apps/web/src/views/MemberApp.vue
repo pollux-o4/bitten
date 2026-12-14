@@ -1,32 +1,35 @@
 <script setup lang="ts">
-import { BBentoGrid, BEmpty, BGlassBar, BIcon, BPressButton, BTile, BWell, type NavItem, t } from '@bitten/ui';
+import { BBentoGrid, BEmpty, BGlassBar, BPressButton, BTile, t } from '@bitten/ui';
 import { computed, ref } from 'vue';
+import { provideGen } from '../lib/gen-port';
+import { memberGen } from '../lib/member-gen';
 import { passkeySupported } from '../lib/member-passkey';
-import { hostName } from '../lib/share-api';
 import { navOf, sectionsOf, type Tab } from '../lib/surfaces';
 import { useMemberSession } from '../lib/use-member-session';
 import AccountPanel from './AccountPanel.vue';
+import HomeView from './HomeView.vue';
 import JoinPanel from './JoinPanel.vue';
 import LeavePanel from './LeavePanel.vue';
 import MemberGallery from './MemberGallery.vue';
 
 /** SHARE-001·003 참여자 앱(그리기만). 탭·칸은 surfaces 표, 갈래·호출은 useMemberSession. 제공자 화면(App)과 섞지 않는다. */
-const host = hostName();
 const {
   step,
   busy,
   name,
+  room: host,
   workflows,
-  values,
   jobs,
-  latest,
+  engines,
+  engine,
   recovery,
   join,
   signin,
   toSignin,
   signout,
   leave,
-  make,
+  runWith,
+  runError,
   retry,
   passkey,
   link,
@@ -41,13 +44,20 @@ const notice = computed(() => step.value.notice && t(step.value.notice));
 const nav = navOf('owner');
 const tab = ref<Tab>('home');
 const has = (section: 'personal' | 'shared') => sectionsOf('member', tab.value).some((s) => s.section === section);
-/** 워크플로 탭에서 고른 것을 홈 맨 앞에 둔다(한 곳에서 만들기). */
-const picked = ref<string>();
-const ordered = computed(() =>
-  [...workflows.value].sort((a, b) => Number(b.id === picked.value) - Number(a.id === picked.value)),
+/** 홈은 방장과 같은 HomeView: 데이터만 참여자 포트로(SHARE-003). */
+provideGen(
+  memberGen({
+    jobs,
+    engines,
+    room: host,
+    loaded: computed(() => phase.value === 'in'),
+    workflows,
+    engine,
+    runError,
+    run: runWith,
+  }),
 );
-const use = (id: string) => {
-  picked.value = id;
+const use = () => {
   tab.value = 'home';
 };
 </script>
@@ -60,24 +70,7 @@ const use = (id: string) => {
       <JoinPanel :state="gate" :host="host" :busy="busy" :passkey="canPasskey" :notice="notice" @retry="retry" @passkey="passkey" @signin="toSignin" />
     </BBentoGrid>
     <template v-else-if="phase === 'in'">
-      <section v-if="tab === 'home' && has('personal')" class="view">
-        <header class="head"><h1>{{ t('share.mine.hello', { name }) }}</h1></header>
-        <BEmpty v-if="!workflows.length" icon="workflow" size="inline">{{ t('share.mine.noWorkflow', { host }) }}</BEmpty>
-        <BBentoGrid v-else>
-          <BTile v-for="w in ordered" :key="w.id" :span="4" :label="w.name">
-            <form class="run" @submit.prevent="make(w)">
-              <BWell v-for="k in w.exposed" :key="k" v-model="values[w.id]![k]!" :label="k" :rows="2" :placeholder="k" />
-              <BPressButton variant="primary" :loading="busy" @click="make(w)">{{ t('share.mine.make') }}</BPressButton>
-            </form>
-          </BTile>
-          <BTile v-if="latest" :span="4" class="made" role="status">
-            <BIcon :name="latest.status === 'done' ? 'check' : latest.status === 'failed' ? 'alert' : 'sparkles'" :size="20" :class="{ spin: latest.status === 'queued' || latest.status === 'running' }" />
-            <span class="made__text">{{ t(latest.status === 'done' ? 'share.mine.done' : latest.status === 'failed' ? 'share.mine.failed' : 'share.mine.waiting') }}</span>
-            <BPressButton v-if="latest.status === 'done'" variant="secondary" @click="tab = 'gallery'">{{ t('share.mine.see') }}</BPressButton>
-          </BTile>
-          <p v-if="step.notice" class="b-meta" role="alert">{{ t(step.notice) }}</p>
-        </BBentoGrid>
-      </section>
+      <HomeView v-if="tab === 'home' && has('personal')" @open="tab = 'gallery'" />
       <section v-else-if="tab === 'gallery' && has('personal')" class="view">
         <header class="head"><h1>{{ t('share.mine.title') }}</h1></header>
         <MemberGallery :jobs="jobs" :host="host" />
@@ -87,7 +80,7 @@ const use = (id: string) => {
         <BEmpty v-if="!workflows.length" icon="workflow" size="inline">{{ t('share.mine.noWorkflow', { host }) }}</BEmpty>
         <BBentoGrid v-else>
           <BTile v-for="w in workflows" :key="w.id" :span="4" :label="w.name">
-            <BPressButton variant="secondary" @click="use(w.id)">{{ t('share.mine.use') }}</BPressButton>
+            <BPressButton variant="secondary" @click="use">{{ t('share.mine.use') }}</BPressButton>
           </BTile>
         </BBentoGrid>
       </section>
@@ -112,12 +105,6 @@ const use = (id: string) => {
   </main>
 </template>
 <style scoped>
-/* 방금 만든 것: 상태 아이콘 · 한 줄 · 끝나면 갤러리로 가는 단추. 진행 중엔 아이콘만 천천히 돈다. */
-.made{display:flex;align-items:center;gap:12px}
-.made__text{flex:1;min-width:0;font-weight:600}
-.spin{animation:made-spin var(--dur-loop) linear infinite}
-@keyframes made-spin{to{transform:rotate(1turn)}}
-@media (prefers-reduced-motion:reduce){.spin{animation:none}}
 .member{min-height:100dvh;padding:calc(var(--shell-top) + 8px) var(--pad-screen) var(--shell-bottom);max-width:720px;margin:0 auto;box-sizing:border-box}
 .gate{min-height:calc(100dvh - var(--shell-top) - var(--shell-bottom));display:grid;align-content:center}
 .head{margin:8px 4px 16px}

@@ -3,6 +3,7 @@ import {
   type AccountDto,
   API,
   apiPath,
+  type EngineDto,
   type GuestNodeDto,
   type JobDto,
   type MemberLeaveDto,
@@ -44,6 +45,10 @@ export const memberApi = {
   workflows: () => request<MemberWorkflowDto[]>(API.memberWorkflows),
   run: (dto: MemberRunDto) => request<JobDto[]>(API.memberRuns, 'POST', dto),
   jobs: () => request<JobDto[]>(API.memberJobs),
+  /** HOST-001: 방장 /api/health의 engines와 같은 모양(주소·경로 없음). */
+  engines: () => request<EngineDto[]>(API.memberEngines),
+  /** JOB-002: 내 작업의 실시간 미리보기. 방장 api.previewUrl과 같은 꼴(단계 s로 캐시를 깬다). */
+  previewUrl: (id: string, step = 0) => `${apiPath(API.memberJobPreview, { id })}?s=${step}`,
   /** SHARE-008: 봉인본. 이 기기 열쇠로 풀어야 그림이 된다. */
   sealed: (id: string) => requestBytes(apiPath(API.memberAssetFile, { id })),
   /** SHARE-007: 204. 비밀번호 틀림 401 share.signinFailed. */
@@ -98,5 +103,5 @@ export function markJoined(joined: boolean): void {
     // 기억 실패: 다음에 링크로 다시 들어오면 된다.
   }
 }
-/** "{host}님": 이 PC의 이름(tailnet 주소의 첫 조각). */
-export const hostName = (hostname = location.hostname) => hostname.split('.')[0] || hostname;
+/** "{host}님"의 정본: 방장이 정한 방 이름. 들어온 뒤엔 MemberMeDto.room, 들어오기 전엔 같은 값을 담은 앱 매니페스트 name. */
+export const roomName = async (): Promise<string> => (await request<{ name: string }>(API.appManifest)).name;

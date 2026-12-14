@@ -26,7 +26,7 @@ test('gal_004_e2e 갤러리 상세에서 입력으로 쓰기를 누르면 편집
   });
   await expect(page.getByRole('heading', { name: wfName })).toBeVisible();
   await page.getByRole('button', { name: '커스텀으로' }).click();
-  await page.getByRole('switch', { name: '이미지 · LoadImage' }).click();
+  await page.getByRole('switch', { name: '이미지' }).click();
   await page.getByRole('button', { name: '저장' }).click();
 
   // 2. 갤러리에 표시할 이미지 생성
@@ -45,7 +45,7 @@ test('gal_004_e2e 갤러리 상세에서 입력으로 쓰기를 누르면 편집
   await expect(viewer).toBeHidden();
 
   await expect(page.getByRole('heading', { name: '홈' })).toBeVisible();
-  const inputImg = page.getByRole('img', { name: '이미지 · LoadImage' });
+  const inputImg = page.getByRole('img', { name: '이미지' });
   await expect(inputImg).toBeVisible();
   await expect(inputImg).toHaveAttribute('src', thumbSrc ?? '');
 });
