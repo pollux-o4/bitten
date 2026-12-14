@@ -50,7 +50,6 @@ const markOf = (id: string) => (id === props.focus ? 'focus' : id === props.hove
 </template>
 <style scoped>
 .wire{transition:stroke-opacity var(--dur-fast) var(--ease-out)}
-@media (prefers-reduced-motion: reduce){.wire{transition:none}}
 .group-title{font-weight:700;font-family:var(--font-sans)}
 .halo{paint-order:stroke;stroke-linejoin:round}
 .handle,.editing [data-node]{cursor:move}

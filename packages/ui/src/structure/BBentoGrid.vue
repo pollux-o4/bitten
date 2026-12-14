@@ -17,5 +17,4 @@ withDefaults(defineProps<{ columns?: number; animate?: boolean; still?: boolean;
 /* 처음 나타날 때 앞 6칸만 차례로 떠오른다(자주 보는 화면이라 짧게·흐림 없이, UI-006). 이후 추가·이동은 TransitionGroup이 맡는다. */
 .b-grid>:deep(:nth-child(1)){--enter-k:0}.b-grid>:deep(:nth-child(2)){--enter-k:1}.b-grid>:deep(:nth-child(3)){--enter-k:2}
 .b-grid>:deep(:nth-child(4)){--enter-k:3}.b-grid>:deep(:nth-child(5)){--enter-k:4}.b-grid>:deep(:nth-child(6)){--enter-k:5}
-@media (prefers-reduced-motion:reduce){.b-grid>:deep(*){animation:none}}
 </style>

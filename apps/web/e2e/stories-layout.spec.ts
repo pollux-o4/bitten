@@ -34,7 +34,6 @@ const settle = (page: Page) =>
 // 헤드리스는 스크롤 막대를 숨긴다. 막대가 폭을 깎는 어긋남도 보이게 켠다.
 test.use({
   launchOptions: { ignoreDefaultArgs: ['--hide-scrollbars'] },
-  contextOptions: { reducedMotion: 'reduce' },
 });
 
 // UI-011: 기준(보통 값·한국어)과 가장 나쁜 경우(긴 값·영어, 영어가 대개 더 길다) 두 번만 연다.

@@ -47,14 +47,14 @@ describe('UI-002 테마 설정', () => {
         return { finished: new Promise<void>((res) => (done = res)) };
       },
     };
-    switchTheme('dark', doc, false);
+    switchTheme('dark', doc);
     expect(r.a.get('data-theme')).toBe('dark');
     expect(cls.has('theming')).toBe(true);
     done();
     await Promise.resolve();
     await Promise.resolve();
     expect(cls.has('theming')).toBe(false);
-    switchTheme('light', { documentElement: doc.documentElement }, true);
+    switchTheme('light', { documentElement: doc.documentElement });
     expect(r.a.get('data-theme')).toBe('light');
   });
 

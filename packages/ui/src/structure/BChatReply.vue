@@ -54,5 +54,4 @@ async function copy(i: number, text: string) {
 @media (hover:hover) and (pointer:fine){.chip:hover{background:color-mix(in srgb,var(--ink) 7%,transparent);color:var(--ink)}}
 .chip.use{color:var(--tint-ink)}
 .chip:focus-visible{outline:2px solid var(--tint);outline-offset:1px}
-@media (prefers-reduced-motion:reduce){.reply.live > :last-child::after{animation:none}}
 </style>

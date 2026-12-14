@@ -28,5 +28,4 @@ defineProps<{
 .b-meter.active i{background:var(--tint)}.b-meter.success i{background:var(--success)}.b-meter.warning i{background:var(--warning)}.b-meter.danger i{background:var(--danger)}
 .b-meter.indeterminate i{width:40%;animation:b-meter-indeterminate var(--dur-loop) ease-in-out infinite}
 @keyframes b-meter-indeterminate{0%{transform:translateX(-100%)}100%{transform:translateX(250%)}}
-@media (prefers-reduced-motion:reduce){.b-meter.indeterminate i{animation:none;width:100%}}
 </style>

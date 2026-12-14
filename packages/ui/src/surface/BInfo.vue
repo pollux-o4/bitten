@@ -47,5 +47,4 @@ function place(e: Event) {
   opacity:0;transform:scale(.96) translateY(-4px);transition:opacity var(--dur-fast) var(--ease-out),transform var(--dur-fast) var(--ease-out),display var(--dur-fast) allow-discrete,overlay var(--dur-fast) allow-discrete}
 .tip:popover-open{opacity:1;transform:none}
 @starting-style{.tip:popover-open{opacity:0;transform:scale(.96) translateY(-4px)}}
-@media (prefers-reduced-motion: reduce){.tip{transition:none}}
 </style>

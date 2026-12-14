@@ -42,5 +42,4 @@ const models = computed(() => [...new Set(props.items.map((a) => a.model).filter
 .sv-cell{--i:0;display:grid;animation:sv-in var(--dur-slow) var(--ease-out) backwards;animation-delay:calc(min(var(--i), 12) * var(--stagger) * 1.5)}
 .fav{left:auto;bottom:auto;right:6px;top:6px;display:grid;place-items:center;padding:4px;color:var(--tint)}
 @keyframes sv-in{from{opacity:0;transform:scale(.96) translateY(8px)}}
-@media (prefers-reduced-motion:reduce){.sv-cell{animation:none}}
 </style>

@@ -19,11 +19,10 @@ const viewBox = computed(() => (props.framing === 'stage' ? '-4 -10 24 24' : '-1
 
 const spec = computed(() => moodSpec(props.mood));
 const frame = ref(0);
-const reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 let timer: ReturnType<typeof setTimeout> | undefined;
 function tick() {
   const frames = spec.value.frames;
-  if (reduced || frames.length < 2) return;
+  if (frames.length < 2) return;
   timer = setTimeout(() => {
     frame.value = (frame.value + 1) % frames.length;
     tick();
@@ -95,5 +94,4 @@ const pixels = computed(() => spec.value.frames[frame.value]?.[0] ?? []);
 @keyframes g-z{0%{opacity:0;transform:translate(-1px,1.5px) scale(.5)}20%{opacity:1;transform:none}70%{opacity:1;transform:translate(.4px,-.6px) scale(1.04)}100%{opacity:0;transform:translate(.8px,-1.4px) scale(1.1)}}
 @keyframes g-pulse{0%,100%{opacity:.15}35%{opacity:1}}
 @keyframes g-flip{0%,70%{opacity:0;transform:none}74%{opacity:1;transform:none}88%{opacity:1;transform:scaleX(-1)}92%,100%{opacity:0;transform:scaleX(-1)}}
-@media (prefers-reduced-motion:reduce){.swap,.rig,.fx{animation:none !important}.flip{opacity:0}}
 </style>

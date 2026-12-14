@@ -40,5 +40,4 @@ defineEmits<{ select: [] }>();
 }
 .stk__n{left:6px;bottom:6px;display:inline-flex;align-items:center;gap:3px;padding:2px 7px 2px 6px;font-size:var(--fs-caption);font-weight:700;font-variant-numeric:tabular-nums}
 @keyframes stk-deal{from{transform:none}}
-@media (prefers-reduced-motion:reduce){.stk__layer,.stk__front{transition:none;animation:none}}
 </style>

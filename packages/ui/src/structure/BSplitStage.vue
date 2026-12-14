@@ -159,5 +159,4 @@ const veil = (i: 0 | 1): StyleValue => {
   opacity:0;transition:clip-path var(--dur) var(--glide),opacity 360ms var(--ease-out) 460ms}
 .merged .veil{opacity:1;transition-delay:0s;transition-duration:var(--dur),120ms}
 
-@media (prefers-reduced-motion: reduce){.stage.live{transition:none}.merged>:deep(:nth-child(-n+2)){transform:none}.veil{transition-property:opacity}}
 </style>

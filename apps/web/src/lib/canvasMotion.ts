@@ -65,11 +65,8 @@ export class Velocity {
   }
 }
 
-const reduced = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-
 /**
  * 움직임 구동기. apply(dx, dy, dz, at): 화면 px 이동과 로그 배율 확대(at = 고정점). 새 손짓이 오면 stop으로 언제든 잡는다.
- * 움직임 줄이기 설정이면 풀지 않고 바로 간다(튕김은 없음).
  */
 export function useMotion(apply: (dx: number, dy: number, dz: number, at: Pt) => void) {
   const m = idle();
@@ -94,7 +91,6 @@ export function useMotion(apply: (dx: number, dy: number, dz: number, at: Pt) =>
   }
   /** 남은 이동에 더한다(휠 눈금). 튕김은 끊는다. */
   function glide(dx: number, dy: number, dz = 0, at: Pt = anchor) {
-    if (reduced()) return apply(dx, dy, dz, at);
     m.fling.x = m.fling.y = 0;
     m.glide.x += dx;
     m.glide.y += dy;
@@ -104,7 +100,6 @@ export function useMotion(apply: (dx: number, dy: number, dz: number, at: Pt) =>
   }
   /** 속도(px/ms)로 미끄러뜨린다(터치 튕김). */
   function fling(v: Pt) {
-    if (reduced()) return;
     Object.assign(m.fling, v);
     run();
   }

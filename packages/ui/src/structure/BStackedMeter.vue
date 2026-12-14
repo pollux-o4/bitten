@@ -43,5 +43,4 @@ const used = computed(() => Math.round(shown.value.reduce((n, p) => n + p.share,
 .legend b{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:0}
 .legend span{font-variant-numeric:tabular-nums;color:var(--ink)}
 @keyframes b-stacked-in{from{transform:scaleX(0)}}
-@media (prefers-reduced-motion:reduce){.bar i{animation:none}}
 </style>

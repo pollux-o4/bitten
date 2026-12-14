@@ -105,7 +105,6 @@ const press = (pill = false) => emit('press', props.node.id, pill);
 <style scoped>
 /* 단계가 바뀔 때 흐려짐·선명해짐을 잇는다(확대는 자주 하므로 짧게). */
 .node{transition:opacity var(--dur-fast) var(--ease-out)}
-@media (prefers-reduced-motion: reduce){.node{transition:none}}
 .widget{font:12px/1 var(--font-sans)}
 .title{font-weight:600;font-family:var(--font-sans)}
 .halo{paint-order:stroke;stroke-linejoin:round}

@@ -30,13 +30,13 @@ const LEAVE_WINDOW_MS = 1500;
 
 /**
  * 모프(공유 요소 이어받기): id 줄이 방금 사라졌으면 그 자리에서 el이 커지며 나온다(크기 다른 요소끼리, 폭 기준).
- * 동작 줄이기면 제자리. 한 번 쓰면 지운다.
+ * 한 번 쓰면 지운다.
  */
 export async function morphFrom(id: string, el: HTMLElement) {
   const hit = left.get(id);
   left.delete(id);
   // 줄이 아직 있으면(다시 그리기 중 잠깐 빠졌다 돌아온 것) 이어받기가 아니다.
-  if (nodes.has(id) || !hit || performance.now() - hit.at > LEAVE_WINDOW_MS || reduced()) return;
+  if (nodes.has(id) || !hit || performance.now() - hit.at > LEAVE_WINDOW_MS) return;
   const v = invert(hit.rect, el.getBoundingClientRect(), 'width');
   if (!v) return;
   await animate(
@@ -46,11 +46,9 @@ export async function morphFrom(id: string, el: HTMLElement) {
   );
 }
 
-const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-
 /** el을 from 자리에서 지금 자리로 스프링으로 옮긴다. 움직이는 동안 data-flying이 붙어 CSS 전환과 겹치지 않게 한다. */
 async function flipFrom(el: HTMLElement, from: DOMRect | undefined) {
-  const v = from && !reduced() ? invert(from, el.getBoundingClientRect(), 'cover') : null;
+  const v = from ? invert(from, el.getBoundingClientRect(), 'cover') : null;
   if (!v) return;
   el.dataset.flying = '';
   await animate(

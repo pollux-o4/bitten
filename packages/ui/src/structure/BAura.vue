@@ -16,5 +16,4 @@ defineProps<{ active?: boolean }>();
 .aura span:last-child{right:0;bottom:5%;background:radial-gradient(circle,color-mix(in srgb,var(--tint) 55%,white),transparent 65%);opacity:.35;animation:drift-b 22s ease-in-out infinite alternate}
 @keyframes drift-a{to{transform:translate(18vmax,10vmax) scale(1.15)}}
 @keyframes drift-b{to{transform:translate(-14vmax,-12vmax) scale(.9)}}
-@media (prefers-reduced-motion:reduce){.aura span{animation:none}}
 </style>

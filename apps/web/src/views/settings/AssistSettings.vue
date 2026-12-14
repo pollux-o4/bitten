@@ -121,5 +121,4 @@ const meta = (link: AssistLinkDto) => [link.url, link.model].filter(Boolean).joi
 .fold{margin:16px -4px 0;padding-top:4px;border-top:1px solid color-mix(in srgb,var(--ink) 10%,transparent)}
 .pop-enter-active{transition:opacity var(--dur-fade) var(--ease-out),transform var(--dur-fade) var(--ease-out)}
 .pop-enter-from{opacity:0;transform:scale(.9)}
-@media (prefers-reduced-motion:reduce){.pop-enter-from{transform:none}}
 </style>

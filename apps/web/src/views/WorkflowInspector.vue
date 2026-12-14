@@ -133,7 +133,6 @@ watch(
 .docked.fold.d0{height:calc(var(--touch) - 18px + var(--head-h))}
 .body{transition:opacity var(--dur-base) var(--ease-out)}
 .fold.float .body{opacity:0}
-@media (prefers-reduced-motion: reduce){.dsheet.float,.body{transition:none}}
 .go :deep(.b-go){flex:1}
 .body{flex:1;min-height:0;display:grid;align-content:start;gap:12px;padding:12px var(--pad-tile) calc(var(--pad-tile) + env(safe-area-inset-bottom));outline:0}
 .overview{display:grid;gap:8px}

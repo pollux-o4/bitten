@@ -46,5 +46,4 @@ a.pb{text-decoration:none;box-sizing:border-box}
 .pb.primary.loading:disabled{background:var(--tint);color:var(--on-tint);box-shadow:none;opacity:.85}
 .spin{width:14px;height:14px;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;animation:spin .8s linear infinite}
 @keyframes spin{to{transform:rotate(1turn)}}
-@media (prefers-reduced-motion:reduce){.spin{animation:none}}
 </style>

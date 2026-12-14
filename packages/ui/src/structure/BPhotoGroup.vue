@@ -88,5 +88,4 @@ onBeforeUnmount(() => {
 /* 칸 = 정사각 1×1 격자: 안의 타일(낱장·더미)이 칸을 꽉 채운다. 누름 피드백은 타일(BTile)이 맡는다. */
 .pgrp__cell{position:relative;display:grid;min-width:0}
 @keyframes pgrp-in{from{opacity:0;transform:translateY(8px)}}
-@media (prefers-reduced-motion:reduce){.pgrp{animation:none}}
 </style>

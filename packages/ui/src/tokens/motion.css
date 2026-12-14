@@ -200,15 +200,3 @@
   /* biome-ignore lint/complexity/noImportantStyles: 컴포넌트 scoped 전환보다 우선해야 전환 중 옛 색이 섞이지 않는다 */
   transition: none !important;
 }
-
-/* 동작 줄이기: 반복 연출을 멈춘다. 전환 길이는 토큰이 정한다(위치·크기 0, 투명도 --dur-fade만 남음, UI-006 규칙 6). */
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    /* biome-ignore lint/complexity/noImportantStyles: 전역 reduced-motion 우선 적용 */
-    animation-duration: 0s !important;
-    /* biome-ignore lint/complexity/noImportantStyles: 전역 reduced-motion 우선 적용 */
-    animation-iteration-count: 1 !important;
-  }
-}

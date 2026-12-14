@@ -33,8 +33,7 @@ onBeforeUnmount(() => ro?.disconnect());
 watch(model, async () => {
   await nextTick();
   place();
-  const reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-  selected()?.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: reduced ? 'auto' : 'smooth' });
+  selected()?.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' });
 });
 const move = (delta: number) => {
   const open = props.options.filter((o) => !o.disabled);

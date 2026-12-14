@@ -237,15 +237,6 @@ export function toCss(): string {
         '  ',
       ),
     ),
-    // 동작 줄이기: 위치·크기 길이는 0(즉시), 투명도 길이(--dur-fade)만 남긴다(IX-15 · UI-006 규칙 6).
-    rule(
-      '@media (prefers-reduced-motion: reduce)',
-      rule(
-        ':root',
-        '    --dur-fast: 0ms;\n    --dur-base: 0ms;\n    --dur-slow: 0ms;\n    --dur-enter: 0ms;\n    --stagger: 0ms;\n    --dur-fade: 150ms;',
-        '  ',
-      ),
-    ),
     '',
   ].join('\n\n');
 }
