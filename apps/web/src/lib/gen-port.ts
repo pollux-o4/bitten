@@ -1,5 +1,6 @@
 // SHARE-003 역할 포트: 홈·갤러리 화면은 하나(SSoT), 데이터만 역할별로 꽂는다(Port/Adapter). 무엇을 숨길지는 surfaces 표.
 import type { CustomDto, EngineDto, HealthDto, JobDto, RunDto, WorkflowOptionDto } from '@bitten/contracts';
+import type { Component } from 'vue';
 import { type ComputedRef, type InjectionKey, inject, provide, type Ref, ref, watch } from 'vue';
 import { keepOrPick } from './engine-choice';
 
@@ -37,6 +38,10 @@ export interface GenPort {
   error: ComputedRef<string>;
   /** 저장 공간 부족 알림(방장 PC 일). 참여자 포트에는 없다. */
   space?: () => Promise<{ low: boolean; free: number }>;
+  /** 이미지 입력 칸(EDIT-002). 방장 포트만 준다: 참여자에게는 이미지 칸이 없다(domain memberEditable). */
+  imageField?: Component;
+  /** 커스텀 더하기·고치기 부품(CUS-001). 워크플로를 가진 방장 포트만 준다. */
+  editors?: { add: Component; setup: Component };
 }
 
 /** 엔진 목록이 바뀌면 고른 것을 지키거나 가장 한가한 것으로. */

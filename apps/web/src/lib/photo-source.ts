@@ -2,8 +2,8 @@
 // 상태 갈래(불러오는 중·빈·실패·잠김·닫힘)는 usePhotoList 한 곳에서 정한다(UI-012).
 import type { JobDto, SharedItemDto } from '@bitten/contracts';
 import { getCurrentInstance, onBeforeUnmount, type Ref, ref, watch } from 'vue';
-import { ApiError } from './api';
 import { altText } from './format';
+import { ApiError } from './http';
 import { deviceKey } from './member-keys';
 import { openSealed } from './member-seal';
 import { memberApi, type SharedGalleryApi } from './share-api';

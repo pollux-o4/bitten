@@ -1,9 +1,9 @@
 import { describeFeature, loadFeature } from '@amiceli/vitest-cucumber';
 import { API, type EngineDto, type ErrorCode } from '@bitten/contracts';
 import { expect, vi } from 'vitest';
-import { ApiError } from './lib/api';
 import { type ShareResult, shareOrCopy } from './lib/clipboard';
 import { keepOrPick, needsPicker } from './lib/engine-choice';
+import { ApiError } from './lib/http';
 import { afterError, inlineRunError, type MemberStep, reopenAsMember, startPhase } from './lib/member-session';
 import { type TagField, tagField, tagSavedMessage } from './lib/share-tag';
 import { useMemberSession } from './lib/use-member-session';

@@ -1,7 +1,7 @@
 // SHARE-001 참여자 화면 갈래(순수). 사례 정본은 features/SHARE-001.feature, 오류 갈래는 contracts 오류 코드가 정본.
 
 import type { ErrorCode } from '@bitten/contracts';
-import { ApiError } from './api';
+import { ApiError } from './http';
 import { inviteCode } from './share-api';
 
 export type MemberPhase = 'loading' | 'invite' | 'signin' | 'expired' | 'offline' | 'in';

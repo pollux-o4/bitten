@@ -2,9 +2,7 @@
 import { BChip, BError, BIcon, BPressButton, BTile, t } from '@bitten/ui';
 import { computed, ref, watch } from 'vue';
 import { useGen } from '../lib/gen-port';
-import CustomAdd from './CustomAdd.vue';
 import CustomRun from './CustomRun.vue';
-import CustomSetup from './CustomSetup.vue';
 
 /**
  * CUS-001: 홈의 커스텀. 모드(State)별 화면은 Run·Setup·Add가 맡고, 이 타일은 고르기와 전환만 한다.
@@ -16,8 +14,9 @@ const props = defineProps<{
   focus?: string | undefined;
 }>();
 const gen = useGen();
-/** 고치기·더하기는 워크플로를 가진 방장만(SHARE-003). */
-const owner = gen.role === 'owner';
+/** 고치기·더하기 부품은 역할 포트가 준다(방장만, SHARE-003). 없으면 만들기만. */
+const editors = gen.editors;
+const owner = !!editors;
 const mode = ref<'run' | 'setup' | 'add'>(props.focus ? 'setup' : 'run');
 const picked = ref(props.focus ?? '');
 const custom = computed(() => gen.customs.value.find((c) => c.id === picked.value));
@@ -63,7 +62,7 @@ const created = (id: string) => {
         <BChip v-for="c in gen.customs.value" :key="c.id" :pressed="mode !== 'add' && picked === c.id" @toggle="select(c.id)">{{ c.name }}</BChip>
         <BChip v-if="owner" :pressed="mode === 'add'" @toggle="mode = 'add'"><BIcon name="plus" :size="14" /> {{ t('custom.tile.add') }}</BChip>
       </div>
-      <CustomAdd v-if="owner && mode === 'add'" @created="created" @cancel="mode = 'run'" />
+      <component :is="editors.add" v-if="editors && mode === 'add'" @created="created" @cancel="mode = 'run'" />
       <CustomRun v-else-if="custom" :key="custom.id + custom.exposed.join()" :custom="custom" :image="sourceAsset" :prompt="prompt" @setup="mode = 'setup'" />
       <div v-else class="empty">
         <p class="b-meta">{{ t('custom.tile.empty') }}</p>
@@ -71,7 +70,7 @@ const created = (id: string) => {
       </div>
       <BError :text="gen.error.value" />
       <Transition name="v-sheet">
-        <CustomSetup v-if="owner && mode === 'setup' && custom" :key="custom.id" :custom="custom" @done="mode = 'run'" />
+        <component :is="editors.setup" v-if="editors && mode === 'setup' && custom" :key="custom.id" :custom="custom" @done="mode = 'run'" />
       </Transition>
     </div>
   </BTile>

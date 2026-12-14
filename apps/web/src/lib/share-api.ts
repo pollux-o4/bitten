@@ -18,7 +18,7 @@ import {
   type ShareInviteDto,
   type ShareStateDto,
 } from '@bitten/contracts';
-import { request, requestBytes } from './api';
+import { request, requestBytes } from './http';
 
 /** 제공자(이 PC 주인) 쪽. */
 export const shareApi = {

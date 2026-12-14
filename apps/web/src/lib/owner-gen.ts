@@ -1,5 +1,8 @@
 // SHARE-003 방장 포트: 전역 스토어와 api를 GenPort 모양으로. 방장 묶음(App)만 import한다(참가자 묶음 경계: guest-no-owner).
 import { computed } from 'vue';
+import CustomAdd from '../views/CustomAdd.vue';
+import CustomSetup from '../views/CustomSetup.vue';
+import ImageOptionField from '../views/ImageOptionField.vue';
 import { api } from './api';
 import { engineChoice, type GenPort } from './gen-port';
 import { useProLock } from './plan';
@@ -39,5 +42,7 @@ export const ownerGen = (): GenPort => {
     engine: engineChoice(pickable),
     error: computed(() => state.error),
     space: api.space,
+    imageField: ImageOptionField,
+    editors: { add: CustomAdd, setup: CustomSetup },
   };
 };

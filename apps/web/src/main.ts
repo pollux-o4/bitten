@@ -1,7 +1,7 @@
 import { createApp } from 'vue';
 import App from './App.vue';
-import { watchFailures } from './lib/api';
 import { boot } from './lib/boot';
+import { watchFailures } from './lib/http';
 import { startInstall } from './lib/install';
 import { reopenAsMember } from './lib/member-session';
 import { isMemberEntry, markJoined } from './lib/share-api';

@@ -37,7 +37,7 @@ module.exports = {
       severity: 'error',
       from: { path: '^apps/web/src/guest\\.ts$' },
       to: {
-        path: '^apps/web/src/(App\\.vue|lib/owner-gen\\.ts)$',
+        path: '^apps/web/src/(App\\.vue|lib/owner-gen\\.ts|lib/api\\.ts|lib/store(\\.ts|/))',
         reachable: true,
       },
     },

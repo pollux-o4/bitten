@@ -1,7 +1,7 @@
 // SHARE-004: 방 안 패스키(브라우저 쪽). 기기 확인 창은 WebAuthn 라이브러리, 판정은 host.
 import { API, type MemberMeDto } from '@bitten/contracts';
 import { startAuthentication, startRegistration } from '@simplewebauthn/browser';
-import { request } from './api';
+import { request } from './http';
 
 type Options = { challenge: string };
 
