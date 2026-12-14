@@ -55,6 +55,7 @@ export { default as BTile } from './structure/BTile.vue';
 export { blocks as chatBlocks } from './structure/chat-text';
 export { type ChatMoodTurn, chatMood, linkMood } from './structure/grub/mood';
 export { grubPixelCount, grubShapes } from './structure/grub/sprite';
+export { type Stage, stageSteps, useStageSequence } from './structure/stage-sequence';
 export type { Stat, StatTone } from './structure/stat';
 export { type ChatTurn, default as BChatPanel } from './surface/BChatPanel.vue';
 export { default as BConfirm } from './surface/BConfirm.vue';

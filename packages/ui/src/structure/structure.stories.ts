@@ -1,6 +1,16 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite';
 import { onUnmounted, ref } from 'vue';
-import { BBentoGrid, BGlassTag, BHud, BMediaTile, BMetricTile, BSplitStage, BStatTile, BTile } from '../index';
+import {
+  BBentoGrid,
+  BGlassTag,
+  BHud,
+  BMediaTile,
+  BMetricTile,
+  BSplitStage,
+  BStatTile,
+  BTile,
+  useStageSequence,
+} from '../index';
 
 const meta: Meta = { title: 'Components/Structure/Tiles' };
 export default meta;
@@ -55,9 +65,12 @@ export const Split: StoryObj = {
     setup: () => {
       const split = ref(false);
       const ratio = ref('3/4');
+      /** 보이는 무대는 단계대로(갈라진 채 비율을 바꾸면 붙었다가 새 비율로 갈라짐). */
+      const stage = useStageSequence(() => ({ split: split.value, shape: ratio.value }));
       return {
         split,
         ratio,
+        stage,
         /** 비율을 고르면 그 비율로 바로 실행(갈라짐). 대기로 돌아가는 건 「대기로」. */
         run: (r: string) => {
           ratio.value = r;
@@ -77,9 +90,9 @@ export const Split: StoryObj = {
     template: `<div style="max-width:420px">
       <div style="display:flex;gap:8px;margin-bottom:12px"><button data-testid="toggle" @click="split = !split">{{ split ? '대기로' : '실행' }}</button><button v-for="r in ['3/4','1/1','4/3']" :key="r" :data-testid="'ratio-' + r" :aria-pressed="ratio === r" @click="run(r)">{{ r.replace('/', ':') }}</button></div>
       <BBentoGrid>
-        <BSplitStage :split="split" :axis="wide(ratio) ? 'y' : 'x'">
-          <BTile :span="wide(ratio) ? 4 : 2" :rows="2" :style="{ aspectRatio: ratio }" style="padding:0;overflow:hidden"><div style="height:100%;background:linear-gradient(160deg,#c9879a,#4a2b36)" /></BTile>
-          <BStatTile :stats="stats" :span="wide(ratio) ? 4 : 2" :rows="wide(ratio) ? 1 : 2" />
+        <BSplitStage :split="stage.split" :axis="wide(stage.shape) ? 'y' : 'x'">
+          <BTile :span="wide(stage.shape) ? 4 : 2" :rows="2" :style="{ aspectRatio: stage.shape }" style="padding:0;overflow:hidden"><div style="height:100%;background:linear-gradient(160deg,#c9879a,#4a2b36)" /></BTile>
+          <BStatTile :stats="stats" :span="wide(stage.shape) ? 4 : 2" :rows="wide(stage.shape) ? 1 : 2" />
         </BSplitStage>
       </BBentoGrid>
     </div>`,
