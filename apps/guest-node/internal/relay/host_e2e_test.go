@@ -5,7 +5,6 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
-	"io"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -94,8 +93,9 @@ func TestShare002GuestHostE2E(t *testing.T) {
 		t.Fatal("보안 참여자 쿠키 누락")
 	}
 	me := request(t, remote, "GET", guest.URL+"/api/member/me", "", 200, cookies[0])
-	body, err := io.ReadAll(me.Body)
-	if err != nil || string(body) != `{"name":"Guest"}` {
+	// MemberMeDto는 필드가 늘 수 있다(room 등): 이 경로가 확인할 것은 참여자 이름 하나.
+	var who struct{ Name string }
+	if err := json.NewDecoder(me.Body).Decode(&who); err != nil || who.Name != "Guest" {
 		t.Fatal("참여자 이름 확인 실패")
 	}
 	request(t, remote, "GET", guest.URL+"/api/settings", "", 403, cookies[0])
