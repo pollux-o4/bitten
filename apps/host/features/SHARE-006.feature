@@ -37,3 +37,13 @@ Feature: 공용 갤러리(원하는 것만 방에 공유)
     When 방장의 Pro가 끝나면
     Then 보기와 올리기는 402다
     And 다시 Pro가 되면 그 항목이 그대로 보인다
+
+  Scenario: 그림은 protobuf 바이트 그대로 받는다
+    Given 내 결과 하나
+    When 동의하고 protobuf 본문으로 올리면
+    Then 사본 그림이 보낸 바이트와 같다
+
+  Scenario: protobuf가 아닌 본문은 거절한다
+    Given 내 결과 하나
+    When JSON 본문으로 올리면
+    Then 형식이 맞지 않는다고 415로 거절된다

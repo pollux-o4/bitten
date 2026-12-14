@@ -67,7 +67,7 @@ export interface AssistServiceDeps {
 export function createAssistService(deps: AssistServiceDeps) {
   /** 출처별 바이트 얻기(Strategy) → 정규화는 한 곳. */
   const bytesOf = async (image: AssistImage): Promise<Uint8Array> => {
-    if (image.kind === 'data') return Buffer.from(image.url.slice(image.url.indexOf(',') + 1), 'base64');
+    if (image.kind === 'data') return Buffer.from(image.bytes);
     const bytes = await deps.readAsset(image.id).catch(() => undefined);
     if (!bytes) throw badImage();
     return bytes;

@@ -81,9 +81,8 @@ export function createSharedGallery({ store, now, plan, note }: Deps) {
     publish(who: Who, dto: PublishSharedDto): SharedItemDto {
       const me = actorOf(who);
       plan.require('share');
-      const image = Buffer.from(dto.image, 'base64url');
       const copy = sharedCopy(
-        { image, settings: dto.settings ?? {} },
+        { image: dto.image, settings: dto.settings ?? {} },
         { agreed: dto.agreed, withSettings: dto.settings !== undefined },
       );
       if ('rejected' in copy) throw new HttpError(400, 'consent required', 'request.invalid');
@@ -99,7 +98,11 @@ export function createSharedGallery({ store, now, plan, note }: Deps) {
         ...(copy.ok.settings ? { settings: copy.ok.settings } : {}),
       };
       // 목록은 메타만 읽도록 그림은 따로 둔다(목록 비용이 그림 크기에 비례하지 않게).
-      const blob: SharedImageRecord = { id, createdAt: record.createdAt, data: dto.image };
+      const blob: SharedImageRecord = {
+        id,
+        createdAt: record.createdAt,
+        data: Buffer.from(dto.image).toString('base64url'),
+      };
       store.transaction(() => {
         store.sharedImages.save(blob);
         store.sharedItems.save(record);

@@ -2,7 +2,7 @@
 import { generateKeyPairSync } from 'node:crypto';
 import type { AddressInfo } from 'node:net';
 import { createFakeComfy } from '@bitten/comfy';
-import { API, accountKeys } from '@bitten/contracts';
+import { API, accountKeys, PROTOBUF_TYPE, publishSharedWire } from '@bitten/contracts';
 import type { ComfyPort } from '@bitten/domain';
 import { afterEach, expect, it } from 'vitest';
 import { createApp } from './app.ts';
@@ -67,7 +67,15 @@ it('share_007_leave_wiring', async () => {
     const [job] = (await (await as('GET', API.memberJobs)).json()) as Array<{ assetIds: string[] }>;
     const sealed = await (await as('GET', `/api/member/assets/${job?.assetIds[0]}/file`)).arrayBuffer();
     const png = Buffer.from(open(pair.privateKey, new Uint8Array(sealed)));
-    expect((await as('POST', API.memberGallery, { image: png.toString('base64url'), agreed: true })).status).toBe(201);
+    expect(
+      (
+        await fetch(`${base}${API.memberGallery}`, {
+          method: 'POST',
+          headers: { 'content-type': PROTOBUF_TYPE, cookie, 'x-forwarded-for': encodeURIComponent(name) },
+          body: Buffer.from(publishSharedWire.encode({ image: png, agreed: true })),
+        })
+      ).status,
+    ).toBe(201);
     const member = store.shareMembers.list().find((m) => m.name === name);
     return { as, memberId: member?.id ?? '' };
   };

@@ -1,7 +1,7 @@
 // ASSIST-001·003 · 경계 계약만: HTTP 연결 · 스트림 조립 · 끊김 · 사진. 가짜 fetch가 실제 어댑터를 구동한다(네트워크 없음). 연결 규칙 사례는 ASSIST-003.feature.
 
 import type { AddressInfo } from 'node:net';
-import { API, type AssistEvent, apiPath, createSseDecoder } from '@bitten/contracts';
+import { API, type AssistEvent, apiPath, assistChatWire, createSseDecoder, PROTOBUF_TYPE } from '@bitten/contracts';
 import sharp from 'sharp';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createApp } from './app.ts';
@@ -42,13 +42,23 @@ async function host(fetchFn: typeof fetch) {
   };
   const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
   return (path: string, method = 'GET', body?: unknown) =>
-    fetch(`${base}${path}`, { method, ...(body ? { body: JSON.stringify(body) } : {}) });
+    fetch(`${base}${path}`, {
+      method,
+      ...(body instanceof Uint8Array
+        ? { headers: { 'content-type': PROTOBUF_TYPE }, body: Buffer.from(body) }
+        : body
+          ? { body: JSON.stringify(body) }
+          : {}),
+    });
 }
 
 describe('assist_001', () => {
   it('assist_003_routes: 연결 추가 → 켜기 → 지우기가 HTTP로 이어진다(규칙 사례는 ASSIST-003.feature)', async () => {
     const call = await host(async () => json({ data: [{ id: 'qwen' }] }));
-    expect((await call(API.assistChat, 'POST', { messages: [{ role: 'user', content: 'hi' }] })).status).toBe(409);
+    expect(
+      (await call(API.assistChat, 'POST', assistChatWire.encode({ messages: [{ role: 'user', content: 'hi' }] })))
+        .status,
+    ).toBe(409);
     const link = await (await call(API.assistLinks, 'POST', { url: 'localhost:1/' })).json();
     expect(await (await call(API.assist, 'PUT', { enabled: true })).json()).toMatchObject({
       enabled: true,
@@ -68,7 +78,9 @@ describe('assist_001', () => {
     );
     await call(API.assistLinks, 'POST', { url: 'http://llm' });
     await call(API.assist, 'PUT', { enabled: true });
-    const raw = await (await call(API.assistChat, 'POST', { messages: [{ role: 'user', content: 'hi' }] })).text();
+    const raw = await (
+      await call(API.assistChat, 'POST', assistChatWire.encode({ messages: [{ role: 'user', content: 'hi' }] }))
+    ).text();
     expect(
       createSseDecoder()
         .push(raw)
@@ -112,7 +124,7 @@ describe('assist_002', () => {
           return json({ choices: [{ message: { content: '네' } }] });
         }),
     });
-    const small = `data:image/png;base64,${(await png(10, 20)).toString('base64')}`;
+    const small = await png(10, 20);
     const run = await service.chat({
       messages: [
         {
@@ -120,7 +132,7 @@ describe('assist_002', () => {
           content: '뭐야?',
           images: [
             { kind: 'asset', id: 'a1' },
-            { kind: 'data', url: small },
+            { kind: 'data', type: 'image/png', bytes: small },
           ],
         },
       ],
@@ -150,7 +162,7 @@ describe('assist_002', () => {
       }),
     });
     for (const image of [
-      { kind: 'data', url: 'data:image/png;base64,AAAA' },
+      { kind: 'data', type: 'image/png', bytes: new Uint8Array([0, 0, 0]) },
       { kind: 'asset', id: 'gone' },
     ] as const)
       await expect(service.chat({ messages: [{ role: 'user', content: '', images: [image] }] })).rejects.toMatchObject({

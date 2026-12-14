@@ -1,11 +1,13 @@
 import { describeFeature, loadFeature } from '@amiceli/vitest-cucumber';
+import { API, apiPath, publishSharedWire, type SharedItemDto } from '@bitten/contracts';
 import { canUnpublish, type Outcome, type SharedCopy, sharedCopy } from '@bitten/domain';
-import { expect } from 'vitest';
+import { afterAll, expect } from 'vitest';
 import { HttpError } from './errors.ts';
 import { createPlanService } from './plan.ts';
 import type { Who } from './share-access.ts';
 import { createSharedGallery } from './shared-gallery.ts';
 import { createMemoryStore } from './store.ts';
+import { closeTestHosts, startTestHost } from './test-host.ts';
 
 // SHARE-006 사례의 정본은 features/SHARE-006.feature. 앱 흐름 연결은 share_006_gallery_wiring.
 const feature = await loadFeature('apps/host/features/SHARE-006.feature');
@@ -13,7 +15,7 @@ const mine: Outcome = { image: new Uint8Array([1, 2, 3]), settings: { prompt: '�
 const actorOf = (who: string) => ({ id: who === '방장' ? 'host' : who, host: who === '방장' });
 
 // 서비스 사례: 메모리 저장소 + 개발 등급 스위치(가짜 엔진·GPU 없음).
-const PNG = Buffer.from('89504e470d0a1a0a0000000d4948445200000001000000010806000000', 'hex').toString('base64url');
+const PNG = Buffer.from('89504e470d0a1a0a0000000d4948445200000001000000010806000000', 'hex');
 const room = () => {
   const store = createMemoryStore();
   const plan = createPlanService({ store, now: () => 1, licenseKey: '', dev: { tier: 'pro', paywall: 'on' } });
@@ -29,6 +31,8 @@ const status = (fn: () => unknown) => {
     return e instanceof HttpError ? e.status : 500;
   }
 };
+
+afterAll(closeTestHosts);
 
 describeFeature(feature, ({ Scenario, ScenarioOutline }) => {
   Scenario('동의 없이는 올리지 않는다', ({ Given, When, Then }) => {
@@ -83,6 +87,41 @@ describeFeature(feature, ({ Scenario, ScenarioOutline }) => {
     And('다시 Pro가 되면 그 항목이 그대로 보인다', () => {
       r.plan.update({ dev: { tier: 'pro' } });
       expect(r.gallery.list(r.ann, all)).toHaveLength(1);
+    });
+  });
+
+  // ADR-0028: 진짜 HTTP 경계 — protobuf 바이트는 그대로 사본이 되고, 다른 형식은 415.
+  let host: Awaited<ReturnType<typeof startTestHost>>;
+  const enabledHost = async () => {
+    host = await startTestHost({
+      remote: async () => ({ tailscale: 'running' }),
+      devPlan: { tier: 'pro', paywall: 'on' },
+    });
+    await host.json(API.shareEnabled, 'PUT', { enabled: true });
+  };
+
+  Scenario('그림은 protobuf 바이트 그대로 받는다', ({ Given, When, Then }) => {
+    let item: SharedItemDto;
+    Given('내 결과 하나', enabledHost);
+    When('동의하고 protobuf 본문으로 올리면', async () => {
+      const res = await host.wire(API.sharedGallery, publishSharedWire, { image: PNG, agreed: true });
+      expect(res.status).toBe(201);
+      item = (await res.json()) as SharedItemDto;
+    });
+    Then('사본 그림이 보낸 바이트와 같다', async () => {
+      const file = await fetch(`${host.base}${apiPath(API.sharedItemFile, { id: item.id })}`);
+      expect(Buffer.from(await file.arrayBuffer())).toEqual(PNG);
+    });
+  });
+
+  Scenario('protobuf가 아닌 본문은 거절한다', ({ Given, When, Then }) => {
+    let status = 0;
+    Given('내 결과 하나', enabledHost);
+    When('JSON 본문으로 올리면', async () => {
+      status = (await host.json(API.sharedGallery, 'POST', { image: 'AQID', agreed: true })).status;
+    });
+    Then('형식이 맞지 않는다고 415로 거절된다', () => {
+      expect(status).toBe(415);
     });
   });
 });

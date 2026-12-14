@@ -1,7 +1,7 @@
 // SHARE-006: 공용 갤러리가 HTTP에서 방장·참여자 양쪽으로 이어졌는지(가짜 엔진).
 import type { AddressInfo } from 'node:net';
 import { createFakeComfy } from '@bitten/comfy';
-import { API, apiPath, type SharedItemDto } from '@bitten/contracts';
+import { API, apiPath, PROTOBUF_TYPE, publishSharedWire, type SharedItemDto } from '@bitten/contracts';
 import { afterEach, expect, it } from 'vitest';
 import { createApp } from './app.ts';
 import { createEngineRegistry } from './engine-registry.ts';
@@ -27,8 +27,8 @@ it('share_006_gallery_wiring', async () => {
   const owner = (method: string, path: string, body?: unknown, headers: Record<string, string> = {}) =>
     fetch(`${base}${path}`, {
       method,
-      headers: { 'content-type': 'application/json', ...headers },
-      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+      headers: { 'content-type': body instanceof Uint8Array ? PROTOBUF_TYPE : 'application/json', ...headers },
+      ...(body === undefined ? {} : { body: body instanceof Uint8Array ? Buffer.from(body) : JSON.stringify(body) }),
     });
   await owner('PUT', API.shareEnabled, { enabled: true });
   const join = async (name: string) => {
@@ -40,14 +40,18 @@ it('share_006_gallery_wiring', async () => {
   };
   const ann = await join('ann');
   const bob = await join('bob');
-  const image = PNG.toString('base64url');
-
   // 올리기: 동의 없으면 400, 프롬프트는 고른 때만
-  expect((await ann('POST', API.memberGallery, { image, agreed: false })).status).toBe(400);
-  const up = await ann('POST', API.memberGallery, { image, agreed: true });
+  expect((await ann('POST', API.memberGallery, publishSharedWire.encode({ image: PNG, agreed: false }))).status).toBe(
+    400,
+  );
+  const up = await ann('POST', API.memberGallery, publishSharedWire.encode({ image: PNG, agreed: true }));
   expect(up.status).toBe(201);
   const item = (await up.json()) as SharedItemDto;
-  await ann('POST', API.memberGallery, { image, agreed: true, settings: { prompt: '고양이' } });
+  await ann(
+    'POST',
+    API.memberGallery,
+    publishSharedWire.encode({ image: PNG, agreed: true, settings: { prompt: '고양이' } }),
+  );
 
   // 다른 참여자·방장이 본다(최신 순, 닉네임)
   const seen = (await (await bob('GET', `${API.memberGallery}?order=old&limit=1`)).json()) as SharedItemDto[];
@@ -69,6 +73,8 @@ it('share_006_gallery_wiring', async () => {
   await owner('PUT', API.plan, { dev: { tier: 'free' } });
   expect((await ann('GET', API.memberGallery)).status).toBe(402);
   expect((await owner('GET', API.sharedGallery)).status).toBe(402);
-  expect((await ann('POST', API.memberGallery, { image, agreed: true })).status).toBe(402);
+  expect((await ann('POST', API.memberGallery, publishSharedWire.encode({ image: PNG, agreed: true }))).status).toBe(
+    402,
+  );
   expect(store.sharedItems.list()).toHaveLength(1);
 });

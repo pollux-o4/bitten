@@ -2,16 +2,14 @@
 
 import {
   API,
-  AssistChatDto,
+  ASSIST_BODY_MAX,
   AssistProbeDto,
+  assistChatWire,
   CreateAssistLinkDto,
   PatchAssistDto,
   PatchAssistLinkDto,
 } from '@bitten/contracts';
-import { MAX_WORKFLOW, parseDto, type Route, readJson, route } from '../http/route.ts';
-
-/** 사진 4장(각 1MiB → base64) + 대화 40개가 들어가는 크기. */
-const MAX_CHAT = MAX_WORKFLOW;
+import { parseDto, type Route, readJson, readWire, route } from '../http/route.ts';
 
 export const assistRoutes: Route[] = [
   route('GET', API.assist, ({ assist }) => ({ json: assist.get() })),
@@ -32,6 +30,6 @@ export const assistRoutes: Route[] = [
     json: await assist.probe(parseDto(AssistProbeDto, await readJson(req))),
   })),
   route('POST', API.assistChat, async ({ assist, req }) => ({
-    sse: await assist.chat(parseDto(AssistChatDto, await readJson(req, MAX_CHAT))),
+    sse: await assist.chat(await readWire(req, assistChatWire, ASSIST_BODY_MAX)),
   })),
 ];

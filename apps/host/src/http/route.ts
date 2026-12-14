@@ -1,7 +1,7 @@
 // 라우트 계약과 요청 본문 도구: 라우트 모듈·라우터·조립이 함께 쓰는 HTTP 경계의 원본.
 
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { type AssetFileSize, type McpStatusDto, sseFrame } from '@bitten/contracts';
+import { type AssetFileSize, type McpStatusDto, PROTOBUF_TYPE, sseFrame, type Wire } from '@bitten/contracts';
 import * as v from 'valibot';
 import type { AssetService } from '../assets.ts';
 import type { AssistService } from '../assist.ts';
@@ -85,6 +85,20 @@ export async function readJson(req: IncomingMessage, limit = MAX_JSON): Promise<
   } catch {
     throw new HttpError(400, 'invalid json', 'request.invalid');
   }
+}
+
+/** ADR-0028: protobuf 본문 → 검증된 DTO. 형식이 다르면 415, 깨졌으면 400, 규칙 위반은 parseDto와 같은 400. */
+export async function readWire<T>(req: IncomingMessage, wire: Wire<T>, limit: number): Promise<T> {
+  const ct = req.headers['content-type']?.split(';', 1)[0]?.trim().toLowerCase();
+  if (ct !== PROTOBUF_TYPE) throw new HttpError(415, 'unsupported media type', 'upload.type');
+  const bytes = await readBytes(req, limit);
+  let raw: unknown;
+  try {
+    raw = wire.decode(bytes);
+  } catch {
+    throw new HttpError(400, 'invalid protobuf', 'request.invalid');
+  }
+  return parseDto(wire.dto, raw);
 }
 
 export function parseDto<TSchema extends v.GenericSchema>(schema: TSchema, data: unknown): v.InferOutput<TSchema> {
