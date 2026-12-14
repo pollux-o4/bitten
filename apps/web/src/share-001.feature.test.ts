@@ -4,7 +4,14 @@ import { expect, vi } from 'vitest';
 import { type ShareResult, shareOrCopy } from './lib/clipboard';
 import { keepOrPick, needsPicker } from './lib/engine-choice';
 import { ApiError } from './lib/http';
-import { afterError, inlineRunError, type MemberStep, reopenAsMember, startPhase } from './lib/member-session';
+import {
+  afterError,
+  inlineRunError,
+  type MemberStep,
+  reopenAsMember,
+  screenOf,
+  startPhase,
+} from './lib/member-session';
 import { inviteCodeFrom } from './lib/share-api';
 import { type TagField, tagField, tagSavedMessage } from './lib/share-tag';
 import { useMemberSession } from './lib/use-member-session';
@@ -16,37 +23,15 @@ const fail = (code: string) => (code === '없음' ? new TypeError('network') : n
 describeFeature(feature, ({ Scenario, ScenarioOutline }) => {
   let step: MemberStep;
 
-  Scenario('초대 링크로 오면 이름부터 묻는다', ({ Given, When, Then }) => {
-    let hash = '';
-    Given('주소가 {string}이다', (_, h: string) => {
-      hash = h;
-    });
+  ScenarioOutline('주소와 이 기기 기억이 첫 화면을 정한다', ({ Given, When, Then }, ex) => {
+    Given('주소가 "<주소>"이고 이 기기는 들어온 적이 "<기억>"', () => {});
     When('참여자 화면을 열면', () => {
-      step = { phase: startPhase(hash, false) };
+      step = { phase: startPhase(ex.주소 as string, ex.기억 === '있다') };
     });
-    Then('화면은 {string}이다', (_, p: string) => expect(step.phase).toBe(p));
-  });
-
-  Scenario('들어온 적 있는 기기는 바로 들어간다', ({ Given, When, Then }) => {
-    let hash = '';
-    Given('주소가 {string}이고 이 기기는 들어온 적이 있다', (_, h: string) => {
-      hash = h;
+    Then('화면은 "<화면>"이고 그리는 칸은 "<칸>"이다', () => {
+      expect(step.phase).toBe(ex.화면);
+      expect(screenOf(step.phase)).toBe(ex.칸);
     });
-    When('참여자 화면을 열면', () => {
-      step = { phase: startPhase(hash, true) };
-    });
-    Then('화면은 {string}이다', (_, p: string) => expect(step.phase).toBe(p));
-  });
-
-  Scenario('초대 없이 처음 온 사람은 만료·로그인 대신 환영 화면을 본다', ({ Given, When, Then }) => {
-    let hash = '';
-    Given('주소가 {string}이다', (_, h: string) => {
-      hash = h;
-    });
-    When('참여자 화면을 열면', () => {
-      step = { phase: startPhase(hash, false) };
-    });
-    Then('화면은 {string}이다', (_, p: string) => expect(step.phase).toBe(p));
   });
 
   ScenarioOutline('환영 화면에 붙여넣은 글에서 초대 코드를 찾는다', ({ When, Then }, ex) => {

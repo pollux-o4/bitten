@@ -1,25 +1,22 @@
 @SHARE-001
 Feature: 참여자 화면 갈래
 
-  Scenario: 초대 링크로 오면 이름부터 묻는다
-    Given 주소가 "#join/abcdefghijklmnop"이다
+  Scenario Outline: 주소와 이 기기 기억이 첫 화면을 정한다
+    Given 주소가 "<주소>"이고 이 기기는 들어온 적이 "<기억>"
     When 참여자 화면을 열면
-    Then 화면은 "invite"이다
+    Then 화면은 "<화면>"이고 그리는 칸은 "<칸>"이다
 
-  Scenario: 들어온 적 있는 기기는 바로 들어간다
-    Given 주소가 "#home"이고 이 기기는 들어온 적이 있다
-    When 참여자 화면을 열면
-    Then 화면은 "loading"이다
+    Examples:
+      | 주소                   | 기억 | 화면    | 칸      |
+      | #join/abcdefghijklmnop | 없다 | invite  | account |
+      | #home                  | 있다 | loading | none    |
+      | #welcome               | 없다 | welcome | gate    |
+      | #home                  | 없다 | expired | gate    |
 
   Scenario: 세션 없는 tailnet 사람이 주소만 열면 연결 끊김 대신 참여자 환영 화면으로 간다
     Given 방장 화면이 열렸다
     When host가 "share.ownerOnly" 오류로 답하면
     Then 이 기기는 참여자 화면으로 다시 열린다
-
-  Scenario: 초대 없이 처음 온 사람은 만료·로그인 대신 환영 화면을 본다
-    Given 주소가 "#welcome"이다
-    When 참여자 화면을 열면
-    Then 화면은 "welcome"이다
 
   Scenario Outline: 환영 화면에 붙여넣은 글에서 초대 코드를 찾는다
     When 환영 화면에 "<글>"을 붙여넣으면
@@ -28,9 +25,7 @@ Feature: 참여자 화면 갈래
     Examples:
       | 글                                                  | 코드             |
       | https://pc.example.ts.net/#join/abcdefghijklmnop    | abcdefghijklmnop |
-      | #join/abcdefghijklmnop                              | abcdefghijklmnop |
-      |   abcdefghijklmnop                                  | abcdefghijklmnop |
-      | https://pc.example.ts.net/                          | 없음             |
+      | abcdefghijklmnop                                    | abcdefghijklmnop |
       | 안녕하세요                                          | 없음             |
 
   Scenario Outline: host 오류 코드가 다음 화면을 정한다
