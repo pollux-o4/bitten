@@ -30,6 +30,7 @@ export const Grouped: StoryObj = {
       </BListGroup>
       <BListGroup title="여러 개 고르기"><BListRow title="head-swap" meta="교체" :checked="open" @select="open = !open" /><BListRow title="upscale" :checked="false" /></BListGroup>
       <BListGroup title="고정 묶음"><BListRow title="clear-cache" icon="settings" /></BListGroup>
+      <BListGroup title="상태 꼬리표" :count="3"><BListRow title="프롬프트" meta="a quiet poster" tag="친구" tag-tone="solid" /><BListRow title="단계 수" meta="20" tag="나" tag-tone="soft" /><BListRow title="박스 1 · 아주 긴 글은 말줄임으로 끝나고 꼬리표는 밀리지 않는다" meta="BOX TEXT 1 — a long caption that would overflow" tag="고정" /></BListGroup>
     </div>`,
   }),
 };

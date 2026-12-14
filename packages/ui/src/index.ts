@@ -1,6 +1,7 @@
 // 레이어별 공개 API. 새 컴포넌트는 레이어를 먼저 정하고 해당 묶음에 추가한다(DESIGN.md §2).
 
 export { default as BChip } from './control/BChip.vue';
+export { default as BChoiceList } from './control/BChoiceList.vue';
 export { default as BCombo } from './control/BCombo.vue';
 export { default as BDial } from './control/BDial.vue';
 export { default as BFileButton } from './control/BFileButton.vue';

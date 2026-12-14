@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite';
 import { ref } from 'vue';
-import { BCombo, BDial, BSearch, BSegmented, BWell } from '../index';
+import { BChoiceList, BCombo, BDial, BSearch, BSegmented, BWell } from '../index';
 
 const meta: Meta = { title: 'Components/Control/Input' };
 export default meta;
@@ -40,9 +40,19 @@ export const Combo: StoryObj = {
 };
 export const Segmented: StoryObj = {
   render: () => ({
-    components: { BSegmented },
-    setup: () => ({ a: ref('1:1'), opts: ['1:1', '4:5', '9:16', '16:9'].map((v) => ({ value: v, label: v })) }),
-    template: `<div style="max-width:340px;padding:12px"><BSegmented v-model="a" label="비율" :options="opts" /></div>`,
+    components: { BSegmented, BChoiceList },
+    setup: () => ({
+      a: ref('1:1'),
+      opts: ['1:1', '4:5', '9:16', '16:9'].map((v) => ({ value: v, label: v })),
+      r: ref('fixed'),
+      reach: [
+        { value: 'fixed', label: '고정', desc: '이 값으로 실행 · 홈에 안 보임' },
+        { value: 'owner', label: '나', desc: '홈에서 내가 바꿈' },
+        { value: 'member', label: '친구', desc: '이미지는 친구가 바꿀 수 없음', disabled: true },
+      ],
+    }),
+    // 짧은 낱말 하나 고르기는 BSegmented, 뜻을 읽어야 고르는 하나 고르기는 BChoiceList.
+    template: `<div style="display:grid;gap:24px;max-width:340px;padding:12px"><BSegmented v-model="a" label="비율" :options="opts" /><BChoiceList v-model="r" label="누가 바꾸나" :options="reach" /></div>`,
   }),
 };
 export const Dials: StoryObj = {

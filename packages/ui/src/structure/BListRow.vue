@@ -12,6 +12,9 @@ const props = withDefaults(
     checked?: boolean | undefined;
     /** 보이되 누를 수 없는 행(까닭은 meta에). */
     disabled?: boolean;
+    /** 다음 화면 표시 앞의 상태 꼬리표(예: 고정·나·친구). tone: quiet 테두리 · soft 옅은 강조 · solid 강조. */
+    tag?: string | undefined;
+    tagTone?: 'quiet' | 'soft' | 'solid';
   }>(),
   { checked: undefined },
 );
@@ -20,14 +23,15 @@ const pick = computed(() => props.checked !== undefined);
 </script>
 <template>
   <li class="lr">
-    <button type="button" class="lr__btn" :disabled="disabled" :role="pick ? 'checkbox' : undefined" :aria-checked="pick ? checked : undefined" @click="$emit('select')">
+    <button type="button" class="lr__btn" :disabled="disabled" :aria-label="tag ? `${title}, ${tag}` : undefined" :role="pick ? 'checkbox' : undefined" :aria-checked="pick ? checked : undefined" @click="$emit('select')">
       <span v-if="icon" class="lr__glyph"><BIcon :name="icon" :size="20" /></span>
       <span class="lr__text">
         <b class="lr__title" :data-tip="title">{{ title }}</b>
         <span v-if="meta" class="lr__meta" :title="meta">{{ meta }}</span>
       </span>
       <span v-if="pick" class="lr__check" :class="{ on: checked }" aria-hidden="true"><BIcon v-if="checked" name="check" :size="16" class="b-ink" /></span>
-      <BIcon v-else-if="!$slots.actions" class="lr__go" name="chevron" :size="16" />
+      <span v-if="tag && !pick" class="lr__tag" :class="tagTone ?? 'quiet'">{{ tag }}</span>
+      <BIcon v-if="!pick && !$slots.actions" class="lr__go" name="chevron" :size="16" />
     </button>
     <div v-if="$slots.actions" class="lr__actions"><slot name="actions" /></div>
   </li>
@@ -52,4 +56,7 @@ const pick = computed(() => props.checked !== undefined);
 .lr__go{color:var(--ink-muted);opacity:.6;transition:transform var(--dur-fast) var(--ease-out),opacity var(--dur-fast) var(--ease-out)}
 /* 마우스 올림은 포인터 기기에서만(UI-006 규칙 7). */
 @media (hover:hover){.lr__btn:hover{background:color-mix(in srgb,var(--ink) 4%,transparent)}.lr__btn:hover .lr__glyph{color:var(--tint-ink)}.lr__btn:hover .lr__go{transform:translateX(2px);opacity:1}}
+.lr__tag{flex:none;min-width:44px;padding:4px 10px;border-radius:var(--r-pill);font-size:var(--fs-caption);font-weight:600;text-align:center;border:1px solid var(--tile-edge);color:var(--ink-muted)}
+.lr__tag.soft{border-color:transparent;background:color-mix(in srgb,var(--tint) 14%,transparent);color:var(--tint-ink)}
+.lr__tag.solid{border-color:transparent;background:var(--tint);color:var(--on-tint)}
 </style>
