@@ -1,5 +1,5 @@
 <script setup lang="ts" generic="T extends string | number">
-import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import BIcon from '../icons/BIcon.vue';
 import type { IconName } from '../icons/paths';
 import './neu.css';
@@ -12,8 +12,14 @@ const props = defineProps<{
   look?: 'well' | 'ink';
   /** 칸을 같은 폭으로 나눈다(좁은 자리에 나란히 둘 때: 글 길이로 칸이 들쭉날쭉하지 않게). */
   even?: boolean;
+  /** 값이 없으면(섞인 묶음 등) 아무 항목도 고르지 않은 상태. 그때 키보드 진입점은 첫 항목. */
+  modelValue: T | undefined;
 }>();
-const model = defineModel<T>({ required: true });
+const emit = defineEmits<{ 'update:modelValue': [value: T] }>();
+const model = computed(() => props.modelValue);
+const pick = (v: T) => emit('update:modelValue', v);
+const tabStop = (o: { value: T }, i: number) =>
+  o.value === model.value || (model.value === undefined && i === 0) ? 0 : -1;
 const root = ref<HTMLElement>();
 const selected = () => root.value?.querySelector<HTMLElement>('[aria-checked=true]') ?? null;
 // 돌출 조각(thumb) 하나가 선택 항목 자리로 미끄러진다. 항목 폭이 달라도 되게 재서 transform·width만 바꾼다(O(1), 레이아웃 1회).
@@ -40,7 +46,7 @@ const move = (delta: number) => {
   const i = open.findIndex((o) => o.value === model.value);
   const next = open[(i + delta + open.length) % open.length];
   if (!next) return;
-  model.value = next.value;
+  pick(next.value);
   // 화살표로 고르면 포커스도 따라간다(로빙 tabindex: 이전 항목은 -1이 되어 포커스를 잃는다).
   void nextTick().then(() => selected()?.focus());
 };
@@ -50,9 +56,9 @@ const move = (delta: number) => {
     <span v-if="thumb" class="seg__thumb" aria-hidden="true" :style="{ transform: `translateX(${thumb.x}px)`, width: `${thumb.w}px` }">
       <svg v-if="look === 'ink'" viewBox="0 0 100 8" preserveAspectRatio="none"><path d="M2 5.2C18 2.6 42 1.8 62 2.6c14 .6 26 .5 36-.8-9 2.8-22 3.6-37 3.3C40 4.8 20 5.6 4 7 2.4 7.1 1 5.6 2 5.2z" /></svg>
     </span>
-    <button v-for="o in options" :key="o.value" type="button" role="radio" class="seg__opt"
-      :class="{ on: o.value === model }" :aria-checked="o.value === model" :tabindex="o.value === model ? 0 : -1"
-      :disabled="o.disabled" @click="model = o.value">
+    <button v-for="(o, i) in options" :key="o.value" type="button" role="radio" class="seg__opt"
+      :class="{ on: o.value === model }" :aria-checked="o.value === model" :tabindex="tabStop(o, i)"
+      :disabled="o.disabled" @click="pick(o.value)">
       <slot name="option" :option="o" :selected="o.value === model"><BIcon v-if="o.icon" :name="o.icon" :size="look === 'ink' ? 24 : 18" :class="{ 'b-ink': o.value === model }" />{{ o.label }}</slot>
     </button>
   </div>
