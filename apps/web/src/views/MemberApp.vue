@@ -4,6 +4,7 @@ import { computed, ref } from 'vue';
 import { provideGen } from '../lib/gen-port';
 import { memberGen } from '../lib/member-gen';
 import { passkeySupported } from '../lib/member-passkey';
+import { screenOf } from '../lib/member-session';
 import { navOf, sectionsOf, type Tab } from '../lib/surfaces';
 import { useMemberSession } from '../lib/use-member-session';
 import AccountPanel from './AccountPanel.vue';
@@ -11,6 +12,7 @@ import HomeView from './HomeView.vue';
 import JoinPanel from './JoinPanel.vue';
 import LeavePanel from './LeavePanel.vue';
 import MemberGallery from './MemberGallery.vue';
+import WelcomePanel from './WelcomePanel.vue';
 
 /** SHARE-001·003 참여자 앱(그리기만). 탭·칸은 surfaces 표, 갈래·호출은 useMemberSession. 제공자 화면(App)과 섞지 않는다. */
 const {
@@ -26,7 +28,7 @@ const {
   signin,
   toSignin,
   toWelcome,
-  usePasted,
+  acceptInvite,
   signout,
   leave,
   runWith,
@@ -38,14 +40,7 @@ const {
 } = useMemberSession();
 const canPasskey = passkeySupported();
 const phase = computed(() => step.value.phase);
-const gate = computed(() =>
-  phase.value === 'welcome' || phase.value === 'expired' || phase.value === 'offline' ? phase.value : undefined,
-);
-/** 4a: 붙여넣은 글에서 초대 코드를 못 찾음. */
-const pasteBad = ref(false);
-const paste = (text: string) => {
-  pasteBad.value = !usePasted(text);
-};
+const screen = computed(() => screenOf(phase.value));
 const notice = computed(() => step.value.notice && t(step.value.notice));
 
 // SHARE-003: 탭 목록 정본은 surfaces 표(역할별).
@@ -71,16 +66,15 @@ const use = () => {
 <template>
   <main class="member">
     <!-- 들어가기 화면: 앱 마크·이름을 위에 두고 좁은 카드 하나(로그인 화면의 업계 꼴). -->
-    <section v-if="phase === 'invite' || phase === 'signin' || gate" class="gate">
+    <section v-if="screen === 'account' || screen === 'gate'" class="gate">
       <header><BMark :size="52" wordmark="stack" /></header>
-    <BBentoGrid v-if="phase === 'invite' || phase === 'signin'">
-      <AccountPanel :mode="phase === 'invite' ? 'create' : 'signin'" :host="host" :recovery="recovery" :busy="busy" :passkey="canPasskey" :notice="notice" :retry-at="step.retryAt" @create="join" @signin="signin" @passkey="passkey" @first="toWelcome" />
-    </BBentoGrid>
-    <BBentoGrid v-else>
-      <JoinPanel v-model:bad="pasteBad" :state="gate!" :host="host" :busy="busy" :passkey="canPasskey" :notice="notice" @retry="retry" @passkey="passkey" @signin="toSignin" @paste="paste" />
-    </BBentoGrid>
+      <BBentoGrid>
+        <AccountPanel v-if="phase === 'invite' || phase === 'signin'" :mode="phase === 'invite' ? 'create' : 'signin'" :host="host" :recovery="recovery" :busy="busy" :passkey="canPasskey" :notice="notice" :retry-at="step.retryAt" @create="join" @signin="signin" @passkey="passkey" @first="toWelcome" />
+        <WelcomePanel v-else-if="phase === 'welcome'" :host="host" :busy="busy" :passkey="canPasskey" :notice="notice" @code="acceptInvite" @signin="toSignin" @passkey="passkey" />
+        <JoinPanel v-else-if="phase === 'expired' || phase === 'offline'" :state="phase" :host="host" :busy="busy" :passkey="canPasskey" :notice="notice" @retry="retry" @passkey="passkey" @signin="toSignin" />
+      </BBentoGrid>
     </section>
-    <template v-else-if="phase === 'in'">
+    <template v-else-if="screen === 'app'">
       <HomeView v-if="tab === 'home' && has('personal')" @open="tab = 'gallery'" />
       <section v-else-if="tab === 'gallery' && has('personal')" class="view">
         <header class="head"><h1>{{ t('share.mine.title') }}</h1></header>

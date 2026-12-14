@@ -5,6 +5,18 @@ import { ApiError } from './http';
 import { inviteCode, WELCOME_HASH } from './share-api';
 
 export type MemberPhase = 'loading' | 'welcome' | 'invite' | 'signin' | 'expired' | 'offline' | 'in';
+/** 화면이 그리는 칸. 갈래마다 하나(정본 표 SCREEN): 계정 입력 · 막힌 갈래(환영·만료·꺼짐) · 앱 · 없음(불러오는 중). */
+export type MemberScreen = 'none' | 'account' | 'gate' | 'app';
+const SCREEN: Record<MemberPhase, MemberScreen> = {
+  loading: 'none',
+  welcome: 'gate',
+  invite: 'account',
+  signin: 'account',
+  expired: 'gate',
+  offline: 'gate',
+  in: 'app',
+};
+export const screenOf = (phase: MemberPhase): MemberScreen => SCREEN[phase];
 /** 한 번의 전이 결과: 다음 화면 · 들어온 기억을 지울지 · 화면을 바꾸지 않고 띄울 알림. */
 export interface MemberStep {
   phase: MemberPhase;
@@ -42,7 +54,7 @@ const NOTICE: Partial<Record<ErrorCode, NoticeKey>> = {
 };
 /** 입력 화면(계정 만들기·로그인)에서 그 자리에 알리는 코드: 다시 고쳐 쓰면 되는 일이다. */
 const FORM: ReadonlySet<ErrorCode> = new Set(['share.signinFailed', 'share.signinLocked', 'share.nameTaken']);
-const onForm = (phase: MemberPhase) => phase === 'welcome' || phase === 'invite' || phase === 'signin';
+const onForm = (phase: MemberPhase) => SCREEN[phase] === 'account';
 
 /** 세션이 없다는 답(로그인 안 된 tailnet 사람). 참여자 화면에선 로그인, 방장 화면에선 참여자 화면으로 다시 열기. */
 const NO_SESSION: ErrorCode = 'share.ownerOnly';

@@ -13,7 +13,7 @@ import { accountBody, type LeaveChoice, leaveWithPassword, signInWithPassword } 
 import { deviceKey } from './member-keys';
 import { addPasskey, signInWithPasskey } from './member-passkey';
 import { afterError, inlineRunError, type MemberStep, startPhase } from './member-session';
-import { inviteCode, inviteCodeFrom, joinedBefore, markJoined, memberApi, roomName, WELCOME_HASH } from './share-api';
+import { inviteCode, joinedBefore, markJoined, memberApi, roomName, WELCOME_HASH } from './share-api';
 
 const POLL_MS = 2_000;
 
@@ -92,13 +92,10 @@ export function useMemberSession(hash = location.hash) {
     history.replaceState(null, '', WELCOME_HASH);
     step.value = { phase: 'welcome' };
   };
-  /** 4a: 붙여넣은 초대 링크로 계정 만들기. 코드를 못 찾으면 false(화면이 그 자리에 알린다). */
-  const usePasted = (text: string): boolean => {
-    const found = inviteCodeFrom(text);
-    if (!found) return false;
+  /** 4a: 환영 화면이 붙여넣기에서 찾은 초대 코드로 계정 만들기. */
+  const acceptInvite = (found: string) => {
     code = found;
     step.value = { phase: 'invite' };
-    return true;
   };
   /** 이 기기 세션만 끝낸다(다른 기기는 그대로). */
   const signout = () =>
@@ -196,7 +193,7 @@ export function useMemberSession(hash = location.hash) {
     signin,
     toSignin,
     toWelcome,
-    usePasted,
+    acceptInvite,
     signout,
     leave,
     runWith,
