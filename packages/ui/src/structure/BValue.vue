@@ -15,7 +15,8 @@ const shown = computed(() =>
   <b class="b-value" :class="tone">{{ shown }}<small v-if="unit">{{ unit }}</small></b>
 </template>
 <style scoped>
-.b-value{font-weight:700;letter-spacing:var(--track-tight);font-variant-numeric:tabular-nums;white-space:nowrap;transition:color var(--dur-base) ease}
-.b-value small{font-size:var(--fs-footnote);font-weight:500;color:var(--ink-muted);margin-left:2px}
+/* 수와 단위는 각자 한 덩어리: 좁으면 단위가 통째로 다음 줄로 내려간다(수·단위 안에서는 끊지 않음). */
+.b-value{font-weight:700;letter-spacing:var(--track-tight);font-variant-numeric:tabular-nums;transition:color var(--dur-base) ease}
+.b-value small{display:inline-block;white-space:nowrap;font-size:var(--fs-footnote);font-weight:500;color:var(--ink-muted);margin-left:2px}
 .b-value.active{color:var(--tint-ink)}.b-value.success{color:var(--success)}.b-value.warning{color:var(--warning)}.b-value.danger{color:var(--danger)}
 </style>
