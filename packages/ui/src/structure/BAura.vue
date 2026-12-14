@@ -9,7 +9,7 @@ defineProps<{ active?: boolean }>();
   <Teleport to="body"><div class="aura" :class="{ on: active }" aria-hidden="true"><span /><span /></div></Teleport>
 </template>
 <style scoped>
-.aura{position:fixed;inset:-20vmax;z-index:-1;pointer-events:none;opacity:0;transition:opacity 1.2s ease}
+.aura{position:fixed;inset:-20vmax;z-index:-1;pointer-events:none;opacity:0;transition:opacity calc(var(--dur-loop) / 2) ease}
 .aura.on{opacity:1}
 .aura span{position:absolute;width:60vmax;height:60vmax;border-radius:50%;filter:blur(80px);opacity:.30}
 .aura span:first-child{left:5%;top:0;background:radial-gradient(circle,var(--tint),transparent 65%);animation:drift-a 18s ease-in-out infinite alternate}

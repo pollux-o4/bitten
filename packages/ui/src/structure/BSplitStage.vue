@@ -140,23 +140,19 @@ const veil = (i: 0 | 1): StyleValue => {
   </div>
 </template>
 <style scoped>
-/* 미끄러짐: 넘침 없는 감속(바운스 0 스프링 근사). 넘쳤다 돌아오는 흔들림·덜컹 없이 자리 잡음. */
-.stage{
-  --glide:cubic-bezier(.32,.72,0,1);
-  --dur:680ms;
-  grid-column:1 / -1;display:grid;grid-template-columns:subgrid;row-gap:inherit;position:relative;isolation:isolate
-}
-.stage.live.toggling{transition:margin-bottom var(--dur) var(--glide)}
+/* 무대 시간은 --dur-stage 하나에서 나옴: 조각은 그 시간 동안 미끄러지고(--ease-in-out: 재배치, UI-006 규칙 2), 칸 내용은 그 절반쯤에서 드러남. */
+.stage{grid-column:1 / -1;display:grid;grid-template-columns:subgrid;row-gap:inherit;position:relative;isolation:isolate}
+.stage.live.toggling{transition:margin-bottom var(--dur-stage) var(--ease-in-out)}
 .stage:not(.live) .veil,.stage:not(.live)>:deep(*){transition:none}
-/* 칸은 제자리에 그대로 두고 보이기만: 조각이 도착한 뒤 드러나고, 붙을 땐 먼저 사라짐. */
-/* 드러날 땐 살짝 작았다 제 크기로(스프링), 그림 조각은 그 아래에서 흐려지며 교차. */
-.stage>:deep(:nth-child(-n+2)){transition:opacity 320ms var(--ease-out) 360ms,transform 560ms var(--ease-out) 360ms}
-.merged>:deep(:nth-child(-n+2)){opacity:0;transform:scale(.97);pointer-events:none;transition-delay:0s;transition-duration:140ms}
+/* 칸은 제자리에 그대로 두고 보이기만: 조각이 거의 도착하면 드러나고(살짝 작았다 제 크기로), 붙을 땐 먼저 사라짐. */
+.stage>:deep(:nth-child(-n+2)){transition:opacity var(--dur-base) var(--ease-out) calc(var(--dur-stage) / 2),transform var(--dur-slow) var(--ease-out) calc(var(--dur-stage) / 2)}
+.merged>:deep(:nth-child(-n+2)){opacity:0;transform:scale(.97);pointer-events:none;transition-delay:0s;transition-duration:var(--dur-fast)}
 /* 나란히일 때 짧은 칸은 높이만 늘림: 폭을 못 박아 비율이 폭을 키우지 않게. 칸 순서는 쓰는 쪽이 정함(홈 = 상태 → 결과). */
 .x>:deep(:nth-child(-n+2)){width:100%;min-height:100%;box-sizing:border-box}
 
+/* 그림 조각: 창 모양은 무대 시간 내내, 갈라진 뒤 칸 내용과 교차하며 흐려짐. */
 .veil{position:absolute;z-index:1;left:0;top:0;pointer-events:none;
-  opacity:0;transition:clip-path var(--dur) var(--glide),opacity 360ms var(--ease-out) 460ms}
-.merged .veil{opacity:1;transition-delay:0s;transition-duration:var(--dur),120ms}
+  opacity:0;transition:clip-path var(--dur-stage) var(--ease-in-out),opacity var(--dur-base) var(--ease-out) calc(var(--dur-stage) * 2 / 3)}
+.merged .veil{opacity:1;transition-delay:0s;transition-duration:var(--dur-stage),var(--dur-fast)}
 
 </style>
