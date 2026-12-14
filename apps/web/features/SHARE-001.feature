@@ -11,10 +11,27 @@ Feature: 참여자 화면 갈래
     When 참여자 화면을 열면
     Then 화면은 "loading"이다
 
-  Scenario: 세션 없는 tailnet 사람이 주소만 열면 연결 끊김 대신 참여자 로그인으로 간다
+  Scenario: 세션 없는 tailnet 사람이 주소만 열면 연결 끊김 대신 참여자 환영 화면으로 간다
     Given 방장 화면이 열렸다
     When host가 "share.ownerOnly" 오류로 답하면
     Then 이 기기는 참여자 화면으로 다시 열린다
+
+  Scenario: 초대 없이 처음 온 사람은 만료·로그인 대신 환영 화면을 본다
+    Given 주소가 "#welcome"이다
+    When 참여자 화면을 열면
+    Then 화면은 "welcome"이다
+
+  Scenario Outline: 환영 화면에 붙여넣은 글에서 초대 코드를 찾는다
+    When 환영 화면에 "<글>"을 붙여넣으면
+    Then 초대 코드는 "<코드>"이다
+
+    Examples:
+      | 글                                                  | 코드             |
+      | https://pc.example.ts.net/#join/abcdefghijklmnop    | abcdefghijklmnop |
+      | #join/abcdefghijklmnop                              | abcdefghijklmnop |
+      |   abcdefghijklmnop                                  | abcdefghijklmnop |
+      | https://pc.example.ts.net/                          | 없음             |
+      | 안녕하세요                                          | 없음             |
 
   Scenario Outline: host 오류 코드가 다음 화면을 정한다
     When host가 "<코드>" 오류로 답하면
