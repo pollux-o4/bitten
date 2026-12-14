@@ -29,13 +29,21 @@ export function memberValues(pub: Published, sent: Readonly<Record<string, unkno
 
 /** SHARE-008 1: 디스크에 쓰는 출력 노드. */
 const DISK_OUTPUTS = new Set(['SaveImage', 'PreviewImage']);
+const STREAMED = 'SaveImageWebsocket';
+
+/**
+ * SHARE-001: 친구 실행이 그림을 돌려받을 수 있는가. 친구 실행은 출력을 웹소켓으로만 받으므로(withoutDiskOutputs)
+ * 바꿀 수 있는 출력 노드가 하나라도 있어야 한다. 캐시 정리처럼 그림이 없는 워크플로는 친구에게 늘 실패라 보이지 않는다. O(노드 수).
+ */
+export const makesPicture = (graph: ApiGraph): boolean =>
+  Object.values(graph).some((n) => DISK_OUTPUTS.has(n.class_type) || n.class_type === STREAMED);
 
 /** SHARE-008 1: 참여자 실행 사본의 출력 노드를 웹소켓으로만 내보내는 공식 노드로 바꾼다. 입력 연결은 그대로. O(노드 수). */
 export function withoutDiskOutputs(graph: ApiGraph): ApiGraph {
   return Object.fromEntries(
     Object.entries(graph).map(([id, node]) =>
       DISK_OUTPUTS.has(node.class_type)
-        ? [id, { class_type: 'SaveImageWebsocket', inputs: { images: node.inputs.images } }]
+        ? [id, { class_type: STREAMED, inputs: { images: node.inputs.images } }]
         : [id, node],
     ),
   );

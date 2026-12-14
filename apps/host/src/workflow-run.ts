@@ -19,6 +19,7 @@ import {
   type ComfyPort,
   inputAt,
   mainPromptKeys,
+  makesPicture,
   memberEditable,
   nearestAspect,
   optionsOf,
@@ -112,7 +113,10 @@ export const runCustom = (deps: Deps, id: string, dto: RunDto, requirePro: Requi
 /** SHARE-001 6: 참여자가 바꿀 칸. 방장 옵션 시트와 같은 읽기(getWorkflowDetail)에서 방장이 친구에게 연 칸만. 목록·실행이 이 판정 하나를 쓴다. */
 export async function memberOptions(deps: Deps, id: string): Promise<WorkflowOptionDto[]> {
   const c = getCustom(deps.store, id);
-  return memberEditable((await getWorkflowDetail(deps, c.workflow, c.values)).options, memberKeysOf(c));
+  const detail = await getWorkflowDetail(deps, c.workflow, c.values);
+  // 그림을 돌려줄 수 없으면 친구에게 없는 워크플로: 목록에서 빠지고 실행도 GPU를 쓰기 전에 막힌다.
+  if (!makesPicture(detail.graph as ApiGraph)) throw new HttpError(404, 'workflow makes no picture', 'request.invalid');
+  return memberEditable(detail.options, memberKeysOf(c));
 }
 
 /** SHARE-008: 참여자 실행. 봉인 공개키가 없으면 409(5). 바꿀 수 있는 칸은 memberOptions와 같다. */

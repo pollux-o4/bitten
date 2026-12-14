@@ -45,3 +45,4 @@
 ## 검증
 
 - ``SHARE-001.feature`(host Gherkin): 공개 키만 통과, 숨은 키·고정값 덮어쓰기 거절, 참여 이름(4) 공백 제거·길이(규칙 정본 contracts `memberName`). 나머지 항목은 host 구현 때 HTTP 테스트로 추가한다.
+- 그림 출력(`SaveImage`·`PreviewImage`·`SaveImageWebsocket`)이 없는 워크플로는 공개해도 친구 목록에 없고 실행도 막힌다(친구 실행은 웹소켓 출력으로만 그림을 받는다).

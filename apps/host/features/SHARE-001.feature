@@ -92,3 +92,14 @@ Feature: 함께 쓰기 1차 — 허용한 것만
       | owner  | bitten     |
       | member | bitten-KKA |
       | guest  | bitten-KKA |
+
+  Scenario Outline: 그림을 만들지 않는 워크플로는 친구에게 보이지 않는다
+    Given 공개한 워크플로의 결과 노드가 "<노드>"이다
+    Then 친구 목록에 "<보임>"
+
+    Examples:
+      | 노드               | 보임   |
+      | SaveImage          | 보인다 |
+      | PreviewImage       | 보인다 |
+      | SaveImageWebsocket | 보인다 |
+      | PreviewAny         | 없다   |
