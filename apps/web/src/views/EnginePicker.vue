@@ -27,6 +27,6 @@ const options = computed(() =>
 </template>
 <style scoped>
 /* 한 줄: 작은 라벨 왼쪽, 세그먼트가 남은 폭. 만들기 칸의 세로 길이를 줄인다. */
-.pick{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:12px}
-.pick__label{font-size:var(--fs-footnote);color:var(--ink-muted);margin:0 4px}
+.pick{display:grid;grid-template-columns:auto minmax(0,420px);align-items:center;gap:12px}
+.pick__label{min-width:4.5em;font-size:var(--fs-footnote);color:var(--ink-muted);margin:0 4px}
 </style>

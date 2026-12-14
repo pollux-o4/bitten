@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { CustomDto } from '@bitten/contracts';
-import { BDial, BPressButton, t } from '@bitten/ui';
+import { BPressButton, BSegmented, t } from '@bitten/ui';
 import { computed, ref, watchEffect } from 'vue';
 import { useGen } from '../lib/gen-port';
 import { homeLabels, initialValues } from '../lib/options';
@@ -15,6 +15,7 @@ const emit = defineEmits<{ setup: [] }>();
 const gen = useGen();
 const values = ref<Record<string, unknown>>({});
 const count = ref(1);
+const counts = [1, 2, 3, 4].map((n) => ({ value: n, label: String(n) }));
 const { busy, run } = useTask();
 
 const opts = computed(() => gen.options(props.custom.workflow) ?? []);
@@ -45,10 +46,21 @@ async function submit() {
     </FoldList>
     <p v-if="!exposed.length" class="b-meta">{{ t('custom.run.none') }}</p>
     <EnginePicker v-model="gen.engine.value" :engines="gen.pickable.value" />
-    <div class="b-row">
+    <!-- 장수는 엔진 줄과 같은 꼴(라벨 + 세그먼트): 고르는 값이 한눈에 보인다. -->
+    <div class="pick">
+      <span class="pick__label" aria-hidden="true">{{ t('custom.run.count') }}</span>
+      <BSegmented v-model="count" :label="t('custom.run.count')" :options="counts" even />
+    </div>
+    <div class="actions">
       <BPressButton v-if="gen.role === 'owner'" variant="secondary" type="button" @click="emit('setup')">{{ t('custom.run.options') }}</BPressButton>
-      <BDial v-model="count" :label="t('custom.run.count')" :options="[1, 2, 3, 4]" />
-      <BPressButton variant="primary" type="submit" class="b-go" :loading="busy">{{ t('custom.run.go') }}</BPressButton>
+      <BPressButton variant="primary" type="submit" class="go" :loading="busy">{{ t('custom.run.go') }}</BPressButton>
     </div>
   </form>
 </template>
+<style scoped>
+.pick{display:grid;grid-template-columns:auto minmax(0,420px);align-items:center;gap:12px}
+.pick__label{min-width:4.5em;font-size:var(--fs-footnote);color:var(--ink-muted);margin:0 4px}
+/* 주 동작은 남은 폭을 다 쓰는 캡슐: 칸의 끝에서 가장 먼저 보인다. */
+.actions{display:flex;gap:10px;align-items:center;justify-content:space-between}
+.go{flex:1;max-width:320px;margin-left:auto}
+</style>

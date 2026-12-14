@@ -44,6 +44,8 @@ watch(open, async (dir) => {
   if (dir && el && el.getBoundingClientRect().top > innerHeight * 0.75)
     el.scrollIntoView({ block: 'start', behavior: 'smooth' });
 });
+/** 긴 이름이 낱말 사이에서 접히게: 밑줄 뒤·소문자→대문자 사이에 줄바꿈 자리를 둔다(글자 중간 끊김 방지). */
+const breakable = (name: string) => name.replace(/_/g, '_\u200b').replace(/([a-z])([A-Z])/g, '$1\u200b$2');
 </script>
 <template>
   <div class="shelf">
@@ -51,7 +53,7 @@ watch(open, async (dir) => {
       <li v-for="f in folders" :key="f.dir">
         <button type="button" class="tile" :aria-expanded="open === f.dir" :aria-controls="id" @click="pick(f.dir)">
           <BIcon name="folder" :size="30" class="tile__icon" />
-          <span class="tile__name">{{ f.dir }}</span>
+          <span class="tile__name" :title="f.dir">{{ breakable(f.dir) }}</span>
           <span class="tile__count">{{ f.count }}</span>
         </button>
       </li>
@@ -67,11 +69,12 @@ watch(open, async (dir) => {
 </template>
 <style scoped>
 .shelf{grid-column:1/-1;min-width:0}
-.tiles{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px}
+.tiles{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:10px}
 .tile{width:100%;box-shadow:var(--tile-shadow);display:grid;justify-items:center;gap:4px;padding:14px 10px 12px;border:1px solid var(--tile-edge);border-radius:var(--r-control);background:var(--tile);color:var(--ink);font:inherit;cursor:pointer;
   transition:background-color var(--dur-fast) var(--ease-out),border-color var(--dur-fast) var(--ease-out),transform var(--dur-fast) var(--ease-out)}
 .tile__icon{color:var(--ink-muted);transition:color var(--dur-fast) var(--ease-out)}
-.tile__name{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+/* 긴 폴더 이름은 두 줄까지(밑줄·언더스코어 이름도 끊어 접는다). 한 줄 줄임은 이름 대부분을 가렸다. */
+.tile__name{max-width:100%;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:break-word;text-align:center;font-size:var(--fs-footnote);line-height:1.3;font-weight:600}
 .tile__count{font-size:var(--fs-footnote);color:var(--ink-muted);font-variant-numeric:tabular-nums}
 @media (hover:hover){.tile:hover{border-color:var(--ink-muted)}}
 .tile:active{transform:scale(.97)}

@@ -857,7 +857,7 @@ export const ko = {
   'custom.discard.confirm': '고친 내용 버리기',
   'custom.discard.body': '저장하지 않은 이름·칸 선택이 사라짐',
   'custom.discard.action': '버리기',
-  'custom.run.count': '장',
+  'custom.run.count': '장수',
   'custom.run.go': '실행',
   'fold.list.more': '{noun} {count}개 더 보기',
   'image.pick.choose': '{label} 고르기',
