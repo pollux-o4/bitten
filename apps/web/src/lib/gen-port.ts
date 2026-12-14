@@ -42,7 +42,7 @@ export interface GenPort {
 }
 
 /** 엔진 목록이 바뀌면 고른 것을 지키거나 가장 한가한 것으로. */
-function engineChoice(engines: ComputedRef<readonly EngineDto[]>): Ref<string> {
+export function engineChoice(engines: ComputedRef<readonly EngineDto[]>): Ref<string> {
   const engine = ref('');
   watch(engines, (list) => (engine.value = keepOrPick(list, engine.value) ?? ''), { immediate: true });
   return engine;

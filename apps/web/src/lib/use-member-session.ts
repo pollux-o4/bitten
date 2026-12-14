@@ -1,6 +1,7 @@
 // SHARE-001 참여자 세션: 화면 갈래(member-session)에 host 호출·기억·폴링을 붙인다. 화면(MemberApp)은 그리기만.
 import {
   type EngineDto,
+  isActive,
   type JobDto,
   type MemberRunDto,
   type MemberWorkflowDto,
@@ -8,16 +9,13 @@ import {
   type RunDto,
 } from '@bitten/contracts';
 import { onMounted, onUnmounted, ref } from 'vue';
-import { keepOrPick } from './engine-choice';
 import { accountBody, type LeaveChoice, leaveWithPassword, signInWithPassword } from './member-account';
 import { deviceKey } from './member-keys';
 import { addPasskey, signInWithPasskey } from './member-passkey';
 import { afterError, inlineRunError, type MemberStep, startPhase } from './member-session';
-import { engineName } from './metrics';
 import { inviteCode, joinedBefore, markJoined, memberApi, roomName } from './share-api';
 
 const POLL_MS = 2_000;
-const busyJob = (j: JobDto) => j.status === 'queued' || j.status === 'running';
 
 export function useMemberSession(hash = location.hash) {
   const code = inviteCode(hash);
@@ -28,16 +26,10 @@ export function useMemberSession(hash = location.hash) {
   const room = ref('');
   const workflows = ref<MemberWorkflowDto[]>([]);
   const jobs = ref<JobDto[]>([]);
-  /** HOST-001 · SHARE-008: 쓸 수 있는 엔진과 고른 것. 기본은 가장 한가한 켜진 엔진. */
+  /** HOST-001 · SHARE-008: 쓸 수 있는 엔진(고르기는 GenPort가 방장과 같은 규칙으로). */
   const engines = ref<EngineDto[]>([]);
-  const engine = ref('');
   const setEngines = (list: EngineDto[]) => {
     engines.value = list;
-    engine.value = keepOrPick(list, engine.value) ?? '';
-  };
-  const engineLabel = (id: string) => {
-    const e = engines.value.find((x) => x.id === id);
-    return e ? engineName(e) : id;
   };
 
   const fail = (err: unknown) => {
@@ -136,7 +128,7 @@ export function useMemberSession(hash = location.hash) {
     });
   /** 만들기 자리의 오류 한 줄(입력·워크플로 문제). 화면 전체를 오프라인으로 바꾸지 않는다. */
   const runError = ref('');
-  /** 홈 CustomRun(방장과 같은 칸)이 부르는 실행: 값·개수는 그 칸이, 엔진은 고른 것. */
+  /** 홈 CustomRun(방장과 같은 칸)이 부르는 실행: 값·개수·엔진 모두 그 칸이 정한다. */
   const runWith = (workflowId: string, req: RunDto) =>
     act(async () => {
       step.value = { phase: 'in' };
@@ -146,7 +138,7 @@ export function useMemberSession(hash = location.hash) {
           workflowId,
           values: req.values as MemberRunDto['values'],
           ...(req.count ? { count: req.count } : {}),
-          ...(engine.value ? { engine: engine.value } : {}),
+          ...(req.engine ? { engine: req.engine } : {}),
         });
       } catch (err) {
         const inline = inlineRunError(err);
@@ -171,7 +163,7 @@ export function useMemberSession(hash = location.hash) {
     timer = setInterval(() => {
       if (step.value.phase !== 'in') return;
       // 기다리는 그림이 있을 때만 작업을, 엔진 상태(대기열·VRAM)는 늘 본다(방장 홈과 같은 주기).
-      if (jobs.value.some(busyJob)) memberApi.jobs().then((list) => (jobs.value = list), fail);
+      if (jobs.value.some(isActive)) memberApi.jobs().then((list) => (jobs.value = list), fail);
       memberApi.engines().then(setEngines, () => undefined);
     }, POLL_MS);
   });
@@ -185,8 +177,6 @@ export function useMemberSession(hash = location.hash) {
     workflows,
     jobs,
     engines,
-    engine,
-    engineLabel,
     linked,
     recovery,
     join,

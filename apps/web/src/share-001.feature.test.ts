@@ -1,8 +1,9 @@
 import { describeFeature, loadFeature } from '@amiceli/vitest-cucumber';
-import { API, type ErrorCode } from '@bitten/contracts';
+import { API, type EngineDto, type ErrorCode } from '@bitten/contracts';
 import { expect, vi } from 'vitest';
 import { ApiError } from './lib/api';
 import { type ShareResult, shareOrCopy } from './lib/clipboard';
+import { keepOrPick, needsPicker } from './lib/engine-choice';
 import { afterError, inlineRunError, type MemberStep, startPhase } from './lib/member-session';
 import { type TagField, tagField, tagSavedMessage } from './lib/share-tag';
 import { useMemberSession } from './lib/use-member-session';
@@ -136,6 +137,24 @@ describeFeature(feature, ({ Scenario, ScenarioOutline }) => {
     Then('알림에 새 이름 {string}와 다시 설치 안내가 담긴다', (_, name: string) => {
       expect(message).toContain(name);
       expect(message).toContain('다시 설치');
+    });
+  });
+
+  ScenarioOutline('방장과 참여자는 같은 규칙으로 만들 엔진을 고른다', ({ Given, When, Then }, ex) => {
+    let engines: EngineDto[] = [];
+    let picked: string | undefined;
+    Given('엔진이 "<엔진>"이고 고른 것은 "<고른것>"이다', () => {
+      engines = (ex.엔진 as string).split(',').map((s) => {
+        const [id = '', state, queue] = s.split(':');
+        return { id, label: id, state: state as EngineDto['state'], queue: Number(queue) };
+      });
+    });
+    When('엔진 목록이 바뀌면', () => {
+      picked = keepOrPick(engines, ex.고른것 === '없음' ? undefined : ex.고른것);
+    });
+    Then('만들 엔진은 "<결과>"이고 고르기 칸은 "<칸>"이다', () => {
+      expect(picked ?? '없음').toBe(ex.결과);
+      expect(needsPicker(engines) ? '보임' : '숨김').toBe(ex.칸);
     });
   });
 });
