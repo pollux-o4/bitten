@@ -529,7 +529,7 @@ const dict = {
   'settings.engine.findAgain': 'Search again',
   'workflow.tile.values': 'Values for this run',
   'workflow.tile.notes': 'Notes',
-  'workflow.sub.where': 'Subgraph location',
+  'workflow.sub.where': 'Nested workflow location',
   'workflow.sub.exit': 'Exit',
   'workflow.sub.root': 'Workflow',
   'workflow.sub.enter': 'Go inside →',
@@ -608,7 +608,7 @@ const dict = {
   'workflow.list.emptyBody':
     'Workflows saved in ComfyUI appear here · You can also upload or drop JSON, PNG or WebP files',
   'workflow.list.drop': 'Drop to import',
-  'workflow.graph.note': 'The ComfyUI graph as-is · Fix wiring in ComfyUI, then import again',
+  'workflow.graph.note': 'The ComfyUI workflow as-is · Fix wiring in ComfyUI, then import again',
   'custom.run.none': 'No exposed options · Runs with the current values',
   'custom.setup.hint': 'Turn on only the options to change from Home · Others stay at their current value',
   'custom.add.empty': 'Import a workflow in the Workflows tab first',

@@ -533,7 +533,7 @@ export const ko = {
   'settings.engine.findAgain': '다시 찾기',
   'workflow.tile.values': '이번 실행 값',
   'workflow.tile.notes': '안내',
-  'workflow.sub.where': '서브그래프 위치',
+  'workflow.sub.where': '하위 워크플로 위치',
   'workflow.sub.exit': '나가기',
   'workflow.sub.root': '워크플로',
   'workflow.sub.enter': '안으로 →',
@@ -612,7 +612,7 @@ export const ko = {
   'workflow.list.emptyBody':
     'ComfyUI에서 저장하면 여기에 자동 표시 · JSON·PNG·WebP 파일을 올리거나 끌어 놓아도 가져오기',
   'workflow.list.drop': '놓아서 가져오기',
-  'workflow.graph.note': 'ComfyUI 그래프 원형 그대로 · 배선은 ComfyUI에서 고친 뒤 다시 가져오기',
+  'workflow.graph.note': 'ComfyUI 워크플로 원형 그대로 · 배선은 ComfyUI에서 고친 뒤 다시 가져오기',
   'custom.run.none': '바꿀 칸 없음 · 저장된 설정 그대로 만듦',
   'custom.setup.hint': '켠 칸만 홈에 보임 · 끈 칸은 지금 값으로 실행',
   'custom.add.empty': '워크플로 탭에서 먼저 워크플로 가져오기',
