@@ -10,7 +10,7 @@ export const isLink = (v: unknown): v is [string, number] =>
   Array.isArray(v) && v.length === 2 && typeof v[0] === 'string' && typeof v[1] === 'number';
 
 /** 칸 주소를 나눈다. 입력 이름에는 점이 있을 수 있어(동적 콤보) 첫 점에서만 나눈다. */
-export function splitKey(key: string): readonly [node: string, input: string] {
+function splitKey(key: string): readonly [node: string, input: string] {
   const dot = key.indexOf('.');
   return dot < 0 ? [key, ''] : [key.slice(0, dot), key.slice(dot + 1)];
 }
