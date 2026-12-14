@@ -1,0 +1,73 @@
+import { describeFeature, loadFeature } from '@amiceli/vitest-cucumber';
+import { expect } from 'vitest';
+import { draftOf, isDirty, savedFields } from './lib/custom-draft';
+import { keepIntent } from './lib/home-intent';
+import { homeLabels, setupLabels } from './lib/options';
+
+// CUS-001 편집 시트 규칙의 정본은 features/CUS-001.feature.
+const feature = await loadFeature('apps/web/features/CUS-001.feature');
+const list = (s: string) =>
+  s
+    .split(',')
+    .map((x) => x.trim())
+    .filter(Boolean);
+
+describeFeature(feature, ({ Scenario, ScenarioOutline }) => {
+  ScenarioOutline('겹치는 칸 이름은 겹치지 않을 때까지만 자세히 쓴다', ({ Given, When, Then }, ex) => {
+    let options: { key: string; node: string; input: string; type: string }[] = [];
+    let names: string[] = [];
+    Given('워크플로 칸이 {string}이다', () => {
+      options = list(ex['칸들']).map((c, i) => {
+        const [node = '', input = '', type = ''] = c.split(':');
+        return { key: String(i), node, input, type };
+      });
+    });
+    When('{string} 이름을 정하면', () => {
+      const labels = (ex['화면'] === '홈' ? homeLabels : setupLabels)(options);
+      names = options.map((o) => labels[o.key] ?? '');
+    });
+    Then('이름은 {string}이다', () => expect(names).toEqual(list(ex['이름들'])));
+  });
+
+  ScenarioOutline('고친 게 있을 때만 닫기 전에 버릴지 묻는다', ({ Given, When, Then }, ex) => {
+    const custom = { name: 'a', exposed: ['p'] };
+    let asks = false;
+    Given('커스텀 {string}가 칸 {string}만 노출한다', () => {});
+    When('이름을 {string}으로, 노출을 {string}로 두고 닫으면', () => {
+      asks = isDirty(custom, { name: ex['이름'], exposed: new Set(list(ex['노출'] ?? '')) });
+    });
+    Then('버릴지 묻는다: {string}', () => expect(asks).toBe(ex['묻기'] === '예'));
+  });
+
+  Scenario('저장은 이름을 다듬고 노출을 그래프 순서로 둔다', ({ Given, When, Then }) => {
+    let order: string[] = [];
+    let saved: ReturnType<typeof savedFields>;
+    Given('그래프 칸 순서가 {string}이다', (_, o: string) => {
+      order = list(o);
+    });
+    When('이름 {string}과 노출 {string}로 저장하면', (_, name: string, keys: string) => {
+      saved = savedFields({ ...draftOf({ name, exposed: list(keys) }) }, order);
+    });
+    Then('저장 값은 이름 {string}, 노출 {string}이다', (_, name: string, keys: string) =>
+      expect(saved).toEqual({ name, exposed: list(keys) }),
+    );
+  });
+
+  Scenario('이름이 비면 저장하지 않는다', ({ When, Then }) => {
+    let saved: ReturnType<typeof savedFields>;
+    When('이름 {string}과 노출 {string}로 저장하면', (_, name: string, keys: string) => {
+      saved = savedFields(draftOf({ name, exposed: list(keys) }), list(keys));
+    });
+    Then('저장하지 않는다', () => expect(saved).toBeUndefined());
+  });
+
+  ScenarioOutline('홈을 여는 이유는 홈을 떠나면 버린다', ({ Given, When, Then }, ex) => {
+    const intent = { kind: 'custom', custom: 'c1' };
+    let kept: typeof intent | undefined;
+    Given('승격 직후 홈이 커스텀 편집을 연다', () => {});
+    When('{string}으로 가면', () => {
+      kept = keepIntent(ex['화면'], intent);
+    });
+    Then('편집 열기가 {string}', () => expect(kept).toEqual(ex['남음'] === '남는다' ? intent : undefined));
+  });
+});

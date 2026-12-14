@@ -60,17 +60,19 @@ const created = (id: string) => {
   <BTile :span="4">
     <div class="b-form">
       <div class="b-chips b-scroll-x" role="group" :aria-label="t('custom.tile.group')">
-        <BChip v-for="c in gen.customs.value" :key="c.id" :pressed="mode === 'run' && picked === c.id" @toggle="select(c.id)">{{ c.name }}</BChip>
+        <BChip v-for="c in gen.customs.value" :key="c.id" :pressed="mode !== 'add' && picked === c.id" @toggle="select(c.id)">{{ c.name }}</BChip>
         <BChip v-if="owner" :pressed="mode === 'add'" @toggle="mode = 'add'"><BIcon name="plus" :size="14" /> {{ t('custom.tile.add') }}</BChip>
       </div>
       <CustomAdd v-if="owner && mode === 'add'" @created="created" @cancel="mode = 'run'" />
-      <CustomSetup v-else-if="owner && mode === 'setup' && custom" :key="custom.id" :custom="custom" @done="mode = 'run'" />
       <CustomRun v-else-if="custom" :key="custom.id + custom.exposed.join()" :custom="custom" :image="sourceAsset" :prompt="prompt" @setup="mode = 'setup'" />
       <div v-else class="empty">
         <p class="b-meta">{{ t('custom.tile.empty') }}</p>
         <BPressButton v-if="owner" variant="primary" href="#workflow">{{ t('custom.tile.pick') }}</BPressButton>
       </div>
       <BError :text="gen.error.value" />
+      <Transition name="v-sheet">
+        <CustomSetup v-if="owner && mode === 'setup' && custom" :key="custom.id" :custom="custom" @done="mode = 'run'" />
+      </Transition>
     </div>
   </BTile>
 </template>

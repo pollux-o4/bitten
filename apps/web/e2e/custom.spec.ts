@@ -59,6 +59,12 @@ test('cus_001_e2e 워크플로를 커스텀으로 올려 필요한 옵션만 바
     .setInputFiles({ name: 's.png', mimeType: 'image/png', buffer: png(30, 45, [200, 90, 60]) });
   await expect(page.getByRole('img', { name: '이미지' })).toBeVisible();
   await expect(page.getByRole('switch')).toHaveCount(0); // 실행 화면에는 노출한 옵션만
+  // 옵션 편집은 취소로 버린다: 끈 토글이 실행 화면에 반영되지 않는다.
+  await page.getByRole('button', { name: '편집' }).click();
+  await page.getByRole('switch', { name: '이미지' }).click();
+  await page.getByRole('button', { name: '취소' }).click();
+  await page.getByRole('button', { name: '버리기' }).click(); // 고친 게 있으면 버릴지 묻는다
+  await expect(page.getByLabel('이미지 고르기')).toBeAttached();
   await page.getByRole('button', { name: '실행' }).click();
 
   await page.getByRole('button', { name: '갤러리' }).click();

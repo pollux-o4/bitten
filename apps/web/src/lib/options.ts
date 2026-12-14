@@ -22,16 +22,34 @@ const NAMES: Record<string, string> = {
 /** 입력 이름만(노드 칸 안에서 쓴다). */
 export const inputName = (input: string) => NAMES[input] ?? input;
 export const optionLabel = (o: Pick<WorkflowOptionDto, 'input' | 'type'>) => `${inputName(o.input)} · ${o.type}`;
-/** 홈 칸 이름: 사람 말 이름만. 같은 이름이 둘 이상일 때만 노드 종류를 붙여 가린다. */
-export function homeLabels(
-  options: readonly Pick<WorkflowOptionDto, 'key' | 'input' | 'type'>[],
-): Record<string, string> {
-  const seen = new Map<string, number>();
-  for (const o of options) seen.set(inputName(o.input), (seen.get(inputName(o.input)) ?? 0) + 1);
+type Labeled = Pick<WorkflowOptionDto, 'key' | 'node' | 'input' | 'type'>;
+/** 이름 단계: 짧은 이름부터 자세한 이름 순. */
+type Namer = (o: Labeled) => string;
+const withNode: Namer = (o) => `${optionLabel(o)} #${o.node}`;
+
+/**
+ * 같은 목록에서 겹치지 않는 가장 짧은 이름(Chain of Responsibility). 각 칸은 자기 이름이 목록에서 하나뿐인 첫 단계를 쓰고,
+ * 끝까지 겹치면 마지막 단계. 시간 O(n·k), 공간 O(n·k) — n 칸, k 단계.
+ */
+export function distinctLabels(options: readonly Labeled[], namers: readonly Namer[]): Record<string, string> {
+  const names = namers.map((name) => options.map(name));
+  const counts = names.map((level) => {
+    const seen = new Map<string, number>();
+    for (const n of level) seen.set(n, (seen.get(n) ?? 0) + 1);
+    return seen;
+  });
   return Object.fromEntries(
-    options.map((o) => [o.key, (seen.get(inputName(o.input)) ?? 0) > 1 ? optionLabel(o) : inputName(o.input)]),
+    options.map((o, i) => {
+      const level = names.findIndex((level, l) => counts[l]?.get(level[i] ?? '') === 1);
+      return [o.key, names[level === -1 ? names.length - 1 : level]?.[i] ?? o.key];
+    }),
   );
 }
+/** 홈 칸 이름: 사람 말 이름, 겹치면 노드 종류, 그래도 겹치면 노드 번호. */
+export const homeLabels = (options: readonly Labeled[]) =>
+  distinctLabels(options, [(o) => inputName(o.input), optionLabel, withNode]);
+/** 설정 목록 이름: 노드 종류까지 늘 보이고(무엇을 켜는지), 겹치면 노드 번호. */
+export const setupLabels = (options: readonly Labeled[]) => distinctLabels(options, [optionLabel, withNode]);
 
 /** CUS-001: 한 층에 4±1개. 5개 이하면 다 펼치고, 넘으면 앞 4개만 펼친다. */
 const FOLD_AFTER = 5;
