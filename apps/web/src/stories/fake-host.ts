@@ -20,7 +20,7 @@ import {
   type WorkflowDetailDto,
 } from '@bitten/contracts';
 import type { Connect, Plugin } from 'vite';
-import { OCCUPANCY_EXTREME } from './extremes';
+import { OCCUPANCY_EXTREME } from './extremes.ts';
 
 export const SCENARIOS = [
   'generating',
