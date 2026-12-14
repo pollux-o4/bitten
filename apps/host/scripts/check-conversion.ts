@@ -61,7 +61,7 @@ for (const base of bases) {
         const key = `${s.type}.${s.input}`;
         special.set(key, (special.get(key) ?? 0) + 1);
       }
-      for (const o of optionsOf(reading.prompt)) {
+      for (const o of optionsOf(reading.prompt, { uploads: reading.uploads })) {
         const list = reading.choices?.[o.key];
         if (list && typeof o.value === 'string' && MODEL_FILE.test(o.value) && !list.includes(o.value)) {
           files.add(name);

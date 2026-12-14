@@ -83,7 +83,7 @@ export async function getWorkflowDetail(
     groups: groupsOf(prompt),
     ...(shape.length ? { shape: [...shape] } : {}),
     ...(special.length ? { special } : {}),
-    options: optionsOf(prompt, { combos: choices, except: read.special }).map((o) => {
+    options: optionsOf(prompt, { combos: choices, except: read.special, uploads: read.uploads }).map((o) => {
       const list = choices[o.key];
       const meta = labels[`${o.node}.${o.key.slice(o.node.length + 1).split('#')[0]}`];
       return {

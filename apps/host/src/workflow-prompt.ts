@@ -32,7 +32,7 @@ export async function loadPrompt(
   const prompt = relinkGraph(reading.prompt, linksOf(store, engine.id), reading.choices);
   return {
     prompt,
-    options: optionsOf(prompt, { combos: reading.choices, except: reading.special }),
+    options: optionsOf(prompt, { combos: reading.choices, except: reading.special, uploads: reading.uploads }),
     values: Object.fromEntries(Object.entries(values).filter(([k]) => !dropped(k))),
   };
 }

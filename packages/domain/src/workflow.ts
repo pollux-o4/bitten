@@ -26,8 +26,14 @@ export function checkGraph(raw: unknown): { graph: ApiGraph } | { error: string 
   return { graph: raw as ApiGraph };
 }
 
-function kindOf(node: ApiNode, input: string, value: unknown): OptionKind | undefined {
-  if (node.class_type === 'LoadImage' && input === 'image') return 'image';
+function kindOf(
+  node: ApiNode,
+  input: string,
+  key: string,
+  value: unknown,
+  uploads: ReadonlySet<string>,
+): OptionKind | undefined {
+  if (uploads.size > 0 ? uploads.has(key) : node.class_type === 'LoadImage' && input === 'image') return 'image';
   if (typeof value === 'string') return 'text';
   if (typeof value === 'number') return 'number';
   if (typeof value === 'boolean') return 'boolean';
@@ -73,6 +79,7 @@ function mirrorsOf(node: ApiNode): ReadonlyMap<string, string> {
 interface Scan {
   readonly combos: Readonly<Record<string, unknown>>;
   readonly skip: ReadonlySet<string>;
+  readonly uploads: ReadonlySet<string>;
   readonly negatives: ReadonlySet<string>;
 }
 
@@ -81,7 +88,7 @@ function* inputOptions(n: ApiNode, node: string, input: string, value: unknown, 
   const key = `${node}.${input}`;
   for (const [path, leaf] of leaves(value)) {
     if (!path.length && s.skip.has(key)) continue;
-    const kind = kindOf(n, input, leaf);
+    const kind = kindOf(n, input, key, leaf, s.uploads);
     if (!kind) continue;
     const at = path.length ? `${key}#/${path.map(encodeSegment).join('/')}` : key;
     const role = roleOf({
@@ -105,9 +112,14 @@ export function optionsOf(
   {
     combos = {},
     except = [],
-  }: { combos?: Readonly<Record<string, unknown>> | undefined; except?: readonly string[] } = {},
+    uploads = [],
+  }: {
+    combos?: Readonly<Record<string, unknown>> | undefined;
+    except?: readonly string[];
+    uploads?: readonly string[] | undefined;
+  } = {},
 ): WorkflowOption[] {
-  const scan: Scan = { combos, skip: new Set(except), negatives: negativeNodes(graph) };
+  const scan: Scan = { combos, skip: new Set(except), uploads: new Set(uploads), negatives: negativeNodes(graph) };
   return Object.keys(graph)
     .sort(byId)
     .flatMap((node) => {

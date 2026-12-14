@@ -49,4 +49,21 @@ describe('WF-002 옵션', () => {
     expect(checkGraph({})).toEqual({ error: '노드가 없다' });
     expect(checkGraph(g)).toHaveProperty('graph');
   });
+  it('wf_002_upload_inputs_uploads에 있는 키는 image, 없으면 text, uploads 없으면 LoadImage만 image', () => {
+    const graph = {
+      '1': { class_type: 'LoadImageMask', inputs: { image: 'mask.png', channel: 'alpha' } },
+      '2': { class_type: 'VHS_LoadVideo', inputs: { video: 'clip.mp4' } },
+      '3': { class_type: 'LoadImage', inputs: { image: 'photo.png' } },
+    };
+    const withUploads = optionsOf(graph, { uploads: ['1.image', '2.video'] });
+    expect(withUploads.find((o) => o.key === '1.image')?.kind).toBe('image');
+    expect(withUploads.find((o) => o.key === '2.video')?.kind).toBe('image');
+    expect(withUploads.find((o) => o.key === '1.channel')?.kind).toBe('text');
+    expect(withUploads.find((o) => o.key === '3.image')?.kind).toBe('text');
+
+    const withoutUploads = optionsOf(graph);
+    expect(withoutUploads.find((o) => o.key === '1.image')?.kind).toBe('text');
+    expect(withoutUploads.find((o) => o.key === '2.video')?.kind).toBe('text');
+    expect(withoutUploads.find((o) => o.key === '3.image')?.kind).toBe('image');
+  });
 });
