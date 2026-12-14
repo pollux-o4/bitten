@@ -4,7 +4,7 @@ import { expect, vi } from 'vitest';
 import { ApiError } from './lib/api';
 import { type ShareResult, shareOrCopy } from './lib/clipboard';
 import { keepOrPick, needsPicker } from './lib/engine-choice';
-import { afterError, inlineRunError, type MemberStep, startPhase } from './lib/member-session';
+import { afterError, inlineRunError, type MemberStep, reopenAsMember, startPhase } from './lib/member-session';
 import { type TagField, tagField, tagSavedMessage } from './lib/share-tag';
 import { useMemberSession } from './lib/use-member-session';
 
@@ -35,6 +35,15 @@ describeFeature(feature, ({ Scenario, ScenarioOutline }) => {
       step = { phase: startPhase(hash, true) };
     });
     Then('화면은 {string}이다', (_, p: string) => expect(step.phase).toBe(p));
+  });
+
+  Scenario('세션 없는 tailnet 사람이 주소만 열면 연결 끊김 대신 참여자 로그인으로 간다', ({ Given, When, Then }) => {
+    let reopen = false;
+    Given('방장 화면이 열렸다', () => {});
+    When('host가 {string} 오류로 답하면', (_, code: string) => {
+      reopen = reopenAsMember(fail(code));
+    });
+    Then('이 기기는 참여자 화면으로 다시 열린다', () => expect(reopen).toBe(true));
   });
 
   ScenarioOutline('host 오류 코드가 다음 화면을 정한다', ({ When, Then }, ex) => {

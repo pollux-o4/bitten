@@ -44,13 +44,19 @@ const NOTICE: Partial<Record<ErrorCode, NoticeKey>> = {
 const FORM: ReadonlySet<ErrorCode> = new Set(['share.signinFailed', 'share.signinLocked', 'share.nameTaken']);
 const onForm = (phase: MemberPhase) => phase === 'invite' || phase === 'signin';
 
+/** 세션이 없다는 답(로그인 안 된 tailnet 사람). 참여자 화면에선 로그인, 방장 화면에선 참여자 화면으로 다시 열기. */
+const NO_SESSION: ErrorCode = 'share.ownerOnly';
+const codeOf = (err: unknown) => (err instanceof ApiError ? err.code : undefined);
+export const reopenAsMember = (err: unknown): boolean => codeOf(err) === NO_SESSION;
+
 export const startPhase = (hash: string, joined: boolean): MemberPhase =>
   inviteCode(hash) ? 'invite' : joined ? 'loading' : 'expired';
 
 /** 오류 → 다음 화면. 코드가 정하고, 코드 없는 실패(네트워크·꺼진 PC)는 오프라인. */
 export function afterError(phase: MemberPhase, err: unknown): MemberStep {
-  const code = err instanceof ApiError ? err.code : undefined;
+  const code = codeOf(err);
   if (code && REINVITE.has(code)) return { phase: 'expired', forget: true };
+  if (code === NO_SESSION) return { phase: 'signin' };
   const notice = code && NOTICE[code];
   if (notice && (phase === 'in' || (FORM.has(code) && onForm(phase)))) {
     const retryAt = Number((err as ApiError).params?.retryAt);

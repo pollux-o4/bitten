@@ -96,10 +96,18 @@ async function failure(res: Response, fallback: string): Promise<ApiError> {
   return new ApiError(body.error ?? fallback, res.status);
 }
 
+/** 실패를 지켜보는 쪽(옵저버): 진입점이 갈래 전환 같은 앱 전체 반응을 붙인다. api는 화면을 모른다. */
+const failureWatchers = new Set<(err: ApiError) => void>();
+export const watchFailures = (fn: (err: ApiError) => void): void => void failureWatchers.add(fn);
+
 /** 모든 요청의 한 길: 주소 붙이기 → 보내기 → 실패를 ApiError로(본문은 여기서 한 번 다 읽는다). */
 async function send(path: string, init: RequestInit = {}, fallback?: (status: number) => string): Promise<Response> {
   const res = await fetch(url(path), init);
-  if (!res.ok) throw await failure(res, fallback?.(res.status) ?? t('error.request.failed', { status: res.status }));
+  if (!res.ok) {
+    const err = await failure(res, fallback?.(res.status) ?? t('error.request.failed', { status: res.status }));
+    for (const fn of failureWatchers) fn(err);
+    throw err;
+  }
   return res;
 }
 

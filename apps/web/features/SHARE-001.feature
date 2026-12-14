@@ -11,6 +11,11 @@ Feature: 참여자 화면 갈래
     When 참여자 화면을 열면
     Then 화면은 "loading"이다
 
+  Scenario: 세션 없는 tailnet 사람이 주소만 열면 연결 끊김 대신 참여자 로그인으로 간다
+    Given 방장 화면이 열렸다
+    When host가 "share.ownerOnly" 오류로 답하면
+    Then 이 기기는 참여자 화면으로 다시 열린다
+
   Scenario Outline: host 오류 코드가 다음 화면을 정한다
     When host가 "<코드>" 오류로 답하면
     Then 화면은 "<화면>"이고 기억은 "<기억>"이다
@@ -20,6 +25,7 @@ Feature: 참여자 화면 갈래
       | share.inviteExpired | expired | 지움 |
       | share.inviteUsed    | expired | 지움 |
       | share.sessionEnded  | expired | 지움 |
+      | share.ownerOnly     | signin  | 유지 |
       | share.off           | offline | 유지 |
       | 없음                | offline | 유지 |
 
