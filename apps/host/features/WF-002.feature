@@ -26,7 +26,7 @@ Feature: 워크플로 옵션 — ComfyUI가 고칠 수 있는 값은 모두 칸�
     When 옵션을 뽑으면
     Then 칸 "25.editor_state#/__value__/0/metadata/text"의 이름은 "editor_state 1 text"다
 
-  Scenario Outline: 그림 이름은 이번에 보낸 프롬프트가 고정된 글보다 먼저다
+  Scenario Outline: 그림 이름은 보낸 프롬프트, 없으면 주 프롬프트다
     Given 프롬프트 역할 칸이 "25.s#/0/text=MOSS,27.prompt=<그래프 값>"이다
     When "<보낸 칸>"을 보내 실행한다
     Then 그림 이름은 "<이름>"이다
@@ -34,15 +34,15 @@ Feature: 워크플로 옵션 — ComfyUI가 고칠 수 있는 값은 모두 칸�
     Examples:
       | 그래프 값        | 보낸 칸   | 이름             |
       | korean apartment | 27.prompt | korean apartment |
-      | korean apartment |           | MOSS             |
+      | korean apartment |           | korean apartment |
 
-  Scenario Outline: 사용자가 프롬프트를 새로 쓰면 건드리지 않은 예시 박스 글은 비운다
-    Given 주 프롬프트 "27.prompt"의 기본 글이 "poster"이고 박스 입력 "25.s"에 예시 글 "MOSS"가 있다
+  Scenario Outline: 보낸 칸만 바뀌고 보내지 않은 칸은 워크플로 값 그대로다
+    Given 주 프롬프트 "27.prompt"의 글이 "poster"이고 박스 입력 "25.s"에 글 "MOSS"가 있다
     When "<보낸 값>"으로 실행한다
-    Then 박스 입력은 "<박스>"이다
+    Then 주 프롬프트는 "<프롬프트>"이고 박스 글은 "<박스>"이다
 
     Examples:
-      | 보낸 값                                   | 박스   |
-      | 27.prompt=korean cat                      | 비움   |
-      | 27.prompt=poster                          | 그대로 |
-      | 27.prompt=korean cat,25.s#/0/text=고양이  | 고양이 |
+      | 보낸 값                                  | 프롬프트   | 박스   |
+      | 27.prompt=korean cat                     | korean cat | MOSS   |
+      | 25.s#/0/text=고양이                      | poster     | 고양이 |
+      | 27.prompt=korean cat,25.s#/0/text=고양이 | korean cat | 고양이 |

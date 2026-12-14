@@ -17,15 +17,12 @@ import {
   type ApiGraph,
   applyValues,
   type ComfyPort,
-  clearExamples,
   inputAt,
   mainPromptKeys,
   makesPicture,
   memberEditable,
   nearestAspect,
-  optionsOf,
   type ProFeature,
-  relinkGraph,
   type WorkflowOption,
   withoutDiskOutputs,
 } from '@bitten/domain';
@@ -36,12 +33,10 @@ import { HttpError, messageOf } from './errors.ts';
 import { createInputUploader } from './input-upload.ts';
 import { candidates, enqueue } from './jobs/dispatch.ts';
 import { loadInput } from './jobs/input.ts';
-import { linksOf } from './model-links.ts';
 import { saveSealed } from './seal.ts';
 import type { Store } from './store.ts';
-import { parseWorkflowId, readRaw } from './workflow-files.ts';
+import { parseWorkflowId } from './workflow-files.ts';
 import { type Loaded, loadPrompt } from './workflow-prompt.ts';
-import { readWith } from './workflow-reading.ts';
 import { getWorkflowDetail } from './workflows.ts';
 
 interface Deps {
@@ -51,7 +46,8 @@ interface Deps {
   random: () => number;
 }
 
-function apply(graph: ApiGraph, values: Record<string, unknown>): ApiGraph {
+/** WF-002 실행 그래프: 워크플로 + 보낸 칸만 교체. 보내지 않은 칸은 워크플로 값 그대로(추측해 비우거나 이어 붙이지 않는다). */
+export function runGraph(graph: ApiGraph, values: Record<string, unknown>): ApiGraph {
   try {
     return applyValues(graph, values);
   } catch (err) {
@@ -171,8 +167,7 @@ async function run(
   plan: RunPlan & { label: string },
 ): Promise<JobDto[]> {
   const { plain, images } = await splitInputs(deps, options, values);
-  // WF-002: 사용자가 쓴 프롬프트가 정본. 건드리지 않은 예시 레이아웃 글은 비운다(clearExamples).
-  const base = apply(prompt, clearExamples(prompt, options, plain));
+  const base = runGraph(prompt, plain);
   const seeds = options.filter((o) => o.role === 'seed' && !(o.key in values)).map((o) => o.key);
   const first = images.values().next().value;
   const size = sizeOf(base, first);
@@ -198,7 +193,7 @@ async function run(
       for (const [key, img] of images) {
         per[key] = img.engineInput ?? (await ensureInput(img.bytes, img.name));
       }
-      const graph = apply(base, per);
+      const graph = runGraph(base, per);
       return e.submitGraph(sealTo ? withoutDiskOutputs(graph) : graph);
     },
   });
@@ -209,22 +204,15 @@ async function run(
   return jobs;
 }
 
-/**
- * 그림 이름으로 보일 글: 이번에 보낸 칸(values) 중 프롬프트 역할 글이 먼저, 없으면 옵션 순서대로 비어 있지 않은 첫 프롬프트.
- * 고정된 박스 글(예: MOSS)이 사람이 친 프롬프트를 가리지 않게. O(n).
- */
+/** 그림 이름으로 보일 글: 이번에 보낸 프롬프트 역할 글, 없으면 주 프롬프트(mainPromptKeys). O(n). */
 export function shownPrompt(
   g: ApiGraph,
   options: readonly WorkflowOption[],
   sent: Readonly<Record<string, unknown>> = {},
 ): string | undefined {
-  const ordered = [...options.filter((o) => o.key in sent), ...options.filter((o) => !(o.key in sent))];
-  for (const o of ordered) {
-    if (o.role !== 'prompt') continue;
-    const value = String(inputAt(g, o.key) ?? '').trim();
-    if (value) return value;
-  }
-  return undefined;
+  const prompts = options.filter((o) => o.role === 'prompt');
+  const keys = [...prompts.filter((o) => o.key in sent).map((o) => o.key), ...mainPromptKeys(prompts)];
+  return keys.map((k) => String(inputAt(g, k) ?? '').trim()).find(Boolean);
 }
 
 /** 결과 크기 추정: 그래프의 width·height, 없으면 첫 입력 이미지, 없으면 1MP 정사각. 실제 결과 파일이 원본이다. */

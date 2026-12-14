@@ -164,35 +164,3 @@ export function applyValues(graph: ApiGraph, values: Readonly<Record<string, unk
   }
   return next;
 }
-
-/**
- * WF-002 사용자 프롬프트가 정본: 주 프롬프트를 새 글로 바꾸면, 그 실행에서 건드리지 않은 객체 입력 속 프롬프트 글
- * (예: 박스 편집의 예시 레이아웃 글)은 예시라서 비운다. 예시를 남기면 사용자 글 위에 워크플로 저자의 그림이 겹친다.
- * 같은 입력 속 칸을 하나라도 보냈으면 그 입력은 사용자가 정한 것이라 둔다. 배열이면 [], 아니면 손대지 않는다. O(n).
- */
-export function clearExamples(
-  graph: ApiGraph,
-  options: readonly Pick<WorkflowOption, 'key' | 'role' | 'value'>[],
-  values: Readonly<Record<string, unknown>>,
-): Record<string, unknown> {
-  const rewrote = options.some(
-    (o) => o.role === 'prompt' && !o.key.includes('#') && o.key in values && values[o.key] !== o.value,
-  );
-  if (!rewrote) return { ...values };
-  const owner = (key: string) => key.slice(0, key.indexOf('#'));
-  const touched = new Set(
-    Object.keys(values)
-      .filter((k) => k.includes('#'))
-      .map(owner),
-  );
-  const out: Record<string, unknown> = { ...values };
-  for (const o of options) {
-    if (o.role !== 'prompt' || !o.key.includes('#') || touched.has(owner(o.key))) continue;
-    // 원소 목록 자리 = 첫 순번 앞까지의 경로(`25.s#/__value__/0/text` → `25.s#/__value__`).
-    const [, , path] = optionPath(o.key);
-    const at = path.findIndex((p) => /^\d+$/.test(p));
-    if (at < 0) continue;
-    out[at === 0 ? owner(o.key) : `${owner(o.key)}#/${path.slice(0, at).join('/')}`] = [];
-  }
-  return out;
-}
