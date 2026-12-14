@@ -650,6 +650,7 @@ export const ko = {
   'share.workflow.title': '공개할 워크플로',
   'share.workflow.public': '공개',
   'share.workflow.private': '비공개',
+  'share.workflow.noPicture': '그림을 만들지 않아 친구에게 안 보임',
   'share.invite.make': '초대 링크 만들기',
   'share.invite.copy': '복사',
   'share.invite.note': '24시간 · 한 번만 사용 가능',

@@ -103,3 +103,15 @@ Feature: 참여자 화면 갈래
       | a:up:5,b:up:0         | a      | a    | 보임 |
       | a:down:0,b:up:0       | a      | b    | 보임 |
       | a:down:0              | 없음   | 없음 | 숨김 |
+
+  Scenario Outline: 그림을 만들지 않는 워크플로는 공개 목록에서 까닭을 보이고 새로 공개할 수 없다
+    Given 워크플로가 그림을 "<그림>" 지금 "<공개>" 상태다
+    Then 줄 설명은 "<설명>"이고 누를 수 "<누름>"
+
+    Examples:
+      | 그림   | 공개   | 설명                       | 누름   |
+      | 만든다 | 공개   | share.workflow.public      | 있다   |
+      | 만든다 | 비공개 | share.workflow.private     | 있다   |
+      | 안 만든다 | 비공개 | share.workflow.noPicture | 없다   |
+      | 안 만든다 | 공개   | share.workflow.noPicture | 있다   |
+      | 모른다 | 비공개 | share.workflow.private     | 있다   |

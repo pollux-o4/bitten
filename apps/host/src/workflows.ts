@@ -7,6 +7,7 @@ import {
   arrange,
   type ComfyPort,
   layoutOf,
+  makesPicture,
   optionsOf,
   readWorkflowFile,
   relinkGraph,
@@ -86,6 +87,7 @@ export async function getWorkflowDetail(
       const list = choices[o.key];
       return { ...o, type: prompt[o.node]?.class_type ?? '', ...(list ? { choices: [...list] } : {}) };
     }),
+    picture: makesPicture(prompt),
     graph: prompt as Record<string, unknown>,
   };
 }

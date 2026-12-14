@@ -34,8 +34,23 @@ const failed = () => notify({ message: t('share.panel.failed') });
 const act = (task: () => Promise<unknown>) => void task().then(reload).catch(failed);
 
 const on = computed({ get: () => !!state.value?.enabled, set: (v) => act(() => shareApi.enable(v)) });
+/** 워크플로마다 그림을 만드는지(host 판정). 못 읽은 워크플로는 모른다로 두어 막지 않는다. */
+const pictures = ref<Record<string, boolean | undefined>>({});
+watch(customs, async (list) => {
+  const read = await Promise.all(
+    [...new Set(list.map((c) => c.workflow))].map(
+      async (w) => [w, (await api.workflow(w).catch(() => undefined))?.picture] as const,
+    ),
+  );
+  pictures.value = Object.fromEntries(read);
+});
 const workflows = computed(() =>
-  customs.value.map((c) => ({ id: c.id, name: c.name, shared: !!state.value?.published.includes(c.id) })),
+  customs.value.map((c) => ({
+    id: c.id,
+    name: c.name,
+    shared: !!state.value?.published.includes(c.id),
+    picture: pictures.value[c.workflow],
+  })),
 );
 const members = computed(() => state.value?.members ?? []);
 

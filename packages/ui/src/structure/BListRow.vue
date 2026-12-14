@@ -5,7 +5,14 @@ import type { IconName } from '../icons/paths';
 
 /** Structure: BListGroup 안의 한 행. 아이콘 · 제목 · 보조 줄 · 다음 화면 표시. 누르면 select. #actions는 행 끝에 나란히 두는 버튼(행 누름과 별개) — 있으면 다음 화면 표시를 숨긴다. checked를 주면 여러 개 고르기 행(체크 동그라미)이 된다. 구분선은 글자 시작점부터 들여 긋는다. */
 const props = withDefaults(
-  defineProps<{ title: string; meta?: string; icon?: IconName; checked?: boolean | undefined }>(),
+  defineProps<{
+    title: string;
+    meta?: string;
+    icon?: IconName;
+    checked?: boolean | undefined;
+    /** 보이되 누를 수 없는 행(까닭은 meta에). */
+    disabled?: boolean;
+  }>(),
   { checked: undefined },
 );
 defineEmits<{ select: [] }>();
@@ -13,7 +20,7 @@ const pick = computed(() => props.checked !== undefined);
 </script>
 <template>
   <li class="lr">
-    <button type="button" class="lr__btn" :role="pick ? 'checkbox' : undefined" :aria-checked="pick ? checked : undefined" @click="$emit('select')">
+    <button type="button" class="lr__btn" :disabled="disabled" :role="pick ? 'checkbox' : undefined" :aria-checked="pick ? checked : undefined" @click="$emit('select')">
       <span v-if="icon" class="lr__glyph"><BIcon :name="icon" :size="20" /></span>
       <span class="lr__text">
         <b class="lr__title" :data-tip="title">{{ title }}</b>
@@ -33,6 +40,8 @@ const pick = computed(() => props.checked !== undefined);
 .lr.v-tile-leave-active{position:absolute}
 .lr__check{flex:none;margin-left:max(0px,12px - var(--glyph-gap, 14px));display:grid;place-items:center;width:24px;height:24px;box-sizing:border-box;border-radius:50%;border:1.5px solid color-mix(in srgb,var(--ink) 30%,transparent);color:var(--on-tint);transition:background var(--dur-fast) ease,border-color var(--dur-fast) ease}
 .lr__check.on{background:var(--tint);border-color:var(--tint)}
+.lr__btn:disabled{cursor:default;opacity:.55}
+.lr__btn:disabled:active{transform:none;background:none}
 .lr__btn:active{transform:scale(.98);background:color-mix(in srgb,var(--ink) 8%,transparent)}
 .lr__btn:focus-visible{outline:2px solid var(--tint);outline-offset:-2px}
 .lr__glyph{flex:none;display:grid;place-items:center;width:var(--glyph, 36px);height:var(--glyph, 36px);border-radius:10px;background:var(--canvas);border:1px solid var(--tile-edge);color:var(--ink-muted)}

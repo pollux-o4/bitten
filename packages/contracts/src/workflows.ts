@@ -103,6 +103,8 @@ export const WorkflowDetailDto = v.object({
   special: v.optional(v.array(v.object({ key: v.string(), node: v.string(), input: v.string(), type: v.string() }))),
   /** 이 워크플로가 있는 ComfyUI 주소. */
   editor: v.optional(v.string()),
+  /** SHARE-001: 그림 출력이 있는가(없으면 친구에게 보이지 않는다). 실행 형식으로 못 읽으면 없다. */
+  picture: v.optional(v.boolean()),
   graph: v.record(v.string(), v.unknown()),
 });
 export type WorkflowDetailDto = v.InferOutput<typeof WorkflowDetailDto>;

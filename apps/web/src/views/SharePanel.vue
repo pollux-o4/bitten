@@ -14,6 +14,7 @@ import {
 } from '@bitten/ui';
 import { computed, ref, watch } from 'vue';
 import { isManual, type ReachStep, reachFor, STEP_LINK, stepStates, type Trust } from '../lib/share-reach';
+import { rowState, type ShareRow } from '../lib/share-rows';
 import { tagField } from '../lib/share-tag';
 import ShareReach from './ShareReach.vue';
 
@@ -21,11 +22,7 @@ import ShareReach from './ShareReach.vue';
  * SHARE-001 제공자 칸: 켜기 → 워크플로 공개 → 초대 링크 → 사람 관리. 위에서 아래로 한 방향.
  * 공개한 워크플로가 없거나 믿음 수준(SHARE-002)을 고르지 않았으면 초대 단추를 막는다.
  */
-interface ShareWorkflow {
-  id: string;
-  name: string;
-  shared: boolean;
-}
+type ShareWorkflow = ShareRow;
 interface ShareMember {
   id: string;
   name: string;
@@ -106,8 +103,9 @@ const inviteNote = computed(() => (anyShared.value ? 'share.invite.note' : 'shar
           v-for="w in workflows"
           :key="w.id"
           :title="w.name"
-          :meta="t(w.shared ? 'share.workflow.public' : 'share.workflow.private')"
+          :meta="t(rowState(w).meta)"
           :checked="w.shared"
+          :disabled="rowState(w).disabled"
           @select="emit('publish', w.id, !w.shared)"
         />
       </BListGroup>

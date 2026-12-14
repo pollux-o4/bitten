@@ -646,6 +646,7 @@ const dict = {
   'share.panel.failed': "Couldn't change sharing · try again",
   'share.workflow.title': 'Public workflows',
   'share.workflow.public': 'Public',
+  'share.workflow.noPicture': 'Makes no picture, so friends can’t see it',
   'share.workflow.private': 'Private',
   'share.invite.make': 'Create invite link',
   'share.invite.copy': 'Copy',
