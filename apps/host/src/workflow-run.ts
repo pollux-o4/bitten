@@ -176,8 +176,14 @@ async function execute(deps: Deps, plan: RunPlan, require: RequirePro): Promise<
   return run(deps, engine, loaded, { ...plan, label: plan.label ?? basename(path, extname(path)) });
 }
 
+/** 세 실행 경로가 같이 받는 요청 부분(개수·고른 엔진). */
+const asked = (deps: Deps, dto: Pick<RunDto, 'count' | 'engine'>) => ({
+  ...runOn(deps.engines, dto.engine),
+  count: dto.count,
+});
+
 export const runWorkflow = (deps: Deps, id: string, dto: RunDto, require: RequirePro = () => {}) =>
-  execute(deps, { workflow: id, values: dto.values ?? {}, count: dto.count }, require);
+  execute(deps, { workflow: id, values: dto.values ?? {}, ...asked(deps, dto) }, require);
 
 /** CUS-001: 공개한 칸(exposed)만 바꿀 수 있다. */
 function customPlan(store: Store, id: string, values: Record<string, unknown> = {}, open?: readonly string[]): RunPlan {
@@ -189,11 +195,7 @@ function customPlan(store: Store, id: string, values: Record<string, unknown> = 
 }
 
 export const runCustom = (deps: Deps, id: string, dto: RunDto, require: RequirePro = () => {}) =>
-  execute(
-    deps,
-    { ...customPlan(deps.store, id, dto.values), ...runOn(deps.engines, dto.engine), count: dto.count },
-    require,
-  );
+  execute(deps, { ...customPlan(deps.store, id, dto.values), ...asked(deps, dto) }, require);
 
 /** SHARE-001: 참여자가 바꿀 칸. 방장 옵션 시트와 같은 읽기(getWorkflowDetail)에서 안전한 것만 거른다. */
 export async function memberOptions(deps: Deps, id: string): Promise<WorkflowOptionDto[]> {
@@ -207,7 +209,7 @@ export async function runMember(deps: Deps, sealKey: SealKeyDto | undefined, dto
   if (!sealKey) throw new HttpError(409, 'member seal key required', 'share.notAllowed');
   const open = (await memberOptions(deps, dto.workflowId)).map((o) => o.key);
   const plan = customPlan(deps.store, dto.workflowId, dto.values, open);
-  return execute(deps, { ...plan, ...runOn(deps.engines, dto.engine), count: dto.count, sealTo: sealKey }, require);
+  return execute(deps, { ...plan, ...asked(deps, dto), sealTo: sealKey }, require);
 }
 
 /** 고른 엔진. 없으면 워크플로가 놓인 엔진. 등록되지 않은 엔진은 400(목록 밖 id는 거절). */
