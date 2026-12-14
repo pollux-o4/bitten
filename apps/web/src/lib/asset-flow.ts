@@ -1,4 +1,4 @@
-import { interpolate, ko } from '@bitten/ui';
+import { tKey } from '@bitten/ui';
 import { ref } from 'vue';
 import { api } from './api';
 import { type AssetActionId, assetAction } from './asset-actions';
@@ -23,7 +23,7 @@ async function perform(id: AssetActionId, ids: string[]): Promise<boolean> {
   if (!(await useBitten().act(id, ids))) return false;
   const back = a.undo;
   notify({
-    message: interpolate(ko[a.done], { count: ids.length }),
+    message: tKey(a.done, { count: ids.length }),
     ...(back ? { undo: async () => void (await perform(back, ids)) } : {}),
   });
   return true;

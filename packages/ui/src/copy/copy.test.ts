@@ -50,6 +50,8 @@ describe('copy SSoT', () => {
     const combined = files.map((f) => readFileSync(f, 'utf8')).join('\n');
     const unreferenced = Object.keys(ko).filter((key) => !combined.includes(key));
     expect(unreferenced).toEqual([]);
+    // 사전을 직접 읽으면 화면 언어를 무시한다: 조회는 t·tKey로만.
+    expect(files.filter((f) => /\bko\[/.test(readFileSync(f, 'utf8'))).map((f) => relative(root, f))).toEqual([]);
   });
 
   // UI-012 3.2: 확인 창은 되돌릴 수 없는 일에만.

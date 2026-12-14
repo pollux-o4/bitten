@@ -1,5 +1,5 @@
 // GAL: 고른 사진 일괄 처리. 이동은 asset-flow가 토스트·되돌리기까지 맡고, 실패는 store.error로 드러난다.
-import { interpolate, ko, t } from '@bitten/ui';
+import { t } from '@bitten/ui';
 import { ref } from 'vue';
 import { useAssetFlow } from './asset-flow';
 import type { useGallerySelection } from './gallerySelection';
@@ -30,15 +30,14 @@ export function useGalleryBulk(sel: ReturnType<typeof useGallerySelection>) {
       run(async () => {
         const on = !sel.allFav.value;
         const list = sel.ids();
-        if ((await setFavorite(list, on)) && on)
-          notify({ message: interpolate(ko['asset.done.favorite'], { count: list.length }) });
+        if ((await setFavorite(list, on)) && on) notify({ message: t('asset.done.favorite', { count: list.length }) });
       }),
     // 공유는 누른 순간(사용자 활성화)에 바로 부른다: run의 await를 거치면 브라우저가 거절할 수 있다.
     async share() {
       if (busy.value || !sel.count.value) return;
       const list = sel.ids();
       const r = await shareAssets(list);
-      if (r === 'downloaded') notify({ message: interpolate(ko['asset.done.share'], { count: list.length }) });
+      if (r === 'downloaded') notify({ message: t('asset.done.share', { count: list.length }) });
       if (r === 'failed') notify({ message: t('asset.fail.share') });
       else if (r !== 'canceled') sel.stop();
     },

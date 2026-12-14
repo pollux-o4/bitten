@@ -2,7 +2,7 @@
 // GAL-002 휴지통: 눌러 고르고 → 복구(되돌릴 수 있어 바로) 또는 영구 삭제(되돌릴 수 없어 확인 시트).
 // 동작·문구·확인 여부는 ASSET_ACTIONS 표가 정한다. 이 화면은 고르기와 확인 시트만 맡는다.
 import { TRASH_RETENTION_DAYS } from '@bitten/contracts';
-import { BBentoGrid, BConfirm, BEmpty, BMediaTile, BPressButton, interpolate, ko, t } from '@bitten/ui';
+import { BBentoGrid, BConfirm, BEmpty, BMediaTile, BPressButton, t, tKey } from '@bitten/ui';
 import { computed, onMounted, ref } from 'vue';
 import { api } from '../lib/api';
 import { assetAction, PURGE_CONFIRM } from '../lib/asset-actions';
@@ -64,9 +64,9 @@ const confirm = () =>
       picked.value = new Set();
     }
   });
-const title = computed(() => interpolate(ko[ask_.title], { count: asking.value?.length ?? 0 }));
+const title = computed(() => tKey(ask_.title, { count: asking.value?.length ?? 0 }));
 const body = computed(() =>
-  [ko[ask_.body], childCount.value ? t('gallery.delete.children', { count: childCount.value }) : '']
+  [tKey(ask_.body), childCount.value ? t('gallery.delete.children', { count: childCount.value }) : '']
     .filter(Boolean)
     .join(' '),
 );
@@ -92,8 +92,8 @@ const body = computed(() =>
       <div class="bar glass" role="toolbar" :aria-label="t('gallery.trash.toolbar')">
         <template v-if="count">
           <span class="sel">{{ t('gallery.select.count', { count }) }}</span>
-          <BPressButton :loading="busy" @click="back">{{ ko[restore.label] }}</BPressButton>
-          <BPressButton variant="danger" @click="ask(false)">{{ ko[purge.label] }}</BPressButton>
+          <BPressButton :loading="busy" @click="back">{{ tKey(restore.label) }}</BPressButton>
+          <BPressButton variant="danger" @click="ask(false)">{{ tKey(purge.label) }}</BPressButton>
         </template>
         <template v-else>
           <span class="sel muted">{{ t('gallery.trash.pickHint') }}</span>
@@ -102,7 +102,7 @@ const body = computed(() =>
       </div>
     </template>
     <Transition name="v-sheet">
-      <BConfirm v-if="asking" :title="title" :body="body" :action="ko[ask_.action]" :cancel="t('common.action.cancel')" :busy="busy" @confirm="confirm" @cancel="asking = undefined" />
+      <BConfirm v-if="asking" :title="title" :body="body" :action="tKey(ask_.action)" :cancel="t('common.action.cancel')" :busy="busy" @confirm="confirm" @cancel="asking = undefined" />
     </Transition>
   </div>
 </template>
