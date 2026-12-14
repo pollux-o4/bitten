@@ -71,18 +71,6 @@ Feature: 커스텀 편집 시트
       | 9.text,25.s#/0/text,25.s#/1/text                          | 25.s#/1     | owner  | 25.s#/1/text          |
       | 9.text,25.s#/0/text                                       | 9.text      | member | 9.text                |
 
-  Scenario Outline: 친구 프롬프트보다 결과를 정하는 고정 글이 있으면 같이 열자고 권한다
-    Given 칸 역할이 "9.text:prompt,25.s#/0/text:prompt,25.s#/1/text:prompt"이다
-    When 범위가 "<범위>"이면
-    Then 권하는 묶음은 "<권함>"이다
-
-    Examples:
-      | 범위                       | 권함            |
-      | 9.text:member              | 25.s#/0,25.s#/1 |
-      | 9.text:member,25.s#/0/text:member | 25.s#/1  |
-      | 9.text:owner               |                 |
-      | 9.text:member,25.s#/0/text:member,25.s#/1/text:member |  |
-
   Scenario Outline: 실행 칸에 친 값은 목록이 새로 와도 남는다
     Given 실행 칸 "<칸>"을 "<친 값>"으로 고쳤다
     When 커스텀 목록이 새로 와서 칸을 다시 채운다

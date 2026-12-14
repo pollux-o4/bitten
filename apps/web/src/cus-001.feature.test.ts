@@ -3,7 +3,7 @@ import type { WorkflowOptionDto } from '@bitten/contracts';
 import { expect } from 'vitest';
 import { draftOf, isDirty, type Reach, savedFields, withReach } from './lib/custom-draft';
 import { keepIntent } from './lib/home-intent';
-import { groupsOf, suggestedGroups, withGroupReach } from './lib/option-groups';
+import { groupsOf, withGroupReach } from './lib/option-groups';
 import { homeLabels, keepTouched, nameOf, setupLabels } from './lib/options';
 import { keyFirst } from './lib/workflowSections';
 
@@ -133,33 +133,6 @@ describeFeature(feature, ({ Scenario, ScenarioOutline }) => {
     });
     Then('열린 칸은 {string}이다', () => expect(open).toEqual(list(ex['열림'] ?? '')));
   });
-
-  ScenarioOutline(
-    '친구 프롬프트보다 결과를 정하는 고정 글이 있으면 같이 열자고 권한다',
-    ({ Given, When, Then }, ex) => {
-      let groups: ReturnType<typeof groupsOf> = [];
-      let got: string[] = [];
-      Given('칸 역할이 {string}이다', (_, s: string) => {
-        groups = groupsOf(
-          list(s).map((x) => {
-            const [key = '', role] = x.split(':');
-            return { key, kind: 'text' as const, role: role as WorkflowOptionDto['role'], value: 'v' };
-          }),
-        );
-      });
-      When('범위가 {string}이면', () => {
-        const d = list(ex['범위'] ?? '').reduce(
-          (acc, x) => {
-            const [key = '', r] = x.split(':');
-            return withReach(acc, key, r as Reach);
-          },
-          draftWith('a', ''),
-        );
-        got = suggestedGroups(d, groups).map((g) => g.id);
-      });
-      Then('권하는 묶음은 {string}이다', () => expect(got).toEqual(list(ex['권함'] ?? '')));
-    },
-  );
 
   ScenarioOutline('실행 칸에 친 값은 목록이 새로 와도 남는다', ({ Given, When, Then }, ex) => {
     let current: Record<string, unknown> = { '5.text': '기본' };

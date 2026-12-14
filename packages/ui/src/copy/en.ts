@@ -884,8 +884,6 @@ const dict = {
   'workflow.graph.stages': 'Stages',
   'workflow.graph.nodes': '{count} nodes',
   'custom.setup.nameLabel': 'Custom name',
-  'custom.setup.suggest': '{count} fixed texts shape the picture more than your friend’s prompt',
-  'custom.setup.suggestAction': 'Let friends edit these too',
   'custom.option.noun': 'options',
   'custom.action.delete': 'Delete',
   'custom.action.save': 'Save',

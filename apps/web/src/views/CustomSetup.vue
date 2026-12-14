@@ -3,14 +3,7 @@ import type { CustomDto } from '@bitten/contracts';
 import { BConfirm, BModalSheet, BPressButton, BSegmented, BWell, t } from '@bitten/ui';
 import { computed, ref, watchEffect } from 'vue';
 import { draftOf, isDirty, REACHES, type Reach, savedFields } from '../lib/custom-draft';
-import {
-  groupPreview,
-  groupReach,
-  groupsOf,
-  type OptionGroup,
-  suggestedGroups,
-  withGroupReach,
-} from '../lib/option-groups';
+import { groupPreview, groupReach, groupsOf, type OptionGroup, withGroupReach } from '../lib/option-groups';
 import { inputName, setupLabels } from '../lib/options';
 import { useBitten } from '../lib/store';
 import { keyFirst } from '../lib/workflowSections';
@@ -35,10 +28,6 @@ function title(g: OptionGroup): string {
   const text = groupPreview(g);
   return text ? `${base} · ${text}` : base;
 }
-const suggested = computed(() => suggestedGroups(draft.value, groups.value));
-const openSuggested = () => {
-  draft.value = suggested.value.reduce((d, g) => withGroupReach(d, g, 'member'), draft.value);
-};
 const REACH_LABEL = {
   fixed: 'custom.reach.fixed',
   owner: 'custom.reach.owner',
@@ -79,10 +68,6 @@ async function remove() {
     <form id="custom-setup" class="b-form" @submit.prevent="save">
       <BWell v-model="draft.name" :label="t('custom.setup.nameLabel')" :rows="1" />
       <p class="b-meta">{{ t('custom.setup.hint') }}</p>
-      <div v-if="suggested.length" class="suggest">
-        <p class="b-meta">{{ t('custom.setup.suggest', { count: suggested.length }) }}</p>
-        <BPressButton variant="plain" type="button" @click="openSuggested">{{ t('custom.setup.suggestAction') }}</BPressButton>
-      </div>
       <FoldList v-slot="{ item }" :items="groups" :noun="t('custom.option.noun')">
         <div class="toggle">
           <span class="name" :title="item.members[0]?.hint">{{ title(item) }}</span>
@@ -106,5 +91,4 @@ async function remove() {
 .del{color:var(--danger);justify-self:center}
 .toggle{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:var(--fs-footnote)}
 .name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.suggest{display:grid;gap:4px;justify-items:start;font-size:var(--fs-footnote);color:var(--ink-muted)}
 </style>

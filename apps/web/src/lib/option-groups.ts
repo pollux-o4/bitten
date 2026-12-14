@@ -66,16 +66,6 @@ export function groupReach(d: CustomDraft, g: OptionGroup): Reach | undefined {
 export const withGroupReach = (d: CustomDraft, g: OptionGroup, reach: Reach): CustomDraft =>
   g.members.reduce((acc, o) => withReach(acc, o.key, reach), d);
 
-/**
- * 같이 열기를 권할 묶음: 친구가 프롬프트를 바꿀 수 있는데, 프롬프트 역할 글이 고정으로 남은 묶음.
- * 그 글이 친구 프롬프트보다 결과를 더 정한다(예: 박스 글이 포스터 글자를 정함). 권하기만 하고 막지 않는다.
- */
-export function suggestedGroups<T extends Opt>(d: CustomDraft, groups: readonly OptionGroup<T>[]): OptionGroup<T>[] {
-  const memberPrompt = groups.some((g) => g.members.some((o) => o.role === 'prompt' && reachOf(d, o.key) === 'member'));
-  if (!memberPrompt) return [];
-  return groups.filter((g) => g.members.some((o) => o.role === 'prompt' && reachOf(d, o.key) === 'fixed'));
-}
-
 /** 묶음 이름에 붙일 지금 글(박스 1 · MOSS). 글이 없으면 undefined. */
 export function groupPreview(g: OptionGroup): string | undefined {
   const text = g.members.find((o) => o.role === 'prompt' && typeof o.value === 'string' && o.value.trim());
