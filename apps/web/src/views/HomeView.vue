@@ -6,13 +6,14 @@ export type HomeIntent =
   | { kind: 'custom'; custom: string };
 </script>
 <script setup lang="ts">
-import { BAura, BBentoGrid, BIcon, BMediaTile, BPressButton, BStatTile, BTile, type Stat, t } from '@bitten/ui';
+import { BAura, BBentoGrid, BIcon, BPressButton, BStatTile, BTile, type Stat, t } from '@bitten/ui';
 import { computed, onMounted, ref } from 'vue';
 import { altText, bytes, statusText } from '../lib/format';
 import { engineMetric, ramMetric } from '../lib/metrics';
 import { useGen } from '../lib/gen-port';
+import { homeLayout, lastFailure, sharePictures } from '../lib/home-layout';
 import CustomTile from './CustomTile.vue';
-import JobProgressTile from './JobProgressTile.vue';
+import HomeHero from './HomeHero.vue';
 import RecentStrip from './RecentStrip.vue';
 
 /** 홈 = 커스텀(기본 생성 워크플로, ADR-0005) + 지금 상황(정본: Storybook App/생성). 크기 = 중요도(DESIGN.md §2). 커스텀은 ADR-0003. */
@@ -24,21 +25,19 @@ const emit = defineEmits<{ open: [id: string] }>();
 /** 데이터는 역할 포트(방장 = 스토어·api, 참여자 = memberApi·봉인본). 화면은 하나. */
 const gen = useGen();
 const { active, engineLabel } = gen;
-/** HOST-004: 등록된 엔진이 없음(꺼짐과 다르다). */
-const unconnected = computed(() => gen.loaded.value && gen.engines.value.length === 0);
 const engines = computed(() => gen.engines.value.filter((e) => e.state === 'up'));
+/** 골조 정본(homeLayout): 계정·그림 유무와 무관, HOST-004 연결 안내만 방장 예외. */
+const layout = computed(() =>
+  homeLayout(gen.role, { loaded: gen.loaded.value, registered: gen.engines.value.length, up: engines.value.length }),
+);
 const queue = computed(() => engines.value.reduce((n, e) => n + e.queue, 0));
 const now = computed(() => active.value[0]);
-const latest = computed(() => gen.pictures.value[0]);
-/** 마지막 성공보다 늦은 실패만: 그 뒤에 이미 잘 만들었으면 지난 실패는 지금 상황이 아니다. */
-const failed = computed(() => {
-  const jobs = gen.jobs.value;
-  const lastDone = Math.max(0, ...jobs.filter((j) => j.status === 'done').map((j) => j.createdAt));
-  return jobs.filter((j) => j.status === 'failed' && j.createdAt > lastDone).slice(0, 1);
-});
+/** 결과 자리·「최근」 그림 나눔과 최근 실패는 home-layout의 규칙 하나를 따른다. */
+const shelf = computed(() => sharePictures(gen.pictures.value, !!now.value));
+const latest = computed(() => shelf.value.latest);
+const failed = computed(() => lastFailure(gen.jobs.value));
 const recent = computed(() =>
-  gen.pictures.value
-    .slice(latest.value && !now.value ? 1 : 0, 9)
+  shelf.value.recent
     .map((a) => ({ id: a.id, src: a.thumb, alt: altText(a.prompt), ...(gen.role === 'owner' ? { shareId: a.id } : {}) })),
 );
 /** 홈 상태의 단일 목록: 대기열 · 켜진 엔진 VRAM · RAM. 엔진이 하나도 없으면 꺼짐을 같은 목록에 위험으로 둔다. */
@@ -50,10 +49,9 @@ const stats = computed<Stat[]>(() => {
     { label: t('home.stat.queue'), value: waiting.value, tone: waiting.value > 0 ? 'active' : 'default' },
     ...engines.value.filter((e) => e.vram).map(engineMetric),
     ...(ram ? [ramMetric(ram)] : []),
-    ...(!engines.value.length && gen.loaded.value && !unconnected.value ? [{ label: t('home.stat.engine'), value: t('home.stat.off'), tone: 'danger' as const }] : []),
+    ...(layout.value.engineOff ? [{ label: t('home.stat.engine'), value: t('home.stat.off'), tone: 'danger' as const }] : []),
   ];
 });
-const hero = computed(() => !!(now.value || latest.value));
 const lowSpace = ref(false);
 const lowFreeLabel = ref('');
 onMounted(async () => {
@@ -73,21 +71,20 @@ onMounted(async () => {
     <header class="head"><h1 class="b-tab-title">{{ t('home.title.default') }}</h1></header>
     <p v-if="lowSpace" data-testid="home-space-low" class="b-meta">{{ t('space.low.banner', { free: lowFreeLabel }) }}</p>
     <BBentoGrid>
-      <BTile v-if="unconnected && gen.role === 'owner'" :span="4" class="connect">
+      <BTile v-if="layout.connect" :span="4" class="connect">
         <p class="connect-title">{{ t('home.connect.title') }}</p>
         <p class="connect-note">{{ t('home.connect.note') }}</p>
         <BPressButton variant="primary" href="#settings/engine">{{ t('home.connect.cta') }}</BPressButton>
       </BTile>
       <!-- 만들기 칸: 역할과 무관하게 같은 커스텀 타일(데이터는 GenPort). -->
       <CustomTile v-else :source-asset="sourceAsset" :prompt="seedPrompt" :focus="focusCustom" />
-      <JobProgressTile v-if="now" :job="now" :engine="engineLabel(now.engine)" :preview-url="gen.previewUrl" />
-      <BMediaTile v-else-if="latest" :rows="2" :src="latest.src" :placeholder="latest.thumb" :alt="altText(latest.prompt)" v-bind="gen.role === 'owner' ? { shareId: latest.id } : {}" @select="emit('open', latest.id)" />
-      <BStatTile :stats="stats" :span="hero ? 2 : 4" :rows="hero ? 2 : 1" />
-      <BTile v-for="j in failed" :key="j.id" :span="4" class="failed">
+      <HomeHero v-if="layout.results" :now="now" :latest="latest" :gen="gen" @open="(id) => emit('open', id)" />
+      <BStatTile :stats="stats" :span="layout.results ? 2 : 4" :rows="layout.results ? 2 : 1" />
+      <BTile v-if="failed" :key="failed.id" :span="4" class="failed">
         <BIcon name="alert" />
-        <p><b>{{ statusText[j.status] }}</b> {{ gen.failText(j) }}</p>
+        <p><b>{{ statusText[failed.status] }}</b> {{ gen.failText(failed) }}</p>
       </BTile>
-      <RecentStrip :items="recent" @select="(id) => emit('open', id)" />
+      <RecentStrip v-if="layout.results" :items="recent" @select="(id) => emit('open', id)" />
     </BBentoGrid>
   </section>
 </template>

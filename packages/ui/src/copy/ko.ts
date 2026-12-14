@@ -23,6 +23,8 @@ export const ko = {
   'home.connect.note': '연결하면 여기서 바로 이미지 생성',
   'home.connect.cta': 'ComfyUI 연결',
   'home.recent.title': '최근',
+  'home.recent.none': '이전 그림 없음',
+  'home.empty.note': '아직 만든 그림 없음',
   'viewer.dialog.label': '이미지 보기',
   'viewer.close.label': '닫기',
   'viewer.info.label': '이미지 정보',
