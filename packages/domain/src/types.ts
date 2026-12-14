@@ -52,6 +52,19 @@ export interface WorkflowFile {
   readonly modified: number;
 }
 
+/**
+ * WF-002: ComfyUI 프론트엔드 위젯 종류(LiteGraph widget.type을 묶은 것). 지도가 같은 모양으로 그리고 실행 칸 종류의 기준이 된다.
+ * textarea 여러 줄 글 · text 한 줄 글 · number 숫자(slider 포함) · toggle 참거짓 · combo 고르기 · upload 파일 올리기 · special ComfyUI 전용 편집기.
+ */
+export type WidgetKind = 'text' | 'textarea' | 'number' | 'toggle' | 'combo' | 'upload' | 'special';
+
+/** WF-002: 노드 연결점(소켓). linked: 선이 꽂혀 있다. */
+export interface NodeSocket {
+  readonly name: string;
+  readonly type: string;
+  readonly linked?: true;
+}
+
 /** WF-002 그래프 지도: 노드 하나의 위젯 줄(ComfyUI 노드 본문과 같은 값). */
 export interface NodeWidgets {
   /**
@@ -63,7 +76,14 @@ export interface NodeWidgets {
     readonly value: unknown;
     readonly from?: string;
     readonly label?: string;
+    /** 위젯 종류. 없으면 예전 읽기 결과(값 모양으로 그린다). */
+    readonly kind?: WidgetKind;
+    /** 선이 꽂힌 위젯: ComfyUI는 값 대신 연결점과 이름만 그린다. */
+    readonly linked?: true;
   }[];
+  /** 위젯이 아닌 입력 소켓(왼쪽) · 출력(오른쪽), 편집기 순서 그대로. */
+  readonly inputs?: readonly NodeSocket[];
+  readonly outputs?: readonly NodeSocket[];
   /** 엔진에 없는 노드(프론트엔드 전용 노드 제외). */
   readonly missing?: true;
 }
@@ -77,6 +97,8 @@ export interface WorkflowReading {
   readonly widgets: Readonly<Record<string, NodeWidgets>>;
   /** 값을 바꾸면 입력 칸 구성이 바뀌는 옵션 키(동적 콤보). */
   readonly shape: readonly string[];
+  /** 파일을 올리는 칸(`<노드>.<입력>`, 위젯 종류 upload). 실행 칸에서 이미지 고르기가 된다. */
+  readonly uploads?: readonly string[];
   /** ComfyUI 전용 편집 칸(`<노드>.<입력>`). */
   readonly special: readonly string[];
   /** 콤보 입력 `<노드>.<입력>`의 선택지. 엔진이 알려 주지 못하면 없다. */
