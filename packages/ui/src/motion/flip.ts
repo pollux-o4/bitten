@@ -25,7 +25,6 @@ export function motionTokens(el: Element = document.documentElement): MotionToke
   const cs = getComputedStyle(el);
   const ms = (n: string) => Number.parseFloat(cs.getPropertyValue(n)) || 0;
   const ease = (n: string) => cs.getPropertyValue(n).trim() || 'ease';
-  // 동작 줄이기에서는 길이 토큰이 0이라 곧바로 끝난다.
   return {
     move: ms('--dur-base'),
     fade: ms('--dur-fade'),

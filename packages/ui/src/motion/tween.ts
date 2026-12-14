@@ -1,5 +1,5 @@
 // 수치 전환(Count tween). 값이 바뀌면 지금 보이는 값에서 새 값까지 토큰 곡선(--spring)·길이(--dur-slow)로 잇는다.
-// 길이는 CSS 변수에서 읽으므로 동작 줄이기(0ms)를 그대로 따른다.
+// 길이는 CSS 변수(길이 토큰)에서 읽는다.
 import { onScopeDispose, type Ref, ref, watch } from 'vue';
 import { scale } from '../tokens/tokens';
 

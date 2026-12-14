@@ -147,7 +147,7 @@ const thumb = (i: OfficialWorkflowDto) => (i.thumb ? api.officialThumbUrl(props.
 .b-err,.b-meta{display:flex;align-items:center;gap:6px;margin:8px 2px}
 /* 휴대폰 2열 → 넓어지면 칸 수만 는다(기기 구간이 아니라 칸 최소 폭으로). */
 .grid{list-style:none;margin:8px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(150px,calc(50% - 6px)),1fr));gap:20px 12px}
-/* 뼈대: 카드와 같은 크기·모서리, 은은한 광택이 한 방향으로 흐른다(움직임 줄이기면 멈춘 회색). */
+/* 뼈대: 카드와 같은 크기·모서리, 은은한 광택이 한 방향으로 흐른다. */
 .sk{display:block;border-radius:var(--r-control);background:linear-gradient(110deg,color-mix(in srgb,var(--ink) 6%,transparent) 30%,color-mix(in srgb,var(--ink) 12%,transparent) 50%,color-mix(in srgb,var(--ink) 6%,transparent) 70%);background-size:250% 100%;animation:sk var(--dur-loop) linear infinite}
 .sk-art{aspect-ratio:1;border-radius:calc(var(--r-tile) * .7)}
 .sk-line{height:12px;margin:10px 2px 0;width:85%}

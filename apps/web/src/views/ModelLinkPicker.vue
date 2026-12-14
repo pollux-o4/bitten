@@ -157,7 +157,7 @@ async function pick(file: string | null) {
   </section>
 </template>
 <style scoped>
-/* 같은 시트 안의 다음 단계(iOS 내비게이션 푸시): 옆에서 밀려 들어오고, 키가 갑자기 줄지 않게 최소 높이. 동작 줄이기에서는 --dur-base가 0. */
+/* 같은 시트 안의 다음 단계(iOS 내비게이션 푸시): 옆에서 밀려 들어오고, 키가 갑자기 줄지 않게 최소 높이. */
 .picker{display:grid;grid-template-columns:minmax(0,1fr);gap:18px;align-content:start;animation:push var(--dur-base) var(--ease-out)}
 @keyframes push{from{opacity:0;transform:translateX(24px)}}
 .nav{position:relative;display:flex;align-items:center;justify-content:center;min-height:var(--touch);margin:-8px -8px -6px}

@@ -5,7 +5,7 @@ import { type GrubMood, moodSpec } from './grub/sprite';
 /**
  * Structure: Grub — AI 도우미 픽셀 캐릭터(장식, aria-hidden). 표정은 프레임으로 갈아 끼우고, 몸 동작·효과는 CSS로 이어 움직인다.
  * 어떤 앱 상태에 어떤 표정인지는 grub/mood.ts(chatMood·linkMood)가 정한다(ASSIST-001).
- * 색은 캐릭터 고유(라이트·다크 공통), 움직임은 transform·opacity만, 동작 줄이기 설정이면 첫 모습에서 멈춘다.
+ * 색은 캐릭터 고유(라이트·다크 공통), 움직임은 transform·opacity만.
  */
 export type { GrubMood };
 

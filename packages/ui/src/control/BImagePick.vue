@@ -70,7 +70,7 @@ function drop(e: DragEvent) {
 .file{position:absolute;inset:0;opacity:0;cursor:pointer}
 .file:focus-visible+*{outline:2px solid var(--accent);outline-offset:-4px}
 .area img{width:100%;height:100%;object-fit:cover;transition:opacity var(--dur-fade) var(--ease-out)}
-/* 고른 사진이 갑자기 튀어나오지 않게 비친 뒤 선명해진다(투명도만이라 동작 줄이기에서도 남는다). */
+/* 고른 사진이 갑자기 튀어나오지 않게 비친 뒤 선명해진다. */
 @starting-style{.area img{opacity:0}}
 .empty{display:grid;justify-items:center;gap:4px;padding:12px;text-align:center;color:var(--ink-muted);font-size:var(--fs-footnote)}
 .empty b{color:var(--ink);font-weight:600}

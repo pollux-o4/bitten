@@ -10,7 +10,6 @@ export interface LinkMapParts {
 /**
  * Structure: PC와 휴대폰이 사설망(tailnet)으로 이어지는 모습을 그린 작은 지도.
  * 끝난 부분은 강조색으로 채우고, 지금 할 부분은 은은하게 숨 쉬며(반복), 연결 중인 선은 흐른다.
- * 동작 줄이기에서는 반복이 멈추고 상태 색만 남는다(motion.css 전역 규칙).
  */
 withDefaults(
   defineProps<{

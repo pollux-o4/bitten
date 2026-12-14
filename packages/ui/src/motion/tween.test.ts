@@ -56,7 +56,7 @@ describe('UI-004 수치 전환', () => {
     tick(400);
     expect(shown.value).toBe(20);
   });
-  it('ui_004_reduced: 길이 토큰이 0(동작 줄이기)이면 즉시 바뀐다', async () => {
+  it('ui_004_reduced: 길이 토큰이 0이면 즉시 바뀐다', async () => {
     fakeFrames('0ms');
     const src = ref(1);
     const shown = tweenOf(() => src.value);

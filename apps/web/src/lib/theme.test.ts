@@ -30,7 +30,7 @@ describe('UI-002 테마 설정', () => {
     applyTheme('system', r);
     expect(r.a.has('data-theme')).toBe(false);
   });
-  it('ui_002_switch: 전환 API가 있으면 그 안에서 적용하고 끝나면 표시를 지운다, 동작 줄이기면 즉시 적용', async () => {
+  it('ui_002_switch: 전환 API가 있으면 그 안에서 적용하고 끝나면 표시를 지운다', async () => {
     const r = root();
     const cls = new Set<string>();
     let done!: () => void;
