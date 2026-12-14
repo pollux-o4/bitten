@@ -32,6 +32,9 @@ export const brand = {
 } as const;
 
 /** 브랜드 마크 기하(UI-010, 64 격자): 원 → 원으로 한 입 깎음 → 떨어져 나온 둥근 사각 조각. 앱 아이콘 생성기와 화면 마크(BMark)가 함께 읽는다. */
+/** 앱 이름(워드마크). 브랜드라 번역하지 않는다. */
+export const brandName = 'bitten';
+
 export const markShape = {
   view: 64,
   body: { cx: 29, cy: 35, r: 27 },

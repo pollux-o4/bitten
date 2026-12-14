@@ -38,6 +38,6 @@ export const SideBar: StoryObj = {
 export const Mark: StoryObj = {
   render: () => ({
     components: { BMark },
-    template: `<div style="display:flex;gap:20px;align-items:center;padding:12px"><BMark :size="22" /><BMark :size="52" /><span style="display:flex;gap:9px;align-items:center;font-weight:700"><BMark :size="22" />bitten</span></div>`,
+    template: `<div style="display:flex;gap:20px;align-items:center;padding:12px"><BMark :size="22" /><BMark :size="52" /><BMark :size="22" wordmark="row" /><BMark :size="52" wordmark="stack" /></div>`,
   }),
 };

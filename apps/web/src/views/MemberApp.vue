@@ -63,7 +63,7 @@ const use = () => {
   <main class="member">
     <!-- 들어가기 화면: 앱 마크·이름을 위에 두고 좁은 카드 하나(로그인 화면의 업계 꼴). -->
     <section v-if="phase === 'invite' || phase === 'signin' || gate" class="gate">
-      <header class="brand"><BMark :size="52" /><span class="wordmark">bitten</span></header>
+      <header><BMark :size="52" wordmark="stack" /></header>
     <BBentoGrid v-if="phase === 'invite' || phase === 'signin'">
       <AccountPanel :mode="phase === 'invite' ? 'create' : 'signin'" :host="host" :recovery="recovery" :busy="busy" :passkey="canPasskey" :notice="notice" :retry-at="step.retryAt" @create="join" @signin="signin" @passkey="passkey" />
     </BBentoGrid>
@@ -109,8 +109,6 @@ const use = () => {
 <style scoped>
 .member{min-height:100dvh;padding:calc(var(--shell-top) + 8px) var(--pad-screen) var(--shell-bottom);max-width:720px;margin:0 auto;box-sizing:border-box}
 .gate{min-height:calc(100dvh - var(--shell-top) - var(--shell-bottom));display:grid;align-content:center;gap:24px;max-width:440px;margin:0 auto}
-.brand{display:grid;justify-items:center;gap:10px}
-.wordmark{font:800 var(--fs-headline) var(--font-sans);letter-spacing:var(--track-display);color:var(--ink)}
 .head{margin:8px 4px 16px}
 h1{font-size:var(--fs-display);font-weight:800;letter-spacing:var(--track-display);line-height:1.05;margin:0;overflow-wrap:anywhere}
 .b-meta{margin:0 4px 12px}
