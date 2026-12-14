@@ -19,7 +19,9 @@ test('gen_001_e2e 기본 워크플로로 생성하면 갤러리와 뷰어에 결
   });
   await page.getByRole('button', { name: '커스텀으로' }).click();
   // CUS-001: 새 커스텀은 주 프롬프트 한 칸이 이미 골라져 있다.
-  await expect(page.getByRole('switch', { name: '프롬프트' })).toBeChecked();
+  await expect(
+    page.getByRole('radiogroup', { name: /^프롬프트/ }).getByRole('radio', { name: '고정' }),
+  ).not.toBeChecked();
   await page.getByRole('button', { name: '저장' }).click();
   await expect(page.getByRole('heading', { name: '홈' })).toBeVisible();
   await page.getByRole('textbox', { name: '프롬프트' }).fill(prompt);

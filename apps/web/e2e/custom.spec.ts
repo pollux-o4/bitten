@@ -25,7 +25,7 @@ function png(width: number, height: number, rgb: [number, number, number]): Buff
   ]);
 }
 
-// wf_002 · cus_001: 워크플로 파일 올리기 → 커스텀으로 승격 → 옵션 토글 → 실행 → 뷰어 "편집"으로 다시 커스텀
+// wf_002 · cus_001: 워크플로 파일 올리기 → 커스텀으로 승격 → 칸 선택 → 실행 → 뷰어 "편집"으로 다시 커스텀
 const GRAPH = {
   '1': { class_type: 'LoadImage', inputs: { image: 'source.png' } },
   '5': { class_type: 'CLIPTextEncode', inputs: { clip: ['2', 0], text: '기본' } },
@@ -47,10 +47,15 @@ test('cus_001_e2e 워크플로를 커스텀으로 올려 필요한 옵션만 바
 
   await page.getByRole('button', { name: '커스텀으로' }).click();
   await expect(page.getByRole('heading', { name: '홈' })).toBeVisible();
-  // 승격하면 바로 옵션 토글로 간다(CUS-001 추가 흐름).
+  // 승격하면 바로 칸 선택으로 간다(CUS-001 추가 흐름).
   // CUS-001: 새 커스텀은 주 프롬프트 한 칸이 이미 골라져 있다.
-  await expect(page.getByRole('switch', { name: '프롬프트' })).toBeChecked();
-  await page.getByRole('switch', { name: '이미지' }).click();
+  await expect(
+    page.getByRole('radiogroup', { name: /^프롬프트/ }).getByRole('radio', { name: '고정' }),
+  ).not.toBeChecked();
+  await page
+    .getByRole('radiogroup', { name: /^이미지/ })
+    .getByRole('radio', { name: '나' })
+    .click();
   await page.getByRole('button', { name: '저장' }).click();
 
   await page.getByRole('textbox', { name: '프롬프트' }).fill(prompt);
@@ -58,10 +63,13 @@ test('cus_001_e2e 워크플로를 커스텀으로 올려 필요한 옵션만 바
     .getByLabel('이미지 고르기')
     .setInputFiles({ name: 's.png', mimeType: 'image/png', buffer: png(30, 45, [200, 90, 60]) });
   await expect(page.getByRole('img', { name: '이미지' })).toBeVisible();
-  await expect(page.getByRole('switch')).toHaveCount(0); // 실행 화면에는 노출한 옵션만
-  // 옵션 편집은 취소로 버린다: 끈 토글이 실행 화면에 반영되지 않는다.
+  await expect(page.getByRole('radiogroup').filter({ hasText: '고정' })).toHaveCount(0); // 실행 화면에는 노출한 옵션만
+  // 옵션 편집은 취소로 버린다: 고친 설정이 실행 화면에 반영되지 않는다.
   await page.getByRole('button', { name: '편집' }).click();
-  await page.getByRole('switch', { name: '이미지' }).click();
+  await page
+    .getByRole('radiogroup', { name: /^이미지/ })
+    .getByRole('radio', { name: '고정' })
+    .click();
   await page.getByRole('button', { name: '취소' }).click();
   await page.getByRole('button', { name: '버리기' }).click(); // 고친 게 있으면 버릴지 묻는다
   await expect(page.getByLabel('이미지 고르기')).toBeAttached();
