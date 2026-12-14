@@ -1,5 +1,6 @@
 // UI-002 설정 지도: 첫 화면은 묶음별 행 목록, 행을 누르면 #settings/<id> 상세로 들어간다(iOS 설정 관례).
-import type { IconName } from '@bitten/ui';
+import { type IconName, t } from '@bitten/ui';
+import type { Searchable } from './settings-search';
 
 export type SettingsPage = 'engine' | 'assist' | 'share' | 'mcp' | 'device' | 'look' | 'plan' | 'privacy';
 type Row = { id: SettingsPage; icon: IconName; online: boolean };
@@ -43,3 +44,43 @@ export function settingsPage(item: string, offline: boolean): SettingsPage | und
 /** 목록에 보일 묶음: 연결이 끊기면 host가 필요한 행을 빼고, 빈 묶음은 감춘다. */
 export const visibleMap = (offline: boolean) =>
   SETTINGS_MAP.map((g) => ({ ...g, rows: g.rows.filter((r) => !(offline && r.online)) })).filter((g) => g.rows.length);
+
+// 문구 키는 글자 그대로 둔다(쓰이지 않는 키 검사가 원문에서 찾는다). 언어는 바뀌면 화면을 다시 여니 그릴 때 읽는다.
+type Group = (typeof SETTINGS_MAP)[number]['group'];
+export const pageTitle = (id: SettingsPage): string =>
+  ({
+    engine: t('settings.section.engine'),
+    assist: t('settings.section.assist'),
+    share: t('settings.section.share'),
+    mcp: t('settings.section.mcp'),
+    device: t('settings.section.device'),
+    look: t('settings.section.look'),
+    plan: t('settings.section.plan'),
+    privacy: t('settings.section.privacy'),
+  })[id];
+export const groupTitle = (g: Group): string =>
+  ({ make: t('settings.group.make'), connect: t('settings.group.connect'), general: t('settings.group.general') })[g];
+const keywords = (id: SettingsPage): string =>
+  ({
+    engine: t('settings.keywords.engine'),
+    assist: t('settings.keywords.assist'),
+    share: t('settings.keywords.share'),
+    mcp: t('settings.keywords.mcp'),
+    device: t('settings.keywords.device'),
+    look: t('settings.keywords.look'),
+    plan: t('settings.keywords.plan'),
+    privacy: t('settings.keywords.privacy'),
+  })[id];
+
+/** 찾기 대상: 보이는 행만. 행 끝 현재 값도 찾는다(「2대」 → 엔진). */
+export const searchItems = (
+  offline: boolean,
+  meta: Partial<Record<SettingsPage, string>>,
+): Searchable<SettingsPage>[] =>
+  visibleMap(offline).flatMap((g) =>
+    g.rows.map((r) => ({
+      id: r.id,
+      title: pageTitle(r.id),
+      extra: [meta[r.id] ?? '', keywords(r.id), groupTitle(g.group)],
+    })),
+  );
