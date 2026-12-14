@@ -175,7 +175,7 @@ async function run(
   const first = images.values().next().value;
   const size = sizeOf(base, first);
   const ensureInput = createInputUploader(engine, deps.store);
-  const shown = promptOf(base, options) || plan.label;
+  const shown = shownPrompt(base, options, values) || plan.label;
   const { sealTo } = plan;
   const jobs = await enqueue(deps, {
     pool: await candidates([engine], engine.id),
@@ -207,9 +207,17 @@ async function run(
   return jobs;
 }
 
-/** 프롬프트로 보일 글: 옵션 순서대로 비어 있지 않은 첫 주 프롬프트. */
-function promptOf(g: ApiGraph, options: readonly WorkflowOption[]): string | undefined {
-  for (const o of options) {
+/**
+ * 그림 이름으로 보일 글: 이번에 보낸 칸(values) 중 프롬프트 역할 글이 먼저, 없으면 옵션 순서대로 비어 있지 않은 첫 프롬프트.
+ * 고정된 박스 글(예: MOSS)이 사람이 친 프롬프트를 가리지 않게. O(n).
+ */
+export function shownPrompt(
+  g: ApiGraph,
+  options: readonly WorkflowOption[],
+  sent: Readonly<Record<string, unknown>> = {},
+): string | undefined {
+  const ordered = [...options.filter((o) => o.key in sent), ...options.filter((o) => !(o.key in sent))];
+  for (const o of ordered) {
     if (o.role !== 'prompt') continue;
     const value = String(inputAt(g, o.key) ?? '').trim();
     if (value) return value;

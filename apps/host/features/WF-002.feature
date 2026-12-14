@@ -25,3 +25,13 @@ Feature: 워크플로 옵션 — ComfyUI가 고칠 수 있는 값은 모두 칸�
     Given 박스 편집 노드 25의 editor_state에 박스 하나 "MOSS"가 있다
     When 옵션을 뽑으면
     Then 칸 "25.editor_state#/__value__/0/metadata/text"의 이름은 "editor_state 1 text"다
+
+  Scenario Outline: 그림 이름은 이번에 보낸 프롬프트가 고정된 글보다 먼저다
+    Given 프롬프트 역할 칸이 "25.s#/0/text=MOSS,27.prompt=<그래프 값>"이다
+    When "<보낸 칸>"을 보내 실행한다
+    Then 그림 이름은 "<이름>"이다
+
+    Examples:
+      | 그래프 값        | 보낸 칸   | 이름             |
+      | korean apartment | 27.prompt | korean apartment |
+      | korean apartment |           | MOSS             |

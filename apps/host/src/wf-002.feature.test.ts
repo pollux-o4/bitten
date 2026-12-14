@@ -1,12 +1,13 @@
 import { describeFeature, loadFeature } from '@amiceli/vitest-cucumber';
 import { type ApiGraph, applyValues, inputAt, optionsOf } from '@bitten/domain';
 import { expect } from 'vitest';
+import { shownPrompt } from './workflow-run.ts';
 
 // WF-002 옵션 사례의 정본은 features/WF-002.feature.
 const feature = await loadFeature('apps/host/features/WF-002.feature');
 const box = (g: ApiGraph) => inputAt(g, '25.editor_state#/__value__/0') as { x: number; metadata: { text: string } };
 
-describeFeature(feature, ({ Scenario }) => {
+describeFeature(feature, ({ Scenario, ScenarioOutline }) => {
   let graph: ApiGraph;
   const given = () => {
     graph = {
@@ -69,5 +70,22 @@ describeFeature(feature, ({ Scenario }) => {
       names = new Map(optionsOf(graph).map((o) => [o.key, o.input]));
     });
     Then('칸 {string}의 이름은 {string}다', (_, key: string, name: string) => expect(names.get(key)).toBe(name));
+  });
+
+  ScenarioOutline('그림 이름은 이번에 보낸 프롬프트가 고정된 글보다 먼저다', ({ Given, When, Then }, ex) => {
+    const g: ApiGraph = {
+      '25': { class_type: 'CreateBoundingBoxes', inputs: { s: [{ text: 'MOSS' }] } },
+      '27': { class_type: 'MOSSImageLayoutPrompt', inputs: { prompt: ex['그래프 값'] } },
+    };
+    const options = [
+      { key: '25.s#/0/text', node: '25', input: 's 1 text', kind: 'text', value: 'MOSS', role: 'prompt' },
+      { key: '27.prompt', node: '27', input: 'prompt', kind: 'text', value: ex['그래프 값'], role: 'prompt' },
+    ] as const;
+    let sent: Record<string, unknown> = {};
+    Given('프롬프트 역할 칸이 {string}이다', () => undefined);
+    When('{string}을 보내 실행한다', () => {
+      sent = ex['보낸 칸'] ? { [ex['보낸 칸']]: ex['그래프 값'] } : {};
+    });
+    Then('그림 이름은 {string}이다', () => expect(shownPrompt(g, options, sent)).toBe(ex['이름']));
   });
 });
