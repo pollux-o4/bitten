@@ -1,5 +1,6 @@
 // ASSIST-001·003 · AI 도우미: OpenAI 호환 LLM 연결 목록 중 하나에 붙는 채팅. 기본 꺼짐, 연결 확인이 성공한 연결로만 켤 수 있다.
 import * as v from 'valibot';
+import { Bytes } from './bytes.ts';
 import type { ErrorCode } from './errors.ts';
 
 /** LLM 서버 주소 규칙 한 곳: 스킴이 없으면 http://, 끝 / 제거, http(s)만. 아니면 undefined. */
@@ -91,17 +92,18 @@ export const ASSIST_CHAT = { messages: 40, content: 32_000 } as const;
 
 /** ASSIST-002 · 사진 한도(한 요청 합계). host가 긴 변·용량을 이 값으로 다시 맞춘다. */
 export const ASSIST_IMAGE = { max: 4, edge: 1024, bytes: 1024 * 1024 } as const;
+/** 대화 본문(protobuf) 상한: 사진 합계 + 말(UTF-16 한 칸 ≤ UTF-8 3바이트) + 틀 여유. */
+export const ASSIST_BODY_MAX =
+  ASSIST_IMAGE.max * ASSIST_IMAGE.bytes + ASSIST_CHAT.messages * ASSIST_CHAT.content * 3 + 64 * 1024;
 
-/** 갤러리 그림은 id만(host가 원본에서 줄인다), 기기 파일은 줄인 data URL. 원격 주소는 받지 않는다. */
+/** 갤러리 그림은 id만(host가 원본에서 줄인다), 기기 파일은 줄인 바이트(본문은 assistChatWire, ADR-0028). 원격 주소는 받지 않는다. */
+export const ASSIST_IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp'] as const;
 export const AssistImage = v.variant('kind', [
   v.object({ kind: v.literal('asset'), id: v.pipe(v.string(), v.minLength(1), v.maxLength(200)) }),
   v.object({
     kind: v.literal('data'),
-    url: v.pipe(
-      v.string(),
-      v.regex(/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+=*$/),
-      v.maxLength(Math.ceil((ASSIST_IMAGE.bytes * 4) / 3) + 32),
-    ),
+    type: v.picklist(ASSIST_IMAGE_TYPES),
+    bytes: Bytes(ASSIST_IMAGE.bytes),
   }),
 ]);
 export type AssistImage = v.InferOutput<typeof AssistImage>;
@@ -116,7 +118,7 @@ export const AssistMessage = v.pipe(
 );
 export type AssistMessage = v.InferOutput<typeof AssistMessage>;
 
-/** POST /api/assist/chat → `text/event-stream`. 꺼져 있으면 409 `assist.disabled`. 요청을 끊으면 LLM 요청도 끊는다. */
+/** POST /api/assist/chat(본문 assistChatWire) → `text/event-stream`. 꺼져 있으면 409 `assist.disabled`. 요청을 끊으면 LLM 요청도 끊는다. */
 export const AssistChatDto = v.object({
   messages: v.pipe(
     v.array(AssistMessage),

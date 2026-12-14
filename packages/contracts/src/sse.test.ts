@@ -18,14 +18,14 @@ describe('assist_001_contract', () => {
     expect(normalizeLlmUrl('')).toBeUndefined();
   });
 
-  it('assist_002_images: 사진은 사용자 말에만, 갤러리 id 또는 PNG·JPEG·WebP data URL, 한 요청 합계 4장', () => {
+  it('assist_002_images: 사진은 사용자 말에만, 갤러리 id 또는 PNG·JPEG·WebP 바이트, 한 요청 합계 4장', () => {
     const ok = (images: unknown[], role = 'user') =>
       v.safeParse(AssistChatDto, { messages: [{ role, content: '', images }] }).success;
-    const data = { kind: 'data', url: 'data:image/webp;base64,AAAA' };
+    const data = { kind: 'data', type: 'image/webp', bytes: new Uint8Array([1]) };
     expect(ok([data, { kind: 'asset', id: 'a1' }])).toBe(true);
     expect(ok([data], 'assistant')).toBe(false);
-    expect(ok([{ kind: 'data', url: 'https://x/a.png' }])).toBe(false);
-    expect(ok([{ kind: 'data', url: 'data:image/gif;base64,AAAA' }])).toBe(false);
+    expect(ok([{ ...data, type: 'image/gif' }])).toBe(false);
+    expect(ok([{ ...data, bytes: new Uint8Array() }])).toBe(false);
     expect(ok(Array(5).fill(data))).toBe(false);
     const split = { role: 'user', content: '', images: [data, data, data] };
     expect(v.safeParse(AssistChatDto, { messages: [split, split] }).success).toBe(false);

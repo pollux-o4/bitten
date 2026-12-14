@@ -46,6 +46,8 @@ export const MEMBER_STRING_MAX = 4 * 1024;
 export const MEMBER_BODY_MAX = 32 * 1024;
 
 // SHARE-005: 방 계정. 솔트·감싸인 키는 base64url, 인증값은 accountKeys().auth. 비밀번호 평문은 보내지 않는다.
+import { Bytes } from './bytes.ts';
+
 const B64 = /^[\w-]+$/;
 const b64 = (max: number) => v.pipe(v.string(), v.regex(B64), v.maxLength(max));
 /** 16바이트 솔트의 base64url 길이. */
@@ -145,6 +147,8 @@ export interface MemberWorkflowDto {
   exposed: string[];
   /** 그 칸들의 옵션. 방장 옵션 시트(WorkflowDetailDto.options)와 같은 모양. */
   options: WorkflowOptionDto[];
+  /** 친구가 못 바꾸는 프롬프트 역할 글(fixedPrompts). 실행 화면에 읽기 전용으로 보인다. */
+  fixed: WorkflowOptionDto[];
 }
 
 // SHARE-004: 방 안 패스키. 브라우저가 만든 WebAuthn 응답을 그대로 실어 보낸다(검증은 host).
@@ -159,12 +163,12 @@ export const PasskeyResponseDto = v.strictObject({
 export type PasskeyResponseDto = v.InferOutput<typeof PasskeyResponseDto>;
 
 // SHARE-006: 공용 갤러리. 참여자 기기가 봉인본을 풀어 그림(과 고른 때만 설정값)을 평문으로 올린다.
-/** 그림 바이트 상한(MAX_UPLOAD와 같은 20MiB). 본문은 base64url이라 4/3배 + 설정값 여유. */
+/** 그림 바이트 상한(MAX_UPLOAD와 같은 20MiB). 본문은 protobuf(ADR-0028)라 그림 + 설정값 여유. */
 export const SHARED_IMAGE_MAX = 20 * 1024 * 1024;
-export const SHARED_BODY_MAX = Math.ceil((SHARED_IMAGE_MAX * 4) / 3) + 64 * 1024;
+export const SHARED_BODY_MAX = SHARED_IMAGE_MAX + 64 * 1024;
 export const PublishSharedDto = v.strictObject({
-  /** 그림(png·jpeg·webp) base64url. */
-  image: v.pipe(v.string(), v.regex(B64), v.maxLength(Math.ceil((SHARED_IMAGE_MAX * 4) / 3))),
+  /** 그림(png·jpeg·webp) 바이트. 본문은 publishSharedWire(protobuf). */
+  image: Bytes(SHARED_IMAGE_MAX),
   /** 3: "방 사람 모두와 방장이 볼 수 있어요" 동의. false면 400. */
   agreed: v.boolean(),
   /** 2: 「설정값도 함께」를 고른 때만. 없으면 그림만 간다. */
