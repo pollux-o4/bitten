@@ -124,11 +124,12 @@ export const shareRoutes: Route[] = [
   }),
   route('GET', API.memberWorkflows, async ({ deps, share, who }) => {
     memberOf(who);
-    const json: MemberWorkflowDto[] = await Promise.all(
-      share.workflows().map(async (w) => {
-        const options = await memberOptions(deps, w.id);
-        return { ...w, exposed: options.map((o) => o.key), options };
-      }),
+    // 엔진이 상세를 못 주는 워크플로만 빠진다(하나 때문에 목록 전체가 깨지지 않게). 실행도 그때는 못 한다.
+    const read = await Promise.allSettled(
+      share.workflows().map(async (w) => ({ ...w, options: await memberOptions(deps, w.id) })),
+    );
+    const json: MemberWorkflowDto[] = read.flatMap((r) =>
+      r.status === 'fulfilled' ? [{ ...r.value, exposed: r.value.options.map((o) => o.key) }] : [],
     );
     return { json };
   }),

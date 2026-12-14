@@ -24,13 +24,15 @@ async function startHost(ids: readonly string[] = ['a']) {
   const submitted: ApiGraph[] = [];
   const forgotten: string[] = [];
   const ran: string[] = [];
+  /** 읽기를 끊은 워크플로 파일(엔진이 나중에 못 읽게 된 경우). */
+  const unreadable = new Set<string>();
   const make = (id: string): ComfyPort => {
     const fake = createFakeComfy(id);
     return {
       ...fake,
       // 워크플로 파일은 첫 엔진에만 있다(실기기: amd에만 있고 nvidia에는 없음).
-      readWorkflow: async () => {
-        if (id !== ids[0]) throw new Error('ENOENT');
+      readWorkflow: async (file) => {
+        if (id !== ids[0] || unreadable.has(file)) throw new Error('ENOENT');
         return GRAPH;
       },
       interpret: async (wf) => ({ notes: [], widgets: {}, shape: [], special: [], prompt: wf as never }),
@@ -54,7 +56,15 @@ async function startHost(ids: readonly string[] = ['a']) {
       headers: { 'content-type': 'application/json', ...headers },
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     });
-  return { store, call, submitted, forgotten, ran, reconciler: createReconciler(store, engines, () => 2_000) };
+  return {
+    store,
+    call,
+    unreadable,
+    submitted,
+    forgotten,
+    ran,
+    reconciler: createReconciler(store, engines, () => 2_000),
+  };
 }
 
 it('share_008_member_run_wiring', async () => {
@@ -162,4 +172,28 @@ it('share_008_member_run_on_chosen_engine', async () => {
     await h.call('GET', '/api/member/workflows', undefined, { cookie, 'x-forwarded-for': 'm' })
   ).json()) as Array<{ exposed: string[] }>;
   expect(closed?.exposed).toEqual([]);
+});
+
+it('share_008_member_list_skips_workflow_engine_cannot_read', async () => {
+  const h = await startHost();
+  await h.call('PUT', '/api/share/enabled', { enabled: true });
+  const make = async (workflow: string) =>
+    (
+      (await (await h.call('POST', '/api/customs', { workflow, name: workflow, exposed: ['6.text'] })).json()) as {
+        id: string;
+      }
+    ).id;
+  const ok = await make('a:p.json');
+  const broken = await make('a:q.json');
+  await h.call('PUT', '/api/share/published', { customIds: [ok, broken] });
+  h.unreadable.add('q.json');
+  const { code } = (await (await h.call('POST', '/api/share/invites')).json()) as { code: string };
+  const res = await h.call('POST', '/api/share/memberships', { code, name: '민지' });
+  const cookie = (res.headers.get('set-cookie') ?? '').split(';')[0] ?? '';
+  const list = await h.call('GET', '/api/member/workflows', undefined, {
+    cookie,
+    'x-forwarded-for': encodeURIComponent('민지'),
+  });
+  expect(list.status).toBe(200);
+  expect(((await list.json()) as Array<{ id: string }>).map((w) => w.id)).toEqual([ok]);
 });
