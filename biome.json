@@ -13,7 +13,8 @@
       "!**/storybook-static",
       "!**/playwright-report",
       "!**/test-results",
-      "!packages/ui/src/tokens/tokens.css"
+      "!packages/ui/src/tokens/tokens.css",
+      "!packages/contracts/src/gen"
     ]
   },
   "formatter": {

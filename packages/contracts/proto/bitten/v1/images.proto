@@ -1,0 +1,43 @@
+// ADR-0028: 그림 바이트가 지나는 요청 본문의 정본. 생성 코드는 packages/contracts/src/gen/(손대지 않음).
+syntax = "proto3";
+
+package bitten.v1;
+
+// SHARE-006 1~3: 공용 갤러리 올리기. POST API.sharedGallery, content-type application/x-protobuf.
+message PublishShared {
+  // png·jpeg·webp 원본 바이트. 상한 SHARED_IMAGE_MAX.
+  bytes image = 1;
+  // 3: 동의. false면 400.
+  bool agreed = 2;
+  // 2: 「설정값도 함께」를 고른 때만. JSON 객체 문자열.
+  optional string settings_json = 3;
+}
+
+// ASSIST-002: 대화 속 그림 한 장.
+message AssistImage {
+  oneof source {
+    // 갤러리 그림 id(host가 원본에서 줄인다).
+    string asset_id = 1;
+    // 기기 파일: 줄인 바이트.
+    DeviceImage data = 2;
+  }
+}
+
+message DeviceImage {
+  // image/png · image/jpeg · image/webp
+  string type = 1;
+  // 상한 ASSIST_IMAGE.bytes.
+  bytes bytes = 2;
+}
+
+message AssistMessage {
+  // user · assistant
+  string role = 1;
+  string content = 2;
+  repeated AssistImage images = 3;
+}
+
+// ASSIST-001: POST API.assistChat 본문. 응답은 그대로 text/event-stream(JSON 줄).
+message AssistChat {
+  repeated AssistMessage messages = 1;
+}

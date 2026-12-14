@@ -2,4 +2,5 @@ packages:
   - "apps/*"
   - "packages/*"
 allowBuilds:
+  "@bufbuild/buf": false # 실행 파일은 플랫폼 패키지(@bufbuild/buf-linux-x64 등)가 준다
   esbuild: true

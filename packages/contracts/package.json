@@ -7,9 +7,15 @@
     "./license-token": "./src/license-token.ts"
   },
   "scripts": {
-    "typecheck": "tsc -p ."
+    "typecheck": "tsc -p .",
+    "gen": "buf generate"
   },
   "dependencies": {
+    "@bufbuild/protobuf": "^2.17.0",
     "valibot": "^1.6.0"
+  },
+  "devDependencies": {
+    "@bufbuild/buf": "^1.76.0",
+    "@bufbuild/protoc-gen-es": "^2.17.0"
   }
 }
