@@ -1,17 +1,6 @@
 import { t } from '@bitten/ui';
 import { describe, expect, it } from 'vitest';
-import {
-  ago,
-  altText,
-  bytes,
-  dayGroups,
-  gpuName,
-  looksStructured,
-  progressText,
-  ratioOf,
-  softBreaks,
-  tileRatio,
-} from './format';
+import { ago, altText, bytes, dayGroups, gpuName, looksStructured, progressText, ratioOf, softBreaks } from './format';
 
 describe('format', () => {
   it('host_003 bytes는 GB(2^30 단위) 한 자리, 1GB 미만은 MB', () => {
@@ -25,15 +14,6 @@ describe('format', () => {
     expect(gpuName('cuda:0 AMD Radeon RX 9060 XT : native')).toBe('Radeon RX 9060 XT');
     expect(gpuName('cuda:0 NVIDIA GeForce RTX 4060 : cudaMallocAsync')).toBe('RTX 4060');
     expect(gpuName()).toBe('');
-  });
-  it('job_002_tile_ratio_buckets_to_three_shapes', () => {
-    expect([tileRatio('9:16'), tileRatio('4:5'), tileRatio('1:1'), tileRatio('5:4'), tileRatio('16:9')]).toEqual([
-      3 / 4,
-      3 / 4,
-      1,
-      4 / 3,
-      4 / 3,
-    ]);
   });
   it('job_002_progress_text_drops_engine_when_single', () => {
     expect(progressText({ status: 'queued', progress: 0, ahead: 3 } as never, '')).toBe(t('job.wait.ahead', { n: 3 }));

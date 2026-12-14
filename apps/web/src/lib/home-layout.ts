@@ -1,3 +1,4 @@
+import { shapeOf } from './format';
 import type { GenPort } from './gen-port';
 
 /**
@@ -30,4 +31,20 @@ export function lastFailure<J extends { status: string; createdAt: number }>(job
   let lastDone = 0;
   for (const j of jobs) if (j.status === 'done' && j.createdAt > lastDone) lastDone = j.createdAt;
   return jobs.find((j) => j.status === 'failed' && j.createdAt > lastDone);
+}
+
+/** 무대 칸 순서(입력 다음): 상태 → 결과. 지금 상황을 먼저 읽고 결과로 눈이 내려간다. */
+export const STAGE_ORDER = ['status', 'result'] as const;
+type Cell = { readonly span: 2 | 4; readonly rows: 1 | 2 };
+export type StageShape = { axis: 'x' | 'y'; status: Cell; result: Cell & { ratio: number } };
+const SIDE: Cell = { span: 2, rows: 2 };
+const ROW: Cell = { span: 4, rows: 1 };
+/**
+ * 무대 모양의 정본(SSoT): 그림 비율 → 축·두 칸 크기. 가로 묶음(4:3)만 위아래(y), 나머지는 나란히(x).
+ * 비율을 모르면(아직 그림 없음) 정사각으로 본다. O(1).
+ */
+export function stageShape(ratio: number | undefined): StageShape {
+  const r = shapeOf(ratio ?? 1);
+  const wide = r > 1;
+  return { axis: wide ? 'y' : 'x', status: wide ? ROW : SIDE, result: { ...(wide ? ROW : SIDE), ratio: r } };
 }

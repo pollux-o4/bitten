@@ -8,7 +8,6 @@ export const ratioOf = (a: Aspect) => {
 };
 /** 홈 결과 칸 모양: 생성 비율을 세로(3:4)·정사각(1:1)·가로(4:3) 셋으로 묶는다. 칸이 비율마다 출렁이지 않고, 원본 비율은 크게 보기가 맡는다. */
 export const shapeOf = (r: number) => (r < 0.9 ? 3 / 4 : r > 1.1 ? 4 / 3 : 1);
-export const tileRatio = (a: Aspect) => shapeOf(ratioOf(a));
 /** 파일식 이름(밑줄·하이픈·점·카멜)에 줄바꿈 기회(ZWSP)를 넣어 낱말 중간이 아닌 마디에서 접히게 한다. */
 export const softBreaks = (s: string) => s.replace(/([_\-./])/g, '$1\u200B').replace(/([a-z])([A-Z])/g, '$1\u200B$2');
 export const ago = (at: number, now = Date.now()) => {

@@ -8,10 +8,10 @@ export type HomeIntent =
 <script setup lang="ts">
 import { BAura, BBentoGrid, BIcon, BPressButton, BSplitStage, BStatTile, BTile, type Stat, t } from '@bitten/ui';
 import { computed, onMounted, ref } from 'vue';
-import { altText, bytes, ratioOf, shapeOf, statusText } from '../lib/format';
+import { altText, bytes, ratioOf, statusText } from '../lib/format';
 import { busyMetric, engineMetric, ramMetric } from '../lib/metrics';
 import { useGen } from '../lib/gen-port';
-import { homeLayout, lastFailure, sharePictures } from '../lib/home-layout';
+import { homeLayout, lastFailure, sharePictures, stageShape } from '../lib/home-layout';
 import CustomTile from './CustomTile.vue';
 import HomeHero from './HomeHero.vue';
 import RecentStrip from './RecentStrip.vue';
@@ -40,11 +40,8 @@ const idle = computed(() => layout.value.results && !now.value && !layout.value.
 /** 결과 자리·「최근」 그림 나눔과 최근 실패는 home-layout의 규칙 하나를 따른다. */
 const shelf = computed(() => sharePictures(gen.pictures.value, !!now.value || idle.value));
 const latest = computed(() => shelf.value.latest);
-/** 결과 칸 모양: 가로 그림(4:3 묶음)이면 폭 전체로 넓히고 상태 칸은 아래 한 줄. 세로·정사각은 상태 칸과 나란히. */
-const wide = computed(() => {
-  const r = now.value ? ratioOf(now.value.aspect) : latest.value?.ratio;
-  return r !== undefined && shapeOf(r) > 1;
-});
+/** 무대 모양 정본은 stageShape: 지금 만드는 그림 → 없으면 마지막 그림의 비율. */
+const shape = computed(() => stageShape(now.value ? ratioOf(now.value.aspect) : latest.value?.ratio));
 const failed = computed(() => lastFailure(gen.jobs.value));
 const recent = computed(() =>
   shelf.value.recent
@@ -89,13 +86,14 @@ onMounted(async () => {
         <BPressButton variant="primary" href="#settings/engine">{{ t('home.connect.cta') }}</BPressButton>
       </BTile>
       <!-- 만들기 칸: 역할과 무관하게 같은 커스텀 타일(데이터는 GenPort). -->
-      <CustomTile v-else :source-asset="sourceAsset" :prompt="seedPrompt" :focus="focusCustom" />
-      <!-- 세로·정사각(나란히)과 대기: 두 칸을 한 무대에. 대기면 붙어서 그림 한 장, 실행하면 갈라짐. -->
-      <BSplitStage v-if="layout.results" :split="!idle" :axis="wide ? 'y' : 'x'">
-        <HomeHero :wide="wide" :now="now" :latest="latest" :gen="gen" @open="(id) => emit('open', id)" />
-        <BStatTile :stats="stats" :span="wide ? 4 : 2" :rows="wide ? 1 : 2" />
+      <CustomTile v-if="!layout.connect" :source-asset="sourceAsset" :prompt="seedPrompt" :focus="focusCustom" />
+      <!-- 작업 흐름 순서: 입력(만들기 칸) → 상태 → 결과. 무대는 대기엔 한 장, 실행하면 결과·상태로 갈라짐. -->
+      <BSplitStage v-if="layout.results" :split="!idle" :axis="shape.axis">
+        <BStatTile :stats="stats" v-bind="shape.status" />
+        <HomeHero :cell="shape.result" :now="now" :latest="latest" :gen="gen" @open="(id) => emit('open', id)" />
       </BSplitStage>
       <BStatTile v-else :stats="stats" :span="4" :rows="1" />
+      <!-- 실패는 결과 바로 아래: 무슨 일이 났는지 결과 자리에서 이어 읽음. -->
       <BTile v-if="failed" :key="failed.id" :span="4" class="failed">
         <BIcon name="alert" />
         <p><b>{{ statusText[failed.status] }}</b> {{ gen.failText(failed) }}</p>

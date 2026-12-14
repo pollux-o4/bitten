@@ -2,7 +2,8 @@
 import type { JobDto } from '@bitten/contracts';
 import { BHud, BMediaTile, morphFrom } from '@bitten/ui';
 import { computed, nextTick, ref, watch } from 'vue';
-import { altText, progressText, softBreaks, statusText, tileRatio } from '../lib/format';
+import { altText, progressText, softBreaks, statusText } from '../lib/format';
+import type { StageShape } from '../lib/home-layout';
 import { busyShareId } from '../lib/metrics';
 
 /**
@@ -10,7 +11,8 @@ import { busyShareId } from '../lib/metrics';
  * 방장 홈과 참여자 홈이 같이 쓴다(SSoT). 역할마다 다른 것은 미리보기 주소뿐이라 함수로 받는다(Port).
  */
 const props = defineProps<{
-  wide?: boolean;
+  /** 칸 모양(stageShape). 그림 비율 묶음도 여기서 온다. */
+  cell: StageShape['result'];
   job: JobDto;
   engine: string;
   previewUrl: (id: string, step?: number) => string;
@@ -31,12 +33,16 @@ watch(
     if (hud.value) void morphFrom(busyShareId(props.job.engine), hud.value.$el);
   },
 );
-const preview = computed(() =>
-  props.job.preview ? { preview: props.previewUrl(props.job.id, props.job.step), progress: props.job.progress } : {},
-);
+/** 칸 모양 + 미리보기(있을 때만)를 한 묶음으로: 템플릿은 v-bind 하나. */
+const tile = computed(() => ({
+  ...props.cell,
+  ...(props.job.preview
+    ? { preview: props.previewUrl(props.job.id, props.job.step), progress: props.job.progress }
+    : {}),
+}));
 </script>
 <template>
-  <BMediaTile :span="wide ? 4 : 2" :rows="wide ? 1 : 2" :ratio="tileRatio(job.aspect)" :alt="altText(job.prompt)" loading v-bind="preview">
+  <BMediaTile :alt="altText(job.prompt)" loading v-bind="tile">
     <BHud ref="hud" :title="title" :detail="detail" :progress="job.progress" />
   </BMediaTile>
 </template>
