@@ -9,6 +9,12 @@
 }
 
 /* 넓은 화면엔 아래 탭 바가 없다: 아래 덮는 띠는 여백만 남는다. */
+/* 사이드바 기하 정본: 칸(단추 한 칸)·안쪽 여백·떠 있는 간격. 레일 폭은 여기서 계산한다(칸 = 레일 안쪽 폭 → 고른 배경이 정사각형). */
+:root {
+  --side-cell: 44px;
+  --side-pad: 10px;
+  --side-gap: 12px;
+}
 [data-nav="side"],
 [data-nav="rail"] {
   --dock: calc(16px + env(safe-area-inset-bottom));
@@ -18,5 +24,5 @@
   --side-w: 248px;
 }
 [data-nav="rail"] {
-  --side-w: 92px;
+  --side-w: calc(var(--side-cell) + 2 * (var(--side-pad) + var(--side-gap)));
 }
