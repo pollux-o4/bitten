@@ -711,7 +711,7 @@ const dict = {
   'share.welcome.signin': 'Have an account? Sign in',
   'share.account.first': 'New here? Use an invite link',
   'gallery.shelf.mine': 'Mine',
-  'gallery.shelf.shared': 'Shared',
+  'gallery.shelf.shared': 'Feed',
   'gallery.shelf.loading': 'Loading',
   'gallery.shelf.failed': "Couldn't load",
   'gallery.shelf.closed': 'Room closed for now',
@@ -937,7 +937,7 @@ const dict = {
   'share.leave.keepOutcomes': 'Keep my images',
   'share.leave.keepOutcomesNote':
     "Off deletes your images, jobs and account · on keeps them, but the nickname can't be reused",
-  'share.leave.keepShared': 'Keep in the shared gallery',
+  'share.leave.keepShared': 'Keep in the feed',
   'share.leave.keepSharedNote': 'On keeps them as "{left}" · off removes them too',
   'share.leave.passwordNote': 'For confirmation',
   'share.leave.action': 'Leave',
