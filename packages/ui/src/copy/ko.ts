@@ -809,7 +809,7 @@ export const ko = {
   'dm.chat.failed': '보내지 못함',
   'dm.chat.retry': '다시 보내기',
   'dm.chat.discard': '지우기',
-  'dm.chat.locked': '이 기기 열쇠가 잠겨 있음 · 공유 갤러리에서 복구 비밀번호를 넣으면 열림',
+  'dm.chat.locked': '이 기기 열쇠가 잠겨 있음 · 복구 비밀번호를 넣으면 열림',
   'dm.safety.open': '안전 번호',
   'dm.safety.note': '상대 화면의 번호와 같으면 둘 사이에 끼어든 사람이 없음',
   'dm.safety.changed': '상대 열쇠가 바뀜 · 안전 번호를 다시 대조',

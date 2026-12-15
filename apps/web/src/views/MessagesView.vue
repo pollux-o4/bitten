@@ -13,6 +13,7 @@ import {
   t,
 } from '@bitten/ui';
 import { computed, ref, watch } from 'vue';
+import UnlockKeyForm from './UnlockKeyForm.vue';
 
 /**
  * SHARE-011 메시지: 대화 목록과 한 사람 대화. 데이터·주소는 FeedView(useCircle·useMessages)가 쥐고 여기는 그리기만.
@@ -52,6 +53,7 @@ const emit = defineEmits<{
   open: [key: string];
   profile: [key: string];
   send: [text: string];
+  unlocked: [];
   retry: [id: string];
   discard: [id: string];
   accept: [];
@@ -104,7 +106,11 @@ const verify = () => {
       <span>{{ t('dm.safety.changed') }}</span>
       <BPressButton variant="secondary" @click="showSafety = true">{{ t('dm.safety.open') }}</BPressButton>
     </p>
-    <p v-if="chat && (locked || noKeys)" class="warn">{{ t(locked ? 'dm.chat.locked' : 'dm.chat.cannotSend') }}</p>
+    <div v-if="chat && locked" class="warn locked">
+      <p>{{ t('dm.chat.locked') }}</p>
+      <UnlockKeyForm @unlocked="emit('unlocked')" />
+    </div>
+    <p v-else-if="chat && noKeys" class="warn">{{ t('dm.chat.cannotSend') }}</p>
     <BChat v-if="chat" class="body" :messages="messages" :label="t('dm.chat.placeholder')" :send="t('dm.chat.send')" :max="MESSAGE_MAX" :busy="!!locked" @send="emit('send', $event)" @retry="emit('retry', $event)" @discard="emit('discard', $event)">
       <template #note>{{ t('dm.chat.note') }}</template>
     </BChat>
@@ -139,6 +145,8 @@ const verify = () => {
 .grow{flex:1}
 .find{padding:4px 12px 8px}
 .warn{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 12px 8px;padding:10px 12px;border-radius:var(--r-sheet);box-shadow:inset 0 0 0 1px var(--warning);color:var(--ink);font-size:var(--fs-caption);overflow-wrap:anywhere}
+.locked{display:grid;justify-items:start}
+.locked p{margin:0}
 .safety{display:grid;gap:16px;padding:8px 4px 16px;justify-items:start}
 .digits{display:grid;grid-template-columns:repeat(4,auto);gap:8px 18px;margin:0;font-variant-numeric:tabular-nums;font-size:var(--fs-title);letter-spacing:0.04em}
 </style>

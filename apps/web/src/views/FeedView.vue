@@ -192,6 +192,7 @@ defineExpose({ reload: reloadAll, items });
       @open="circle.go({ kind: 'chat', key: $event })"
       @profile="circle.visit"
       @send="dm.chat.send"
+      @unlocked="dm.chat.load"
       @retry="dm.chat.retry"
       @discard="dm.chat.discard"
     />

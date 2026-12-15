@@ -805,7 +805,7 @@ const dict = {
   'dm.chat.failed': 'Not sent',
   'dm.chat.retry': 'Try again',
   'dm.chat.discard': 'Delete',
-  'dm.chat.locked': 'This device key is locked · Enter your recovery password in the shared gallery',
+  'dm.chat.locked': 'This device key is locked · Enter your recovery password to open it',
   'dm.safety.open': 'Safety number',
   'dm.safety.note': 'If it matches the number on their screen, nobody is in between',
   'dm.safety.changed': 'Their key changed · Compare the safety number again',

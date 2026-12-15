@@ -152,4 +152,40 @@ describeFeature(feature, ({ Background, Scenario, ScenarioOutline }) => {
       });
     },
   );
+
+  Scenario('share_011_unlock_in_place 열쇠가 잠긴 기기는 대화 화면에서 풀면 바로 보낸다', ({ Given, When, Then }) => {
+    let open = false;
+    const sent: string[] = [];
+    let dm: ReturnType<typeof useMessages>;
+    Given('지수 기기 열쇠가 잠겨 있다', async () => {
+      const mine = jisu.me.key;
+      const api = {
+        dmKeys: async () => ({ mine: [mine], theirs: [minji.me.key] }),
+        thread: async () => [],
+        threads: async () => [],
+        send: async () => {
+          sent.push('x');
+          return { id: `m${sent.length}`, at: Date.now() };
+        },
+      } as unknown as SharedGalleryApi;
+      effectScope().run(() => {
+        dm = useMessages(ref(api), ref('a-민지'), {
+          pick: async () => (open ? { priv: jisu.priv, key: mine } : 'locked'),
+          warm: async () => {},
+        });
+      });
+      await settle();
+    });
+    Then('대화는 잠김으로 보인다', () => expect(dm.locked.value).toBe(true));
+    When('지수가 그 자리에서 복구 비밀번호로 풀면', async () => {
+      open = true; // UnlockKeyForm이 deviceKey.unlock 뒤 알리는 unlocked → 화면이 대화를 다시 불러온다.
+      await dm.chat.load();
+    });
+    Then('대화는 잠김이 아니고 {string}을 보낸다', async (_, text: string) => {
+      expect(dm.locked.value).toBe(false);
+      dm.chat.send(text);
+      await settle();
+      expect(sent).toHaveLength(1);
+    });
+  });
 });

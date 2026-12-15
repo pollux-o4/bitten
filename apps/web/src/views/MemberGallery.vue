@@ -2,14 +2,13 @@
 import type { JobDto } from '@bitten/contracts';
 import { BPressButton, BSegmented, t } from '@bitten/ui';
 import { computed, ref } from 'vue';
-import { deviceKey } from '../lib/member-keys';
 import { mineSource, openMine, type Photo, publishBody } from '../lib/photo-source';
 import { sharedGalleryApi } from '../lib/share-api';
 import { useTask } from '../lib/task';
-import FormField from './FormField.vue';
 import PhotoShelf from './PhotoShelf.vue';
 import PublishCard from './PublishCard.vue';
 import SharedGallery from './SharedGallery.vue';
+import UnlockKeyForm from './UnlockKeyForm.vue';
 
 /**
  * 참여자 갤러리: 「내 그림」(봉인본을 이 기기에서 풀어 봄, SHARE-008) · 「공용」(SHARE-006).
@@ -25,14 +24,6 @@ const source = computed(() => mineSource(props.jobs));
 // 만드는 중·실패는 홈(진행 칸·실패 줄)이 보인다. 갤러리는 방장처럼 그림만.
 const mine = ref<InstanceType<typeof PhotoShelf>>();
 const { busy, error, run } = useTask();
-
-const recovery = ref('');
-const unlock = () =>
-  run(async () => {
-    await deviceKey.unlock(recovery.value);
-    recovery.value = '';
-    await mine.value?.reload();
-  });
 
 const picked = ref<Photo & { src: string }>();
 const pick = (p: Photo, src: string) => {
@@ -54,10 +45,7 @@ const publish = (p: Photo, withSettings: boolean) =>
       <PublishCard v-if="picked" :src="picked.src" :alt="picked.alt" :can-settings="!!picked.settings" :busy="busy" :error="error" @cancel="picked = undefined" @publish="(w) => picked && publish(picked, w)" />
       <PhotoShelf ref="mine" :source="source" icon="photos" :empty="t('share.mine.none')" @select="pick">
         <template #locked>
-          <form class="unlock" @submit.prevent="unlock">
-            <FormField v-model="recovery" secret :label="t('share.account.recovery')" :error="error || undefined" @enter="unlock" />
-            <BPressButton variant="primary" :disabled="!recovery.trim()" :loading="busy" @click="unlock">{{ t('gallery.shelf.unlock') }}</BPressButton>
-          </form>
+          <UnlockKeyForm @unlocked="mine?.reload()" />
         </template>
       </PhotoShelf>
     </template>
@@ -67,5 +55,4 @@ const publish = (p: Photo, withSettings: boolean) =>
 <style scoped>
 .mg{display:grid;gap:var(--gap-tile)}
 .seg{max-width:360px}
-.unlock{display:grid;gap:12px;width:min(100%,320px);text-align:left}
 </style>
