@@ -6,7 +6,7 @@ import { scenario } from './scenario';
 
 // 검수용(App): 갤러리 「피드」(SHARE-006). 참여자: 보기·내리기·빈·닫힘(방장 Pro 끝남, UI-012). 방장: 보기·올리기(5).
 export default {
-  title: 'App/방장/갤러리/피드',
+  title: 'App/방장/갤러리/공유본',
   component: MemberGallery,
   tags: ['review'],
   parameters: { layout: 'padded', spec: 'SHARE-006' },
