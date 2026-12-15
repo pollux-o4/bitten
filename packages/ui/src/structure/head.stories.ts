@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite';
 import { BAvatarRing, BCountBadge, BPageBar } from '../index';
 
-/** 피드 안 쪽 머리(BPageBar): 맨 위(큰 제목·동작) · 들어간 쪽(뒤로·제목) · 대화(사람 머리) · 긴 제목. 표시는 BCountBadge(수·점). */
+/** 피드 안 쪽 머리(BPageBar): 맨 위(큰 제목·동작, 바깥 탭이 이름을 말하면 quiet) · 들어간 쪽(뒤로·제목) · 대화(사람 머리) · 긴 제목. 표시는 BCountBadge(수·점). */
 const meta: Meta = { title: 'Components/Structure/Photos/Circle/Head' };
 export default meta;
 
@@ -19,6 +19,7 @@ export const Bars: StoryObj = {
     template: `
       <div style="display:grid;gap:12px;max-width:470px">
         <BPageBar title="피드" :actions="feedActs" />
+        <BPageBar title="피드" quiet :actions="feedActs" />
         <BPageBar title="메시지" back="뒤로" :actions="compose" />
         <BPageBar back="뒤로" :actions="[{ id: 'lock', label: '안전 번호', icon: 'lock' }]">
           <template #title><span style="display:flex;align-items:center;gap:10px;font-weight:650"><BAvatarRing name="지수" size="sm" ring="none" />지수</span></template>

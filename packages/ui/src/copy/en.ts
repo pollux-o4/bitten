@@ -813,7 +813,6 @@ const dict = {
   'dm.safety.accept': 'Verified',
   'dm.nav.back': 'Back',
   'profile.head.message': 'Message',
-  'share.mine.title': 'My pictures',
   'share.mine.none': 'No pictures yet',
   'share.mine.failed': "Couldn't make it · try again",
   'share.mine.queueFull': 'Too many waiting · try again when one finishes',

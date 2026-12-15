@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-// share_002_settings_wired (SHARE-001 흐름 + SHARE-012 기기 공유 링크·초대 QR, 1회용·기억은 host 단위·SHARE-001.feature·share_002_trust_remembered가 맡는다): 설정에서 켜기·공개·초대(실제 /api/share) → 참여자가 링크 → 이름 → 만들기 → 내가 만든 그림.
+// share_002_settings_wired (SHARE-001 흐름 + SHARE-012 기기 공유 링크·초대 QR, 1회용·기억은 host 단위·SHARE-001.feature·share_002_trust_remembered가 맡는다): 설정에서 켜기·공개·초대(실제 /api/share) → 참여자가 링크 → 이름 → 만들기 → 갤러리.
 // 함께 쓰기 켜기는 공유 host 전체를 바꾸므로 @global.
 const GRAPH = {
   '5': { class_type: 'CLIPTextEncode', inputs: { clip: ['2', 0], text: '기본' } },
@@ -90,7 +90,7 @@ test('share_002_settings_wired 설정에서 켜고 만든 초대 링크로 들�
   // 폴링이 타일을 다시 그리는 순간의 누르기는 놓칠 수 있다: 갤러리가 뜰 때까지 다시 누른다.
   await expect(async () => {
     await made.click();
-    await expect(member.getByRole('heading', { name: '내가 만든 그림' })).toBeVisible({ timeout: 1_000 });
+    await expect(member.getByRole('heading', { level: 1, name: '갤러리' })).toBeVisible({ timeout: 1_000 });
   }).toPass({ timeout: 10_000 });
 
   // SHARE-006 · ADR-0028: 내 그림을 방에 올린다(그림 바이트는 protobuf 본문) → 공용 칸에 뜬다.

@@ -192,7 +192,7 @@ defineExpose({ reload: reloadAll, items });
       @message="circle.go({ kind: 'chat', key: $event })"
     />
     <template v-else>
-      <BPageBar sticky :title="t('feed.dock.feed')" :actions="nav.head.value" @select="nav.run" />
+      <BPageBar sticky quiet :title="t('feed.dock.feed')" :actions="nav.head.value" @select="nav.run" />
       <BEmpty v-if="phase === 'loading'" icon="photos">{{ t('gallery.shelf.loading') }}</BEmpty>
       <BEmpty v-else-if="phase === 'closed'" icon="lock" :title="t('gallery.shelf.closed')">{{ t('gallery.shelf.closedNote') }}</BEmpty>
       <BEmpty v-else-if="phase === 'failed'" icon="cloud" :title="t('gallery.shelf.failed')">

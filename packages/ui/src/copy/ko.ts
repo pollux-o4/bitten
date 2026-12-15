@@ -817,7 +817,6 @@ export const ko = {
   'dm.safety.accept': '대조함',
   'dm.nav.back': '뒤로',
   'profile.head.message': '메시지',
-  'share.mine.title': '내가 만든 그림',
   'share.mine.none': '아직 만든 그림 없음',
   'share.mine.failed': '만들지 못함 · 다시 시도',
   'share.mine.queueFull': '기다리는 그림이 많음 · 하나가 끝나면 다시 시도',

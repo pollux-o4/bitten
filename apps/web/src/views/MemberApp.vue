@@ -127,7 +127,7 @@ const use = () => {
       <UndoToast v-if="toaster.toast.value" :message="toaster.toast.value.message" :undoable="!!toaster.toast.value.undo" @undo="toaster.undo" @pause="toaster.pause" @resume="toaster.arm" />
       <HomeView v-if="tab === 'home' && has('personal')" :intent="intent" @open="tab = 'gallery'" />
       <section v-else-if="tab === 'gallery' && has('personal')" class="view">
-        <header class="head"><h1>{{ t('share.mine.title') }}</h1></header>
+        <header class="head"><h1 class="b-tab-title">{{ t('nav.gallery.label') }}</h1></header>
         <MemberGallery :jobs="jobs" :host="host" />
       </section>
       <section v-else-if="tab === 'workflow' && has('shared')" class="view">
