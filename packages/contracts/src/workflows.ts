@@ -52,6 +52,7 @@ export type WorkflowGroupDto = v.InferOutput<typeof WorkflowGroupDto>;
 const Box = { x: v.number(), y: v.number(), w: v.number(), h: v.number() };
 const Socket = v.object({
   name: v.string(),
+  label: v.optional(v.string()),
   type: v.string(),
   linked: v.optional(v.literal(true)),
   slot: v.optional(v.number()),
@@ -120,8 +121,8 @@ export const WorkflowDetailDto = v.object({
   blocked: v.optional(v.string()),
   ...WorkflowDto.entries,
   layout: v.optional(WorkflowLayoutDto),
-  /** 이 워크플로에 나오는 공식 노드 type → 한국어 이름·한 줄 설명(용어집). 모르는 노드(커스텀)는 없다. */
-  terms: v.optional(v.record(v.string(), v.object({ name: v.string(), desc: v.string() }))),
+  /** 지도에 나오는 노드 type → 화면 언어의 이름(엔진 번역)·한 줄 설명(엔진 번역, 없으면 용어집). 둘 다 없으면 빠진다. */
+  terms: v.optional(v.record(v.string(), v.object({ name: v.optional(v.string()), desc: v.optional(v.string()) }))),
   groups: v.array(WorkflowGroupDto),
   options: v.array(WorkflowOptionDto),
   /** 값을 바꾸면 입력 칸 구성이 바뀌는 옵션 키. 바꾼 뒤 `POST …/options`로 다시 받는다. */

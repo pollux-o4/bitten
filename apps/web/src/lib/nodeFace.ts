@@ -76,8 +76,8 @@ function topSockets(node: LayoutNode) {
   const outs = fill(node.outputs);
   const at = (i: number) => node.y + SLOT_H * (i + 0.5) + 4;
   const sockets: FaceSocket[] = [
-    ...ins.map((s, i) => ({ side: 'in' as const, ...s, x: node.x, y: at(i) })),
-    ...outs.map((s, i) => ({ side: 'out' as const, ...s, x: node.x + node.w, y: at(i) })),
+    ...ins.map((s, i) => ({ side: 'in' as const, ...s, name: s.label ?? s.name, x: node.x, y: at(i) })),
+    ...outs.map((s, i) => ({ side: 'out' as const, ...s, name: s.label ?? s.name, x: node.x + node.w, y: at(i) })),
   ];
   const rows = Math.max(ins.length, outs.length);
   return { sockets, inCount: ins.length, top: node.y + rows * SLOT_H + (rows ? 8 : 6) };

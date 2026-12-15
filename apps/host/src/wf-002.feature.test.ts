@@ -1,8 +1,10 @@
 import { describeFeature, loadFeature } from '@amiceli/vitest-cucumber';
-import { createComfyHttp } from '@bitten/comfy';
+import { createComfyHttp, nodeDesc } from '@bitten/comfy';
+import type { NodeLocale } from '@bitten/domain';
 import { type ApiGraph, applyValues, inputAt, layoutOf, optionsOf, type WorkflowLayout } from '@bitten/domain';
 import { expect, vi } from 'vitest';
 import { fakeReading } from '../../../packages/comfy/src/fake-reading.ts';
+import { localizeLabels, localizeLayout, termsOf } from './workflow-names.ts';
 import { runGraph, shownPrompt } from './workflow-run.ts';
 import { createWorkflowWarmer } from './workflow-warmer.ts';
 import { promotedLabels } from './workflows.ts';
@@ -280,5 +282,68 @@ describeFeature(feature, ({ Scenario, ScenarioOutline }) => {
     });
     Then('읽기는 "a", "b", "c" 차례로 한 번씩만 한다', () => expect(read).toEqual(ids));
     And('동시에 읽는 것은 하나뿐이다', () => expect(most).toBe(1));
+  });
+  // 이름: 엔진 번역을 그대로(WF-002 이름). 상세의 이름 단계만 떼어 본다.
+  const vaeLayout: WorkflowLayout = {
+    nodes: [
+      {
+        id: '8',
+        type: 'VAEDecode',
+        title: 'VAEDecode',
+        x: 0,
+        y: 0,
+        w: 200,
+        h: 80,
+        mode: 0,
+        inputs: [
+          { name: 'samples', type: 'LATENT' },
+          { name: 'vae', type: 'VAE' },
+        ],
+        outputs: [{ name: 'IMAGE', type: 'IMAGE' }],
+      },
+    ],
+    links: [],
+    groups: [],
+  };
+  const vaeGraph = { '8': { class_type: 'VAEDecode', inputs: { samples: ['3', 0], strength: 1 } } };
+  const detail = (locale: NodeLocale) => ({
+    layout: localizeLayout(vaeLayout, locale),
+    terms: termsOf(vaeLayout, locale),
+    labels: localizeLabels({}, vaeGraph, locale),
+  });
+
+  Scenario('wf_002_locale_name 노드 이름은 ComfyUI 화면 언어의 번역 그대로다', ({ Given, When, Then, And }) => {
+    let locale: NodeLocale;
+    let got: ReturnType<typeof detail>;
+    Given('엔진의 한국어 번역에 VAEDecode가 "VAE 디코드", 입력 samples가 "잠재 데이터"다', () => {
+      locale = {
+        nodes: {
+          VAEDecode: { name: 'VAE 디코드', inputs: { samples: { name: '잠재 데이터' }, strength: { name: '세기' } } },
+        },
+        types: { IMAGE: '이미지' },
+      };
+    });
+    When('한국어로 VAEDecode 노드가 든 워크플로 상세를 받으면', () => {
+      got = detail(locale);
+    });
+    Then('VAEDecode의 이름은 "VAE 디코드"이고 입력 samples의 이름은 "잠재 데이터"다', () => {
+      expect(got.terms?.VAEDecode?.name).toBe('VAE 디코드');
+      const n = got.layout.nodes[0];
+      expect(n?.inputs?.map((s) => s.label ?? s.name)).toEqual(['잠재 데이터', 'vae']);
+      expect(n?.outputs?.[0]?.label).toBe('이미지');
+    });
+    And('칸 samples가 아닌 값 칸의 이름도 번역을 따른다', () => expect(got.labels['8.strength']?.label).toBe('세기'));
+  });
+
+  Scenario('wf_002_locale_desc 번역이 설명을 주지 않으면 용어집 설명으로 채운다', ({ Given, When, Then }) => {
+    let got: ReturnType<typeof detail>;
+    Given('엔진의 한국어 번역에 VAEDecode 설명이 없다', () => {});
+    When('한국어로 VAEDecode 노드가 든 워크플로 상세를 받으면', () => {
+      got = detail({ nodes: { VAEDecode: { name: 'VAE 디코드' } }, types: {} });
+    });
+    Then('VAEDecode의 설명은 용어집 설명이다', () => {
+      expect(got.terms?.VAEDecode?.desc).toBe(nodeDesc('VAEDecode'));
+      expect(got.terms?.VAEDecode?.desc).toBeTruthy();
+    });
   });
 });

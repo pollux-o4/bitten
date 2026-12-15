@@ -1,570 +1,144 @@
 {
-  "wanBlockSwap": {
-    "name": "WAN 블록 스왑 비활성화",
-    "desc": "오류를 일으키는 WAN 메모리 절약 기능 무효화"
-  },
-  "BuildPoseFile": {
-    "name": "3D 애니메이션 파일 생성",
-    "desc": "자세 데이터로 움직이는 3D 파일 또는 모션 파일 생성"
-  },
-  "CameraAngle": {
-    "name": "카메라 각도 프롬프트 작성",
-    "desc": "3D 미리보기로 피사체 주변 카메라 각도 및 정보 생성"
-  },
-  "CreateCameraInfo": {
-    "name": "카메라 정보 생성",
-    "desc": "회전·거리 기반의 3D 카메라 위치 및 각도 정보 생성"
-  },
-  "Get3DComponents": {
-    "name": "3D 모델 요소 추출",
-    "desc": "3D 모델 파일에서 편집 가능한 입체 형상 데이터 추출"
-  },
-  "Load3D": {
-    "name": "3D 및 애니메이션 불러오기",
-    "desc": "3D 모델 및 애니메이션 파일 불러오기"
-  },
-  "Load3DAdvanced": {
-    "name": "고급 3D 불러오기",
-    "desc": "세부 설정을 포함한 3D 모델 파일 불러오기"
-  },
-  "MeshToFile3D": {
-    "name": "입체 형상을 3D 파일로 변환",
-    "desc": "저장·미리보기용 3D 파일 형식으로 입체 형상 변환"
-  },
-  "Preview3D": {
-    "name": "3D 미리보기 (구버전)",
-    "desc": "저장 없이 3D 모델 및 애니메이션 미리보기"
-  },
-  "Preview3DAdvanced": {
-    "name": "고급 3D 미리보기",
-    "desc": "저장 없이 3D 모델 파일 미리보기"
-  },
-  "PreviewGaussianSplat": {
-    "name": "3D 입자 모델 미리보기",
-    "desc": "저장 없이 3D 입자(스플랫) 파일 미리보기"
-  },
-  "PreviewPointCloud": {
-    "name": "점군 3D 미리보기",
-    "desc": "저장 없이 3D 점군 데이터 파일 미리보기"
-  },
-  "Save3DAdvanced": {
-    "name": "고급 3D 저장",
-    "desc": "세부 설정을 적용해 3D 모델 파일 저장"
-  },
-  "SaveGLB": {
-    "name": "3D 모델 저장",
-    "desc": "3D 모델 데이터를 GLB 파일로 저장"
-  },
-  "SaveGaussianSplat": {
-    "name": "3D 입자 모델 저장",
-    "desc": "3D 입자(스플랫) 모델 파일 저장"
-  },
-  "SavePointCloud": {
-    "name": "점군 3D 저장",
-    "desc": "3D 점군 데이터를 파일로 저장"
-  },
-  "VoxelToMesh": {
-    "name": "입체 격자를 형상으로 변환",
-    "desc": "3D 입체 격자 데이터를 표면 형상으로 변환"
-  },
-  "VoxelToMeshBasic": {
-    "name": "기본 입체 격자 변환 (구버전)",
-    "desc": "3D 입체 격자 데이터를 표면 형상으로 변환"
-  },
-  "DecimateMesh": {
-    "name": "3D 형상 단순화",
-    "desc": "목표 면 수에 맞춰 3D 형상 데이터 경량화"
-  },
-  "FillHoles": {
-    "name": "3D 형상 구멍 메우기",
-    "desc": "기존 형태를 유지하며 3D 형상의 빈 구멍 채우기"
-  },
-  "GetMeshInfo": {
-    "name": "3D 형상 정보 조회",
-    "desc": "3D 형상의 꼭짓점과 면 등 기본 정보 확인"
-  },
-  "MergeMeshes": {
-    "name": "3D 형상 합치기",
-    "desc": "여러 개의 3D 형상을 하나의 형상으로 병합"
-  },
-  "MeshSmoothNormals": {
-    "name": "3D 표면 부드럽게 하기",
-    "desc": "3D 형상의 각진 표면을 부드럽게 다듬기"
-  },
-  "PaintMesh": {
-    "name": "3D 형상 색칠하기",
-    "desc": "입체 격자의 가장 가까운 색상으로 3D 형상 채색"
-  },
-  "RemeshMesh": {
-    "name": "3D 형상 재구성",
-    "desc": "균일한 격자 구조로 3D 형상 표면 다시 생성"
-  },
-  "RenderMesh": {
-    "name": "3D 형상 이미지 촬영",
-    "desc": "지정한 카메라 시점에서 3D 형상을 이미지로 렌더링"
-  },
-  "RotateMesh": {
-    "name": "3D 형상 회전",
-    "desc": "X·Y·Z 축 각도 기준으로 3D 형상 회전"
-  },
-  "WeldVertices": {
-    "name": "3D 꼭짓점 병합",
-    "desc": "겹치거나 가까운 3D 형상 꼭짓점을 하나로 결합"
-  },
-  "File3DToSplat": {
-    "name": "3D 파일에서 입자 추출",
-    "desc": "3D 파일을 3D 입자(스플랫) 데이터로 변환"
-  },
-  "GetSplatCount": {
-    "name": "3D 입자 개수 확인",
-    "desc": "3D 입자(스플랫) 데이터에 포함된 총 입자 수 반환"
-  },
-  "MergeSplat": {
-    "name": "3D 입자 합치기",
-    "desc": "여러 3D 입자(스플랫) 데이터를 하나로 병합"
-  },
-  "RenderSplat": {
-    "name": "3D 입자 이미지 촬영",
-    "desc": "3D 입자(스플랫) 데이터를 이미지로 렌더링"
-  },
-  "SplatToFile3D": {
-    "name": "3D 입자를 파일로 변환",
-    "desc": "저장·미리보기용 3D 파일로 3D 입자 데이터 변환"
-  },
-  "SplatToMesh": {
-    "name": "3D 입자에서 형상 추출",
-    "desc": "3D 입자(스플랫)에서 색상이 입혀진 3D 형상 추출"
-  },
-  "TransformSplat": {
-    "name": "3D 입자 변형",
-    "desc": "3D 입자(스플랫) 데이터의 위치·회전·크기 조절"
-  },
-  "ApplyTextureToMesh": {
-    "name": "3D 형상에 질감 입히기",
-    "desc": "3D 형상 전개도에 구워진 질감 이미지 적용"
-  },
-  "BakeAmbientOcclusion": {
-    "name": "음영 질감 굽기",
-    "desc": "고해상도 형상의 틈새 음영을 저해상도 질감으로 추출"
-  },
-  "BakeNormalMapFromMesh": {
-    "name": "표면 요철 질감 굽기",
-    "desc": "고해상도 형상의 입체 요철 정보를 질감 이미지로 추출"
-  },
-  "BakeTextureFromVoxel": {
-    "name": "입체 색상 질감 굽기",
-    "desc": "3D 형상 전개도에 입체 격자의 색상·질감 추출"
-  },
-  "MeshTextureToImage": {
-    "name": "3D 질감 이미지 추출",
-    "desc": "3D 형상에 포함된 색상·금속성 등 질감 이미지 분리"
-  },
-  "RenderUVAtlas": {
-    "name": "3D 전개도 이미지 출력",
-    "desc": "3D 형상의 표면 전개도(UV)를 이미지로 렌더링"
-  },
-  "UnwrapMesh": {
-    "name": "3D 표면 전개도 생성",
-    "desc": "질감을 입히기 위해 3D 형상 표면을 평면으로 펼치기"
-  },
-  "EasyCache": {
-    "name": "연산 결과 캐시",
-    "desc": "중간 계산 결과를 재사용해 생성 속도 향상"
-  },
-  "LazyCache": {
-    "name": "간편 연산 캐시",
-    "desc": "설정 부담을 줄인 간편 방식의 연산 결과 캐시"
-  },
-  "ModelComputeDtype": {
-    "name": "모델 연산 정밀도 설정",
-    "desc": "생성 모델의 수치 계산 정밀도 형식 지정"
-  },
-  "VAEComputeDtype": {
-    "name": "변환기 연산 정밀도 설정",
-    "desc": "이미지 변환기(VAE)의 계산 정밀도 형식 지정"
-  },
-  "CFGNorm": {
-    "name": "생성 강도 정규화",
-    "desc": "프롬프트 반영 강도 수치를 안정적으로 보정"
-  },
-  "CFGZeroStar": {
-    "name": "초기 단계 안내 보정",
-    "desc": "생성 초기 단계의 프롬프트 안내 강도 최적화"
-  },
-  "LTXVModalityGuidance": {
-    "name": "LTXV 오디오-영상 연동",
-    "desc": "LTXV 모델에서 소리와 영상의 조화도를 높이는 보정"
-  },
-  "LTXVSpatioTemporalGuidance": {
-    "name": "LTXV 시공간 품질 보정",
-    "desc": "LTXV 영상의 움직임과 공간 일관성 향상 보정"
-  },
-  "NAGuidance": {
-    "name": "정규화 주의 집중 보정",
-    "desc": "제외할 요소(부정 프롬프트) 반영을 돕는 주의 보정"
-  },
-  "SkipLayerGuidanceDiT": {
-    "name": "DiT 계층 건너뛰기 보정",
-    "desc": "DiT 계열 모델의 디테일과 구조를 높이는 생성 보정"
-  },
-  "SkipLayerGuidanceDiTSimple": {
-    "name": "간편 DiT 계층 보정",
-    "desc": "부정 조건 경로만 조절하는 간편 DiT 생성 보정"
-  },
-  "SkipLayerGuidanceSD3": {
-    "name": "SD3 계층 건너뛰기 보정",
-    "desc": "SD3 등 DiT 모델에 적용하는 계층 건너뛰기 보정"
-  },
-  "TCFG": {
-    "name": "접선 감쇠 안내 보정",
-    "desc": "부정 조건 방향을 정교하게 다듬어 생성 품질 개선"
-  },
-  "ConditioningTimestepsRange": {
-    "name": "생성 조건 적용 구간 설정",
-    "desc": "생성 과정 중 특정 시간 구간에만 생성 조건 적용"
-  },
-  "SetClipHooks": {
-    "name": "텍스트 해석기 후크 설정",
-    "desc": "텍스트 해석기(CLIP)에 단계별 동작 후크 연결"
-  },
-  "CombineHooks2": {
-    "name": "후크 2개 합치기",
-    "desc": "2개의 생성 제어 후크를 하나로 결합"
-  },
-  "CombineHooks4": {
-    "name": "후크 4개 합치기",
-    "desc": "4개의 생성 제어 후크를 하나로 결합"
-  },
-  "CombineHooks8": {
-    "name": "후크 8개 합치기",
-    "desc": "8개의 생성 제어 후크를 하나로 결합"
-  },
-  "PairConditioningCombine": {
-    "name": "조건 쌍 결합",
-    "desc": "긍정·부정 생성 조건 쌍을 하나로 결합"
-  },
-  "PairConditioningSetDefaultCombine": {
-    "name": "조건 쌍 기본 결합 설정",
-    "desc": "생성 조건 쌍의 기본 결합 방식 지정"
-  },
-  "PairConditioningSetProperties": {
-    "name": "조건 쌍 속성 설정",
-    "desc": "긍정·부정 생성 조건 쌍에 강도 등 세부 속성 지정"
-  },
-  "PairConditioningSetPropertiesAndCombine": {
-    "name": "조건 쌍 속성 설정 및 결합",
-    "desc": "생성 조건 쌍에 속성을 지정하고 하나로 결합"
-  },
-  "ConditioningSetDefaultCombine": {
-    "name": "생성 조건 기본 결합",
-    "desc": "단일 생성 조건의 기본 결합 방식 설정"
-  },
-  "ConditioningSetProperties": {
-    "name": "생성 조건 속성 설정",
-    "desc": "단일 생성 조건에 강도와 적용 범위 등 속성 지정"
-  },
-  "ConditioningSetPropertiesAndCombine": {
-    "name": "생성 조건 속성 설정 및 결합",
-    "desc": "단일 생성 조건에 속성을 지정하고 결합"
-  },
-  "CreateHookLora": {
-    "name": "LoRA 후크 생성",
-    "desc": "단계별 적용이 가능한 LoRA 제어 후크 생성"
-  },
-  "CreateHookLoraModelOnly": {
-    "name": "모델 전용 LoRA 후크 생성",
-    "desc": "이미지 모델에만 적용되는 LoRA 제어 후크 생성"
-  },
-  "CreateHookModelAsLora": {
-    "name": "모델을 LoRA 후크로 변환",
-    "desc": "일반 모델 가중치를 LoRA 제어 후크 형태로 생성"
-  },
-  "CreateHookModelAsLoraModelOnly": {
-    "name": "모델 전용 LoRA 후크 변환",
-    "desc": "이미지 모델 가중치만 LoRA 제어 후크로 변환"
-  },
-  "CreateHookKeyframe": {
-    "name": "후크 키프레임 생성",
-    "desc": "특정 시점에 후크 강도를 바꾸는 키프레임 생성"
-  },
-  "CreateHookKeyframesFromFloats": {
-    "name": "수치 목록으로 키프레임 생성",
-    "desc": "숫자 목록을 이용해 후크 강도 변화 키프레임 생성"
-  },
-  "CreateHookKeyframesInterpolated": {
-    "name": "보간 후크 키프레임 생성",
-    "desc": "시작과 끝 사이를 부드럽게 잇는 키프레임 생성"
-  },
-  "SetHookKeyframes": {
-    "name": "후크에 키프레임 적용",
-    "desc": "생성한 시간별 강도 키프레임을 후크에 연결"
-  },
-  "MultiGPU_WorkUnits": {
-    "name": "다중 GPU 작업 분할",
-    "desc": "여러 GPU에 생성 작업을 나누어 처리 속도 가속"
-  },
-  "SelectCLIPDevice": {
-    "name": "텍스트 해석기 장치 선택",
-    "desc": "텍스트 해석기(CLIP)를 실행할 CPU 또는 GPU 지정"
-  },
-  "SelectModelDevice": {
-    "name": "모델 실행 장치 선택",
-    "desc": "생성 모델을 실행할 CPU 또는 특정 GPU 지정"
-  },
-  "SelectVAEDevice": {
-    "name": "변환기 실행 장치 선택",
-    "desc": "이미지 변환기(VAE)를 실행할 장치(GPU 등) 지정"
-  },
-  "AudioAdjustVolume": {
-    "name": "오디오 볼륨 조절",
-    "desc": "데시벨(dB) 단위로 오디오 음량 크기 조절"
-  },
-  "AudioConcat": {
-    "name": "오디오 이어 붙이기",
-    "desc": "두 오디오를 지정한 순서대로 앞뒤로 연결"
-  },
-  "AudioEqualizer3Band": {
-    "name": "3밴드 오디오 이퀄라이저",
-    "desc": "오디오의 저음·중음·고음 대역 음색 조절"
-  },
-  "AudioMerge": {
-    "name": "오디오 겹쳐 합치기",
-    "desc": "두 오디오 파형을 겹쳐 하나의 트랙으로 합성"
-  },
-  "EmptyAudio": {
-    "name": "빈 오디오 생성",
-    "desc": "지정한 길이의 무음 오디오 데이터 생성"
-  },
-  "JoinAudioChannels": {
-    "name": "오디오 채널 합치기",
-    "desc": "좌·우 모노 채널을 하나의 스테레오 오디오로 결합"
-  },
-  "LoadAudio": {
-    "name": "오디오 불러오기",
-    "desc": "컴퓨터에서 오디오 파일 불러오기"
-  },
-  "PreviewAudio": {
-    "name": "오디오 미리듣기",
-    "desc": "저장 없이 생성된 오디오 바로 재생"
-  },
-  "RecordAudio": {
-    "name": "오디오 녹음",
-    "desc": "마이크 소리를 오디오 파일로 저장"
-  },
-  "SaveAudio": {
-    "name": "오디오 저장 (FLAC, 구버전)",
-    "desc": "오디오를 무손실 FLAC 파일로 저장"
-  },
-  "SaveAudioAdvanced": {
-    "name": "고급 오디오 저장",
-    "desc": "출력 폴더에 오디오를 원하는 형식으로 저장"
-  },
-  "SaveAudioMP3": {
-    "name": "오디오 저장 (MP3, 구버전)",
-    "desc": "오디오를 MP3 파일로 저장"
-  },
-  "SaveAudioOpus": {
-    "name": "오디오 저장 (Opus, 구버전)",
-    "desc": "오디오를 Opus 파일로 저장"
-  },
-  "SplitAudioChannels": {
-    "name": "오디오 채널 분리",
-    "desc": "스테레오 오디오를 왼쪽과 오른쪽 채널로 분리"
-  },
-  "TrimAudioDuration": {
-    "name": "오디오 구간 자르기",
-    "desc": "지정한 시간 범위로 오디오 길이 자르기"
-  },
-  "DifferentialDiffusion": {
-    "name": "차등 확산 적용",
-    "desc": "마스크 강도에 따라 영역별로 다르게 이미지 수정"
-  },
-  "FluxKVCache": {
-    "name": "Flux 참조 이미지 캐시",
-    "desc": "Flux 모델에서 참조 이미지 처리 속도 최적화"
-  },
-  "FreSca": {
-    "name": "주파수 기반 안내 보정",
-    "desc": "세부 묘사와 전체 구도의 반영 비율을 주파수별 조절"
-  },
-  "LatentBlend": {
-    "name": "작업용 데이터 혼합",
-    "desc": "두 개의 작업용 이미지 데이터를 자연스럽게 혼합"
-  },
-  "LoraSave": {
-    "name": "LoRA 추출 및 저장",
-    "desc": "모델 차이에서 스타일·학습 데이터(LoRA) 추출 및 저장"
-  },
-  "Mahiro": {
-    "name": "긍정 프롬프트 우선 보정",
-    "desc": "부정 조건보다 긍정 프롬프트 방향을 더 강하게 반영"
-  },
-  "PerpNeg": {
-    "name": "수직 부정 보정 (구버전)",
-    "desc": "부정 프롬프트 간섭을 줄여 생성 품질 개선"
-  },
-  "PerpNegGuider": {
-    "name": "수직 부정 안내기",
-    "desc": "부정 프롬프트의 부작용을 줄이는 생성 안내기"
-  },
-  "SamplerEulerCFGpp": {
-    "name": "오일러 CFG++ 샘플러",
-    "desc": "안정적인 수렴을 돕는 개선된 오일러 생성 방식"
-  },
-  "SelfAttentionGuidance": {
-    "name": "자기 주의 집중 보정",
-    "desc": "모델 내부의 주의 집중 정보를 활용해 디테일 향상"
-  },
-  "TorchCompileModel": {
-    "name": "모델 실행 최적화 컴파일",
-    "desc": "PyTorch 컴파일로 모델 추론 속도 가속"
-  },
-  "CLIPAttentionMultiply": {
-    "name": "텍스트 해석 주의력 배율",
-    "desc": "텍스트 해석기(CLIP)의 주의 집중 가중치 조절"
-  },
-  "UNetCrossAttentionMultiply": {
-    "name": "교차 주의력 배율",
-    "desc": "프롬프트와 이미지 연결 강도 가중치 조절"
-  },
-  "UNetSelfAttentionMultiply": {
-    "name": "자기 주의력 배율",
-    "desc": "이미지 내부 요소 간 연결 강도 가중치 조절"
-  },
-  "UNetTemporalAttentionMultiply": {
-    "name": "시간 주의력 배율",
-    "desc": "영상 프레임 간 시간적 연결 강도 가중치 조절"
-  },
-  "StableCascade_SuperResolutionControlnet": {
-    "name": "Stable Cascade 고해상도 제어",
-    "desc": "Stable Cascade 모델용 고해상도 제어 기능 적용"
-  },
-  "AddLayer": {
-    "name": "레이어 추가",
-    "desc": "합성할 이미지에 새로운 레이어 추가"
-  },
-  "EmptyImage": {
-    "name": "빈 이미지 생성",
-    "desc": "지정한 크기와 단색으로 채워진 빈 이미지 생성"
-  },
-  "GetImageSize": {
-    "name": "이미지 크기 확인",
-    "desc": "이미지의 가로·세로 해상도와 묶음 개수 반환"
-  },
-  "ImageCompare": {
-    "name": "이미지 비교",
-    "desc": "슬라이더로 두 이미지를 나란히 비교"
-  },
-  "ImageCompositor": {
-    "name": "레이어 이미지 합성",
-    "desc": "여러 레이어를 겹쳐 하나의 합성 이미지 생성"
-  },
-  "LayersFromBoundingBoxes": {
-    "name": "영역 상자로 레이어 분리",
-    "desc": "이미지 묶음과 위치 상자로 프레임별 레이어 생성"
-  },
-  "LoadImage": {
-    "name": "이미지 불러오기",
-    "desc": "컴퓨터에서 이미지 파일 불러오기"
-  },
-  "LoadImageDataSetFromFolder": {
-    "name": "폴더에서 이미지 목록 불러오기",
-    "desc": "지정한 폴더 내 이미지 파일들을 목록으로 불러오기"
-  },
-  "LoadImageMask": {
-    "name": "이미지를 마스크로 불러오기",
-    "desc": "이미지의 특정 채널이나 투명 영역을 마스크로 불러오기"
-  },
-  "LoadImageOutput": {
-    "name": "출력 폴더 이미지 불러오기",
-    "desc": "생성 결과가 저장된 출력 폴더에서 이미지 불러오기"
-  },
-  "LoadImageTextDataSetFromFolder": {
-    "name": "폴더에서 이미지-텍스트 쌍 불러오기",
-    "desc": "폴더에서 이미지와 설명 텍스트 쌍 데이터 불러오기"
-  },
-  "Painter": {
-    "name": "그림판",
-    "desc": "캔버스에 직접 그림이나 마스크를 그리는 도구"
-  },
-  "PreviewImage": {
-    "name": "이미지 미리보기",
-    "desc": "저장 없이 생성된 이미지를 화면에 바로 표시"
-  },
-  "SaveAnimatedPNG": {
-    "name": "움직이는 PNG 저장",
-    "desc": "여러 프레임을 움직이는 APNG 이미지로 저장"
-  },
-  "SaveAnimatedWEBP": {
-    "name": "움직이는 WEBP 저장",
-    "desc": "여러 프레임을 움직이는 WEBP 이미지로 저장"
-  },
-  "SaveImage": {
-    "name": "이미지 저장",
-    "desc": "생성된 이미지를 출력 폴더에 파일로 저장"
-  },
-  "SaveImageAdvanced": {
-    "name": "고급 이미지 저장",
-    "desc": "세부 형식과 옵션을 지정해 출력 폴더에 이미지 저장"
-  },
-  "SaveImageDataSetToFolder": {
-    "name": "폴더에 이미지 묶음 저장 (구버전)",
-    "desc": "지정한 폴더에 여러 이미지를 PNG 파일로 저장"
-  },
-  "SaveImageTextDataSetToFolder": {
-    "name": "폴더에 이미지-텍스트 쌍 저장",
-    "desc": "지정한 폴더에 이미지와 설명 텍스트 쌍 저장"
-  },
-  "SaveSVGNode": {
-    "name": "SVG 벡터 이미지 저장",
-    "desc": "SVG 벡터 그래픽 파일을 디스크에 저장"
-  },
-  "WebcamCapture": {
-    "name": "웹캠 촬영",
-    "desc": "연결된 웹캠으로 실시간 이미지 촬영"
-  },
-  "AdjustBrightness": {
-    "name": "이미지 밝기 조절",
-    "desc": "이미지의 전체적인 밝기 수준 조절"
-  },
-  "AdjustContrast": {
-    "name": "이미지 대비 조절",
-    "desc": "이미지의 명암 대비 강도 조절"
-  },
-  "RemoveBackground": {
-    "name": "배경 제거",
-    "desc": "피사체 영역을 분리해 이미지 배경 제거"
-  },
-  "BatchImagesNode": {
-    "name": "이미지 묶음 합치기",
-    "desc": "여러 이미지를 하나의 이미지 묶음으로 결합"
-  },
-  "ImageBatch": {
-    "name": "이미지 묶음 합치기 (구버전)",
-    "desc": "두 이미지를 하나의 이미지 묶음으로 결합"
-  },
-  "ImageDeduplication": {
-    "name": "중복 이미지 제거",
-    "desc": "이미지 목록에서 중복되거나 매우 유사한 이미지 제거"
-  },
-  "ImageFromBatch": {
-    "name": "묶음에서 이미지 꺼내기",
-    "desc": "이미지 묶음에서 원하는 순서의 이미지 추출"
-  },
-  "ImageGrid": {
-    "name": "이미지 격자 배열",
-    "desc": "여러 이미지를 바둑판 형태의 한 장으로 배치"
-  },
-  "ImageMergeTileList": {
-    "name": "분할 이미지 타일 합치기",
-    "desc": "여러 조각으로 나뉜 이미지 타일을 하나로 병합"
-  },
-  "MergeImageLists": {
-    "name": "이미지 목록 합치기 (구버전)",
-    "desc": "여러 이미지 목록을 하나의 목록으로 연결"
-  },
-  "RebatchImages": {
-    "name": "이미지 묶음 크기 재조정",
-    "desc": "이미지 묶음을 지정한 개수 단위로 다시 나누기"
-  }
+  "wanBlockSwap": "오류를 일으키는 WAN 메모리 절약 기능 무효화",
+  "BuildPoseFile": "자세 데이터로 움직이는 3D 파일 또는 모션 파일 생성",
+  "CameraAngle": "3D 미리보기로 피사체 주변 카메라 각도 및 정보 생성",
+  "CreateCameraInfo": "회전·거리 기반의 3D 카메라 위치 및 각도 정보 생성",
+  "Get3DComponents": "3D 모델 파일에서 편집 가능한 입체 형상 데이터 추출",
+  "Load3D": "3D 모델 및 애니메이션 파일 불러오기",
+  "Load3DAdvanced": "세부 설정을 포함한 3D 모델 파일 불러오기",
+  "MeshToFile3D": "저장·미리보기용 3D 파일 형식으로 입체 형상 변환",
+  "Preview3D": "저장 없이 3D 모델 및 애니메이션 미리보기",
+  "Preview3DAdvanced": "저장 없이 3D 모델 파일 미리보기",
+  "PreviewGaussianSplat": "저장 없이 3D 입자(스플랫) 파일 미리보기",
+  "PreviewPointCloud": "저장 없이 3D 점군 데이터 파일 미리보기",
+  "Save3DAdvanced": "세부 설정을 적용해 3D 모델 파일 저장",
+  "SaveGLB": "3D 모델 데이터를 GLB 파일로 저장",
+  "SaveGaussianSplat": "3D 입자(스플랫) 모델 파일 저장",
+  "SavePointCloud": "3D 점군 데이터를 파일로 저장",
+  "VoxelToMesh": "3D 입체 격자 데이터를 표면 형상으로 변환",
+  "VoxelToMeshBasic": "3D 입체 격자 데이터를 표면 형상으로 변환",
+  "DecimateMesh": "목표 면 수에 맞춰 3D 형상 데이터 경량화",
+  "FillHoles": "기존 형태를 유지하며 3D 형상의 빈 구멍 채우기",
+  "GetMeshInfo": "3D 형상의 꼭짓점과 면 등 기본 정보 확인",
+  "MergeMeshes": "여러 개의 3D 형상을 하나의 형상으로 병합",
+  "MeshSmoothNormals": "3D 형상의 각진 표면을 부드럽게 다듬기",
+  "PaintMesh": "입체 격자의 가장 가까운 색상으로 3D 형상 채색",
+  "RemeshMesh": "균일한 격자 구조로 3D 형상 표면 다시 생성",
+  "RenderMesh": "지정한 카메라 시점에서 3D 형상을 이미지로 렌더링",
+  "RotateMesh": "X·Y·Z 축 각도 기준으로 3D 형상 회전",
+  "WeldVertices": "겹치거나 가까운 3D 형상 꼭짓점을 하나로 결합",
+  "File3DToSplat": "3D 파일을 3D 입자(스플랫) 데이터로 변환",
+  "GetSplatCount": "3D 입자(스플랫) 데이터에 포함된 총 입자 수 반환",
+  "MergeSplat": "여러 3D 입자(스플랫) 데이터를 하나로 병합",
+  "RenderSplat": "3D 입자(스플랫) 데이터를 이미지로 렌더링",
+  "SplatToFile3D": "저장·미리보기용 3D 파일로 3D 입자 데이터 변환",
+  "SplatToMesh": "3D 입자(스플랫)에서 색상이 입혀진 3D 형상 추출",
+  "TransformSplat": "3D 입자(스플랫) 데이터의 위치·회전·크기 조절",
+  "ApplyTextureToMesh": "3D 형상 전개도에 구워진 질감 이미지 적용",
+  "BakeAmbientOcclusion": "고해상도 형상의 틈새 음영을 저해상도 질감으로 추출",
+  "BakeNormalMapFromMesh": "고해상도 형상의 입체 요철 정보를 질감 이미지로 추출",
+  "BakeTextureFromVoxel": "3D 형상 전개도에 입체 격자의 색상·질감 추출",
+  "MeshTextureToImage": "3D 형상에 포함된 색상·금속성 등 질감 이미지 분리",
+  "RenderUVAtlas": "3D 형상의 표면 전개도(UV)를 이미지로 렌더링",
+  "UnwrapMesh": "질감을 입히기 위해 3D 형상 표면을 평면으로 펼치기",
+  "EasyCache": "중간 계산 결과를 재사용해 생성 속도 향상",
+  "LazyCache": "설정 부담을 줄인 간편 방식의 연산 결과 캐시",
+  "ModelComputeDtype": "생성 모델의 수치 계산 정밀도 형식 지정",
+  "VAEComputeDtype": "이미지 변환기(VAE)의 계산 정밀도 형식 지정",
+  "CFGNorm": "프롬프트 반영 강도 수치를 안정적으로 보정",
+  "CFGZeroStar": "생성 초기 단계의 프롬프트 안내 강도 최적화",
+  "LTXVModalityGuidance": "LTXV 모델에서 소리와 영상의 조화도를 높이는 보정",
+  "LTXVSpatioTemporalGuidance": "LTXV 영상의 움직임과 공간 일관성 향상 보정",
+  "NAGuidance": "제외할 요소(부정 프롬프트) 반영을 돕는 주의 보정",
+  "SkipLayerGuidanceDiT": "DiT 계열 모델의 디테일과 구조를 높이는 생성 보정",
+  "SkipLayerGuidanceDiTSimple": "부정 조건 경로만 조절하는 간편 DiT 생성 보정",
+  "SkipLayerGuidanceSD3": "SD3 등 DiT 모델에 적용하는 계층 건너뛰기 보정",
+  "TCFG": "부정 조건 방향을 정교하게 다듬어 생성 품질 개선",
+  "ConditioningTimestepsRange": "생성 과정 중 특정 시간 구간에만 생성 조건 적용",
+  "SetClipHooks": "텍스트 해석기(CLIP)에 단계별 동작 후크 연결",
+  "CombineHooks2": "2개의 생성 제어 후크를 하나로 결합",
+  "CombineHooks4": "4개의 생성 제어 후크를 하나로 결합",
+  "CombineHooks8": "8개의 생성 제어 후크를 하나로 결합",
+  "PairConditioningCombine": "긍정·부정 생성 조건 쌍을 하나로 결합",
+  "PairConditioningSetDefaultCombine": "생성 조건 쌍의 기본 결합 방식 지정",
+  "PairConditioningSetProperties": "긍정·부정 생성 조건 쌍에 강도 등 세부 속성 지정",
+  "PairConditioningSetPropertiesAndCombine": "생성 조건 쌍에 속성을 지정하고 하나로 결합",
+  "ConditioningSetDefaultCombine": "단일 생성 조건의 기본 결합 방식 설정",
+  "ConditioningSetProperties": "단일 생성 조건에 강도와 적용 범위 등 속성 지정",
+  "ConditioningSetPropertiesAndCombine": "단일 생성 조건에 속성을 지정하고 결합",
+  "CreateHookLora": "단계별 적용이 가능한 LoRA 제어 후크 생성",
+  "CreateHookLoraModelOnly": "이미지 모델에만 적용되는 LoRA 제어 후크 생성",
+  "CreateHookModelAsLora": "일반 모델 가중치를 LoRA 제어 후크 형태로 생성",
+  "CreateHookModelAsLoraModelOnly": "이미지 모델 가중치만 LoRA 제어 후크로 변환",
+  "CreateHookKeyframe": "특정 시점에 후크 강도를 바꾸는 키프레임 생성",
+  "CreateHookKeyframesFromFloats": "숫자 목록을 이용해 후크 강도 변화 키프레임 생성",
+  "CreateHookKeyframesInterpolated": "시작과 끝 사이를 부드럽게 잇는 키프레임 생성",
+  "SetHookKeyframes": "생성한 시간별 강도 키프레임을 후크에 연결",
+  "MultiGPU_WorkUnits": "여러 GPU에 생성 작업을 나누어 처리 속도 가속",
+  "SelectCLIPDevice": "텍스트 해석기(CLIP)를 실행할 CPU 또는 GPU 지정",
+  "SelectModelDevice": "생성 모델을 실행할 CPU 또는 특정 GPU 지정",
+  "SelectVAEDevice": "이미지 변환기(VAE)를 실행할 장치(GPU 등) 지정",
+  "AudioAdjustVolume": "데시벨(dB) 단위로 오디오 음량 크기 조절",
+  "AudioConcat": "두 오디오를 지정한 순서대로 앞뒤로 연결",
+  "AudioEqualizer3Band": "오디오의 저음·중음·고음 대역 음색 조절",
+  "AudioMerge": "두 오디오 파형을 겹쳐 하나의 트랙으로 합성",
+  "EmptyAudio": "지정한 길이의 무음 오디오 데이터 생성",
+  "JoinAudioChannels": "좌·우 모노 채널을 하나의 스테레오 오디오로 결합",
+  "LoadAudio": "컴퓨터에서 오디오 파일 불러오기",
+  "PreviewAudio": "저장 없이 생성된 오디오 바로 재생",
+  "RecordAudio": "마이크 소리를 오디오 파일로 저장",
+  "SaveAudio": "오디오를 무손실 FLAC 파일로 저장",
+  "SaveAudioAdvanced": "출력 폴더에 오디오를 원하는 형식으로 저장",
+  "SaveAudioMP3": "오디오를 MP3 파일로 저장",
+  "SaveAudioOpus": "오디오를 Opus 파일로 저장",
+  "SplitAudioChannels": "스테레오 오디오를 왼쪽과 오른쪽 채널로 분리",
+  "TrimAudioDuration": "지정한 시간 범위로 오디오 길이 자르기",
+  "DifferentialDiffusion": "마스크 강도에 따라 영역별로 다르게 이미지 수정",
+  "FluxKVCache": "Flux 모델에서 참조 이미지 처리 속도 최적화",
+  "FreSca": "세부 묘사와 전체 구도의 반영 비율을 주파수별 조절",
+  "LatentBlend": "두 개의 작업용 이미지 데이터를 자연스럽게 혼합",
+  "LoraSave": "모델 차이에서 스타일·학습 데이터(LoRA) 추출 및 저장",
+  "Mahiro": "부정 조건보다 긍정 프롬프트 방향을 더 강하게 반영",
+  "PerpNeg": "부정 프롬프트 간섭을 줄여 생성 품질 개선",
+  "PerpNegGuider": "부정 프롬프트의 부작용을 줄이는 생성 안내기",
+  "SamplerEulerCFGpp": "안정적인 수렴을 돕는 개선된 오일러 생성 방식",
+  "SelfAttentionGuidance": "모델 내부의 주의 집중 정보를 활용해 디테일 향상",
+  "TorchCompileModel": "PyTorch 컴파일로 모델 추론 속도 가속",
+  "CLIPAttentionMultiply": "텍스트 해석기(CLIP)의 주의 집중 가중치 조절",
+  "UNetCrossAttentionMultiply": "프롬프트와 이미지 연결 강도 가중치 조절",
+  "UNetSelfAttentionMultiply": "이미지 내부 요소 간 연결 강도 가중치 조절",
+  "UNetTemporalAttentionMultiply": "영상 프레임 간 시간적 연결 강도 가중치 조절",
+  "StableCascade_SuperResolutionControlnet": "Stable Cascade 모델용 고해상도 제어 기능 적용",
+  "AddLayer": "합성할 이미지에 새로운 레이어 추가",
+  "EmptyImage": "지정한 크기와 단색으로 채워진 빈 이미지 생성",
+  "GetImageSize": "이미지의 가로·세로 해상도와 묶음 개수 반환",
+  "ImageCompare": "슬라이더로 두 이미지를 나란히 비교",
+  "ImageCompositor": "여러 레이어를 겹쳐 하나의 합성 이미지 생성",
+  "LayersFromBoundingBoxes": "이미지 묶음과 위치 상자로 프레임별 레이어 생성",
+  "LoadImage": "컴퓨터에서 이미지 파일 불러오기",
+  "LoadImageDataSetFromFolder": "지정한 폴더 내 이미지 파일들을 목록으로 불러오기",
+  "LoadImageMask": "이미지의 특정 채널이나 투명 영역을 마스크로 불러오기",
+  "LoadImageOutput": "생성 결과가 저장된 출력 폴더에서 이미지 불러오기",
+  "LoadImageTextDataSetFromFolder": "폴더에서 이미지와 설명 텍스트 쌍 데이터 불러오기",
+  "Painter": "캔버스에 직접 그림이나 마스크를 그리는 도구",
+  "PreviewImage": "저장 없이 생성된 이미지를 화면에 바로 표시",
+  "SaveAnimatedPNG": "여러 프레임을 움직이는 APNG 이미지로 저장",
+  "SaveAnimatedWEBP": "여러 프레임을 움직이는 WEBP 이미지로 저장",
+  "SaveImage": "생성된 이미지를 출력 폴더에 파일로 저장",
+  "SaveImageAdvanced": "세부 형식과 옵션을 지정해 출력 폴더에 이미지 저장",
+  "SaveImageDataSetToFolder": "지정한 폴더에 여러 이미지를 PNG 파일로 저장",
+  "SaveImageTextDataSetToFolder": "지정한 폴더에 이미지와 설명 텍스트 쌍 저장",
+  "SaveSVGNode": "SVG 벡터 그래픽 파일을 디스크에 저장",
+  "WebcamCapture": "연결된 웹캠으로 실시간 이미지 촬영",
+  "AdjustBrightness": "이미지의 전체적인 밝기 수준 조절",
+  "AdjustContrast": "이미지의 명암 대비 강도 조절",
+  "RemoveBackground": "피사체 영역을 분리해 이미지 배경 제거",
+  "BatchImagesNode": "여러 이미지를 하나의 이미지 묶음으로 결합",
+  "ImageBatch": "두 이미지를 하나의 이미지 묶음으로 결합",
+  "ImageDeduplication": "이미지 목록에서 중복되거나 매우 유사한 이미지 제거",
+  "ImageFromBatch": "이미지 묶음에서 원하는 순서의 이미지 추출",
+  "ImageGrid": "여러 이미지를 바둑판 형태의 한 장으로 배치",
+  "ImageMergeTileList": "여러 조각으로 나뉜 이미지 타일을 하나로 병합",
+  "MergeImageLists": "여러 이미지 목록을 하나의 목록으로 연결",
+  "RebatchImages": "이미지 묶음을 지정한 개수 단위로 다시 나누기"
 }

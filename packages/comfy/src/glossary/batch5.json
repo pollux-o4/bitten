@@ -1,570 +1,144 @@
 {
-  "VideoTriangleCFGGuidance": {
-    "name": "영상 삼각 가이던스",
-    "desc": "영상 생성 시 프롬프트 반영 강도를 삼각 파형으로 조절"
-  },
-  "AddNoise": {
-    "name": "노이즈 추가",
-    "desc": "작업용 이미지 데이터에 무작위 노이즈 추가"
-  },
-  "DisableNoise": {
-    "name": "노이즈 끄기",
-    "desc": "샘플링 과정에서 노이즈 추가를 비활성화"
-  },
-  "RandomNoise": {
-    "name": "무작위 노이즈",
-    "desc": "시드 값을 바탕으로 무작위 노이즈 생성"
-  },
-  "KSamplerSelect": {
-    "name": "샘플러 선택",
-    "desc": "이미지 생성에 사용할 샘플링 방식 선택"
-  },
-  "SamplerARVideo": {
-    "name": "AR 영상 샘플러",
-    "desc": "자기회귀 방식의 영상 생성용 샘플러 선택"
-  },
-  "SamplerDPMAdaptative": {
-    "name": "DPM 적응형 샘플러",
-    "desc": "단계 크기를 자동 조절하는 DPM 샘플러 선택"
-  },
-  "SamplerDPMPP_2M_SDE": {
-    "name": "DPM++ 2M SDE 샘플러",
-    "desc": "DPM++ 2M SDE 방식의 샘플러 선택"
-  },
-  "SamplerDPMPP_2S_Ancestral": {
-    "name": "DPM++ 2S 조상 샘플러",
-    "desc": "DPM++ 2S Ancestral 방식의 샘플러 선택"
-  },
-  "SamplerDPMPP_3M_SDE": {
-    "name": "DPM++ 3M SDE 샘플러",
-    "desc": "DPM++ 3M SDE 방식의 샘플러 선택"
-  },
-  "SamplerDPMPP_SDE": {
-    "name": "DPM++ SDE 샘플러",
-    "desc": "DPM++ SDE 방식의 샘플러 선택"
-  },
-  "SamplerER_SDE": {
-    "name": "ER SDE 샘플러",
-    "desc": "ER SDE 방식의 이미지 생성 샘플러 선택"
-  },
-  "SamplerEulerAncestral": {
-    "name": "Euler 조상 샘플러",
-    "desc": "Euler Ancestral 방식의 샘플러 선택"
-  },
-  "SamplerEulerAncestralCFGPP": {
-    "name": "Euler 조상 CFG++",
-    "desc": "CFG++가 적용된 Euler Ancestral 샘플러 선택"
-  },
-  "SamplerLCM": {
-    "name": "LCM 샘플러",
-    "desc": "단계별 노이즈 조절이 가능한 고속 LCM 샘플러 선택"
-  },
-  "SamplerLCMUpscale": {
-    "name": "LCM 확대 샘플러",
-    "desc": "고해상도 확대에 특화된 LCM 샘플러 선택"
-  },
-  "SamplerLMS": {
-    "name": "LMS 샘플러",
-    "desc": "LMS 방식의 이미지 생성 샘플러 선택"
-  },
-  "SamplerSASolver": {
-    "name": "SA-Solver 샘플러",
-    "desc": "SA-Solver 방식의 이미지 생성 샘플러 선택"
-  },
-  "SamplerSEEDS2": {
-    "name": "SEEDS 2 샘플러",
-    "desc": "다양한 SEEDS 2 계열 샘플러 중 하나 선택"
-  },
-  "VOIDSampler": {
-    "name": "VOID 샘플러",
-    "desc": "VOID 방식의 이미지 생성 샘플러 선택"
-  },
-  "AlignYourStepsScheduler": {
-    "name": "AYS 스케줄러",
-    "desc": "적은 단계로 선명한 결과를 내는 노이즈 일정 생성"
-  },
-  "BasicScheduler": {
-    "name": "기본 스케줄러",
-    "desc": "기본 노이즈 제거 일정 계산"
-  },
-  "BetaSamplingScheduler": {
-    "name": "베타 스케줄러",
-    "desc": "베타 분포 기반의 노이즈 제거 일정 생성"
-  },
-  "ExponentialScheduler": {
-    "name": "지수 스케줄러",
-    "desc": "지수 함수 기반의 노이즈 제거 일정 생성"
-  },
-  "Flux2Scheduler": {
-    "name": "Flux2 스케줄러",
-    "desc": "Flux2 모델에 맞춘 노이즈 제거 일정 생성"
-  },
-  "GITSScheduler": {
-    "name": "GITS 스케줄러",
-    "desc": "GITS 방식의 최적화된 노이즈 제거 일정 생성"
-  },
-  "Ideogram4Scheduler": {
-    "name": "Ideogram 4 스케줄러",
-    "desc": "Ideogram 4 모델용 노이즈 제거 일정 생성"
-  },
-  "KarrasScheduler": {
-    "name": "Karras 스케줄러",
-    "desc": "Karras 방식의 노이즈 제거 일정 생성"
-  },
-  "LTXVScheduler": {
-    "name": "LTXV 스케줄러",
-    "desc": "LTXV 영상 모델용 노이즈 제거 일정 생성"
-  },
-  "LaplaceScheduler": {
-    "name": "라플라스 스케줄러",
-    "desc": "라플라스 분포 기반의 노이즈 제거 일정 생성"
-  },
-  "OptimalStepsScheduler": {
-    "name": "최적 단계 스케줄러",
-    "desc": "효율적인 최적 단계의 노이즈 제거 일정 생성"
-  },
-  "PolyexponentialScheduler": {
-    "name": "다항지수 스케줄러",
-    "desc": "다항지수 곡선 기반의 노이즈 제거 일정 생성"
-  },
-  "SDTurboScheduler": {
-    "name": "SD Turbo 스케줄러",
-    "desc": "SD Turbo 고속 모델용 노이즈 제거 일정 생성"
-  },
-  "VPScheduler": {
-    "name": "VP 스케줄러",
-    "desc": "분산 보존 방식의 노이즈 제거 일정 생성"
-  },
-  "ExtendIntermediateSigmas": {
-    "name": "중간 시그마 확장",
-    "desc": "기존 노이즈 일정 사이에 중간 단계 추가"
-  },
-  "FlipSigmas": {
-    "name": "시그마 반전",
-    "desc": "노이즈 제거 일정 순서 반전"
-  },
-  "ManualSigmas": {
-    "name": "수동 시그마 입력",
-    "desc": "사용자가 직접 입력한 노이즈 일정 적용"
-  },
-  "SamplingPercentToSigma": {
-    "name": "샘플링 비율 변환",
-    "desc": "샘플링 진행 비율을 노이즈 강도 값으로 변환"
-  },
-  "SetFirstSigma": {
-    "name": "첫 시그마 설정",
-    "desc": "노이즈 일정의 첫 번째 강도 값 지정"
-  },
-  "SplitSigmas": {
-    "name": "시그마 분할",
-    "desc": "노이즈 일정을 지정한 단계 기준으로 둘로 나눔"
-  },
-  "SplitSigmasDenoise": {
-    "name": "노이즈 제거용 분할",
-    "desc": "노이즈 제거 비율에 따라 일정을 둘로 나눔"
-  },
-  "LoadTrainingDataset": {
-    "name": "학습 데이터 불러오기",
-    "desc": "디스크에 저장된 학습용 데이터셋 불러오기"
-  },
-  "LossGraphNode": {
-    "name": "손실 그래프 그리기",
-    "desc": "모델 학습 중 손실 값 변화를 그래프로 시각화"
-  },
-  "MakeTrainingDataset": {
-    "name": "학습 데이터셋 만들기",
-    "desc": "이미지와 텍스트를 변환해 학습용 데이터셋 생성"
-  },
-  "ResolutionBucket": {
-    "name": "해상도별 묶기",
-    "desc": "학습 데이터를 해상도 기준 그룹으로 분류"
-  },
-  "SaveTrainingDataset": {
-    "name": "학습 데이터 저장",
-    "desc": "생성한 학습용 데이터셋을 디스크에 저장"
-  },
-  "TrainLoraNode": {
-    "name": "LoRA 학습",
-    "desc": "준비된 데이터셋으로 LoRA 모델 학습 실행"
-  },
-  "ElevenLabsVoiceSelector": {
-    "name": "ElevenLabs 음성 선택",
-    "desc": "ElevenLabs 음성 합성용 기본 목소리 선택"
-  },
-  "FishAudioVoiceSelector": {
-    "name": "Fish Audio 음성 선택",
-    "desc": "Fish Audio 라이브러리에서 합성용 목소리 선택"
-  },
-  "ByteDanceCreateImageAsset": {
-    "name": "ByteDance 이미지 등록",
-    "desc": "Seedance 2.0용 개인 이미지 에셋 업로드 및 등록"
-  },
-  "Krea2StyleReferenceNode": {
-    "name": "Krea 2 스타일 참조",
-    "desc": "Krea 2 생성에 참고할 이미지 스타일 추가"
-  },
-  "LumaReferenceNode": {
-    "name": "Luma 참조 이미지",
-    "desc": "Luma 이미지 생성에 쓸 참조 이미지와 가중치 설정"
-  },
-  "RecraftColorRGB": {
-    "name": "Recraft RGB 색상",
-    "desc": "RGB 값을 지정해 Recraft용 색상 생성"
-  },
-  "RecraftControls": {
-    "name": "Recraft 세부 제어",
-    "desc": "Recraft 이미지 생성 맞춤 제어 옵션 설정"
-  },
-  "RecraftStyleV3DigitalIllustration": {
-    "name": "Recraft 디지털 일러스트",
-    "desc": "Recraft 디지털 일러스트 스타일과 세부 스타일 선택"
-  },
-  "RecraftStyleV3InfiniteStyleLibrary": {
-    "name": "Recraft 무한 스타일",
-    "desc": "기존 UUID를 이용해 Recraft 스타일 라이브러리 선택"
-  },
-  "RecraftStyleV3LogoRaster": {
-    "name": "Recraft 로고 래스터",
-    "desc": "Recraft 로고 래스터 스타일과 세부 스타일 선택"
-  },
-  "RecraftStyleV3RealisticImage": {
-    "name": "Recraft 실사 스타일",
-    "desc": "Recraft 실사 이미지 스타일과 세부 스타일 선택"
-  },
-  "GeminiInputFiles": {
-    "name": "Gemini 입력 파일",
-    "desc": "Gemini 언어 모델에 전달할 입력 파일 준비"
-  },
-  "OpenAIChatConfig": {
-    "name": "OpenAI 고급 설정",
-    "desc": "OpenAI 챗 노드용 고급 세부 옵션 지정"
-  },
-  "OpenAIInputFiles": {
-    "name": "OpenAI 입력 파일",
-    "desc": "OpenAI 챗 노드에 전달할 텍스트·PDF 파일 준비"
-  },
-  "ByteDanceCreateVideoAsset": {
-    "name": "ByteDance 영상 등록",
-    "desc": "Seedance 2.0용 개인 영상 에셋 업로드 및 등록"
-  },
-  "LumaConceptsNode": {
-    "name": "Luma 카메라 콘셉트",
-    "desc": "Luma 영상 생성용 카메라 움직임 콘셉트 설정"
-  },
-  "LumaRay32KeyframeNode": {
-    "name": "Luma Ray 3.2 키프레임",
-    "desc": "Ray 3.2 영상 타임라인 특정 위치에 기준 이미지 고정"
-  },
-  "PixverseTemplateNode": {
-    "name": "PixVerse 템플릿",
-    "desc": "PixVerse 영상 생성용 템플릿 선택"
-  },
-  "RunwayAleph2KeyframeNode": {
-    "name": "Runway Aleph2 키프레임",
-    "desc": "Aleph2 입력 영상의 특정 시점에 가이드 이미지 연결"
-  },
-  "RunwayAleph2PromptImageNode": {
-    "name": "Runway Aleph2 프롬프트 이미지",
-    "desc": "Aleph2 결과 영상의 특정 시점에 가이드 이미지 연결"
-  },
-  "LoopIteration": {
-    "name": "반복 횟수",
-    "desc": "현재 반복 실행의 회차 정보 제공"
-  },
-  "LoopProgress": {
-    "name": "반복 진행률",
-    "desc": "전체 반복 작업의 현재 진행 상태 표시"
-  },
-  "LoopResult": {
-    "name": "반복 결과",
-    "desc": "반복 실행을 통해 모인 최종 결과 출력"
-  },
-  "AddTextPrefix": {
-    "name": "텍스트 접두사 추가",
-    "desc": "모든 텍스트 앞부분에 지정한 문자열 추가"
-  },
-  "AddTextSuffix": {
-    "name": "텍스트 접미사 추가",
-    "desc": "모든 텍스트 뒷부분에 지정한 문자열 추가"
-  },
-  "BuildJsonPromptIdeogram": {
-    "name": "Ideogram JSON 프롬프트",
-    "desc": "Ideogram 4 모델용 JSON 형식 프롬프트 생성"
-  },
-  "CaseConverter": {
-    "name": "대소문자 변환",
-    "desc": "영문 텍스트의 대소문자 형식 변환"
-  },
-  "ConvertArrayToString": {
-    "name": "배열을 텍스트로 변환",
-    "desc": "여러 항목이 담긴 배열을 하나의 문자열로 변환"
-  },
-  "ConvertDictionaryToString": {
-    "name": "사전을 텍스트로 변환",
-    "desc": "키-값 쌍 데이터를 하나의 문자열로 변환"
-  },
-  "JsonExtractString": {
-    "name": "JSON에서 텍스트 추출",
-    "desc": "JSON 데이터에서 지정한 키의 값 추출"
-  },
-  "MergeTextLists": {
-    "name": "텍스트 목록 합치기",
-    "desc": "여러 개의 텍스트 목록을 하나로 연결"
-  },
-  "RegexExtract": {
-    "name": "정규식 텍스트 추출",
-    "desc": "정규표현식 패턴과 일치하는 텍스트 부분 추출"
-  },
-  "RegexMatch": {
-    "name": "정규식 일치 확인",
-    "desc": "텍스트가 정규표현식 패턴과 일치하는지 확인"
-  },
-  "RegexReplace": {
-    "name": "정규식 텍스트 바꾸기",
-    "desc": "정규표현식 패턴으로 텍스트를 찾아 다른 글자로 교체"
-  },
-  "ReplaceText": {
-    "name": "텍스트 바꾸기(구버전)",
-    "desc": "모든 텍스트에서 지정한 단어를 찾아 교체"
-  },
-  "SaveText": {
-    "name": "텍스트 저장",
-    "desc": "텍스트 내용을 출력 폴더에 파일로 저장"
-  },
-  "StringCompare": {
-    "name": "텍스트 비교",
-    "desc": "두 텍스트가 같은지 또는 조건에 맞는지 비교"
-  },
-  "StringConcatenate": {
-    "name": "텍스트 이어붙이기",
-    "desc": "두 개 이상의 텍스트를 하나로 연결"
-  },
-  "StringContains": {
-    "name": "텍스트 포함 확인",
-    "desc": "텍스트 안에 특정 단어가 들어있는지 확인"
-  },
-  "StringFormat": {
-    "name": "텍스트 서식 지정",
-    "desc": "지정한 서식 틀에 맞춰 텍스트 조합"
-  },
-  "StringLength": {
-    "name": "텍스트 길이 계산",
-    "desc": "입력된 텍스트의 글자 수 계산"
-  },
-  "StringReplace": {
-    "name": "텍스트 바꾸기",
-    "desc": "텍스트 안의 특정 문자열을 다른 문자열로 교체"
-  },
-  "StringSubstring": {
-    "name": "텍스트 일부 자르기",
-    "desc": "지정한 위치와 길이에 맞춰 텍스트 일부 추출"
-  },
-  "StringTrim": {
-    "name": "텍스트 양끝 다듬기",
-    "desc": "텍스트 앞뒤의 불필요한 공백이나 문자 제거"
-  },
-  "StripWhitespace": {
-    "name": "공백 제거",
-    "desc": "모든 텍스트의 앞뒤 공백 제거"
-  },
-  "TextGenerate": {
-    "name": "텍스트 생성(구버전)",
-    "desc": "입력 조건을 바탕으로 새로운 텍스트 생성"
-  },
-  "TextGenerateLTX2Prompt": {
-    "name": "LTX2 프롬프트 생성",
-    "desc": "LTX2 모델에 알맞은 프롬프트 텍스트 자동 생성"
-  },
-  "TextGenerateV2": {
-    "name": "텍스트 생성",
-    "desc": "언어 모델을 이용해 새로운 텍스트 생성"
-  },
-  "TextOverlay": {
-    "name": "이미지에 글자 얹기",
-    "desc": "이미지나 이미지 묶음 위에 텍스트를 겹쳐 그림"
-  },
-  "TextToLowercase": {
-    "name": "소문자로 변환",
-    "desc": "모든 영문 텍스트를 소문자로 변환"
-  },
-  "TextToUppercase": {
-    "name": "대문자로 변환",
-    "desc": "모든 영문 텍스트를 대문자로 변환"
-  },
-  "TruncateText": {
-    "name": "텍스트 길이 자르기",
-    "desc": "텍스트를 지정한 최대 글자 수에 맞춰 자름"
-  },
-  "ColorToRGBInt": {
-    "name": "색상 선택기",
-    "desc": "선택한 색상의 RGB 정숫값과 16진수 코드 반환"
-  },
-  "ComfyMathExpression": {
-    "name": "수식 계산",
-    "desc": "입력한 수학 공식을 계산해 결괏값 출력"
-  },
-  "ComfyNumberConvert": {
-    "name": "숫자 형식 변환",
-    "desc": "정수와 실수 등 숫자의 데이터 형식 변환"
-  },
-  "CreateBoundingBoxes": {
-    "name": "영역 상자 그리기",
-    "desc": "캔버스에 영역 상자를 그려 Ideogram 프롬프트 생성"
-  },
-  "CreateList": {
-    "name": "목록 만들기",
-    "desc": "여러 항목을 하나로 묶어 목록 생성"
-  },
-  "CurveEditor": {
-    "name": "곡선 편집기",
-    "desc": "그래프 곡선을 조절해 수치 변화 패턴 생성"
-  },
-  "CustomCombo": {
-    "name": "사용자 지정 선택",
-    "desc": "원하는 선택지 목록을 만들어 값 선택"
-  },
-  "GetItemFromList": {
-    "name": "목록에서 항목 꺼내기",
-    "desc": "목록에서 지정한 순서의 항목 하나를 추출"
-  },
-  "ImageHistogram": {
-    "name": "이미지 히스토그램",
-    "desc": "이미지의 밝기와 색상 분포를 그래프로 분석"
-  },
-  "PreviewAny": {
-    "name": "텍스트 미리보기",
-    "desc": "입력된 모든 값을 텍스트 형태로 화면에 표시"
-  },
-  "ResolutionSelector": {
-    "name": "해상도 선택기",
-    "desc": "화면 비율과 화소 수로 가로·세로 크기 계산"
-  },
-  "SeedNode": {
-    "name": "시드 설정",
-    "desc": "무작위 생성 결과를 결정하는 시드 번호 지정"
-  },
-  "BranchNode": {
-    "name": "입력 분기 선택",
-    "desc": "연결된 여러 입력 중 이름으로 하나를 선택"
-  },
-  "ComfyAndNode": {
-    "name": "AND 논리 연산",
-    "desc": "모든 입력 값이 참일 때만 참을 반환"
-  },
-  "ComfyNotNode": {
-    "name": "NOT 논리 연산",
-    "desc": "입력 값의 참·거짓을 반대로 뒤집어 반환"
-  },
-  "ComfyOrNode": {
-    "name": "OR 논리 연산",
-    "desc": "입력 값 중 하나라도 참이면 참을 반환"
-  },
-  "ComfySwitchNode": {
-    "name": "조건부 전환 스위치",
-    "desc": "조건에 따라 두 입력 중 하나를 선택해 출력"
-  },
-  "EndLoop": {
-    "name": "반복 끝",
-    "desc": "작업 흐름의 반복 구간을 마무리"
-  },
-  "StartLoop": {
-    "name": "반복 시작",
-    "desc": "작업 흐름의 반복 실행 구간 시작"
-  },
-  "PrimitiveBoolean": {
-    "name": "참·거짓 값",
-    "desc": "참 또는 거짓의 논리 값 입력"
-  },
-  "PrimitiveBoundingBox": {
-    "name": "영역 상자 값",
-    "desc": "위치와 크기를 나타내는 영역 상자 값 입력"
-  },
-  "PrimitiveFloat": {
-    "name": "실수 값",
-    "desc": "소수점이 포함된 숫자 값 입력"
-  },
-  "PrimitiveInt": {
-    "name": "정수 값",
-    "desc": "소수점이 없는 정수 숫자 값 입력"
-  },
-  "PrimitiveString": {
-    "name": "한 줄 텍스트",
-    "desc": "한 줄짜리 짧은 문자열 값 입력"
-  },
-  "PrimitiveStringMultiline": {
-    "name": "여러 줄 텍스트",
-    "desc": "줄바꿈이 포함된 긴 문자열 값 입력"
-  },
-  "ConcatenateVideo": {
-    "name": "영상 이어붙이기",
-    "desc": "호환되는 여러 영상을 재인코딩 없이 순서대로 연결"
-  },
-  "CreateVideo": {
-    "name": "이미지로 영상 만들기",
-    "desc": "여러 장의 이미지를 연결해 하나의 영상 생성"
-  },
-  "FrameInterpolate": {
-    "name": "프레임 보간 실행",
-    "desc": "영상 프레임 사이에 중간 장면을 넣어 부드럽게 변환"
-  },
-  "GetVideoComponents": {
-    "name": "영상 구성요소 분리",
-    "desc": "영상에서 프레임·오디오·프레임률 등 정보 추출"
-  },
-  "LoadVideo": {
-    "name": "영상 불러오기",
-    "desc": "저장된 영상 파일을 작업 흐름으로 불러오기"
-  },
-  "LoadVideoDataSetFromFolder": {
-    "name": "폴더에서 영상 불러오기",
-    "desc": "지정 폴더에서 영상 파일들을 데이터셋으로 불러오기"
-  },
-  "LoadVideoTextDataSetFromFolder": {
-    "name": "폴더에서 영상-텍스트 불러오기",
-    "desc": "지정 폴더에서 영상과 설명 문구 쌍을 불러오기"
-  },
-  "SaveVideo": {
-    "name": "영상 저장",
-    "desc": "생성된 영상을 ComfyUI 출력 폴더에 저장"
-  },
-  "SaveWEBM": {
-    "name": "WEBM 영상 저장",
-    "desc": "영상을 WEBM 파일 형식으로 출력 폴더에 저장"
-  },
-  "Video Slice": {
-    "name": "영상 자르기",
-    "desc": "영상의 특정 구간만 잘라내어 출력"
-  },
-  "VideoCrop": {
-    "name": "영상 화면 자르기",
-    "desc": "영상의 가로·세로 화면 영역을 원하는 크기로 자름"
-  },
-  "VideoFrameSample": {
-    "name": "영상 프레임 추출",
-    "desc": "영상에서 지정한 개수만큼 대표 프레임 추출"
-  },
-  "VideoTrim": {
-    "name": "영상 구간 자르기(고급)",
-    "desc": "세부 기준에 맞춰 영상의 시작과 끝 구간 자르기"
-  },
-  "ShuffleVideoDataset": {
-    "name": "영상 목록 섞기",
-    "desc": "영상 목록 순서 무작위 섞기"
-  },
-  "ShuffleVideoTextDataset": {
-    "name": "영상-텍스트 쌍 섞기",
-    "desc": "영상·텍스트 쌍 순서 무작위 섞기"
-  },
-  "LTXVPreprocess": {
-    "name": "LTXV 전처리",
-    "desc": "LTXV 영상 생성을 위해 입력 데이터를 미리 가공"
-  },
-  "VideoRandomTemporalCrop": {
-    "name": "영상 무작위 구간 자르기",
-    "desc": "영상에서 연속된 일부 프레임 구간을 무작위로 자름"
-  },
-  "VideoTemporalCrop": {
-    "name": "영상 시간 구간 자르기",
-    "desc": "영상에서 연속된 특정 시간대의 프레임 구간을 자름"
-  }
+  "VideoTriangleCFGGuidance": "영상 생성 시 프롬프트 반영 강도를 삼각 파형으로 조절",
+  "AddNoise": "작업용 이미지 데이터에 무작위 노이즈 추가",
+  "DisableNoise": "샘플링 과정에서 노이즈 추가를 비활성화",
+  "RandomNoise": "시드 값을 바탕으로 무작위 노이즈 생성",
+  "KSamplerSelect": "이미지 생성에 사용할 샘플링 방식 선택",
+  "SamplerARVideo": "자기회귀 방식의 영상 생성용 샘플러 선택",
+  "SamplerDPMAdaptative": "단계 크기를 자동 조절하는 DPM 샘플러 선택",
+  "SamplerDPMPP_2M_SDE": "DPM++ 2M SDE 방식의 샘플러 선택",
+  "SamplerDPMPP_2S_Ancestral": "DPM++ 2S Ancestral 방식의 샘플러 선택",
+  "SamplerDPMPP_3M_SDE": "DPM++ 3M SDE 방식의 샘플러 선택",
+  "SamplerDPMPP_SDE": "DPM++ SDE 방식의 샘플러 선택",
+  "SamplerER_SDE": "ER SDE 방식의 이미지 생성 샘플러 선택",
+  "SamplerEulerAncestral": "Euler Ancestral 방식의 샘플러 선택",
+  "SamplerEulerAncestralCFGPP": "CFG++가 적용된 Euler Ancestral 샘플러 선택",
+  "SamplerLCM": "단계별 노이즈 조절이 가능한 고속 LCM 샘플러 선택",
+  "SamplerLCMUpscale": "고해상도 확대에 특화된 LCM 샘플러 선택",
+  "SamplerLMS": "LMS 방식의 이미지 생성 샘플러 선택",
+  "SamplerSASolver": "SA-Solver 방식의 이미지 생성 샘플러 선택",
+  "SamplerSEEDS2": "다양한 SEEDS 2 계열 샘플러 중 하나 선택",
+  "VOIDSampler": "VOID 방식의 이미지 생성 샘플러 선택",
+  "AlignYourStepsScheduler": "적은 단계로 선명한 결과를 내는 노이즈 일정 생성",
+  "BasicScheduler": "기본 노이즈 제거 일정 계산",
+  "BetaSamplingScheduler": "베타 분포 기반의 노이즈 제거 일정 생성",
+  "ExponentialScheduler": "지수 함수 기반의 노이즈 제거 일정 생성",
+  "Flux2Scheduler": "Flux2 모델에 맞춘 노이즈 제거 일정 생성",
+  "GITSScheduler": "GITS 방식의 최적화된 노이즈 제거 일정 생성",
+  "Ideogram4Scheduler": "Ideogram 4 모델용 노이즈 제거 일정 생성",
+  "KarrasScheduler": "Karras 방식의 노이즈 제거 일정 생성",
+  "LTXVScheduler": "LTXV 영상 모델용 노이즈 제거 일정 생성",
+  "LaplaceScheduler": "라플라스 분포 기반의 노이즈 제거 일정 생성",
+  "OptimalStepsScheduler": "효율적인 최적 단계의 노이즈 제거 일정 생성",
+  "PolyexponentialScheduler": "다항지수 곡선 기반의 노이즈 제거 일정 생성",
+  "SDTurboScheduler": "SD Turbo 고속 모델용 노이즈 제거 일정 생성",
+  "VPScheduler": "분산 보존 방식의 노이즈 제거 일정 생성",
+  "ExtendIntermediateSigmas": "기존 노이즈 일정 사이에 중간 단계 추가",
+  "FlipSigmas": "노이즈 제거 일정 순서 반전",
+  "ManualSigmas": "사용자가 직접 입력한 노이즈 일정 적용",
+  "SamplingPercentToSigma": "샘플링 진행 비율을 노이즈 강도 값으로 변환",
+  "SetFirstSigma": "노이즈 일정의 첫 번째 강도 값 지정",
+  "SplitSigmas": "노이즈 일정을 지정한 단계 기준으로 둘로 나눔",
+  "SplitSigmasDenoise": "노이즈 제거 비율에 따라 일정을 둘로 나눔",
+  "LoadTrainingDataset": "디스크에 저장된 학습용 데이터셋 불러오기",
+  "LossGraphNode": "모델 학습 중 손실 값 변화를 그래프로 시각화",
+  "MakeTrainingDataset": "이미지와 텍스트를 변환해 학습용 데이터셋 생성",
+  "ResolutionBucket": "학습 데이터를 해상도 기준 그룹으로 분류",
+  "SaveTrainingDataset": "생성한 학습용 데이터셋을 디스크에 저장",
+  "TrainLoraNode": "준비된 데이터셋으로 LoRA 모델 학습 실행",
+  "ElevenLabsVoiceSelector": "ElevenLabs 음성 합성용 기본 목소리 선택",
+  "FishAudioVoiceSelector": "Fish Audio 라이브러리에서 합성용 목소리 선택",
+  "ByteDanceCreateImageAsset": "Seedance 2.0용 개인 이미지 에셋 업로드 및 등록",
+  "Krea2StyleReferenceNode": "Krea 2 생성에 참고할 이미지 스타일 추가",
+  "LumaReferenceNode": "Luma 이미지 생성에 쓸 참조 이미지와 가중치 설정",
+  "RecraftColorRGB": "RGB 값을 지정해 Recraft용 색상 생성",
+  "RecraftControls": "Recraft 이미지 생성 맞춤 제어 옵션 설정",
+  "RecraftStyleV3DigitalIllustration": "Recraft 디지털 일러스트 스타일과 세부 스타일 선택",
+  "RecraftStyleV3InfiniteStyleLibrary": "기존 UUID를 이용해 Recraft 스타일 라이브러리 선택",
+  "RecraftStyleV3LogoRaster": "Recraft 로고 래스터 스타일과 세부 스타일 선택",
+  "RecraftStyleV3RealisticImage": "Recraft 실사 이미지 스타일과 세부 스타일 선택",
+  "GeminiInputFiles": "Gemini 언어 모델에 전달할 입력 파일 준비",
+  "OpenAIChatConfig": "OpenAI 챗 노드용 고급 세부 옵션 지정",
+  "OpenAIInputFiles": "OpenAI 챗 노드에 전달할 텍스트·PDF 파일 준비",
+  "ByteDanceCreateVideoAsset": "Seedance 2.0용 개인 영상 에셋 업로드 및 등록",
+  "LumaConceptsNode": "Luma 영상 생성용 카메라 움직임 콘셉트 설정",
+  "LumaRay32KeyframeNode": "Ray 3.2 영상 타임라인 특정 위치에 기준 이미지 고정",
+  "PixverseTemplateNode": "PixVerse 영상 생성용 템플릿 선택",
+  "RunwayAleph2KeyframeNode": "Aleph2 입력 영상의 특정 시점에 가이드 이미지 연결",
+  "RunwayAleph2PromptImageNode": "Aleph2 결과 영상의 특정 시점에 가이드 이미지 연결",
+  "LoopIteration": "현재 반복 실행의 회차 정보 제공",
+  "LoopProgress": "전체 반복 작업의 현재 진행 상태 표시",
+  "LoopResult": "반복 실행을 통해 모인 최종 결과 출력",
+  "AddTextPrefix": "모든 텍스트 앞부분에 지정한 문자열 추가",
+  "AddTextSuffix": "모든 텍스트 뒷부분에 지정한 문자열 추가",
+  "BuildJsonPromptIdeogram": "Ideogram 4 모델용 JSON 형식 프롬프트 생성",
+  "CaseConverter": "영문 텍스트의 대소문자 형식 변환",
+  "ConvertArrayToString": "여러 항목이 담긴 배열을 하나의 문자열로 변환",
+  "ConvertDictionaryToString": "키-값 쌍 데이터를 하나의 문자열로 변환",
+  "JsonExtractString": "JSON 데이터에서 지정한 키의 값 추출",
+  "MergeTextLists": "여러 개의 텍스트 목록을 하나로 연결",
+  "RegexExtract": "정규표현식 패턴과 일치하는 텍스트 부분 추출",
+  "RegexMatch": "텍스트가 정규표현식 패턴과 일치하는지 확인",
+  "RegexReplace": "정규표현식 패턴으로 텍스트를 찾아 다른 글자로 교체",
+  "ReplaceText": "모든 텍스트에서 지정한 단어를 찾아 교체",
+  "SaveText": "텍스트 내용을 출력 폴더에 파일로 저장",
+  "StringCompare": "두 텍스트가 같은지 또는 조건에 맞는지 비교",
+  "StringConcatenate": "두 개 이상의 텍스트를 하나로 연결",
+  "StringContains": "텍스트 안에 특정 단어가 들어있는지 확인",
+  "StringFormat": "지정한 서식 틀에 맞춰 텍스트 조합",
+  "StringLength": "입력된 텍스트의 글자 수 계산",
+  "StringReplace": "텍스트 안의 특정 문자열을 다른 문자열로 교체",
+  "StringSubstring": "지정한 위치와 길이에 맞춰 텍스트 일부 추출",
+  "StringTrim": "텍스트 앞뒤의 불필요한 공백이나 문자 제거",
+  "StripWhitespace": "모든 텍스트의 앞뒤 공백 제거",
+  "TextGenerate": "입력 조건을 바탕으로 새로운 텍스트 생성",
+  "TextGenerateLTX2Prompt": "LTX2 모델에 알맞은 프롬프트 텍스트 자동 생성",
+  "TextGenerateV2": "언어 모델을 이용해 새로운 텍스트 생성",
+  "TextOverlay": "이미지나 이미지 묶음 위에 텍스트를 겹쳐 그림",
+  "TextToLowercase": "모든 영문 텍스트를 소문자로 변환",
+  "TextToUppercase": "모든 영문 텍스트를 대문자로 변환",
+  "TruncateText": "텍스트를 지정한 최대 글자 수에 맞춰 자름",
+  "ColorToRGBInt": "선택한 색상의 RGB 정숫값과 16진수 코드 반환",
+  "ComfyMathExpression": "입력한 수학 공식을 계산해 결괏값 출력",
+  "ComfyNumberConvert": "정수와 실수 등 숫자의 데이터 형식 변환",
+  "CreateBoundingBoxes": "캔버스에 영역 상자를 그려 Ideogram 프롬프트 생성",
+  "CreateList": "여러 항목을 하나로 묶어 목록 생성",
+  "CurveEditor": "그래프 곡선을 조절해 수치 변화 패턴 생성",
+  "CustomCombo": "원하는 선택지 목록을 만들어 값 선택",
+  "GetItemFromList": "목록에서 지정한 순서의 항목 하나를 추출",
+  "ImageHistogram": "이미지의 밝기와 색상 분포를 그래프로 분석",
+  "PreviewAny": "입력된 모든 값을 텍스트 형태로 화면에 표시",
+  "ResolutionSelector": "화면 비율과 화소 수로 가로·세로 크기 계산",
+  "SeedNode": "무작위 생성 결과를 결정하는 시드 번호 지정",
+  "BranchNode": "연결된 여러 입력 중 이름으로 하나를 선택",
+  "ComfyAndNode": "모든 입력 값이 참일 때만 참을 반환",
+  "ComfyNotNode": "입력 값의 참·거짓을 반대로 뒤집어 반환",
+  "ComfyOrNode": "입력 값 중 하나라도 참이면 참을 반환",
+  "ComfySwitchNode": "조건에 따라 두 입력 중 하나를 선택해 출력",
+  "EndLoop": "작업 흐름의 반복 구간을 마무리",
+  "StartLoop": "작업 흐름의 반복 실행 구간 시작",
+  "PrimitiveBoolean": "참 또는 거짓의 논리 값 입력",
+  "PrimitiveBoundingBox": "위치와 크기를 나타내는 영역 상자 값 입력",
+  "PrimitiveFloat": "소수점이 포함된 숫자 값 입력",
+  "PrimitiveInt": "소수점이 없는 정수 숫자 값 입력",
+  "PrimitiveString": "한 줄짜리 짧은 문자열 값 입력",
+  "PrimitiveStringMultiline": "줄바꿈이 포함된 긴 문자열 값 입력",
+  "ConcatenateVideo": "호환되는 여러 영상을 재인코딩 없이 순서대로 연결",
+  "CreateVideo": "여러 장의 이미지를 연결해 하나의 영상 생성",
+  "FrameInterpolate": "영상 프레임 사이에 중간 장면을 넣어 부드럽게 변환",
+  "GetVideoComponents": "영상에서 프레임·오디오·프레임률 등 정보 추출",
+  "LoadVideo": "저장된 영상 파일을 작업 흐름으로 불러오기",
+  "LoadVideoDataSetFromFolder": "지정 폴더에서 영상 파일들을 데이터셋으로 불러오기",
+  "LoadVideoTextDataSetFromFolder": "지정 폴더에서 영상과 설명 문구 쌍을 불러오기",
+  "SaveVideo": "생성된 영상을 ComfyUI 출력 폴더에 저장",
+  "SaveWEBM": "영상을 WEBM 파일 형식으로 출력 폴더에 저장",
+  "Video Slice": "영상의 특정 구간만 잘라내어 출력",
+  "VideoCrop": "영상의 가로·세로 화면 영역을 원하는 크기로 자름",
+  "VideoFrameSample": "영상에서 지정한 개수만큼 대표 프레임 추출",
+  "VideoTrim": "세부 기준에 맞춰 영상의 시작과 끝 구간 자르기",
+  "ShuffleVideoDataset": "영상 목록 순서 무작위 섞기",
+  "ShuffleVideoTextDataset": "영상·텍스트 쌍 순서 무작위 섞기",
+  "LTXVPreprocess": "LTXV 영상 생성을 위해 입력 데이터를 미리 가공",
+  "VideoRandomTemporalCrop": "영상에서 연속된 일부 프레임 구간을 무작위로 자름",
+  "VideoTemporalCrop": "영상에서 연속된 특정 시간대의 프레임 구간을 자름"
 }

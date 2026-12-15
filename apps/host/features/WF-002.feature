@@ -78,3 +78,14 @@ Feature: 워크플로 옵션 — ComfyUI가 고칠 수 있는 값은 모두 칸�
     When 목록을 두 번 잇달아 보면
     Then 읽기는 "a", "b", "c" 차례로 한 번씩만 한다
     And 동시에 읽는 것은 하나뿐이다
+
+  Scenario: wf_002_locale_name 노드 이름은 ComfyUI 화면 언어의 번역 그대로다
+    Given 엔진의 한국어 번역에 VAEDecode가 "VAE 디코드", 입력 samples가 "잠재 데이터"다
+    When 한국어로 VAEDecode 노드가 든 워크플로 상세를 받으면
+    Then VAEDecode의 이름은 "VAE 디코드"이고 입력 samples의 이름은 "잠재 데이터"다
+    And 칸 samples가 아닌 값 칸의 이름도 번역을 따른다
+
+  Scenario: wf_002_locale_desc 번역이 설명을 주지 않으면 용어집 설명으로 채운다
+    Given 엔진의 한국어 번역에 VAEDecode 설명이 없다
+    When 한국어로 VAEDecode 노드가 든 워크플로 상세를 받으면
+    Then VAEDecode의 설명은 용어집 설명이다

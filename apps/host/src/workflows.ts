@@ -1,6 +1,6 @@
 // WF-002 · WF-003: 워크플로 내용 — 상세 보기·가져오기·복제·배치.
 import { basename, extname } from 'node:path';
-import { groupsOf, type NodeTerm, nodeTerm } from '@bitten/comfy';
+import { groupsOf } from '@bitten/comfy';
 import type { PatchWorkflowDto, PlacementDto, SaveLayoutDto, WorkflowDetailDto } from '@bitten/contracts';
 import {
   applyPlacement,
@@ -9,11 +9,11 @@ import {
   type ComfyPort,
   layoutOf,
   makesPicture,
+  type NodeLocale,
   optionsOf,
   readWorkflowFile,
   relinkGraph,
   specialsOf,
-  type WorkflowLayout,
   type WorkflowReading,
 } from '@bitten/domain';
 import type { EngineSource } from './engine-registry.ts';
@@ -30,29 +30,38 @@ import {
   readRaw,
   rethrowIfExists,
 } from './workflow-files.ts';
+import { localizeLabels, localizeLayout, termsOf } from './workflow-names.ts';
 import { readWith } from './workflow-reading.ts';
 
 interface Deps {
   engines: EngineSource;
   store: Store;
+  /** 화면 언어(노드 이름 번역). 없으면 번역 없이 ComfyUI 원래 이름. */
+  lang?: string;
 }
 
 /** 엔진·브라우저에 닿지 못해 읽지 못한 워크플로. */
+/** 화면 언어를 모르면 번역 없이 ComfyUI 원래 이름. */
+const NO_LOCALE: NodeLocale = { nodes: {}, types: {} };
 const UNREAD = { notes: [], widgets: {}, shape: [], special: [] };
 
 /** values: 이번에 고른 값. 입력 칸 구성이 바뀌는 값이 있으면 그 모양으로 보인다(WF-002). */
 export async function getWorkflowDetail(
-  deps: Pick<Deps, 'engines'> & Partial<Pick<Deps, 'store'>>,
+  deps: Pick<Deps, 'engines'> & Partial<Pick<Deps, 'store'>> & Pick<Deps, 'lang'>,
   id: string,
   values: Readonly<Record<string, unknown>> = {},
 ): Promise<WorkflowDetailDto> {
   const { engine, path, raw, modified } = await openWorkflowFile(deps.engines, id);
-  const read = await readWith(engine, raw, values).then(
-    (r) => r.reading,
-    (err: unknown): WorkflowReading => ({ ...UNREAD, blocked: messageOf(err) }),
-  );
-  const layout = layoutOf(raw, read.widgets);
-  const terms = termsOf(layout);
+  const [read, locale] = await Promise.all([
+    readWith(engine, raw, values).then(
+      (r) => r.reading,
+      (err: unknown): WorkflowReading => ({ ...UNREAD, blocked: messageOf(err) }),
+    ),
+    deps.lang ? engine.nodeLocale(deps.lang) : Promise.resolve(NO_LOCALE),
+  ]);
+  const plain = layoutOf(raw, read.widgets);
+  const layout = plain && localizeLayout(plain, locale);
+  const terms = termsOf(layout, locale);
   const base = {
     id,
     name: basename(path, extname(path)),
@@ -75,8 +84,8 @@ export async function getWorkflowDetail(
       graph: {},
     };
   const { notes, choices = {}, shape } = read;
-  // 이름: 서브그래프에 올린 칸은 ComfyUI 노드에 보이는 그 이름(positive_prompt 등) → 노드 정의 display_name.
-  const labels = promotedLabels(read.widgets, read.labels ?? {});
+  // 이름: 서브그래프에 올린 칸은 ComfyUI 노드에 보이는 그 이름(positive_prompt 등) → 엔진 번역 → 노드 정의 display_name.
+  const labels = promotedLabels(read.widgets, localizeLabels(read.labels ?? {}, read.prompt, locale));
   const prompt = relinkGraph(read.prompt, deps.store ? linksOf(deps.store, engine.id) : {}, choices);
   const special = specialsOf(prompt, read.special);
   return {
@@ -103,7 +112,7 @@ export async function getWorkflowDetail(
 }
 
 export async function importWorkflow(
-  deps: Pick<Deps, 'engines'>,
+  deps: Pick<Deps, 'engines'> & Pick<Deps, 'lang'>,
   input: { name: string; bytes: Uint8Array; engine?: string },
 ): Promise<WorkflowDetailDto> {
   const parsed = readWorkflowFile(input.name, input.bytes);
@@ -149,7 +158,10 @@ function freeCopyPath(dir: string, base: string, existing: ReadonlySet<string>):
 }
 
 /** 같은 폴더에 '<이름> 복사본', 있으면 '<이름> 복사본 2'… 로 원본 파일을 그대로 복제한다. */
-export async function duplicateWorkflow(deps: Pick<Deps, 'engines'>, id: string): Promise<WorkflowDetailDto> {
+export async function duplicateWorkflow(
+  deps: Pick<Deps, 'engines'> & Pick<Deps, 'lang'>,
+  id: string,
+): Promise<WorkflowDetailDto> {
   const { engine, path } = parseWorkflowId(deps.engines, id);
   const raw = await readRaw(engine, path, id);
   const dir = folderOf(path);
@@ -185,7 +197,7 @@ export async function arrangeWorkflow(deps: Pick<Deps, 'engines'>, id: string): 
  * 연 뒤 파일이 바뀌었으면(ComfyUI에서 저장) 409로 멈춘다.
  */
 export async function saveWorkflowLayout(
-  deps: Pick<Deps, 'engines'>,
+  deps: Pick<Deps, 'engines'> & Pick<Deps, 'lang'>,
   id: string,
   dto: SaveLayoutDto,
 ): Promise<WorkflowDetailDto> {
@@ -196,17 +208,6 @@ export async function saveWorkflowLayout(
   await engine.writeWorkflow(`${path}.bak`, raw, true);
   await engine.writeWorkflow(path, applyPlacement(applyWidgetValues(raw, defaults), dto.placement), true);
   return getWorkflowDetail(deps, id);
-}
-
-/** 지도(서브그래프 안쪽 포함)에 나오는 노드 type의 용어집 항목. 하나도 없으면 undefined. */
-function termsOf(layout: WorkflowLayout | undefined): Record<string, NodeTerm> | undefined {
-  if (!layout) return undefined;
-  const out: Record<string, NodeTerm> = {};
-  for (const n of [layout.nodes, ...Object.values(layout.subgraphs ?? {}).map((x) => x.nodes)].flat()) {
-    const t = nodeTerm(n.type);
-    if (t) out[n.type] = t;
-  }
-  return Object.keys(out).length ? out : undefined;
 }
 
 /** 서브그래프 상자에 올린 칸의 이름: 키 `<안쪽 노드>.<입력>` → 바깥에 보이는 이름. O(위젯). */

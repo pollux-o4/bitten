@@ -1,3 +1,4 @@
+import type { IncomingMessage } from 'node:http';
 import {
   API,
   CreateCustomDto,
@@ -30,6 +31,12 @@ import {
   saveWorkflowLayout,
 } from '../workflows.ts';
 
+/** 화면 언어(Accept-Language 첫 언어): 노드 이름을 엔진 번역의 이 언어로 고른다(WF-002 이름). */
+function withLang<D extends object>(deps: D, req: IncomingMessage): D & { lang?: string } {
+  const lang = req.headers['accept-language']?.split(/[,;]/)[0]?.trim();
+  return lang ? { ...deps, lang } : deps;
+}
+
 export const workflowsRoutes: Route[] = [
   route('GET', API.workflows, async ({ deps }) => {
     const list = await listWorkflows(deps);
@@ -43,13 +50,17 @@ export const workflowsRoutes: Route[] = [
     if (!name) throw new HttpError(400, 'name required', 'request.invalid');
     const engine = q.get('engine') ?? undefined;
     const bytes = await readBytes(req, MAX_WORKFLOW);
-    return { json: await importWorkflow(deps, { name, bytes, ...(engine ? { engine } : {}) }) };
+    return { json: await importWorkflow(withLang(deps, req), { name, bytes, ...(engine ? { engine } : {}) }) };
   }),
-  route('GET', API.workflow, async ({ deps, params }) => ({
-    json: await getWorkflowDetail(deps, params.workflowId ?? ''),
+  route('GET', API.workflow, async ({ deps, params, req }) => ({
+    json: await getWorkflowDetail(withLang(deps, req), params.workflowId ?? ''),
   })),
   route('PATCH', API.workflow, async ({ deps, params, req }) => ({
-    json: await patchWorkflow(deps, params.workflowId ?? '', parseDto(PatchWorkflowDto, await readJson(req))),
+    json: await patchWorkflow(
+      withLang(deps, req),
+      params.workflowId ?? '',
+      parseDto(PatchWorkflowDto, await readJson(req)),
+    ),
   })),
   route('DELETE', API.workflow, async ({ deps, params }) => {
     await removeWorkflow(deps, params.workflowId ?? '');
@@ -67,18 +78,22 @@ export const workflowsRoutes: Route[] = [
     await removeWorkflowFolder(deps, parseDto(RemoveWorkflowFolderDto, { path: url.searchParams.get('path') }).path);
     return { status: 204 };
   }),
-  route('POST', API.workflowDuplicate, async ({ deps, params }) => ({
-    json: await duplicateWorkflow(deps, params.workflowId ?? ''),
+  route('POST', API.workflowDuplicate, async ({ deps, params, req }) => ({
+    json: await duplicateWorkflow(withLang(deps, req), params.workflowId ?? ''),
   })),
   route('GET', API.workflowArrange, async ({ deps, params }) => ({
     json: await arrangeWorkflow(deps, params.workflowId ?? ''),
   })),
   route('PUT', API.workflowLayout, async ({ deps, params, req }) => ({
-    json: await saveWorkflowLayout(deps, params.workflowId ?? '', parseDto(SaveLayoutDto, await readJson(req))),
+    json: await saveWorkflowLayout(
+      withLang(deps, req),
+      params.workflowId ?? '',
+      parseDto(SaveLayoutDto, await readJson(req)),
+    ),
   })),
   route('POST', API.workflowOptions, async ({ deps, params, req }) => ({
     json: await getWorkflowDetail(
-      deps,
+      withLang(deps, req),
       params.workflowId ?? '',
       parseDto(WorkflowOptionsDto, await readJson(req)).values,
     ),
