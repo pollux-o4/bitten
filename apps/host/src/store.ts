@@ -8,8 +8,10 @@ import type { WorkflowReading } from '@bitten/domain';
 import { type AssetRecord, type AssetTable, createAssetTable, type ImageIo } from './asset-table.ts';
 import type {
   AuditRecord,
+  CommentRecord,
   InviteRecord,
   MemberRecord,
+  MessageRecord,
   PasskeyRecord,
   ProfileRecord,
   SealedRecord,
@@ -140,6 +142,8 @@ export interface Store {
   sharedItems: Collection<SharedItemRecord>;
   sharedImages: Collection<SharedImageRecord>;
   profiles: Collection<ProfileRecord>;
+  comments: Collection<CommentRecord>;
+  messages: Collection<MessageRecord>;
   assets: AssetTable;
   saveImage(id: string, bytes: Uint8Array): Promise<void>;
   readImage(id: string): Promise<Uint8Array | null>;
@@ -220,6 +224,8 @@ function createSqliteStore(path: string, images: ImageIo): Store {
     sharedItems: collection<SharedItemRecord>('shared-item'),
     sharedImages: collection<SharedImageRecord>('shared-image'),
     profiles: collection<ProfileRecord>('profile'),
+    comments: collection<CommentRecord>('comment'),
+    messages: collection<MessageRecord>('message'),
     assets,
     saveImage: async (id, bytes) => {
       await images.save(id, bytes);

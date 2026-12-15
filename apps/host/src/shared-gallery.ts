@@ -2,10 +2,16 @@
 // 사본은 참여자 기기가 봉인본을 풀어 보낸 평문 그림이다(host가 봉인본을 열지 않는다, SHARE-008).
 import { createHash, randomBytes } from 'node:crypto';
 import {
+  type CommentDto,
+  commentText,
+  type MessageDto,
+  messageText,
+  type PostTextDto,
   type ProfileDto,
   type PublishSharedDto,
   profileBio,
   type SharedItemDto,
+  type ThreadDto,
   type UpdateProfileDto,
 } from '@bitten/contracts';
 import { canUnpublish, sharedCopy } from '@bitten/domain';
@@ -14,7 +20,14 @@ import { imageInfo } from './image.ts';
 import { type ListFilters, type ListQuery, pageOf } from './listing.ts';
 import type { PlanService } from './plan.ts';
 import type { Who } from './share-access.ts';
-import type { AuditRecord, ProfileRecord, SharedImageRecord, SharedItemRecord } from './share-records.ts';
+import type {
+  AuditRecord,
+  CommentRecord,
+  MessageRecord,
+  ProfileRecord,
+  SharedImageRecord,
+  SharedItemRecord,
+} from './share-records.ts';
 import type { Store } from './store.ts';
 
 /** 방장의 고정 id(참여자 id는 무작위 토큰이라 겹치지 않는다). */
@@ -37,22 +50,60 @@ const GONE_ID = 'gone';
 const authorOf = (owner: string): string =>
   owner === HOST_ID || owner === GONE_ID ? owner : createHash('sha256').update(owner).digest('base64url').slice(0, 16);
 
-/** SHARE-007 5: 그 사람이 올린 공용 사본을 내리거나 이름 없이 남긴다. 호출자 트랜잭션 안에서 부른다. O(공용 항목 수). */
+const summarizeThreads = (
+  messages: MessageRecord[],
+  meId: string,
+): Map<string, { last: MessageRecord; unread: number }> => {
+  const byOther = new Map<string, { last: MessageRecord; unread: number }>();
+  for (const m of messages) {
+    if (m.from !== meId && m.to !== meId) continue;
+    const other = m.from === meId ? m.to : m.from;
+    const entry = byOther.get(other) ?? { last: m, unread: 0 };
+    if (m.createdAt >= entry.last.createdAt) entry.last = m;
+    if (m.to === meId && !m.read) entry.unread += 1;
+    byOther.set(other, entry);
+  }
+  return byOther;
+};
+
+const releaseComments = (
+  comments: Store['comments'],
+  removedItems: Set<string>,
+  owner: string,
+  mode: 'remove' | 'anonymize',
+): void => {
+  for (const c of comments.list()) {
+    if (removedItems.has(c.item)) {
+      comments.remove(c.id);
+    } else if (c.owner === owner) {
+      if (mode === 'anonymize') comments.save({ ...c, owner: GONE_ID });
+      else comments.remove(c.id);
+    }
+  }
+};
+
+/** SHARE-007 5: 그 사람이 올린 공용 사본·댓글·메시지를 내리거나 이름 없이 남긴다. 호출자 트랜잭션 안에서 부른다. */
 export function releaseShared(
-  store: Pick<Store, 'sharedItems' | 'sharedImages' | 'profiles'>,
+  store: Pick<Store, 'sharedItems' | 'sharedImages' | 'profiles' | 'comments' | 'messages'>,
   owner: string,
   mode: 'remove' | 'anonymize',
 ): void {
   store.profiles.remove(owner);
+  const removedItems = new Set<string>();
   for (const r of store.sharedItems.list()) {
     if (r.owner !== owner) continue;
     if (mode === 'anonymize') {
       const { name: _name, ...rest } = r;
       store.sharedItems.save({ ...rest, owner: GONE_ID });
     } else {
+      removedItems.add(r.id);
       store.sharedItems.remove(r.id);
       store.sharedImages.remove(r.id);
     }
+  }
+  releaseComments(store.comments, removedItems, owner, mode);
+  for (const m of store.messages.list()) {
+    if (m.from === owner || m.to === owner) store.messages.remove(m.id);
   }
 }
 
@@ -91,7 +142,7 @@ const nextAvatar = (
 
 export function createSharedGallery({ store, now, plan, note }: Deps) {
   const notFound = () => new HttpError(404, 'shared item not found', 'asset.notFound');
-  const toDto = (r: SharedItemRecord, me: Actor): SharedItemDto => ({
+  const toDto = (r: SharedItemRecord, me: Actor, comments: number): SharedItemDto => ({
     id: r.id,
     createdAt: r.createdAt,
     ...(r.name !== undefined ? { name: r.name } : {}),
@@ -99,7 +150,34 @@ export function createSharedGallery({ store, now, plan, note }: Deps) {
     mine: r.owner === me.id,
     removable: canUnpublish(me, r.owner),
     author: authorOf(r.owner),
+    comments,
     ...(r.settings ? { settings: r.settings } : {}),
+  });
+  const resolveAuthor = (author: string, meId: string): string => {
+    const people = [
+      HOST_ID,
+      ...store.shareMembers
+        .list()
+        .filter((m) => !m.revoked)
+        .map((m) => m.id),
+    ];
+    const target = people.find((id) => authorOf(id) === author);
+    if (!target || target === meId) throw new HttpError(404, 'recipient not found', 'asset.notFound');
+    return target;
+  };
+  const commentDto = (c: CommentRecord, me: Actor): CommentDto => ({
+    id: c.id,
+    author: authorOf(c.owner),
+    text: c.text,
+    at: c.createdAt,
+    mine: c.owner === me.id,
+    removable: canUnpublish(me, c.owner),
+  });
+  const messageDto = (m: MessageRecord, meId: string): MessageDto => ({
+    id: m.id,
+    text: m.text,
+    at: m.createdAt,
+    mine: m.from === meId,
   });
   const profileDto = (person: Actor, me: Actor, posts: number): ProfileDto => {
     const rec = store.profiles.get(person.id);
@@ -120,8 +198,12 @@ export function createSharedGallery({ store, now, plan, note }: Deps) {
     list(who: Who, q: ListQuery<SharedFilter>): SharedItemDto[] {
       const me = actorOf(who);
       plan.require('share');
+      const counts = new Map<string, number>();
+      for (const c of store.comments.list()) {
+        counts.set(c.item, (counts.get(c.item) ?? 0) + 1);
+      }
       const filters: ListFilters<SharedItemRecord, SharedFilter> = { mine: (r) => r.owner === me.id };
-      return pageOf(store.sharedItems.list(), q, filters).map((r) => toDto(r, me));
+      return pageOf(store.sharedItems.list(), q, filters).map((r) => toDto(r, me, counts.get(r.id) ?? 0));
     },
 
     /** 1~3·5: 동의 있을 때만, 설정값은 고른 때만. 그림이 아니면 415. */
@@ -155,7 +237,7 @@ export function createSharedGallery({ store, now, plan, note }: Deps) {
         store.sharedItems.save(record);
       });
       note('publish', me.host ? undefined : me.id, id);
-      return toDto(record, me);
+      return toDto(record, me, 0);
     },
 
     /** 7·8: 올린 사람·방장만. 공유 사본만 지우고 봉인본은 그대로. Pro가 끝나도 내리기는 된다. */
@@ -167,6 +249,9 @@ export function createSharedGallery({ store, now, plan, note }: Deps) {
       store.transaction(() => {
         store.sharedItems.remove(id);
         store.sharedImages.remove(id);
+        for (const c of store.comments.list()) {
+          if (c.item === id) store.comments.remove(c.id);
+        }
       });
       note('unpublish', me.host ? undefined : me.id, id);
     },
@@ -213,6 +298,111 @@ export function createSharedGallery({ store, now, plan, note }: Deps) {
       store.profiles.save(next);
       const posts = store.sharedItems.list().filter((r) => r.owner === me.id).length;
       return profileDto(me, me, posts);
+    },
+
+    /** SHARE-010 1·2·6: 공용 그림 댓글 목록(오래된 순). */
+    comments(who: Who, itemId: string): CommentDto[] {
+      const me = actorOf(who);
+      plan.require('share');
+      if (!store.sharedItems.get(itemId)) throw notFound();
+      return store.comments
+        .list()
+        .filter((c) => c.item === itemId)
+        .sort((a, b) => a.createdAt - b.createdAt)
+        .map((c) => commentDto(c, me));
+    },
+
+    /** SHARE-010 1·6: 공용 그림 댓글 달기. */
+    addComment(who: Who, itemId: string, dto: PostTextDto): CommentDto {
+      const me = actorOf(who);
+      plan.require('share');
+      if (!store.sharedItems.get(itemId)) throw notFound();
+      const checked = commentText(dto.text);
+      if ('rejected' in checked) {
+        throw new HttpError(
+          400,
+          checked.rejected === 'empty' ? 'comment is empty' : 'comment too long',
+          'request.invalid',
+        );
+      }
+      const rec: CommentRecord = {
+        id: randomBytes(16).toString('base64url'),
+        createdAt: now(),
+        item: itemId,
+        owner: me.id,
+        text: checked.ok,
+      };
+      store.comments.save(rec);
+      return commentDto(rec, me);
+    },
+
+    /** SHARE-010 3: 댓글 지우기(쓴 사람 또는 방장). */
+    removeComment(who: Who, itemId: string, commentId: string): void {
+      const me = actorOf(who);
+      plan.require('share');
+      const item = store.sharedItems.get(itemId);
+      const c = store.comments.get(commentId);
+      if (!item || !c || c.item !== itemId) throw notFound();
+      if (!canUnpublish(me, c.owner)) {
+        throw new HttpError(403, 'only author or host can delete comment', 'share.notAllowed');
+      }
+      store.comments.remove(commentId);
+    },
+
+    /** SHARE-011 3·6: 1:1 대화 목록(마지막 글 최근 순). */
+    threads(who: Who): ThreadDto[] {
+      const me = actorOf(who);
+      plan.require('share');
+      return [...summarizeThreads(store.messages.list(), me.id).entries()]
+        .map(([other, { last, unread }]) => ({
+          with: authorOf(other),
+          last: messageDto(last, me.id),
+          unread,
+        }))
+        .sort((a, b) => b.last.at - a.last.at);
+    },
+
+    /** SHARE-011 4·6: 상대와의 대화 열기(오래된 순, 받은 글 읽음 처리). */
+    thread(who: Who, author: string): MessageDto[] {
+      const me = actorOf(who);
+      plan.require('share');
+      const otherId = resolveAuthor(author, me.id);
+      const msgs = store.messages
+        .list()
+        .filter((m) => (m.from === me.id && m.to === otherId) || (m.from === otherId && m.to === me.id))
+        .sort((a, b) => a.createdAt - b.createdAt);
+      const unread = msgs.filter((m) => m.to === me.id && !m.read);
+      if (unread.length > 0) {
+        store.transaction(() => {
+          for (const m of unread) store.messages.save({ ...m, read: true });
+        });
+      }
+      return msgs.map((m) => messageDto(m, me.id));
+    },
+
+    /** SHARE-011 1·2·6: 1:1 메시지 보내기. */
+    sendMessage(who: Who, author: string, dto: PostTextDto): MessageDto {
+      const me = actorOf(who);
+      plan.require('share');
+      const otherId = resolveAuthor(author, me.id);
+      const checked = messageText(dto.text);
+      if ('rejected' in checked) {
+        throw new HttpError(
+          400,
+          checked.rejected === 'empty' ? 'message is empty' : 'message too long',
+          'request.invalid',
+        );
+      }
+      const rec: MessageRecord = {
+        id: randomBytes(16).toString('base64url'),
+        createdAt: now(),
+        from: me.id,
+        to: otherId,
+        text: checked.ok,
+        read: false,
+      };
+      store.messages.save(rec);
+      return messageDto(rec, me.id);
     },
   };
 }

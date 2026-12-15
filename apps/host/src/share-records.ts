@@ -56,6 +56,23 @@ export interface ProfileRecord {
   bio?: string;
   avatar?: string;
 }
+/** SHARE-010: 공용 그림 댓글. owner = 참여 id · 'host' · 'gone'. */
+export interface CommentRecord {
+  id: string;
+  createdAt: number;
+  item: string;
+  owner: string;
+  text: string;
+}
+/** SHARE-011: 서클 1:1 메시지. from·to = 참여 id 또는 'host'. */
+export interface MessageRecord {
+  id: string;
+  createdAt: number;
+  from: string;
+  to: string;
+  text: string;
+  read: boolean;
+}
 /** SHARE-005 4~6: 솔트 2개는 평문, 인증값은 scrypt 해시만, 데이터 키는 감싼 채로(host는 못 푼다). base64url. */
 export interface AccountRecord {
   authHash: string;

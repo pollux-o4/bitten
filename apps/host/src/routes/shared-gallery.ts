@@ -1,5 +1,5 @@
 // SHARE-006: 공용 갤러리 라우트. 방장(/api/share/gallery)과 참여자(/api/member/gallery)가 같은 처리기를 쓴다.
-import { API, publishSharedWire, SHARED_BODY_MAX, UpdateProfileDto } from '@bitten/contracts';
+import { API, PostTextDto, publishSharedWire, SHARED_BODY_MAX, UpdateProfileDto } from '@bitten/contracts';
 import { parseDto, type Route, readJson, readWire, route } from '../http/route.ts';
 import { listQuery } from '../listing.ts';
 import { SHARED_FILTERS } from '../shared-gallery.ts';
@@ -29,9 +29,38 @@ const profileRoutes = (list: string, me: string): Route[] => [
   })),
 ];
 
+const commentRoutes = (list: string, item: string): Route[] => [
+  route('GET', list, ({ gallery, who, params }) => ({
+    json: gallery.comments(who, params.id ?? ''),
+  })),
+  route('POST', list, async ({ gallery, who, params, req }) => ({
+    status: 201,
+    json: gallery.addComment(who, params.id ?? '', parseDto(PostTextDto, await readJson(req))),
+  })),
+  route('DELETE', item, ({ gallery, who, params }) => {
+    gallery.removeComment(who, params.id ?? '', params.comment ?? '');
+    return { status: 204 };
+  }),
+];
+
+const messageRoutes = (threads: string, thread: string): Route[] => [
+  route('GET', threads, ({ gallery, who }) => ({ json: gallery.threads(who) })),
+  route('GET', thread, ({ gallery, who, params }) => ({
+    json: gallery.thread(who, params.author ?? ''),
+  })),
+  route('POST', thread, async ({ gallery, who, params, req }) => ({
+    status: 201,
+    json: gallery.sendMessage(who, params.author ?? '', parseDto(PostTextDto, await readJson(req))),
+  })),
+];
+
 export const sharedGalleryRoutes: Route[] = [
   ...galleryRoutes(API.sharedGallery, API.sharedItem, API.sharedItemFile),
   ...galleryRoutes(API.memberGallery, API.memberGalleryItem, API.memberGalleryItemFile),
   ...profileRoutes(API.sharedProfiles, API.sharedProfileMe),
   ...profileRoutes(API.memberProfiles, API.memberProfileMe),
+  ...commentRoutes(API.sharedComments, API.sharedComment),
+  ...commentRoutes(API.memberComments, API.memberComment),
+  ...messageRoutes(API.sharedThreads, API.sharedThread),
+  ...messageRoutes(API.memberThreads, API.memberThread),
 ];
