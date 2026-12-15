@@ -42,6 +42,8 @@ const sideCollapsed = computed({
 });
 // UI-009: 배치 정본은 html[data-nav] 하나. 자리 토큰(--side-w·--dock)은 tokens/nav.css가 여기서 바꾼다.
 watchEffect(() => (document.documentElement.dataset.nav = navMode(wide.value, sideCollapsed.value)));
+// 첫 배치가 그려진 뒤에만 폭 전환을 켠다: 켜자마자 0에서 펼쳐지며 화면 전체가 밀리지 않게(GAL-001 흔들림 0).
+requestAnimationFrame(() => requestAnimationFrame(() => (document.documentElement.dataset.navMotion = '')));
 /** 탭이 없는 아래 단계 화면 → 탭 바에서 켜 둘 위 탭. */
 const PARENT: Partial<Record<View, View>> = {
   models: 'settings',

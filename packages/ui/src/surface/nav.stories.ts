@@ -31,7 +31,7 @@ export const SideBar: StoryObj = {
       collapsed: ref(false),
       items: ITEMS,
     }),
-    template: `<div :style="{ position: 'relative', height: '420px', transform: 'translateZ(0)', }" :data-nav="collapsed ? 'rail' : 'side'"><BSideBar v-model:collapsed="collapsed" :items="items" :current="cur" toggle-label="사이드바 접기·펼치기" @select="cur=$event" /></div>`,
+    template: `<div :style="{ position: 'relative', height: '420px', transform: 'translateZ(0)', }" data-nav-motion :data-nav="collapsed ? 'rail' : 'side'"><BSideBar v-model:collapsed="collapsed" :items="items" :current="cur" toggle-label="사이드바 접기·펼치기" @select="cur=$event" /></div>`,
   }),
 };
 // 브랜드 마크: 글자색을 따른다(기본 강조색). 사이드바 머리·들어가기 화면이 쓴다.

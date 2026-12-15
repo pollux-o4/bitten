@@ -18,6 +18,10 @@
 [data-nav="side"],
 [data-nav="rail"] {
   --dock: calc(16px + env(safe-area-inset-bottom));
+}
+/* 접고 펼 때만 전환한다. 셸이 첫 배치를 그린 뒤 data-nav-motion을 켠다(처음 펼쳐지며 밀리지 않게). */
+[data-nav-motion][data-nav="side"],
+[data-nav-motion][data-nav="rail"] {
   transition: --side-w var(--dur-base) var(--ease-out);
 }
 [data-nav="side"] {
