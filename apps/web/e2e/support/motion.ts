@@ -22,10 +22,9 @@ export const recordMotion = (page: Page) =>
     for (const k of ['transitionrun', 'animationstart']) document.addEventListener(k, add, true);
   });
 
-/** 기록을 비우고 act를 한 뒤, 잠시 동안 시작된 움직임을 돌려준다. */
-export async function motionDuring(page: Page, act: () => Promise<unknown>, settle = 700): Promise<Motion[]> {
+/** 기록을 비우고 act를 한 뒤, 지금까지 시작된 움직임을 읽는 함수를 돌려준다. 정해진 시간을 기다리지 않고 부르는 쪽이 조건이 찰 때까지 다시 읽는다. */
+export async function motionAfter(page: Page, act: () => Promise<unknown>): Promise<() => Promise<Motion[]>> {
   await page.evaluate(() => ((window as unknown as { __motion: Motion[] }).__motion = []));
   await act();
-  await page.waitForTimeout(settle);
-  return page.evaluate(() => (window as unknown as { __motion: Motion[] }).__motion);
+  return () => page.evaluate(() => (window as unknown as { __motion: Motion[] }).__motion);
 }

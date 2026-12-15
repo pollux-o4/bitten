@@ -25,6 +25,8 @@ export default defineConfig({
     // UI-011: 화면 언어는 브라우저 언어를 따른다. 기본 검사는 한국어로 고정하고 영어는 따로 돈다.
     locale: 'ko-KR',
     trace: 'retain-on-failure',
+    // 빌드 번들은 서비스 워커를 등록한다. 캐시가 검사 사이에 끼지 않게 막는다(설치·갱신 검사는 단위 테스트 몫).
+    serviceWorkers: 'block',
     // UI-002: 접속 직후 뜨는 설치 안내는 다른 화면 검사를 가리므로 끈다.
     storageState: {
       cookies: [],
@@ -63,8 +65,7 @@ export default defineConfig({
       reuseExistingServer: false,
     },
     {
-      // 전용 포트·임시 데이터로 격리되므로 개발 서버(5310)가 켜져 있어도 함께 뜬다: Vite의 프로젝트 단위 잠금을 건너뛴다.
-      command: `BITTEN_WEB_PORT=${port} BITTEN_HOST_URL=http://127.0.0.1:${hostPort} pnpm --filter @bitten/web dev --bypass-lock`,
+      command: `node apps/web/e2e/support/web-static.ts ${port} http://127.0.0.1:${hostPort}`,
       url,
       reuseExistingServer: false,
     },

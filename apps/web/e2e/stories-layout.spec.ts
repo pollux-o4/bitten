@@ -16,19 +16,28 @@ const stories = async (page: Page) => {
 };
 
 async function open(page: Page, id: string) {
+  // networkidle은 요청이 끝난 뒤에도 500ms를 더 기다려 스토리마다 고정 비용이 된다. 남은 요청 수가 0이 되는 순간을 직접 잰다.
+  let pending = 0;
+  const up = () => pending++;
+  const down = () => pending--;
+  page.on('request', up);
+  page.on('requestfinished', down);
+  page.on('requestfailed', down);
   await page.goto(`${STORYBOOK}/iframe.html?id=${encodeURIComponent(id)}&viewMode=story`);
   await page.locator('#storybook-root > *').first().waitFor({ state: 'attached' });
-  await page.waitForLoadState('networkidle');
+  await expect.poll(() => pending, { intervals: [20] }).toBe(0);
+  page.off('request', up);
+  page.off('requestfinished', down);
+  page.off('requestfailed', down);
 }
-/** 끝이 있는 전환이 멈추고 글꼴이 그려진 자리에서 잰다. */
+/** 끝이 있는 전환을 끝 상태로 건너뛰고 글꼴이 그려진 자리에서 잰다(기다리지 않으므로 전환 길이와 무관). */
 const settle = (page: Page) =>
   page.evaluate(async () => {
     await document.fonts.ready;
     await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-    const ending = document
-      .getAnimations()
-      .filter((a) => a.effect?.getComputedTiming().endTime !== Number.POSITIVE_INFINITY);
-    await Promise.race([Promise.allSettled(ending.map((a) => a.finished)), new Promise((r) => setTimeout(r, 1000))]);
+    for (const a of document.getAnimations())
+      if (a.effect?.getComputedTiming().endTime !== Number.POSITIVE_INFINITY) a.finish();
+    await new Promise((r) => requestAnimationFrame(r));
   });
 
 // 헤드리스는 스크롤 막대를 숨긴다. 막대가 폭을 깎는 어긋남도 보이게 켠다.

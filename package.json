@@ -15,7 +15,7 @@
     "test": "vitest run",
     "e2e": "playwright test",
     "static": "pnpm lint && pnpm typecheck && pnpm knip && pnpm depcruise && pnpm quality",
-    "check": "pnpm static && pnpm test:coverage && pnpm test:desktop",
+    "check": "sh scripts/ci/check.sh",
     "ci:render": "node scripts/ci/render.ts",
     "quality": "node scripts/quality/check.ts",
     "check:changed": "bash scripts/quality/lint-changed.sh && pnpm typecheck && vitest run && bash scripts/quality/e2e-changed.sh",

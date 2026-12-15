@@ -1,6 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 import { importGraph } from './steps/custom';
-import { type Motion, motionDuring, recordMotion } from './support/motion';
+import { type Motion, motionAfter, recordMotion } from './support/motion';
 import { seedJob } from './support/seed-job';
 
 // UI-006: 표의 움직임이 실제 동작에서 브라우저에 의해 시작되는지 잰다(선언만 보는 정적 검사의 빈칸).
@@ -15,9 +15,15 @@ const hit = (m: Motion[], w: Want) =>
       (w.pseudo === undefined || x.pseudo.startsWith(w.pseudo)),
   );
 async function expectMotion(page: Page, act: () => Promise<unknown>, ...wants: Want[]) {
-  const m = await motionDuring(page, act);
-  for (const w of wants)
-    expect(hit(m, w), `${JSON.stringify(w, (_, v) => (v instanceof RegExp ? String(v) : v))}`).toBe(true);
+  // 고정 시간 대기 대신 기대한 움직임이 모두 잡힐 때까지 다시 읽는다(빨리 오면 바로 끝나고, 부하가 걸려도 흔들리지 않는다).
+  const read = await motionAfter(page, act);
+  const miss = async () => {
+    const m = await read();
+    return wants
+      .filter((w) => !hit(m, w))
+      .map((w) => JSON.stringify(w, (_, v) => (v instanceof RegExp ? String(v) : v)));
+  };
+  await expect.poll(miss, { timeout: 5_000 }).toEqual([]);
 }
 const tpl = (title: string, extra: object) => ({ path: `${title}.json`, title, state: 'new', models: [], ...extra });
 const UI = { nodes: [{ id: 1, type: 'SaveImage', pos: [0, 0], size: [200, 80] }], links: [] };
@@ -105,17 +111,29 @@ test('ui_006_press ui_006_viewer_zoom ui_006_toast_rise 칸을 누르면 줄고,
 test('ui_006_generating 생성 중 칸은 빛 고리가 돈다', async ({ page, request }) => {
   // 이 작업은 화면에서 계속 진행 중으로 붙잡는다: 진행 스트림도, 다른 테스트의 그림 알림 뒤 다시 읽는 목록도.
   // 그러지 않으면 가짜 엔진이 끝낸 결과가 먼저 와 고리가 사라져 측정이 흔들린다.
+  // 같은 host에 병렬 테스트가 넣은 작업은 목록에서 빼서, 홈 칸이 이 작업만 보여 주게 한다.
   const prompt = `생성 중 ${Date.now()}`;
   await page.route('**/api/jobs/*/events', () => {});
+  // 전체 작업 스트림(SSE)은 다른 병렬 테스트의 작업과 완료를 그대로 밀어 넣는다. 끊어서 아래 목록 응답만 보게 한다.
+  await page.route('**/api/events', (route) => route.abort());
   await page.route('**/api/jobs', async (route) => {
     const res = await route.fetch();
     const jobs = (await res.json()) as { prompt?: string; status: string }[];
-    const held = jobs.map((j) => (j.prompt === prompt ? { ...j, status: 'running', progress: 0.3 } : j));
+    const held = jobs.filter((j) => j.prompt === prompt).map((j) => ({ ...j, status: 'running', progress: 0.3 }));
     await route.fulfill({ response: res, json: held });
   });
+  // 스트림을 막았으므로 앱은 목록 폴링(쉴 때 4초)으로 새 작업을 안다. 실제 시간을 기다리지 않고 시계를 앞당긴다.
+  await page.clock.install();
   await page.goto('/#home');
   await page.waitForTimeout(600);
-  await expectMotion(page, () => seedJob(request, prompt), { cls: /mt__ring|mt__sheen/, name: /mt-/ });
+  await expectMotion(
+    page,
+    async () => {
+      await seedJob(request, prompt);
+      await page.clock.fastForward(5_000);
+    },
+    { cls: /mt__ring|mt__sheen/, name: /mt-/ },
+  );
 });
 
 test('ui_006_palette ui_006_ink_list 분류 팔레트와 필터 목록이 고른 표시를 그린다', async ({ page }) => {

@@ -59,7 +59,7 @@ echo "전체 검사 ${elapsed}초"
 if [ "$code" -eq 124 ] || [ "$code" -eq 137 ]; then echo "5분 초과: 중단"; fi
 if [ "$elapsed" -gt 120 ]; then echo "경고: 2분 초과"; fi
 if [ "$code" -ne 0 ]; then
-  grep -nE 'FAIL|✘|✗|×|[Ee]rror|ERR_|timed out|failed' "$log" | head -n 30
+  grep -nE 'FAIL |✘|error TS|Error:|ERR_|timed out|(^| )[1-9][0-9]* failed' "$log" | head -n 30
   echo "실패. 원인은 전체 로그에서: $log"
 else
   grep -E '^ +Tests +[0-9]| passed \(' "$log" | tail -n 4
