@@ -6,7 +6,7 @@ import { NODE } from '../lib/comfyLook';
 import { groupOfNodes } from '../lib/mapGroups';
 import { fitTitle, type MapDetail, nodeAccess, notesOf, wiresOf } from '../lib/mapLook';
 import type { MapGraphProps } from '../lib/mapProps';
-import { faceOf } from '../lib/nodeFace';
+import { FOOT_H, faceOf } from '../lib/nodeFace';
 import type { MapRow } from '../lib/workflowLibrary';
 import MapNode from './MapNode.vue';
 
@@ -26,11 +26,19 @@ const emit = defineEmits<{ press: [id: string, pill: boolean] }>();
 const press = (id: string, pill: boolean) => emit('press', id, pill);
 
 const byId = computed(() => new Map(props.layout.nodes.map((n) => [n.id, n])));
-/** 노드 본문 배치(소켓·위젯) 한 번: 선 끝과 노드 그림이 같은 것을 쓴다. */
-const faces = computed(() => new Map(props.layout.nodes.map((n) => [n.id, faceOf(n, props.rows?.get(n.id))])));
+const access = computed(() => new Map(props.layout.nodes.map((n) => [n.id, nodeAccess(n.id, props)])));
+/** 노드 본문 배치(소켓·위젯) 한 번: 선 끝과 노드 그림이 같은 것을 쓴다. 들어갈 수 있으면 아래 띠를 비운다. */
+const faces = computed(
+  () =>
+    new Map(
+      props.layout.nodes.map((n) => [
+        n.id,
+        faceOf(n, props.rows?.get(n.id), access.value.get(n.id)?.enter ? FOOT_H : 0),
+      ]),
+    ),
+);
 const wires = computed(() => wiresOf(props.layout.links, byId.value, faces.value));
 const notes = computed(() => notesOf(props.layout.nodes));
-const access = computed(() => new Map(props.layout.nodes.map((n) => [n.id, nodeAccess(n.id, props)])));
 /** 이름 있는 묶음에 든 노드: 멀리서는 묶음 이름이 대신한다. */
 const grouped = computed(
   () => new Set([...groupOfNodes(props.layout)].flatMap(([id, g]) => (props.layout.groups[g]?.title ? [id] : []))),

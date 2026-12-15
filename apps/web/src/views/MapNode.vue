@@ -5,7 +5,7 @@ import { computed } from 'vue';
 import { svgRect } from '../lib/box';
 import { linkColor, NODE, nodeBox, TITLE_H } from '../lib/comfyLook';
 import { fitTitle, type MapDetail, type NodeAccess } from '../lib/mapLook';
-import type { NodeFace } from '../lib/nodeFace';
+import { FOOT_H, type NodeFace } from '../lib/nodeFace';
 
 /**
  * WF-002 지도의 노드 하나: ComfyUI 편집기와 같은 모양(ADR-0001) 위에 값 있음(강조색 점·줄)·고름·들어가기만 얹는다.
@@ -125,8 +125,16 @@ const press = (pill = false) => emit('press', props.node.id, pill);
     </foreignObject>
     <g v-if="access.enter" class="enter" role="button" tabindex="0" :aria-label="t('workflow.node.enter', { name: label })"
       @keydown.enter.stop.prevent="press(true)" @keydown.space.stop.prevent="press(true)">
-      <rect v-bind="svgRect(pill)" :rx="pill.h / 2" />
-      <text :x="pill.x + pill.w / 2" :y="node.y + node.h - 8 - detail.title * 0.6" text-anchor="middle" :font-size="detail.title">{{ t('workflow.sub.enter') }}</text>
+      <template v-if="face">
+        <!-- ComfyUI '서브그래프 진입' 줄: 본문 아래 띠 -->
+        <rect class="foot" :x="node.x" :y="node.y + node.h - FOOT_H" :width="node.w" :height="FOOT_H" />
+        <path :d="`M${node.x} ${node.y + node.h - FOOT_H}h${node.w}`" :stroke="NODE.title" />
+        <text class="foot-label" :x="node.x + node.w / 2" :y="node.y + node.h - FOOT_H / 2 + 4" text-anchor="middle">{{ t('workflow.sub.enter') }}</text>
+      </template>
+      <template v-else>
+        <rect v-bind="svgRect(pill)" :rx="pill.h / 2" />
+        <text :x="pill.x + pill.w / 2" :y="node.y + node.h - 8 - detail.title * 0.6" text-anchor="middle" :font-size="detail.title">{{ t('workflow.sub.enter') }}</text>
+      </template>
     </g>
     <g v-if="node.missing">
       <rect v-bind="svgRect(box)" rx="8" fill="none" :stroke="NODE.missing" stroke-width="4" />
@@ -158,6 +166,9 @@ const press = (pill = false) => emit('press', props.node.id, pill);
 .note-body{font:13px/1.5 var(--font-sans);overflow:hidden;height:100%;word-break:keep-all;overflow-wrap:anywhere}
 .note-body p{margin:0 0 6px;white-space:pre-wrap}
 .enter rect{fill:var(--tint);fill-opacity:.9}
+.enter rect.foot{fill:transparent}
+.enter .foot-label{fill:var(--tint-ink);font:600 11px/1 var(--font-sans)}
+.enter:hover rect.foot{fill:var(--tint);fill-opacity:.14}
 .enter text{fill:var(--on-tint);font-family:var(--font-sans);font-weight:600;pointer-events:none}
 .enter{cursor:pointer;outline:none}
 .enter:focus-visible rect{stroke:var(--ink);stroke-width:3px;vector-effect:non-scaling-stroke}
