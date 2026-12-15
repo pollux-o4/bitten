@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { expectPromptExposed, openCustomFromGraph, saveCustom } from './steps/custom';
 
 // gen_001 · gal_001 · gal_002: 프롬프트 → 생성(가짜 엔진) → 갤러리 → 뷰어 → 휴지통·되돌리기
 // ADR-0005: 홈 생성 = 기본 생성 워크플로(커스텀) 실행. 내장 모델 프리셋은 없다.
@@ -11,19 +12,10 @@ const GRAPH = {
 test('gen_001_e2e 기본 워크플로로 생성하면 갤러리와 뷰어에 결과가 나온다', { tag: '@layout' }, async ({ page }) => {
   const tag = `${test.info().project.name}-${Date.now()}`;
   const prompt = `e2e 세라믹 머그 ${tag}`;
-  await page.goto('/#workflow');
-  await page.getByLabel('워크플로 파일 고르기').setInputFiles({
-    name: `t2i-${tag}.json`,
-    mimeType: 'application/json',
-    buffer: Buffer.from(JSON.stringify(GRAPH)),
-  });
-  await page.getByRole('button', { name: '커스텀으로' }).click();
+  await openCustomFromGraph(page, `t2i-${tag}`, GRAPH);
   // CUS-001: 새 커스텀은 주 프롬프트 한 칸이 이미 골라져 있다.
-  await expect(
-    page.getByRole('radiogroup', { name: /^프롬프트/ }).getByRole('radio', { name: '고정' }),
-  ).not.toBeChecked();
-  await page.getByRole('button', { name: '저장' }).click();
-  await expect(page.getByRole('heading', { name: '홈' })).toBeVisible();
+  await expectPromptExposed(page);
+  await saveCustom(page);
   await page.getByRole('textbox', { name: '프롬프트' }).fill(prompt);
   await page.getByRole('button', { name: '실행' }).click();
   // job_002: SSE로 단계 진행이 HUD에 보인다(가짜 엔진은 3단계).
