@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, onUpdated, ref, type StyleValue, watch } from 'vue';
 import BIdleArt from './BIdleArt.vue';
-import { type Box, cornersOf, idlePieces, naturalHeight, windowOf } from './split-geometry';
+import { type Box, idleWindow, naturalHeight, windowOf } from './split-geometry';
 
 /**
  * Structure:
@@ -96,7 +96,7 @@ watch(
 );
 
 const idleH = computed(() => width.value * IDLE_RATIO);
-const idleBoxes = computed(() => idlePieces(props.axis, width.value, idleH.value, tiles.value));
+const idleBox = computed(() => idleWindow(width.value, idleH.value));
 const ready = computed(() => !!tiles.value && width.value > 0);
 const natural = computed(() => (tiles.value ? naturalHeight(tiles.value) : 0));
 // 붙은 채 칸 높이가 바뀌면(모양 교체) 그 순간 붙기 전환은 끝난 것: 외곽을 대기 사각형에 바로 고정.
@@ -113,7 +113,7 @@ const stageStyle = computed((): StyleValue => {
   // 높이를 직접 정하면 칸의 격자 크기 계산이 흔들려서, 제 높이는 두고 아래 여백으로만 대기 사각형 높이를 맞춤.
   return { marginBottom: `${props.split ? 0 : idleH.value - natural.value}px` };
 });
-const piece = (i: 0 | 1) => (props.split ? tiles.value?.[i] : idleBoxes.value[i]);
+const piece = (i: 0 | 1) => (props.split ? tiles.value?.[i] : idleBox.value);
 /** 그림 층 높이: 두 칸을 다 덮는 높이. 그림 자체는 대기 사각형 크기로 위에 고정. */
 const layerH = computed(() => Math.max(idleH.value, natural.value));
 const layer = computed(
@@ -125,12 +125,7 @@ const layer = computed(
 /** 조각 = 고정된 그림 위의 창: 창 모양(clip-path)만 전환해 그림을 다시 그리지 않는다(windowOf). */
 const veil = (i: 0 | 1): StyleValue => {
   const b = piece(i);
-  return b
-    ? [
-        layer.value,
-        { clipPath: windowOf(b, width.value, layerH.value, cornersOf(props.axis, i, !props.split), 'var(--r-tile)') },
-      ]
-    : {};
+  return b ? [layer.value, { clipPath: windowOf(b, width.value, layerH.value, 'var(--r-tile)') }] : {};
 };
 </script>
 <template>
