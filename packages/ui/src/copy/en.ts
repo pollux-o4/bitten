@@ -648,6 +648,7 @@ const dict = {
   'share.tag.invalid': 'Use 1–3 letters or digits',
   'share.tag.saved': 'Changed to {name} · friends who already installed may need to reinstall',
   'share.tag.save': 'Change',
+  'share.panel.noServe': 'This PC has no tailnet address yet · run `tailscale serve` for the bitten port first',
   'share.panel.failed': "Couldn't change sharing · try again",
   'share.workflow.title': 'Public workflows',
   'share.workflow.public': 'Public',

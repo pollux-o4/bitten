@@ -5,7 +5,7 @@ import { computed, onMounted, ref, watch } from 'vue';
 import { api } from '../../lib/api';
 import { copyText } from '../../lib/clipboard';
 import { warmOwnerDm } from '../../lib/dm-device';
-import { inviteUrl, shareApi } from '../../lib/share-api';
+import { inviteOrigin, inviteUrl, shareApi } from '../../lib/share-api';
 import { loadTrust, saveTrust, type Trust } from '../../lib/share-reach';
 import { tagSavedMessage } from '../../lib/share-tag';
 import { notify } from '../../lib/toast';
@@ -25,7 +25,7 @@ async function reload(): Promise<void> {
 onMounted(() => void reload().catch(() => undefined));
 
 /** 믿음 수준이나 이 PC 주소가 바뀌면 만들어 둔 링크는 더 이상 맞지 않아 버린다. */
-const origin = computed(() => remote.value?.url ?? location.origin);
+const origin = computed(() => inviteOrigin(remote.value?.url));
 watch([trust, origin], () => {
   invite.value = undefined;
 });
@@ -74,8 +74,13 @@ const setTag = (tag: string) =>
   });
 const setDeviceLink = (url: string) => act(() => shareApi.setDeviceLink(url));
 async function makeInvite(): Promise<void> {
+  if (!origin.value) {
+    notify({ message: t('share.panel.noServe') });
+    return;
+  }
+  const at = origin.value;
   try {
-    invite.value = inviteUrl((await shareApi.invite()).code, origin.value);
+    invite.value = inviteUrl((await shareApi.invite()).code, at);
   } catch {
     failed();
   }

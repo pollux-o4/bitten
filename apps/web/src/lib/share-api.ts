@@ -1,4 +1,5 @@
 // SHARE-001: 함께 쓰기 host 클라이언트. 전송·오류는 api.ts 한 길(ApiError), 여기는 경로와 DTO만.
+
 import {
   type AccountDto,
   type ActivityDto,
@@ -28,6 +29,7 @@ import {
   type UpdateProfileDto,
 } from '@bitten/contracts';
 import { request, requestBytes, requestWire } from './http';
+import { isLoopbackHost } from './loopback';
 
 /** 제공자(이 PC 주인) 쪽. */
 export const shareApi = {
@@ -160,7 +162,16 @@ export const sharedGalleryApi = {
 };
 
 /** 초대 링크: 이 화면을 보낸 주소(tailnet HTTPS) + 1회용 코드. */
-export const inviteUrl = (code: string, origin = location.origin) => `${origin}/#join/${code}`;
+export const inviteUrl = (code: string, origin: string) => `${origin}/#join/${code}`;
+
+/** 초대 링크의 앞 주소: host가 연 tailnet 주소가 정본. 없으면 지금 화면 주소, 단 루프백이면 남이 못 여니 없음. */
+export function inviteOrigin(
+  remoteUrl: string | undefined,
+  page: Pick<URL, 'origin' | 'hostname'> = location,
+): string | undefined {
+  if (remoteUrl) return remoteUrl;
+  return isLoopbackHost(page.hostname) ? undefined : page.origin;
+}
 
 const JOINED = 'bitten-member';
 const INVITE = /^#join\/([\w-]{16,128})$/;

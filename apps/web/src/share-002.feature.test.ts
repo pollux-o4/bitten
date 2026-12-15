@@ -2,6 +2,7 @@ import { describeFeature, loadFeature } from '@amiceli/vitest-cucumber';
 import { deviceLink } from '@bitten/contracts';
 import { expect } from 'vitest';
 import { editField } from './lib/field-check';
+import { inviteOrigin } from './lib/share-api';
 import { inviteMessage, inviteSteps } from './lib/share-invite';
 import { isManual, type Reach, reachFor, stepStates, type Trust } from './lib/share-reach';
 
@@ -109,5 +110,15 @@ describeFeature(feature, ({ Scenario, ScenarioOutline }) => {
       expect(edit.next ? '예' : '아니오').toBe(ex['저장']);
       expect(edit.invalid ? '예' : '아니오').toBe(ex['오류']);
     });
+  });
+
+  ScenarioOutline('참여 링크는 받는 사람이 열 수 있는 주소로만 만든다', ({ Given, When, Then }, ex) => {
+    const some = (v: string | undefined) => (v === '없음' ? undefined : v);
+    let origin: string | undefined;
+    Given('host가 연 tailnet 주소는 "<tailnet>"이고 이 화면 주소는 "<화면>"이다', () => {});
+    When('참여 링크 주소를 정하면', () => {
+      origin = inviteOrigin(some(ex.tailnet), new URL(ex['화면'] as string));
+    });
+    Then('링크 앞 주소는 "<링크>"다', () => expect(origin ?? '없음').toBe(ex['링크']));
   });
 });

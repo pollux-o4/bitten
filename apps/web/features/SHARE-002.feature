@@ -67,3 +67,15 @@ Feature: 믿음 수준별 접속 방식
       | http://login.tailscale.com/admin/invite/a  | 아니오 | 예   |
       | https://evil.example/invite/a              | 아니오 | 예   |
       |                                            | 아니오 | 아니오 |
+
+  @SHARE-012
+  Scenario Outline: 참여 링크는 받는 사람이 열 수 있는 주소로만 만든다
+    Given host가 연 tailnet 주소는 "<tailnet>"이고 이 화면 주소는 "<화면>"이다
+    When 참여 링크 주소를 정하면
+    Then 링크 앞 주소는 "<링크>"다
+
+    Examples:
+      | tailnet                  | 화면                    | 링크                     |
+      | https://pc.ts.net:41873  | http://127.0.0.1:5310   | https://pc.ts.net:41873  |
+      | 없음                     | http://127.0.0.1:5310   | 없음                     |
+      | 없음                     | https://pc.ts.net:8443  | https://pc.ts.net:8443   |

@@ -652,6 +652,7 @@ export const ko = {
   'share.tag.invalid': '영문·숫자 1~3자만 쓸 수 있음',
   'share.tag.saved': '{name}(으)로 바뀜 · 이미 설치한 친구는 다시 설치해야 바뀔 수 있음',
   'share.tag.save': '바꾸기',
+  'share.panel.noServe': '이 PC의 tailnet 주소가 아직 없음 · 먼저 bitten 포트를 `tailscale serve`로 열기',
   'share.panel.failed': '설정을 바꾸지 못함 · 다시 시도',
   'share.workflow.title': '공개할 워크플로',
   'share.workflow.public': '공개',
