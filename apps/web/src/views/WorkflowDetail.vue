@@ -122,7 +122,7 @@ watch(editing, (on) => on && goTo(0));
 const start = computed(() => firstOf(shown.value?.nodes.map((n) => n.id) ?? []));
 
 /**
- * WF-003 지도 칸 인라인 편집: 값 패널과 같은 values를 고친다. 켜고 끄기는 누르면 바로 뒤집고, 나머지는 칸 자리에 입력 카드를 띄운다.
+ * WF-003 지도 칸 인라인 편집: 값 패널과 같은 values를 고친다. 켜고 끄기는 누르면 바로 뒤집고, 나머지는 칸 그 자리가 입력이 된다.
  * 편집이 끝나면(저장·취소) 카드도 닫는다.
  */
 const cell = ref<{ key: string; el: SVGGElement }>();
@@ -225,7 +225,7 @@ async function promote() {
           <WorkflowMap v-if="shown" :key="here" class="map-fill" :layout="shown" :rows="rows" :editable="editable" :enterable="subs" :labels="titles" :descs="descs" :inset="inset" :floor="floor" :start="start" :focus="focus" :hover="hover"
             :editing="editing && !here" :fit-tick="editor.fitTick.value" @select="select" @blank="blank" @enter="nav.enter" @movestart="draft.begin" @move="draft.move" @widget="editCell" />
         </Transition>
-        <MapInlineEdit v-if="editing && cell && cellOption && graphEl" :key="cell.key" v-model="cellValue" :option="cellOption" :label="optionLabel(cellOption)" :cell="cell.el" :within="graphEl" @close="cell = undefined" />
+        <MapInlineEdit v-if="editing && cell && cellOption" :key="cell.key" v-model="cellValue" :option="cellOption" :label="optionLabel(cellOption)" :cell="cell.el" @close="cell = undefined" />
         <!-- 왼쪽 위: 지금 어디·무슨 모드. 서브그래프 안이면 경로, 아니면 편집 막대. -->
         <div ref="where" class="chrome where" :style="whereStyle">
           <nav v-if="here" class="crumbs glass thick" :aria-label="t('workflow.sub.where')">

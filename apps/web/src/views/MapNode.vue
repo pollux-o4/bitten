@@ -163,7 +163,8 @@ const press = (pill = false) => emit('press', props.node.id, pill);
 .inline{cursor:text}
 .inline.wg-toggle,.inline.wg-combo,.inline.wg-upload{cursor:pointer}
 @media (hover:hover){.inline:hover .frame{stroke:var(--tint);stroke-opacity:1;stroke-width:1.5px;vector-effect:non-scaling-stroke}}
-.inline.live .frame{stroke:var(--tint);stroke-opacity:1;stroke-width:2px;vector-effect:non-scaling-stroke}
+/* 고치는 중인 칸: 그 위에 겹친 입력이 값을 그리므로 아래 글은 감춘다(두 겹으로 읽히지 않게). */
+.inline.live .num,.inline.live .area,.inline.live .label{visibility:hidden}
 .label{font:11px/1 var(--font-sans)}
 .area{font:11px/1 var(--font-mono, ui-monospace, monospace)}
 .mark{fill:none;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}

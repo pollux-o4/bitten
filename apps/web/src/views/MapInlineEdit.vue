@@ -1,76 +1,83 @@
 <script setup lang="ts">
 import type { WorkflowOptionDto } from '@bitten/contracts';
-import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
-import OptionField from './OptionField.vue';
+import { BCellField } from '@bitten/ui';
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { NODE } from '../lib/comfyLook';
+import { parseOption } from '../lib/options';
 
 /**
- * WF-003 편집: 지도 칸을 누르면 그 칸 자리에 뜨는 입력 카드. 값은 값 패널과 같은 것을 고친다(한 원본).
- * 칸을 따라간다: 지도를 옮기거나 확대해도 매 프레임 칸의 화면 위치에 다시 붙는다(카메라를 몰라도 된다).
- * 닫기: 바깥 누르기 · Esc · Enter(한 줄 칸) · ⌘/Ctrl+Enter. 키는 편집 단축키(Esc = 편집 취소, 화살표 = 노드 옮기기)로 새지 않는다.
+ * WF-003 편집: 지도 칸 그 자리에서 고친다(ComfyUI 캔버스처럼). 칸의 값 상자 위에 같은 자리·크기로 BCellField를 겹쳐
+ * 별도 카드 없이 칸 자체가 입력이 된다. 값은 값 패널과 같은 것을 고친다(한 원본).
+ * 칸을 따라간다: 지도를 옮기거나 확대해도 매 프레임 칸의 화면 위치·배율에 다시 맞춘다(카메라를 몰라도 된다).
+ * 닫기: 바깥 누르기 · Esc · Enter(한 줄 칸) · ⌘/Ctrl+Enter.
  */
-const props = defineProps<{ option: WorkflowOptionDto; label: string; cell: SVGGElement; within: HTMLElement }>();
+const props = defineProps<{ option: WorkflowOptionDto; label: string; cell: SVGGElement }>();
 const value = defineModel<unknown>({ required: true });
 const emit = defineEmits<{ close: [] }>();
 
-/** 카드 안쪽 여백만큼 칸 바깥으로 넓혀 입력 상자가 원래 칸 자리에 오게 한다. */
-const PAD = 10;
-const MIN_W = 280;
-const card = ref<HTMLElement>();
-const at = ref({ left: 0, top: 0, width: MIN_W });
+const choices = props.option.choices ?? [];
+const kind = choices.length ? 'pick' : props.cell.classList.contains('wg-textarea') ? 'area' : 'line';
+const root = ref<HTMLElement>();
+/** 값 상자의 화면 자리(뷰포트 기준, position:fixed)와 배율(화면 px / 그래프 단위). */
+const at = ref({ left: 0, top: 0, width: 0, height: 0, scale: 1 });
 let frame = 0;
 
 function follow() {
-  if (!props.cell.isConnected) return emit('close');
-  const c = props.cell.getBoundingClientRect();
-  const box = props.within.getBoundingClientRect();
-  const width = Math.min(Math.max(c.width + PAD * 2, MIN_W), box.width - 16);
-  const h = card.value?.offsetHeight ?? 0;
-  const left = Math.min(Math.max(8, c.left - box.left - PAD), box.width - width - 8);
-  const top = Math.min(Math.max(8, c.top - box.top - PAD), Math.max(8, box.height - h - 8));
+  const box = props.cell.querySelector<SVGGraphicsElement>('.frame');
+  if (!props.cell.isConnected || !box) return emit('close');
+  const r = box.getBoundingClientRect();
   const p = at.value;
-  if (p.left !== left || p.top !== top || p.width !== width) at.value = { left, top, width };
+  if (p.left !== r.left || p.top !== r.top || p.width !== r.width || p.height !== r.height)
+    at.value = {
+      left: r.left,
+      top: r.top,
+      width: r.width,
+      height: r.height,
+      scale: r.height / (box.getBBox().height || 1),
+    };
   frame = requestAnimationFrame(follow);
 }
+
+/** 글·숫자는 입력마다 값에 반영(숫자는 읽히는 것만). 고르기는 찾기 글만 바뀐다. */
+const draft = ref(kind === 'pick' || value.value == null ? '' : String(value.value));
+const text = computed({
+  get: () => draft.value,
+  set: (raw: string) => {
+    draft.value = raw;
+    if (kind === 'pick') return;
+    const next = parseOption(props.option.kind, raw);
+    if (next !== undefined) value.value = next;
+  },
+});
+function choose(v: string) {
+  value.value = v;
+  emit('close');
+}
 function outside(e: PointerEvent) {
-  if (!card.value?.contains(e.target as Node)) emit('close');
+  if (!root.value?.contains(e.target as Node)) emit('close');
 }
-function key(e: KeyboardEvent) {
-  e.stopPropagation();
-  if (e.defaultPrevented) return;
-  // 여러 줄 글 칸(프롬프트)만 Enter가 줄바꿈, 한 줄 칸은 Enter = 끝. ⌘/Ctrl+Enter는 어디서나 끝.
-  const multiline = props.cell.classList.contains('wg-textarea');
-  const done = e.key === 'Enter' && (e.metaKey || e.ctrlKey || (!multiline && !e.shiftKey));
-  if (e.key === 'Escape' || done) {
-    e.preventDefault();
-    emit('close');
-  }
-}
-onMounted(async () => {
+onMounted(() => {
   follow();
   document.addEventListener('pointerdown', outside, true);
-  await nextTick();
-  const el = card.value;
-  // 고르기 칸은 목록을 바로 펼치고, 글·숫자 칸은 값을 고른 채 커서를 둔다.
-  const combo = el?.querySelector<HTMLButtonElement>('.combo__value');
-  if (combo) return combo.click();
-  const input = el?.querySelector<HTMLInputElement | HTMLTextAreaElement>('textarea, input');
-  input?.focus({ preventScroll: true });
-  input?.select();
 });
 onBeforeUnmount(() => {
   cancelAnimationFrame(frame);
   document.removeEventListener('pointerdown', outside, true);
 });
+const colors = { bg: NODE.widget, ink: NODE.text, dim: NODE.dim };
+const style = computed(() => ({
+  left: `${at.value.left}px`,
+  top: `${at.value.top}px`,
+  width: `${at.value.width}px`,
+  height: `${at.value.height}px`,
+}));
 </script>
 <template>
-  <div ref="card" class="inline-edit glass solid" data-theme="dark" role="dialog" :aria-label="label"
-    :style="{ left: `${at.left}px`, top: `${at.top}px`, width: `${at.width}px` }" @keydown="key">
-    <OptionField v-model="value" :option="option" :label="label" />
+  <div ref="root" class="cell-edit" :style="style">
+    <BCellField v-model="text" :label="label" :kind="kind" :scale="at.scale" :name="option.input" :options="choices" :current="String(value ?? '')"
+      :numeric="option.kind === 'number'" :colors="colors" @choose="choose" @done="emit('close')" />
   </div>
 </template>
 <style scoped>
-/* 늘 어두운 노드 캔버스 위라 어두운 재질(data-theme)로 노드와 한 몸처럼 뜬다. 뒤 칸의 옛 값이 비쳐 겹쳐 읽히지 않게 불투명(glass solid). */
-/* 칸 자리에서 피어나 커진다(작은 칸 → 카드). 시작점은 왼쪽 위: 입력 상자가 원래 칸에서 자란다. */
-.inline-edit{position:absolute;z-index:4;padding:10px;border-radius:var(--r-control);transform-origin:top left;animation:bloom var(--dur-fast) var(--ease-out)}
-@keyframes bloom{from{opacity:0;transform:scale(.96)}}
+.cell-edit{position:fixed;z-index:30}
 </style>
