@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import type { ProfileDto } from '@bitten/contracts';
 import { BCircleRow, BEmpty, BFeedPost, BModalSheet, BPostDetail, BPressButton, t } from '@bitten/ui';
-import { computed, onMounted, ref, watch } from 'vue';
-import { circlePeople, deviceReactions } from '../lib/feed';
+import { computed, ref } from 'vue';
+import { useCircle } from '../lib/circle';
+import { deviceReactions } from '../lib/feed';
 import { ago } from '../lib/format';
 import { author, type Photo, photoPrompt, sharedSource, usePhotoList } from '../lib/photo-source';
 import { sharedGalleryApi } from '../lib/share-api';
@@ -21,42 +21,16 @@ const { phase, items, srcs, reload } = usePhotoList(source);
 const api = computed(() => sharedGalleryApi[props.side]);
 const react = deviceReactions;
 
-// SHARE-009: 프로필은 한 번 불러 서클·게시물·프로필이 같이 쓴다. 실패하면 목록만으로(옛 host).
-const profiles = ref<ProfileDto[]>([]);
-const loadProfiles = async () => {
-  profiles.value = await api.value.profiles().catch(() => []);
-};
-onMounted(loadProfiles);
-watch(() => props.side, loadProfiles);
-const people = computed(() => circlePeople(items.value, profiles.value));
-const personOf = computed(() => new Map(people.value.map((p) => [p.key, p])));
-const avatarOf = (p: Photo) => {
-  const id = personOf.value.get(author(p).key)?.avatar;
-  return id ? api.value.fileUrl(id) : undefined;
-};
-const circle = computed(() =>
-  people.value.map((p) => ({
-    key: p.key,
-    name: p.name,
-    me: p.me,
-    src: p.avatar ? api.value.fileUrl(p.avatar) : undefined,
-  })),
-);
-const viewing = ref<string>();
-const shownPerson = computed(() => (viewing.value ? personOf.value.get(viewing.value) : undefined));
-const postsOf = computed(() => items.value.filter((p) => author(p).key === viewing.value));
+const circle = useCircle(api, items);
+const { row, person: shownPerson, postsOf } = circle;
 const savedItems = computed(() => items.value.filter((p) => react.of(p.id).saved));
 const me = t('gallery.shared.me');
 
 const openId = ref<string>();
 const opened = computed(() => items.value.find((p) => p.id === openId.value));
-const myAvatar = computed(() => {
-  const id = people.value.find((p) => p.me)?.avatar;
-  return id ? api.value.fileUrl(id) : undefined;
-});
 const comments = computed(() =>
   opened.value
-    ? react.of(opened.value.id).comments.map((c) => ({ ...c, when: ago(c.at), avatar: myAvatar.value }))
+    ? react.of(opened.value.id).comments.map((c) => ({ ...c, when: ago(c.at), avatar: circle.myFace.value }))
     : [],
 );
 const remove = (p: Photo) => {
@@ -65,7 +39,7 @@ const remove = (p: Photo) => {
 };
 /** 목록이 다시 오면(올리기·내리기) 게시물 수·아바타도 다시. */
 const reloadAll = async () => {
-  await Promise.all([reload(), loadProfiles()]);
+  await Promise.all([reload(), circle.load()]);
 };
 defineExpose({ reload: reloadAll, items });
 </script>
@@ -84,19 +58,19 @@ defineExpose({ reload: reloadAll, items });
       :posts="postsOf"
       :saved="savedItems"
       :srcs="srcs"
-      @back="viewing = undefined"
+      @back="circle.leave"
       @select="openId = $event"
-      @changed="loadProfiles"
+      @changed="circle.load"
     />
     <template v-else>
-      <BCircleRow :people="circle" @select="viewing = $event" />
+      <BCircleRow :people="row" @select="circle.visit" />
       <BFeedPost
         v-for="p in items"
         :key="p.id"
         v-model:liked="react.of(p.id).liked"
         v-model:saved="react.of(p.id).saved"
         :name="author(p).label"
-        :avatar="avatarOf(p)"
+        :avatar="circle.faceOf(p)"
         :when="ago(p.createdAt)"
         :src="srcs[p.id] ?? undefined"
         :alt="p.alt"
@@ -104,7 +78,7 @@ defineExpose({ reload: reloadAll, items });
         :comments="react.of(p.id).comments.length"
         @remix="emit('remix', photoPrompt(p) ?? '')"
         @open="openId = p.id"
-        @profile="viewing = author(p).key"
+        @profile="circle.visit(author(p).key)"
       />
     </template>
     <Transition name="v-sheet">
@@ -113,7 +87,7 @@ defineExpose({ reload: reloadAll, items });
           v-model:liked="react.of(opened.id).liked"
           v-model:saved="react.of(opened.id).saved"
           :name="author(opened).label"
-          :avatar="avatarOf(opened)"
+          :avatar="circle.faceOf(opened)"
           :when="ago(opened.createdAt)"
           :src="srcs[opened.id] ?? undefined"
           :alt="opened.alt"

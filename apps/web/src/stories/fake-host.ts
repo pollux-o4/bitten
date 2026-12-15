@@ -547,8 +547,14 @@ const circleItems = (now = Date.now()) => [
 ];
 type FakeShared = { id: string; name?: string; host: boolean; mine: boolean };
 const authorKey = (i: FakeShared) => (i.host ? 'host' : `a-${i.name ?? 'gone'}`);
+/** SHARE-009 PATCH /profiles/me: 서버가 살아 있는 동안 내 소개·아바타를 기억한다(e2e가 저장→다시 읽기를 본다). */
+const myEdit: { bio?: string; avatar?: string | null } = {};
 const BIOS: Record<string, string> = { 지수: '네온·비·필름 그레인 좋아함', 민지: '노을 수집가 · 매일 한 장' };
 const AVATARS: Record<string, string> = { 지수: 'c1', 민지: 'c4' };
+const applyEdit = (p: Record<string, unknown>) => {
+  if (myEdit.bio !== undefined) p.bio = myEdit.bio || undefined;
+  if (myEdit.avatar !== undefined) p.avatar = myEdit.avatar ?? undefined;
+};
 const profilesOf = (items: readonly FakeShared[], rich: boolean) => {
   const out = new Map<string, Record<string, unknown>>();
   for (const i of items) {
@@ -562,6 +568,7 @@ const profilesOf = (items: readonly FakeShared[], rich: boolean) => {
       ...(rich && i.name && BIOS[i.name] ? { bio: BIOS[i.name], avatar: AVATARS[i.name] } : {}),
     };
     p.posts = (p.posts as number) + 1;
+    if (i.mine) applyEdit(p);
     out.set(key, p);
   }
   return [...out.values()];
@@ -810,6 +817,8 @@ const bodyOf = (hit: Hit, cookie: string | undefined) => {
 const middleware: Connect.NextHandleFunction = (req, res, next) => {
   const url = req.url ?? '';
   if (!url.startsWith('/api/')) return next(); // API 표 밖 경로는 Storybook이 처리
+  if (req.method === 'PATCH' && (url === API.memberProfileMe || url === API.sharedProfileMe))
+    return saveProfile(req, res);
   if (url.startsWith(API.events)) return void res.writeHead(204).end(); // SSE 없음 → 폴링
   const s = (req.headers.cookie?.match(/bitten-scenario=([\w-]+)/)?.[1] ?? 'idle') as Scenario;
   // SHARE-006 10: 방장 Pro가 끝나면 공용 갤러리는 402.
@@ -822,6 +831,18 @@ const middleware: Connect.NextHandleFunction = (req, res, next) => {
   res.setHeader('content-type', hit?.type ?? 'application/json');
   res.end(bodyOf(hit, req.headers.cookie));
 };
+
+function saveProfile(req: Connect.IncomingMessage, res: import('node:http').ServerResponse) {
+  let raw = '';
+  req.on('data', (c) => {
+    raw += c;
+  });
+  req.on('end', () => {
+    Object.assign(myEdit, JSON.parse(raw || '{}'));
+    res.setHeader('content-type', 'application/json');
+    res.end(JSON.stringify({ author: 'a-me', host: false, mine: true, posts: 0, ...myEdit }));
+  });
+}
 
 /** 개발 서버와 빌드본 미리보기 서버 모두에 같은 가짜 host를 붙인다. */
 export function fakeHost(): Plugin {

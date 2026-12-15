@@ -13,7 +13,7 @@ import {
   BWell,
   t,
 } from '@bitten/ui';
-import { computed, ref } from 'vue';
+import { computed, onMounted, ref, useTemplateRef } from 'vue';
 import type { Person } from '../lib/feed';
 import type { Photo } from '../lib/photo-source';
 import { sharedGalleryApi } from '../lib/share-api';
@@ -31,11 +31,14 @@ const props = defineProps<{
   srcs: Readonly<Record<string, string | null | undefined>>;
 }>();
 const emit = defineEmits<{ select: [id: string]; back: []; changed: [] }>();
+// 피드 중간에서 들어와도 머리부터 보인다.
+const root = useTemplateRef<HTMLElement>('root');
+onMounted(() => root.value?.scrollIntoView({ block: 'start' }));
 const api = computed(() => sharedGalleryApi[props.side]);
 const tab = ref<'posts' | 'saved'>('posts');
 const tabs = [
-  { value: 'posts' as const, label: t('profile.tab.posts') },
-  { value: 'saved' as const, label: t('profile.tab.saved') },
+  { value: 'posts' as const, label: t('profile.tab.posts'), icon: 'grid' as const },
+  { value: 'saved' as const, label: t('profile.tab.saved'), icon: 'bookmark' as const },
 ];
 const cells = (list: readonly Photo[]) =>
   list.map((p) => ({ id: p.id, src: props.srcs[p.id] ?? undefined, alt: p.alt }));
@@ -62,7 +65,7 @@ const save = () =>
   });
 </script>
 <template>
-  <section class="profile" :aria-label="person.name">
+  <section ref="root" class="profile" :aria-label="person.name">
     <nav class="top">
       <BPressButton variant="plain" shape="round" :label="t('profile.nav.back')" @click="emit('back')"><BIcon name="back" /></BPressButton>
       <span class="title">{{ person.name }}</span>
