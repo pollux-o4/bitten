@@ -719,8 +719,10 @@ const applyEdit = (p: Record<string, unknown>) => {
   if (myEdit.bio !== undefined) p.bio = myEdit.bio || undefined;
   if (myEdit.avatar !== undefined) p.avatar = myEdit.avatar ?? undefined;
 };
-const profilesOf = (items: readonly FakeShared[], rich: boolean) => {
+const profilesOf = (items: readonly FakeShared[], rich: boolean, ownerSide: boolean) => {
   const out = new Map<string, Record<string, unknown>>();
+  // SHARE-009 6: 방장은 안 올렸어도 늘 있다(실제 host와 같게). 빈 방에서도 참여자가 방장에게 말을 건다.
+  out.set('host', { author: 'host', host: true, mine: ownerSide, posts: 0 });
   for (const i of items) {
     const key = authorKey(i);
     const p = out.get(key) ?? {
@@ -898,9 +900,12 @@ function sharedRespond(s: Scenario, path: string, qs: URLSearchParams): { type: 
           })),
       ),
     };
-  // SHARE-009 프로필: 올린 사람마다 하나(방장 포함). 서클 시나리오는 아바타·소개가 있다.
+  // SHARE-009 프로필: 방장 + 올린 사람마다 하나. 서클 시나리오는 아바타·소개가 있다.
   if (path === API.memberProfiles || path === API.sharedProfiles)
-    return { type: 'application/json', body: JSON.stringify(profilesOf(sharedItems(s), s === 'shared-circle')) };
+    return {
+      type: 'application/json',
+      body: JSON.stringify(profilesOf(sharedItems(s), s === 'shared-circle', path === API.sharedProfiles)),
+    };
   return undefined;
 }
 

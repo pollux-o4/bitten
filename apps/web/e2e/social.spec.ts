@@ -69,6 +69,14 @@ test('share_011_e2e_find 받은편지함 검색으로 대화가 없는 사람도
   await expect(page.getByText('상대에게 아직 메시지 열쇠가 없음', { exact: false })).toBeVisible();
 });
 
+test('share_011_e2e_suggest @layout 빈 받은편지함도 대화 없는 사람을 보이고 방장이 맨 앞이다', async ({ page }) => {
+  await story(page, 'app-공통-메시지--empty');
+  const fresh = page.getByRole('button', { name: /새 대화 시작/ });
+  await expect(fresh.first()).toHaveAccessibleName(/방장/);
+  await fresh.first().click();
+  await expect(page).toHaveURL(/#gallery\/dm%2Fhost/);
+});
+
 test('share_012_e2e_activity 하트가 host로 가고, 활동에서 남이 남긴 댓글을 눌러 그 그림으로 간다', async ({ page }) => {
   await story(page, 'app-공통-피드--circle');
   const like = page.getByRole('button', { name: '하트', exact: true }).first();

@@ -116,6 +116,8 @@ const leaveActivity = () => {
   act.markSeen();
   circle.leave();
 };
+// 새 대화 후보: 나 빼고, 방장 맨 앞(참여자가 가장 먼저 찾는 상대). 정렬은 안정적이라 나머지 순서는 서클 줄 그대로.
+const dmPeople = computed(() => circle.row.value.filter((p) => !p.me).sort((a, b) => Number(b.host) - Number(a.host)));
 const inMessages = computed(() => circle.place.value.kind === 'inbox' || circle.place.value.kind === 'chat');
 const remove = (p: Photo) => {
   openId.value = undefined;
@@ -133,7 +135,7 @@ defineExpose({ reload: reloadAll, items });
     <MessagesView
       v-if="inMessages"
       :threads="threadRows"
-      :people="circle.row.value.filter((p) => !p.me)"
+      :people="dmPeople"
       :chat="chatPerson"
       :messages="chatLines"
       :busy="dm.chat.busy.value"

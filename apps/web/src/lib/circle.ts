@@ -47,7 +47,9 @@ export function useCircle(api: Ref<SharedGalleryApi>, items: Ref<readonly Photo[
     const id = key === undefined ? undefined : byKey.value.get(key)?.avatar;
     return id ? api.value.fileUrl(id) : undefined;
   };
-  const row = computed(() => people.value.map((p) => ({ key: p.key, name: p.name, me: p.me, src: face(p.key) })));
+  const row = computed(() =>
+    people.value.map((p) => ({ key: p.key, name: p.name, me: p.me, host: p.host, src: face(p.key) })),
+  );
   const myFace = computed(() => face(people.value.find((p) => p.me)?.key));
 
   const route = useRouteItem('gallery');

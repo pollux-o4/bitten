@@ -12,7 +12,7 @@ import {
   BThreadList,
   t,
 } from '@bitten/ui';
-import { computed, nextTick, ref, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 
 /**
  * SHARE-011 메시지: 대화 목록과 한 사람 대화. 데이터·주소는 FeedView(useCircle·useMessages)가 쥐고 여기는 그리기만.
@@ -57,25 +57,19 @@ const emit = defineEmits<{
   accept: [];
 }>();
 const showSafety = ref(false);
-// 목록 한 칸 검색: 대화가 있는 사람은 대화로, 없는 사람은 「새 대화」로 같은 목록에 보인다(Instagram 받은편지함).
+// 목록 한 칸: 대화가 있는 사람 다음에 아직 대화 없는 사람을 「새 대화」로 늘 보인다(빈 받은편지함의 추천, Instagram). 검색은 둘 다 거른다.
 const query = ref('');
-const composing = ref(false);
 const search = ref<HTMLElement>();
 const rows = computed(() => {
   const q = query.value.trim().toLocaleLowerCase();
   const hit = (name: string) => !q || name.toLocaleLowerCase().includes(q);
   const talked = new Set(props.threads.map((th) => th.key));
-  const fresh =
-    q || composing.value
-      ? props.people
-          .filter((p) => !talked.has(p.key) && hit(p.name))
-          .map((p) => ({ ...p, last: t('dm.inbox.start'), when: '', unread: 0 }))
-      : [];
+  const fresh = props.people
+    .filter((p) => !talked.has(p.key) && hit(p.name))
+    .map((p) => ({ key: p.key, name: p.name, src: p.src, last: t('dm.inbox.start'), when: '', unread: 0 }));
   return [...props.threads.filter((th) => hit(th.name)), ...fresh];
 });
-const compose = async () => {
-  composing.value = true;
-  await nextTick();
+const compose = () => {
   search.value?.querySelector('input')?.focus();
 };
 // 다른 대화로 옮기면 열린 안전 번호 시트를 닫는다(번호는 대화마다 다르다).
@@ -91,6 +85,8 @@ const verify = () => {
 };
 </script>
 <template>
+  <!-- 전체 화면: 조상의 transform(쪽 전환)이 fixed를 가두지 않게 body로 옮긴다. -->
+  <Teleport to="body">
   <section class="messages" :aria-label="chat?.name ?? t('dm.inbox.open')">
     <nav class="top">
       <BPressButton variant="plain" shape="round" :label="t('dm.nav.back')" @click="emit('back')"><BIcon name="back" /></BPressButton>
@@ -131,9 +127,11 @@ const verify = () => {
       </BModalSheet>
     </Transition>
   </section>
+  </Teleport>
 </template>
 <style scoped>
-.messages{display:flex;flex-direction:column;height:calc(100dvh - 120px);min-height:420px}
+/* 메신저 관례: 받은편지함·대화는 앱 머리·탭 막대 위를 덮는 전체 화면. 입력칸이 늘 화면 아래(키보드 위)에 붙는다. 넓은 화면은 옆 막대를 비운다. */
+.messages{position:fixed;inset:0 0 0 var(--side-w);z-index:20;display:flex;flex-direction:column;background:var(--canvas);padding:env(safe-area-inset-top) 8px env(safe-area-inset-bottom)}
 .top{display:flex;align-items:center;gap:4px;padding:4px 8px;min-width:0}
 .who{min-height:0;min-width:0;flex:1;padding:4px 8px;border:0;gap:10px;justify-content:flex-start}
 .title{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:650;font-size:var(--fs-title)}
