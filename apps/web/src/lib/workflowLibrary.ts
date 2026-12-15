@@ -57,6 +57,8 @@ export interface MapRow {
   value: unknown;
   /** 이 화면에서 바꿀 수 있는 값(옵션 키 `<노드>.<이름>`이 있다). */
   editable: boolean;
+  /** 옵션 키(바꿀 수 있을 때만): 지도 칸 인라인 편집이 값 패널과 같은 값을 고친다(WF-003). */
+  key?: string;
 }
 /**
  * 그래프 지도 노드별 위젯 줄. 원본은 ComfyUI 파일의 위젯 줄(layout)이고, 바꿀 수 있는 값만 이번 실행 값으로 덮는다.
@@ -76,7 +78,10 @@ export function mapRows(
       n.widgets.map((w) => {
         const key = `${w.from ?? n.id}.${w.name}`;
         const editable = !!w.name && keys.has(key);
-        return { name: w.label ?? w.name, value: editable && key in values ? values[key] : w.value, editable };
+        const value = editable && key in values ? values[key] : w.value;
+        return editable
+          ? { name: w.label ?? w.name, value, editable, key }
+          : { name: w.label ?? w.name, value, editable };
       }),
     );
   }

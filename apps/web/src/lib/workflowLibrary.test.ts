@@ -51,7 +51,7 @@ describe('workflowLibrary', () => {
     const m = mapRows(layout, [{ key: '1.b' }], { '1.b': 9, '1.a': 5 });
     expect(m.get('1')).toEqual([
       { name: 'a', value: 1, editable: false },
-      { name: 'b', value: 9, editable: true },
+      { name: 'b', value: 9, editable: true, key: '1.b' },
       { name: '', value: 'x', editable: false },
     ]);
     expect(m.has('2')).toBe(false);
@@ -78,7 +78,7 @@ describe('wf_002 서브그래프 상자의 바깥 값', () => {
   it('wf_002_subgraph_promoted: 상자 본문 줄은 끌어올린 값의 실행 값을, 붙인 이름이 있으면 그 이름으로 보인다', () => {
     const options = [{ key: '57:27.text' }, { key: '57:3.seed' }];
     const rows = mapRows({ nodes: [box], links: [], groups: [] }, options, { '57:3.seed': 42 }).get('57');
-    expect(rows?.[1]).toEqual({ name: 'seed', value: 42, editable: true });
+    expect(rows?.[1]).toEqual({ name: 'seed', value: 42, editable: true, key: '57:3.seed' });
     expect(rows?.[2]?.name).toBe('SLG');
   });
 });

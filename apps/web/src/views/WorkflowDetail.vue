@@ -7,7 +7,7 @@ import { useReturn } from '../lib/comfySync';
 import { useLayoutEditor } from '../lib/layoutEditor';
 import { nodeIndex } from '../lib/nodeIndex';
 import { useNodeSelection } from '../lib/nodeSelection';
-import { defaultValues, initialValues } from '../lib/options';
+import { defaultValues, initialValues, optionLabel } from '../lib/options';
 import { type RunTurn, runHistory, turnNote } from '../lib/runHistory';
 import { useWorkflowRun } from '../lib/runJob';
 import { useRunValues } from '../lib/runValues';
@@ -19,6 +19,7 @@ import { mapRows } from '../lib/workflowLibrary';
 import { workflowNotes } from '../lib/workflowNotes';
 import { nodeOrder, sectionsOf } from '../lib/workflowSections';
 import MapEditBar from './MapEditBar.vue';
+import MapInlineEdit from './MapInlineEdit.vue';
 import WorkflowFileSheet from './WorkflowFileSheet.vue';
 import WorkflowGraph from './WorkflowGraph.vue';
 import WorkflowHistory from './WorkflowHistory.vue';
@@ -120,6 +121,39 @@ watch(focus, (id) => id && nav.reveal(id));
 watch(editing, (on) => on && goTo(0));
 const start = computed(() => firstOf(shown.value?.nodes.map((n) => n.id) ?? []));
 
+/**
+ * WF-003 지도 칸 인라인 편집: 값 패널과 같은 values를 고친다. 켜고 끄기는 누르면 바로 뒤집고, 나머지는 칸 자리에 입력 카드를 띄운다.
+ * 편집이 끝나면(저장·취소) 카드도 닫는다.
+ */
+const cell = ref<{ key: string; el: SVGGElement }>();
+const cellOption = computed(() => view.value.options.find((o) => o.key === cell.value?.key));
+function editCell(key: string, el: SVGGElement) {
+  const o = view.value.options.find((x) => x.key === key);
+  // 이미지 칸은 기본값으로 쓰지 않는다(WF-003): 칸 대신 노드를 고른다.
+  if (!o || o.kind === 'image') {
+    const id = el.closest<SVGElement>('[data-node]')?.dataset.node;
+    if (id) select(id);
+    return;
+  }
+  if (o.kind === 'boolean' && !o.choices?.length) {
+    values.value = { ...values.value, [key]: values.value[key] !== true };
+    cell.value = undefined;
+  } else cell.value = { key, el };
+}
+const cellValue = computed({
+  get: () => (cell.value ? values.value[cell.value.key] : undefined),
+  set: (v: unknown) => {
+    if (cell.value) values.value = { ...values.value, [cell.value.key]: v };
+  },
+});
+watch(editing, (on) => {
+  if (!on) cell.value = undefined;
+});
+watch(cell, (c, prev) => {
+  prev?.el.classList.remove('live');
+  c?.el.classList.add('live');
+});
+
 /** 파일 이름은 _·- 뒤에서만 줄을 바꾼다(글자 중간에서 끊기지 않게). */
 const breakable = (s: string) => s.replace(/([_\-.])/g, '$1\u200b');
 
@@ -189,8 +223,9 @@ async function promote() {
       <div ref="graphEl" class="graph" :class="{ canvas: shown }" @keydown="editor.key">
         <Transition :name="dir" mode="out-in">
           <WorkflowMap v-if="shown" :key="here" class="map-fill" :layout="shown" :rows="rows" :editable="editable" :enterable="subs" :labels="titles" :descs="descs" :inset="inset" :floor="floor" :start="start" :focus="focus" :hover="hover"
-            :editing="editing && !here" :fit-tick="editor.fitTick.value" @select="select" @blank="blank" @enter="nav.enter" @movestart="draft.begin" @move="draft.move" />
+            :editing="editing && !here" :fit-tick="editor.fitTick.value" @select="select" @blank="blank" @enter="nav.enter" @movestart="draft.begin" @move="draft.move" @widget="editCell" />
         </Transition>
+        <MapInlineEdit v-if="editing && cell && cellOption && graphEl" :key="cell.key" v-model="cellValue" :option="cellOption" :label="optionLabel(cellOption)" :cell="cell.el" :within="graphEl" @close="cell = undefined" />
         <!-- 왼쪽 위: 지금 어디·무슨 모드. 서브그래프 안이면 경로, 아니면 편집 막대. -->
         <div ref="where" class="chrome where" :style="whereStyle">
           <nav v-if="here" class="crumbs glass thick" :aria-label="t('workflow.sub.where')">

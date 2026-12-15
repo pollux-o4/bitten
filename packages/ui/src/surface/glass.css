@@ -13,3 +13,7 @@
 .glass.thick {
   background: var(--glass-thick);
 }
+/* 불투명 재질: 뒤 내용과 같은 자리에 같은 글이 겹치는 면(지도 칸 위 인라인 편집 카드). 비치면 옛 값이 겹쳐 읽힌다. */
+.glass.solid {
+  background: var(--glass-solid);
+}

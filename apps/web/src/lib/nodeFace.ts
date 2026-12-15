@@ -31,6 +31,8 @@ interface FaceWidget {
   readonly value: unknown;
   /** 이 화면에서 바꿀 수 있는 값. */
   readonly editable: boolean;
+  /** 옵션 키(바꿀 수 있을 때). */
+  readonly key?: string | undefined;
   readonly x: number;
   readonly y: number;
   readonly w: number;
@@ -45,6 +47,8 @@ export interface NodeFace {
 export interface RowOverlay {
   readonly value: unknown;
   readonly editable: boolean;
+  /** 옵션 키: 편집 중 이 칸을 눌러 제자리에서 고친다. */
+  readonly key?: string | undefined;
 }
 
 /** 예전 읽기 결과(종류 없음)는 값 모양으로: 참거짓 → 스위치, 숫자 → 숫자, 여러 줄 글 → 글 상자. */
@@ -106,7 +110,7 @@ export function faceOf(node: LayoutNode, overlays: readonly (RowOverlay | undefi
     else {
       const value = o?.value ?? w.value;
       const editable = o?.editable ?? false;
-      widgets.push({ kind, name, value, editable, x: node.x + INSET, y, w: node.w - INSET * 2, h });
+      widgets.push({ kind, name, value, editable, key: o?.key, x: node.x + INSET, y, w: node.w - INSET * 2, h });
     }
     y += h + GAP;
   }

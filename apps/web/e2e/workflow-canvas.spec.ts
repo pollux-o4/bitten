@@ -416,3 +416,51 @@ test('wf_002_panel_fold_e2e 노드 이동은 ‹ 순번 › 한 덩어리, 패�
   await page.getByRole('button', { name: '값 패널 펼치기' }).click();
   await expect(page.getByRole('button', { name: '실행' })).toBeVisible();
 });
+
+test('wf_003_inline_e2e 편집 중 지도 칸을 누르면 그 자리에서 고치고, 값 패널과 같은 값이며 저장하면 기본값', {
+  tag: '@layout',
+}, async ({ page }) => {
+  // 한 화면에 담기는 노드 하나: 들어가자마자 100%라 칸이 읽히고 눌린다.
+  const id = await open(page, {
+    nodes: [{ id: 2, type: 'SaveImage', pos: [0, 0], size: [320, 90] }],
+    links: [],
+    groups: [],
+  });
+  const shot = async (n: string) => {
+    if (!process.env.BITTEN_SHOTS) return;
+    await page.waitForTimeout(300); // 피어나기가 끝난 모습
+    await page.screenshot({ path: `${process.env.BITTEN_SHOTS}/inline-${n}-${test.info().project.name}.png` });
+  };
+  const save = page.getByRole('button', { name: 'ComfyUI 파일에 저장' });
+  await page.getByRole('button', { name: '편집', exact: true }).click();
+  const cell = page.locator('[data-key="2.filename_prefix"]');
+  await expect(cell).toBeInViewport();
+  await page.waitForTimeout(400); // 카메라 이동이 멈출 때까지
+  await shot('idle');
+  await cell.click();
+  const card = page.getByRole('dialog', { name: /filename_prefix/ });
+  const input = card.getByRole('textbox');
+  await expect(input).toBeFocused();
+  await shot('open');
+  await input.fill('inline');
+  await input.press('Enter');
+  await expect(card).toBeHidden();
+  await expect(cell.locator('text.num')).toHaveText('inline');
+  await shot('done');
+  // 같은 값: 값 패널도 같은 값(한 원본).
+  const panel = page.getByRole('complementary', { name: '기본값' });
+  await panel.getByRole('button', { name: /^설정/ }).click();
+  await expect(panel.getByRole('textbox').first()).toHaveValue('inline');
+  // Esc는 카드만 닫고 편집은 이어 간다(편집 단축키로 새지 않는다).
+  await cell.click();
+  await expect(card.getByRole('textbox')).toHaveValue('inline');
+  await page.keyboard.press('Escape');
+  await expect(card).toBeHidden();
+  await expect(save).toBeEnabled();
+  await save.click();
+  await expect(page.getByRole('button', { name: '편집', exact: true })).toBeVisible();
+  const after = (await (await page.request.get(`/api/workflows/${encodeURIComponent(id)}`)).json()) as {
+    options: { key: string; value: unknown }[];
+  };
+  expect(after.options.find((o) => o.key === '2.filename_prefix')?.value).toBe('inline');
+});

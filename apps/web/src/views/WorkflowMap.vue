@@ -40,7 +40,14 @@ const props = defineProps<
   }
 >();
 /** blank: 노드가 아닌 빈 곳을 눌렀다(떠 있는 값 패널을 접는 신호). */
-const emit = defineEmits<{ select: [id: string]; enter: [id: string]; blank: []; movestart: []; move: [m: Move] }>();
+const emit = defineEmits<{
+  widget: [key: string, el: SVGGElement];
+  select: [id: string];
+  enter: [id: string];
+  blank: [];
+  movestart: [];
+  move: [m: Move];
+}>();
 
 /** 확대 도구 막대 높이만큼은 늘 위를 비운다(도구가 노드를 가리지 않게). */
 const TOOLBAR_PX = 56;
@@ -75,6 +82,9 @@ const drag = useLayoutGrab(
 );
 const pz = usePanZoom(svg, bounds, {
   tap(target) {
+    // WF-003 편집: 고칠 수 있는 칸을 누르면 노드 고르기 대신 그 칸을 제자리에서 고친다.
+    const cell = props.editing ? target.closest<SVGGElement>('[data-key]') : null;
+    if (cell?.dataset.key) return emit('widget', cell.dataset.key, cell);
     const id = target.closest<SVGElement>('[data-node]')?.dataset.node;
     if (id) press(id, Boolean(target.closest('.enter')));
     else if (!props.editing) emit('blank');

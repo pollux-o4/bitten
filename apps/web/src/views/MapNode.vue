@@ -97,7 +97,7 @@ const press = (pill = false) => emit('press', props.node.id, pill);
       <text v-if="s.side === 'in'" :x="s.x + 12" :y="s.y + 4" class="widget" :fill="NODE.dim">{{ clip(s.name, node.w / 2 - 16) }}</text>
       <text v-else :x="s.x - 12" :y="s.y + 4" class="widget" text-anchor="end" :fill="NODE.dim">{{ clip(s.name, node.w / 2 - 16) }}</text>
     </g>
-    <g v-for="(w, i) in face?.widgets ?? []" :key="`w${i}`" :class="['wg', `wg-${w.kind}`, { 'row-on': w.editable }]">
+    <g v-for="(w, i) in face?.widgets ?? []" :key="`w${i}`" :class="['wg', `wg-${w.kind}`, { 'row-on': w.editable, inline: editing && w.key }]" :data-key="editing ? w.key : undefined">
       <template v-if="w.kind === 'textarea'">
         <rect :x="w.x" :y="w.y" :width="w.w" :height="w.h" rx="5" :fill="NODE.widget" class="frame" />
         <text :x="w.x + 8" :y="w.y + 13" class="label" :fill="NODE.dim">{{ w.name }}</text>
@@ -159,6 +159,11 @@ const press = (pill = false) => emit('press', props.node.id, pill);
 .editable{fill:var(--tint-ink)}
 .row-on .frame{stroke:var(--tint-ink);stroke-opacity:.32;stroke-width:1}
 .wg:not(.row-on){opacity:.6}
+/* WF-003 편집: 고칠 수 있는 칸은 눌러 제자리에서 고친다(ComfyUI 캔버스와 같은 손맛). 가리키면 칸 테두리가 강조색으로 선다. */
+.inline{cursor:text}
+.inline.wg-toggle,.inline.wg-combo,.inline.wg-upload{cursor:pointer}
+@media (hover:hover){.inline:hover .frame{stroke:var(--tint);stroke-opacity:1;stroke-width:1.5px;vector-effect:non-scaling-stroke}}
+.inline.live .frame{stroke:var(--tint);stroke-opacity:1;stroke-width:2px;vector-effect:non-scaling-stroke}
 .label{font:11px/1 var(--font-sans)}
 .area{font:11px/1 var(--font-mono, ui-monospace, monospace)}
 .mark{fill:none;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
