@@ -35,13 +35,17 @@ export async function readWith(
 /** 저장해 두는 읽기 결과 수(워크플로 수백 개를 덮고 DB가 끝없이 커지지 않을 만큼). */
 const KEEP = 300;
 
-/** 읽은 결과를 저장한다(Decorator). 워크플로·엔진·노드 정의·값 중 하나라도 바뀌면 다시 읽는다. */
+/** 읽은 결과를 저장한다(Decorator). 읽는 방식·워크플로·엔진·노드 정의·값 중 하나라도 바뀌면 다시 읽는다. */
 export function cachedReader(inner: FrontendReader, store: Pick<Store, 'readings'>, now = Date.now): FrontendReader {
   const running = new Map<string, Promise<WorkflowReading>>();
   return {
     close: inner.close,
+    ...(inner.method ? { method: inner.method } : {}),
     read(req) {
-      const id = createHash('sha256').update(JSON.stringify(req)).digest('hex');
+      // 읽는 방식이 바뀌면(bitten 업데이트) 같은 워크플로도 다시 읽는다.
+      const id = createHash('sha256')
+        .update(JSON.stringify([inner.method ?? '', req]))
+        .digest('hex');
       const hit = store.readings.get(id);
       if (hit) return Promise.resolve(hit.reading);
       const busy = running.get(id);

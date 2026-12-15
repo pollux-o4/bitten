@@ -32,7 +32,7 @@ describe('ADR-0009 워크플로 읽기', () => {
     expect(dropped('1.mode')).toBe(false);
   });
 
-  it('wf_002_읽은 결과는 저장해 두고 워크플로·노드 정의·값이 바뀔 때만 다시 읽으며 실패는 남기지 않는다', async () => {
+  it('wf_002_읽은 결과는 저장해 두고 읽는 방식·워크플로·노드 정의·값이 바뀔 때만 다시 읽으며 실패는 남기지 않는다', async () => {
     let reads = 0;
     let fail = false;
     const inner: FrontendReader = {
@@ -63,5 +63,8 @@ describe('ADR-0009 워크플로 읽기', () => {
     fail = false;
     await reader.read(other);
     expect(reads).toBe(5);
+    // 읽는 방식(화면 안 스크립트)이 바뀌면 같은 요청도 다시 읽는다.
+    await cachedReader({ ...inner, method: 'new' }, store).read(req);
+    expect(reads).toBe(6);
   });
 });

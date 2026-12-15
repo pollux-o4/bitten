@@ -1,4 +1,5 @@
 // ADR-0009: 워크플로 해석은 ComfyUI 프론트엔드가 한다. 숨은 브라우저에 엔진 화면을 열어 두고 한 번에 하나씩 묻는다.
+import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import type { WorkflowReading } from '@bitten/domain';
 import { type Chrome, type ChromePage, launchChrome } from './chrome.ts';
@@ -16,6 +17,8 @@ export interface ReadRequest {
 export interface FrontendReader {
   read(req: ReadRequest): Promise<WorkflowReading>;
   close(): Promise<void>;
+  /** 읽는 방식(화면 안 스크립트)의 지문. 바뀌면 저장한 읽기 결과를 쓰지 않는다. */
+  readonly method?: string;
 }
 
 const READY_MS = 45_000;
@@ -113,6 +116,7 @@ export function createFrontendReader({ launch = launchFound, idleMs = IDLE_MS }:
   }
 
   return {
+    method: createHash('sha256').update(script).digest('hex').slice(0, 16),
     read(req) {
       const run = tail.then(() => attempt(req));
       tail = run.catch(() => undefined);
