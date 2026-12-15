@@ -14,3 +14,11 @@ export const scenario =
       await deviceKey.keep(await dmPrivate(DM_FIXTURE['a-민지']), { wrapSalt: '', wrappedKey: 'a-민지' });
     history.replaceState(null, '', `${location.pathname}${location.search}#${routeHash(tab, item)}`);
   };
+
+/** 참여자로 들어온 상태의 시나리오(참여자 앱 스토리 공용). */
+export const joined =
+  (s: Parameters<typeof scenario>[0], view: Parameters<typeof scenario>[1] = 'home') =>
+  async () => {
+    localStorage.setItem('bitten-member', '1');
+    await scenario(s, view)();
+  };

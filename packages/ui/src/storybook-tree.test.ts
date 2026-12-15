@@ -68,15 +68,18 @@ const screenNameErrors = (path: string): string[] =>
     .slice(1)
     .filter((seg) => NOT_RESOURCE.some((r) => r.test(seg)))
     .map((seg) => `${path}: "${seg}"는 자원 명사가 아니다`);
-/** 같은 자원 이름이 서로 다른 부모 아래 있으면 위치가 둘이다. */
+/** 역할 층(SHARE-003): 같은 자원이 역할마다 따로 있는 것은 정상이라 역할 안에서만 겹침을 센다. */
+const ROLES = new Set(['공통', '방장', '참여자']);
+/** 같은 자원 이름이 한 역할 안에서 서로 다른 부모 아래 있으면 위치가 둘이다. */
 const duplicateResources = (paths: readonly string[]): string[] => {
   const parents = new Map<string, Set<string>>();
   for (const p of paths) {
     const segs = (p.split(' › ')[0] ?? '').split('/');
+    const role = ROLES.has(segs[1] ?? '') ? segs[1] : '';
     segs.forEach((seg, i) => {
-      if (i < 2) return; // App·탭은 자원이 아니다
-      const parent = segs.slice(0, i).join('/');
-      parents.set(seg, (parents.get(seg) ?? new Set()).add(parent));
+      if (i < (role ? 3 : 2)) return; // App·역할·탭은 자원이 아니다
+      const key = `${role}:${seg}`;
+      parents.set(key, (parents.get(key) ?? new Set()).add(segs.slice(0, i).join('/')));
     });
   }
   return [...parents].filter(([, ps]) => ps.size > 1).map(([seg, ps]) => `${seg}: ${[...ps].join(' · ')}`);
@@ -113,7 +116,7 @@ describe('UI-001 Storybook 사이드바 트리', () => {
     expect(bad.map((s) => `${s.file} (tags=${s.tags.join(',')}, spec=${s.spec ?? '-'})`)).toEqual([]);
   });
 
-  it('ui_001_every_app_group_has_error_story: App 기능 그룹마다 오류·빈 상태 스토리가 1개 이상', () => {
+  it('ui_001_every_app_group_has_error_story: App 역할 그룹(공통·방장·참여자)마다 오류·빈 상태 스토리가 1개 이상', () => {
     const ROUGH = /실패|오류|비어|빈 |없음|없는|끊김|만료|부족|꺼짐|거부/;
     const groups = new Map<string, boolean>();
     for (const f of storyFiles(WEB_STORIES)) {
@@ -123,7 +126,7 @@ describe('UI-001 Storybook 사이드바 트리', () => {
       const names = [...src.matchAll(/^export const \w+ = \{\s*name:\s*'([^']+)'/gm)].map((m) => m[1] ?? '');
       groups.set(group, (groups.get(group) ?? false) || names.some((n) => ROUGH.test(n)));
     }
-    expect(groups.size).toBeGreaterThanOrEqual(5);
+    expect([...groups.keys()].sort()).toEqual([...ROLES].sort());
     expect([...groups].filter(([, ok]) => !ok).map(([g]) => g)).toEqual([]);
   });
 
