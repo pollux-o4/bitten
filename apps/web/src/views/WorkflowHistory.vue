@@ -100,18 +100,18 @@ onBeforeUnmount(() => {
 .history>*{pointer-events:auto}
 .history>*{grid-area:1/1}
 /* 접힘: 다른 캔버스 단추와 같은 8px 자리. 펼침: 면 모서리와 동심원이 되도록 4px 안으로(반지름 22 + 4 = 면 26). */
-.bubble{position:relative;z-index:1;align-self:start;padding:4px;transition:transform var(--dur-base) var(--spring)}
+.bubble{position:relative;z-index:1;align-self:start;padding:4px;transition:transform var(--dur-base) var(--ease-in-out)}
 .open .bubble{transform:translate(calc(-1 * var(--corner)),var(--corner))}
 .face{position:relative;display:block;width:calc(var(--touch) - 8px);height:calc(var(--touch) - 8px);border-radius:50%;overflow:hidden;
-  transition:transform var(--dur-base) var(--spring),opacity var(--dur-fast) var(--ease-out)}
+  transition:transform var(--dur-base) var(--ease-out),opacity var(--dur-fast) var(--ease-out)}
 .face img{width:100%;height:100%;object-fit:cover;display:block;transition:opacity var(--dur-base) var(--ease-out),filter var(--dur-base) var(--ease-out)}
-.x{position:absolute;inset:0;margin:auto;opacity:0;transform:rotate(-90deg) scale(.4);transition:transform var(--dur-base) var(--spring),opacity var(--dur-fast) var(--ease-out)}
+.x{position:absolute;inset:0;margin:auto;opacity:0;transform:rotate(-90deg) scale(.4);transition:transform var(--dur-base) var(--ease-out),opacity var(--dur-fast) var(--ease-out)}
 /* 그림 ↔ ×: 그림은 줄며 사라지고 ×는 돌며 들어온다(같은 자리 교차). */
 .open .face{transform:scale(.4);opacity:0}
 .open .x{opacity:1;transform:none}
 .open .count{transform:scale(0);opacity:0}
 .count{position:absolute;z-index:1;right:-4px;bottom:-4px;min-width:20px;height:20px;padding:0 5px;border-radius:var(--r-pill);background:var(--ink);color:var(--canvas);font-size:var(--fs-caption);line-height:20px;text-align:center;font-variant-numeric:tabular-nums;
-  transition:transform var(--dur-base) var(--spring),opacity var(--dur-fast) var(--ease-out)}
+  transition:transform var(--dur-base) var(--ease-out),opacity var(--dur-fast) var(--ease-out)}
 
 /* 진행 링(SVG). 트랙은 은은하게, 호는 시트의 진행 막대와 같은 색으로 끝이 둥글게. */
 .ring{position:absolute;filter:drop-shadow(0 0 3px color-mix(in srgb,var(--tint) 55%,transparent));inset:-4px;width:calc(100% + 8px);height:calc(100% + 8px);transform:rotate(-90deg);pointer-events:none;overflow:visible}
@@ -127,7 +127,7 @@ onBeforeUnmount(() => {
 @keyframes bloom{to{transform:rotate(-90deg) scale(1.45);opacity:0}}
 .landed .face img{animation:reveal var(--dur-slow) var(--ease-out) both;animation-delay:var(--dur-fade)}
 @keyframes reveal{from{clip-path:circle(0 at 50% 50%);transform:scale(1.25)}to{clip-path:circle(75% at 50% 50%);transform:none}}
-.landed .count{animation:pop var(--dur-slow) var(--spring) both;animation-delay:calc(var(--dur-fade) + var(--dur-fast))}
+.landed .count{animation:pop var(--dur-slow) var(--ease-out) both;animation-delay:calc(var(--dur-fade) + var(--dur-fast))}
 @keyframes pop{0%{transform:scale(.4)}55%{transform:scale(1.28)}100%{transform:none}}
 
 /* 면: 불투명 유리. 단추 중심에서 원이 번져 면이 된다(clip-path 모핑). 닫을 때는 더 빠르게 단추로 빨려 든다. */
@@ -146,21 +146,25 @@ ol{mask-image:linear-gradient(to bottom,var(--ink) calc(100% - 20px),transparent
 .morph-enter-active li{animation:rise var(--dur-base) var(--ease-out) both;animation-delay:calc(90ms + var(--i) * 26ms)}
 .morph-leave-active li{opacity:0;transition:opacity var(--dur-fast) linear}
 @keyframes rise{from{opacity:0;transform:translateY(10px)}}
-.morph-enter-active li .thumb{animation:settle var(--dur-slow) var(--spring) both;animation-delay:calc(90ms + var(--i) * 26ms)}
+.morph-enter-active li .thumb{animation:settle var(--dur-slow) var(--ease-out) both;animation-delay:calc(90ms + var(--i) * 26ms)}
 @keyframes settle{from{transform:scale(.82)}}
 /* 한 줄 = 둥근 칸 하나(면 26 − 목록 8 ≈ 칸 14 → 그림 14 − 6 = 8). 올리면 줄 전체가 밝아진다. */
 li{display:grid;grid-template-columns:52px minmax(0,1fr);align-items:center;padding:6px 8px;border-radius:var(--r-control);transition:background-color var(--dur-fast) var(--ease-out)}
-li:has(.use:hover),li:has(.use:focus-visible){background:color-mix(in srgb,var(--ink) 6%,transparent)}
+li:has(.use:focus-visible){background:color-mix(in srgb,var(--ink) 6%,transparent)}
 .thumb{width:52px;height:52px;min-width:0;padding:0;border-radius:calc(var(--r-control) - 6px);overflow:hidden}
 .thumb img{width:52px;height:52px;object-fit:cover;display:block;transition:transform var(--dur-slow) var(--ease-out)}
-.thumb:hover img{transform:scale(1.08)}
 /* 줄 전체가 「이 값으로」. 올리면 되돌림 화살표가 한 바퀴 감기며 「다시 채움」을 말한다. */
 .panel .use{width:100%;font-weight:400;white-space:normal;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;column-gap:8px;align-items:center;min-height:52px;padding:0 0 0 12px;row-gap:2px;border:0;border-radius:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;
   transition:background-color var(--dur-fast) var(--ease-out)}
 .name{font-size:var(--fs-body);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .use small{grid-row:2;font-size:var(--fs-footnote);color:var(--ink-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.go{grid-column:2;grid-row:1/3;color:var(--ink-muted);transition:transform var(--dur-slow) var(--spring),color var(--dur-fast) var(--ease-out)}
-.use:hover .go,.use:focus-visible .go{transform:rotate(-1turn);color:var(--tint)}
+.go{grid-column:2;grid-row:1/3;color:var(--ink-muted);transition:transform var(--dur-slow) var(--ease-out),color var(--dur-fast) var(--ease-out)}
+.use:focus-visible .go{transform:rotate(-1turn);color:var(--tint)}
+@media (hover: hover){
+  li:has(.use:hover){background:color-mix(in srgb,var(--ink) 6%,transparent)}
+  .thumb:hover img{transform:scale(1.08)}
+  .use:hover .go{transform:rotate(-1turn);color:var(--tint)}
+}
 @media (prefers-reduced-motion: reduce){
   .panel.morph-enter-active,.panel.morph-leave-active{transition:opacity var(--dur-fast) linear}
   .panel.morph-enter-from,.panel.morph-leave-to{clip-path:circle(150% at calc(100% - var(--o)) var(--o));opacity:0}

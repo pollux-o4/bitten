@@ -168,7 +168,7 @@ const press = (pill = false) => emit('press', props.node.id, pill);
 .enter rect{fill:var(--tint);fill-opacity:.9}
 .enter rect.foot{fill:transparent}
 .enter .foot-label{fill:var(--tint-ink);font:600 11px/1 var(--font-sans)}
-.enter:hover rect.foot{fill:var(--tint);fill-opacity:.14}
+@media (hover: hover){.enter:hover rect.foot{fill:var(--tint);fill-opacity:.14}}
 .enter text{fill:var(--on-tint);font-family:var(--font-sans);font-weight:600;pointer-events:none}
 .enter{cursor:pointer;outline:none}
 .enter:focus-visible rect{stroke:var(--ink);stroke-width:3px;vector-effect:non-scaling-stroke}

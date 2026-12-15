@@ -77,10 +77,12 @@ function move(delta: number) {
 /* 접힘: 단추는 늘 오른쪽 끝에 붙어 있어 폭이 줄면 끝을 따라 마크 자리(레일 안쪽 = 한 칸)로 미끄러진다.
    자리를 순간 이동시키면 사라지는 동안 왼쪽에 한 번 번쩍인다. 평소엔 숨고, 머리에 마우스·초점이 오면 마크와 자리를 바꾼다. */
 .collapsed .toggle{opacity:0}
-.collapsed .peek:hover .toggle,.collapsed .toggle:focus-visible{opacity:1}
+.collapsed .toggle:focus-visible{opacity:1}
+@media (hover: hover){.collapsed .peek:hover .toggle{opacity:1}}
 /* 접는 순간엔 단추·앱 이름이 바로 빠진다: 흐려지는 동안 끝을 따라오는 단추가 이름 위를 지나며 겹쳐 보이지 않게. */
 .collapsed .head:not(.peek) .toggle,.collapsed .word{transition-duration:0s}
-.collapsed .peek:hover .app,.collapsed .head:has(.toggle:focus-visible) .app{opacity:0}
+.collapsed .head:has(.toggle:focus-visible) .app{opacity:0}
+@media (hover: hover){.collapsed .peek:hover .app{opacity:0}}
 /* 마우스가 없으면 바꿔 볼 수 없다: 접힘에선 단추를 늘 보인다. */
 @media (hover:none){
   .collapsed .toggle{opacity:1}
