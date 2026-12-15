@@ -5,7 +5,7 @@ import { scenario } from './scenario';
 
 // WF-002 워크플로 목록: 실제 화면(App.vue)을 가짜 host 위에서 상태마다 띄운다.
 export default {
-  title: 'App/워크플로/목록',
+  title: 'App/방장/워크플로/목록',
   tags: ['review'],
   parameters: { layout: 'fullscreen', spec: 'WF-002' },
   render: () => ({ components: { App }, template: '<App />' }),

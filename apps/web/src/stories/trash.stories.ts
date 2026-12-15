@@ -35,7 +35,7 @@ const SAMPLE_TRASH: AssetDto[] = [
 ];
 
 export default {
-  title: 'App/갤러리/휴지통',
+  title: 'App/방장/갤러리/휴지통',
   tags: ['review'],
   parameters: { layout: 'padded', spec: 'GAL-001' },
   render: () => ({ components: { TrashView }, template: '<TrashView />' }),

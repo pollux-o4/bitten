@@ -1,7 +1,7 @@
 import BackupPanel from '../views/BackupPanel.vue';
 
 const meta = {
-  title: 'App/설정/일반/백업',
+  title: 'App/방장/설정/일반/백업',
   component: BackupPanel,
   tags: ['review'],
   parameters: { layout: 'padded', spec: 'BAK-001' },

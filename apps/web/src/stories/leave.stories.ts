@@ -3,7 +3,7 @@ import LeavePanel from '../views/LeavePanel.vue';
 
 // 검수용(App): 참여자 나가기(SHARE-007). 방장 쪽 칸은 하위 '방장'.
 export default {
-  title: 'App/설정/방',
+  title: 'App/참여자/방 나가기',
   component: LeavePanel,
   tags: ['review'],
   parameters: { layout: 'padded', spec: 'SHARE-007' },

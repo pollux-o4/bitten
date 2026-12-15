@@ -5,7 +5,7 @@ const ENGINE = 'engine';
 
 // 검수용(App): 입문자가 처음 보는 연결 화면(HOST-004). 엔진 수 0·찾음·1대와 홈 안내.
 export default {
-  title: 'App/홈/엔진 연결',
+  title: 'App/방장/홈/엔진 연결',
   tags: ['review'],
   parameters: { layout: 'fullscreen', spec: 'HOST-004' },
   render: () => ({ components: { App }, template: '<App />' }),

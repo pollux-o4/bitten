@@ -4,7 +4,7 @@ import AccountPanel from '../views/AccountPanel.vue';
 // 검수용(App): 방 계정 만들기·로그인(SHARE-005). 거절 문구는 host 오류 코드 → 문구 사전 그대로.
 const recovery = 'Q7xk2Lm9Pa4Rt8Vw3Ny6';
 export default {
-  title: 'App/홈/계정',
+  title: 'App/참여자/계정',
   component: AccountPanel,
   tags: ['review'],
   parameters: { layout: 'padded', spec: 'SHARE-005' },

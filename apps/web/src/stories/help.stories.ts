@@ -3,7 +3,7 @@ import { scenario } from './scenario';
 
 // HELP-001: 설정 › 도움말 목록과 본문(docs/tutorials 그대로).
 export default {
-  title: 'App/설정/일반/도움말',
+  title: 'App/방장/설정/일반/도움말',
   tags: ['review'],
   parameters: { layout: 'fullscreen', spec: 'HELP-001' },
   render: () => ({ components: { App }, template: '<App />' }),

@@ -4,7 +4,7 @@ import WelcomePanel from '../views/WelcomePanel.vue';
 
 // 검수용(App): 참여자 입구 중 계정 칸이 아닌 갈래(SHARE-001 4·4a). 살아 있는 초대는 App/홈/계정(SHARE-005).
 export default {
-  title: 'App/홈/초대',
+  title: 'App/참여자/초대',
   component: JoinPanel,
   tags: ['review'],
   parameters: { layout: 'padded', spec: 'SHARE-001' },

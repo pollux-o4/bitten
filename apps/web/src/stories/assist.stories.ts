@@ -5,7 +5,7 @@ import { scenario } from './scenario';
 
 // 검수용(App): AI 도우미(ASSIST-001)를 켠 상태로 앱 위에 띄운다. 가짜 host가 답 하나를 돌려준다.
 export default {
-  title: 'App/설정/도우미',
+  title: 'App/방장/설정/도우미',
   tags: ['review'],
   parameters: { layout: 'fullscreen', spec: 'ASSIST-001' },
   render: () => ({ components: { App }, template: '<App />' }),

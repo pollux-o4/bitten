@@ -6,7 +6,7 @@ const PLAN = 'plan';
 
 // 검수용(App): 설정 › 이용 등급(LIC-001 화면). 유예 배너는 설정 밖 화면 맨 위 한 줄(GraceNotice).
 export default {
-  title: 'App/설정/이용 등급',
+  title: 'App/방장/설정/이용 등급',
   tags: ['review'],
   parameters: { layout: 'fullscreen', spec: 'LIC-001' },
   render: () => ({ components: { App }, template: '<App />' }),

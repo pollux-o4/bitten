@@ -23,7 +23,7 @@ const press =
   };
 
 export default {
-  title: 'App/워크플로/공식 템플릿',
+  title: 'App/방장/워크플로/공식 템플릿',
   tags: ['review'],
   parameters: { layout: 'fullscreen', spec: 'WF-002' },
   render: () => ({ components: { App }, template: '<App />' }),

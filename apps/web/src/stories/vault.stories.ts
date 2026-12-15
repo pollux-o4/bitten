@@ -3,7 +3,7 @@ import { scenario } from './scenario';
 
 // 검수용(App): 비밀 폴더 세 상태. 실제 App.vue를 가짜 host 위에서 띄운다.
 export default {
-  title: 'App/갤러리/비밀 폴더',
+  title: 'App/방장/갤러리/비밀 폴더',
   tags: ['review'],
   parameters: { layout: 'fullscreen', spec: 'GAL-003' },
   render: () => ({ components: { App }, template: '<App />' }),

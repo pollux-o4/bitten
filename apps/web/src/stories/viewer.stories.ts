@@ -9,7 +9,7 @@ import { scenario } from './scenario';
 
 // 검수용: 겹침 화면을 직접 띄운다(App 경로로는 클릭이 필요해 상태가 흔들린다).
 export default {
-  title: 'App/갤러리/뷰어',
+  title: 'App/공통/뷰어',
   tags: ['review'],
   parameters: { layout: 'fullscreen', spec: 'GAL-001' },
 };

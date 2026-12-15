@@ -3,7 +3,7 @@ import ProLock from '../views/settings/ProLock.vue';
 
 // 검수용(App): MCP 안내 칸(MCP-001 안내 화면). 주소·상태는 McpSettings가 host에서 받아 넘기는 그대로.
 export default {
-  title: 'App/설정/MCP',
+  title: 'App/방장/설정/MCP',
   component: McpGuide,
   tags: ['review'],
   parameters: { layout: 'padded', spec: 'MCP-001' },
