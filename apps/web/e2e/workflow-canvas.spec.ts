@@ -410,8 +410,13 @@ test('wf_002_panel_fold_e2e 노드 이동은 ‹ 순번 › 한 덩어리, 패�
   await page.getByRole('button', { name: '값 패널 접기' }).click();
   await expect(page.getByRole('button', { name: '실행' })).toHaveCount(0);
   await expect(step).toHaveCount(0);
-  if (process.env.BITTEN_SHOTS)
-    await page.locator('form.head').screenshot({ path: `${process.env.BITTEN_SHOTS}/head-fold.png` });
+  // 접힌 패널은 머리 높이로 줄어든다(아래 빈 면이 남지 않고 지도가 보인다).
+  const panel = page.getByRole('complementary', { name: '이번 실행 값' });
+  const head = page.locator('form.head');
+  await expect
+    .poll(async () => ((await panel.boundingBox())?.height ?? 999) - ((await head.boundingBox())?.height ?? 0))
+    .toBeLessThan(24);
+  if (process.env.BITTEN_SHOTS) await page.screenshot({ path: `${process.env.BITTEN_SHOTS}/panel-fold.png` });
   await page.getByRole('button', { name: '값 패널 펼치기' }).click();
   await expect(page.getByRole('button', { name: '실행' })).toBeVisible();
 });

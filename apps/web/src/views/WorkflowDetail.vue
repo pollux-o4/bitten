@@ -297,5 +297,7 @@ async function promote() {
 .dock-gauge{position:absolute;left:0;bottom:0;width:0;height:var(--clear);visibility:hidden;pointer-events:none}
 .wide .stage>*{grid-area:1/1}
 .wide .stage>.graph{min-width:0}
-.wide .stage>:not(.graph){justify-self:end;align-self:stretch;z-index:2;min-height:0;height:auto}
+.wide .stage>:not(.graph){justify-self:end;align-self:stretch;z-index:2;min-height:0}
+/* 펼친 패널은 캔버스 높이를 채우고, 접은 패널은 머리 높이로 줄어든다(인스펙터의 접힘 높이가 이긴다: 아래 빈 면이 지도를 가리지 않게). */
+.wide .stage>:not(.graph):not(.fold){height:auto}
 </style>
