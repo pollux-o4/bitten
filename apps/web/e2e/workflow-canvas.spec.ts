@@ -489,3 +489,18 @@ test('wf_003_e2e 편집 중 휠(가운데) 단추로 노드를 끌면 노드는 
   await expect(page.getByRole('button', { name: '되돌리기 (⌘Z)' })).toBeDisabled();
   expect(await screenX()).toBeGreaterThan(seen + 40);
 });
+
+test('wf_002_e2e 캔버스 위 두 모서리: 오른쪽 위 실행 기록 단추는 왼쪽 위 편집 막대와 같은 크기', async ({ page }) => {
+  await open(page);
+  await page.getByRole('button', { name: '실행', exact: true }).click();
+  const history = page.getByRole('button', { name: /^실행 기록 \d+장$/ });
+  await expect(history).toBeVisible({ timeout: 15_000 });
+  const edit = page.getByRole('toolbar', { name: '편집' });
+  await expect(async () => {
+    const [a, b] = await Promise.all([history.boundingBox(), edit.boundingBox()]);
+    expect(Math.abs((a?.height ?? 0) - (b?.height ?? 0))).toBeLessThan(1);
+    expect(Math.abs((a?.width ?? 0) - (b?.height ?? 0))).toBeLessThan(1);
+    expect(Math.abs((a?.y ?? 0) - (b?.y ?? 0))).toBeLessThan(1);
+  }).toPass();
+  if (process.env.BITTEN_SHOTS) await page.screenshot({ path: `${process.env.BITTEN_SHOTS}/corners.png` });
+});

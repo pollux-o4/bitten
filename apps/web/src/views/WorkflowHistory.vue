@@ -99,10 +99,10 @@ onBeforeUnmount(() => {
 .history{display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr);justify-items:end;max-height:100%;min-height:0;pointer-events:none}
 .history>*{pointer-events:auto}
 .history>*{grid-area:1/1}
-/* 접힘: 다른 캔버스 단추와 같은 8px 자리. 펼침: 면 모서리와 동심원이 되도록 4px 안으로(반지름 22 + 4 = 면 26). */
-.bubble{position:relative;z-index:1;align-self:start;padding:4px;transition:transform var(--dur-base) var(--ease-in-out)}
+/* 접힘: 왼쪽 위 편집 막대(단추 + 안 여백 4px + 유리 테 1px)와 같은 크기·같은 8px 자리. 펼침: 면 모서리 쪽으로 안긴다. */
+.bubble{position:relative;z-index:1;align-self:start;box-sizing:border-box;width:calc(var(--touch) + 10px);height:calc(var(--touch) + 10px);padding:5px;transition:transform var(--dur-base) var(--ease-in-out)}
 .open .bubble{transform:translate(calc(-1 * var(--corner)),var(--corner))}
-.face{position:relative;display:block;width:calc(var(--touch) - 8px);height:calc(var(--touch) - 8px);border-radius:50%;overflow:hidden;
+.face{position:relative;display:block;flex:none;width:var(--touch);height:var(--touch);border-radius:50%;overflow:hidden;
   transition:transform var(--dur-base) var(--ease-out),opacity var(--dur-fast) var(--ease-out)}
 .face img{width:100%;height:100%;object-fit:cover;display:block;transition:opacity var(--dur-base) var(--ease-out),filter var(--dur-base) var(--ease-out)}
 .x{position:absolute;inset:0;margin:auto;opacity:0;transform:rotate(-90deg) scale(.4);transition:transform var(--dur-base) var(--ease-out),opacity var(--dur-fast) var(--ease-out)}
