@@ -45,7 +45,7 @@ describeFeature(feature, ({ Scenario }) => {
       expect(sent).not.toContain('secret1');
     });
     And('이 기기의 들어온 기억을 지우고 알림은 {string}이다', (_, notice: string) => {
-      expect(removed).toHaveLength(1);
+      expect(removed).toEqual(expect.arrayContaining(['bitten-member-wrapped', 'bitten-member-owner'])); // 봉인 열쇠도 함께
       expect(session.step.value).toEqual({ phase: 'expired', notice });
       vi.unstubAllGlobals();
     });

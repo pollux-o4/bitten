@@ -109,6 +109,7 @@ export function useMemberSession(hash = location.hash) {
   const leave = (password: string, choice: LeaveChoice) =>
     act(async () => {
       await leaveWithPassword(name.value, password, choice);
+      await deviceKey.forget();
       markJoined(false);
       step.value = { phase: 'expired', notice: 'share.leave.done' };
     });

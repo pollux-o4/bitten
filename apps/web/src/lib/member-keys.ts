@@ -7,6 +7,8 @@ import { unwrapPrivate } from './member-seal';
 const DB = 'bitten-member';
 const STORE = 'keys';
 const WRAPPED = 'bitten-member-wrapped';
+/** 이 기기 열쇠가 어느 계정 것인지(그 계정의 감싼 사본). 한 기기에서 계정을 바꿔도 남의 열쇠로 열지 않게 한다. */
+const OWNER = 'bitten-member-owner';
 
 /** 열쇠 보관소(Strategy): 브라우저는 IndexedDB, IndexedDB가 없는 곳(테스트)은 메모리. 값은 구조화 복제(CryptoKey 그대로). */
 export interface KeyShelf<T> {
@@ -53,10 +55,16 @@ interface Wrapped {
 
 export const deviceKey = {
   get: () => shelf.get(),
-  keep: (key: CryptoKey) => shelf.put(key),
-  /** 로그인한 새 기기: 이미 열쇠가 없으면 감싼 사본을 들고 기다린다. */
-  hold(w: Wrapped) {
-    localStorage.setItem(WRAPPED, JSON.stringify(w));
+  keep: (key: CryptoKey, wrappedKey: string) => {
+    localStorage.setItem(OWNER, wrappedKey);
+    return shelf.put(key);
+  },
+  /** 로그인: 이 계정의 열쇠가 이미 있으면 그대로, 없거나 다른 계정 것이면 지우고 감싼 사본을 들고 기다린다. */
+  async signedIn(w: Wrapped): Promise<void> {
+    if (localStorage.getItem(OWNER) === w.wrappedKey && (await shelf.get())) return;
+    await shelf.put(undefined);
+    localStorage.setItem(OWNER, w.wrappedKey);
+    localStorage.setItem(WRAPPED, JSON.stringify({ wrapSalt: w.wrapSalt, wrappedKey: w.wrappedKey }));
   },
   /** SHARE-005 9: 복구 비밀번호로 풀어 이 기기에 둔다. 틀리면 예외. */
   async unlock(recovery: string): Promise<CryptoKey> {
@@ -71,6 +79,7 @@ export const deviceKey = {
   /** 로그아웃: 이 기기에서 열쇠를 지운다(감싼 사본은 host에 남아 다시 로그인하면 복구 비밀번호로 연다). */
   forget: () => {
     localStorage.removeItem(WRAPPED);
+    localStorage.removeItem(OWNER);
     return shelf.put(undefined);
   },
 };

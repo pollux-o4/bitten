@@ -26,8 +26,8 @@ export async function accountBody(
     accountKeys(recovery, wrapSalt),
     newSealPair(),
   ]);
-  await deviceKey.keep(pair.privateKey);
   const wrappedKey = b64url(await wrapPrivate(pair.privateKey, wrap));
+  await deviceKey.keep(pair.privateKey, wrappedKey);
   return {
     account: { auth, authSalt: b64url(authSalt), wrapSalt: b64url(wrapSalt), wrappedKey, acknowledged: true },
     sealKey: pair.publicKey,
@@ -39,10 +39,10 @@ async function authFor(name: string, password: string): Promise<string> {
   const { authSalt } = await memberApi.salts(name);
   return (await accountKeys(password, fromB64url(authSalt))).auth;
 }
-/** 감싼 개인키는 이 기기에 열쇠가 없을 때만 들고 있는다(9). */
+/** 감싼 개인키는 이 기기에 이 계정 열쇠가 없을 때만 들고 있는다(9). */
 export async function signInWithPassword(name: string, password: string): Promise<MemberSigninResultDto> {
   const result = await memberApi.signin(name, await authFor(name, password));
-  if (!(await deviceKey.get())) deviceKey.hold(result);
+  await deviceKey.signedIn(result);
   return result;
 }
 
