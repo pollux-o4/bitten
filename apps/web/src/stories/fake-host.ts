@@ -545,6 +545,27 @@ const circleItems = (now = Date.now()) => [
     settings: { prompt: '고양이 우주비행사, 픽사 스타일' },
   },
 ];
+type FakeShared = { id: string; name?: string; host: boolean; mine: boolean };
+const authorKey = (i: FakeShared) => (i.host ? 'host' : `a-${i.name ?? 'gone'}`);
+const BIOS: Record<string, string> = { 지수: '네온·비·필름 그레인 좋아함', 민지: '노을 수집가 · 매일 한 장' };
+const AVATARS: Record<string, string> = { 지수: 'c1', 민지: 'c4' };
+const profilesOf = (items: readonly FakeShared[], rich: boolean) => {
+  const out = new Map<string, Record<string, unknown>>();
+  for (const i of items) {
+    const key = authorKey(i);
+    const p = out.get(key) ?? {
+      author: key,
+      ...(i.name ? { name: i.name } : {}),
+      host: i.host,
+      mine: i.mine,
+      posts: 0,
+      ...(rich && i.name && BIOS[i.name] ? { bio: BIOS[i.name], avatar: AVATARS[i.name] } : {}),
+    };
+    p.posts = (p.posts as number) + 1;
+    out.set(key, p);
+  }
+  return [...out.values()];
+};
 const sharedItems = (s: Scenario) =>
   s === 'shared-empty'
     ? []
@@ -690,6 +711,23 @@ const FILE = new RegExp(
   `^(${API.assets}/[\\w-]+/file|${API.memberAssetFile.replace(':id', '[\\w-]+')}|${API.memberGalleryItemFile.replace(':id', '[\\w-]+')}|${API.sharedItemFile.replace(':id', '[\\w-]+')}|${API.jobs}/[\\w-]+/preview|${API.memberJobPreview.replace(':id', '[\\w-]+')}|${OFFICIAL_PATH}/thumb/[\\w.-]+)`,
 );
 
+/** SHARE-006·009 공용 갤러리·프로필(스키마 없는 응답이라 표 밖). */
+function sharedRespond(s: Scenario, path: string, qs: URLSearchParams): { type: string; body: string } | undefined {
+  if (path === API.memberGallery || path === API.sharedGallery)
+    return {
+      type: 'application/json',
+      body: JSON.stringify(
+        sharedItems(s)
+          .filter((i) => qs.get('only') !== 'mine' || i.mine)
+          .map((i) => ({ ...i, author: authorKey(i) })),
+      ),
+    };
+  // SHARE-009 프로필: 올린 사람마다 하나(방장 포함). 서클 시나리오는 아바타·소개가 있다.
+  if (path === API.memberProfiles || path === API.sharedProfiles)
+    return { type: 'application/json', body: JSON.stringify(profilesOf(sharedItems(s), s === 'shared-circle')) };
+  return undefined;
+}
+
 function respond(s: Scenario, path: string, qs: URLSearchParams): { type: string; body: string } | undefined {
   if (FILE.test(path)) return { type: 'image/svg+xml', body: art(path) };
   // SHARE-001 설정 칸: 켜짐 · 공개 1개 · 참여자 1명(ShareStateDto는 스키마 없는 응답이라 표 밖).
@@ -703,12 +741,8 @@ function respond(s: Scenario, path: string, qs: URLSearchParams): { type: string
         members: [{ id: 'm1', name: '민지', joinedAt: 0, paused: false }],
       }),
     };
-  // SHARE-006 공용 갤러리(스키마 없는 응답이라 표 밖): 내 것 1 · 방장 1 · 긴 닉네임 1.
-  if (path === API.memberGallery || path === API.sharedGallery)
-    return {
-      type: 'application/json',
-      body: JSON.stringify(sharedItems(s).filter((i) => qs.get('only') !== 'mine' || i.mine)),
-    };
+  const shared = sharedRespond(s, path, qs);
+  if (shared) return shared;
   // MCP-001 4: 스키마 없는 응답이라 표 밖.
   if (path === API.mcpStatus)
     return {

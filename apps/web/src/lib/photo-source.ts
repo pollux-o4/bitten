@@ -19,6 +19,8 @@ export interface Photo {
   removable?: boolean;
   /** 공용: 내가 올림. */
   mine?: boolean;
+  /** 공용: 올린 사람 열쇠(SHARE-009 5, 프로필과 잇는다). */
+  author?: string;
   /** 참여자 내 그림: 그 결과를 만든 값(「설정값도 함께」). */
   settings?: Record<string, unknown>;
 }
@@ -54,14 +56,15 @@ const sharedPhoto = (s: SharedItemDto): Photo => ({
   by: s.name,
   removable: s.removable,
   mine: s.mine,
+  author: s.author,
   ...(s.settings ? { settings: s.settings } : {}),
 });
 
 /** 공용 항목의 올린 사람(SSoT): 내 것 「나」, 닉네임 없음 = 방장. key는 사람을 세는 데 쓴다. */
 export function author(p: Photo): { kind: 'me' | 'host' | 'member'; key: string; label: string } {
-  if (p.mine) return { kind: 'me', key: '@me', label: t('gallery.shared.me') };
-  if (p.by === undefined) return { kind: 'host', key: '@host', label: t('gallery.shelf.host') };
-  return { kind: 'member', key: p.by, label: p.by };
+  if (p.mine) return { kind: 'me', key: p.author ?? '@me', label: t('gallery.shared.me') };
+  if (p.by === undefined) return { kind: 'host', key: p.author ?? '@host', label: t('gallery.shelf.host') };
+  return { kind: 'member', key: p.author ?? p.by, label: p.by };
 }
 /** 공용 머리 요약: 몇 장·몇 명. O(n). */
 export const shelfSummary = (items: readonly Photo[]) => ({

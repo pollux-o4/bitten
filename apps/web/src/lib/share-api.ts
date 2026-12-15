@@ -11,12 +11,14 @@ import {
   type MemberSaltsResultDto,
   type MemberSigninResultDto,
   type MemberWorkflowDto,
+  type ProfileDto,
   type PublishSharedDto,
   publishSharedWire,
   type SealKeyDto,
   type SharedItemDto,
   type ShareInviteDto,
   type ShareStateDto,
+  type UpdateProfileDto,
 } from '@bitten/contracts';
 import { request, requestBytes, requestWire } from './http';
 
@@ -61,8 +63,11 @@ export interface SharedGalleryApi {
   publish: (dto: PublishSharedDto) => Promise<SharedItemDto>;
   remove: (id: string) => Promise<void>;
   fileUrl: (id: string) => string;
+  /** SHARE-009 프로필. */
+  profiles: () => Promise<ProfileDto[]>;
+  updateProfile: (dto: UpdateProfileDto) => Promise<ProfileDto>;
 }
-const sharedGalleryAt = (list: string, item: string, file: string): SharedGalleryApi => ({
+const sharedGalleryAt = (list: string, item: string, file: string, profiles: string, me: string): SharedGalleryApi => ({
   list: (q = {}) => {
     const qs = new URLSearchParams(Object.entries(q).map(([k, v]) => [k, String(v)])).toString();
     return request<SharedItemDto[]>(qs ? `${list}?${qs}` : list);
@@ -70,10 +75,24 @@ const sharedGalleryAt = (list: string, item: string, file: string): SharedGaller
   publish: (dto) => requestWire<SharedItemDto, PublishSharedDto>(list, 'POST', publishSharedWire, dto),
   remove: (id) => request<void>(apiPath(item, { id }), 'DELETE'),
   fileUrl: (id) => apiPath(file, { id }),
+  profiles: () => request<ProfileDto[]>(profiles),
+  updateProfile: (dto) => request<ProfileDto>(me, 'PATCH', dto),
 });
 export const sharedGalleryApi = {
-  owner: sharedGalleryAt(API.sharedGallery, API.sharedItem, API.sharedItemFile),
-  member: sharedGalleryAt(API.memberGallery, API.memberGalleryItem, API.memberGalleryItemFile),
+  owner: sharedGalleryAt(
+    API.sharedGallery,
+    API.sharedItem,
+    API.sharedItemFile,
+    API.sharedProfiles,
+    API.sharedProfileMe,
+  ),
+  member: sharedGalleryAt(
+    API.memberGallery,
+    API.memberGalleryItem,
+    API.memberGalleryItemFile,
+    API.memberProfiles,
+    API.memberProfileMe,
+  ),
 };
 
 /** 초대 링크: 이 화면을 보낸 주소(tailnet HTTPS) + 1회용 코드. */
