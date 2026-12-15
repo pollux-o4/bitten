@@ -13,7 +13,8 @@ const emit = defineEmits<{ undo: []; pause: []; resume: [] }>();
 </template>
 
 <style scoped>
-.toast{position:fixed;left:calc(16px + var(--side-w));right:16px;bottom:var(--dock);z-index:6}
+/* 떠 있는 바텀시트·뷰어(20) 위, 모달 막(30) 아래: 시트가 깔린 화면에서도 되돌리기가 보인다. */
+.toast{position:fixed;left:calc(16px + var(--side-w));right:16px;bottom:var(--dock);z-index:21}
 /* 휴대폰: 같은 높이의 도우미 단추와 겹치지 않게 그 폭만큼 비운다. */
 @media (max-width:767px){.toast{right:calc(16px + var(--fab-clear))}}
 </style>

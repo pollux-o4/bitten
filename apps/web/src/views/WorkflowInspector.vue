@@ -39,6 +39,8 @@ const props = defineProps<{
   error?: string | undefined;
   /** 넓은 화면: 떠 있는 패널(멈춤 없음). */
   floating: boolean;
+  /** 커스텀 만드는 중: 두 번 눌러 둘이 생기지 않게 막고 진행을 보인다. */
+  promoting?: boolean;
   /** 편집 중(WF-003): 값은 워크플로 기본값이 되고, 실행 줄은 내린다(한 번에 한 모드). */
   defaults?: boolean;
 }>();
@@ -92,7 +94,7 @@ watch(
         @click="folded = !folded"><BIcon name="chevron" :class="folded ? 'down' : 'up'" :size="18" /></BPressButton>
       <div v-if="$slots.status && parts.has('status')" class="status"><slot name="status" /></div>
       <div v-if="parts.has('go')" class="go">
-        <ToolButton variant="secondary" icon="star" :label="t('workflow.action.promote')" @click="emit('promote')" />
+        <ToolButton variant="secondary" icon="home" :label="t('workflow.action.promote')" :loading="promoting" @click="emit('promote')" />
         <BPressButton variant="primary" type="submit" class="b-go" :loading="running" :disabled="!!blocked">{{ t('custom.run.go') }}</BPressButton>
       </div>
     </form>

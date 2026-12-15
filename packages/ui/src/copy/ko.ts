@@ -923,6 +923,7 @@ export const ko = {
   'custom.tile.add': '추가하기',
   'nav.main.label': '주요 화면',
   'workflow.detail.back': '목록으로',
+  'workflow.action.promoted': '홈에 커스텀 「{name}」 추가',
   'space.root.meta': '{count}개 · {size}',
   'models.files.more': '{count}개 더 보기',
   'map.node.missing': '엔진에 없음',

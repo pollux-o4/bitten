@@ -12,6 +12,7 @@ import { useWorkflowRun } from '../lib/runJob';
 import { useRunValues } from '../lib/runValues';
 import { useBitten } from '../lib/store';
 import { useSubgraphNav } from '../lib/subgraphNav';
+import { notify } from '../lib/toast';
 import { workflowKind } from '../lib/workflowKind';
 import { mapRows } from '../lib/workflowLibrary';
 import { workflowNotes } from '../lib/workflowNotes';
@@ -120,9 +121,22 @@ const breakable = (s: string) => s.replace(/([_\-.])/g, '$1\u200b');
 /** 머리 보조 줄: 파일이 든 폴더 이름만(전체 경로는 도움말 풍선으로). */
 const folderOf = (path: string) => path.split('/').slice(-2, -1)[0] ?? 'workflows';
 const { job, engine, running, run, cancel } = useWorkflowRun(() => props.workflow, changes);
+const promoting = ref(false);
+/** 커스텀으로: 만들고 홈(편집 시트)으로 간다. 화면이 바뀌므로 무엇이 생겼는지 알리고 되돌릴 길을 준다(CUS-001). */
 async function promote() {
-  const c = await bitten.createCustom({ workflow: props.workflow.id, name: props.workflow.name });
-  if (c) emit('promoted', c.id);
+  if (promoting.value) return;
+  promoting.value = true;
+  const c = await bitten.createCustom({ workflow: props.workflow.id, name: props.workflow.name }).finally(() => {
+    promoting.value = false;
+  });
+  if (!c) return;
+  notify({
+    message: t('workflow.action.promoted', { name: c.name }),
+    undo: async () => {
+      await bitten.removeCustom(c.id);
+    },
+  });
+  emit('promoted', c.id);
 }
 </script>
 <template>
@@ -166,7 +180,7 @@ async function promote() {
       <Transition name="v-view">
         <WorkflowInspector :defaults="editing" ref="inspector" v-model="values" v-model:focus="focus" v-model:hover="hover" v-model:folded="folded" :sections="sections" :titles="titles" :descs="descs" :notes="notes"
           :node="node" :total="order.length" :editor="workflow.editor" :path="workflow.path" :blocked="view.blocked" :skipped="workflow.notes" :running="running" :error="bitten.state.error" :floating="wide" :style="panelStyle"
-          @run="run" @promote="promote" @step="step" @close="focus = ''">
+          :promoting="promoting" @run="run" @promote="promote" @step="step" @close="focus = ''">
           <template v-if="job" #status><WorkflowRunStatus :job="job" :engine="engine" @cancel="cancel" @open="emit('open', $event)" /></template>
         </WorkflowInspector>
       </Transition>

@@ -921,6 +921,7 @@ const dict = {
   'custom.tile.add': 'Add',
   'nav.main.label': 'Main screens',
   'workflow.detail.back': 'Back to list',
+  'workflow.action.promoted': 'Added “{name}” to Home',
   'space.root.meta': '{count} files · {size}',
   'models.files.more': 'Show {count} more',
   'map.node.missing': 'Not on engine',

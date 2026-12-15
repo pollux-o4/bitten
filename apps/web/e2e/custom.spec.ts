@@ -47,6 +47,8 @@ test('cus_001_e2e 워크플로를 커스텀으로 올려 필요한 옵션만 바
 
   await page.getByRole('button', { name: '커스텀으로' }).click();
   await expect(page.getByRole('heading', { name: '홈', exact: true })).toBeVisible();
+  // 화면이 바뀌므로 무엇이 생겼는지 알린다(되돌리기 포함).
+  await expect(page.getByText(`홈에 커스텀 「${name}」 추가`)).toBeVisible();
   // 승격하면 바로 칸 선택으로 간다(CUS-001 추가 흐름).
   // CUS-001: 새 커스텀은 주 프롬프트 한 칸이 이미 골라져 있다.
   await expect(
