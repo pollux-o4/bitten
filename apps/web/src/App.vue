@@ -5,12 +5,14 @@ import { useAssetFlow } from './lib/asset-flow';
 import { useHostRecovery } from './lib/desktop';
 import { warmOwnerDm } from './lib/dm-device';
 import { dockTaken } from './lib/dock';
+import { provideGallery } from './lib/gallery-port';
 import { provideGen } from './lib/gen-port';
 import { keepIntent } from './lib/home-intent';
 import { copyText, guide, here, install, installStatus, run, steps } from './lib/install';
 import { guideFits } from './lib/install/guide';
 import { SCREEN, useMedia } from './lib/media';
 import { drillInto } from './lib/nav';
+import { ownerGallery } from './lib/owner-gallery';
 import { ownerGen } from './lib/owner-gen';
 import { usePersisted } from './lib/persisted';
 import { PLAN_PAGE } from './lib/plan';
@@ -18,6 +20,7 @@ import { useBitten } from './lib/store';
 import { navOf } from './lib/surfaces';
 import { useToast } from './lib/toast';
 import { parseRoute, routeHash, VIEWS, type View } from './lib/views';
+import AssetInfoEdit from './views/AssetInfoEdit.vue';
 import AssistDock from './views/AssistDock.vue';
 import GalleryView from './views/GalleryView.vue';
 import GraceNotice from './views/GraceNotice.vue';
@@ -26,13 +29,16 @@ import HomeView, { type HomeIntent } from './views/HomeView.vue';
 import InstallGuide from './views/InstallGuide.vue';
 import InstallView from './views/InstallView.vue';
 import ModelsView from './views/ModelsView.vue';
+import OwnerViewerTools from './views/OwnerViewerTools.vue';
 import SettingsView from './views/SettingsView.vue';
+import ToolButton from './views/ToolButton.vue';
 import UndoToast from './views/UndoToast.vue';
 import VaultView from './views/VaultView.vue';
 import ViewerOverlay from './views/ViewerOverlay.vue';
 import WorkflowView from './views/WorkflowView.vue';
 
 provideGen(ownerGen());
+provideGallery(ownerGallery());
 
 const views = VIEWS;
 /** 넓은 화면은 왼쪽 사이드바, 좁은 화면은 아래 유리 탭 바(같은 목록 nav). 접힘은 이 기기에 남긴다. */
@@ -143,7 +149,11 @@ onMounted(() => {
     <BSideBar v-if="wide" v-model:collapsed="sideCollapsed" :items="nav" :current="PARENT[cur] ?? cur" :toggle-label="t('nav.sidebar.toggle')" @select="go" />
     <BGlassBar v-else-if="!dockTaken()" class="tab" :items="nav" :current="PARENT[cur] ?? cur" @select="go" />
     <Transition name="v-zoom">
-      <ViewerOverlay v-if="viewing" :id="viewing" :items="state[viewList]" @close="closeViewer" @select="open" @reuse="reuse" @edit="editFrom" />
+      <ViewerOverlay v-if="viewing" :id="viewing" :items="state[viewList]" @close="closeViewer" @select="open" @reuse="reuse">
+        <template #info="{ photo }"><AssetInfoEdit :asset="photo" /></template>
+        <template #continue="{ photo }"><ToolButton icon="photos" :label="t('gallery.input.use')" @click="editFrom(photo.id)" /></template>
+        <template #tools="{ photo, hold }"><OwnerViewerTools :photo="photo" :hold="hold" @select="open" @close="closeViewer" /></template>
+      </ViewerOverlay>
     </Transition>
     <Transition name="v-drop">
       <InstallGuide v-if="guide.shown.value && guideFits(cur) && !!state.health?.engines.length" :status="installStatus" :role="here.role" @act="run" @close="guide.dismiss" />

@@ -1,7 +1,12 @@
 import type { WorkflowOptionDto } from '@bitten/contracts';
 import { ref } from 'vue';
 import { api } from '../lib/api';
+import { provideGallery } from '../lib/gallery-port';
+import { ownerGallery } from '../lib/owner-gallery';
 import { useBitten } from '../lib/store';
+import AssetInfoEdit from '../views/AssetInfoEdit.vue';
+import OwnerViewerTools from '../views/OwnerViewerTools.vue';
+import ToolButton from '../views/ToolButton.vue';
 import ViewerOverlay from '../views/ViewerOverlay.vue';
 import WorkflowInspector from '../views/WorkflowInspector.vue';
 import { VIEWER_EXTREMES } from './extremes';
@@ -9,7 +14,7 @@ import { scenario } from './scenario';
 
 // 검수용: 겹침 화면을 직접 띄운다(App 경로로는 클릭이 필요해 상태가 흔들린다).
 export default {
-  title: 'App/공통/뷰어',
+  title: 'App/공통/갤러리/뷰어',
   tags: ['review'],
   parameters: { layout: 'fullscreen', spec: 'GAL-001' },
 };
@@ -22,13 +27,19 @@ export const Viewer = {
       useBitten().state.assets = await api.assets();
     },
   ],
+  // 방장 = App이 꽂는 방장 PC 일(정보 고치기·입력으로 쓰기·즐겨찾기·이동)까지.
   render: () => ({
-    components: { ViewerOverlay },
+    components: { ViewerOverlay, AssetInfoEdit, OwnerViewerTools, ToolButton },
     setup: () => {
+      provideGallery(ownerGallery());
       const { state } = useBitten();
       return { state };
     },
-    template: '<ViewerOverlay v-if="state.assets[0]" :id="state.assets[0].id" :items="state.assets" />',
+    template: `<ViewerOverlay v-if="state.assets[0]" :id="state.assets[0].id" :items="state.assets">
+      <template #info="{ photo }"><AssetInfoEdit :asset="photo" /></template>
+      <template #continue><ToolButton icon="photos" label="입력으로 쓰기" /></template>
+      <template #tools="{ photo, hold }"><OwnerViewerTools :photo="photo" :hold="hold" /></template>
+    </ViewerOverlay>`,
   }),
 };
 
@@ -42,6 +53,22 @@ export const ViewerExtreme = {
     },
   ],
   render: Viewer.render.bind(null),
+};
+
+/** GAL-001 5: 참여자 = 같은 뷰어, 꽂는 방장 일 없이 내려받기·이어 만들기만. */
+export const ViewerMember = {
+  name: '뷰어 · 참여자(같은 화면)',
+  loaders: Viewer.loaders,
+  render: () => ({
+    components: { ViewerOverlay },
+    setup: () => {
+      const port = ownerGallery();
+      provideGallery({ ...port, role: 'member' });
+      const { state } = useBitten();
+      return { state };
+    },
+    template: '<ViewerOverlay v-if="state.assets[0]" :id="state.assets[0].id" :items="state.assets" />',
+  }),
 };
 
 const OPTIONS: WorkflowOptionDto[] = [];
