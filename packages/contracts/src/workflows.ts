@@ -50,7 +50,12 @@ export const WorkflowGroupDto = v.object({
 export type WorkflowGroupDto = v.InferOutput<typeof WorkflowGroupDto>;
 
 const Box = { x: v.number(), y: v.number(), w: v.number(), h: v.number() };
-const Socket = v.object({ name: v.string(), type: v.string(), linked: v.optional(v.literal(true)) });
+const Socket = v.object({
+  name: v.string(),
+  type: v.string(),
+  linked: v.optional(v.literal(true)),
+  slot: v.optional(v.number()),
+});
 /** WF-002: ComfyUI 편집기에 보이는 그대로의 노드 배치(UI JSON일 때만). 미리보기 지도용. mode 0 켜짐 · 2 꺼짐 · 4 건너뜀. */
 const LayoutParts = {
   nodes: v.array(
@@ -74,6 +79,8 @@ const LayoutParts = {
             kind: v.optional(v.picklist(['text', 'textarea', 'number', 'toggle', 'combo', 'upload', 'special'])),
             /** 선이 꽂힌 위젯: 값 대신 연결점과 이름만. */
             linked: v.optional(v.literal(true)),
+            /** 선이 꽂힌 위젯의 엔진 입력 칸 번호. */
+            slot: v.optional(v.number()),
           }),
         ),
       ),

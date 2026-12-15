@@ -23,6 +23,7 @@ export interface LayoutNode {
         label?: string | undefined;
         kind?: WidgetKind | undefined;
         linked?: true | undefined;
+        slot?: number | undefined;
       }[]
     | undefined;
   /** 위젯이 아닌 입력 소켓(왼쪽) · 출력(오른쪽). */

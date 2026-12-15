@@ -60,16 +60,19 @@ export function fakeReading(wf: unknown): WorkflowReading {
         if (value === undefined) return undefined;
         const kind = kindOf(n.type, name, s, value);
         if (kind === 'upload') uploads.push(`${n.id}.${name}`);
-        const linked = n.inputs?.some((i) => i.widget?.name === name && i.link != null);
-        return { name, value, kind, ...(linked ? { linked: true as const } : {}) };
+        const slot = n.inputs?.findIndex((i) => i.widget?.name === name && i.link != null) ?? -1;
+        return { name, value, kind, ...(slot < 0 ? {} : { linked: true as const, slot }) };
       })
       .filter((w): w is NonNullable<typeof w> => w !== undefined);
-    const inputs: NodeSocket[] = (n.inputs ?? [])
-      .filter((i) => !i.widget)
-      .map((i) => ({ name: i.name, type: String(i.type), ...(i.link != null ? { linked: true as const } : {}) }));
-    const outputs: NodeSocket[] = (n.outputs ?? []).map((o) => ({
+    const inputs: NodeSocket[] = (n.inputs ?? []).flatMap((i, slot) =>
+      i.widget
+        ? []
+        : [{ name: i.name, type: String(i.type), slot, ...(i.link != null ? { linked: true as const } : {}) }],
+    );
+    const outputs: NodeSocket[] = (n.outputs ?? []).map((o, slot) => ({
       name: o.name,
       type: String(o.type),
+      slot,
       ...(o.links?.length ? { linked: true as const } : {}),
     }));
     prompt[n.id] = { class_type: n.type, inputs: Object.fromEntries(rows.map((x) => [x.name, x.value])) };

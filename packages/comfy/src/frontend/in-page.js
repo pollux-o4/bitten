@@ -127,7 +127,11 @@ const bittenPage = (() => {
     if (t === 'combo') return hasUploadOpt(specOf(node, w.name)) || hasUploadButton(node) ? 'upload' : 'combo';
     return KIND_MAP[t] ?? 'text';
   };
-  const isWidgetLinked = (node, name) => (node.inputs ?? []).some((i) => i.widget?.name === name && i.link != null);
+  /** 위젯 입력 칸 번호(선이 꽂혔을 때만). */
+  const linkedSlot = (node, name) => {
+    const at = (node.inputs ?? []).findIndex((i) => i.widget?.name === name && i.link != null);
+    return at < 0 ? undefined : at;
+  };
 
   /** 위젯 하나를 칸(slots)·shape·special·uploads에 올리고, 보일 값이면 행을 돌려준다. */
   function visitWidget(acc, id, node, w) {
@@ -149,13 +153,16 @@ const bittenPage = (() => {
   }
 
   const socketsIn = (node) =>
-    (node.inputs ?? [])
-      .filter((i) => !i.widget)
-      .map((i) => ({ name: i.label ?? i.name, type: String(i.type), ...(i.link != null ? { linked: true } : {}) }));
+    (node.inputs ?? []).flatMap((i, slot) =>
+      i.widget
+        ? []
+        : [{ name: i.label ?? i.name, type: String(i.type), slot, ...(i.link != null ? { linked: true } : {}) }],
+    );
   const socketsOut = (node) =>
-    (node.outputs ?? []).map((o) => ({
+    (node.outputs ?? []).map((o, slot) => ({
       name: o.label ?? o.name,
       type: String(o.type),
+      slot,
       ...(o.links?.length ? { linked: true } : {}),
     }));
 
@@ -175,12 +182,12 @@ const bittenPage = (() => {
   // 상자 위젯의 label = 서브그래프 입력에 붙인 이름(같은 위젯 이름 switch 둘을 구분, WF-002).
   function rowOf(node, w, origin, value, kind) {
     const label = origin && typeof w.label === 'string' && w.label !== origin.name ? w.label : undefined;
-    const linked = isWidgetLinked(node, w.name);
+    const slot = linkedSlot(node, w.name);
     return {
       name: origin?.name ?? w.name,
       value,
       kind,
-      ...(linked ? { linked: true } : {}),
+      ...(slot === undefined ? {} : { linked: true, slot }),
       ...(origin ? { from: origin.from } : {}),
       ...(label ? { label } : {}),
     };

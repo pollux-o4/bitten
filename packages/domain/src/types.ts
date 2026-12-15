@@ -63,6 +63,8 @@ export interface NodeSocket {
   readonly name: string;
   readonly type: string;
   readonly linked?: true;
+  /** 엔진 입력·출력 칸 번호(선의 칸 번호와 맞춘다). */
+  readonly slot?: number;
 }
 
 /** WF-002 그래프 지도: 노드 하나의 위젯 줄(ComfyUI 노드 본문과 같은 값). */
@@ -80,6 +82,8 @@ export interface NodeWidgets {
     readonly kind?: WidgetKind;
     /** 선이 꽂힌 위젯: ComfyUI는 값 대신 연결점과 이름만 그린다. */
     readonly linked?: true;
+    /** 선이 꽂힌 위젯의 엔진 입력 칸 번호. */
+    readonly slot?: number;
   }[];
   /** 위젯이 아닌 입력 소켓(왼쪽) · 출력(오른쪽), 편집기 순서 그대로. */
   readonly inputs?: readonly NodeSocket[];

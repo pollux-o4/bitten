@@ -60,3 +60,8 @@ Feature: 워크플로 옵션 — ComfyUI가 고칠 수 있는 값은 모두 칸�
     Then 선이 꽂힌 "seed" 위젯은 linked가 true다
     And KSampler의 입력 소켓은 "model", "positive", "negative", "latent_image" 순서다
     And KSampler의 출력은 "LATENT"다
+
+  Scenario: wf_002_promoted_prompt 서브그래프에 올린 글 상자는 바깥 이름으로 보이고, 프롬프트 입력에 이어지면 주요 프롬프트다
+    Given 글 상자 노드 "18:17"이 TextGenerate의 "prompt"로 이어지고 서브그래프에 "positive_prompt"로 올려져 있다
+    When 옵션과 이름을 만들면
+    Then "18:17.value"의 역할은 "prompt"이고 이름은 "positive_prompt"다

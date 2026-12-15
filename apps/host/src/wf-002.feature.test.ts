@@ -3,6 +3,7 @@ import { type ApiGraph, applyValues, inputAt, layoutOf, optionsOf, type Workflow
 import { expect } from 'vitest';
 import { fakeReading } from '../../../packages/comfy/src/fake-reading.ts';
 import { runGraph, shownPrompt } from './workflow-run.ts';
+import { promotedLabels } from './workflows.ts';
 
 // WF-002 옵션 사례의 정본은 features/WF-002.feature.
 const feature = await loadFeature('apps/host/features/WF-002.feature');
@@ -183,7 +184,33 @@ describeFeature(feature, ({ Scenario, ScenarioOutline }) => {
     });
     And('KSampler의 출력은 "LATENT"다', () => {
       const outputs = layout?.nodes.find((n) => n.id === '2')?.outputs;
-      expect(outputs).toEqual([{ name: 'LATENT', type: 'LATENT', linked: true }]);
+      expect(outputs).toEqual([{ name: 'LATENT', type: 'LATENT', slot: 0, linked: true }]);
     });
   });
+
+  Scenario(
+    'wf_002_promoted_prompt 서브그래프에 올린 글 상자는 바깥 이름으로 보이고, 프롬프트 입력에 이어지면 주요 프롬프트다',
+    ({ Given, When, Then }) => {
+      let graph: ApiGraph = {};
+      let role = '';
+      let label: string | undefined;
+      Given(
+        '글 상자 노드 "18:17"이 TextGenerate의 "prompt"로 이어지고 서브그래프에 "positive_prompt"로 올려져 있다',
+        () => {
+          graph = {
+            '18:17': { class_type: 'PrimitiveStringMultiline', inputs: { value: '' } },
+            '18:11': { class_type: 'TextGenerate', inputs: { prompt: ['18:17', 0] } },
+          };
+        },
+      );
+      When('옵션과 이름을 만들면', () => {
+        role = optionsOf(graph).find((o) => o.key === '18:17.value')?.role ?? '';
+        const widgets = { 18: { widgets: [{ name: 'value', value: '', from: '18:17', label: 'positive_prompt' }] } };
+        label = promotedLabels(widgets, {})['18:17.value']?.label;
+      });
+      Then('"18:17.value"의 역할은 "prompt"이고 이름은 "positive_prompt"다', () => {
+        expect([role, label]).toEqual(['prompt', 'positive_prompt']);
+      });
+    },
+  );
 });

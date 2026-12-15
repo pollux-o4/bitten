@@ -1,7 +1,7 @@
 // WF-002 · CUS-001: ComfyUI API 그래프의 옵션 추출과 값 적용. 그래프는 원본 그대로 두고 복사본에 값을 쓴다.
 
 import { type ApiGraph, type ApiNode, isLink, optionPath } from './graph.ts';
-import { negativeNodes, type OptionRole, roleOf } from './option-role.ts';
+import { negativeNodes, type OptionRole, promptFeeders, roleOf } from './option-role.ts';
 
 export type OptionKind = 'text' | 'number' | 'boolean' | 'image';
 export interface WorkflowOption {
@@ -81,6 +81,7 @@ interface Scan {
   readonly skip: ReadonlySet<string>;
   readonly uploads: ReadonlySet<string>;
   readonly negatives: ReadonlySet<string>;
+  readonly feeders: ReadonlySet<string>;
 }
 
 /** 입력 하나 → 칸들. 객체면 안의 글·숫자·참거짓마다. ComfyUI 전용 칸 자체는 빼되 그 안의 칸은 남긴다. */
@@ -98,6 +99,7 @@ function* inputOptions(n: ApiNode, node: string, input: string, value: unknown, 
       value: leaf,
       combo: at in s.combos,
       negative: s.negatives.has(node),
+      feedsPrompt: s.feeders.has(node),
     });
     yield { key: at, node, input: path.length ? readable(input, path) : input, kind, value: leaf, role };
   }
@@ -119,7 +121,13 @@ export function optionsOf(
     uploads?: readonly string[] | undefined;
   } = {},
 ): WorkflowOption[] {
-  const scan: Scan = { combos, skip: new Set(except), uploads: new Set(uploads), negatives: negativeNodes(graph) };
+  const scan: Scan = {
+    combos,
+    skip: new Set(except),
+    uploads: new Set(uploads),
+    negatives: negativeNodes(graph),
+    feeders: promptFeeders(graph),
+  };
   return Object.keys(graph)
     .sort(byId)
     .flatMap((node) => {

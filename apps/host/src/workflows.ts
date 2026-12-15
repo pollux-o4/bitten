@@ -73,7 +73,9 @@ export async function getWorkflowDetail(
       options: [],
       graph: {},
     };
-  const { notes, choices = {}, labels = {}, shape } = read;
+  const { notes, choices = {}, shape } = read;
+  // 이름: 서브그래프에 올린 칸은 ComfyUI 노드에 보이는 그 이름(positive_prompt 등) → 노드 정의 display_name.
+  const labels = promotedLabels(read.widgets, read.labels ?? {});
   const prompt = relinkGraph(read.prompt, deps.store ? linksOf(deps.store, engine.id) : {}, choices);
   const special = specialsOf(prompt, read.special);
   return {
@@ -202,4 +204,18 @@ function termsOf(layout: WorkflowLayout | undefined): Record<string, NodeTerm> |
     if (t) out[n.type] = t;
   }
   return Object.keys(out).length ? out : undefined;
+}
+
+/** 서브그래프 상자에 올린 칸의 이름: 키 `<안쪽 노드>.<입력>` → 바깥에 보이는 이름. O(위젯). */
+export function promotedLabels(
+  widgets: WorkflowReading['widgets'],
+  base: NonNullable<WorkflowReading['labels']>,
+): NonNullable<WorkflowReading['labels']> {
+  const out = { ...base };
+  for (const n of Object.values(widgets ?? {}))
+    for (const w of n.widgets) {
+      const key = `${w.from}.${w.name}`;
+      if (w.from && w.label) out[key] = { ...base[key], label: w.label };
+    }
+  return out;
 }
