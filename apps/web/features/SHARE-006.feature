@@ -19,7 +19,3 @@ Feature: 공용 갤러리·봉인 열기 화면 연결
     Then 본문에 설정값이 없다
     When 같은 그림을 설정값과 함께 올리면
     Then 본문의 설정값은 프롬프트 "노을"뿐이다
-
-  Scenario: share_006_feed_reactions 반응은 그림마다 따로다
-    When 첫 그림에 하트를 켜면
-    Then 둘째 그림 하트는 꺼져 있다

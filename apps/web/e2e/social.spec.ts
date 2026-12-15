@@ -68,3 +68,18 @@ test('share_011_e2e_find 받은편지함 검색으로 대화가 없는 사람도
   // 하린은 아직 메시지 열쇠가 없다: 보내기가 막히고 이유를 알린다.
   await expect(page.getByText('상대에게 아직 메시지 열쇠가 없음', { exact: false })).toBeVisible();
 });
+
+test('share_012_e2e_activity 하트가 host로 가고, 활동에서 남이 남긴 댓글을 눌러 그 그림으로 간다', async ({ page }) => {
+  await story(page, 'app-공통-피드--circle');
+  const like = page.getByRole('button', { name: '하트', exact: true }).first();
+  const sent = page.waitForRequest((r) => r.method() === 'PUT' && /\/gallery\/c1\/like$/.test(r.url()));
+  await like.click();
+  await sent;
+  await expect(like).toHaveAttribute('aria-pressed', 'true');
+
+  await page.getByRole('button', { name: '활동' }).click();
+  const rows = page.getByRole('region', { name: '활동' }).getByRole('button', { name: /지수|방장/ });
+  await expect(rows).toHaveCount(3);
+  await rows.filter({ hasText: '댓글:' }).click();
+  await expect(page.getByRole('dialog').getByText('이 노을 어디서 찍었어?', { exact: false })).toBeVisible();
+});

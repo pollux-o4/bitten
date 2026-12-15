@@ -33,7 +33,7 @@ const publish = (a: AssetDto, withSettings: boolean) =>
   });
 </script>
 <template>
-  <SharedGallery ref="gallery" side="owner">
+  <SharedGallery ref="gallery" side="owner" @compose="picking = true">
     <template #action>
       <BPressButton v-if="!picking" variant="primary" @click="picking = true"><BIcon name="plus" :size="16" />{{ t('gallery.shared.publish') }}</BPressButton>
     </template>

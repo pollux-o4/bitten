@@ -23,6 +23,9 @@ export interface Photo {
   author?: string;
   /** 공용: 댓글 수(SHARE-010 5). */
   comments?: number;
+  /** 공용: 전체 좋아요 수와 내가 눌렀는지(SHARE-012 2). */
+  likes?: number;
+  liked?: boolean;
   /** 참여자 내 그림: 그 결과를 만든 값(「설정값도 함께」). */
   settings?: Record<string, unknown>;
 }
@@ -60,6 +63,8 @@ const sharedPhoto = (s: SharedItemDto): Photo => ({
   mine: s.mine,
   author: s.author,
   comments: s.comments,
+  likes: s.likes ?? 0,
+  liked: s.liked ?? false,
   ...(s.settings ? { settings: s.settings } : {}),
 });
 

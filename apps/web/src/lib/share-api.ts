@@ -1,12 +1,14 @@
 // SHARE-001: 함께 쓰기 host 클라이언트. 전송·오류는 api.ts 한 길(ApiError), 여기는 경로와 DTO만.
 import {
   type AccountDto,
+  type ActivityDto,
   API,
   apiPath,
   type CommentDto,
   type DmKeysDto,
   type EngineDto,
   type JobDto,
+  type LikeStateDto,
   type MemberLeaveDto,
   type MemberMeDto,
   type MemberRunDto,
@@ -82,6 +84,9 @@ export interface SharedGalleryApi {
   /** SHARE-011 5·6: 대화 두 사람의 열쇠, 이 기기 열쇠 등록(방장 기기). */
   dmKeys: (author: string) => Promise<DmKeysDto>;
   registerDmKey: (key: SealKeyDto) => Promise<void>;
+  /** SHARE-012 좋아요 켜기·끄기, 남이 내 그림에 남긴 일. */
+  like: (item: string, on: boolean) => Promise<LikeStateDto>;
+  activity: () => Promise<ActivityDto[]>;
 }
 /** 한쪽(방장·참여자)의 경로 묶음. 새 기능은 여기 한 줄과 아래 한 줄만 늘린다(Parameter Object). */
 interface SharedPaths {
@@ -96,6 +101,8 @@ interface SharedPaths {
   thread: string;
   keys: string;
   keysOf: string;
+  like: string;
+  activity: string;
 }
 const sharedGalleryAt = (p: SharedPaths): SharedGalleryApi => ({
   list: (q = {}) => {
@@ -115,6 +122,8 @@ const sharedGalleryAt = (p: SharedPaths): SharedGalleryApi => ({
   send: (author, sealed) => request<MessageDto>(apiPath(p.thread, { author }), 'POST', sealed),
   dmKeys: (author) => request<DmKeysDto>(apiPath(p.keysOf, { author })),
   registerDmKey: (key) => request<void>(p.keys, 'POST', key),
+  like: (id, on) => request<LikeStateDto>(apiPath(p.like, { id }), on ? 'PUT' : 'DELETE'),
+  activity: () => request<ActivityDto[]>(p.activity),
 });
 export const sharedGalleryApi = {
   owner: sharedGalleryAt({
@@ -129,6 +138,8 @@ export const sharedGalleryApi = {
     thread: API.sharedThread,
     keys: API.sharedDmKeys,
     keysOf: API.sharedDmKeysOf,
+    like: API.sharedLike,
+    activity: API.sharedActivity,
   }),
   member: sharedGalleryAt({
     list: API.memberGallery,
@@ -142,6 +153,8 @@ export const sharedGalleryApi = {
     thread: API.memberThread,
     keys: API.memberDmKeys,
     keysOf: API.memberDmKeysOf,
+    like: API.memberLike,
+    activity: API.memberActivity,
   }),
 };
 

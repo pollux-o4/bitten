@@ -22,3 +22,7 @@ export const Circle = {
 export const Owner = { name: '방장 · 서클 3장', args: { side: 'owner' }, loaders: [scenario('idle', 'gallery')] };
 export const Empty = { name: '빈 · 아직 올라온 그림 없음', loaders: [scenario('shared-empty', 'gallery')] };
 export const Closed = { name: '닫힘 · 방장 Pro 끝남', loaders: [scenario('shared-closed', 'gallery')] };
+export const Activity = {
+  name: '활동 · 내 그림에 좋아요 2·댓글 1',
+  loaders: [scenario('shared-circle', 'gallery', 'activity')],
+};

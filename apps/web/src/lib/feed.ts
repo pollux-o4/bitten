@@ -1,14 +1,13 @@
 // SHARE-006 피드 모델(SSoT): 목록 → 서클 줄 · 게시물 반응. 화면은 이 결과만 그린다.
-// 반응(하트·저장)은 ReactionStore 뒤에 둔다(Strategy): 지금은 이 기기 메모리, 계약이 생기면 host 구현으로 바꾼다.
-// 댓글은 계약(SHARE-010)이 있어 lib/social이 host에서 읽고 쓴다.
+// 좋아요는 host가 원본(SHARE-012, hostLikes), 저장은 이 기기에만(SaveStore). 댓글은 lib/social.
 
 import type { ProfileDto } from '@bitten/contracts';
 import { t } from '@bitten/ui';
 import { reactive } from 'vue';
 import { author, type Photo } from './photo-source';
+import type { SharedGalleryApi } from './share-api';
 
 interface Reaction {
-  liked: boolean;
   saved: boolean;
 }
 
@@ -52,21 +51,41 @@ export function circlePeople(items: readonly Photo[], profiles: readonly Profile
   return [...out.values()];
 }
 
-export interface ReactionStore {
-  /** 이 그림의 반응(없으면 만든다). 하트·저장은 화면이 v-model로 바로 바꾼다. */
+interface SaveStore {
+  /** 이 그림의 저장 표시(없으면 만든다). 화면이 v-model로 바로 바꾼다. */
   of(id: string): Reaction;
 }
 
-/** 이 기기 메모리 반응. 항목마다 O(1). 피드·프로필(저장 탭)이 같은 것을 본다. */
-export function memoryReactions(): ReactionStore {
+/** SHARE-012 4: 저장은 이 기기 메모리. 항목마다 O(1). 피드·프로필(저장 탭)이 같은 것을 본다. */
+function memorySaves(): SaveStore {
   const map = reactive(new Map<string, Reaction>());
   return {
     of(id) {
-      if (!map.has(id)) map.set(id, { liked: false, saved: false });
+      if (!map.has(id)) map.set(id, { saved: false });
       return map.get(id) as Reaction;
     },
   };
 }
+export const deviceSaves = memorySaves();
 
-/** 이 탭에서 피드와 프로필이 함께 쓰는 반응(SSoT). */
-export const deviceReactions = memoryReactions();
+/**
+ * SHARE-012 1·2: 좋아요는 host 원본. 누르면 곧바로 바꿔 보이고(낙관적) host 답으로 맞춘다, 실패하면 되돌린다.
+ * 같은 그림을 빨리 두 번 눌러도 마지막 답이 이긴다(host는 멱등).
+ */
+export function hostLikes(api: () => Pick<SharedGalleryApi, 'like'>) {
+  return {
+    /** 나 말고 누른 사람 수(BFeedPost likes). */
+    others: (p: Photo) => (p.likes ?? 0) - (p.liked ? 1 : 0),
+    async set(p: Photo, on: boolean) {
+      if (!!p.liked === on) return;
+      const before = { likes: p.likes ?? 0, liked: !!p.liked };
+      p.liked = on;
+      p.likes = before.likes + (on ? 1 : -1);
+      try {
+        Object.assign(p, await api().like(p.id, on));
+      } catch {
+        Object.assign(p, before);
+      }
+    },
+  };
+}

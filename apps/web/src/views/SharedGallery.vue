@@ -10,9 +10,11 @@ import SharedPost from './SharedPost.vue';
 
 /**
  * SHARE-006 공용 갤러리 보기·내리기(방장·참여자 공통). 방 사람들이 올린 그림을 한 피드로 본다.
- * 머리: 몇 장·몇 명 + 「모두 / 내가 올린」 + 올리기 진입(#action, 부르는 쪽). 올리기 카드는 부르는 쪽이 #lead에 둔다.
+ * 머리: 몇 장·몇 명 + 「모두 / 내가 올린」. 올리기 진입은 피드 「+」(compose), 「내가 올린」 격자에서는 #action. 올리기 카드는 부르는 쪽이 #lead에 둔다.
  */
 const props = defineProps<{ side: keyof typeof sharedGalleryApi }>();
+/** SHARE-012 화면: 피드 머리 「+」. 올리기 흐름은 부르는 쪽(방장·참여자)이 다르다. */
+const emit = defineEmits<{ compose: [] }>();
 const api = computed<SharedGalleryApi>(() => sharedGalleryApi[props.side]);
 const only = ref<'all' | 'mine'>('all');
 const views = computed(() => [
@@ -40,11 +42,11 @@ defineExpose({ reload: () => list.value?.reload() });
     <div class="bar">
       <p class="b-meta sum" aria-live="polite">{{ summary.count ? t('gallery.shared.summary', summary) : '' }}</p>
       <BSegmented v-model="only" look="ink" class="seg" :label="t('gallery.filter.label')" :options="views" />
-      <div class="end"><slot name="action" /></div>
+      <div v-if="only === 'mine'" class="end"><slot name="action" /></div>
     </div>
     <slot name="lead" />
     <SharedPost v-if="open" :photo="open" :src="api.fileUrl(open.id)" :busy="busy" :error="error" @back="open = undefined" @remove="open && remove(open)" />
-    <FeedView v-if="only === 'all'" ref="feed" :side="side" @remove="remove" />
+    <FeedView v-if="only === 'all'" ref="feed" :side="side" @remove="remove" @compose="emit('compose')" />
     <PhotoShelf v-else ref="shelf" :source="source" icon="photos" :empty="only === 'mine' ? t('gallery.shared.emptyMine') : t('gallery.shared.empty')" @select="(p) => (open = p)" />
   </div>
 </template>

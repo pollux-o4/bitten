@@ -11,22 +11,26 @@ import type { SharedGalleryApi } from './share-api';
  * 피드 안 자리(프로필·메시지)는 갤러리 항목 주소 하나가 원본이다(placeOf): 폰의 '뒤로'가 한 단계씩 나온다.
  */
 
-/** 피드 안 자리. 묶음 키(#gallery/<key>)와는 '@'·'dm' 접두로 갈린다. */
+/** 피드 안 자리. 묶음 키(#gallery/<key>)와는 '@'·'dm'·'activity'로 갈린다. */
 export type Place =
   | { kind: 'feed' }
   | { kind: 'profile'; key: string }
   | { kind: 'inbox' }
-  | { kind: 'chat'; key: string };
+  | { kind: 'chat'; key: string }
+  | { kind: 'activity' };
 const DM = 'dm';
+const ACTIVITY = 'activity';
 export function placeOf(item: string): Place {
   if (item.startsWith('@')) return { kind: 'profile', key: item.slice(1) };
   if (item === DM) return { kind: 'inbox' };
+  if (item === ACTIVITY) return { kind: 'activity' };
   if (item.startsWith(`${DM}/`)) return { kind: 'chat', key: item.slice(DM.length + 1) };
   return { kind: 'feed' };
 }
 export function placeItem(p: Place): string {
   if (p.kind === 'profile') return `@${p.key}`;
   if (p.kind === 'inbox') return DM;
+  if (p.kind === 'activity') return ACTIVITY;
   if (p.kind === 'chat') return `${DM}/${p.key}`;
   return '';
 }

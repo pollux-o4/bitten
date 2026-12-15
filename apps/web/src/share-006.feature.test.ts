@@ -10,7 +10,6 @@ import { describeFeature, loadFeature } from '@amiceli/vitest-cucumber';
 import { API, apiPath, type JobDto, type SealKeyDto } from '@bitten/contracts';
 import { expect, vi } from 'vitest';
 import { ref } from 'vue';
-import { memoryReactions } from './lib/feed';
 import { accountBody, signInWithPassword } from './lib/member-account';
 import { deviceKey } from './lib/member-keys';
 import {
@@ -139,12 +138,4 @@ describeFeature(feature, ({ Scenario }) => {
       });
     },
   );
-
-  Scenario('share_006_feed_reactions 반응은 그림마다 따로다', ({ When, Then }) => {
-    const store = memoryReactions();
-    When('첫 그림에 하트를 켜면', () => {
-      store.of('f0').liked = true;
-    });
-    Then('둘째 그림 하트는 꺼져 있다', () => expect(store.of('f1').liked).toBe(false));
-  });
 });

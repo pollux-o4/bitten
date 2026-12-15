@@ -568,6 +568,7 @@ const talk = (() => {
               { id: 'k1', item: 'c1', author: 'host', text: '색감 미쳤다', at: now - 6e5 },
               { id: 'k2', item: 'c1', author: ME, text: '이 골목 어디야?', at: now - 3e5 },
               { id: 'k3', item: 'c1', author: 'a-지수', text: '네온 반사 '.repeat(50).slice(0, 300), at: now - 2e5 },
+              { id: 'k4', item: 'c4', author: 'a-지수', text: '이 노을 어디서 찍었어? 색이 너무 좋다', at: now - 9e4 },
             ]
           : [],
       );
@@ -591,6 +592,7 @@ const talk = (() => {
       commentList(s).push(c);
       return { id: c.id, author: ME, text, at: c.at, mine: true, removable: true };
     },
+    all: commentList,
     removeComment: (s: string, id: string) => {
       comments.set(
         s,
@@ -599,6 +601,61 @@ const talk = (() => {
     },
   };
 })();
+/** SHARE-012 좋아요: 시나리오별 「item:author」 집합. 서클은 내 그림(c4)에 방장·지수가 눌러 둔 상태로 시작. */
+const likes = (() => {
+  const sets = new Map<string, Map<string, number>>();
+  const of = (s: string) => {
+    if (!sets.has(s)) {
+      const now = Date.now();
+      sets.set(
+        s,
+        new Map(
+          s === 'shared-circle'
+            ? [
+                ['c4:host', now - 4e5],
+                ['c4:a-지수', now - 6e4],
+                ['c1:host', now - 5e5],
+              ]
+            : [],
+        ),
+      );
+    }
+    return sets.get(s) as Map<string, number>;
+  };
+  const state = (s: string, item: string) => {
+    const keys = [...of(s).keys()].filter((k) => k.startsWith(`${item}:`));
+    return { likes: keys.length, liked: of(s).has(`${item}:${ME}`) };
+  };
+  return {
+    state,
+    set: (s: string, item: string, on: boolean) => {
+      if (on) of(s).set(`${item}:${ME}`, Date.now());
+      else of(s).delete(`${item}:${ME}`);
+      return state(s, item);
+    },
+    /** 5: 내 그림에 남이 남긴 좋아요·댓글, 최신 순. */
+    activity: (s: string, mine: ReadonlySet<string>) =>
+      [
+        ...[...of(s)].flatMap(([k, at]) => {
+          const [item = '', author = ''] = k.split(':');
+          return mine.has(item) && author !== ME ? [{ id: `like:${k}`, kind: 'like', author, item, at }] : [];
+        }),
+        ...talk
+          .all(s)
+          .filter((c) => mine.has(c.item) && c.author !== ME)
+          .map((c) => ({
+            id: `comment:${c.id}`,
+            kind: 'comment',
+            author: c.author,
+            item: c.item,
+            at: c.at,
+            text: c.text,
+          })),
+      ].sort((a, b) => b.at - a.at),
+  };
+})();
+const LIKE_PATH = /^\/api\/(?:share|member)\/gallery\/([\w-]+)\/like$/;
+const ACTIVITY_PATH = /^\/api\/(?:share|member)\/activity$/;
 const COMMENT_PATH = /^\/api\/(?:share|member)\/gallery\/([\w-]+)\/comments(?:\/([\w-]+))?$/;
 type Reply = (status: number, body?: unknown) => void;
 type WithText = (fn: (text: string) => unknown) => void;
@@ -621,12 +678,19 @@ function socialRespond(s: string, req: Connect.IncomingMessage, res: import('nod
   const path = (req.url ?? '').split('?')[0] ?? '';
   const c = COMMENT_PATH.exec(path);
   const d = DM_PATH.test(path);
-  if (!c && !d) return false;
+  const l = LIKE_PATH.exec(path);
+  const a = ACTIVITY_PATH.test(path);
+  if (!c && !d && !l && !a) return false;
   const reply = (status: number, body?: unknown) => {
     res.statusCode = status;
     res.setHeader('content-type', 'application/json');
     res.end(body === undefined ? '' : JSON.stringify(body));
   };
+  if (l || a) {
+    const mine = new Set(sharedItems(s as Scenario).flatMap((i) => (i.mine ? [i.id] : [])));
+    reply(200, l ? likes.set(s, l[1] ?? '', req.method === 'PUT') : likes.activity(s, mine));
+    return true;
+  }
   const withText = (fn: (text: string) => unknown) => {
     let raw = '';
     req.on('data', (x) => {
@@ -826,7 +890,12 @@ function sharedRespond(s: Scenario, path: string, qs: URLSearchParams): { type: 
       body: JSON.stringify(
         sharedItems(s)
           .filter((i) => qs.get('only') !== 'mine' || i.mine)
-          .map((i) => ({ ...i, author: authorKey(i), comments: talk.commentsOn(s, i.id).length })),
+          .map((i) => ({
+            ...i,
+            author: authorKey(i),
+            comments: talk.commentsOn(s, i.id).length,
+            ...likes.state(s, i.id),
+          })),
       ),
     };
   // SHARE-009 프로필: 올린 사람마다 하나(방장 포함). 서클 시나리오는 아바타·소개가 있다.

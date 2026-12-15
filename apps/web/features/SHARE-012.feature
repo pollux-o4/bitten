@@ -1,0 +1,16 @@
+@SHARE-012
+Feature: 좋아요와 활동(기기 쪽)
+
+  Scenario: share_012_like_optimistic
+    Given 좋아요 3개인 남의 그림
+    When 하트를 켜면
+    Then 답이 오기 전에 4개로 보이고 나 말고 3명이다
+    When host가 실패하면
+    Then 하트는 꺼지고 3개로 돌아간다
+
+  Scenario: share_012_activity_fresh
+    Given 이 기기가 어제까지 활동을 봤다
+    When 어제 이전 1개와 오늘 2개가 오면
+    Then 새 활동은 2개다
+    When 활동을 열어 보면
+    Then 새 활동은 0개이고 다시 열어도 0개다

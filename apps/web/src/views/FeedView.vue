@@ -1,32 +1,35 @@
 <script setup lang="ts">
 import { BCircleRow, BEmpty, BFeedPost, BIcon, BModalSheet, BPostDetail, BPressButton, t } from '@bitten/ui';
 import { computed, ref } from 'vue';
+import { useActivity } from '../lib/activity';
 import { useCircle } from '../lib/circle';
 import { dmDevice } from '../lib/dm-device';
-import { deviceReactions } from '../lib/feed';
+import { deviceSaves, hostLikes } from '../lib/feed';
 import { ago } from '../lib/format';
 import { author, type Photo, photoPrompt, sharedSource, usePhotoList } from '../lib/photo-source';
 import { sharedGalleryApi } from '../lib/share-api';
 import { useComments, useMessages } from '../lib/social';
+import ActivityView from './ActivityView.vue';
 import MessagesView from './MessagesView.vue';
 import ProfileView from './ProfileView.vue';
 
 /**
  * SHARE-006 피드: 서클이 올린 그림을 한 장씩 크게 보는 세로 피드(갤러리 격자와 따로).
  * 목록·상태 갈래는 usePhotoList(UI-012), 서클·반응 규칙은 lib/feed, 그리기는 ui 부품이 한다.
- * 반응은 아직 계약이 없어 이 기기 메모리(deviceReactions)에만 남는다(다른 사람 수는 0).
+ * 좋아요는 host 원본(SHARE-012, 낙관적 반영), 저장은 이 기기(deviceSaves). 하트는 활동, 「+」는 올리기(부르는 쪽).
  * 서클·게시물의 사람을 누르면 그 사람 프로필(SHARE-009)로 바뀐다.
  */
 const props = defineProps<{ side: keyof typeof sharedGalleryApi }>();
-const emit = defineEmits<{ remix: [prompt: string]; remove: [photo: Photo] }>();
+const emit = defineEmits<{ remix: [prompt: string]; remove: [photo: Photo]; compose: [] }>();
 const source = computed(() => sharedSource(sharedGalleryApi[props.side]));
 const { phase, items, srcs, reload } = usePhotoList(source);
 const api = computed(() => sharedGalleryApi[props.side]);
-const react = deviceReactions;
+const saves = deviceSaves;
+const likes = hostLikes(() => api.value);
 
 const circle = useCircle(api, items);
 const { row, person: shownPerson, postsOf } = circle;
-const savedItems = computed(() => items.value.filter((p) => react.of(p.id).saved));
+const savedItems = computed(() => items.value.filter((p) => saves.of(p.id).saved));
 
 const openId = ref<string>();
 const opened = computed(() => items.value.find((p) => p.id === openId.value));
@@ -81,6 +84,33 @@ const chatLines = computed(() =>
     when: ago(m.at),
   })),
 );
+// SHARE-012: 활동(남이 내 그림에 남긴 일). 열면 본 것으로, 줄을 누르면 그 그림의 댓글 시트.
+const act = useActivity(api, props.side);
+const activityRows = computed(() =>
+  act.list.value.map((a) => ({
+    key: a.id,
+    name: nameOfKey(a.author),
+    src: circle.face(a.author),
+    last: a.kind === 'like' ? t('activity.list.liked') : t('activity.list.commented', { text: a.text ?? '' }),
+    when: ago(a.at),
+    unread: a.at > act.seenAt.value ? 1 : 0,
+    thumb: srcs.value[a.item] ?? undefined,
+  })),
+);
+const openActivity = () => {
+  circle.go({ kind: 'activity' });
+};
+const fromActivity = (id: string) => {
+  const item = act.list.value.find((a) => a.id === id)?.item;
+  act.markSeen();
+  circle.leave();
+  if (item && items.value.some((p) => p.id === item)) openId.value = item;
+};
+const inActivity = computed(() => circle.place.value.kind === 'activity');
+const leaveActivity = () => {
+  act.markSeen();
+  circle.leave();
+};
 const inMessages = computed(() => circle.place.value.kind === 'inbox' || circle.place.value.kind === 'chat');
 const remove = (p: Photo) => {
   openId.value = undefined;
@@ -88,8 +118,9 @@ const remove = (p: Photo) => {
 };
 /** 목록이 다시 오면(올리기·내리기) 게시물 수·아바타도 다시. */
 const reloadAll = async () => {
-  await Promise.all([reload(), circle.load(), dm.loadThreads()]);
+  await Promise.all([reload(), circle.load(), dm.loadThreads(), act.load()]);
 };
+void act.load();
 defineExpose({ reload: reloadAll, items });
 </script>
 <template>
@@ -112,6 +143,7 @@ defineExpose({ reload: reloadAll, items });
       @profile="circle.visit"
       @send="dm.chat.send"
     />
+    <ActivityView v-else-if="inActivity" :rows="activityRows" @back="leaveActivity" @open="fromActivity" />
     <BEmpty v-else-if="phase === 'loading'" icon="photos">{{ t('gallery.shelf.loading') }}</BEmpty>
     <BEmpty v-else-if="phase === 'closed'" icon="lock" :title="t('gallery.shelf.closed')">{{ t('gallery.shelf.closedNote') }}</BEmpty>
     <BEmpty v-else-if="phase === 'failed'" icon="cloud" :title="t('gallery.shelf.failed')">
@@ -131,6 +163,12 @@ defineExpose({ reload: reloadAll, items });
     />
     <template v-else>
       <div class="bar">
+        <BPressButton variant="plain" shape="round" :label="t('feed.post.compose')" @click="emit('compose')"><BIcon name="plus" /></BPressButton>
+        <span class="grow" />
+        <BPressButton variant="plain" shape="round" class="inbox" :label="t('activity.list.open')" @click="openActivity">
+          <BIcon name="heart" />
+          <span v-if="act.fresh.value" class="dot" aria-hidden="true" />
+        </BPressButton>
         <BPressButton variant="plain" shape="round" class="inbox" :label="t('dm.inbox.open')" @click="circle.go({ kind: 'inbox' })">
           <BIcon name="send" />
           <span v-if="dm.unread.value" class="badge">{{ dm.unread.value > 99 ? "99+" : dm.unread.value }}</span>
@@ -141,8 +179,10 @@ defineExpose({ reload: reloadAll, items });
       <BFeedPost
         v-for="p in items"
         :key="p.id"
-        v-model:liked="react.of(p.id).liked"
-        v-model:saved="react.of(p.id).saved"
+        :liked="!!p.liked"
+        :likes="likes.others(p)"
+        @update:liked="likes.set(p, $event)"
+        v-model:saved="saves.of(p.id).saved"
         :name="author(p).label"
         :avatar="circle.faceOf(p)"
         :when="ago(p.createdAt)"
@@ -158,8 +198,10 @@ defineExpose({ reload: reloadAll, items });
     <Transition name="v-sheet">
       <BModalSheet v-if="opened" wide :title="t('feed.post.comment')" :close-label="t('viewer.close.label')" @close="closeDetail">
         <BPostDetail
-          v-model:liked="react.of(opened.id).liked"
-          v-model:saved="react.of(opened.id).saved"
+          :liked="!!opened.liked"
+        :likes="likes.others(opened)"
+        @update:liked="likes.set(opened, $event)"
+          v-model:saved="saves.of(opened.id).saved"
           :name="author(opened).label"
           :avatar="circle.faceOf(opened)"
           :when="ago(opened.createdAt)"
@@ -180,7 +222,9 @@ defineExpose({ reload: reloadAll, items });
 </template>
 <style scoped>
 .feed{max-width:470px;width:100%;margin:0 auto;display:flex;flex-direction:column}
-.bar{display:flex;justify-content:flex-end;padding:6px 4px 0}
+.bar{display:flex;align-items:center;padding:6px 4px 0}
+.grow{flex:1}
 .inbox{position:relative}
+.dot{position:absolute;top:8px;right:8px;width:8px;height:8px;border-radius:50%;background:var(--danger)}
 .badge{position:absolute;top:2px;right:0;min-width:18px;height:18px;padding:0 5px;border-radius:var(--r-pill);background:var(--danger);color:var(--on-tint);font-size:var(--fs-footnote);font-weight:650;line-height:18px;text-align:center}
 </style>
