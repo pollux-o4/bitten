@@ -94,12 +94,15 @@ const where = ref<HTMLElement>();
 const gauge = ref<HTMLElement>();
 const graphEl = ref<HTMLElement>();
 const inspector = ref<ComponentPublicInstance>();
-const { wide, keepDock, inset, floor, whereStyle, panelStyle } = useCanvasLayout({
-  where,
-  gauge,
-  graph: graphEl,
-  sheet: () => inspector.value?.$el as Element | undefined,
-});
+const { wide, keepDock, inset, floor, whereStyle, panelStyle } = useCanvasLayout(
+  {
+    where,
+    gauge,
+    graph: graphEl,
+    sheet: () => inspector.value?.$el as Element | undefined,
+  },
+  editing,
+);
 /** 작성자 노트(사용법·모델 링크). 지도에서는 잘리므로 값 옆에서 글로 읽는다. */
 const notes = computed(() => workflowNotes(props.workflow.layout));
 

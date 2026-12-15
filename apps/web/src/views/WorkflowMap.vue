@@ -90,8 +90,8 @@ const { view, on } = pz;
 const detail = computed<MapDetail>((prev) => steady(prev, mapDetail(pz.unit.value)));
 
 watch(() => props.fitTick, pz.fit);
-// 덮는 도구가 커지고 작아질 때(편집 막대 줄바꿈·패널 열고 닫기): 맞춘 그대로일 때만 다시 맞춘다.
-watch(() => [props.inset.top, props.inset.right, props.inset.bottom], pz.refit);
+// 덮는 면이 커지고 작아질 때(경로 줄·패널 열고 닫기·시트 멈춤): 맞춘 그대로일 때만 다시 맞춘다. 값별로 지켜봐 같은 값이면 움직이지 않는다.
+watch([() => props.inset.top, () => props.inset.right, () => props.inset.bottom], pz.refit);
 function showFocus() {
   const b = boxOf(props.focus);
   if (b) pz.show(b);
@@ -158,6 +158,6 @@ const summary = computed(() =>
 .canvas:active{cursor:grabbing}
 .canvas:focus{outline:none}
 .canvas:focus-visible{outline:2px solid var(--tint);outline-offset:-2px}
-.canvas.editing{outline:2px solid color-mix(in srgb,var(--tint) 55%,transparent);outline-offset:-2px;min-height:min(60vh,520px)}
+.canvas.editing{outline:2px solid color-mix(in srgb,var(--tint) 55%,transparent);outline-offset:-2px}
 .guide{stroke:var(--tint);stroke-width:1.5px;vector-effect:non-scaling-stroke;stroke-dasharray:4 3;pointer-events:none}
 </style>

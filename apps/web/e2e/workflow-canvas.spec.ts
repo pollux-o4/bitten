@@ -70,7 +70,19 @@ test('wf_003_e2e 노드를 끌면 옮겨지고, 저장 안 하고 나가려면 �
   page,
 }) => {
   await open(page);
+  // 편집에 들어가도 지도와 받침·첫 단추는 그 자리(받침만 펼쳐지고, 좁은 화면은 저장이 다음 줄로).
+  const spot = () =>
+    page.evaluate(() => {
+      const r = (e: Element | null | undefined) => e?.getBoundingClientRect();
+      const bar = document.querySelector('[role="toolbar"].edit-bar');
+      const [b, f, n] = [r(bar), r(bar?.querySelector('button')), r(document.querySelector('[data-node="1"]'))];
+      return [b?.x, b?.y, f?.x, f?.y, f?.height, n?.x, n?.y].map((v) => Math.round(v ?? Number.NaN));
+    });
+  // 화면 들어오는 전환(밀려 들어옴)이 끝난 뒤의 자리.
+  await expect.poll(() => page.evaluate(() => document.getAnimations().length)).toBe(0);
+  const resting = await spot();
   await page.getByRole('button', { name: '편집', exact: true }).click();
+  await expect.poll(spot).toEqual(resting);
   // 들어갈 때는 값 있는 첫 노드에 맞춘다 — 끌 노드가 보이게 전체로.
   await page.getByRole('button', { name: '화면에 맞추기 (Shift+1)' }).click();
   const before = await nodeX(page, '2');
