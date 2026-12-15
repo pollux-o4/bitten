@@ -74,6 +74,8 @@ test('share_002_settings_wired 설정에서 켜고 만든 초대 링크로 들�
   await expect(member.getByRole('heading', { name: '설정', exact: true })).toBeVisible();
   await expect(member.getByText('서버 PC')).toHaveCount(0);
   await expect(member.getByText('앱 설치', { exact: true }).first()).toBeVisible();
+  // SHARE-012 8: 받은 쪽도 되돌려 초대하는 길이 설정에 있다.
+  await expect(member.getByText('내 PC도 열기').first()).toBeVisible();
   await expect(member.getByRole('button', { name: '안내 보기' })).toHaveCount(0);
   await member.getByRole('button', { name: '홈' }).click();
   await expect(member.getByRole('heading', { name: '홈', exact: true })).toBeVisible();
