@@ -31,7 +31,8 @@
  * PATCH /api/customs/:id (PatchCustomDto) → CustomDto   DELETE → 204   POST /api/customs/:id/runs (RunDto) → JobDto[]
  * GET  /api/share/gallery?offset&limit&order=new|old&only=mine → SharedItemDto[]   POST (PublishSharedDto) → 201 SharedItemDto
  * GET|POST /api/share/gallery/:id/comments (PostTextDto) → CommentDto[]|CommentDto   DELETE …/comments/:comment → 204 (SHARE-010)
- * GET /api/share/messages → ThreadDto[]   GET|POST /api/share/messages/:author (PostTextDto) → MessageDto[]|MessageDto (SHARE-011)
+ * GET /api/share/messages → ThreadDto[]   GET|POST /api/share/messages/:author (SendSealedDto) → MessageDto[]|MessageDto (SHARE-011, 봉한 채)
+ * POST /api/share/dm-keys (SealKeyDto) → 204 이 기기 열쇠 등록   GET /api/share/dm-keys/:author → DmKeysDto (SHARE-011 5·6)
  * GET  /api/share/profiles → ProfileDto[]   PATCH /api/share/profiles/me (UpdateProfileDto) → ProfileDto   (참여자: /api/member/profiles)
  *   DELETE /api/share/gallery/:id → 204   GET /api/share/gallery/:id/file → image (참여자는 /api/member/gallery…, SHARE-006)
  * GET  /api/mcp-status → McpStatusDto (MCP-001 4)
@@ -123,6 +124,8 @@ export const API = {
   sharedComment: '/api/share/gallery/:id/comments/:comment',
   sharedThreads: '/api/share/messages',
   sharedThread: '/api/share/messages/:author',
+  sharedDmKeys: '/api/share/dm-keys',
+  sharedDmKeysOf: '/api/share/dm-keys/:author',
   // SHARE-001: 참여자 쪽(참여자 세션의 허용 목록은 host 참여자 정책이 정한다).
   shareJoin: '/api/share/memberships',
   // SHARE-001 12: 앱 정보(manifest). 누가 받느냐에 따라 홈 화면 이름이 다르다.
@@ -146,6 +149,8 @@ export const API = {
   memberComment: '/api/member/gallery/:id/comments/:comment',
   memberThreads: '/api/member/messages',
   memberThread: '/api/member/messages/:author',
+  memberDmKeys: '/api/member/dm-keys',
+  memberDmKeysOf: '/api/member/dm-keys/:author',
   // SHARE-004: 방 안 패스키. 게스트 노드 중계 허용 목록(`/api/member/`) 안에 둔다.
   // 자원: 패스키(등록) · 세션(들어가기). WebAuthn은 두 번 왕복이라 각 자원에 도전값 하위 자원을 둔다.
   memberPasskeyChallenges: '/api/member/passkeys/challenges',

@@ -228,7 +228,7 @@ const textWithin =
   };
 export const commentText = textWithin(COMMENT_MAX);
 export const messageText = textWithin(MESSAGE_MAX);
-export const PostTextDto = v.strictObject({ text: v.pipe(v.string(), v.maxLength(MESSAGE_MAX * 4)) });
+export const PostTextDto = v.strictObject({ text: v.pipe(v.string(), v.maxLength(COMMENT_MAX * 4)) });
 export type PostTextDto = v.InferOutput<typeof PostTextDto>;
 
 /** SHARE-010 2: 댓글. author는 SHARE-009 5의 열쇠. */
@@ -242,12 +242,45 @@ export interface CommentDto {
   removable: boolean;
 }
 
-/** SHARE-011 4: 대화 속 글. */
+/**
+ * SHARE-011 5: 메시지는 기기에서 봉해 보낸다(ADR-0029). host는 봉투만 나르고 본문을 모른다.
+ * 봉투 하나 = 받는 열쇠 하나(상대의 모든 열쇠 + 내 다른 열쇠). 열쇠는 keyId(지문)로 부른다.
+ */
+export const DM_KEYS_MAX = 8;
+const KeyId = v.pipe(v.string(), v.regex(B64), v.length(43));
+export const EnvelopeDto = v.strictObject({
+  to: KeyId,
+  from: KeyId,
+  /** 임시 공개키 65B ‖ IV 12B ‖ 암호문 ‖ 태그 16B (base64url). 형식 정본은 web dm-seal. */
+  box: v.pipe(v.string(), v.regex(B64), v.maxLength(8192)),
+});
+export type EnvelopeDto = v.InferOutput<typeof EnvelopeDto>;
+export const SendSealedDto = v.strictObject({
+  /** 보낸 기기가 만든 16바이트 난수. 본문 안에도 들어 있어 host의 되풀이·바꿔치기를 기기가 알아챈다. */
+  nonce: v.pipe(v.string(), v.regex(B64), v.length(22)),
+  envelopes: v.pipe(v.array(EnvelopeDto), v.minLength(1), v.maxLength(DM_KEYS_MAX * 2)),
+});
+export type SendSealedDto = v.InferOutput<typeof SendSealedDto>;
+/** SHARE-011 4: 대화 속 글(봉한 채). */
 export interface MessageDto {
   id: string;
-  text: string;
   at: number;
   mine: boolean;
+  nonce: string;
+  envelopes: EnvelopeDto[];
+}
+/** SHARE-011 6: 대화 두 사람의 열쇠 공개키. 안전 번호는 이 둘로 기기가 계산한다. */
+export interface DmKeysDto {
+  mine: SealKeyDto[];
+  theirs: SealKeyDto[];
+}
+/** 열쇠 지문: SHA-256(x ‖ '.' ‖ y)의 base64url(43자). web·host가 같은 함수를 쓴다. */
+export async function keyId(k: SealKeyDto): Promise<string> {
+  const d = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${k.x}.${k.y}`)));
+  return btoa(String.fromCharCode(...d))
+    .replace(/\+/g, '-')
+    .replace(/\//g, '_')
+    .replace(/=+$/, '');
 }
 /** SHARE-011 3: 대화 목록 한 줄. */
 export interface ThreadDto {
