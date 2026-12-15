@@ -49,6 +49,13 @@ export interface SharedImageRecord {
   createdAt: number;
   data: string;
 }
+/** SHARE-009: 서클 프로필. id = 주인 id(방장 'host' 또는 참여 id). */
+export interface ProfileRecord {
+  id: string;
+  createdAt: number;
+  bio?: string;
+  avatar?: string;
+}
 /** SHARE-005 4~6: 솔트 2개는 평문, 인증값은 scrypt 해시만, 데이터 키는 감싼 채로(host는 못 푼다). base64url. */
 export interface AccountRecord {
   authHash: string;

@@ -11,6 +11,7 @@ import type {
   InviteRecord,
   MemberRecord,
   PasskeyRecord,
+  ProfileRecord,
   SealedRecord,
   ShareConfig,
   SharedImageRecord,
@@ -138,6 +139,7 @@ export interface Store {
   sealed: Collection<SealedRecord>;
   sharedItems: Collection<SharedItemRecord>;
   sharedImages: Collection<SharedImageRecord>;
+  profiles: Collection<ProfileRecord>;
   assets: AssetTable;
   saveImage(id: string, bytes: Uint8Array): Promise<void>;
   readImage(id: string): Promise<Uint8Array | null>;
@@ -217,6 +219,7 @@ function createSqliteStore(path: string, images: ImageIo): Store {
     sealed: collection<SealedRecord>('sealed'),
     sharedItems: collection<SharedItemRecord>('shared-item'),
     sharedImages: collection<SharedImageRecord>('shared-image'),
+    profiles: collection<ProfileRecord>('profile'),
     assets,
     saveImage: async (id, bytes) => {
       await images.save(id, bytes);

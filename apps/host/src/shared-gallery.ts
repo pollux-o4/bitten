@@ -1,14 +1,20 @@
 // SHARE-006: 공용 갤러리. 판정은 domain(sharedCopy·canUnpublish), 여기는 저장·잠금·감사 조립만.
 // 사본은 참여자 기기가 봉인본을 풀어 보낸 평문 그림이다(host가 봉인본을 열지 않는다, SHARE-008).
-import { randomBytes } from 'node:crypto';
-import type { PublishSharedDto, SharedItemDto } from '@bitten/contracts';
+import { createHash, randomBytes } from 'node:crypto';
+import {
+  type ProfileDto,
+  type PublishSharedDto,
+  profileBio,
+  type SharedItemDto,
+  type UpdateProfileDto,
+} from '@bitten/contracts';
 import { canUnpublish, sharedCopy } from '@bitten/domain';
 import { HttpError } from './errors.ts';
 import { imageInfo } from './image.ts';
 import { type ListFilters, type ListQuery, pageOf } from './listing.ts';
 import type { PlanService } from './plan.ts';
 import type { Who } from './share-access.ts';
-import type { AuditRecord, SharedImageRecord, SharedItemRecord } from './share-records.ts';
+import type { AuditRecord, ProfileRecord, SharedImageRecord, SharedItemRecord } from './share-records.ts';
 import type { Store } from './store.ts';
 
 /** 방장의 고정 id(참여자 id는 무작위 토큰이라 겹치지 않는다). */
@@ -27,12 +33,17 @@ const actorOf = (who: Who): Actor => {
 /** SHARE-007 5: 나간 사람으로 남긴 사본의 주인. 이름은 지운다. */
 const GONE_ID = 'gone';
 
+/** SHARE-009 5: 공용 항목·프로필의 올린 사람 열쇠. 참여 id 자체는 내보내지 않는다. */
+const authorOf = (owner: string): string =>
+  owner === HOST_ID || owner === GONE_ID ? owner : createHash('sha256').update(owner).digest('base64url').slice(0, 16);
+
 /** SHARE-007 5: 그 사람이 올린 공용 사본을 내리거나 이름 없이 남긴다. 호출자 트랜잭션 안에서 부른다. O(공용 항목 수). */
 export function releaseShared(
-  store: Pick<Store, 'sharedItems' | 'sharedImages'>,
+  store: Pick<Store, 'sharedItems' | 'sharedImages' | 'profiles'>,
   owner: string,
   mode: 'remove' | 'anonymize',
 ): void {
+  store.profiles.remove(owner);
   for (const r of store.sharedItems.list()) {
     if (r.owner !== owner) continue;
     if (mode === 'anonymize') {
@@ -56,6 +67,28 @@ interface Deps {
   note: (kind: AuditRecord['kind'], member?: string, ref?: string) => void;
 }
 
+const nextBio = (raw: string | undefined, prev: string | undefined): string | undefined => {
+  if (raw === undefined) return prev;
+  const checked = profileBio(raw);
+  if ('rejected' in checked) throw new HttpError(400, 'bio too long', 'request.invalid');
+  return checked.ok === '' ? undefined : checked.ok;
+};
+
+const nextAvatar = (
+  raw: string | null | undefined,
+  prev: string | undefined,
+  ownerId: string,
+  sharedItems: Store['sharedItems'],
+  notFound: () => HttpError,
+): string | undefined => {
+  if (raw === undefined) return prev;
+  if (raw === null) return undefined;
+  const item = sharedItems.get(raw);
+  if (!item) throw notFound();
+  if (item.owner !== ownerId) throw new HttpError(403, 'only own shared item can be avatar', 'share.notAllowed');
+  return raw;
+};
+
 export function createSharedGallery({ store, now, plan, note }: Deps) {
   const notFound = () => new HttpError(404, 'shared item not found', 'asset.notFound');
   const toDto = (r: SharedItemRecord, me: Actor): SharedItemDto => ({
@@ -65,8 +98,22 @@ export function createSharedGallery({ store, now, plan, note }: Deps) {
     host: r.owner === HOST_ID,
     mine: r.owner === me.id,
     removable: canUnpublish(me, r.owner),
+    author: authorOf(r.owner),
     ...(r.settings ? { settings: r.settings } : {}),
   });
+  const profileDto = (person: Actor, me: Actor, posts: number): ProfileDto => {
+    const rec = store.profiles.get(person.id);
+    const avatar = rec?.avatar && store.sharedItems.get(rec.avatar) ? rec.avatar : undefined;
+    return {
+      author: authorOf(person.id),
+      ...(person.name !== undefined ? { name: person.name } : {}),
+      host: person.host,
+      mine: person.id === me.id,
+      ...(rec?.bio ? { bio: rec.bio } : {}),
+      ...(avatar ? { avatar } : {}),
+      posts,
+    };
+  };
 
   return {
     /** 6·10: 방 사람 모두가 본다. 방장 Pro가 끝나면 402. */
@@ -131,6 +178,41 @@ export function createSharedGallery({ store, now, plan, note }: Deps) {
       const blob = r && store.sharedImages.get(id);
       if (!r || !blob) throw notFound();
       return { file: Buffer.from(blob.data, 'base64url'), type: `image/${r.type}` };
+    },
+
+    /** SHARE-009 6: 방장 + 지금 방에 있는 참여자(내보낸 사람 제외). 방장 Pro가 끝나면 402. */
+    profiles(who: Who): ProfileDto[] {
+      const me = actorOf(who);
+      plan.require('share');
+      const counts = new Map<string, number>();
+      for (const r of store.sharedItems.list()) {
+        counts.set(r.owner, (counts.get(r.owner) ?? 0) + 1);
+      }
+      const people: Actor[] = [
+        { id: HOST_ID, host: true },
+        ...store.shareMembers
+          .list()
+          .filter((m) => !m.revoked)
+          .map((m) => ({ id: m.id, host: false, name: m.name })),
+      ];
+      return people.map((p) => profileDto(p, me, counts.get(p.id) ?? 0));
+    },
+
+    /** SHARE-009 2~4: 본인 프로필만 고친다. */
+    updateProfile(who: Who, dto: UpdateProfileDto): ProfileDto {
+      const me = actorOf(who);
+      const prev = store.profiles.get(me.id);
+      const bio = nextBio(dto.bio, prev?.bio);
+      const avatar = nextAvatar(dto.avatar, prev?.avatar, me.id, store.sharedItems, notFound);
+      const next: ProfileRecord = {
+        id: me.id,
+        createdAt: prev?.createdAt ?? now(),
+        ...(bio !== undefined ? { bio } : {}),
+        ...(avatar !== undefined ? { avatar } : {}),
+      };
+      store.profiles.save(next);
+      const posts = store.sharedItems.list().filter((r) => r.owner === me.id).length;
+      return profileDto(me, me, posts);
     },
   };
 }
