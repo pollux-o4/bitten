@@ -41,19 +41,15 @@ const areaLines = (v: unknown, w: number, h: number) =>
   String(v ?? '')
     .split('\n')
     .flatMap((l) => {
-      const n = Math.max(8, Math.floor((w - 16) / 6.8));
+      const n = Math.max(8, Math.floor((w - 16) / 6.6));
       const out: string[] = [];
       for (let i = 0; i < l.length || (!out.length && i === 0); i += n) out.push(l.slice(i, i + n));
       return out;
     })
     .slice(0, Math.max(0, Math.floor((h - 20) / 16)));
 
-/** ComfyUI처럼 양옆 화살표로 값을 넘기는 칸. */
-const stepped = (k: string) => k === 'number' || k === 'combo' || k === 'upload';
-const inset = (k: string) => (stepped(k) ? 18 : 10);
-/** 칸 끝의 작은 삼각형(dir -1 왼쪽, 1 오른쪽). */
-const arrow = (x: number, y: number, dir: -1 | 1) =>
-  `M${x + dir * 2.5} ${y}L${x - dir * 2} ${y - 3.5}L${x - dir * 2} ${y + 3.5}Z`;
+/** 이름 열 비율(ComfyUI 칸: 이름 왼쪽, 값 상자 오른쪽). */
+const LABEL = 0.35;
 
 const box = computed(() => nodeBox(props.node));
 const title = computed(() => fitTitle(props.label, (props.node.w - 34) / props.detail.title));
@@ -103,7 +99,7 @@ const press = (pill = false) => emit('press', props.node.id, pill);
     </g>
     <g v-for="(w, i) in face?.widgets ?? []" :key="`w${i}`" :class="['wg', `wg-${w.kind}`, { 'row-on': w.editable }]">
       <template v-if="w.kind === 'textarea'">
-        <rect :x="w.x" :y="w.y" :width="w.w" :height="w.h" rx="6" :fill="NODE.widget" class="frame" />
+        <rect :x="w.x" :y="w.y" :width="w.w" :height="w.h" rx="5" :fill="NODE.widget" class="frame" />
         <text :x="w.x + 8" :y="w.y + 13" class="label" :fill="NODE.dim">{{ w.name }}</text>
         <text v-for="(l, j) in areaLines(w.value, w.w, w.h)" :key="j" :x="w.x + 8" :y="w.y + 30 + j * 16" class="area" :fill="NODE.text">{{ l }}</text>
       </template>
@@ -113,13 +109,15 @@ const press = (pill = false) => emit('press', props.node.id, pill);
         <circle :cx="w.value ? w.x + w.w - 9 : w.x + w.w - 21" :cy="w.y + 10" r="6" fill="#eee" />
       </template>
       <template v-else>
-        <rect :x="w.x" :y="w.y" :width="w.w" :height="w.h" rx="10" :fill="NODE.widget" class="frame" />
-        <template v-if="stepped(w.kind)">
-          <path :d="arrow(w.x + 8, w.y + w.h / 2, -1)" :fill="NODE.dim" class="arrow" />
-          <path :d="arrow(w.x + w.w - 8, w.y + w.h / 2, 1)" :fill="NODE.dim" class="arrow" />
+        <!-- ComfyUI 칸: 왼쪽 열 이름, 오른쪽 열 값 상자 -->
+        <text :x="w.x" :y="w.y + 14" class="widget" :fill="NODE.dim">{{ clip(w.name, w.w * LABEL - 6) }}</text>
+        <rect :x="w.x + w.w * LABEL" :y="w.y" :width="w.w * (1 - LABEL)" :height="w.h" rx="5" :fill="NODE.widget" class="frame" />
+        <template v-if="w.kind === 'number'">
+          <path :d="`M${w.x + w.w * LABEL + 7} ${w.y + 10}h7`" class="mark" :stroke="NODE.dim" />
+          <path :d="`M${w.x + w.w - 14} ${w.y + 10}h7M${w.x + w.w - 10.5} ${w.y + 6.5}v7`" class="mark" :stroke="NODE.dim" />
         </template>
-        <text :x="w.x + inset(w.kind)" :y="w.y + 14" class="widget" :fill="NODE.dim">{{ clip(w.name, w.w * 0.45) }}</text>
-        <text :x="w.x + w.w - inset(w.kind)" :y="w.y + 14" class="widget num" text-anchor="end" :fill="NODE.text">{{ clip(show(w.value), w.w * 0.5) }}</text>
+        <path v-else-if="w.kind === 'combo' || w.kind === 'upload'" :d="`M${w.x + w.w - 14} ${w.y + 8.5}l3.5 3.5l3.5-3.5`" class="mark" :stroke="NODE.dim" />
+        <text :x="w.x + w.w * LABEL + (w.kind === 'number' ? 21 : 8)" :y="w.y + 14" class="widget num" :fill="NODE.text">{{ clip(show(w.value), w.w * (1 - LABEL) - 34) }}</text>
       </template>
     </g>
     <foreignObject v-if="note" :x="node.x + 10" :y="node.y + 8" :width="node.w - 20" :height="node.h - 16">
@@ -154,7 +152,8 @@ const press = (pill = false) => emit('press', props.node.id, pill);
 .row-on .frame{stroke:var(--tint-ink);stroke-opacity:.32;stroke-width:1}
 .wg:not(.row-on){opacity:.6}
 .label{font:11px/1 var(--font-sans)}
-.area{font:12px/1 var(--font-sans)}
+.area{font:11px/1 var(--font-mono, ui-monospace, monospace)}
+.mark{fill:none;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
 .num{font-variant-numeric:tabular-nums}
 .note-body{font:13px/1.5 var(--font-sans);overflow:hidden;height:100%;word-break:keep-all;overflow-wrap:anywhere}
 .note-body p{margin:0 0 6px;white-space:pre-wrap}
