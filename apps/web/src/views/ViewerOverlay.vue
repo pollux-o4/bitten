@@ -23,6 +23,7 @@ import { useBitten } from '../lib/store';
 import { swipeIntent } from '../lib/swipe';
 import { notify } from '../lib/toast';
 import AssetInfoEdit from './AssetInfoEdit.vue';
+import ToolButton from './ToolButton.vue';
 
 /** 사진 앱식 뷰어. 항상 다크(이미지 영역 검정, DESIGN.md §3). 넘겨도 다시 마운트하지 않는다(IX-04). */
 /** items: 넘겨 볼 목록(갤러리·비밀 폴더). 뷰어는 목록의 출처를 모른다. */
@@ -178,7 +179,7 @@ const act = (id: AssetActionId) =>
         <!-- 이어 만들기(이 사진에서 다음 작업으로): 글자 버튼, 주 동작 하나만 채운다. -->
         <div class="continue">
           <BPressButton variant="primary" class="reuse" @click="emit('reuse', asset.prompt)"><BIcon name="redo" :size="18" />{{ t('viewer.reuse.action') }}</BPressButton>
-          <BPressButton variant="on-glass" class="use-as-input" @click="emit('edit', asset.id)"><BIcon name="photos" :size="18" />{{ t('gallery.input.use') }}</BPressButton>
+          <ToolButton class="use-as-input" icon="photos" :label="t('gallery.input.use')" @click="emit('edit', asset.id)" />
         </div>
         <!-- 사진 다루기: 같은 무게의 아이콘 줄, 위험 동작은 끝. -->
         <div class="tools" role="toolbar" :aria-label="t('viewer.tools.label')">
