@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import type { WorkflowOptionDto } from '@bitten/contracts';
 import { BDisclosure, BInfo, t } from '@bitten/ui';
-import { reactive } from 'vue';
-import { inputName, nameOf } from '../lib/options';
+import { computed, reactive } from 'vue';
+import { keyLabels, nameOf } from '../lib/options';
 import type { Section } from '../lib/workflowSections';
 import NodeFields from './NodeFields.vue';
 
@@ -23,14 +23,10 @@ const hover = defineModel<string>('hover', { default: '' });
 /** 주요 값만 펼쳐 두고 나머지 묶음은 접는다(한 층 4±1, ADR-0003). */
 const open = reactive(new Set<string>(['key']));
 const toggle = (k: string) => (open.has(k) ? open.delete(k) : open.add(k));
-/** 주요 값 이름: '입력 · 노드 제목'(둘이 같으면 하나만, 이미지는 노드 제목만). */
-function keyLabel(o: WorkflowOptionDto) {
-  const name = nameOf(o);
-  const node = props.titles.get(o.node) ?? o.type;
-  if (o.kind === 'image') return node;
-  if (o.role === 'negative') return inputName('negative_prompt');
-  return name === node ? name : `${name} · ${node}`;
-}
+const keyNames = computed(() =>
+  keyLabels(props.sections.find((s) => s.key === 'key')?.nodes[0]?.options ?? [], (id) => props.titles.get(id) ?? id),
+);
+const keyLabel = (o: WorkflowOptionDto) => keyNames.value[o.key] ?? nameOf(o);
 const plainLabel = (o: WorkflowOptionDto) => nameOf(o);
 const nodeAt = (e: Event) => (e.target as Element).closest<HTMLElement>('[data-values-node]')?.dataset.valuesNode ?? '';
 const enter = (e: Event) => (hover.value = nodeAt(e));

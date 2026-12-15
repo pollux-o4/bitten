@@ -42,7 +42,10 @@ const withNode: Namer = (o) => `${optionLabel(o)} #${o.node}`;
  * 같은 목록에서 겹치지 않는 가장 짧은 이름(Chain of Responsibility). 각 칸은 자기 이름이 목록에서 하나뿐인 첫 단계를 쓰고,
  * 끝까지 겹치면 마지막 단계. 시간 O(n·k), 공간 O(n·k) — n 칸, k 단계.
  */
-function distinctLabels(options: readonly Labeled[], namers: readonly Namer[]): Record<string, string> {
+function distinctLabels<T extends Labeled>(
+  options: readonly T[],
+  namers: readonly ((o: T) => string)[],
+): Record<string, string> {
   const names = namers.map((name) => options.map(name));
   const counts = names.map((level) => {
     const seen = new Map<string, number>();
@@ -58,6 +61,18 @@ function distinctLabels(options: readonly Labeled[], namers: readonly Namer[]): 
 }
 /** 홈 칸 이름: 사람 말 이름, 겹치면 노드 종류, 그래도 겹치면 노드 번호. */
 export const homeLabels = (options: readonly Labeled[]) => distinctLabels(options, [nameOf, optionLabel, withNode]);
+/**
+ * 주요 값 이름: 입력 이름만, 목록 안에서 겹칠 때만 '입력 · 노드 제목'(첫 화면 군더더기 없이 구분만).
+ * 이미지는 노드 제목, 부정 프롬프트는 '부정 프롬프트'. 시간 O(n).
+ */
+export function keyLabels(
+  options: readonly (Labeled & Pick<WorkflowOptionDto, 'kind' | 'role'>)[],
+  titleOf: (node: string) => string,
+) {
+  const short = (o: (typeof options)[number]) =>
+    o.kind === 'image' ? titleOf(o.node) : o.role === 'negative' ? inputName('negative_prompt') : nameOf(o);
+  return distinctLabels(options, [short, (o) => `${short(o)} · ${titleOf(o.node)}`, withNode]);
+}
 /** 설정 목록 이름: 노드 종류까지 늘 보이고(무엇을 켜는지), 겹치면 노드 번호. */
 export const setupLabels = (options: readonly Labeled[]) => distinctLabels(options, [optionLabel, withNode]);
 

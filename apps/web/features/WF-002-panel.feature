@@ -22,3 +22,7 @@ Feature: 실행 값 패널 머리 — 접으면 전부 접히고, 노드 이동�
       | number  | 1076966395786493    | 아니오 | 예     |
       | text    | er_sde              | 예     | 예     |
       | boolean | true                | 아니오 | 예     |
+
+  Scenario: wf_002_panel_key_label 주요 값 이름은 겹칠 때만 노드 제목을 붙인다
+    Given 주요 값이 "positive_prompt"(노드 A), "seed"(노드 B), "seed"(노드 C)이다
+    Then 이름은 "positive_prompt", "seed · B", "seed · C"이다
