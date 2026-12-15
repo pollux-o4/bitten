@@ -31,6 +31,7 @@
  * PATCH /api/customs/:id (PatchCustomDto) → CustomDto   DELETE → 204   POST /api/customs/:id/runs (RunDto) → JobDto[]
  * GET  /api/share/gallery?offset&limit&order=new|old&only=mine → SharedItemDto[]   POST (PublishSharedDto) → 201 SharedItemDto
  * GET|POST /api/share/gallery/:id/comments (PostTextDto) → CommentDto[]|CommentDto   DELETE …/comments/:comment → 204 (SHARE-010)
+ * PUT|DELETE /api/share/gallery/:id/like → LikeStateDto   GET /api/share/activity → ActivityDto[] (SHARE-012)
  * GET /api/share/messages → ThreadDto[]   GET|POST /api/share/messages/:author (SendSealedDto) → MessageDto[]|MessageDto (SHARE-011, 봉한 채)
  * POST /api/share/dm-keys (SealKeyDto) → 204 이 기기 열쇠 등록   GET /api/share/dm-keys/:author → DmKeysDto (SHARE-011 5·6)
  * GET  /api/share/profiles → ProfileDto[]   PATCH /api/share/profiles/me (UpdateProfileDto) → ProfileDto   (참여자: /api/member/profiles)
@@ -122,6 +123,8 @@ export const API = {
   // SHARE-010 댓글 · SHARE-011 메시지(방장 쪽). 참여자 쪽은 member*.
   sharedComments: '/api/share/gallery/:id/comments',
   sharedComment: '/api/share/gallery/:id/comments/:comment',
+  sharedLike: '/api/share/gallery/:id/like',
+  sharedActivity: '/api/share/activity',
   sharedThreads: '/api/share/messages',
   sharedThread: '/api/share/messages/:author',
   sharedDmKeys: '/api/share/dm-keys',
@@ -147,6 +150,8 @@ export const API = {
   memberProfileMe: '/api/member/profiles/me',
   memberComments: '/api/member/gallery/:id/comments',
   memberComment: '/api/member/gallery/:id/comments/:comment',
+  memberLike: '/api/member/gallery/:id/like',
+  memberActivity: '/api/member/activity',
   memberThreads: '/api/member/messages',
   memberThread: '/api/member/messages/:author',
   memberDmKeys: '/api/member/dm-keys',

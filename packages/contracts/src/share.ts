@@ -186,6 +186,26 @@ export interface SharedItemDto {
   author: string;
   /** SHARE-010 5: 댓글 수. */
   comments: number;
+  /** SHARE-012 2: 전체 좋아요 수와 내가 눌렀는지. */
+  likes: number;
+  liked: boolean;
+}
+
+/** SHARE-012 2: 좋아요 켜기·끄기의 답. */
+export interface LikeStateDto {
+  likes: number;
+  liked: boolean;
+}
+
+/** SHARE-012 5: 남이 내 그림에 남긴 일. text는 댓글만. */
+export const ACTIVITY_MAX = 50;
+export interface ActivityDto {
+  id: string;
+  kind: 'like' | 'comment';
+  author: string;
+  item: string;
+  at: number;
+  text?: string;
 }
 
 // SHARE-009: 서클 프로필. 아바타는 그 사람의 공용 항목 id.
