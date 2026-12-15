@@ -3,6 +3,7 @@ import {
   type AccountDto,
   API,
   apiPath,
+  type CommentDto,
   type EngineDto,
   type JobDto,
   type MemberLeaveDto,
@@ -11,6 +12,7 @@ import {
   type MemberSaltsResultDto,
   type MemberSigninResultDto,
   type MemberWorkflowDto,
+  type MessageDto,
   type ProfileDto,
   type PublishSharedDto,
   publishSharedWire,
@@ -18,6 +20,7 @@ import {
   type SharedItemDto,
   type ShareInviteDto,
   type ShareStateDto,
+  type ThreadDto,
   type UpdateProfileDto,
 } from '@bitten/contracts';
 import { request, requestBytes, requestWire } from './http';
@@ -66,33 +69,67 @@ export interface SharedGalleryApi {
   /** SHARE-009 프로필. */
   profiles: () => Promise<ProfileDto[]>;
   updateProfile: (dto: UpdateProfileDto) => Promise<ProfileDto>;
+  /** SHARE-010 댓글. */
+  comments: (item: string) => Promise<CommentDto[]>;
+  addComment: (item: string, text: string) => Promise<CommentDto>;
+  removeComment: (item: string, comment: string) => Promise<void>;
+  /** SHARE-011 1:1 메시지. 상대는 author 열쇠. */
+  threads: () => Promise<ThreadDto[]>;
+  thread: (author: string) => Promise<MessageDto[]>;
+  send: (author: string, text: string) => Promise<MessageDto>;
 }
-const sharedGalleryAt = (list: string, item: string, file: string, profiles: string, me: string): SharedGalleryApi => ({
+/** 한쪽(방장·참여자)의 경로 묶음. 새 기능은 여기 한 줄과 아래 한 줄만 늘린다(Parameter Object). */
+interface SharedPaths {
+  list: string;
+  item: string;
+  file: string;
+  profiles: string;
+  me: string;
+  comments: string;
+  comment: string;
+  threads: string;
+  thread: string;
+}
+const sharedGalleryAt = (p: SharedPaths): SharedGalleryApi => ({
   list: (q = {}) => {
     const qs = new URLSearchParams(Object.entries(q).map(([k, v]) => [k, String(v)])).toString();
-    return request<SharedItemDto[]>(qs ? `${list}?${qs}` : list);
+    return request<SharedItemDto[]>(qs ? `${p.list}?${qs}` : p.list);
   },
-  publish: (dto) => requestWire<SharedItemDto, PublishSharedDto>(list, 'POST', publishSharedWire, dto),
-  remove: (id) => request<void>(apiPath(item, { id }), 'DELETE'),
-  fileUrl: (id) => apiPath(file, { id }),
-  profiles: () => request<ProfileDto[]>(profiles),
-  updateProfile: (dto) => request<ProfileDto>(me, 'PATCH', dto),
+  publish: (dto) => requestWire<SharedItemDto, PublishSharedDto>(p.list, 'POST', publishSharedWire, dto),
+  remove: (id) => request<void>(apiPath(p.item, { id }), 'DELETE'),
+  fileUrl: (id) => apiPath(p.file, { id }),
+  profiles: () => request<ProfileDto[]>(p.profiles),
+  updateProfile: (dto) => request<ProfileDto>(p.me, 'PATCH', dto),
+  comments: (id) => request<CommentDto[]>(apiPath(p.comments, { id })),
+  addComment: (id, text) => request<CommentDto>(apiPath(p.comments, { id }), 'POST', { text }),
+  removeComment: (id, comment) => request<void>(apiPath(p.comment, { id, comment }), 'DELETE'),
+  threads: () => request<ThreadDto[]>(p.threads),
+  thread: (author) => request<MessageDto[]>(apiPath(p.thread, { author })),
+  send: (author, text) => request<MessageDto>(apiPath(p.thread, { author }), 'POST', { text }),
 });
 export const sharedGalleryApi = {
-  owner: sharedGalleryAt(
-    API.sharedGallery,
-    API.sharedItem,
-    API.sharedItemFile,
-    API.sharedProfiles,
-    API.sharedProfileMe,
-  ),
-  member: sharedGalleryAt(
-    API.memberGallery,
-    API.memberGalleryItem,
-    API.memberGalleryItemFile,
-    API.memberProfiles,
-    API.memberProfileMe,
-  ),
+  owner: sharedGalleryAt({
+    list: API.sharedGallery,
+    item: API.sharedItem,
+    file: API.sharedItemFile,
+    profiles: API.sharedProfiles,
+    me: API.sharedProfileMe,
+    comments: API.sharedComments,
+    comment: API.sharedComment,
+    threads: API.sharedThreads,
+    thread: API.sharedThread,
+  }),
+  member: sharedGalleryAt({
+    list: API.memberGallery,
+    item: API.memberGalleryItem,
+    file: API.memberGalleryItemFile,
+    profiles: API.memberProfiles,
+    me: API.memberProfileMe,
+    comments: API.memberComments,
+    comment: API.memberComment,
+    threads: API.memberThreads,
+    thread: API.memberThread,
+  }),
 };
 
 /** 초대 링크: 이 화면을 보낸 주소(tailnet HTTPS) + 1회용 코드. */

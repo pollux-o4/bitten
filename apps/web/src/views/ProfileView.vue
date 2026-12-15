@@ -30,7 +30,7 @@ const props = defineProps<{
   saved: readonly Photo[];
   srcs: Readonly<Record<string, string | null | undefined>>;
 }>();
-const emit = defineEmits<{ select: [id: string]; back: []; changed: [] }>();
+const emit = defineEmits<{ select: [id: string]; back: []; changed: []; message: [key: string] }>();
 // 피드 중간에서 들어와도 머리부터 보인다.
 const root = useTemplateRef<HTMLElement>('root');
 onMounted(() => root.value?.scrollIntoView({ block: 'start' }));
@@ -71,8 +71,9 @@ const save = () =>
       <span class="title">{{ person.name }}</span>
     </nav>
     <BProfileHead :name="person.name" :src="avatarSrc(person.avatar)" :bio="person.bio" :posts="person.posts">
-      <template v-if="person.me" #actions>
-        <BPressButton variant="secondary" @click="open">{{ t('profile.edit.open') }}</BPressButton>
+      <template #actions>
+        <BPressButton v-if="person.me" variant="secondary" @click="open">{{ t('profile.edit.open') }}</BPressButton>
+        <BPressButton v-else variant="secondary" @click="emit('message', person.key)">{{ t('profile.head.message') }}</BPressButton>
       </template>
     </BProfileHead>
     <BSegmented v-if="person.me" v-model="tab" look="ink" class="tabs" :label="t('profile.tab.label')" :options="tabs" />

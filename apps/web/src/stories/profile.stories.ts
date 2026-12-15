@@ -1,7 +1,7 @@
 import FeedView from '../views/FeedView.vue';
 import { scenario } from './scenario';
 
-// 검수용(App): 서클 프로필(SHARE-009). 피드 서클 줄에서 사람을 눌러 들어간다. 부품은 Components/Structure/Photos/Feed.
+// 검수용(App): 서클 프로필(SHARE-009). 피드 서클 줄에서 사람을 눌러 들어간다. 부품은 Components/Structure/Photos/Circle/Feed.
 // 프로필은 주소 항목(#gallery/@<author>)이다. 가짜 host의 열쇠는 a-<이름>, 방장은 host.
 const MINE = '@a-민지';
 const JISU = '@a-지수';

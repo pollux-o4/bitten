@@ -1,11 +1,13 @@
 <script setup lang="ts">
-import { BCircleRow, BEmpty, BFeedPost, BModalSheet, BPostDetail, BPressButton, t } from '@bitten/ui';
+import { BCircleRow, BEmpty, BFeedPost, BIcon, BModalSheet, BPostDetail, BPressButton, t } from '@bitten/ui';
 import { computed, ref } from 'vue';
 import { useCircle } from '../lib/circle';
 import { deviceReactions } from '../lib/feed';
 import { ago } from '../lib/format';
 import { author, type Photo, photoPrompt, sharedSource, usePhotoList } from '../lib/photo-source';
 import { sharedGalleryApi } from '../lib/share-api';
+import { useComments, useMessages } from '../lib/social';
+import MessagesView from './MessagesView.vue';
 import ProfileView from './ProfileView.vue';
 
 /**
@@ -24,33 +26,77 @@ const react = deviceReactions;
 const circle = useCircle(api, items);
 const { row, person: shownPerson, postsOf } = circle;
 const savedItems = computed(() => items.value.filter((p) => react.of(p.id).saved));
-const me = t('gallery.shared.me');
 
 const openId = ref<string>();
 const opened = computed(() => items.value.find((p) => p.id === openId.value));
+// SHARE-010: 열린 그림의 댓글은 host가 원본. 사람 이름·아바타는 서클(useCircle)에서 author로 찾는다.
+const talk = useComments(api, openId);
+const nameOfKey = (key: string) => circle.people.value.get(key)?.name ?? t('feed.comment.gone');
 const comments = computed(() =>
-  opened.value
-    ? react.of(opened.value.id).comments.map((c) => ({ ...c, when: ago(c.at), avatar: circle.myFace.value }))
-    : [],
+  talk.list.value.map((c) => ({
+    id: c.id,
+    who: nameOfKey(c.author),
+    text: c.text,
+    when: ago(c.at),
+    avatar: circle.face(c.author),
+    removable: c.removable,
+  })),
 );
+// 열려 있는 동안 단 댓글 수를 피드 줄에도 곧바로 반영한다.
+const countOf = (p: Photo) => (p.id === openId.value ? talk.list.value.length : (p.comments ?? 0));
+const closeDetail = () => {
+  const p = opened.value;
+  if (p) p.comments = talk.list.value.length;
+  openId.value = undefined;
+};
+
+// SHARE-011: 대화 목록(배지)과 열린 대화. 주소가 원본(useCircle.place).
+const dm = useMessages(api, circle.chatWith);
+const threadRows = computed(() =>
+  dm.threads.value.map((th) => ({
+    key: th.with,
+    name: nameOfKey(th.with),
+    src: circle.face(th.with),
+    last: th.last.text,
+    when: ago(th.last.at),
+    unread: th.unread,
+  })),
+);
+const chatPerson = computed(() => {
+  const key = circle.chatWith.value;
+  return key ? { key, name: nameOfKey(key), src: circle.face(key) } : undefined;
+});
+const chatLines = computed(() => dm.chat.list.value.map((m) => ({ ...m, when: ago(m.at) })));
+const inMessages = computed(() => circle.place.value.kind === 'inbox' || circle.place.value.kind === 'chat');
 const remove = (p: Photo) => {
   openId.value = undefined;
   emit('remove', p);
 };
 /** 목록이 다시 오면(올리기·내리기) 게시물 수·아바타도 다시. */
 const reloadAll = async () => {
-  await Promise.all([reload(), circle.load()]);
+  await Promise.all([reload(), circle.load(), dm.loadThreads()]);
 };
 defineExpose({ reload: reloadAll, items });
 </script>
 <template>
   <div class="feed" :aria-busy="phase === 'loading'">
-    <BEmpty v-if="phase === 'loading'" icon="photos">{{ t('gallery.shelf.loading') }}</BEmpty>
+    <MessagesView
+      v-if="inMessages"
+      :threads="threadRows"
+      :chat="chatPerson"
+      :messages="chatLines"
+      :busy="dm.chat.busy.value"
+      :error="dm.chat.error.value"
+      @back="circle.leave"
+      @open="circle.go({ kind: 'chat', key: $event })"
+      @profile="circle.visit"
+      @send="dm.chat.send"
+    />
+    <BEmpty v-else-if="phase === 'loading'" icon="photos">{{ t('gallery.shelf.loading') }}</BEmpty>
     <BEmpty v-else-if="phase === 'closed'" icon="lock" :title="t('gallery.shelf.closed')">{{ t('gallery.shelf.closedNote') }}</BEmpty>
     <BEmpty v-else-if="phase === 'failed'" icon="cloud" :title="t('gallery.shelf.failed')">
       <template #action><BPressButton variant="secondary" @click="reload">{{ t('share.join.retry') }}</BPressButton></template>
     </BEmpty>
-    <BEmpty v-else-if="!items.length" icon="photos">{{ t('gallery.shared.empty') }}</BEmpty>
     <ProfileView
       v-else-if="shownPerson"
       :side="side"
@@ -61,9 +107,17 @@ defineExpose({ reload: reloadAll, items });
       @back="circle.leave"
       @select="openId = $event"
       @changed="circle.load"
+      @message="circle.go({ kind: 'chat', key: $event })"
     />
     <template v-else>
-      <BCircleRow :people="row" @select="circle.visit" />
+      <div class="bar">
+        <BPressButton variant="plain" shape="round" class="inbox" :label="t('dm.inbox.open')" @click="circle.go({ kind: 'inbox' })">
+          <BIcon name="send" />
+          <span v-if="dm.unread.value" class="badge">{{ dm.unread.value }}</span>
+        </BPressButton>
+      </div>
+      <BEmpty v-if="!items.length" icon="photos">{{ t('gallery.shared.empty') }}</BEmpty>
+      <BCircleRow v-else :people="row" @select="circle.visit" />
       <BFeedPost
         v-for="p in items"
         :key="p.id"
@@ -75,14 +129,14 @@ defineExpose({ reload: reloadAll, items });
         :src="srcs[p.id] ?? undefined"
         :alt="p.alt"
         :caption="photoPrompt(p)"
-        :comments="react.of(p.id).comments.length"
+        :comments="countOf(p)"
         @remix="emit('remix', photoPrompt(p) ?? '')"
         @open="openId = p.id"
         @profile="circle.visit(author(p).key)"
       />
     </template>
     <Transition name="v-sheet">
-      <BModalSheet v-if="opened" wide :title="t('feed.post.comment')" :close-label="t('viewer.close.label')" @close="openId = undefined">
+      <BModalSheet v-if="opened" wide :title="t('feed.post.comment')" :close-label="t('viewer.close.label')" @close="closeDetail">
         <BPostDetail
           v-model:liked="react.of(opened.id).liked"
           v-model:saved="react.of(opened.id).saved"
@@ -96,7 +150,9 @@ defineExpose({ reload: reloadAll, items });
           :removable="!!opened.removable"
           @remix="emit('remix', photoPrompt(opened) ?? '')"
           @remove="remove(opened)"
-          @comment="react.comment(opened.id, me, $event)"
+          @comment="talk.send"
+          @uncomment="talk.remove"
+          :busy="talk.busy.value"
         />
       </BModalSheet>
     </Transition>
@@ -104,4 +160,7 @@ defineExpose({ reload: reloadAll, items });
 </template>
 <style scoped>
 .feed{max-width:470px;width:100%;margin:0 auto;display:flex;flex-direction:column}
+.bar{display:flex;justify-content:flex-end;padding:6px 4px 0}
+.inbox{position:relative}
+.badge{position:absolute;top:2px;right:0;min-width:18px;height:18px;padding:0 5px;border-radius:var(--r-pill);background:var(--danger);color:var(--on-tint);font-size:var(--fs-footnote);font-weight:650;line-height:18px;text-align:center}
 </style>

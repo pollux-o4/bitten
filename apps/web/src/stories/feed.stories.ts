@@ -1,7 +1,7 @@
 import FeedView from '../views/FeedView.vue';
 import { scenario } from './scenario';
 
-// 검수용(App): 피드(SHARE-006). 갤러리 격자와 따로 서클 그림을 한 장씩 크게 본다. 부품은 Components/Structure/Photos/Feed.
+// 검수용(App): 피드(SHARE-006). 갤러리 격자와 따로 서클 그림을 한 장씩 크게 본다. 부품은 Components/Structure/Photos/Circle/Feed.
 // 하트·저장은 계약이 없어 화면 상태만. 휴대폰 폭으로 보면 실제 느낌에 가깝다.
 const dblTapFirst = async ({ canvasElement }: { canvasElement: HTMLElement }) => {
   await new Promise((r) => setTimeout(r, 600));

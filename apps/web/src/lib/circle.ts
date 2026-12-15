@@ -8,8 +8,28 @@ import type { SharedGalleryApi } from './share-api';
 /**
  * SHARE-009 서클: 프로필을 한 번 불러 서클 줄·게시물 머리·댓글·프로필 화면이 같이 쓴다.
  * 사람 찾기는 Map(O(1)), 아바타 주소는 face 하나로만 만든다. 실패하면 목록의 올린 사람만으로(옛 host).
- * 보고 있는 프로필은 갤러리 항목 주소 #gallery/@<author>(묶음 키와 '@'로 갈린다): 폰의 '뒤로'가 피드로 온다.
+ * 피드 안 자리(프로필·메시지)는 갤러리 항목 주소 하나가 원본이다(placeOf): 폰의 '뒤로'가 한 단계씩 나온다.
  */
+
+/** 피드 안 자리. 묶음 키(#gallery/<key>)와는 '@'·'dm' 접두로 갈린다. */
+export type Place =
+  | { kind: 'feed' }
+  | { kind: 'profile'; key: string }
+  | { kind: 'inbox' }
+  | { kind: 'chat'; key: string };
+const DM = 'dm';
+export function placeOf(item: string): Place {
+  if (item.startsWith('@')) return { kind: 'profile', key: item.slice(1) };
+  if (item === DM) return { kind: 'inbox' };
+  if (item.startsWith(`${DM}/`)) return { kind: 'chat', key: item.slice(DM.length + 1) };
+  return { kind: 'feed' };
+}
+export function placeItem(p: Place): string {
+  if (p.kind === 'profile') return `@${p.key}`;
+  if (p.kind === 'inbox') return DM;
+  if (p.kind === 'chat') return `${DM}/${p.key}`;
+  return '';
+}
 export function useCircle(api: Ref<SharedGalleryApi>, items: Ref<readonly Photo[]>) {
   const profiles = ref<ProfileDto[]>([]);
   const load = async () => {
@@ -27,18 +47,31 @@ export function useCircle(api: Ref<SharedGalleryApi>, items: Ref<readonly Photo[
   const myFace = computed(() => face(people.value.find((p) => p.me)?.key));
 
   const route = useRouteItem('gallery');
-  const viewing = computed(() => (route.item.value.startsWith('@') ? route.item.value.slice(1) : undefined));
-  const person = computed(() => (viewing.value ? byKey.value.get(viewing.value) : undefined));
-  const postsOf = computed(() => items.value.filter((p) => author(p).key === viewing.value));
+  const place = computed(() => placeOf(route.item.value));
+  const keyOf = (kind: Place['kind']) => {
+    const p = place.value;
+    return p.kind === kind && 'key' in p ? p.key : undefined;
+  };
+  const person = computed(() => {
+    const key = keyOf('profile');
+    return key ? byKey.value.get(key) : undefined;
+  });
+  const chatWith = computed(() => keyOf('chat'));
+  const postsOf = computed(() => items.value.filter((p) => author(p).key === keyOf('profile')));
 
   return {
     load,
     row,
     myFace,
     faceOf: (p: Photo) => face(author(p).key),
+    people: byKey,
+    face,
+    place,
     person,
+    chatWith,
     postsOf,
-    visit: (key: string) => route.open(`@${key}`),
+    go: (p: Place) => route.open(placeItem(p)),
+    visit: (key: string) => route.open(placeItem({ kind: 'profile', key })),
     leave: route.close,
   };
 }

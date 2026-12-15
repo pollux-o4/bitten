@@ -21,6 +21,8 @@ export interface Photo {
   mine?: boolean;
   /** 공용: 올린 사람 열쇠(SHARE-009 5, 프로필과 잇는다). */
   author?: string;
+  /** 공용: 댓글 수(SHARE-010 5). */
+  comments?: number;
   /** 참여자 내 그림: 그 결과를 만든 값(「설정값도 함께」). */
   settings?: Record<string, unknown>;
 }
@@ -57,6 +59,7 @@ const sharedPhoto = (s: SharedItemDto): Photo => ({
   removable: s.removable,
   mine: s.mine,
   author: s.author,
+  comments: s.comments,
   ...(s.settings ? { settings: s.settings } : {}),
 });
 
