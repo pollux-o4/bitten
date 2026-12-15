@@ -9,8 +9,9 @@ import {
 } from '@bitten/contracts';
 import { t } from '@bitten/ui';
 import { computed, onScopeDispose, type Ref, ref, watch } from 'vue';
+import { createDmCipher, type OpenedMessage } from './dm-cipher';
 import type { DmDeviceSource } from './dm-device';
-import { type DmKey, newNonce, openFrom, safetyNumber, sealFor, withIds } from './dm-seal';
+import { safetyNumber } from './dm-seal';
 import type { SharedGalleryApi } from './share-api';
 import { useTask } from './task';
 
@@ -61,17 +62,6 @@ export function useComments(api: Ref<SharedGalleryApi>, item: Ref<string | undef
   return { ...base, remove };
 }
 
-/** 풀어 본 글. text가 없으면 이 기기에서 열 수 없는 글(열쇠 없음·검증 실패). */
-export interface OpenedMessage {
-  id: string;
-  at: number;
-  mine: boolean;
-  text?: string;
-  /** 보낼 글(이 기기에만): 보내는 중이거나 실패해 다시 보낼 수 있다. host 목록에 들어오면 사라진다. */
-  state?: 'sending' | 'failed';
-}
-type ThreadKeys = { partner: string; mine: DmKey[]; theirs: DmKey[] };
-
 /** 처음 본 상대 열쇠를 기억한다(TOFU). 바뀌면 화면이 경고하고, 사람이 안전 번호를 대조한 뒤 받아들인다. */
 const SEEN = 'bitten-dm-seen:';
 /** 새 글 확인 간격: 대화 열림 3초, 목록만이면 30초(10틱). */
@@ -89,39 +79,7 @@ const seenChanged = (partner: string, ids: string[]) => {
  * 열면 host가 읽음으로 바꾸므로 목록 배지도 다시 읽는다.
  */
 export function useMessages(api: Ref<SharedGalleryApi>, withKey: Ref<string | undefined>, device: DmDeviceSource) {
-  const keyCache = new Map<string, Promise<ThreadKeys>>();
-  const keysOf = (partner: string) => {
-    let k = keyCache.get(partner);
-    if (!k) {
-      k = api.value
-        .dmKeys(partner)
-        .then(async (d) => ({ partner, mine: await withIds(d.mine), theirs: await withIds(d.theirs) }));
-      // 상대 열쇠가 아직 없으면 기억하지 않는다: 상대가 앱을 열어 등록하면 다음 시도에 바로 보낸다.
-      k.then((x) => x.theirs.length || keyCache.delete(partner)).catch(() => keyCache.delete(partner));
-      keyCache.set(partner, k);
-    }
-    return k;
-  };
-  const me = async (keys: ThreadKeys) => {
-    const d = await device.pick({ mine: keys.mine.map((k) => k.key), theirs: [] });
-    return d === 'locked' ? undefined : { priv: d.priv, id: await keyId(d.key) };
-  };
-  // 푼 글은 id로 기억한다: 다시 불러와도(새 글 확인) 새 글만 푼다. 못 푼 글은 열쇠가 풀리면 다시 시도.
-  const opened = new Map<string, OpenedMessage>();
-  const open = async (partner: string, list: MessageDto[]): Promise<OpenedMessage[]> => {
-    const keys = await keysOf(partner);
-    const mine = await me(keys);
-    return Promise.all(
-      list.map(async (m) => {
-        const kept = opened.get(m.id);
-        if (kept?.text !== undefined) return kept;
-        const text = mine ? await openFrom(mine, m, keys) : undefined;
-        const o = { id: m.id, at: m.at, mine: m.mine, ...(text === undefined ? {} : { text }) };
-        opened.set(m.id, o);
-        return o;
-      }),
-    );
-  };
+  const { keysOf, me, open, seal } = createDmCipher(api, device);
 
   const threads = ref<(Omit<ThreadDto, 'last'> & { last: OpenedMessage })[]>([]);
   const loadThreads = async () => {
@@ -143,16 +101,10 @@ export function useMessages(api: Ref<SharedGalleryApi>, withKey: Ref<string | un
   const safety = ref<string[]>([]);
   const changed = ref(false);
   const post = async (partner: string, text: string): Promise<OpenedMessage> => {
-    const keys = await keysOf(partner);
-    const sender = await me(keys);
-    if (!sender || !keys.theirs.length) {
-      noKeys.value = !keys.theirs.length;
-      throw new Error(t(sender ? 'dm.chat.cannotSend' : 'dm.chat.locked'));
-    }
-    const nonce = newNonce();
-    const envelopes = await sealFor(sender, [...keys.theirs, ...keys.mine], { text, partner, nonce });
-    const sent = await api.value.send(partner, { nonce, envelopes });
-    noKeys.value = false;
+    const sealed = await seal(partner, text);
+    noKeys.value = sealed === 'noKeys';
+    if (typeof sealed === 'string') throw new Error(t(sealed === 'noKeys' ? 'dm.chat.cannotSend' : 'dm.chat.locked'));
+    const sent = await api.value.send(partner, sealed);
     return { id: sent.id, at: sent.at, mine: true, text };
   };
   const chat = useTextList<OpenedMessage>(
