@@ -10,6 +10,7 @@ import type { Section } from '../lib/workflowSections';
 import ComfyEdit from './ComfyEdit.vue';
 import NodeFields from './NodeFields.vue';
 import NodeHead from './NodeHead.vue';
+import ToolButton from './ToolButton.vue';
 import WorkflowGuide from './WorkflowGuide.vue';
 import WorkflowValues from './WorkflowValues.vue';
 
@@ -88,7 +89,7 @@ watch(
         @click="folded = !folded"><BIcon name="chevron" :class="folded ? 'down' : 'up'" :size="18" /></BPressButton>
       <div v-if="$slots.status && parts.has('status')" class="status"><slot name="status" /></div>
       <div v-if="parts.has('go')" class="go">
-        <BPressButton variant="secondary" type="button" @click="emit('promote')">{{ t('workflow.action.promote') }}</BPressButton>
+        <ToolButton variant="secondary" icon="star" :label="t('workflow.action.promote')" @click="emit('promote')" />
         <BPressButton variant="primary" type="submit" class="b-go" :loading="running" :disabled="!!blocked">{{ t('custom.run.go') }}</BPressButton>
       </div>
     </form>

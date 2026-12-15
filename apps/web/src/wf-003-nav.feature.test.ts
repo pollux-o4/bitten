@@ -1,6 +1,7 @@
 import { describeFeature, loadFeature } from '@amiceli/vitest-cucumber';
 import { expect } from 'vitest';
 import { navParts } from './lib/mapNav';
+import { showsText } from './lib/toolLabel';
 
 const feature = await loadFeature('apps/web/features/WF-003-nav.feature');
 const yes = (s: string | undefined) => s === '예';
@@ -15,4 +16,17 @@ describeFeature(feature, ({ ScenarioOutline }) => {
       expect([...navParts(at)].join(',')).toBe(ex['부품']);
     });
   });
+
+  ScenarioOutline(
+    'wf_003_tool_label 좁은 화면의 보조 버튼은 아이콘만, 주 동작은 글자를 남긴다',
+    ({ Given, Then }, ex) => {
+      let at = { compact: false, primary: false };
+      Given('좁은 화면 {string}, 주 동작 {string}이다', () => {
+        at = { compact: yes(ex['좁음']), primary: yes(ex['주']) };
+      });
+      Then('글자 표시는 {string}이다', () => {
+        expect(showsText(at)).toBe(yes(ex['글자']));
+      });
+    },
+  );
 });

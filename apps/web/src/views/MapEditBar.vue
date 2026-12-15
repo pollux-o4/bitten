@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { BIcon, BPressButton, t } from '@bitten/ui';
 import type { useLayoutEditor } from '../lib/layoutEditor';
+import ToolButton from './ToolButton.vue';
 
 /** WF-003 배치 편집 도구 막대 + 저장 실패 안내. 상태와 동작은 useLayoutEditor 하나가 원본. */
 defineProps<{ editor: ReturnType<typeof useLayoutEditor>; error: string }>();
@@ -8,14 +9,14 @@ defineProps<{ editor: ReturnType<typeof useLayoutEditor>; error: string }>();
 <template>
   <div class="edit-bar glass thick" role="toolbar" :aria-label="t('workflow.layout.toolbar')">
     <template v-if="editor.editing.value">
-      <BPressButton variant="on-glass" :loading="editor.busy.is('arrange')" @click="editor.arrange"><BIcon name="sparkles" :size="16" />{{ t('workflow.layout.arrange') }}</BPressButton>
+      <ToolButton icon="sparkles" :label="t('workflow.layout.arrange')" :loading="editor.busy.is('arrange')" @click="editor.arrange" />
       <BPressButton variant="on-glass" shape="round" :label="t('workflow.layout.undo')" :disabled="!editor.draft.canUndo.value" @click="editor.draft.undo"><BIcon name="redo" :size="16" class="flip" /></BPressButton>
       <BPressButton variant="on-glass" shape="round" :label="t('workflow.layout.redo')" :disabled="!editor.draft.canRedo.value" @click="editor.draft.redo"><BIcon name="redo" :size="16" /></BPressButton>
       <span class="spacer" />
-      <BPressButton variant="on-glass" @click="editor.cancel">{{ t('common.action.cancel') }}</BPressButton>
+      <ToolButton icon="close" :label="t('common.action.cancel')" @click="editor.cancel" />
       <BPressButton variant="primary" :disabled="!editor.draft.dirty.value" :loading="editor.busy.is('save')" @click="editor.save"><BIcon name="check" :size="16" />{{ t('workflow.layout.save') }}</BPressButton>
     </template>
-    <BPressButton v-else variant="on-glass" @click="editor.editing.value = true"><BIcon name="edit" :size="16" />{{ t('workflow.layout.toolbar') }}</BPressButton>
+    <ToolButton v-else icon="edit" :label="t('workflow.layout.toolbar')" @click="editor.editing.value = true" />
   </div>
   <p v-if="editor.failed.value" class="b-err glass thick failed" role="alert">
     <BIcon name="alert" :size="16" />{{ t('workflow.edit.saveFailed', { error }) }}
