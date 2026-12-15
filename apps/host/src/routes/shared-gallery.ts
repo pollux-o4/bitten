@@ -69,6 +69,18 @@ const messageRoutes = (threads: string, thread: string, dmKeys: string, dmKeysOf
   })),
 ];
 
+const likeRoutes = (like: string, activity: string): Route[] => [
+  route('PUT', like, ({ gallery, who, params }) => ({
+    json: gallery.like(who, params.id ?? '', true),
+  })),
+  route('DELETE', like, ({ gallery, who, params }) => ({
+    json: gallery.like(who, params.id ?? '', false),
+  })),
+  route('GET', activity, ({ gallery, who }) => ({
+    json: gallery.activity(who),
+  })),
+];
+
 export const sharedGalleryRoutes: Route[] = [
   ...galleryRoutes(API.sharedGallery, API.sharedItem, API.sharedItemFile),
   ...galleryRoutes(API.memberGallery, API.memberGalleryItem, API.memberGalleryItemFile),
@@ -78,4 +90,6 @@ export const sharedGalleryRoutes: Route[] = [
   ...commentRoutes(API.memberComments, API.memberComment),
   ...messageRoutes(API.sharedThreads, API.sharedThread, API.sharedDmKeys, API.sharedDmKeysOf),
   ...messageRoutes(API.memberThreads, API.memberThread, API.memberDmKeys, API.memberDmKeysOf),
+  ...likeRoutes(API.sharedLike, API.sharedActivity),
+  ...likeRoutes(API.memberLike, API.memberActivity),
 ];

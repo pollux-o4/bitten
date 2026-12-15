@@ -11,6 +11,7 @@ import type {
   CommentRecord,
   DmKeyRecord,
   InviteRecord,
+  LikeRecord,
   MemberRecord,
   MessageRecord,
   PasskeyRecord,
@@ -144,6 +145,7 @@ export interface Store {
   sharedImages: Collection<SharedImageRecord>;
   profiles: Collection<ProfileRecord>;
   comments: Collection<CommentRecord>;
+  likes: Collection<LikeRecord>;
   messages: Collection<MessageRecord>;
   dmKeys: Collection<DmKeyRecord>;
   assets: AssetTable;
@@ -227,6 +229,7 @@ function createSqliteStore(path: string, images: ImageIo): Store {
     sharedImages: collection<SharedImageRecord>('shared-image'),
     profiles: collection<ProfileRecord>('profile'),
     comments: collection<CommentRecord>('comment'),
+    likes: collection<LikeRecord>('like'),
     messages: collection<MessageRecord>('message'),
     dmKeys: collection<DmKeyRecord>('dm_key'),
     assets,

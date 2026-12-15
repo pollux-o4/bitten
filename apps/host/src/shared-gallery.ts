@@ -2,11 +2,14 @@
 // 사본은 참여자 기기가 봉인본을 풀어 보낸 평문 그림이다(host가 봉인본을 열지 않는다, SHARE-008).
 import { createHash, randomBytes } from 'node:crypto';
 import {
+  ACTIVITY_MAX,
+  type ActivityDto,
   type CommentDto,
   commentText,
   DM_KEYS_MAX,
   type DmKeysDto,
   keyId,
+  type LikeStateDto,
   type MessageDto,
   type PostTextDto,
   type ProfileDto,
@@ -87,9 +90,15 @@ const releaseComments = (
   }
 };
 
-/** SHARE-007 5: 그 사람이 올린 공용 사본·댓글·메시지를 내리거나 이름 없이 남긴다. 호출자 트랜잭션 안에서 부른다. */
+const releaseLikes = (likes: Store['likes'], removedItems: Set<string>, owner: string): void => {
+  for (const l of likes.list()) {
+    if (removedItems.has(l.item) || l.owner === owner) likes.remove(l.id);
+  }
+};
+
+/** SHARE-007 5: 그 사람이 올린 공용 사본·댓글·좋아요·메시지를 내리거나 이름 없이 남긴다. 호출자 트랜잭션 안에서 부른다. */
 export function releaseShared(
-  store: Pick<Store, 'sharedItems' | 'sharedImages' | 'profiles' | 'comments' | 'messages' | 'dmKeys'>,
+  store: Pick<Store, 'sharedItems' | 'sharedImages' | 'profiles' | 'comments' | 'likes' | 'messages' | 'dmKeys'>,
   owner: string,
   mode: 'remove' | 'anonymize',
 ): void {
@@ -107,6 +116,7 @@ export function releaseShared(
     }
   }
   releaseComments(store.comments, removedItems, owner, mode);
+  releaseLikes(store.likes, removedItems, owner);
   for (const m of store.messages.list()) {
     if (m.from === owner || m.to === owner) store.messages.remove(m.id);
   }
@@ -150,7 +160,7 @@ const nextAvatar = (
 
 export function createSharedGallery({ store, now, plan, note }: Deps) {
   const notFound = () => new HttpError(404, 'shared item not found', 'asset.notFound');
-  const toDto = (r: SharedItemRecord, me: Actor, comments: number): SharedItemDto => ({
+  const toDto = (r: SharedItemRecord, me: Actor, comments: number, likes: number, liked: boolean): SharedItemDto => ({
     id: r.id,
     createdAt: r.createdAt,
     ...(r.name !== undefined ? { name: r.name } : {}),
@@ -159,6 +169,8 @@ export function createSharedGallery({ store, now, plan, note }: Deps) {
     removable: canUnpublish(me, r.owner),
     author: authorOf(r.owner),
     comments,
+    likes,
+    liked,
     ...(r.settings ? { settings: r.settings } : {}),
   });
   const resolveAuthor = (author: string, meId: string): string => {
@@ -222,8 +234,16 @@ export function createSharedGallery({ store, now, plan, note }: Deps) {
       for (const c of store.comments.list()) {
         counts.set(c.item, (counts.get(c.item) ?? 0) + 1);
       }
+      const likeCounts = new Map<string, number>();
+      const likedByMe = new Set<string>();
+      for (const l of store.likes.list()) {
+        likeCounts.set(l.item, (likeCounts.get(l.item) ?? 0) + 1);
+        if (l.owner === me.id) likedByMe.add(l.item);
+      }
       const filters: ListFilters<SharedItemRecord, SharedFilter> = { mine: (r) => r.owner === me.id };
-      return pageOf(store.sharedItems.list(), q, filters).map((r) => toDto(r, me, counts.get(r.id) ?? 0));
+      return pageOf(store.sharedItems.list(), q, filters).map((r) =>
+        toDto(r, me, counts.get(r.id) ?? 0, likeCounts.get(r.id) ?? 0, likedByMe.has(r.id)),
+      );
     },
 
     /** 1~3·5: 동의 있을 때만, 설정값은 고른 때만. 그림이 아니면 415. */
@@ -257,7 +277,7 @@ export function createSharedGallery({ store, now, plan, note }: Deps) {
         store.sharedItems.save(record);
       });
       note('publish', me.host ? undefined : me.id, id);
-      return toDto(record, me, 0);
+      return toDto(record, me, 0, 0, false);
     },
 
     /** 7·8: 올린 사람·방장만. 공유 사본만 지우고 봉인본은 그대로. Pro가 끝나도 내리기는 된다. */
@@ -271,6 +291,9 @@ export function createSharedGallery({ store, now, plan, note }: Deps) {
         store.sharedImages.remove(id);
         for (const c of store.comments.list()) {
           if (c.item === id) store.comments.remove(c.id);
+        }
+        for (const l of store.likes.list()) {
+          if (l.item === id) store.likes.remove(l.id);
         }
       });
       note('unpublish', me.host ? undefined : me.id, id);
@@ -461,6 +484,54 @@ export function createSharedGallery({ store, now, plan, note }: Deps) {
       };
       store.messages.save(rec);
       return messageDto(rec, me.id);
+    },
+
+    /** SHARE-012 1·2·8: 공용 그림 좋아요 켜기·끄기(멱등). */
+    like(who: Who, itemId: string, on: boolean): LikeStateDto {
+      const me = actorOf(who);
+      plan.require('share');
+      if (!store.sharedItems.get(itemId)) throw notFound();
+      const id = `${itemId}:${me.id}`;
+      if (on) {
+        if (!store.likes.get(id)) store.likes.save({ id, createdAt: now(), item: itemId, owner: me.id });
+      } else {
+        store.likes.remove(id);
+      }
+      const likes = store.likes.list().filter((l) => l.item === itemId).length;
+      return { likes, liked: on };
+    },
+
+    /** SHARE-012 5·6·8: 남이 내 그림에 남긴 좋아요·댓글(최신 순, 최대 ACTIVITY_MAX). */
+    activity(who: Who): ActivityDto[] {
+      const me = actorOf(who);
+      plan.require('share');
+      const myItems = new Set(
+        store.sharedItems
+          .list()
+          .filter((r) => r.owner === me.id)
+          .map((r) => r.id),
+      );
+      const events: ActivityDto[] = [];
+      for (const l of store.likes.list()) {
+        if (myItems.has(l.item) && l.owner !== me.id) {
+          // id에 참여 id를 넣지 않는다(SHARE-009 5): 그림 + author 열쇠.
+          const author = authorOf(l.owner);
+          events.push({ id: `like:${l.item}:${author}`, kind: 'like', author, item: l.item, at: l.createdAt });
+        }
+      }
+      for (const c of store.comments.list()) {
+        if (myItems.has(c.item) && c.owner !== me.id) {
+          events.push({
+            id: `comment:${c.id}`,
+            kind: 'comment',
+            author: authorOf(c.owner),
+            item: c.item,
+            at: c.createdAt,
+            text: c.text,
+          });
+        }
+      }
+      return events.sort((a, b) => b.at - a.at).slice(0, ACTIVITY_MAX);
     },
   };
 }

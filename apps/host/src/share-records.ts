@@ -64,6 +64,13 @@ export interface CommentRecord {
   owner: string;
   text: string;
 }
+/** SHARE-012: 공용 그림 좋아요. id = `${item}:${owner}` (멱등). */
+export interface LikeRecord {
+  id: string;
+  createdAt: number;
+  item: string;
+  owner: string;
+}
 /** SHARE-011: 서클 1:1 메시지(종단간 봉투). from·to = 참여 id 또는 'host'. */
 export interface MessageRecord {
   id: string;
