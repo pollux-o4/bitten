@@ -78,8 +78,6 @@ describe('UI-003 앱 화면은 디자인 시스템만 쓴다', () => {
 
   it('ui_003: font-size와 border-radius는 var(--…)만 허용한다(0·inherit·50%·calc(var) 제외)', () => {
     const ratchet = new Set([
-      'apps/web/src/views/MapMinimap.vue: border-radius: 6px',
-      'apps/web/src/views/MapZoomBar.vue: border-radius: 999px',
       'packages/ui/src/control/BPinPad.vue: font-size: 1.25rem',
       'packages/ui/src/control/BToggle.vue: border-radius: 15px',
       'packages/ui/src/structure/BDisclosure.vue: border-radius: 6px',
@@ -101,6 +99,31 @@ describe('UI-003 앱 화면은 디자인 시스템만 쓴다', () => {
         )
         .map(({ prop, val }) => `${file}: ${prop}: ${val}`)
         .filter((entry) => !ratchet.has(entry)),
+    );
+    expect(bad).toEqual([]);
+    // 래칫은 줄기만 한다: 고쳐진 항목이 남아 있으면 지운다.
+    const all = new Set(
+      styleSources.flatMap(({ file, css }) =>
+        [...css.matchAll(/(?:^|[;{\s])(font-size|border-radius)\s*:\s*([^;}\n]+)/g)].map(
+          (m) => `${file}: ${m[1]}: ${(m[2] ?? '').trim()}`,
+        ),
+      ),
+    );
+    expect([...ratchet].filter((e) => !all.has(e))).toEqual([]);
+  });
+
+  it('ui_003: 원(border-radius:50%)은 1:1이 고정된다 — aspect-ratio:1 또는 width·height, 또는 inset', () => {
+    const bad = styleSources.flatMap(({ file, css }) =>
+      [...css.matchAll(/([^{}]+)\{([^{}]*border-radius:\s*50%[^{}]*)\}/g)]
+        .filter(
+          ([, , b = '']) =>
+            !(
+              /aspect-ratio:\s*1\b/.test(b) ||
+              (/(^|;)\s*width:/.test(b) && /(^|;)\s*height:/.test(b)) ||
+              /inset:/.test(b)
+            ),
+        )
+        .map(([, sel = '']) => `${file}: ${sel.trim()}`),
     );
     expect(bad).toEqual([]);
   });
