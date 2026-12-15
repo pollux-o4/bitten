@@ -53,6 +53,6 @@ const publish = (p: Photo, choice: PublishChoice) =>
   </div>
 </template>
 <style scoped>
-.mg{display:grid;gap:var(--gap-tile)}
+.mg{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--gap-tile)}
 .seg{max-width:360px}
 </style>

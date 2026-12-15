@@ -30,5 +30,5 @@ defineExpose({ reload: () => feed.value?.reload() });
   </div>
 </template>
 <style scoped>
-.shared{display:flex;flex-direction:column;gap:var(--gap-tile);width:100%}
+.shared{display:flex;flex-direction:column;gap:var(--gap-tile);width:100%;min-width:0}
 </style>
