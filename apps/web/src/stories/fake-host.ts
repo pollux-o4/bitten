@@ -46,6 +46,7 @@ export const SCENARIOS = [
   'plan-pro',
   'plan-grace',
   'shared-empty',
+  'shared-circle',
   'shared-closed',
   'member-running',
   'member-waiting-extreme',
@@ -505,29 +506,70 @@ const modelFiles = (s: Scenario, qs: URLSearchParams): ModelFilePageDto | undefi
   return pageModelFiles([...list].sort(MODEL_FILE_ORDER[query.sort]), query);
 };
 
+/** SHARE-006 피드: 서클 다섯 명이 고루 올린 하루(프롬프트 있음·없음, 방장·나·긴 이름). 시각은 지금 기준이라 「12분 전」처럼 읽힌다. */
+const circleItems = (now = Date.now()) => [
+  {
+    id: 'c1',
+    createdAt: now - 72e4,
+    name: '지수',
+    host: false,
+    mine: false,
+    removable: false,
+    settings: { prompt: '비 오는 골목, 네온 간판, 젖은 아스팔트, 35mm 필름' },
+  },
+  {
+    id: 'c2',
+    createdAt: now - 36e5,
+    host: true,
+    mine: false,
+    removable: false,
+    settings: { prompt: '겨울 숲 오두막, 수채화, 따뜻한 창문 불빛' },
+  },
+  { id: 'c3', createdAt: now - 54e5, name: '하린', host: false, mine: false, removable: false },
+  {
+    id: 'c4',
+    createdAt: now - 9e6,
+    name: '민지',
+    host: false,
+    mine: true,
+    removable: true,
+    settings: { prompt: '노을 지는 바닷가, 필름 사진, 역광 실루엣' },
+  },
+  {
+    id: 'c5',
+    createdAt: now - 864e5,
+    name: '아주긴닉네임을쓰는친구스무자',
+    host: false,
+    mine: false,
+    removable: false,
+    settings: { prompt: '고양이 우주비행사, 픽사 스타일' },
+  },
+];
 const sharedItems = (s: Scenario) =>
   s === 'shared-empty'
     ? []
-    : [
-        {
-          id: 's1',
-          createdAt: T0,
-          name: '민지',
-          host: false,
-          mine: true,
-          removable: true,
-          settings: { prompt: '노을 지는 바닷가, 필름 사진' },
-        },
-        { id: 's2', createdAt: T0 - 6e5, host: true, mine: false, removable: false },
-        {
-          id: 's3',
-          createdAt: T0 - 9e5,
-          name: '아주긴닉네임을쓰는친구스무자',
-          host: false,
-          mine: false,
-          removable: false,
-        },
-      ];
+    : s === 'shared-circle'
+      ? circleItems()
+      : [
+          {
+            id: 's1',
+            createdAt: T0,
+            name: '민지',
+            host: false,
+            mine: true,
+            removable: true,
+            settings: { prompt: '노을 지는 바닷가, 필름 사진' },
+          },
+          { id: 's2', createdAt: T0 - 6e5, host: true, mine: false, removable: false },
+          {
+            id: 's3',
+            createdAt: T0 - 9e5,
+            name: '아주긴닉네임을쓰는친구스무자',
+            host: false,
+            mine: false,
+            removable: false,
+          },
+        ];
 
 /** CUS-001 친구에게 연 칸: 기본은 프롬프트 하나, 엔진 둘 방은 박스 글까지 연 워크플로(WF-002 객체 안 칸). */
 function memberOptions(s: Scenario): { exposed: string[]; options: WorkflowDetailDto['options'] } {

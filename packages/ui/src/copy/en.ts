@@ -738,7 +738,6 @@ const dict = {
   'feed.post.like': 'Like',
   'feed.post.remix': 'Remix',
   'feed.post.save': 'Save',
-  'feed.post.likedByMe': 'You liked this',
   'feed.post.likes': '{n} hearts',
   'feed.post.remixOf': 'Remixed from {name}',
   'share.mine.title': 'My pictures',
