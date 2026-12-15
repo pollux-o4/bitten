@@ -29,7 +29,8 @@
     "mutation": "stryker run",
     "duplication": "node scripts/quality/check.ts duplication",
     "plan": "node scripts/quality/plan-status.ts",
-    "screens": "node scripts/quality/screens-status.ts"
+    "screens": "node scripts/quality/screens-status.ts",
+    "desktop:release": "node --env-file-if-exists=.env scripts/ops/desktop-release.mjs"
   },
   "devDependencies": {
     "@amiceli/vitest-cucumber": "^8.0.1",

@@ -72,7 +72,14 @@ impl Slots {
         let next = self.root.join("next");
         let _ = fs::remove_dir_all(&next);
         fs::create_dir_all(&next).map_err(|e| e.to_string())?;
-        fs::write(next.join("app"), payload).map_err(|e| e.to_string())?;
+        let app = next.join("app");
+        fs::write(&app, payload).map_err(|e| e.to_string())?;
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            fs::set_permissions(&app, fs::Permissions::from_mode(0o700))
+                .map_err(|e| e.to_string())?;
+        }
         fs::write(next.join("version"), version).map_err(|e| e.to_string())?;
         let _ = fs::remove_dir_all(self.previous());
         if self.current().exists() {

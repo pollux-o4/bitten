@@ -223,3 +223,71 @@ fn desk_002_launch_decision() {
         );
     }
 }
+
+#[cfg(target_os = "linux")]
+#[test]
+fn desk_002_ops_release_is_verified_and_executable() {
+    use bitten_desktop::updater::stage;
+    use std::fs;
+    use std::process::Command;
+
+    let root = temp("ops_release");
+    let repo = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..");
+    let key = root.join("test.key");
+    let password = "local-test-key";
+    let output = Command::new("pnpm")
+        .current_dir(&repo)
+        .args([
+            "--filter",
+            "@bitten/desktop",
+            "exec",
+            "tauri",
+            "signer",
+            "generate",
+            "--ci",
+            "-p",
+            password,
+            "-w",
+        ])
+        .arg(&key)
+        .output()
+        .unwrap();
+    assert!(output.status.success(), "임시 Tauri 키 생성 실패");
+
+    let pubkey = fs::read_to_string(key.with_extension("key.pub")).unwrap();
+    let fixture = root.join("bitten.AppImage");
+    let payload = "#!/bin/sh\nprintf update-ok";
+    fs::write(&fixture, payload).unwrap();
+    let prepared = root.join("release");
+    let output = Command::new("node")
+        .current_dir(&repo)
+        .args(["scripts/ops/desktop-release.mjs", "prepare", "1.0.0"])
+        .arg(&fixture)
+        .arg(&prepared)
+        .env("TAURI_SIGNING_PRIVATE_KEY_PATH", &key)
+        .env("TAURI_SIGNING_PRIVATE_KEY_PASSWORD", password)
+        .env("BITTEN_UPDATE_PUBKEY", &pubkey)
+        .env(
+            "BITTEN_UPDATE_URL",
+            "https://github.com/example/bitten/releases/latest/download/latest.json",
+        )
+        .output()
+        .unwrap();
+    assert!(output.status.success(), "OPS-002 서명·매니페스트 생성 실패");
+
+    let manifest = fs::read(prepared.join("latest.json")).unwrap();
+    let mut manifest = bitten_desktop::updater::parse_manifest(&manifest).unwrap();
+    assert_eq!(manifest.version, "1.0.0");
+    assert_eq!(
+        manifest.url,
+        "https://github.com/example/bitten/releases/download/v1.0.0/bitten.AppImage"
+    );
+    let origin = serve(payload, manifest.signature.take());
+    let manifest = fetch_manifest(&format!("{origin}/latest.json")).unwrap();
+    let slots = Slots::new(root.join("slots"));
+    let installer = stage(&manifest, &pubkey, &slots).unwrap();
+    let output = Command::new(installer).output().unwrap();
+    assert!(output.status.success());
+    assert_eq!(output.stdout, b"update-ok");
+    fs::remove_dir_all(root).unwrap();
+}
