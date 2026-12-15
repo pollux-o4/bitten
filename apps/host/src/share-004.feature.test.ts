@@ -138,7 +138,7 @@ it('share_004_passkey_paths_admit', () => {
   const member = { kind: 'member', member: { id: 'm' } } as never;
   const can = (who: never | typeof guest, path: string) => {
     try {
-      share.admit(who, 'POST', path);
+      share.admit(who, path);
       return true;
     } catch {
       return false;

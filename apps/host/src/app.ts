@@ -109,7 +109,7 @@ export function createApp(rawDeps: HostDeps): Server {
   const identify = async (req: IncomingMessage, res: ServerResponse, path: string): Promise<Who | undefined> => {
     try {
       const who = await share.identify(req, path);
-      share.admit(who, req.method ?? 'GET', path);
+      share.admit(who, path);
       return who;
     } catch (err) {
       writeError(res, err);

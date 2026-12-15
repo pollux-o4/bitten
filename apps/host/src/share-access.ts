@@ -58,35 +58,15 @@ const OPEN_PATHS: ReadonlySet<string> = new Set([
   API.memberPasswordSessions,
 ]);
 
-/** 8: 참여자 세션이 부를 수 있는 경로. 그 밖은 전부 403(허용 목록). */
-const MEMBER_ROUTES: ReadonlyArray<{ method: string; path: RegExp }> = [
-  { method: 'GET', path: /^\/api\/member\/(?:me|workflows|jobs|engines)$/ },
-  { method: 'POST', path: /^\/api\/member\/(?:runs|departures|passkeys(?:\/challenges)?)$/ },
-  { method: 'GET', path: /^\/api\/member\/assets\/[\w-]{1,64}\/file$/ },
-  { method: 'GET', path: /^\/api\/member\/jobs\/[\w-]{1,64}\/(?:preview|settings)$/ },
-  // SHARE-006: 공용 갤러리 보기·올리기·내리기.
-  { method: 'GET', path: /^\/api\/member\/gallery(?:\/[\w-]{1,64}\/file)?$/ },
-  { method: 'POST', path: /^\/api\/member\/gallery$/ },
-  { method: 'DELETE', path: /^\/api\/member\/gallery\/[\w-]{1,64}$/ },
-  { method: 'DELETE', path: /^\/api\/member\/sessions\/current$/ },
-  // SHARE-009~012: 프로필·댓글·메시지·열쇠·좋아요·활동. 사람 열쇠(author)는 %-인코딩될 수 있어 '/'만 막는다.
-  { method: 'GET', path: /^\/api\/member\/(?:profiles|messages|activity)$/ },
-  { method: 'PATCH', path: /^\/api\/member\/profiles\/me$/ },
-  { method: 'GET', path: /^\/api\/member\/gallery\/[\w-]{1,64}\/comments$/ },
-  { method: 'POST', path: /^\/api\/member\/gallery\/[\w-]{1,64}\/comments$/ },
-  { method: 'DELETE', path: /^\/api\/member\/gallery\/[\w-]{1,64}\/comments\/[\w-]{1,64}$/ },
-  { method: 'PUT', path: /^\/api\/member\/gallery\/[\w-]{1,64}\/like$/ },
-  { method: 'DELETE', path: /^\/api\/member\/gallery\/[\w-]{1,64}\/like$/ },
-  { method: 'GET', path: /^\/api\/member\/(?:messages|dm-keys)\/[^/]{1,200}$/ },
-  { method: 'POST', path: /^\/api\/member\/messages\/[^/]{1,200}$/ },
-  { method: 'POST', path: /^\/api\/member\/dm-keys$/ },
-];
-
 /** 세션 없이 열리는 경로인가(지난 세션 쿠키가 남아도 막지 않는다). */
 export const isOpenPath = (path: string): boolean => OPEN_PATHS.has(path);
 
-/** 8: 허용 목록 판정. 업로드는 1차에서 받지 않는다(415). 참여자 경로는 참여자만. */
-export function admit(who: Who, method: string, path: string): void {
+/**
+ * 8: 허용 목록 판정. 참여자 API는 `/api/member/` 이름공간 하나가 정본(SSoT): 라우트를 그 아래 두는 것이 곧 참여자 허용이다
+ * (경로마다 정규식 목록을 따로 두면 새 라우트마다 빠뜨려 참여자만 403이 났다). 그 밖(방장 API)은 참여자에게 403.
+ * 업로드는 1차에서 받지 않는다(415).
+ */
+export function admit(who: Who, path: string): void {
   if (OPEN_PATHS.has(path)) return;
   if (who.kind === 'guest') throw new HttpError(401, 'owner or member session required', 'share.ownerOnly');
   if (who.kind === 'owner') {
@@ -94,8 +74,7 @@ export function admit(who: Who, method: string, path: string): void {
     return;
   }
   if (path === API.uploads) throw new HttpError(415, 'uploads are not accepted from members', 'upload.type');
-  if (!MEMBER_ROUTES.some((r) => r.method === method && r.path.test(path)))
-    throw new HttpError(403, 'not allowed for members', 'share.notAllowed');
+  if (!path.startsWith(MEMBER_API_PREFIX)) throw new HttpError(403, 'not allowed for members', 'share.notAllowed');
 }
 
 /** 2: 열쇠별 미끄럼 창 한도. 창 밖 기록은 버려 열쇠 수만큼만 메모리를 쓴다. 넘치면 true. */
