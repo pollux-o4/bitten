@@ -13,32 +13,45 @@ type WorkflowsPort = Pick<
 
 const fileUrl = (path: string) => `/api/userdata/${encodeURIComponent(`workflows/${path}`)}`;
 
-/** 노드 정의를 다시 묻는 간격: 그 안에 설치·삭제된 노드는 다음 간격에 반영된다. */
+/** 노드 정의를 다시 묻는 간격: 설치·삭제된 노드는 간격이 지난 뒤 첫 읽기가 뒤에서 받아 그다음 읽기부터 반영된다. */
 const INFO_MS = 30_000;
 
 export function createWorkflows(client: ComfyClient, baseUrl: string, reader?: FrontendReader): WorkflowsPort {
-  let cached: { at: number; info: Promise<{ info: ObjectInfo; version: string }> } | undefined;
-  /** 엔진의 노드 정의와 그 판. 실패는 기억하지 않는다: 잠깐 꺼진 엔진 때문에 계속 막히지 않게. */
-  function definitions(): Promise<{ info: ObjectInfo; version: string }> {
-    if (cached && Date.now() - cached.at < INFO_MS) return cached.info;
-    const loading = Promise.all([
+  type Definitions = { info: ObjectInfo; version: string };
+  let known: { at: number; value: Definitions } | undefined;
+  let loading: Promise<Definitions> | undefined;
+  /** 한 번에 하나만 묻는다. 실패는 기억하지 않는다: 잠깐 꺼진 엔진 때문에 계속 막히지 않게. */
+  function refresh(): Promise<Definitions> {
+    loading ??= Promise.all([
       client.json<ObjectInfo>('/object_info'),
       client.json<unknown>('/extensions').catch(() => undefined),
       client.json<{ system?: Record<string, unknown> }>('/system_stats').catch(() => undefined),
-    ]).then(async ([info, extensions, stats]) => ({
-      info,
-      version: await nodesVersion(info, [
-        extensions,
-        stats?.system?.comfyui_version,
-        stats?.system?.required_frontend_version,
-      ]),
-    }));
-    const entry = { at: Date.now(), info: loading };
-    cached = entry;
-    loading.catch(() => {
-      if (cached === entry) cached = undefined;
-    });
+    ])
+      .then(async ([info, extensions, stats]) => {
+        const value = {
+          info,
+          version: await nodesVersion(info, [
+            extensions,
+            stats?.system?.comfyui_version,
+            stats?.system?.required_frontend_version,
+          ]),
+        };
+        known = { at: Date.now(), value };
+        return value;
+      })
+      .finally(() => {
+        loading = undefined;
+      });
     return loading;
+  }
+  /**
+   * 엔진의 노드 정의와 그 판(stale-while-revalidate). 받아 둔 것이 있으면 늘 바로 돌려주고,
+   * 간격이 지났으면 뒤에서 다시 묻는다: 수 MB인 /object_info를 기다리느라 워크플로 열기가 멈추지 않게.
+   */
+  function definitions(): Promise<Definitions> {
+    if (!known) return refresh();
+    if (Date.now() - known.at >= INFO_MS) refresh().catch(() => undefined);
+    return Promise.resolve(known.value);
   }
   /** 같은 이름이 있으면 'exists'로 알린다. */
   async function write(path: string, init: RequestInit): Promise<void> {

@@ -65,3 +65,10 @@ Feature: 워크플로 옵션 — ComfyUI가 고칠 수 있는 값은 모두 칸�
     Given 글 상자 노드 "18:17"이 TextGenerate의 "prompt"로 이어지고 서브그래프에 "positive_prompt"로 올려져 있다
     When 옵션과 이름을 만들면
     Then "18:17.value"의 역할은 "prompt"이고 이름은 "positive_prompt"다
+
+  Scenario: wf_002_definitions_stale 노드 정의를 다시 묻는 동안에도 워크플로는 기다리지 않고 열린다
+    Given 엔진의 노드 정의를 한 번 받아 두었다
+    And 기억 간격이 지나 엔진이 노드 정의에 답하지 않는다
+    When 워크플로를 읽으면
+    Then 받아 둔 노드 정의로 바로 읽는다
+    And 새 노드 정의는 뒤에서 한 번만 다시 묻는다

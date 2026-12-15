@@ -1,6 +1,7 @@
 import { describeFeature, loadFeature } from '@amiceli/vitest-cucumber';
+import { createComfyHttp } from '@bitten/comfy';
 import { type ApiGraph, applyValues, inputAt, layoutOf, optionsOf, type WorkflowLayout } from '@bitten/domain';
-import { expect } from 'vitest';
+import { expect, vi } from 'vitest';
 import { fakeReading } from '../../../packages/comfy/src/fake-reading.ts';
 import { runGraph, shownPrompt } from './workflow-run.ts';
 import { promotedLabels } from './workflows.ts';
@@ -210,6 +211,51 @@ describeFeature(feature, ({ Scenario, ScenarioOutline }) => {
       });
       Then('"18:17.value"의 역할은 "prompt"이고 이름은 "positive_prompt"다', () => {
         expect([role, label]).toEqual(['prompt', 'positive_prompt']);
+      });
+    },
+  );
+
+  Scenario(
+    'wf_002_definitions_stale 노드 정의를 다시 묻는 동안에도 워크플로는 기다리지 않고 열린다',
+    ({ Given, And, When, Then }) => {
+      const info = { SaveImage: { input: { required: { mode: [['a', 'b'], {}] } }, output: [] } };
+      const prompt = { '1': { class_type: 'SaveImage', inputs: { mode: 'a' } } };
+      let asked = 0;
+      let hang = false;
+      const engine = createComfyHttp({
+        id: 'amd',
+        label: 'AMD',
+        baseUrl: 'http://e',
+        fetch: (async (url: string) => {
+          if (!String(url).endsWith('/object_info')) return new Response('{}', { status: 404 });
+          asked++;
+          return hang ? new Promise<Response>(() => {}) : Response.json(info);
+        }) as typeof fetch,
+        reader: {
+          read: async () => ({ prompt, notes: [], widgets: {}, shape: [], special: [] }),
+          close: async () => {},
+        },
+      });
+      const ui = { nodes: [], links: [] };
+      let read: Promise<unknown>;
+      Given('엔진의 노드 정의를 한 번 받아 두었다', async () => {
+        await engine.interpret(ui);
+      });
+      And('기억 간격이 지나 엔진이 노드 정의에 답하지 않는다', () => {
+        hang = true;
+        vi.useFakeTimers({ toFake: ['Date'] });
+        vi.setSystemTime(Date.now() + 3_600_000);
+      });
+      When('워크플로를 읽으면', () => {
+        read = Promise.all([engine.interpret(ui), engine.interpret(ui)]);
+        vi.useRealTimers();
+      });
+      Then('받아 둔 노드 정의로 바로 읽는다', async () => {
+        const timeout = new Promise((r) => setTimeout(() => r('timeout'), 200));
+        expect(await Promise.race([read, timeout])).not.toBe('timeout');
+      });
+      And('새 노드 정의는 뒤에서 한 번만 다시 묻는다', () => {
+        expect(asked).toBe(2);
       });
     },
   );
