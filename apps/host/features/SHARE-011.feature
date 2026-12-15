@@ -6,10 +6,15 @@ Feature: 서클 1:1 메시지
     When ann이 자기 자신과 bob에게 메시지를 보내면
     Then 둘 다 404이다
 
-  Scenario: share_011_text_limit
-    Given ann과 bob이 방에 있다
-    When ann이 bob에게 공백과 1001자와 1000자를 보내면
-    Then 공백과 1001자는 400이고 1000자는 전송된다
+  Scenario: share_011_envelope_check
+    Given ann과 bob이 열쇠를 등록했다
+    When ann이 남의 열쇠 from과 상대 지문이 빠진 봉투를 보내면
+    Then 둘 다 400이다
+
+  Scenario: share_011_no_plaintext
+    Given ann과 bob이 열쇠를 등록했다
+    When ann이 bob에게 봉투 메시지를 보내면
+    Then 저장소에 평문 secret-text가 없다
 
   Scenario: share_011_read_on_open
     Given bob이 ann에게 메시지를 보냈다

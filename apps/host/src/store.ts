@@ -9,6 +9,7 @@ import { type AssetRecord, type AssetTable, createAssetTable, type ImageIo } fro
 import type {
   AuditRecord,
   CommentRecord,
+  DmKeyRecord,
   InviteRecord,
   MemberRecord,
   MessageRecord,
@@ -144,6 +145,7 @@ export interface Store {
   profiles: Collection<ProfileRecord>;
   comments: Collection<CommentRecord>;
   messages: Collection<MessageRecord>;
+  dmKeys: Collection<DmKeyRecord>;
   assets: AssetTable;
   saveImage(id: string, bytes: Uint8Array): Promise<void>;
   readImage(id: string): Promise<Uint8Array | null>;
@@ -226,6 +228,7 @@ function createSqliteStore(path: string, images: ImageIo): Store {
     profiles: collection<ProfileRecord>('profile'),
     comments: collection<CommentRecord>('comment'),
     messages: collection<MessageRecord>('message'),
+    dmKeys: collection<DmKeyRecord>('dm_key'),
     assets,
     saveImage: async (id, bytes) => {
       await images.save(id, bytes);

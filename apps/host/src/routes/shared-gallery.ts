@@ -1,5 +1,13 @@
 // SHARE-006: 공용 갤러리 라우트. 방장(/api/share/gallery)과 참여자(/api/member/gallery)가 같은 처리기를 쓴다.
-import { API, PostTextDto, publishSharedWire, SHARED_BODY_MAX, UpdateProfileDto } from '@bitten/contracts';
+import {
+  API,
+  PostTextDto,
+  publishSharedWire,
+  SealKeyDto,
+  SendSealedDto,
+  SHARED_BODY_MAX,
+  UpdateProfileDto,
+} from '@bitten/contracts';
 import { parseDto, type Route, readJson, readWire, route } from '../http/route.ts';
 import { listQuery } from '../listing.ts';
 import { SHARED_FILTERS } from '../shared-gallery.ts';
@@ -43,14 +51,21 @@ const commentRoutes = (list: string, item: string): Route[] => [
   }),
 ];
 
-const messageRoutes = (threads: string, thread: string): Route[] => [
+const messageRoutes = (threads: string, thread: string, dmKeys: string, dmKeysOf: string): Route[] => [
   route('GET', threads, ({ gallery, who }) => ({ json: gallery.threads(who) })),
   route('GET', thread, ({ gallery, who, params }) => ({
     json: gallery.thread(who, params.author ?? ''),
   })),
   route('POST', thread, async ({ gallery, who, params, req }) => ({
     status: 201,
-    json: gallery.sendMessage(who, params.author ?? '', parseDto(PostTextDto, await readJson(req))),
+    json: await gallery.sendMessage(who, params.author ?? '', parseDto(SendSealedDto, await readJson(req))),
+  })),
+  route('POST', dmKeys, async ({ gallery, who, req }) => {
+    await gallery.registerDmKey(who, parseDto(SealKeyDto, await readJson(req)));
+    return { status: 204 };
+  }),
+  route('GET', dmKeysOf, async ({ gallery, who, params }) => ({
+    json: await gallery.dmKeys(who, params.author ?? ''),
   })),
 ];
 
@@ -61,6 +76,6 @@ export const sharedGalleryRoutes: Route[] = [
   ...profileRoutes(API.memberProfiles, API.memberProfileMe),
   ...commentRoutes(API.sharedComments, API.sharedComment),
   ...commentRoutes(API.memberComments, API.memberComment),
-  ...messageRoutes(API.sharedThreads, API.sharedThread),
-  ...messageRoutes(API.memberThreads, API.memberThread),
+  ...messageRoutes(API.sharedThreads, API.sharedThread, API.sharedDmKeys, API.sharedDmKeysOf),
+  ...messageRoutes(API.memberThreads, API.memberThread, API.memberDmKeys, API.memberDmKeysOf),
 ];

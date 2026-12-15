@@ -1,4 +1,4 @@
-import type { SealKeyDto } from '@bitten/contracts';
+import type { EnvelopeDto, SealKeyDto } from '@bitten/contracts';
 import type { SigninState } from '@bitten/domain';
 
 // SHARE-001: 함께 쓰기 저장 기록 모양. 정책(share.ts)과 저장소(store.ts)가 함께 쓰며 어느 쪽도 import하지 않는다.
@@ -64,14 +64,22 @@ export interface CommentRecord {
   owner: string;
   text: string;
 }
-/** SHARE-011: 서클 1:1 메시지. from·to = 참여 id 또는 'host'. */
+/** SHARE-011: 서클 1:1 메시지(종단간 봉투). from·to = 참여 id 또는 'host'. */
 export interface MessageRecord {
   id: string;
   createdAt: number;
   from: string;
   to: string;
-  text: string;
+  nonce: string;
+  envelopes: EnvelopeDto[];
   read: boolean;
+}
+/** SHARE-011 5: 1:1 메시지 기기 공개키. id = keyId(지문), owner = 참여 id 또는 'host'. */
+export interface DmKeyRecord {
+  id: string;
+  owner: string;
+  key: SealKeyDto;
+  createdAt: number;
 }
 /** SHARE-005 4~6: 솔트 2개는 평문, 인증값은 scrypt 해시만, 데이터 키는 감싼 채로(host는 못 푼다). base64url. */
 export interface AccountRecord {

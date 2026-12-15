@@ -1,4 +1,6 @@
+import { generateKeyPairSync, randomBytes } from 'node:crypto';
 import { describeFeature, loadFeature } from '@amiceli/vitest-cucumber';
+import { keyId, type SealKeyDto, type SendSealedDto } from '@bitten/contracts';
 import { expect } from 'vitest';
 import { HttpError } from './errors.ts';
 import { createPlanService } from './plan.ts';
@@ -7,6 +9,12 @@ import { createSharedGallery, releaseShared } from './shared-gallery.ts';
 import { createMemoryStore } from './store.ts';
 
 const feature = await loadFeature('apps/host/features/SHARE-011.feature');
+
+const makeKey = (): SealKeyDto => {
+  const { publicKey } = generateKeyPairSync('ec', { namedCurve: 'P-256' });
+  const jwk = publicKey.export({ format: 'jwk' });
+  return { kty: 'EC', crv: 'P-256', x: jwk.x ?? '', y: jwk.y ?? '' };
+};
 
 const room = () => {
   let tick = 10;
@@ -24,14 +32,19 @@ const room = () => {
   return { store, gallery, ann, bob, host, annMember, bobMember, authorFor };
 };
 
-const status = (fn: () => unknown) => {
+const status = async (fn: () => Promise<unknown>): Promise<number> => {
   try {
-    fn();
+    await fn();
     return 200;
   } catch (e) {
     return e instanceof HttpError ? e.status : 500;
   }
 };
+
+const sealed = (from: string, toList: string[], box = 'YWJjZA'): SendSealedDto => ({
+  nonce: randomBytes(12).toString('base64url'),
+  envelopes: toList.map((to) => ({ from, to, box })),
+});
 
 describeFeature(feature, ({ Scenario }) => {
   Scenario('share_011_recipient_404', ({ Given, When, Then }) => {
@@ -43,9 +56,12 @@ describeFeature(feature, ({ Scenario }) => {
     Given('ann과 나간 bob이 있다', () => {
       store.shareMembers.save({ ...bobMember, revoked: true });
     });
-    When('ann이 자기 자신과 bob에게 메시지를 보내면', () => {
-      selfStatus = status(() => gallery.sendMessage(ann, annAuthor, { text: 'hi' }));
-      leftStatus = status(() => gallery.sendMessage(ann, bobAuthor, { text: 'hi' }));
+    When('ann이 자기 자신과 bob에게 메시지를 보내면', async () => {
+      const k = makeKey();
+      await gallery.registerDmKey(ann, k);
+      const kid = await keyId(k);
+      selfStatus = await status(() => gallery.sendMessage(ann, annAuthor, sealed(kid, [kid])));
+      leftStatus = await status(() => gallery.sendMessage(ann, bobAuthor, sealed(kid, [kid])));
     });
     Then('둘 다 404이다', () => {
       expect(selfStatus).toBe(404);
@@ -53,22 +69,48 @@ describeFeature(feature, ({ Scenario }) => {
     });
   });
 
-  Scenario('share_011_text_limit', ({ Given, When, Then }) => {
+  Scenario('share_011_envelope_check', ({ Given, When, Then }) => {
     const { gallery, ann, bob, authorFor } = room();
     const bobAuthor = authorFor(bob);
-    let emptyStatus = 0;
-    let longStatus = 0;
-    let okStatus = 0;
-    Given('ann과 bob이 방에 있다', () => {});
-    When('ann이 bob에게 공백과 1001자와 1000자를 보내면', () => {
-      emptyStatus = status(() => gallery.sendMessage(ann, bobAuthor, { text: '   ' }));
-      longStatus = status(() => gallery.sendMessage(ann, bobAuthor, { text: '가'.repeat(1001) }));
-      okStatus = status(() => gallery.sendMessage(ann, bobAuthor, { text: '가'.repeat(1000) }));
+    const annKey = makeKey();
+    const bobKey = makeKey();
+    let badFromStatus = 0;
+    let missingToStatus = 0;
+    Given('ann과 bob이 열쇠를 등록했다', async () => {
+      await gallery.registerDmKey(ann, annKey);
+      await gallery.registerDmKey(bob, bobKey);
     });
-    Then('공백과 1001자는 400이고 1000자는 전송된다', () => {
-      expect(emptyStatus).toBe(400);
-      expect(longStatus).toBe(400);
-      expect(okStatus).toBe(200);
+    When('ann이 남의 열쇠 from과 상대 지문이 빠진 봉투를 보내면', async () => {
+      const annId = await keyId(annKey);
+      const bobId = await keyId(bobKey);
+      badFromStatus = await status(() => gallery.sendMessage(ann, bobAuthor, sealed(bobId, [bobId])));
+      missingToStatus = await status(() => gallery.sendMessage(ann, bobAuthor, sealed(annId, [annId])));
+    });
+    Then('둘 다 400이다', () => {
+      expect(badFromStatus).toBe(400);
+      expect(missingToStatus).toBe(400);
+    });
+  });
+
+  Scenario('share_011_no_plaintext', ({ Given, When, Then }) => {
+    const { store, gallery, ann, bob, authorFor } = room();
+    const bobAuthor = authorFor(bob);
+    const annKey = makeKey();
+    const bobKey = makeKey();
+    Given('ann과 bob이 열쇠를 등록했다', async () => {
+      await gallery.registerDmKey(ann, annKey);
+      await gallery.registerDmKey(bob, bobKey);
+    });
+    When('ann이 bob에게 봉투 메시지를 보내면', async () => {
+      const annId = await keyId(annKey);
+      const bobId = await keyId(bobKey);
+      const box = Buffer.from('opaque-ciphertext-bytes').toString('base64url');
+      await gallery.sendMessage(ann, bobAuthor, sealed(annId, [bobId], box));
+    });
+    Then('저장소에 평문 secret-text가 없다', () => {
+      const dumped = JSON.stringify(store.messages.list());
+      expect(dumped).not.toContain('secret-text');
+      expect(store.messages.list()[0]?.envelopes[0]?.box).toBeDefined();
     });
   });
 
@@ -76,10 +118,14 @@ describeFeature(feature, ({ Scenario }) => {
     const { gallery, ann, bob, authorFor } = room();
     const annAuthor = authorFor(ann);
     const bobAuthor = authorFor(bob);
+    const annKey = makeKey();
+    const bobKey = makeKey();
     let beforeUnread = -1;
     let afterUnread = -1;
-    Given('bob이 ann에게 메시지를 보냈다', () => {
-      gallery.sendMessage(bob, annAuthor, { text: 'hello' });
+    Given('bob이 ann에게 메시지를 보냈다', async () => {
+      await gallery.registerDmKey(ann, annKey);
+      await gallery.registerDmKey(bob, bobKey);
+      await gallery.sendMessage(bob, annAuthor, sealed(await keyId(bobKey), [await keyId(annKey)]));
     });
     When('ann이 목록을 보고 대화를 열면', () => {
       beforeUnread = gallery.threads(ann)[0]?.unread ?? -1;
@@ -93,12 +139,19 @@ describeFeature(feature, ({ Scenario }) => {
   });
 
   Scenario('share_011_thread_order', ({ Given, When, Then }) => {
-    const { gallery, ann, bob, authorFor } = room();
+    const { gallery, ann, bob, host, authorFor } = room();
     const bobAuthor = authorFor(bob);
+    const annKey = makeKey();
+    const bobKey = makeKey();
+    const hostKey = makeKey();
     let order: string[] = [];
-    Given('ann이 bob과 host에게 순서대로 메시지를 보냈다', () => {
-      gallery.sendMessage(ann, bobAuthor, { text: 'first' });
-      gallery.sendMessage(ann, 'host', { text: 'second' });
+    Given('ann이 bob과 host에게 순서대로 메시지를 보냈다', async () => {
+      await gallery.registerDmKey(ann, annKey);
+      await gallery.registerDmKey(bob, bobKey);
+      await gallery.registerDmKey(host, hostKey);
+      const annId = await keyId(annKey);
+      await gallery.sendMessage(ann, bobAuthor, sealed(annId, [await keyId(bobKey)]));
+      await gallery.sendMessage(ann, 'host', sealed(annId, [await keyId(hostKey)]));
     });
     When('ann이 대화 목록을 조회하면', () => {
       order = gallery.threads(ann).map((t) => t.with);
@@ -111,14 +164,19 @@ describeFeature(feature, ({ Scenario }) => {
   Scenario('share_011_release_deletes', ({ Given, When, Then }) => {
     const { store, gallery, ann, bob, bobMember, authorFor } = room();
     const bobAuthor = authorFor(bob);
-    Given('ann과 bob 사이에 메시지가 있다', () => {
-      gallery.sendMessage(ann, bobAuthor, { text: 'hi' });
+    const annKey = makeKey();
+    const bobKey = makeKey();
+    Given('ann과 bob 사이에 메시지가 있다', async () => {
+      await gallery.registerDmKey(ann, annKey);
+      await gallery.registerDmKey(bob, bobKey);
+      await gallery.sendMessage(ann, bobAuthor, sealed(await keyId(annKey), [await keyId(bobKey)]));
     });
     When('bob이 방을 나가면', () => {
       store.transaction(() => releaseShared(store, bobMember.id, 'anonymize'));
     });
     Then('ann의 대화 목록에서 bob 대화가 지워진다', () => {
       expect(gallery.threads(ann)).toHaveLength(0);
+      expect(store.dmKeys.list().some((k) => k.owner === bobMember.id)).toBe(false);
     });
   });
 });

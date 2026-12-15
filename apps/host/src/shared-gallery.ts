@@ -4,12 +4,16 @@ import { createHash, randomBytes } from 'node:crypto';
 import {
   type CommentDto,
   commentText,
+  DM_KEYS_MAX,
+  type DmKeysDto,
+  keyId,
   type MessageDto,
-  messageText,
   type PostTextDto,
   type ProfileDto,
   type PublishSharedDto,
   profileBio,
+  type SealKeyDto,
+  type SendSealedDto,
   type SharedItemDto,
   type ThreadDto,
   type UpdateProfileDto,
@@ -56,6 +60,7 @@ const summarizeThreads = (
 ): Map<string, { last: MessageRecord; unread: number }> => {
   const byOther = new Map<string, { last: MessageRecord; unread: number }>();
   for (const m of messages) {
+    if (!m.envelopes) continue;
     if (m.from !== meId && m.to !== meId) continue;
     const other = m.from === meId ? m.to : m.from;
     const entry = byOther.get(other) ?? { last: m, unread: 0 };
@@ -84,7 +89,7 @@ const releaseComments = (
 
 /** SHARE-007 5: 그 사람이 올린 공용 사본·댓글·메시지를 내리거나 이름 없이 남긴다. 호출자 트랜잭션 안에서 부른다. */
 export function releaseShared(
-  store: Pick<Store, 'sharedItems' | 'sharedImages' | 'profiles' | 'comments' | 'messages'>,
+  store: Pick<Store, 'sharedItems' | 'sharedImages' | 'profiles' | 'comments' | 'messages' | 'dmKeys'>,
   owner: string,
   mode: 'remove' | 'anonymize',
 ): void {
@@ -104,6 +109,9 @@ export function releaseShared(
   releaseComments(store.comments, removedItems, owner, mode);
   for (const m of store.messages.list()) {
     if (m.from === owner || m.to === owner) store.messages.remove(m.id);
+  }
+  for (const k of store.dmKeys.list()) {
+    if (k.owner === owner) store.dmKeys.remove(k.id);
   }
 }
 
@@ -175,10 +183,22 @@ export function createSharedGallery({ store, now, plan, note }: Deps) {
   });
   const messageDto = (m: MessageRecord, meId: string): MessageDto => ({
     id: m.id,
-    text: m.text,
     at: m.createdAt,
     mine: m.from === meId,
+    nonce: m.nonce,
+    envelopes: m.envelopes,
   });
+  const keysOf = (personId: string): SealKeyDto[] => {
+    const keys: SealKeyDto[] = [];
+    if (personId !== HOST_ID) {
+      const member = store.shareMembers.get(personId);
+      if (member?.sealKey) keys.push(member.sealKey);
+    }
+    for (const k of store.dmKeys.list()) {
+      if (k.owner === personId) keys.push(k.key);
+    }
+    return keys;
+  };
   const profileDto = (person: Actor, me: Actor, posts: number): ProfileDto => {
     const rec = store.profiles.get(person.id);
     const avatar = rec?.avatar && store.sharedItems.get(rec.avatar) ? rec.avatar : undefined;
@@ -369,7 +389,10 @@ export function createSharedGallery({ store, now, plan, note }: Deps) {
       const otherId = resolveAuthor(author, me.id);
       const msgs = store.messages
         .list()
-        .filter((m) => (m.from === me.id && m.to === otherId) || (m.from === otherId && m.to === me.id))
+        .filter(
+          (m) =>
+            Boolean(m.envelopes) && ((m.from === me.id && m.to === otherId) || (m.from === otherId && m.to === me.id)),
+        )
         .sort((a, b) => a.createdAt - b.createdAt);
       const unread = msgs.filter((m) => m.to === me.id && !m.read);
       if (unread.length > 0) {
@@ -380,25 +403,60 @@ export function createSharedGallery({ store, now, plan, note }: Deps) {
       return msgs.map((m) => messageDto(m, me.id));
     },
 
-    /** SHARE-011 1·2·6: 1:1 메시지 보내기. */
-    sendMessage(who: Who, author: string, dto: PostTextDto): MessageDto {
+    /** SHARE-011 5: 1:1 메시지 기기 공개키 등록. */
+    async registerDmKey(who: Who, key: SealKeyDto): Promise<void> {
+      const me = actorOf(who);
+      plan.require('share');
+      const id = await keyId(key);
+      if (store.dmKeys.get(id)) return;
+      const owned = store.dmKeys.list().filter((k) => k.owner === me.id);
+      if (owned.length >= DM_KEYS_MAX) {
+        throw new HttpError(409, 'too many dm keys', 'share.notAllowed');
+      }
+      store.dmKeys.save({ id, owner: me.id, key, createdAt: now() });
+    },
+
+    /** SHARE-011 6: 나와 상대의 1:1 메시지 공개키 목록. */
+    async dmKeys(who: Who, author: string): Promise<DmKeysDto> {
       const me = actorOf(who);
       plan.require('share');
       const otherId = resolveAuthor(author, me.id);
-      const checked = messageText(dto.text);
-      if ('rejected' in checked) {
-        throw new HttpError(
-          400,
-          checked.rejected === 'empty' ? 'message is empty' : 'message too long',
-          'request.invalid',
-        );
+      return { mine: keysOf(me.id), theirs: keysOf(otherId) };
+    },
+
+    /** SHARE-011 1·2·6·7: 1:1 봉투 메시지 보내기. */
+    async sendMessage(who: Who, author: string, dto: SendSealedDto): Promise<MessageDto> {
+      const me = actorOf(who);
+      plan.require('share');
+      const otherId = resolveAuthor(author, me.id);
+      const theirKeys = keysOf(otherId);
+      if (theirKeys.length === 0) {
+        throw new HttpError(409, 'recipient has no dm keys', 'share.notAllowed');
+      }
+      const myKeys = keysOf(me.id);
+      const S = new Set(await Promise.all(myKeys.map(keyId)));
+      const R = new Set(await Promise.all(theirKeys.map(keyId)));
+      const SR = new Set([...S, ...R]);
+      const coveredR = new Set<string>();
+      for (const env of dto.envelopes) {
+        if (!S.has(env.from) || !SR.has(env.to)) {
+          throw new HttpError(400, 'invalid envelope key', 'request.invalid');
+        }
+        if (R.has(env.to)) coveredR.add(env.to);
+      }
+      if (coveredR.size !== R.size) {
+        throw new HttpError(400, 'missing recipient envelope', 'request.invalid');
+      }
+      if (store.messages.list().some((m) => m.nonce === dto.nonce)) {
+        throw new HttpError(400, 'duplicate nonce', 'request.invalid');
       }
       const rec: MessageRecord = {
         id: randomBytes(16).toString('base64url'),
         createdAt: now(),
         from: me.id,
         to: otherId,
-        text: checked.ok,
+        nonce: dto.nonce,
+        envelopes: dto.envelopes,
         read: false,
       };
       store.messages.save(rec);
