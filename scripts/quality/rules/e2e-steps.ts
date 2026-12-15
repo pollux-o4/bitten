@@ -4,7 +4,7 @@ import type { Rule } from '../rule.ts';
 import { e2eSpecs, read } from '../source.ts';
 
 /** 스텝이 맡은 조작의 직접 로케이터. 새 스텝을 만들면 여기에 그 조작을 더한다. */
-export const STEP_OWNED: readonly RegExp[] = [
+const STEP_OWNED: readonly RegExp[] = [
   /getByLabel\('워크플로 파일 고르기'\)\s*\.setInputFiles/g, // importGraph · openCustomFromGraph
   /getByRole\('button', \{ name: \/\^[^/]+, (고정|나|친구|\()/g, // slot · setSlotMode
 ];

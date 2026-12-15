@@ -10,7 +10,7 @@ export interface RunTurn {
 }
 
 /** 기록에 보일 최대 수(작은 화면에서 한 번 펼쳐 훑을 만큼). */
-export const HISTORY_LIMIT = 8;
+const HISTORY_LIMIT = 8;
 
 /**
  * 이 워크플로를 워크플로 탭에서 돌려 끝난 작업만, 최근 것부터. 결과 그림이 지워진 작업은 뺀다. O(j + a).
