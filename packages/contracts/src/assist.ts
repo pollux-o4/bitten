@@ -43,6 +43,10 @@ export const AssistSettingsDto = v.object({
 });
 export type AssistSettingsDto = v.InferOutput<typeof AssistSettingsDto>;
 
+/** ASSIST-001 참여자: GET /api/member/assist · 켜짐과 모델 이름만(연결 주소·키 표시는 방장 것). */
+export const AssistBriefDto = v.object({ enabled: v.boolean(), model: v.optional(v.string()) });
+export type AssistBriefDto = v.InferOutput<typeof AssistBriefDto>;
+
 const Name = v.pipe(v.string(), v.maxLength(80));
 
 /** POST /api/assist/probes · 저장 전 주소 확인. key가 없으면 linkId 연결의 저장된 키를 쓴다. */
@@ -89,6 +93,8 @@ export type PatchAssistDto = v.InferOutput<typeof PatchAssistDto>;
 
 /** ASSIST-001 · 대화 한도: 한 요청에 보내는 말 개수·말 길이. web이 자를 때도 이 값을 쓴다. */
 export const ASSIST_CHAT = { messages: 40, content: 32_000 } as const;
+/** ASSIST-001 참여자 한도: 사람마다 1분에 보낼 수 있는 대화 수(방장 LLM을 혼자 차지하지 않게). 넘치면 429 `assist.busy`. */
+export const ASSIST_MEMBER_PER_MINUTE = 10;
 
 /** ASSIST-002 · 사진 한도(한 요청 합계). host가 긴 변·용량을 이 값으로 다시 맞춘다. */
 export const ASSIST_IMAGE = { max: 4, edge: 1024, bytes: 1024 * 1024 } as const;

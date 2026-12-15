@@ -136,6 +136,8 @@ export const API = {
   // SHARE-001 12: 앱 정보(manifest). 누가 받느냐에 따라 홈 화면 이름이 다르다.
   appManifest: '/api/app.webmanifest',
   memberMe: '/api/member/me',
+  memberAssist: '/api/member/assist',
+  memberAssistChat: '/api/member/assist/chat',
   memberWorkflows: '/api/member/workflows',
   memberRuns: '/api/member/runs',
   memberJobs: '/api/member/jobs',

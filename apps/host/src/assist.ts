@@ -2,6 +2,8 @@
 
 import { randomUUID } from 'node:crypto';
 import {
+  ASSIST_MEMBER_PER_MINUTE,
+  type AssistBriefDto,
   type AssistChatDto,
   type AssistEvent,
   type AssistImage,
@@ -18,6 +20,7 @@ import {
 import { badImage, toLlmImage } from './assist-image.ts';
 import type { LlmConnection, LlmFactory, LlmMessage } from './assist-llm.ts';
 import { HttpError } from './errors.ts';
+import { createWindowLimit } from './share-access.ts';
 import type { AssistLinkRecord, AssistRecord, Store } from './store.ts';
 
 const ID = 'default';
@@ -96,6 +99,7 @@ export function createAssistService(deps: AssistServiceDeps) {
     if (!link) throw missing();
     return link;
   }
+  const overMemberLimit = createWindowLimit(ASSIST_MEMBER_PER_MINUTE, 60_000, deps.now);
   const active = () => {
     const id = read()?.activeId;
     return id ? links.get(id) : undefined;
@@ -175,6 +179,20 @@ export function createAssistService(deps: AssistServiceDeps) {
       }
       saveSettings(enabled, activeId);
       return this.get();
+    },
+
+    /** 참여자가 보는 상태: 켜짐과 모델 이름만. */
+    brief(): AssistBriefDto {
+      const link = read()?.enabled ? active() : undefined;
+      return { enabled: !!link, ...(link?.model ? { model: link.model } : {}) };
+    },
+
+    /** 참여자 대화(Proxy): 사람별 한도 429 → 방장 갤러리 사진 403 → 방장 대화와 같은 길. 모두 스트림 전. */
+    async memberChat(dto: AssistChatDto, member: string) {
+      if (overMemberLimit(member)) throw new HttpError(429, 'too many assist messages', 'assist.busy');
+      if (dto.messages.some((m) => m.images?.some((i) => i.kind === 'asset')))
+        throw new HttpError(403, 'gallery images are owner-only', 'share.notAllowed');
+      return this.chat(dto);
     },
 
     /** 꺼져 있으면 409, 사진이 그림이 아니면 400(둘 다 스트림 전). 그다음 끊길 때까지 이벤트를 흘려 보낸다. */

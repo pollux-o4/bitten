@@ -22,6 +22,7 @@ export const ERROR_CODES = [
   'assist.unreachable',
   'assist.image',
   'assist.failed',
+  'assist.busy',
   'license.invalid',
   'plan.proRequired',
   'engine.duplicate',

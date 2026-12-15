@@ -2,7 +2,9 @@
 
 import {
   API,
+  ASSIST_BODY_MAX,
   appManifest,
+  assistChatWire,
   MEMBER_BODY_MAX,
   MemberLeaveDto,
   type MemberMeDto,
@@ -21,7 +23,7 @@ import {
   ShareTagDto,
 } from '@bitten/contracts';
 import { HttpError } from '../errors.ts';
-import { parseDto, type Route, readJson, route } from '../http/route.ts';
+import { parseDto, type Route, readJson, readWire, route } from '../http/route.ts';
 import { enginesFor, jobsFor } from '../jobs/view.ts';
 import { MEMBER_COOKIE, memberTokenOf, originOf, type Who } from '../share-access.ts';
 import type { MemberRecord } from '../share-records.ts';
@@ -127,6 +129,14 @@ export const shareRoutes: Route[] = [
     const json: MemberMeDto = { name: memberOf(who).name, room: share.homeNameFor(who) };
     return { json };
   }),
+  // ASSIST-001 참여자: 켜짐·모델 이름만, 대화는 기기 사진만·사람별 한도.
+  route('GET', API.memberAssist, ({ assist, who }) => {
+    memberOf(who);
+    return { json: assist.brief() };
+  }),
+  route('POST', API.memberAssistChat, async ({ assist, who, req }) => ({
+    sse: await assist.memberChat(await readWire(req, assistChatWire, ASSIST_BODY_MAX), memberOf(who).id),
+  })),
   route('GET', API.memberWorkflows, async ({ deps, share, who }) => {
     memberOf(who);
     // 엔진이 상세를 못 주는 워크플로만 빠진다(하나 때문에 목록 전체가 깨지지 않게). 실행도 그때는 못 한다.
