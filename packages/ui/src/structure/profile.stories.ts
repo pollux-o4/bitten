@@ -3,7 +3,7 @@ import { BPressButton, BProfileGrid, BProfileHead } from '../index';
 import { src } from './story-photo';
 
 /** 프로필 부품(SHARE-009): 머리(아바타 그림·첫 글자, 긴 이름·소개), 3칸 격자(가득·빈). */
-const meta: Meta = { title: 'Components/Structure/Photos/Profile' };
+const meta: Meta = { title: 'Components/Structure/Photos/Circle/Profile' };
 export default meta;
 
 export const Head: StoryObj = {

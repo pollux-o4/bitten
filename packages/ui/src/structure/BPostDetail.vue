@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { computed, nextTick, ref } from 'vue';
 import BPressButton from '../control/BPressButton.vue';
-import BWell from '../control/BWell.vue';
 import { t } from '../copy';
 import BIcon from '../icons/BIcon.vue';
 import BAvatarRing from './BAvatarRing.vue';
+import BComposer from './BComposer.vue';
 import BReactionBar from './BReactionBar.vue';
 
 /**
@@ -21,22 +21,27 @@ const props = defineProps<{
   caption?: string | undefined;
   likes?: number;
   avatar?: string | undefined;
-  comments: readonly { id: string; who: string; text: string; when: string; avatar?: string | undefined }[];
+  comments: readonly {
+    id: string;
+    who: string;
+    text: string;
+    when: string;
+    avatar?: string | undefined;
+    removable?: boolean;
+  }[];
+  /** 댓글 글자 상한(SHARE-010). */
+  max?: number;
+  busy?: boolean;
   removable?: boolean;
 }>();
 const liked = defineModel<boolean>('liked', { default: false });
 const saved = defineModel<boolean>('saved', { default: false });
-const emit = defineEmits<{ remix: []; remove: []; comment: [text: string] }>();
+const emit = defineEmits<{ remix: []; remove: []; comment: [text: string]; uncomment: [id: string] }>();
 const hearts = computed(() => (props.likes ?? 0) + (liked.value ? 1 : 0));
-const draft = ref('');
 const list = ref<HTMLElement>();
-const compose = ref<HTMLElement>();
-const focusField = () => compose.value?.querySelector<HTMLElement>('textarea,input')?.focus();
-const post = async () => {
-  const text = draft.value.trim();
-  if (!text) return;
+const composer = ref<InstanceType<typeof BComposer>>();
+const post = async (text: string) => {
   emit('comment', text);
-  draft.value = '';
   await nextTick();
   list.value?.scrollTo({ top: list.value.scrollHeight, behavior: 'smooth' });
 };
@@ -60,18 +65,15 @@ const post = async () => {
         </li>
         <li v-for="c in comments" :key="c.id" class="c">
           <BAvatarRing :name="c.who" :src="c.avatar" ring="none" />
-          <p><b>{{ c.who }}</b> {{ c.text }}<span class="meta">{{ c.when }}</span></p>
+          <p><b>{{ c.who }}</b> {{ c.text }}<span class="meta">{{ c.when }}<BPressButton v-if="c.removable" variant="plain" class="drop" @click="emit('uncomment', c.id)">{{ t('feed.comment.remove') }}</BPressButton></span></p>
         </li>
         <li v-if="!comments.length" class="empty b-meta">{{ t('feed.comment.empty') }}</li>
       </ol>
       <div class="foot">
-        <BReactionBar v-model:liked="liked" v-model:saved="saved" :remixable="!!caption" @remix="emit('remix')" @comment="focusField" />
+        <BReactionBar v-model:liked="liked" v-model:saved="saved" :remixable="!!caption" @remix="emit('remix')" @comment="composer?.focus()" />
         <p v-if="hearts" class="hearts">{{ t('feed.post.likes', { n: hearts }) }}</p>
         <p class="meta">{{ when }}</p>
-        <div ref="compose" class="compose">
-          <BWell v-model="draft" class="field" :label="t('feed.comment.placeholder')" :placeholder="t('feed.comment.placeholder')" :rows="1" @enter="post" />
-          <BPressButton variant="plain" class="send" :disabled="!draft.trim()" @click="post">{{ t('feed.comment.post') }}</BPressButton>
-        </div>
+        <BComposer ref="composer" class="compose" :label="t('feed.comment.placeholder')" :send="t('feed.comment.post')" :max="max ?? 300" :busy="!!busy" @send="post" />
       </div>
     </section>
     </div>
@@ -100,9 +102,8 @@ const post = async () => {
 .foot{border-top:1px solid var(--tile-edge);padding:4px 8px 8px}
 .foot>p{margin:0 6px}
 .hearts{font-weight:650;font-size:var(--fs-caption);font-variant-numeric:tabular-nums}
-.compose{display:flex;align-items:flex-end;gap:6px;margin-top:8px;padding-top:8px;border-top:1px solid var(--tile-edge)}
-.field{flex:1;min-width:0}
-.send{color:var(--tint-ink);font-weight:650}
+.compose{margin-top:8px;padding-top:8px;border-top:1px solid var(--tile-edge)}
+.drop{min-height:0;padding:0 0 0 10px;border:0;color:var(--ink-muted);font-size:var(--fs-footnote)}
 @media (min-width:720px){
   /* 그림 칸은 4:5 그대로(검은 띠 없음): 높이를 정하고 너비를 거기서 낸다. 화면이 좁으면 높이를 줄인다. */
   .frame{--h:min(86dvh,760px,(100vw - 96px - 380px)*1.25);grid-template-columns:calc(var(--h)*.8) 380px;height:var(--h)}

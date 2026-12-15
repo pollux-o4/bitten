@@ -4,7 +4,7 @@ import { BAvatarRing, BCircleRow, BFeedPost, BHeartBurst, BPostDetail, BReaction
 import { src } from './story-photo';
 
 /** 피드 부품: 사람 링(새 글·봄·생성 중·없음, 긴 이름), 반응 줄(하트·리믹스·저장), 더블탭 하트, 조합(게시물·서클 줄). */
-const meta: Meta = { title: 'Components/Structure/Photos/Feed' };
+const meta: Meta = { title: 'Components/Structure/Photos/Circle/Feed' };
 export default meta;
 
 export const Avatar: StoryObj = {
