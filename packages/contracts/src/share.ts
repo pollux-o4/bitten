@@ -182,4 +182,33 @@ export interface SharedItemDto {
   mine: boolean;
   removable: boolean;
   settings?: Record<string, unknown>;
+  /** SHARE-009 5: 올린 사람 열쇠(방장 `host`, 나간 사람 `gone`). 참여 id는 아니다. */
+  author: string;
+}
+
+// SHARE-009: 서클 프로필. 아바타는 그 사람의 공용 항목 id.
+
+export const PROFILE_BIO_MAX = 80;
+export type ProfileBio = { ok: string } | { rejected: 'long' };
+/** 한 줄 소개 판정(사람이 보는 글자 기준). web(입력 중)과 host(400)가 같은 함수를 쓴다. 빈 글은 ok ''. */
+export function profileBio(raw: string): ProfileBio {
+  const bio = raw.trim();
+  return [...bio].length > PROFILE_BIO_MAX ? { rejected: 'long' } : { ok: bio };
+}
+export const UpdateProfileDto = v.strictObject({
+  bio: v.optional(v.pipe(v.string(), v.maxLength(PROFILE_BIO_MAX * 4))),
+  /** null = 기본 아바타로. */
+  avatar: v.optional(v.nullable(v.pipe(v.string(), v.maxLength(64)))),
+});
+export type UpdateProfileDto = v.InferOutput<typeof UpdateProfileDto>;
+export interface ProfileDto {
+  author: string;
+  /** 참여 이름. 방장은 없음(화면이 「방장」). */
+  name?: string;
+  host: boolean;
+  mine: boolean;
+  bio?: string;
+  /** 공용 항목 id(그림은 그 항목 file 주소). */
+  avatar?: string;
+  posts: number;
 }
