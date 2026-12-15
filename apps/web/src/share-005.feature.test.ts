@@ -2,6 +2,7 @@ import { describeFeature, loadFeature } from '@amiceli/vitest-cucumber';
 import { API } from '@bitten/contracts';
 import { expect, vi } from 'vitest';
 import { minutesLeft } from './lib/member-account';
+import { deviceKey } from './lib/member-keys';
 import { useMemberSession } from './lib/use-member-session';
 
 // SHARE-005 화면 연결의 정본은 features/SHARE-005.feature. host는 가짜 fetch(경로·메서드별 응답).
@@ -57,6 +58,18 @@ describeFeature(feature, ({ Scenario }) => {
       expect(session.step.value.notice).toBe(notice);
       expect(minutesLeft(session.step.value.retryAt ?? 0, NOW)).toBe(3);
       vi.unstubAllGlobals();
+    });
+  });
+  Scenario('share_005_device_switch 한 기기에서 계정을 바꾸면 앞 계정 열쇠로 열지 않는다', ({ Given, When, Then }) => {
+    const key = {} as CryptoKey;
+    const as = (owner: string) => ({ wrapSalt: SALT, wrappedKey: owner });
+    Given('계정 {string}로 참여해 열쇠가 열린 기기', (_, owner: string) => deviceKey.keep(key, as(owner)));
+    When('같은 계정 {string}로 다시 로그인하면', (_, owner: string) => deviceKey.signedIn(as(owner)));
+    Then('열쇠는 그대로 열려 있다', async () => expect(await deviceKey.get()).toBe(key));
+    When('다른 계정 {string}로 로그인하면', (_, owner: string) => deviceKey.signedIn(as(owner)));
+    Then('열쇠는 잠기고 {string}의 감싼 사본을 들고 복구 비밀번호를 기다린다', async () => {
+      expect(await deviceKey.get()).toBeUndefined();
+      await expect(deviceKey.unlock('RECOVERY0123456789ab')).rejects.toThrow(); // 앞 계정 열쇠 대신 그 계정 사본을 푼다(가짜라 실패)
     });
   });
 });

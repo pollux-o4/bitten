@@ -1,5 +1,5 @@
 // 스토리 → 가짜 host 시나리오와 첫 탭을 고른다(fake-host.ts가 쿠키를 읽는다).
-import { keyShelf } from '../lib/member-keys';
+import { deviceKey } from '../lib/member-keys';
 import { routeHash, type View } from '../lib/views';
 import { DM_FIXTURE, dmPrivate } from './dm-fixture';
 import type { SCENARIOS } from './fake-host';
@@ -10,6 +10,7 @@ export const scenario =
   async () => {
     await cookieStore.set({ name: 'bitten-scenario', value: s, path: '/' });
     // 이 브라우저는 서클의 '나'(a-민지): 메시지를 열 계정 열쇠를 둔다(SHARE-011, 가짜 host 시나리오와 짝).
-    if (s.startsWith('shared-')) await keyShelf<CryptoKey>('seal').put(await dmPrivate(DM_FIXTURE['a-민지']));
+    if (s.startsWith('shared-'))
+      await deviceKey.keep(await dmPrivate(DM_FIXTURE['a-민지']), { wrapSalt: '', wrappedKey: 'a-민지' });
     history.replaceState(null, '', `${location.pathname}${location.search}#${routeHash(tab, item)}`);
   };

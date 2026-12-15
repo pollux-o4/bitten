@@ -27,7 +27,7 @@ export async function accountBody(
     newSealPair(),
   ]);
   const wrappedKey = b64url(await wrapPrivate(pair.privateKey, wrap));
-  await deviceKey.keep(pair.privateKey, wrappedKey);
+  await deviceKey.keep(pair.privateKey, { wrapSalt: b64url(wrapSalt), wrappedKey });
   return {
     account: { auth, authSalt: b64url(authSalt), wrapSalt: b64url(wrapSalt), wrappedKey, acknowledged: true },
     sealKey: pair.publicKey,

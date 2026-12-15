@@ -1,6 +1,7 @@
 import { describeFeature, loadFeature } from '@amiceli/vitest-cucumber';
 import { API } from '@bitten/contracts';
 import { expect, vi } from 'vitest';
+import { deviceKey } from './lib/member-keys';
 import { useMemberSession } from './lib/use-member-session';
 
 // SHARE-007 나가기 화면 연결의 정본은 features/SHARE-007.feature. host는 가짜 fetch(경로별 응답).
@@ -44,8 +45,9 @@ describeFeature(feature, ({ Scenario }) => {
       expect(JSON.parse(sent)).toMatchObject({ auth: expect.any(String), keepOutcomes: true, keepShared: false });
       expect(sent).not.toContain('secret1');
     });
-    And('이 기기의 들어온 기억을 지우고 알림은 {string}이다', (_, notice: string) => {
-      expect(removed).toEqual(expect.arrayContaining(['bitten-member-wrapped', 'bitten-member-owner'])); // 봉인 열쇠도 함께
+    And('이 기기의 들어온 기억을 지우고 알림은 {string}이다', async (_, notice: string) => {
+      expect(removed).toHaveLength(1);
+      expect(await deviceKey.get()).toBeUndefined(); // 봉인 열쇠도 함께
       expect(session.step.value).toEqual({ phase: 'expired', notice });
       vi.unstubAllGlobals();
     });
