@@ -12,9 +12,8 @@ import type { MapGraphProps } from '../lib/mapProps';
 import { usePanZoom } from '../lib/panZoom';
 import type { Insets } from '../lib/viewport';
 import type { MapRow } from '../lib/workflowLibrary';
-import MapMinimap from './MapMinimap.vue';
+import MapNavigator from './MapNavigator.vue';
 import MapScene from './MapScene.vue';
-import MapZoomBar from './MapZoomBar.vue';
 
 /**
  * WF-002 그래프 지도: 부모 칸을 채우는 캔버스. 카메라(usePanZoom)와 그림(MapScene)·도구를 잇고, 누름을 고르기·들어가기로 바꾼다.
@@ -105,7 +104,7 @@ watch(
   },
 );
 
-/** 확대 막대·미니맵은 떠 있는 면을 비켜 선다. */
+/** 길잡이(미니맵+확대 줄)는 떠 있는 면을 비켜 선다. */
 const tools = computed(() => ({
   right: `${props.inset.right + TOOL_GAP_PX}px`,
   bottom: `${props.inset.bottom + TOOL_GAP_PX}px`,
@@ -142,8 +141,8 @@ const summary = computed(() =>
         <line v-for="(l, i) in drag.guides.value" :key="`l${i}`" class="guide" v-bind="l" />
       </g>
     </svg>
-    <MapZoomBar :style="{ right: tools.right }" :percent="pz.percent.value" @zoom-in="pz.zoomIn" @zoom-out="pz.zoomOut" @actual="pz.actual" @fit="pz.fitAll" />
-    <MapMinimap v-if="roomy" :style="tools" :layout="layout" :bounds="bounds" :seen="pz.visible()" :editable="editable" :focus="focus" @center="pz.centerAt" />
+    <MapNavigator :style="tools" :layout="layout" :bounds="bounds" :seen="pz.visible()" :editable="editable" :focus="focus" :percent="pz.percent.value" :roomy="roomy"
+      @center="pz.centerAt" @zoom-in="pz.zoomIn" @zoom-out="pz.zoomOut" @actual="pz.actual" @fit="pz.fitAll" />
   </div>
 </template>
 <style scoped>
