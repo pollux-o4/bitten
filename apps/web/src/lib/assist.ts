@@ -103,7 +103,10 @@ const briefOf = (s: AssistSettingsDto): AssistBriefDto => {
   return { enabled: s.enabled, ...(model ? { model } : {}) };
 };
 const ownerPort: AssistPort = {
-  brief: async () => briefOf((state.settings = await api.assist())),
+  async brief() {
+    state.settings = await api.assist();
+    return briefOf(state.settings);
+  },
   chat: api.assistChat,
 };
 const memberPort: AssistPort = { brief: api.memberAssist, chat: api.memberAssistChat };
