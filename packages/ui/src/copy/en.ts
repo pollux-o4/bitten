@@ -666,7 +666,6 @@ const dict = {
   'share.invite.stepDeviceNote': 'Accept in the Tailscale app',
   'share.invite.stepJoin': 'Join bitten',
   'share.invite.stepJoinNote': 'Open after accepting · 24 hours · Single use',
-  'share.invite.message': '1) Accept this PC: {device}\n2) Join bitten: {join}',
   'share.invite.note': '24 hours · Single use',
   'share.member.title': 'People sharing',
   'share.member.none': 'No one has joined yet · They appear here once you send an invite link',

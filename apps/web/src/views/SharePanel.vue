@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { deviceLink as parseDeviceLink } from '@bitten/contracts';
+import { deviceLink as linkRule } from '@bitten/contracts';
 import {
   BActionRow,
   BEmpty,
@@ -15,6 +15,7 @@ import {
   t,
 } from '@bitten/ui';
 import { computed, ref, watch } from 'vue';
+import { editField } from '../lib/field-check';
 import { inviteItems, inviteMessage } from '../lib/share-invite';
 import { isManual, type ReachStep, reachFor, STEP_LINK, stepStates, type Trust } from '../lib/share-reach';
 import { rowState, type ShareRow } from '../lib/share-rows';
@@ -63,18 +64,12 @@ watch(
     linkDraft.value = v ?? '';
   },
 );
-const linkState = computed(() => parseDeviceLink(linkDraft.value));
-const linkInvalid = computed(() => !!linkDraft.value.trim() && 'rejected' in linkState.value);
-const linkNext = computed(() =>
-  'ok' in linkState.value && linkState.value.ok && linkState.value.ok !== props.deviceLink
-    ? linkState.value.ok
-    : undefined,
-);
+const linkEdit = computed(() => editField(linkDraft.value, props.deviceLink, linkRule));
 const saveLink = () => {
-  if (linkNext.value) emit('deviceLink', linkNext.value);
+  if (linkEdit.value.next) emit('deviceLink', linkEdit.value.next);
 };
 const ADMIN = STEP_LINK['share.reach.shareDevice'] ?? '';
-const invites = computed(() => (props.invite ? inviteItems(props.invite, props.deviceLink) : []));
+const invites = computed(() => (props.invite ? inviteItems({ join: props.invite, device: props.deviceLink }) : []));
 /** 이름표 고치는 중인 값. host 값이 바뀌면 따라간다. 칸 상태(미리보기·오류·바꿀 값)는 tagField 하나가 정한다. */
 const tagDraft = ref(props.tag ?? '');
 watch(
@@ -147,9 +142,9 @@ const inviteNote = computed(() => (anyShared.value ? 'share.invite.note' : 'shar
           <BPressButton variant="secondary" :href="ADMIN" target="_blank">{{ t('share.reach.openAdmin') }}</BPressButton>
           <div class="share__link">
             <BWell v-model="linkDraft" :label="t('share.device.label')" placeholder="https://login.tailscale.com/…" :rows="1" @enter="saveLink" />
-            <BPressButton variant="primary" :disabled="!linkNext" @click="saveLink">{{ t('share.device.save') }}</BPressButton>
+            <BPressButton variant="primary" :disabled="!linkEdit.next" @click="saveLink">{{ t('share.device.save') }}</BPressButton>
           </div>
-          <span v-if="linkInvalid" class="share__note share__tag-note--bad" role="status">{{ t('share.device.invalid') }}</span>
+          <span v-if="linkEdit.invalid" class="share__note share__tag-note--bad" role="status">{{ t('share.device.invalid') }}</span>
         </template>
         <template #['share.reach.pasteRule']>
           <BPressButton v-if="reach.acl" variant="secondary" @click="emit('copy', reach.acl)">{{ t('share.reach.copyRule') }}</BPressButton>
@@ -172,7 +167,7 @@ const inviteNote = computed(() => (anyShared.value ? 'share.invite.note' : 'shar
         v-if="invite"
         :items="invites"
         @copy="(u) => emit('copy', u)"
-        @copy-all="emit('copy', inviteMessage(invite, deviceLink))"
+        @copy-all="emit('copy', inviteMessage({ join: invite, device: deviceLink }))"
       />
       <BListGroup :title="t('share.member.title')" icon="person" :count="members.length">
         <BListRow

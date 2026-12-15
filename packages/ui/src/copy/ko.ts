@@ -670,7 +670,6 @@ export const ko = {
   'share.invite.stepDeviceNote': 'Tailscale 앱에서 수락',
   'share.invite.stepJoin': 'bitten 참여',
   'share.invite.stepJoinNote': '공유를 받은 뒤 열기 · 24시간 · 한 번만',
-  'share.invite.message': '1) 이 PC 공유 받기: {device}\n2) bitten 참여: {join}',
   'share.invite.note': '24시간 · 한 번만 사용 가능',
   'share.member.title': '함께 쓰는 사람',
   'share.member.none': '아직 들어온 사람 없음 · 초대 링크를 보내면 여기에 표시',
