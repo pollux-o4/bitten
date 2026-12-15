@@ -125,13 +125,15 @@ watch(
 /* 시트에서는 손잡이가 제목 역할을 한다: 개요 제목은 읽기 프로그램에만(살짝 높이에서 값 한 줄을 더 보인다). */
 .docked .overview.title{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .head{flex:none;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;padding:6px var(--pad-tile) 12px;border-bottom:1px solid color-mix(in srgb,var(--ink) 8%,transparent)}
-:not(.docked)>.head{padding-top:var(--pad-tile)}
+/* 떠 있는 패널 머리: 첫 줄(제목·접기)이 편집 막대와 같은 54px 띠(위아래 4 + 단추 46 + 테). 접으면 머리 = 그 띠 하나. */
+:not(.docked)>.head{padding:4px var(--pad-tile) 12px}
+:not(.docked)>.head>.fold-btn{margin-right:calc(4px - var(--pad-tile))}
 .title{display:flex;align-items:center;gap:6px;min-height:44px;margin:0;min-width:0}
 .overview.title{font-size:var(--fs-title);font-weight:700;letter-spacing:-.01em}
 .up{transform:rotate(-90deg)}
 .down{transform:rotate(90deg)}
 .head>.title{grid-column:1}
-.fold.float>.head{padding-bottom:var(--pad-tile);border-bottom:0}
+.fold.float>.head{padding-bottom:4px;border-bottom:0}
 .fold-btn{grid-column:2;grid-row:1;align-self:center}
 .status{grid-column:1/-1}
 .go{grid-column:1/-1;display:flex;gap:10px}

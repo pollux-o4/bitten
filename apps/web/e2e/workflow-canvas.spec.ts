@@ -503,4 +503,18 @@ test('wf_002_e2e 캔버스 위 두 모서리: 오른쪽 위 실행 기록 단추
     expect(Math.abs((a?.y ?? 0) - (b?.y ?? 0))).toBeLessThan(1);
   }).toPass();
   if (process.env.BITTEN_SHOTS) await page.screenshot({ path: `${process.env.BITTEN_SHOTS}/corners.png` });
+  if (process.env.BITTEN_SHOTS && test.info().project.name === 'desktop') {
+    await page.getByRole('button', { name: '값 패널 접기' }).click();
+    await page.waitForTimeout(500);
+    await page.screenshot({
+      path: `${process.env.BITTEN_SHOTS}/corners-fold.png`,
+      clip: { x: 280, y: 90, width: 960, height: 140 },
+    });
+    await history.click();
+    await page.waitForTimeout(500);
+    await page.screenshot({
+      path: `${process.env.BITTEN_SHOTS}/corners-open.png`,
+      clip: { x: 280, y: 90, width: 960, height: 300 },
+    });
+  }
 });

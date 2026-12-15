@@ -62,7 +62,7 @@ onBeforeUnmount(() => {
 <template>
   <div v-if="turns.length || live || landed" ref="root" class="history" :class="{ open }" @keydown.esc="open = false">
     <BPressButton
-      shape="round" class="bubble" :class="{ live, waiting, landed }" :label="label" :aria-expanded="open" aria-controls="wf-history" :disabled="!turns.length"
+      shape="round" class="bubble glass thick" :class="{ live, waiting, landed }" :label="label" :aria-expanded="open" aria-controls="wf-history" :disabled="!turns.length"
       @click="open = !open"
     >
       <span class="face" aria-hidden="true">

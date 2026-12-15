@@ -283,6 +283,8 @@ async function promote() {
 .where>*{pointer-events:auto}
 .history{top:8px;z-index:3}
 .history-flow{align-self:end}
+/* 넓은 화면: 캔버스 위 세 면(편집 막대·실행 기록·값 패널)이 같은 윗선(패널 바깥 여백 12px)에 선다. */
+.wide .where,.wide .history{top:12px}
 .crumbs{display:flex;align-items:center;gap:10px;min-width:0;max-width:100%;padding:4px 14px 4px 4px;border-radius:var(--r-pill)}
 .exit{flex:none}
 .crumbs ol{display:flex;align-items:center;gap:6px;margin:0;padding:0;list-style:none;min-width:0;overflow:hidden}
