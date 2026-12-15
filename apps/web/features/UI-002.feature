@@ -32,3 +32,13 @@ Feature: 상단 설치 안내
     Given 참여자 설정 목록
     When "로그아웃"으로 찾으면
     Then 첫 결과는 "signout"이다
+
+  Scenario Outline: 설치 안내는 둘러보는 화면에만 뜨고 작업 화면 머리는 가리지 않는다
+    Given 지금 화면이 "<화면>"이다
+    Then 설치 안내 자리 여부는 "<뜸>"이다
+
+    Examples:
+      | 화면     | 뜸     |
+      | home     | 예     |
+      | workflow | 아니오 |
+      | install  | 아니오 |

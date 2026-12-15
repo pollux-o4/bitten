@@ -42,3 +42,7 @@ export function createGuide({ auto, rest, onDismiss, now = Date.now }: GuideDeps
     },
   };
 }
+
+/** 설치 알림이 설 자리: 둘러보는 화면만. 값을 고치고 실행하는 작업 화면(워크플로·모델 등)에선 머리를 가리지 않는다. O(1). */
+const CALM = new Set(['home', 'gallery', 'settings']);
+export const guideFits = (view: string) => CALM.has(view);

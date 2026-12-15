@@ -1,7 +1,7 @@
 import { describeFeature, loadFeature } from '@amiceli/vitest-cucumber';
 import { expect } from 'vitest';
 import { ref } from 'vue';
-import { createGuide } from './lib/install/guide';
+import { createGuide, guideFits } from './lib/install/guide';
 import { memberSettings } from './lib/member-settings';
 import { searchItems } from './lib/settings-pages';
 import { createSearch } from './lib/settings-search';
@@ -55,6 +55,16 @@ describeFeature(feature, ({ Scenario, ScenarioOutline }) => {
       expect(guide.shown.value).toBe(false);
       guide.muted.value = false;
       expect(guide.shown.value).toBe(true);
+    });
+  });
+
+  ScenarioOutline('설치 안내는 둘러보는 화면에만 뜨고 작업 화면 머리는 가리지 않는다', ({ Given, Then }, v) => {
+    let view = '';
+    Given('지금 화면이 "<화면>"이다', () => {
+      view = v.화면;
+    });
+    Then('설치 안내 자리 여부는 "<뜸>"이다', () => {
+      expect(guideFits(view)).toBe(v.뜸 === '예');
     });
   });
 });

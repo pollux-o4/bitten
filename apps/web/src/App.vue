@@ -6,6 +6,7 @@ import { useHostRecovery } from './lib/desktop';
 import { provideGen } from './lib/gen-port';
 import { keepIntent } from './lib/home-intent';
 import { copyText, guide, here, install, installStatus, run, steps } from './lib/install';
+import { guideFits } from './lib/install/guide';
 import { SCREEN, useMedia } from './lib/media';
 import { drillInto } from './lib/nav';
 import { ownerGen } from './lib/owner-gen';
@@ -139,7 +140,7 @@ onMounted(() => {
       <ViewerOverlay v-if="viewing" :id="viewing" :items="state[viewList]" @close="closeViewer" @select="open" @reuse="reuse" @edit="editFrom" />
     </Transition>
     <Transition name="v-drop">
-      <InstallGuide v-if="guide.shown.value && cur !== 'install' && !!state.health?.engines.length" :status="installStatus" :role="here.role" @act="run" @close="guide.dismiss" />
+      <InstallGuide v-if="guide.shown.value && guideFits(cur) && !!state.health?.engines.length" :status="installStatus" :role="here.role" @act="run" @close="guide.dismiss" />
     </Transition>
     <AssistDock v-if="!state.offline && !viewing" @use="reuse" />
     <BTooltip />
