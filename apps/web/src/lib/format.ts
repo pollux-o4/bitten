@@ -1,6 +1,6 @@
 // 화면 표시용 순수 함수.
 import type { Aspect, JobDto } from '@bitten/contracts';
-import { t } from '@bitten/ui';
+import { locale, t } from '@bitten/ui';
 
 export const ratioOf = (a: Aspect) => {
   const [w = 1, h = 1] = a.split(':').map(Number);
@@ -15,7 +15,11 @@ export const ago = (at: number, now = Date.now()) => {
   if (s < 60) return t('time.ago.now');
   if (s < 3600) return t('time.ago.minutes', { n: Math.floor(s / 60) });
   if (s < 86400) return t('time.ago.hours', { n: Math.floor(s / 3600) });
-  return t('time.ago.days', { n: Math.floor(s / 86400) });
+  // 일주일이 넘으면 「n일 전」보다 날짜가 바로 읽힌다(같은 해면 연도 생략).
+  if (s < 7 * 86400) return t('time.ago.days', { n: Math.floor(s / 86400) });
+  const day = new Date(at);
+  const year = day.getFullYear() === new Date(now).getFullYear() ? undefined : 'numeric';
+  return day.toLocaleDateString(locale(), { year, month: 'short', day: 'numeric' });
 };
 export const statusText: Record<JobDto['status'], string> = {
   queued: t('job.status.queued'),

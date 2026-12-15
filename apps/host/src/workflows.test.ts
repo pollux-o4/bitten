@@ -362,6 +362,8 @@ describe('WF-002 워크플로', () => {
     );
     expect(jobs).toHaveLength(2);
     expect(jobs[0]).toMatchObject({ workflow: 'a:인물.json', prompt: '고양이', width: 832, height: 1216 });
+    // 실행 기록: 보낸 값만 남아 「이 값으로」 다시 채울 수 있다.
+    expect(jobs.map((j) => j.values)).toEqual([{ '8.steps': 20 }, { '8.steps': 20 }]);
     expect(graphs.map((g) => g['8']?.inputs.steps)).toEqual([20, 20]);
     expect(graphs[0]?.['8']?.inputs.seed).not.toBe(graphs[1]?.['8']?.inputs.seed);
   });
@@ -385,7 +387,9 @@ describe('CUS-001 커스텀', () => {
     );
     await call('PATCH', `/api/customs/${c.id}`, { values: { '8.cfg': 2.5, '8.seed': 7 } });
     const ok = await call('POST', `/api/customs/${c.id}/runs`, { values: { '5.text': '강아지' } });
-    expect(v.parse(v.array(JobDto), await ok.json())[0]).toMatchObject({ custom: c.id, model: '빠른 인물' });
+    const [cj] = v.parse(v.array(JobDto), await ok.json());
+    expect(cj).toMatchObject({ custom: c.id, model: '빠른 인물' });
+    expect(cj?.values).toBeUndefined(); // 커스텀 값은 커스텀이 가진다
     expect(graphs[0]?.['8']?.inputs).toMatchObject({ cfg: 2.5, seed: 7 });
     expect(graphs[0]?.['5']?.inputs.text).toBe('강아지');
     expect((await call('POST', `/api/customs/${c.id}/runs`, { values: { '8.cfg': 9 } })).status).toBe(400);

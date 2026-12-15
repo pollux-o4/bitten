@@ -47,6 +47,8 @@ export const JobDto = v.object({
   /** WF-002·CUS-001: 워크플로·커스텀 실행이면 그 id. */
   workflow: v.optional(v.string()),
   custom: v.optional(v.string()),
+  /** WF-002 실행 기록: 워크플로 실행 때 보낸 칸 값(파일 값과 다른 것만). 「이 값으로」 다시 채울 때 쓴다. */
+  values: v.optional(v.record(v.string(), v.unknown())),
   assetIds: v.array(v.string()),
   createdAt: v.number(),
   /** JOB-002 대기 사유: 내 작업이 queued일 때 같은 엔진에서 먼저 들어온 대기·실행 작업 수. */

@@ -37,6 +37,8 @@ export const SCENARIOS = [
   'workflows-empty',
   'workflows-long',
   'workflow-blocked',
+  'workflow-history',
+  'workflow-history-running',
   'engines-none',
   'engines-found',
   'engines-one',
@@ -391,6 +393,19 @@ const running: JobDto = {
   createdAt: T0,
 };
 
+/** WF-002 실행 기록: 상세 워크플로를 돌린 끝난 작업(최근 것일수록 앞). 값은 파일 값과 다른 칸만. */
+const historyJobs: JobDto[] = assets.slice(0, 8).map((a, i) => ({
+  ...running,
+  id: a.jobId,
+  prompt: a.prompt,
+  status: 'done',
+  progress: 1,
+  workflow: 'local:edit/head-swap.json',
+  assetIds: [a.id],
+  createdAt: T0 - i * 47 * 60_000,
+  values: { '5.text': a.prompt, ...(i % 2 ? { '8.steps': 20 + i } : {}) },
+}));
+
 const GB = 2 ** 30; // 화면과 같은 이진 단위
 const MODEL_FILES: ModelFileDto[] = [
   { kind: 'diffusion_models', name: 'flux1-dev.safetensors', bytes: 23.8 * GB, engines: ['local'] },
@@ -559,11 +574,15 @@ export const ROUTES = {
   [API.workflows]: (s: Scenario) => (s === 'workflows-empty' ? [] : s === 'workflows-long' ? longRows : [workflowRow]),
   [API.customs]: () => customs,
   [API.jobs]: (s: Scenario) =>
-    s === 'generating'
-      ? [running]
-      : s === 'owner-waiting'
-        ? [{ ...waitingJob('jw', 1), custom: 'c1', aspect: '16:9', width: 1344, height: 768 }]
-        : [],
+    s === 'workflow-history'
+      ? historyJobs
+      : s === 'workflow-history-running'
+        ? [{ ...running, id: 'job-wf-live', workflow: 'local:edit/head-swap.json', progress: 0.4 }, ...historyJobs]
+        : s === 'generating'
+          ? [running]
+          : s === 'owner-waiting'
+            ? [{ ...waitingJob('jw', 1), custom: 'c1', aspect: '16:9', width: 1344, height: 768 }]
+            : [],
   [API.assets]: (_s: Scenario, qs?: URLSearchParams) =>
     qs?.get('location') === 'trash'
       ? assets.slice(4).map((a) => ({ ...a, location: 'trash' as const, trashedAt: T0 }))

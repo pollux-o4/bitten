@@ -180,6 +180,8 @@ async function run(
       ...size,
       workflow: plan.workflow,
       ...(plan.custom ? { custom: plan.custom } : {}),
+      // WF-002 실행 기록: 워크플로 탭에서 보낸 값만 남긴다(커스텀은 커스텀이, 참여자 값은 봉인본이 가진다).
+      ...(!plan.custom && !sealTo && Object.keys(plan.values).length ? { values: plan.values } : {}),
       ...(first ? { sourceId: first.id } : {}),
       ...(sealTo ? { sealTo } : {}),
     },

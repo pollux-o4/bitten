@@ -7,7 +7,8 @@ import { useReturn } from '../lib/comfySync';
 import { useLayoutEditor } from '../lib/layoutEditor';
 import { nodeIndex } from '../lib/nodeIndex';
 import { useNodeSelection } from '../lib/nodeSelection';
-import { defaultValues } from '../lib/options';
+import { defaultValues, initialValues } from '../lib/options';
+import { type RunTurn, runHistory, turnNote } from '../lib/runHistory';
 import { useWorkflowRun } from '../lib/runJob';
 import { useRunValues } from '../lib/runValues';
 import { useBitten } from '../lib/store';
@@ -20,6 +21,7 @@ import { nodeOrder, sectionsOf } from '../lib/workflowSections';
 import MapEditBar from './MapEditBar.vue';
 import WorkflowFileSheet from './WorkflowFileSheet.vue';
 import WorkflowGraph from './WorkflowGraph.vue';
+import WorkflowHistory from './WorkflowHistory.vue';
 import WorkflowInspector from './WorkflowInspector.vue';
 import WorkflowMap from './WorkflowMap.vue';
 import WorkflowRunStatus from './WorkflowRunStatus.vue';
@@ -121,6 +123,32 @@ const breakable = (s: string) => s.replace(/([_\-.])/g, '$1\u200b');
 /** 머리 보조 줄: 파일이 든 폴더 이름만(전체 경로는 도움말 풍선으로). */
 const folderOf = (path: string) => path.split('/').slice(-2, -1)[0] ?? 'workflows';
 const { job, engine, running, run, cancel } = useWorkflowRun(() => props.workflow, changes);
+/** 실행 기록(오른쪽 위). 「이 값으로」는 그때 보낸 값을 파일 값 위에 채운다(그 사이 사라진 칸은 버린다). */
+const turns = computed(() =>
+  runHistory(bitten.state.jobs, bitten.state.assets, props.workflow.id).map((turn) => ({
+    ...turn,
+    note: turnNote(turn.values, view.value.options),
+  })),
+);
+// 좌우 8px 대칭. 아래는 시트가 덮은 띠와 맞춤 단추(44 + 여백 8·8) 위에서 멈춘다: 단추가 면 밑으로 비죽 나오지 않게.
+const historyStyle = computed(() => ({
+  right: `${inset.value.right + 8}px`,
+  left: '8px',
+  maxHeight: `calc(100% - ${floor.value + 26}px - var(--touch))`,
+}));
+function recall(turn: RunTurn) {
+  const before = values.value;
+  values.value = initialValues(view.value.options, undefined, turn.values);
+  focus.value = '';
+  folded.value = false;
+  // 지금 고친 값을 덮으므로 되돌릴 길을 함께 준다.
+  notify({
+    message: t('workflow.history.applied'),
+    undo: async () => {
+      values.value = before;
+    },
+  });
+}
 const promoting = ref(false);
 /** 커스텀으로: 만들고 홈(편집 시트)으로 간다. 화면이 바뀌므로 무엇이 생겼는지 알리고 되돌릴 길을 준다(CUS-001). */
 async function promote() {
@@ -174,6 +202,8 @@ async function promote() {
           </nav>
           <MapEditBar v-else-if="draft.layout.value" :editor="editor" :error="bitten.state.error" />
         </div>
+        <!-- 오른쪽 위: 실행 기록. 누를 때만 아래로 펼친다. 편집 중에는 내린다(한 번에 한 모드). 지도가 없는 API 형식은 단계 묶음 위 오른쪽. -->
+        <WorkflowHistory v-if="!editing" :class="shown ? 'chrome history' : 'history-flow'" :style="shown ? historyStyle : undefined" :turns="turns" :progress="job && (job.status === 'queued' || job.status === 'running') ? job.progress : undefined" @apply="recall" @open="emit('open', $event)" />
         <WorkflowGraph v-if="!draft.layout.value" :groups="workflow.groups" />
         <i v-if="wide" ref="gauge" class="dock-gauge" aria-hidden="true" />
       </div>
@@ -213,6 +243,8 @@ async function promote() {
 .chrome{position:absolute;z-index:1;margin:0}
 .where{top:8px;left:8px;right:72px;display:grid;justify-items:start;gap:8px;pointer-events:none}
 .where>*{pointer-events:auto}
+.history{top:8px;z-index:3}
+.history-flow{align-self:end}
 .crumbs{display:flex;align-items:center;gap:10px;min-width:0;max-width:100%;padding:4px 14px 4px 4px;border-radius:var(--r-pill)}
 .exit{flex:none}
 .crumbs ol{display:flex;align-items:center;gap:6px;margin:0;padding:0;list-style:none;min-width:0;overflow:hidden}

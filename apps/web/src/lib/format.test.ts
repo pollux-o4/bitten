@@ -26,6 +26,8 @@ describe('format', () => {
     expect(ratioOf('16:9')).toBeCloseTo(16 / 9);
     expect(ago(0, 30_000)).toBe('방금');
     expect(ago(0, 7_200_000)).toBe('2시간 전');
+    expect(ago(0, 6 * 86_400_000)).toBe('6일 전');
+    expect(ago(0, 8 * 86_400_000)).not.toMatch(/전$/);
   });
 });
 
