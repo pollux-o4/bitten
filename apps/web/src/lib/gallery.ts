@@ -38,6 +38,9 @@ export function stacks<T extends Item>(items: readonly T[], gap = STACK_GAP_MS):
   return out;
 }
 
-/** 날짜 묶음 안에 더미를 둔다. 더미는 날짜를 넘지 않는다. */
+/** 날짜 묶음 안에 더미를 둔다. 더미는 날짜를 넘지 않는다. key에 날짜 묶음을 붙여 같은 프롬프트가 여러 날에 있어도 겹치지 않게 한다(화면 칸 key). */
 export const galleryGroups = <T extends Item>(items: readonly T[], now = Date.now()) =>
-  dayGroups(items, now).map((g) => ({ label: g.label, stacks: stacks(g.items) }));
+  dayGroups(items, now).map((g) => ({
+    label: g.label,
+    stacks: stacks(g.items).map((s) => ({ ...s, key: `${g.label}|${s.key}` })),
+  }));

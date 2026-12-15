@@ -33,4 +33,9 @@ describe('GAL 묶음', () => {
     );
     expect(g.map((x) => x.stacks.length)).toEqual([1, 1]);
   });
+  it('gal_stack_여러_날의_같은_프롬프트도_key가_겹치지_않는다', () => {
+    const g = galleryGroups([a('1', '등대', T), a('2', '등대', T - 86400_000)], T);
+    const keys = g.flatMap((x) => x.stacks.map((s) => s.key));
+    expect(new Set(keys).size).toBe(keys.length);
+  });
 });
