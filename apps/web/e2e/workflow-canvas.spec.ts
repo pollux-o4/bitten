@@ -102,17 +102,16 @@ test('wf_003_e2e 노드를 끌면 옮겨지고, 저장 안 하고 나가려면 �
   await expect(page.getByLabel('워크플로 파일 고르기')).toBeAttached();
 });
 
-test('wf_003_e2e 편집에서 고친 값은 저장하면 파일 기본값이 되고 다시 열어도 그 값', async ({ page }) => {
+test('wf_003_e2e 평소 화면에서 고친 값도 편집에서 저장하면 파일 기본값이 되고 다시 열어도 그 값', async ({ page }) => {
   const id = await open(page);
   const save = page.getByRole('button', { name: 'ComfyUI 파일에 저장' });
-  await page.getByRole('button', { name: '편집', exact: true }).click();
-  // 편집 중 값 패널은 기본값: 실행 줄은 내리고 무엇이 되는지 알린다.
-  await expect(page.getByText('여기서 고친 값은 저장하면 이 워크플로의 기본값')).toBeVisible();
-  await expect(page.getByRole('button', { name: '실행' })).toBeHidden();
-  await expect(save).toBeDisabled();
   await page.getByRole('button', { name: /^묶음 밖/ }).click();
-  const field = page.getByRole('complementary', { name: '기본값' }).getByRole('textbox').first();
-  await field.fill('mine');
+  await page.getByRole('complementary', { name: '이번 실행 값' }).getByRole('textbox').first().fill('mine');
+  await page.getByRole('button', { name: '편집', exact: true }).click();
+  // 편집 중엔 값 패널을 내린다(값은 지도 칸에서 고친다). 저장이 무엇을 하는지는 저장 단추 풍선이 알린다.
+  await expect(page.getByRole('complementary', { name: '이번 실행 값' })).toBeHidden();
+  await expect(page.getByRole('button', { name: '실행' })).toBeHidden();
+  await expect(save).toHaveAttribute('data-tip', /기본값/);
   await expect(save).toBeEnabled();
   await save.click();
   await expect(page.getByRole('button', { name: '편집', exact: true })).toBeVisible();
@@ -417,7 +416,7 @@ test('wf_002_panel_fold_e2e 노드 이동은 ‹ 순번 › 한 덩어리, 패�
   await expect(page.getByRole('button', { name: '실행' })).toBeVisible();
 });
 
-test('wf_003_inline_e2e 편집 중 지도 칸을 누르면 그 자리에서 고치고, 값 패널과 같은 값이며 저장하면 기본값', {
+test('wf_003_inline_e2e 편집 중 지도 칸을 누르면 그 자리에서 고치고, 저장하면 기본값이며 값 패널도 같은 값', {
   tag: '@layout',
 }, async ({ page }) => {
   // 한 화면에 담기는 노드 하나: 들어가자마자 100%라 칸이 읽히고 눌린다.
@@ -451,10 +450,6 @@ test('wf_003_inline_e2e 편집 중 지도 칸을 누르면 그 자리에서 고�
   await expect(card).toBeHidden();
   await expect(cell.locator('text.num')).toHaveText('inline');
   await shot('done');
-  // 같은 값: 값 패널도 같은 값(한 원본).
-  const panel = page.getByRole('complementary', { name: '기본값' });
-  await panel.getByRole('button', { name: /^설정/ }).click();
-  await expect(panel.getByRole('textbox').first()).toHaveValue('inline');
   // Esc는 카드만 닫고 편집은 이어 간다(편집 단축키로 새지 않는다).
   await cell.click();
   await expect(card.getByRole('textbox')).toHaveValue('inline');
@@ -467,4 +462,8 @@ test('wf_003_inline_e2e 편집 중 지도 칸을 누르면 그 자리에서 고�
     options: { key: string; value: unknown }[];
   };
   expect(after.options.find((o) => o.key === '2.filename_prefix')?.value).toBe('inline');
+  // 편집을 마치면 값 패널이 돌아오고 같은 값(한 원본).
+  const panel = page.getByRole('complementary', { name: '이번 실행 값' });
+  await panel.getByRole('button', { name: /^설정/ }).click();
+  await expect(panel.getByRole('textbox').first()).toHaveValue('inline');
 });

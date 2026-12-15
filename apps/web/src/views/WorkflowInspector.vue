@@ -43,8 +43,6 @@ const props = defineProps<{
   promoting?: boolean;
   /** 탭 막대가 없는 상세(좁은 화면): 시트가 화면 아래 끝에 붙는다. */
   edge?: boolean;
-  /** 편집 중(WF-003): 값은 워크플로 기본값이 되고, 실행 줄은 내린다(한 번에 한 모드). */
-  defaults?: boolean;
 }>();
 const emit = defineEmits<{
   run: [];
@@ -69,8 +67,8 @@ watch(folded, (f) => {
 watch(detent, (d) => {
   if (d > 0) folded.value = false;
 });
-const parts = computed(() => headParts(props.floating, folded.value, props.defaults));
-const heading = computed(() => t(props.defaults ? 'workflow.tile.defaults' : 'workflow.tile.values'));
+const parts = computed(() => headParts(props.floating, folded.value));
+const heading = computed(() => t('workflow.tile.values'));
 const foldStyle = computed(() => ({ '--head-h': `${headH.value}px` }));
 const label = (o: WorkflowOptionDto) => props.node?.labels?.get(o.key) ?? nameOf(o);
 
@@ -104,7 +102,6 @@ watch(
       <p v-if="blocked" class="b-err" role="alert">
         <BIcon name="alert" :size="16" />{{ t('workflow.blocked.body', { reason: blocked }) }}
       </p>
-      <p v-if="defaults" class="b-meta defaults-hint">{{ t('workflow.defaults.hint') }}</p>
       <BError :text="error" />
       <Transition name="v-fold" mode="out-in">
         <div v-if="node" :key="node.id" class="overview">

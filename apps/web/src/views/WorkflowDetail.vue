@@ -246,7 +246,7 @@ async function promote() {
         <i v-if="wide" ref="gauge" class="dock-gauge" aria-hidden="true" />
       </div>
       <Transition name="v-view">
-        <WorkflowInspector :defaults="editing" :edge="!keepDock" ref="inspector" v-model="values" v-model:focus="focus" v-model:hover="hover" v-model:folded="folded" :sections="sections" :titles="titles" :descs="descs" :notes="notes"
+        <WorkflowInspector v-if="!editing" :edge="!keepDock" ref="inspector" v-model="values" v-model:focus="focus" v-model:hover="hover" v-model:folded="folded" :sections="sections" :titles="titles" :descs="descs" :notes="notes"
           :node="node" :total="order.length" :editor="workflow.editor" :path="workflow.path" :blocked="view.blocked" :skipped="workflow.notes" :running="running" :error="bitten.state.error" :floating="wide" :style="panelStyle"
           :promoting="promoting" @run="run" @promote="promote" @step="step" @close="focus = ''">
           <template v-if="job" #status><WorkflowRunStatus :job="job" :engine="engine" @cancel="cancel" @open="emit('open', $event)" /></template>

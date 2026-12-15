@@ -546,7 +546,6 @@ export const ko = {
   'settings.action.retry': '다시 시도',
   'settings.engine.findAgain': '다시 찾기',
   'workflow.tile.values': '이번 실행 값',
-  'workflow.tile.defaults': '기본값',
   'workflow.tile.notes': '안내',
   'workflow.sub.where': '하위 워크플로 위치',
   'workflow.sub.exit': '나가기',

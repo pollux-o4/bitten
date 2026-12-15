@@ -542,7 +542,6 @@ const dict = {
   'settings.action.retry': 'Try again',
   'settings.engine.findAgain': 'Search again',
   'workflow.tile.values': 'Values for this run',
-  'workflow.tile.defaults': 'Defaults',
   'workflow.tile.notes': 'Notes',
   'workflow.sub.where': 'Nested workflow location',
   'workflow.sub.exit': 'Exit',

@@ -47,11 +47,16 @@ export function useCanvasLayout(
 
   const panelW = computed(() => (short.value ? PANEL_SHORT_PX : PANEL_WIDE_PX));
   /** 지도가 피할 여백. 오른쪽 띠는 인스펙터가 떠 있을 때만(넓은 화면). */
-  const inset = computed<Insets>(() => ({
-    top: topH.value + WHERE_GAP_PX,
-    right: wide.value ? panelW.value + PANEL_GAP_PX * 2 : 0,
-    bottom: wide.value ? clearH.value : cover.settled.value,
-  }));
+  /** 편집 중엔 들어가기 전 여백 그대로: 값 패널이 내려가도(WF-003) 지도는 그 자리. */
+  const inset = computed<Insets>((prev) =>
+    editing.value && prev
+      ? prev
+      : {
+          top: topH.value + WHERE_GAP_PX,
+          right: wide.value ? panelW.value + PANEL_GAP_PX * 2 : 0,
+          bottom: wide.value ? clearH.value : cover.settled.value,
+        },
+  );
   /** 캔버스 위 조작부(길잡이·실행 기록)가 딛는 바닥: 시트를 끄는 중에도 시트 윗변을 그대로 따라간다(지도 맞춤은 inset.bottom이 멈춘 뒤 한 번). */
   const floor = computed(() => (wide.value ? clearH.value : cover.live.value));
   const whereStyle = computed(() => ({
