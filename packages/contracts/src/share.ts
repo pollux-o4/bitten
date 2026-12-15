@@ -184,6 +184,8 @@ export interface SharedItemDto {
   settings?: Record<string, unknown>;
   /** SHARE-009 5: 올린 사람 열쇠(방장 `host`, 나간 사람 `gone`). 참여 id는 아니다. */
   author: string;
+  /** SHARE-010 5: 댓글 수. */
+  comments: number;
 }
 
 // SHARE-009: 서클 프로필. 아바타는 그 사람의 공용 항목 id.
@@ -211,4 +213,45 @@ export interface ProfileDto {
   /** 공용 항목 id(그림은 그 항목 file 주소). */
   avatar?: string;
   posts: number;
+}
+
+// SHARE-010·011: 댓글·메시지 글 판정. web·host가 같은 함수를 쓴다(길이는 사람이 보는 글자 수).
+export const COMMENT_MAX = 300;
+export const MESSAGE_MAX = 1000;
+export type Text = { ok: string } | { rejected: 'empty' | 'long' };
+const textWithin =
+  (max: number) =>
+  (raw: string): Text => {
+    const text = raw.trim();
+    if (!text) return { rejected: 'empty' };
+    return [...text].length > max ? { rejected: 'long' } : { ok: text };
+  };
+export const commentText = textWithin(COMMENT_MAX);
+export const messageText = textWithin(MESSAGE_MAX);
+export const PostTextDto = v.strictObject({ text: v.pipe(v.string(), v.maxLength(MESSAGE_MAX * 4)) });
+export type PostTextDto = v.InferOutput<typeof PostTextDto>;
+
+/** SHARE-010 2: 댓글. author는 SHARE-009 5의 열쇠. */
+export interface CommentDto {
+  id: string;
+  author: string;
+  text: string;
+  at: number;
+  mine: boolean;
+  /** 3: 지금 사람이 지울 수 있는지(쓴 사람·방장). */
+  removable: boolean;
+}
+
+/** SHARE-011 4: 대화 속 글. */
+export interface MessageDto {
+  id: string;
+  text: string;
+  at: number;
+  mine: boolean;
+}
+/** SHARE-011 3: 대화 목록 한 줄. */
+export interface ThreadDto {
+  with: string;
+  last: MessageDto;
+  unread: number;
 }
