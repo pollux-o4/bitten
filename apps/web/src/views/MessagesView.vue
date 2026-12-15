@@ -5,14 +5,15 @@ import {
   BChat,
   BEmpty,
   BError,
-  BIcon,
   BModalSheet,
   BPressButton,
   BSearch,
   BThreadList,
+  type NavItem,
   t,
 } from '@bitten/ui';
 import { computed, ref, watch } from 'vue';
+import FeedPage from './FeedPage.vue';
 import UnlockKeyForm from './UnlockKeyForm.vue';
 
 /**
@@ -74,6 +75,18 @@ const rows = computed(() => {
 const compose = () => {
   search.value?.querySelector('input')?.focus();
 };
+/** 머리 오른쪽: 목록은 새 메시지(검색칸으로), 대화는 안전 번호(열쇠가 있을 때만). */
+const actions = computed<NavItem[]>(() =>
+  !props.chat
+    ? [{ id: 'compose', label: t('dm.inbox.compose'), icon: 'edit' }]
+    : props.noKeys
+      ? []
+      : [{ id: 'safety', label: t('dm.safety.open'), icon: 'lock' }],
+);
+const onAction = (id: string) => {
+  if (id === 'compose') compose();
+  else showSafety.value = true;
+};
 // 다른 대화로 옮기면 열린 안전 번호 시트를 닫는다(번호는 대화마다 다르다).
 watch(
   () => props.chat?.key,
@@ -87,21 +100,13 @@ const verify = () => {
 };
 </script>
 <template>
-  <!-- 전체 화면: 조상의 transform(쪽 전환)이 fixed를 가두지 않게 body로 옮긴다. -->
-  <Teleport to="body">
-  <section class="messages" :aria-label="chat?.name ?? t('dm.inbox.open')">
-    <nav class="top">
-      <BPressButton variant="plain" shape="round" :label="t('dm.nav.back')" @click="emit('back')"><BIcon name="back" /></BPressButton>
-      <BPressButton v-if="chat" variant="plain" class="who" @click="emit('profile', chat.key)">
+  <FeedPage :dock="!chat" :fill="!!chat" :label="chat?.name ?? t('dm.inbox.open')" :title="t('dm.inbox.open')" :back-label="t('dm.nav.back')" :actions="actions" @back="emit('back')" @select="onAction">
+    <template v-if="chat" #title>
+      <BPressButton variant="plain" class="who" @click="emit('profile', chat.key)">
         <BAvatarRing :name="chat.name" :src="chat.src" ring="none" size="sm" />
         <span class="title">{{ chat.name }}</span>
       </BPressButton>
-      <template v-else>
-        <span class="title grow">{{ t('dm.inbox.open') }}</span>
-        <BPressButton variant="plain" shape="round" :label="t('dm.inbox.compose')" @click="compose"><BIcon name="edit" /></BPressButton>
-      </template>
-      <BPressButton v-if="chat && !noKeys" variant="plain" shape="round" :label="t('dm.safety.open')" @click="showSafety = true"><BIcon name="lock" /></BPressButton>
-    </nav>
+    </template>
     <p v-if="chat && changed" class="warn" role="alert">
       <span>{{ t('dm.safety.changed') }}</span>
       <BPressButton variant="secondary" @click="showSafety = true">{{ t('dm.safety.open') }}</BPressButton>
@@ -132,17 +137,13 @@ const verify = () => {
         </div>
       </BModalSheet>
     </Transition>
-  </section>
-  </Teleport>
+  </FeedPage>
 </template>
 <style scoped>
-/* 메신저 관례: 받은편지함·대화는 앱 머리·탭 막대 위를 덮는 전체 화면. 입력칸이 늘 화면 아래(키보드 위)에 붙는다. 넓은 화면은 옆 막대를 비운다. */
-.messages{position:fixed;inset:0 0 0 var(--side-w);z-index:20;display:flex;flex-direction:column;background:var(--canvas);padding:env(safe-area-inset-top) 8px env(safe-area-inset-bottom)}
-.top{display:flex;align-items:center;gap:4px;padding:4px 8px;min-width:0}
+/* 틀(전체 화면·머리)은 FeedPage. 대화는 입력칸이 늘 화면 아래(키보드 위)에 붙는다. */
 .who{min-height:0;min-width:0;flex:1;padding:4px 8px;border:0;gap:10px;justify-content:flex-start}
 .title{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:650;font-size:var(--fs-title)}
 .body{flex:1;min-height:0}
-.grow{flex:1}
 .find{padding:4px 12px 8px}
 .warn{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 12px 8px;padding:10px 12px;border-radius:var(--r-sheet);box-shadow:inset 0 0 0 1px var(--warning);color:var(--ink);font-size:var(--fs-caption);overflow-wrap:anywhere}
 .locked{display:grid;justify-items:start}

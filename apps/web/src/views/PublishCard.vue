@@ -1,24 +1,28 @@
 <script setup lang="ts">
 import { BMediaTile, BPressButton, BTile, BToggle, t } from '@bitten/ui';
 import { computed, ref, watch } from 'vue';
+import type { PublishChoice } from '../lib/photo-source';
 
 /**
- * SHARE-006 2·3 「방에 올리기」 한 장 카드(방장·참여자 공통). 동의는 누르기 바로 위, 설정값은 기본 꺼짐.
+ * SHARE-006 2·3·5a 「방에 올리기」 한 장 카드(방장·참여자 공통). 동의는 누르기 바로 위, 설정값·민감 표시는 기본 꺼짐.
  * 보내기는 부르는 쪽이 한다(그림을 푸는 방법이 방장·참여자마다 다르다).
  */
 const props = defineProps<{ src: string; alt: string; canSettings: boolean; busy?: boolean; error?: string }>();
-const emit = defineEmits<{ cancel: []; publish: [withSettings: boolean] }>();
+const emit = defineEmits<{ cancel: []; publish: [choice: PublishChoice] }>();
 const agreed = ref(false);
 const withSettings = ref(false);
+const sensitive = ref(false);
 watch(
   () => props.src,
   () => {
     agreed.value = false;
     withSettings.value = false;
+    sensitive.value = false;
   },
 );
 const options = computed(() => [
   ...(props.canSettings ? [{ key: 'settings', model: withSettings, label: t('gallery.shared.withSettings') }] : []),
+  { key: 'sensitive', model: sensitive, label: t('gallery.shared.sensitive') },
   { key: 'agree', model: agreed, label: t('gallery.shared.agree') },
 ]);
 </script>
@@ -34,7 +38,7 @@ const options = computed(() => [
     <p v-if="error" class="b-err" role="alert">{{ error }}</p>
     <div class="acts">
       <BPressButton variant="secondary" @click="emit('cancel')">{{ t('common.action.cancel') }}</BPressButton>
-      <BPressButton variant="primary" :disabled="!agreed" :loading="busy" @click="emit('publish', withSettings)">{{ t('gallery.shared.publish') }}</BPressButton>
+      <BPressButton variant="primary" :disabled="!agreed" :loading="busy" @click="emit('publish', { withSettings, sensitive })">{{ t('gallery.shared.publish') }}</BPressButton>
     </div>
   </BTile>
 </template>

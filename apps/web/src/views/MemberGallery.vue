@@ -2,7 +2,7 @@
 import type { JobDto } from '@bitten/contracts';
 import { BPressButton, BSegmented, t } from '@bitten/ui';
 import { computed, ref } from 'vue';
-import { mineSource, openMine, type Photo, publishBody } from '../lib/photo-source';
+import { mineSource, openMine, type Photo, type PublishChoice, publishBody } from '../lib/photo-source';
 import { sharedGalleryApi } from '../lib/share-api';
 import { useTask } from '../lib/task';
 import PhotoShelf from './PhotoShelf.vue';
@@ -30,9 +30,9 @@ const pick = (p: Photo, src: string) => {
   picked.value = { ...p, src };
 };
 /** 2: 풀어서 그림만, 「설정값도 함께」를 고른 때만 값도. */
-const publish = (p: Photo, withSettings: boolean) =>
+const publish = (p: Photo, choice: PublishChoice) =>
   run(async () => {
-    await sharedGalleryApi.member.publish(publishBody(await openMine(p.id), p.settings, withSettings));
+    await sharedGalleryApi.member.publish(publishBody(await openMine(p.id), p.settings, choice));
     picked.value = undefined;
     shelfOf.value = 'shared';
   });

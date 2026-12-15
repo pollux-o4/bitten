@@ -20,7 +20,6 @@ import {
   type PhotoSource,
   publishBody,
   sharedSource,
-  shelfSummary,
   usePhotoList,
 } from './lib/photo-source';
 import { sharedGalleryApi } from './lib/share-api';
@@ -96,45 +95,45 @@ describeFeature(feature, ({ Scenario }) => {
   });
 
   Scenario(
-    'share_006_shared_feed 공용 피드는 올린 사람을 한 규칙으로 부르고, 고른 때만 프롬프트를 보낸다',
-    ({ Given, When, Then }) => {
+    'share_006_shared_feed 공용 피드는 올린 사람을 한 규칙으로 부르고, 고른 것만 보낸다',
+    ({ Given, When, Then, And }) => {
       let photos: Photo[] = [];
-      const asked: string[] = [];
       let body: ReturnType<typeof publishBody>;
       const IMG = Uint8Array.from([1, 2, 3]);
       Given('내 것 하나, 방장 것 하나, 민지 것 하나가 올라온 공용 목록', async () => {
-        vi.stubGlobal('fetch', async (path: string) => {
-          asked.push(path);
-          return Response.json([
+        vi.stubGlobal('fetch', async () =>
+          Response.json([
             { id: 's1', createdAt: 3, name: '민', host: false, mine: true, removable: true },
-            { id: 's2', createdAt: 2, host: true, mine: false, removable: false },
+            { id: 's2', createdAt: 2, host: true, mine: false, removable: false, sensitive: true },
             { id: 's3', createdAt: 1, name: '민지', host: false, mine: false, removable: false },
-          ]);
-        });
+          ]),
+        );
         photos = await sharedSource(sharedGalleryApi.owner).list();
-      });
-      Then('올린 사람은 차례로 {string}이고 요약은 3장 3명이다', (_, names: string) => {
-        expect(photos.map((p) => author(p).label).join()).toBe(names);
-        expect(shelfSummary(photos)).toEqual({ count: 3, people: 3 });
-      });
-      When('「내가 올린」으로 거르면', async () => {
-        await sharedSource(sharedGalleryApi.owner, 'mine').list();
-      });
-      Then('host에 {string}으로 묻는다', (_, q: string) => {
-        expect(asked.at(-1)).toContain(q);
         vi.unstubAllGlobals();
       });
+      Then('올린 사람은 차례로 {string}이다', (_, names: string) => {
+        expect(photos.map((p) => author(p).label).join()).toBe(names);
+      });
+      And('민감 표시는 차례로 {string}이다', (_, marks: string) => {
+        expect(photos.map((p) => (p.sensitive ? '예' : '아니오')).join()).toBe(marks);
+      });
       When('프롬프트 {string}인 그림을 설정값 없이 올리면', (_, prompt: string) => {
-        body = publishBody(IMG, { prompt }, false);
+        body = publishBody(IMG, { prompt }, { withSettings: false, sensitive: false });
       });
       Then('본문에 설정값이 없다', () => {
         expect(body).toEqual({ image: IMG, agreed: true });
       });
       When('같은 그림을 설정값과 함께 올리면', () => {
-        body = publishBody(IMG, { prompt: '노을' }, true);
+        body = publishBody(IMG, { prompt: '노을' }, { withSettings: true, sensitive: false });
       });
       Then('본문의 설정값은 프롬프트 {string}뿐이다', (_, prompt: string) => {
         expect(body.settings).toEqual({ prompt });
+      });
+      When('같은 그림을 민감한 콘텐츠로 올리면', () => {
+        body = publishBody(IMG, { prompt: '노을' }, { withSettings: false, sensitive: true });
+      });
+      Then('본문에 민감 표시가 있다', () => {
+        expect(body.sensitive).toBe(true);
       });
     },
   );

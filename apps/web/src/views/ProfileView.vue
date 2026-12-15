@@ -4,7 +4,6 @@ import {
   BAvatarRing,
   BEmpty,
   BError,
-  BIcon,
   BModalSheet,
   BPressButton,
   BProfileGrid,
@@ -13,11 +12,12 @@ import {
   BWell,
   t,
 } from '@bitten/ui';
-import { computed, onMounted, ref, useTemplateRef } from 'vue';
+import { computed, ref } from 'vue';
 import type { Person } from '../lib/feed';
 import type { Photo } from '../lib/photo-source';
 import { sharedGalleryApi } from '../lib/share-api';
 import { useTask } from '../lib/task';
+import FeedPage from './FeedPage.vue';
 
 /**
  * SHARE-009 프로필: 피드 안의 한 사람 공간. 머리(BProfileHead) → 게시물·저장 탭 → 3칸 격자.
@@ -32,8 +32,6 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{ select: [id: string]; back: []; changed: []; message: [key: string] }>();
 // 피드 중간에서 들어와도 머리부터 보인다.
-const root = useTemplateRef<HTMLElement>('root');
-onMounted(() => root.value?.scrollIntoView({ block: 'start' }));
 const api = computed(() => sharedGalleryApi[props.side]);
 const tab = ref<'posts' | 'saved'>('posts');
 const tabs = [
@@ -41,7 +39,7 @@ const tabs = [
   { value: 'saved' as const, label: t('profile.tab.saved'), icon: 'bookmark' as const },
 ];
 const cells = (list: readonly Photo[]) =>
-  list.map((p) => ({ id: p.id, src: props.srcs[p.id] ?? undefined, alt: p.alt }));
+  list.map((p) => ({ id: p.id, src: props.srcs[p.id] ?? undefined, alt: p.alt, sensitive: p.sensitive }));
 const shown = computed(() => cells(tab.value === 'saved' && props.person.me ? props.saved : props.posts));
 const avatarSrc = (id?: string) => (id ? api.value.fileUrl(id) : undefined);
 
@@ -65,11 +63,7 @@ const save = () =>
   });
 </script>
 <template>
-  <section ref="root" class="profile" :aria-label="person.name">
-    <nav class="top">
-      <BPressButton variant="plain" shape="round" :label="t('profile.nav.back')" @click="emit('back')"><BIcon name="back" /></BPressButton>
-      <span class="title">{{ person.name }}</span>
-    </nav>
+  <FeedPage dock :label="person.name" :title="person.name" :back-label="t('profile.nav.back')" @back="emit('back')">
     <BProfileHead :name="person.name" :src="avatarSrc(person.avatar)" :bio="person.bio" :posts="person.posts">
       <template #actions>
         <BPressButton v-if="person.me" variant="secondary" @click="open">{{ t('profile.edit.open') }}</BPressButton>
@@ -108,13 +102,10 @@ const save = () =>
         </template>
       </BModalSheet>
     </Transition>
-  </section>
+  </FeedPage>
 </template>
 <style scoped>
-.profile{display:flex;flex-direction:column}
-.top{display:flex;align-items:center;gap:4px;padding:4px 8px 0}
 @media (min-width:600px){.posts{padding:0 16px}}
-.title{font-weight:700;font-size:var(--fs-body)}
 .tabs{margin:4px 16px 12px}
 .edit{display:flex;flex-direction:column;gap:10px}
 .label{margin:0;font-weight:600}

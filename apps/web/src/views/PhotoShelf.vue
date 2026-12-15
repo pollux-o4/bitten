@@ -26,7 +26,7 @@ defineExpose({ reload, items });
     <BEmpty v-else-if="!items.length && empty" :icon="icon">{{ empty }}</BEmpty>
     <BBentoGrid v-else photos>
       <template v-for="p in items" :key="p.id">
-        <BMediaTile v-if="srcs[p.id]" :span="1" :ratio="1" :src="srcs[p.id] ?? undefined" :alt="p.alt" @select="emit('select', p, srcs[p.id] ?? '')">
+        <BMediaTile v-if="srcs[p.id]" :span="1" :ratio="1" :src="srcs[p.id] ?? undefined" :alt="p.alt" :sensitive="p.sensitive" @select="emit('select', p, srcs[p.id] ?? '')">
           <BGlassTag v-if="p.by !== undefined || p.removable !== undefined" class="by">{{ author(p).label }}</BGlassTag>
         </BMediaTile>
         <BTile v-else :span="1" class="gone" role="status">{{ t('gallery.shelf.cannotOpen') }}</BTile>

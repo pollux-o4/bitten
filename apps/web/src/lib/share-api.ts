@@ -69,7 +69,7 @@ export const memberApi = {
 
 /** SHARE-006 공용 갤러리: 방장·참여자가 경로만 다르고 계약은 같다(Strategy의 재료). */
 export interface SharedGalleryApi {
-  list: (q?: { offset?: number; limit?: number; order?: 'new' | 'old'; only?: 'mine' }) => Promise<SharedItemDto[]>;
+  list: (q?: { offset?: number; limit?: number; order?: 'new' | 'old' }) => Promise<SharedItemDto[]>;
   publish: (dto: PublishSharedDto) => Promise<SharedItemDto>;
   remove: (id: string) => Promise<void>;
   fileUrl: (id: string) => string;

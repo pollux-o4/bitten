@@ -4,11 +4,10 @@ import {
   BEmpty,
   BFeedPost,
   BGlassBar,
-  BIcon,
   BModalSheet,
+  BPageBar,
   BPostDetail,
   BPressButton,
-  type NavItem,
   t,
 } from '@bitten/ui';
 import { computed, ref } from 'vue';
@@ -17,6 +16,7 @@ import { useCircle } from '../lib/circle';
 import { dmDevice } from '../lib/dm-device';
 import { useDockClaim } from '../lib/dock';
 import { deviceSaves, hostLikes } from '../lib/feed';
+import { useFeedNav } from '../lib/feed-nav';
 import { ago, chatStamp } from '../lib/format';
 import { SCREEN, useMedia } from '../lib/media';
 import { author, type Photo, photoPrompt, sharedSource, usePhotoList } from '../lib/photo-source';
@@ -115,9 +115,6 @@ const activityRows = computed(() =>
     thumb: srcs.value[a.item] ?? undefined,
   })),
 );
-const openActivity = () => {
-  circle.go({ kind: 'activity' });
-};
 const fromActivity = (id: string) => {
   const item = act.list.value.find((a) => a.id === id)?.item;
   act.markSeen();
@@ -131,36 +128,21 @@ const leaveActivity = () => {
 };
 // 새 대화 후보: 나 빼고, 방장 맨 앞(참여자가 가장 먼저 찾는 상대). 정렬은 안정적이라 나머지 순서는 서클 줄 그대로.
 const dmPeople = computed(() => circle.row.value.filter((p) => !p.me).sort((a, b) => Number(b.host) - Number(a.host)));
-// 피드 아래 막대(인스타그램 관례): 피드 본 화면에서만 앱 탭 막대 자리를 빌린다. 대화·프로필 같은 아래 단계는 제 머리의 '뒤로'로 나온다.
 const narrow = useMedia(`not ${SCREEN.desktop}`);
-const onFeed = computed(() => circle.place.value.kind === 'feed');
-useDockClaim(() => narrow.value && onFeed.value);
-const inboxLabel = computed(() =>
-  dm.unread.value ? `${t('dm.inbox.open')} ${t('feed.dock.unread', { count: dm.unread.value })}` : t('dm.inbox.open'),
-);
-const dockItems = computed<NavItem[]>(() => {
-  const unread = dm.unread.value;
-  return [
-    { id: 'exit', label: t('feed.dock.exit'), icon: 'photos' },
-    { id: 'feed', label: t('feed.dock.feed'), icon: 'home' },
-    { id: 'compose', label: t('feed.post.compose'), icon: 'plus' },
-    {
-      id: 'inbox',
-      label: inboxLabel.value,
-      icon: 'send',
-      badge: unread,
-    },
-    { id: 'me', label: t('feed.dock.me'), icon: 'person' },
-  ];
-});
 const myKey = computed(() => circle.row.value.find((p) => p.me)?.key);
-const dockGo = (id: string) => {
-  if (id === 'exit') emit('exit');
-  else if (id === 'feed') scrollTo({ top: 0, behavior: 'smooth' });
-  else if (id === 'compose') emit('compose');
-  else if (id === 'inbox') circle.go({ kind: 'inbox' });
-  else if (id === 'me' && myKey.value) circle.visit(myKey.value);
-};
+const nav = useFeedNav({
+  place: circle.place,
+  myKey,
+  unread: dm.unread,
+  fresh: computed(() => act.fresh.value > 0),
+  narrow,
+  go: circle.go,
+  visit: circle.visit,
+  exit: () => emit('exit'),
+  compose: () => emit('compose'),
+  top: () => scrollTo({ top: 0, behavior: 'smooth' }),
+});
+useDockClaim(() => nav.showDock.value);
 const inMessages = computed(() => circle.place.value.kind === 'inbox' || circle.place.value.kind === 'chat');
 const remove = (p: Photo) => {
   openId.value = undefined;
@@ -197,11 +179,6 @@ defineExpose({ reload: reloadAll, items });
       @discard="dm.chat.discard"
     />
     <ActivityView v-else-if="inActivity" :rows="activityRows" @back="leaveActivity" @open="fromActivity" />
-    <BEmpty v-else-if="phase === 'loading'" icon="photos">{{ t('gallery.shelf.loading') }}</BEmpty>
-    <BEmpty v-else-if="phase === 'closed'" icon="lock" :title="t('gallery.shelf.closed')">{{ t('gallery.shelf.closedNote') }}</BEmpty>
-    <BEmpty v-else-if="phase === 'failed'" icon="cloud" :title="t('gallery.shelf.failed')">
-      <template #action><BPressButton variant="secondary" @click="reload">{{ t('share.join.retry') }}</BPressButton></template>
-    </BEmpty>
     <ProfileView
       v-else-if="shownPerson"
       :side="side"
@@ -215,20 +192,13 @@ defineExpose({ reload: reloadAll, items });
       @message="circle.go({ kind: 'chat', key: $event })"
     />
     <template v-else>
-      <div class="bar">
-        <BPressButton v-if="!narrow" variant="plain" shape="round" :label="t('feed.post.compose')" @click="emit('compose')"><BIcon name="plus" /></BPressButton>
-        <span class="grow" />
-        <BPressButton variant="plain" shape="round" class="inbox" :label="t('activity.list.open')" @click="openActivity">
-          <BIcon name="heart" />
-          <span v-if="act.fresh.value" class="dot" aria-hidden="true" />
-        </BPressButton>
-        <!-- 넓은 화면은 아래 막대가 없어 머리에 둔다. -->
-        <BPressButton v-if="!narrow" variant="plain" shape="round" class="inbox" :label="inboxLabel" @click="circle.go({ kind: 'inbox' })">
-          <BIcon name="send" />
-          <span v-if="dm.unread.value" class="badge">{{ dm.unread.value > 99 ? "99+" : dm.unread.value }}</span>
-        </BPressButton>
-      </div>
-      <BEmpty v-if="!items.length" icon="photos">{{ t('gallery.shared.empty') }}</BEmpty>
+      <BPageBar sticky :title="t('feed.dock.feed')" :actions="nav.head.value" @select="nav.run" />
+      <BEmpty v-if="phase === 'loading'" icon="photos">{{ t('gallery.shelf.loading') }}</BEmpty>
+      <BEmpty v-else-if="phase === 'closed'" icon="lock" :title="t('gallery.shelf.closed')">{{ t('gallery.shelf.closedNote') }}</BEmpty>
+      <BEmpty v-else-if="phase === 'failed'" icon="cloud" :title="t('gallery.shelf.failed')">
+        <template #action><BPressButton variant="secondary" @click="reload">{{ t('share.join.retry') }}</BPressButton></template>
+      </BEmpty>
+      <BEmpty v-else-if="!items.length" icon="photos">{{ t('gallery.shared.empty') }}</BEmpty>
       <BCircleRow v-else :people="row" @select="circle.visit" />
       <BFeedPost
         v-for="p in items"
@@ -242,6 +212,7 @@ defineExpose({ reload: reloadAll, items });
         :when="ago(p.createdAt)"
         :src="srcs[p.id] ?? undefined"
         :alt="p.alt"
+        :sensitive="p.sensitive"
         :caption="photoPrompt(p)"
         :comments="countOf(p)"
         @remix="emit('remix', photoPrompt(p) ?? '')"
@@ -261,6 +232,7 @@ defineExpose({ reload: reloadAll, items });
           :when="ago(opened.createdAt)"
           :src="srcs[opened.id] ?? undefined"
           :alt="opened.alt"
+          :sensitive="opened.sensitive"
           :caption="photoPrompt(opened)"
           :comments="comments"
           :removable="!!opened.removable"
@@ -273,17 +245,12 @@ defineExpose({ reload: reloadAll, items });
       </BModalSheet>
     </Transition>
     <Teleport to="body">
-      <BGlassBar v-if="narrow && onFeed" class="dock" icon-only :label="t('feed.dock.label')" :items="dockItems" current="feed" @select="dockGo" />
+      <BGlassBar v-if="nav.showDock.value" class="dock" icon-only :label="t('feed.dock.label')" :items="nav.dock.value" :current="nav.current.value" @select="nav.run" />
     </Teleport>
   </div>
 </template>
 <style scoped>
 .feed{max-width:470px;width:100%;margin:0 auto;display:flex;flex-direction:column}
-.bar{display:flex;align-items:center;padding:6px 4px 0}
-.grow{flex:1}
-.inbox{position:relative}
-.dot{position:absolute;top:8px;right:8px;width:8px;height:8px;border-radius:50%;background:var(--danger)}
-.badge{position:absolute;top:2px;right:0;min-width:18px;height:18px;padding:0 5px;border-radius:var(--r-pill);background:var(--danger);color:var(--on-tint);font-size:var(--fs-footnote);font-weight:650;line-height:18px;text-align:center}
 /* 앱 탭 막대와 같은 자리·모양(빌린 자리, lib/dock). */
-.dock{position:fixed;left:16px;right:16px;bottom:calc(14px + env(safe-area-inset-bottom));max-width:480px;margin:0 auto;z-index:5}
+.dock{position:fixed;left:16px;right:16px;bottom:calc(14px + env(safe-area-inset-bottom));max-width:480px;margin:0 auto;z-index:25}
 </style>

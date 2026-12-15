@@ -28,6 +28,8 @@ export interface Photo {
   liked?: boolean;
   /** 참여자 내 그림: 그 결과를 만든 값(「설정값도 함께」). */
   settings?: Record<string, unknown>;
+  /** 공용: 민감한 콘텐츠(SHARE-006 5a, 흐리게 가려 보인다). */
+  sensitive?: boolean;
 }
 
 /** 이 기기에 봉인 열쇠가 없음(SHARE-005 9): 화면은 복구 비밀번호를 묻는다. */
@@ -48,10 +50,10 @@ export const heldSource = (name: string, items: readonly Photo[], src: (id: stri
   src: (p) => src(p.id),
 });
 
-/** SHARE-006: 공용 갤러리. 방장·참여자는 api만 다르다. only='mine'이면 내가 올린 것만. */
-export const sharedSource = (api: SharedGalleryApi, only?: 'mine'): PhotoSource => ({
-  key: `shared:${only ?? 'all'}`,
-  list: async () => (await api.list({ order: 'new', ...(only ? { only } : {}) })).map(sharedPhoto),
+/** SHARE-006: 공용 갤러리(피드). 방장·참여자는 api만 다르다. */
+export const sharedSource = (api: SharedGalleryApi): PhotoSource => ({
+  key: 'shared',
+  list: async () => (await api.list({ order: 'new' })).map(sharedPhoto),
   src: (p) => api.fileUrl(p.id),
 });
 const sharedPhoto = (s: SharedItemDto): Photo => ({
@@ -66,6 +68,7 @@ const sharedPhoto = (s: SharedItemDto): Photo => ({
   likes: s.likes ?? 0,
   liked: s.liked ?? false,
   ...(s.settings ? { settings: s.settings } : {}),
+  ...(s.sensitive ? { sensitive: true } : {}),
 });
 
 /** 공용 항목의 올린 사람(SSoT): 내 것 「나」, 닉네임 없음 = 방장. key는 사람을 세는 데 쓴다. */
@@ -75,21 +78,23 @@ export function author(p: Photo): { kind: 'me' | 'host' | 'member'; key: string;
   return { kind: 'member', key: p.author ?? p.by, label: p.by };
 }
 /** 공용 머리 요약: 몇 장·몇 명. O(n). */
-export const shelfSummary = (items: readonly Photo[]) => ({
-  count: items.length,
-  people: new Set(items.map((p) => author(p).key)).size,
-});
 /** 함께 보낸 프롬프트(없거나 빈 글이면 undefined). */
 export function photoPrompt(p: Photo): string | undefined {
   const v = p.settings?.prompt;
   return typeof v === 'string' && v.trim() ? v : undefined;
 }
 /** SHARE-006 2·3: 올리기 본문 정본. 그림만, 「설정값도 함께」를 고른 때만 프롬프트. 동의는 카드가 막는다. */
-export function publishBody(image: Uint8Array, settings: Photo['settings'], withSettings: boolean): PublishSharedDto {
-  const prompt = withSettings ? settings?.prompt : undefined;
+/** PublishCard가 고른 것: 「설정값도 함께」·「민감한 콘텐츠」. */
+export interface PublishChoice {
+  withSettings: boolean;
+  sensitive: boolean;
+}
+export function publishBody(image: Uint8Array, settings: Photo['settings'], choice: PublishChoice): PublishSharedDto {
+  const prompt = choice.withSettings ? settings?.prompt : undefined;
   return {
     image,
     agreed: true,
+    ...(choice.sensitive ? { sensitive: true } : {}),
     ...(typeof prompt === 'string' && prompt ? { settings: { prompt } } : {}),
   };
 }

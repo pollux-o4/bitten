@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { BEmpty, BIcon, BPressButton, BThreadList, t } from '@bitten/ui';
+import { BEmpty, BThreadList, t } from '@bitten/ui';
+import FeedPage from './FeedPage.vue';
 
 /**
  * SHARE-012 활동: 남이 내 그림에 남긴 좋아요·댓글(최신 순). 데이터는 FeedView(useActivity)가 쥐고 여기는 그리기만.
@@ -19,18 +20,9 @@ defineProps<{
 const emit = defineEmits<{ back: []; open: [key: string] }>();
 </script>
 <template>
-  <section class="activity" :aria-label="t('activity.list.title')">
-    <nav class="top">
-      <BPressButton variant="plain" shape="round" :label="t('dm.nav.back')" @click="emit('back')"><BIcon name="back" /></BPressButton>
-      <h2 class="title">{{ t('activity.list.title') }}</h2>
-    </nav>
+  <FeedPage dock :label="t('activity.list.title')" :title="t('activity.list.title')" :back-label="t('dm.nav.back')" @back="emit('back')">
     <BThreadList :threads="rows" @open="emit('open', $event)">
       <template #empty><BEmpty icon="heart">{{ t('activity.list.empty') }}</BEmpty></template>
     </BThreadList>
-  </section>
+  </FeedPage>
 </template>
-<style scoped>
-.activity{display:flex;flex-direction:column}
-.top{display:flex;align-items:center;gap:4px;padding:4px 8px}
-.title{margin:0;font-weight:650;font-size:var(--fs-title)}
-</style>

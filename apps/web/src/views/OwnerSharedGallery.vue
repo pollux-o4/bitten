@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import type { AssetDto } from '@bitten/contracts';
-import { BBentoGrid, BEmpty, BIcon, BMediaTile, BPressButton, BTile, t } from '@bitten/ui';
+import { BBentoGrid, BEmpty, BMediaTile, BPressButton, BTile, t } from '@bitten/ui';
 import { computed, ref } from 'vue';
 import { api } from '../lib/api';
 import { altText } from '../lib/format';
-import { publishBody } from '../lib/photo-source';
+import { type PublishChoice, publishBody } from '../lib/photo-source';
 import { assetBlob } from '../lib/share';
 import { sharedGalleryApi } from '../lib/share-api';
 import { useBitten } from '../lib/store';
@@ -25,19 +25,16 @@ const close = () => {
   picking.value = false;
   picked.value = undefined;
 };
-const publish = (a: AssetDto, withSettings: boolean) =>
+const publish = (a: AssetDto, choice: PublishChoice) =>
   run(async () => {
     const bytes = new Uint8Array(await (await assetBlob(a.id)).arrayBuffer());
-    await sharedGalleryApi.owner.publish(publishBody(bytes, { prompt: a.prompt }, withSettings));
+    await sharedGalleryApi.owner.publish(publishBody(bytes, { prompt: a.prompt }, choice));
     close();
     await gallery.value?.reload();
   });
 </script>
 <template>
   <SharedGallery ref="gallery" side="owner" @compose="picking = true" @exit="emit('exit')">
-    <template #action>
-      <BPressButton v-if="!picking" variant="primary" @click="picking = true"><BIcon name="plus" :size="16" />{{ t('gallery.shared.publish') }}</BPressButton>
-    </template>
     <template #lead>
       <PublishCard v-if="picked" :src="api.fileUrl(picked.id)" :alt="altText(picked.prompt)" :can-settings="!!picked.prompt" :busy="busy" :error="error" @cancel="close" @publish="(w) => picked && publish(picked, w)" />
       <BTile v-else-if="picking" :span="4" class="pick">
