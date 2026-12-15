@@ -71,7 +71,7 @@ const { over } = useOverflow(cap);
 <style scoped>
 .post{display:flex;flex-direction:column;padding-bottom:16px;container-type:inline-size}
 .head{display:flex;align-items:center;gap:4px;padding:8px 2px 8px 12px;min-width:0}
-.who{flex:1;min-width:0;min-height:0;padding:0;justify-content:flex-start;gap:10px;font-weight:400;text-align:left}
+.who{flex:1;min-width:0;min-height:0;padding:0;border:0;justify-content:flex-start;gap:10px;font-weight:400;text-align:left}
 .txt{min-width:0;display:flex;flex-direction:column;gap:1px;line-height:var(--lh-tight)}
 .line{display:flex;align-items:baseline;gap:4px;min-width:0;font-size:var(--fs-caption)}
 .name{font-weight:650;color:var(--ink);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -86,6 +86,6 @@ const { over } = useOverflow(cap);
 .text{margin:0;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;overflow-wrap:anywhere;line-height:1.45}
 .text.open{display:block;-webkit-line-clamp:unset;line-clamp:none}
 .text b{font-weight:650}
-.more,.all{padding:0;min-height:0;color:var(--ink-muted);font-size:var(--fs-caption);font-weight:500}
+.more,.all{padding:0;border:0;min-height:0;color:var(--ink-muted);font-size:var(--fs-caption);font-weight:500}
 @container (min-width:480px){.pic{border-radius:var(--r-photo);outline:1px solid color-mix(in srgb,var(--ink) 8%,transparent);outline-offset:-1px}.head{padding-left:2px}.body{padding:0 2px}.acts{padding:4px 0 0}}
 </style>

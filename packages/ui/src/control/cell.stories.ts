@@ -15,7 +15,7 @@ export const Kinds: StoryObj = {
       colors: { bg: '#222222', ink: '#DDDDDD', dim: '#999999' },
       opts: ['euler', 'euler_ancestral', 'dpmpp_2m', 'er_sde'],
     }),
-    template: `<div style="display:grid;gap:16px;padding:16px;background:#353535;width:300px;padding-bottom:180px">
+    template: `<div style="display:grid;gap:16px;padding:16px;background:#353535;width:300px;max-width:100%;box-sizing:border-box;padding-bottom:180px">
       <div style="height:20px"><BCellField v-model="line" label="filename_prefix" kind="line" :scale="1" :colors="colors" /></div>
       <div style="height:90px"><BCellField v-model="area" label="positive_prompt" name="positive_prompt" kind="area" :scale="1" :colors="colors" /></div>
       <div style="height:20px"><BCellField v-model="find" label="sampler_name" kind="pick" :scale="1" :colors="colors" :options="opts" current="er_sde" /></div>

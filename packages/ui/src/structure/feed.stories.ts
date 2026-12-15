@@ -14,13 +14,13 @@ export const Avatar: StoryObj = {
     setup: () => ({ people: ['지수', '민지', '하린', '도윤', '아주긴닉네임을쓰는사람'] }),
     template: `
       <div style="display:grid;gap:16px">
-        <div style="display:flex;gap:14px;align-items:center">
+        <div style="display:flex;flex-wrap:wrap;gap:14px;align-items:center">
           <BAvatarRing name="지수" ring="live" size="lg" />
           <BAvatarRing name="민지" ring="new" size="lg" />
           <BAvatarRing name="도윤" ring="seen" size="lg" />
           <BAvatarRing name="하린" ring="none" size="lg" />
         </div>
-        <div style="display:flex;gap:10px">
+        <div style="display:flex;flex-wrap:wrap;gap:10px">
           <BAvatarRing v-for="p in people" :key="p" :name="p" />
         </div>
       </div>`,
@@ -47,7 +47,7 @@ export const Burst: StoryObj = {
     components: { BHeartBurst },
     setup: () => ({ play: ref(1), src: src(2) }),
     template: `
-      <div style="position:relative;width:320px;aspect-ratio:4/5;border-radius:12px;overflow:hidden;user-select:none" @dblclick="play++">
+      <div style="position:relative;width:min(320px,100%);aspect-ratio:4/5;border-radius:12px;overflow:hidden;user-select:none" @dblclick="play++">
         <img :src="src" alt="" style="width:100%;height:100%;object-fit:cover;display:block" />
         <BHeartBurst :play="play" />
       </div>`,
