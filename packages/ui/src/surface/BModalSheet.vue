@@ -85,7 +85,7 @@ const { down, move, up } = useSheetDrag(root, () => emit('close'));
 .close{justify-self:end;margin-right:-13px}
 .head :deep(:focus-visible){outline-offset:-6px}
 .body{flex:1;min-height:0;padding:8px 18px 24px}
-.wide .body{padding:0}
+.scrim.wide .body{padding:0}
 /* 막대가 본문 폭을 깎아 아래 고정 줄과 어긋나지 않게 숨긴다. 남은 양은 잘린 행이 알린다. */
 .body{scrollbar-width:none}
 .body::-webkit-scrollbar{display:none}
@@ -98,10 +98,10 @@ const { down, move, up } = useSheetDrag(root, () => emit('close'));
   .sheet::after,.grab{display:none}
   .head{padding-top:12px}
   .scrim.wide{align-items:center;justify-content:center;background:color-mix(in srgb,var(--media-bg) 72%,transparent)}
-  .wide .sheet{position:relative;inset:auto;width:auto;max-width:calc(100vw - 96px);max-height:none;transform-origin:center}
+  .scrim.wide .sheet{position:relative;inset:auto;width:auto;max-width:calc(100vw - 96px);max-height:none;transform-origin:center}
   /* 큰 창은 내용이 머리를 대신한다: 닫기만 오른쪽 위에 띄운다(이름은 aria-label). */
-  .wide .head{position:absolute;top:0;right:0;z-index:1;display:block;padding:10px 12px}
-  .wide .title{display:none}
-  .wide .close{margin:0}
+  .scrim.wide .head{position:absolute;top:0;right:0;z-index:1;display:block;padding:10px 12px}
+  .scrim.wide .title{display:none}
+  .scrim.wide .close{margin:0}
 }
 </style>
