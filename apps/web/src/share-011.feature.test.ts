@@ -1,7 +1,10 @@
 import { describeFeature, loadFeature } from '@amiceli/vitest-cucumber';
 import type { EnvelopeDto, SealKeyDto } from '@bitten/contracts';
 import { expect } from 'vitest';
+import { effectScope, nextTick, ref } from 'vue';
 import { type DmKey, newNonce, openFrom, safetyNumber, sealFor, withIds } from './lib/dm-seal';
+import type { SharedGalleryApi } from './lib/share-api';
+import { useMessages } from './lib/social';
 
 // SHARE-011 5·7 기기 쪽 정본(ADR-0029). host는 봉투를 나르기만 하므로 여기서 host의 조작을 흉내 낸다.
 const feature = await loadFeature('apps/web/features/SHARE-011.feature');
@@ -19,6 +22,11 @@ async function person(): Promise<Person> {
   return { priv: pair.privateKey, me };
 }
 const as = (p: Person) => ({ id: p.me.id, priv: p.priv });
+
+const settle = async () => {
+  for (let i = 0; i < 20; i += 1) await new Promise((r) => setTimeout(r, 0));
+  await nextTick();
+};
 
 describeFeature(feature, ({ Background, Scenario, ScenarioOutline }) => {
   let jisu: Person;
@@ -98,4 +106,50 @@ describeFeature(feature, ({ Background, Scenario, ScenarioOutline }) => {
       expect(await safetyNumber([jisu.me.id, next.me.id])).not.toEqual(await safetyNumber([jisu.me.id, minji.me.id]));
     });
   });
+
+  Scenario(
+    'share_011_outbox 보내기에 실패한 글은 말풍선으로 남고 다시 보내면 한 번만 간다',
+    ({ Given, When, Then }) => {
+      const theirs: SealKeyDto[] = [];
+      const sent: string[] = [];
+      let dm: ReturnType<typeof useMessages>;
+      Given('민지 열쇠가 아직 host에 없다', async () => {
+        const mine = jisu.me.key;
+        const api = {
+          dmKeys: async () => ({ mine: [mine], theirs: [...theirs] }),
+          thread: async () => [],
+          threads: async () => [],
+          send: async () => {
+            sent.push('x');
+            return { id: `m${sent.length}`, at: Date.now() };
+          },
+        } as unknown as SharedGalleryApi;
+        effectScope().run(() => {
+          dm = useMessages(ref(api), ref('a-민지'), {
+            pick: async () => ({ priv: jisu.priv, key: mine }),
+            warm: async () => {},
+          });
+        });
+        await settle();
+      });
+      When('지수가 {string}을 보내면', async (_, text: string) => {
+        dm.chat.send(text);
+        await settle();
+      });
+      Then('대화에 {string}이 실패로 남는다', (_, text: string) => {
+        expect(dm.chat.lines.value.map((m) => [m.text, m.state])).toEqual([[text, 'failed']]);
+        expect(sent).toEqual([]);
+      });
+      When('민지가 열쇠를 등록하고 지수가 다시 보내면', async () => {
+        theirs.push(minji.me.key);
+        const failed = dm.chat.lines.value[0];
+        if (failed) await dm.chat.retry(failed.id);
+        await settle();
+      });
+      Then('대화에 {string}이 한 번만 보낸 글로 있다', (_, text: string) => {
+        expect(dm.chat.lines.value.map((m) => [m.text, m.state])).toEqual([[text, undefined]]);
+        expect(sent).toHaveLength(1);
+      });
+    },
+  );
 });

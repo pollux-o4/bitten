@@ -15,6 +15,7 @@ import {
 } from '@bitten/ui';
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { api } from '../lib/api';
+import { placeOf } from '../lib/circle';
 import { useDensity } from '../lib/density';
 import { altText } from '../lib/format';
 import { useGalleryBulk } from '../lib/galleryBulk';
@@ -86,6 +87,14 @@ const peekPick = (i: number) => {
   if (id) emit('open', id);
 };
 const route = useStackRoute();
+// 피드 안 자리(프로필·메시지·활동) 주소로 들어오면 공용 보기를 연다(링크·뒤로가기로 바로 그 자리).
+watch(
+  [() => route.key.value, sharing],
+  ([key, on]) => {
+    if (on && key && placeOf(key).kind !== 'feed') filter.value = 'shared';
+  },
+  { immediate: true },
+);
 const stackItems = computed(
   () => (route.key.value ? layout.value.byKey.get(route.key.value)?.stack.items : null) ?? null,
 );

@@ -4,6 +4,7 @@ import { t } from '@bitten/ui';
 import { computed, onMounted, ref, watch } from 'vue';
 import { api } from '../../lib/api';
 import { copyText } from '../../lib/clipboard';
+import { warmOwnerDm } from '../../lib/dm-device';
 import { inviteUrl, shareApi } from '../../lib/share-api';
 import { loadTrust, saveTrust, type Trust } from '../../lib/share-reach';
 import { tagSavedMessage } from '../../lib/share-tag';
@@ -33,7 +34,15 @@ const failed = () => notify({ message: t('share.panel.failed') });
 /** 제공자 동작은 모두 이 길: host에 바꾸고 → 정본(host)을 다시 읽는다. 실패는 알림 하나(Command). */
 const act = (task: () => Promise<unknown>) => void task().then(reload).catch(failed);
 
-const on = computed({ get: () => !!state.value?.enabled, set: (v) => act(() => shareApi.enable(v)) });
+const on = computed({
+  get: () => !!state.value?.enabled,
+  set: (v) =>
+    act(async () => {
+      await shareApi.enable(v);
+      // SHARE-011 6: 켜는 순간 방장 메시지 열쇠도 등록(참여자가 먼저 보낼 수 있게).
+      if (v) await warmOwnerDm();
+    }),
+});
 /** 워크플로마다 그림을 만드는지(host 판정). 못 읽은 워크플로는 모른다로 두어 막지 않는다. */
 const pictures = ref<Record<string, boolean | undefined>>({});
 watch(customs, async (list) => {

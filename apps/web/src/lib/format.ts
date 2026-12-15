@@ -75,6 +75,21 @@ export const bytes = (n: number) =>
       ? `${Math.round(n / MIB)}MB`
       : `${n > 0 ? Math.max(1, Math.round(n / 1024)) : 0}KB`;
 
+/** SHARE-011 대화 시각(메신저 관례): 말풍선 아래는 시:분, 날이 바뀌면 가운데 날짜 줄(오늘·어제·요일 날짜). */
+export function chatStamp(at: number, now = Date.now()) {
+  const day0 = (x: number) => new Date(x).setHours(0, 0, 0, 0);
+  const d = Math.round((day0(now) - day0(at)) / 86400000);
+  const x = new Date(at);
+  const year = x.getFullYear() === new Date(now).getFullYear() ? undefined : 'numeric';
+  const day =
+    d <= 0
+      ? t('gallery.day.today')
+      : d === 1
+        ? t('gallery.day.yesterday')
+        : x.toLocaleDateString(locale(), { year, month: 'long', day: 'numeric', weekday: 'short' });
+  return { day, clock: x.toLocaleTimeString(locale(), { hour: 'numeric', minute: '2-digit' }) };
+}
+
 /** GAL: 갤러리 날짜 묶음(사진 앱 패턴). 최신순 입력의 순서를 지키고, 오늘·어제·이번 주·그 이전은 '<년>년 <월>월'. */
 export function dayGroups<T extends { createdAt: number }>(items: readonly T[], now = Date.now()) {
   const day = (at: number) => new Date(at).setHours(0, 0, 0, 0);

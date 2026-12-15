@@ -3,6 +3,7 @@ import { BGlassBar, BIcon, BPressButton, BSideBar, BTile, BTooltip, type NavItem
 import { computed, onMounted, ref, watch, watchEffect } from 'vue';
 import { useAssetFlow } from './lib/asset-flow';
 import { useHostRecovery } from './lib/desktop';
+import { warmOwnerDm } from './lib/dm-device';
 import { provideGen } from './lib/gen-port';
 import { keepIntent } from './lib/home-intent';
 import { copyText, guide, here, install, installStatus, run, steps } from './lib/install';
@@ -101,6 +102,8 @@ const toTop = () => scrollTo({ top: 0, behavior: 'instant' });
 const flow = useAssetFlow();
 const toaster = useToast();
 onMounted(() => {
+  // SHARE-011 6: 방장 기기 메시지 열쇠를 미리 등록(함께 쓰기가 꺼져 있으면 host가 거절, 무시).
+  void warmOwnerDm();
   start();
   addEventListener('hashchange', () => {
     cur.value = fromHash();

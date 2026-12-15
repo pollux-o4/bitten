@@ -5,7 +5,7 @@ import { useActivity } from '../lib/activity';
 import { useCircle } from '../lib/circle';
 import { dmDevice } from '../lib/dm-device';
 import { deviceSaves, hostLikes } from '../lib/feed';
-import { ago } from '../lib/format';
+import { ago, chatStamp } from '../lib/format';
 import { author, type Photo, photoPrompt, sharedSource, usePhotoList } from '../lib/photo-source';
 import { sharedGalleryApi } from '../lib/share-api';
 import { useComments, useMessages } from '../lib/social';
@@ -76,13 +76,18 @@ const chatPerson = computed(() => {
   return key ? { key, name: nameOfKey(key), src: circle.face(key) } : undefined;
 });
 const chatLines = computed(() =>
-  dm.chat.list.value.map((m) => ({
-    id: m.id,
-    mine: m.mine,
-    text: m.text ?? sealedText,
-    sealed: m.text === undefined,
-    when: ago(m.at),
-  })),
+  dm.chat.lines.value.map((m) => {
+    const at = chatStamp(m.at);
+    return {
+      id: m.id,
+      mine: m.mine,
+      text: m.text ?? sealedText,
+      sealed: m.text === undefined,
+      when: at.clock,
+      day: at.day,
+      ...(m.state ? { state: m.state } : {}),
+    };
+  }),
 );
 // SHARE-012: 활동(남이 내 그림에 남긴 일). 열면 본 것으로, 줄을 누르면 그 그림의 댓글 시트.
 const act = useActivity(api, props.side);
@@ -142,6 +147,8 @@ defineExpose({ reload: reloadAll, items });
       @open="circle.go({ kind: 'chat', key: $event })"
       @profile="circle.visit"
       @send="dm.chat.send"
+      @retry="dm.chat.retry"
+      @discard="dm.chat.discard"
     />
     <ActivityView v-else-if="inActivity" :rows="activityRows" @back="leaveActivity" @open="fromActivity" />
     <BEmpty v-else-if="phase === 'loading'" icon="photos">{{ t('gallery.shelf.loading') }}</BEmpty>

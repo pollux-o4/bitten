@@ -30,7 +30,15 @@ const props = defineProps<{
     unread: number;
   }[];
   chat?: { key: string; name: string; src?: string | undefined } | undefined;
-  messages: readonly { id: string; text: string; when: string; mine: boolean; sealed?: boolean }[];
+  messages: readonly {
+    id: string;
+    text: string;
+    when: string;
+    mine: boolean;
+    sealed?: boolean;
+    day?: string;
+    state?: 'sending' | 'failed';
+  }[];
   busy?: boolean;
   error?: string;
   /** SHARE-011 6·7: 이 기기 열쇠가 잠김 · 상대 열쇠 없음 · 안전 번호 · 상대 열쇠 바뀜. */
@@ -39,7 +47,15 @@ const props = defineProps<{
   safety?: readonly string[];
   changed?: boolean;
 }>();
-const emit = defineEmits<{ back: []; open: [key: string]; profile: [key: string]; send: [text: string]; accept: [] }>();
+const emit = defineEmits<{
+  back: [];
+  open: [key: string];
+  profile: [key: string];
+  send: [text: string];
+  retry: [id: string];
+  discard: [id: string];
+  accept: [];
+}>();
 const showSafety = ref(false);
 // 목록 한 칸 검색: 대화가 있는 사람은 대화로, 없는 사람은 「새 대화」로 같은 목록에 보인다(Instagram 받은편지함).
 const query = ref('');
@@ -93,7 +109,7 @@ const verify = () => {
       <BPressButton variant="secondary" @click="showSafety = true">{{ t('dm.safety.open') }}</BPressButton>
     </p>
     <p v-if="chat && (locked || noKeys)" class="warn">{{ t(locked ? 'dm.chat.locked' : 'dm.chat.cannotSend') }}</p>
-    <BChat v-if="chat" class="body" :messages="messages" :label="t('dm.chat.placeholder')" :send="t('dm.chat.send')" :max="MESSAGE_MAX" :busy="!!busy || !!locked || !!noKeys" @send="emit('send', $event)">
+    <BChat v-if="chat" class="body" :messages="messages" :label="t('dm.chat.placeholder')" :send="t('dm.chat.send')" :max="MESSAGE_MAX" :busy="!!locked" @send="emit('send', $event)" @retry="emit('retry', $event)" @discard="emit('discard', $event)">
       <template #note>{{ t('dm.chat.note') }}</template>
     </BChat>
     <template v-else>

@@ -90,6 +90,26 @@ test('share_002_settings_wired 설정에서 켜고 만든 초대 링크로 들�
   await member.waitForTimeout(600); // 나타나기 전환이 끝난 화면을 남긴다
   await member.screenshot({ path: 'test-results/share-006-published.png' });
 
+  // SHARE-011 실제 host: 방장이 메시지를 한 번도 열지 않았어도 참여자가 방장에게 보내고, 방장은 풀어 읽고 답한다.
+  await member.goto(`/#gallery/dm%2Fhost`);
+  const box = member.getByRole('textbox', { name: '메시지 보내기…' });
+  await box.fill(`안녕 방장 ${tag}`);
+  await box.press('Enter');
+  await expect(member.getByText(`안녕 방장 ${tag}`)).toBeVisible();
+  // 말풍선은 바로 보이고(보낼 글함), host에 닿으면 「보내는 중」이 걷힌다.
+  await expect(member.getByText('보내는 중')).toHaveCount(0, { timeout: 10_000 });
+  await expect(member.getByRole('alert')).toHaveCount(0);
+  await page.goto('/#gallery/dm');
+  await expect(page.getByText(`안녕 방장 ${tag}`)).toBeVisible({ timeout: 10_000 });
+  await page.getByRole('button', { name: /민지/ }).first().click();
+  const reply = page.getByRole('textbox', { name: '메시지 보내기…' });
+  await reply.fill(`반가워 ${tag}`);
+  await reply.press('Enter');
+  await expect(page.getByText(`반가워 ${tag}`)).toBeVisible();
+  await expect(page.getByRole('alert')).toHaveCount(0);
+  // 열어 둔 대화에 새로고침 없이 들어온다.
+  await expect(member.getByText(`반가워 ${tag}`)).toBeVisible({ timeout: 15_000 });
+
   // 끄고 정리: 다른 @global 테스트에 영향 없게.
   await request.put('/api/share/enabled', { data: { enabled: false } });
   await guest.close();
