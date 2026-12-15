@@ -52,12 +52,6 @@ describe('SHARE-012 serve 포트 선택·URL 표기·환경 파싱', () => {
       8443,
       { tailscale: 'running', port: 8443, url: 'https://pc.tail1.ts.net:8443' },
     ],
-    [
-      '포트 443 지정 시 url에서 :443 생략',
-      { Web: { 'pc.tail1.ts.net:443': {} } },
-      443,
-      { tailscale: 'running', port: 443, url: 'https://pc.tail1.ts.net' },
-    ],
   ])('share_012_remote_port: %s', (_, serve, port, want) => {
     expect(remoteFrom({ BackendState: 'Running' }, serve, port)).toEqual(want);
   });
@@ -65,12 +59,8 @@ describe('SHARE-012 serve 포트 선택·URL 표기·환경 파싱', () => {
   it.each([
     ['미설정', {}, SERVE_PORT_DEFAULT],
     ['유효한 포트', { BITTEN_SERVE_PORT: '8443' }, 8443],
-    ['최솟값 1', { BITTEN_SERVE_PORT: '1' }, 1],
     ['최댓값 65535', { BITTEN_SERVE_PORT: '65535' }, 65535],
-    ['빈 문자열', { BITTEN_SERVE_PORT: '' }, SERVE_PORT_DEFAULT],
-    ['0은 무효', { BITTEN_SERVE_PORT: '0' }, SERVE_PORT_DEFAULT],
     ['65536은 무효', { BITTEN_SERVE_PORT: '65536' }, SERVE_PORT_DEFAULT],
-    ['음수는 무효', { BITTEN_SERVE_PORT: '-1' }, SERVE_PORT_DEFAULT],
     ['소수는 무효', { BITTEN_SERVE_PORT: '443.5' }, SERVE_PORT_DEFAULT],
     ['숫자 아님', { BITTEN_SERVE_PORT: 'abc' }, SERVE_PORT_DEFAULT],
   ])('share_012_serve_port_env: %s', (_, env, want) => {

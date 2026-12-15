@@ -44,3 +44,26 @@ Feature: 믿음 수준별 접속 방식
     Given 이 PC의 tailnet 주소가 "100.64.0.7"이다
     When 믿음 수준 "stranger"를 고르고 기기 공유 링크를 저장하면
     Then 단계 상태는 "done,current,next"다
+
+  @SHARE-012
+  Scenario Outline: 초대는 손님이 따라 할 순서대로 링크를 담는다
+    Given 참여 링크가 있고 기기 공유 링크는 "<기기>"다
+    When 초대를 만들면
+    Then 초대 칸은 "<칸>"이고 한 번에 복사는 "<줄 수>"줄이다
+
+    Examples:
+      | 기기                                       | 칸          | 줄 수 |
+      | 없음                                       | join        | 1     |
+      | https://login.tailscale.com/admin/invite/a | device,join | 2     |
+
+  @SHARE-012
+  Scenario Outline: 기기 공유 링크 칸은 Tailscale 링크만 저장한다
+    When 기기 공유 링크 칸에 "<입력>"을 넣으면
+    Then 저장 가능은 "<저장>"이고 오류 표시는 "<오류>"다
+
+    Examples:
+      | 입력                                       | 저장 | 오류 |
+      | https://login.tailscale.com/admin/invite/a | 예   | 아니오 |
+      | http://login.tailscale.com/admin/invite/a  | 아니오 | 예   |
+      | https://evil.example/invite/a              | 아니오 | 예   |
+      |                                            | 아니오 | 아니오 |

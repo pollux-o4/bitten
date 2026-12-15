@@ -1,5 +1,8 @@
 import { describeFeature, loadFeature } from '@amiceli/vitest-cucumber';
+import { deviceLink } from '@bitten/contracts';
 import { expect } from 'vitest';
+import { editField } from './lib/field-check';
+import { inviteMessage, inviteSteps } from './lib/share-invite';
 import { isManual, type Reach, reachFor, stepStates, type Trust } from './lib/share-reach';
 
 // SHARE-002 사례의 정본은 features/SHARE-002.feature.
@@ -75,6 +78,36 @@ describeFeature(feature, ({ Scenario, ScenarioOutline }) => {
     When('믿음 수준 "stranger"를 고르고 기기 공유 링크를 저장하면', () => pick('stranger'));
     Then('단계 상태는 {string}다', (_, want: string) => {
       expect(stepStates(reach.steps, { invited: false, linked: true, acked: new Set() }).join(',')).toBe(want);
+    });
+  });
+
+  ScenarioOutline('초대는 손님이 따라 할 순서대로 링크를 담는다', ({ Given, When, Then }, ex) => {
+    let links = { join: 'https://pc.ts.net:41873/join#c' } as { join: string; device?: string };
+    let ids = '';
+    let lines = 0;
+    Given('참여 링크가 있고 기기 공유 링크는 {string}다', () => {
+      if (ex['기기'] !== '없음') links = { ...links, device: ex['기기'] ?? '' };
+    });
+    When('초대를 만들면', () => {
+      ids = inviteSteps(links)
+        .map((s) => s.id)
+        .join(',');
+      lines = inviteMessage(links).split('\n').length;
+    });
+    Then('초대 칸은 {string}이고 한 번에 복사는 {string}줄이다', () => {
+      expect(ids).toBe(ex['칸']);
+      expect(String(lines)).toBe(ex['줄 수']);
+    });
+  });
+
+  ScenarioOutline('기기 공유 링크 칸은 Tailscale 링크만 저장한다', ({ When, Then }, ex) => {
+    let edit = { invalid: false } as { invalid: boolean; next?: string };
+    When('기기 공유 링크 칸에 {string}을 넣으면', () => {
+      edit = editField(ex['입력'] ?? '', undefined, deviceLink);
+    });
+    Then('저장 가능은 {string}이고 오류 표시는 {string}다', () => {
+      expect(edit.next ? '예' : '아니오').toBe(ex['저장']);
+      expect(edit.invalid ? '예' : '아니오').toBe(ex['오류']);
     });
   });
 });
