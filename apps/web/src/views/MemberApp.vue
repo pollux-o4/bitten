@@ -139,6 +139,11 @@ const use = () => {
           <div v-if="shows('install')" ref="installAnchor" class="install-anchor">
             <InstallPanel single :status="installStatus" :here="here" :progress="steps.progress.value" :folded="steps.folded.value" @act="actInstall" @fold="steps.fold" @check="steps.recheck" />
           </div>
+          <!-- SHARE-012 8: 받은 쪽도 자기 PC가 있으면 되돌려 초대한다(관계는 각 PC가 따로 허락). -->
+          <BTile v-if="shows('giveBack')" :span="4" :label="t('share.giveBack.label')">
+            <p class="b-meta">{{ t('share.giveBack.note') }}</p>
+            <p class="b-meta">{{ t('share.giveBack.how') }}</p>
+          </BTile>
           <BTile v-if="canPasskey && shows('passkey')" :span="4" :label="t('share.mine.passkeyAdd')">
             <p class="b-meta">{{ linked ? t('share.mine.passkeyAdded') : t('share.mine.passkeyNote') }}</p>
             <BPressButton v-if="!linked" variant="secondary" :loading="busy" @click="link">{{ t('share.mine.passkeyAdd') }}</BPressButton>

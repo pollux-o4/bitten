@@ -105,6 +105,7 @@ export interface AuditRecord {
   kind:
     | 'enable'
     | 'tag'
+    | 'deviceLink'
     | 'invite'
     | 'join'
     | 'run'
@@ -125,6 +126,8 @@ export interface ShareConfig {
   enabled: boolean;
   /** 12: 방 이름표. 처음 켤 때 무작위로 정한다. */
   tag?: string;
+  /** SHARE-012: 주인이 붙여 넣은 이 PC 기기 공유 링크. */
+  deviceLink?: string;
   published: string[];
   /** SHARE-005 4: 없는 닉네임의 가짜 솔트를 정하는 방 비밀(base64url). 처음 쓸 때 생긴다. */
   saltKey?: string;

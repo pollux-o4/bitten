@@ -7,7 +7,7 @@ import { discoverEngines } from './discover.ts';
 import { defaultLookup } from './engine-url.ts';
 import { createModelDownloads } from './model-download.ts';
 import { createHttpTemplateSource } from './official-source.ts';
-import { createTailscaleOwner, createTailscaleProbe } from './remote.ts';
+import { createTailscaleOwner, createTailscaleProbe, servePortFromEnv } from './remote.ts';
 import { createNodeSpaceProbe, LOW_SPACE_BYTES } from './space.ts';
 import type { VaultService } from './vault.ts';
 
@@ -58,7 +58,7 @@ function serviceDefaults(
     createEngine:
       rawDeps.createEngine ?? ((cfg) => createComfyHttp({ id: cfg.id, label: cfg.label, baseUrl: cfg.url })),
     discover: rawDeps.discover ?? ((known) => discoverEngines({ fetch, known })),
-    remote: rawDeps.remote ?? createTailscaleProbe(),
+    remote: rawDeps.remote ?? createTailscaleProbe(servePortFromEnv(process.env)),
     ownerLogin: rawDeps.ownerLogin ?? createTailscaleOwner(),
     modelDownloads:
       rawDeps.modelDownloads ??

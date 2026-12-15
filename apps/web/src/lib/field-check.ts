@@ -15,3 +15,17 @@ export function checkField<R extends string>(raw: string, rule: (raw: string) =>
   if ('ok' in got) return { value: got.ok };
   return raw.trim() === '' ? {} : { reason: got.rejected };
 }
+
+/** 저장값이 있는 칸(이름표·기기 공유 링크): 바꿀 값은 규칙 안이고 비지 않았으며 저장값과 다를 때만. */
+export interface EditState {
+  invalid: boolean;
+  next?: string;
+}
+export function editField<R extends string>(
+  draft: string,
+  saved: string | undefined,
+  rule: (raw: string) => Checked<R>,
+): EditState {
+  const { value, reason } = checkField(draft, rule);
+  return { invalid: reason !== undefined, ...(value && value !== saved ? { next: value } : {}) };
+}

@@ -1,8 +1,10 @@
 <script setup lang="ts">
+import { deviceLink as linkRule } from '@bitten/contracts';
 import {
   BActionRow,
   BEmpty,
   BIcon,
+  BInvite,
   BListGroup,
   BListRow,
   BPressButton,
@@ -13,6 +15,8 @@ import {
   t,
 } from '@bitten/ui';
 import { computed, ref, watch } from 'vue';
+import { editField } from '../lib/field-check';
+import { inviteItems, inviteMessage } from '../lib/share-invite';
 import { isManual, type ReachStep, reachFor, STEP_LINK, stepStates, type Trust } from '../lib/share-reach';
 import { rowState, type ShareRow } from '../lib/share-rows';
 import { tagField } from '../lib/share-tag';
@@ -36,6 +40,10 @@ const props = defineProps<{
   ip?: string | undefined;
   /** SHARE-001 12: 방 이름표(host 정본). 친구 홈 화면 이름 `bitten-<이름표>`. */
   tag?: string | undefined;
+  /** SHARE-012: serve 포트(host 설정값). 접근 규칙이 이 포트만 연다. */
+  port?: number | undefined;
+  /** SHARE-012: 저장된 이 PC 기기 공유 링크(host 정본). */
+  deviceLink?: string | undefined;
 }>();
 const trust = defineModel<Trust | undefined>('trust', { required: true });
 const on = defineModel<boolean>('on', { required: true });
@@ -46,7 +54,22 @@ const emit = defineEmits<{
   pause: [id: string, paused: boolean];
   remove: [id: string];
   tag: [tag: string];
+  deviceLink: [url: string];
 }>();
+/** 기기 공유 링크 칸. 판정은 contracts deviceLink 하나(host 400과 같은 함수). */
+const linkDraft = ref(props.deviceLink ?? '');
+watch(
+  () => props.deviceLink,
+  (v) => {
+    linkDraft.value = v ?? '';
+  },
+);
+const linkEdit = computed(() => editField(linkDraft.value, props.deviceLink, linkRule));
+const saveLink = () => {
+  if (linkEdit.value.next) emit('deviceLink', linkEdit.value.next);
+};
+const ADMIN = STEP_LINK['share.reach.shareDevice'] ?? '';
+const invites = computed(() => (props.invite ? inviteItems({ join: props.invite, device: props.deviceLink }) : []));
 /** 이름표 고치는 중인 값. host 값이 바뀌면 따라간다. 칸 상태(미리보기·오류·바꿀 값)는 tagField 하나가 정한다. */
 const tagDraft = ref(props.tag ?? '');
 watch(
@@ -60,21 +83,25 @@ const saveTag = () => {
   if (tagState.value.next) emit('tag', tagState.value.next);
 };
 const anyShared = computed(() => props.workflows.some((w) => w.shared));
-const reach = computed(() => reachFor(trust.value, props.ip));
+const reach = computed(() => reachFor(trust.value, props.ip, props.port));
 /** 본인이 「했어요」로 확인한 단계. 믿음 수준을 바꾸면 새 안내라 비운다. */
 const acked = ref<ReadonlySet<string>>(new Set());
 watch(trust, () => {
   acked.value = new Set();
 });
 /** 전용 동작이 있는 단계. 나머지 사람 단계는 「완료」 단추 하나. */
-const OWN: ReadonlySet<ReachStep> = new Set(['share.reach.pasteRule', 'share.reach.sendInvite']);
+const OWN: ReadonlySet<ReachStep> = new Set([
+  'share.reach.shareDevice',
+  'share.reach.pasteRule',
+  'share.reach.sendInvite',
+]);
 const manual = computed(() => reach.value.steps.filter((s) => isManual(s) && !OWN.has(s)));
 const ack = (id: string) => {
   acked.value = new Set([...acked.value, id]);
 };
 const steps = computed(() => {
   const ids = reach.value.steps;
-  const states = stepStates(ids, { invited: !!props.invite, acked: acked.value });
+  const states = stepStates(ids, { invited: !!props.invite, linked: !!props.deviceLink, acked: acked.value });
   // 문구 관례 「제목 · 설명」을 제목과 설명으로 나눈다.
   return ids.map((id, i) => {
     const [label = '', ...rest] = t(id).split(' · ');
@@ -111,6 +138,14 @@ const inviteNote = computed(() => (anyShared.value ? 'share.invite.note' : 'shar
       </BListGroup>
       <ShareReach v-model:trust="trust" />
       <BStepList v-if="steps.length" :title="t('share.reach.stepsTitle')" icon="check" :steps="steps">
+        <template #['share.reach.shareDevice']>
+          <BPressButton variant="secondary" :href="ADMIN" target="_blank">{{ t('share.reach.openAdmin') }}</BPressButton>
+          <div class="share__link">
+            <BWell v-model="linkDraft" :label="t('share.device.label')" placeholder="https://login.tailscale.com/…" :rows="1" @enter="saveLink" />
+            <BPressButton variant="primary" :disabled="!linkEdit.next" @click="saveLink">{{ t('share.device.save') }}</BPressButton>
+          </div>
+          <span v-if="linkEdit.invalid" class="share__note share__tag-note--bad" role="status">{{ t('share.device.invalid') }}</span>
+        </template>
         <template #['share.reach.pasteRule']>
           <BPressButton v-if="reach.acl" variant="secondary" @click="emit('copy', reach.acl)">{{ t('share.reach.copyRule') }}</BPressButton>
           <BPressButton variant="plain" @click="ack('share.reach.pasteRule')">{{ t('share.reach.didIt') }}</BPressButton>
@@ -125,9 +160,15 @@ const inviteNote = computed(() => (anyShared.value ? 'share.invite.note' : 'shar
           <BPressButton variant="secondary" @click="ack(id)">{{ t('share.reach.didIt') }}</BPressButton>
         </template>
       </BStepList>
-      <BActionRow v-if="invite" :title="invite" :note="t('share.invite.note')">
-        <BPressButton variant="primary" @click="emit('copy', invite)">{{ t('share.invite.copy') }}</BPressButton>
+      <BActionRow v-if="deviceLink && steps.length" class="share__linkrow" :title="t('share.device.label')" :note="deviceLink">
+        <BPressButton variant="plain" @click="emit('deviceLink', '')">{{ t('share.device.change') }}</BPressButton>
       </BActionRow>
+      <BInvite
+        v-if="invite"
+        :items="invites"
+        @copy="(u) => emit('copy', u)"
+        @copy-all="emit('copy', inviteMessage({ join: invite, device: deviceLink }))"
+      />
       <BListGroup :title="t('share.member.title')" icon="person" :count="members.length">
         <BListRow
           v-for="m in members"
@@ -156,5 +197,7 @@ const inviteNote = computed(() => (anyShared.value ? 'share.invite.note' : 'shar
 .share__note{color:var(--ink-muted);font-size:var(--fs-footnote)}
 .share__tag{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:var(--gap-tile);padding-bottom:var(--gap-tile)}
 .share__tag-note{grid-column:1/-1}
+.share__linkrow{padding-block:var(--gap-tile)}
+.share__link{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:var(--gap-tile);width:100%}
 .share__tag-note--bad{color:var(--danger)}
 </style>

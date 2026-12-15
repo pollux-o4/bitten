@@ -15,6 +15,7 @@ export const primitive = {
   'teal-400': '#5cc8cf',
   'teal-700': '#1d6b73',
   black: '#000',
+  white: '#fff',
   'sand-50': '#e9e6df',
   'sand-750': '#2b2925',
   'sand-800': '#33302b',

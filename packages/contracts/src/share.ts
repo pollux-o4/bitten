@@ -131,6 +131,8 @@ export interface ShareStateDto {
   enabled: boolean;
   /** 12: 방 이름표. 처음 켤 때 생긴다. */
   tag?: string;
+  /** SHARE-012: 주인이 붙여 넣은 이 PC 기기 공유 링크. 없으면 초대에 공유 단계가 빠진다. */
+  deviceLink?: string;
   published: string[];
   members: ShareMemberDto[];
 }
