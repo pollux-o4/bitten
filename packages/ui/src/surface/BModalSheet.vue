@@ -7,10 +7,16 @@ import { popoverSpot } from './popover-spot';
 import { useSheetDrag } from './sheet-drag';
 
 /**
- * Surface: 뒤 화면을 잠그는 시트. 좁은 화면은 아래에서 올라와 머리글을 끌어내려 닫고, 넓은 화면(720px~)은 anchor 버튼 옆 팝오버. fit이면 좁은 화면에서도 내용 높이만큼만(짧은 폼).
+ * Surface: 뒤 화면을 잠그는 시트. 좁은 화면은 아래에서 올라와 머리글을 끌어내려 닫고, 넓은 화면(720px~)은 anchor 버튼 옆 팝오버. fit이면 좁은 화면에서도 내용 높이만큼만(짧은 폼). wide면 넓은 화면에서 가운데 큰 창(그림 상세).
  * 여닫는 전환은 부르는 쪽이 <Transition name="v-sheet">로 감싼다. 머리글 왼쪽은 #lead, 아래 고정 줄은 #foot.
  */
-const props = defineProps<{ title: string; closeLabel: string; anchor?: HTMLElement | undefined; fit?: boolean }>();
+const props = defineProps<{
+  title: string;
+  closeLabel: string;
+  anchor?: HTMLElement | undefined;
+  fit?: boolean;
+  wide?: boolean;
+}>();
 const emit = defineEmits<{ close: [] }>();
 const root = ref<HTMLElement>();
 useModal(root, { close: () => emit('close'), lockScroll: true, initialFocus: () => root.value });
@@ -49,7 +55,7 @@ onUnmounted(() => {
 const { down, move, up } = useSheetDrag(root, () => emit('close'));
 </script>
 <template>
-  <div class="scrim" @click.self="emit('close')">
+  <div class="scrim" :class="{ wide }" @click.self="emit('close')">
     <section ref="root" class="b-modal-sheet sheet" :class="{ fit }" role="dialog" tabindex="-1" aria-modal="true" :aria-label="title" :style="spot">
       <header class="head" @pointerdown="down" @pointermove="move" @pointerup="up" @pointercancel="up">
         <div class="grab" aria-hidden="true" />
@@ -79,6 +85,7 @@ const { down, move, up } = useSheetDrag(root, () => emit('close'));
 .close{justify-self:end;margin-right:-13px}
 .head :deep(:focus-visible){outline-offset:-6px}
 .body{flex:1;min-height:0;padding:8px 18px 24px}
+.wide .body{padding:0}
 /* 막대가 본문 폭을 깎아 아래 고정 줄과 어긋나지 않게 숨긴다. 남은 양은 잘린 행이 알린다. */
 .body{scrollbar-width:none}
 .body::-webkit-scrollbar{display:none}
@@ -90,5 +97,11 @@ const { down, move, up } = useSheetDrag(root, () => emit('close'));
   .sheet,.sheet.fit{position:fixed;top:var(--top);bottom:var(--bottom);right:var(--right);width:420px;height:auto;max-height:min(720px,var(--max-h));border:1px solid color-mix(in srgb,var(--ink) 12%,transparent);border-radius:var(--r-tile);box-shadow:var(--glass-shadow);transform-origin:var(--origin);overflow:hidden}
   .sheet::after,.grab{display:none}
   .head{padding-top:12px}
+  .scrim.wide{align-items:center;justify-content:center;background:color-mix(in srgb,var(--media-bg) 72%,transparent)}
+  .wide .sheet{position:relative;inset:auto;width:auto;max-width:calc(100vw - 96px);max-height:none;transform-origin:center}
+  /* 큰 창은 내용이 머리를 대신한다: 닫기만 오른쪽 위에 띄운다(이름은 aria-label). */
+  .wide .head{position:absolute;top:0;right:0;z-index:1;display:block;padding:10px 12px}
+  .wide .title{display:none}
+  .wide .close{margin:0}
 }
 </style>

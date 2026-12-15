@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite';
 import { ref } from 'vue';
-import { BAvatarRing, BCircleRow, BFeedPost, BHeartBurst, BReactionBar } from '../index';
+import { BAvatarRing, BCircleRow, BFeedPost, BHeartBurst, BPostDetail, BReactionBar } from '../index';
 import { src } from './story-photo';
 
 /** 피드 부품: 사람 링(새 글·봄·생성 중·없음, 긴 이름), 반응 줄(하트·리믹스·저장), 더블탭 하트, 조합(게시물·서클 줄). */
@@ -65,15 +65,35 @@ export const Post: StoryObj = {
         { key: 'b', name: '민지' },
         { key: 'c', name: '아주긴닉네임을쓰는사람' },
         { key: 'd', name: '도윤', ring: 'seen' },
+        ...['서연', '하준', '지호', '예린', '시우', '유나'].map((name) => ({ key: name, name, ring: 'seen' })),
       ],
       liked: ref(true),
     }),
     template: `
       <div style="max-width:470px">
         <BCircleRow :people="people" />
-        <BFeedPost name="지수" badge="방장" when="12분 전" :src="src(1)" :likes="3" prompt="neon alley at dusk, wet asphalt, cinematic, 35mm film grain, long exposure" removable />
-        <BFeedPost v-model:liked="liked" name="민지" when="1시간 전" :src="src(5)" :likes="1" remix-of="지수" prompt="rainy version of the dusk alley" />
+        <BFeedPost name="지수" badge="방장" when="12분 전" :src="src(1)" :likes="3" :comments="4" caption="neon alley at dusk, wet asphalt, cinematic lighting, 35mm film grain, long exposure, reflections of pink and teal signage, light rain, shallow depth of field" />
+        <BFeedPost v-model:liked="liked" name="민지" when="1시간 전" :src="src(5)" :likes="1" remix-of="지수" caption="rainy version of the dusk alley" />
         <BFeedPost name="아주긴닉네임을쓰는사람" when="어제" :src="src(3)" />
+      </div>`,
+  }),
+};
+
+export const Detail: StoryObj = {
+  name: '상세 · 그림 왼쪽 대화 오른쪽(좁으면 위아래)',
+  render: () => ({
+    components: { BPostDetail },
+    setup: () => {
+      const comments = ref([
+        { id: '1', who: '민지', text: '빛 번짐 미쳤다… 시드 알려줘', when: '8분 전' },
+        { id: '2', who: '도윤', text: '이거 리믹스해서 비 오는 버전 올림', when: '5분 전' },
+      ]);
+      const add = (text: string) => comments.value.push({ id: String(Date.now()), who: '나', text, when: '방금' });
+      return { src, comments, add, liked: ref(false) };
+    },
+    template: `
+      <div style="max-width:1040px;border:1px solid color-mix(in srgb,currentColor 12%,transparent)">
+        <BPostDetail v-model:liked="liked" name="지수" badge="방장" when="12분 전" :src="src(1)" :likes="3" caption="neon alley at dusk, wet asphalt, cinematic, 35mm film grain" :comments="comments" removable @comment="add" />
       </div>`,
   }),
 };
