@@ -1,5 +1,6 @@
 // Storybook 전용 가짜 host. 실제 화면이 쓰는 /api를 시나리오별 고정 데이터로 답한다(GPU·데몬 불필요).
 // 시나리오는 스토리가 쿠키(bitten-scenario)로 고른다. JSON·이미지 요청이 같은 경로를 타므로 한 곳에서 처리한다.
+
 import {
   API,
   type AssetDto,
@@ -21,6 +22,7 @@ import {
 } from '@bitten/contracts';
 import type { Connect, Plugin } from 'vite';
 import { OCCUPANCY_EXTREME } from './extremes.ts';
+import { DM_PATH, dmRespond } from './fake-dm.ts';
 
 export const SCENARIOS = [
   'generating',
@@ -555,10 +557,6 @@ const ME = 'a-민지';
 const talk = (() => {
   const seeded = (s: string) => s === 'shared-circle';
   const comments = new Map<string, { id: string; item: string; author: string; text: string; at: number }[]>();
-  const messages = new Map<
-    string,
-    { id: string; from: string; to: string; text: string; at: number; read: boolean }[]
-  >();
   let seq = 0;
   const now = Date.now();
   const commentList = (s: string) => {
@@ -569,24 +567,11 @@ const talk = (() => {
           ? [
               { id: 'k1', item: 'c1', author: 'host', text: '색감 미쳤다', at: now - 6e5 },
               { id: 'k2', item: 'c1', author: ME, text: '이 골목 어디야?', at: now - 3e5 },
+              { id: 'k3', item: 'c1', author: 'a-지수', text: '네온 반사 '.repeat(50).slice(0, 300), at: now - 2e5 },
             ]
           : [],
       );
     return comments.get(s) ?? [];
-  };
-  const messageList = (s: string) => {
-    if (!messages.has(s))
-      messages.set(
-        s,
-        seeded(s)
-          ? [
-              { id: 'd1', from: 'a-지수', to: ME, text: '노을 사진 프롬프트 알려줘', at: now - 9e5, read: false },
-              { id: 'd2', from: ME, to: 'host', text: '오늘 GPU 써도 돼?', at: now - 4e6, read: true },
-              { id: 'd3', from: 'host', to: ME, text: '응 저녁까지 써', at: now - 36e5, read: true },
-            ]
-          : [],
-      );
-    return messages.get(s) ?? [];
   };
   return {
     commentsOn: (s: string, item: string) => commentList(s).filter((c) => c.item === item),
@@ -612,34 +597,9 @@ const talk = (() => {
         commentList(s).filter((c) => c.id !== id),
       );
     },
-    threads: (s: string) => {
-      const by = new Map<string, { with: string; last: unknown; at: number; unread: number }>();
-      for (const m of messageList(s)) {
-        const other = m.from === ME ? m.to : m.from;
-        const row = by.get(other) ?? { with: other, last: undefined, at: 0, unread: 0 };
-        if (m.at >= row.at)
-          Object.assign(row, { at: m.at, last: { id: m.id, text: m.text, at: m.at, mine: m.from === ME } });
-        if (m.to === ME && !m.read) row.unread += 1;
-        by.set(other, row);
-      }
-      return [...by.values()].sort((a, b) => b.at - a.at).map(({ at: _at, ...r }) => r);
-    },
-    thread: (s: string, other: string) =>
-      messageList(s)
-        .filter((m) => (m.from === ME && m.to === other) || (m.from === other && m.to === ME))
-        .map((m) => {
-          if (m.to === ME) m.read = true;
-          return { id: m.id, text: m.text, at: m.at, mine: m.from === ME };
-        }),
-    send: (s: string, other: string, text: string) => {
-      const m = { id: `d${++seq}x`, from: ME, to: other, text, at: Date.now(), read: false };
-      messageList(s).push(m);
-      return { id: m.id, text, at: m.at, mine: true };
-    },
   };
 })();
 const COMMENT_PATH = /^\/api\/(?:share|member)\/gallery\/([\w-]+)\/comments(?:\/([\w-]+))?$/;
-const THREAD_PATH = /^\/api\/(?:share|member)\/messages(?:\/([^/?]+))?$/;
 type Reply = (status: number, body?: unknown) => void;
 type WithText = (fn: (text: string) => unknown) => void;
 function commentRoute(
@@ -656,16 +616,11 @@ function commentRoute(
   } else if (method === 'POST') withText((text) => talk.addComment(s, item, text));
   else reply(200, talk.comments(s, item));
 }
-function threadRoute(s: string, method: string | undefined, other: string, reply: Reply, withText: WithText) {
-  if (other && method === 'POST') withText((text) => talk.send(s, other, text));
-  else if (other) reply(200, talk.thread(s, other));
-  else reply(200, talk.threads(s));
-}
 /** 댓글·메시지 요청이면 처리하고 true. 본문이 있는 요청은 다 읽은 뒤 답한다. */
 function socialRespond(s: string, req: Connect.IncomingMessage, res: import('node:http').ServerResponse): boolean {
   const path = (req.url ?? '').split('?')[0] ?? '';
   const c = COMMENT_PATH.exec(path);
-  const d = THREAD_PATH.exec(path);
+  const d = DM_PATH.test(path);
   if (!c && !d) return false;
   const reply = (status: number, body?: unknown) => {
     res.statusCode = status;
@@ -680,7 +635,15 @@ function socialRespond(s: string, req: Connect.IncomingMessage, res: import('nod
     req.on('end', () => reply(200, fn(String(JSON.parse(raw || '{}').text ?? '').trim())));
   };
   if (c) commentRoute(s, req.method, c[1] ?? '', c[2] ?? '', reply, withText);
-  else threadRoute(s, req.method, decodeURIComponent(d?.[1] ?? ''), reply, withText);
+  else {
+    let raw = '';
+    req.on('data', (x) => {
+      raw += x;
+    });
+    req.on('end', () => {
+      dmRespond(s, req.method, path, JSON.parse(raw || 'null')).then(([status, body]) => reply(status, body));
+    });
+  }
   return true;
 }
 

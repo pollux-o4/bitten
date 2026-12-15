@@ -2,6 +2,7 @@
 import { BCircleRow, BEmpty, BFeedPost, BIcon, BModalSheet, BPostDetail, BPressButton, t } from '@bitten/ui';
 import { computed, ref } from 'vue';
 import { useCircle } from '../lib/circle';
+import { dmDevice } from '../lib/dm-device';
 import { deviceReactions } from '../lib/feed';
 import { ago } from '../lib/format';
 import { author, type Photo, photoPrompt, sharedSource, usePhotoList } from '../lib/photo-source';
@@ -51,13 +52,18 @@ const closeDetail = () => {
 };
 
 // SHARE-011: 대화 목록(배지)과 열린 대화. 주소가 원본(useCircle.place).
-const dm = useMessages(api, circle.chatWith);
+const dm = useMessages(
+  api,
+  circle.chatWith,
+  dmDevice(props.side, () => api.value),
+);
+const sealedText = t('dm.chat.sealed');
 const threadRows = computed(() =>
   dm.threads.value.map((th) => ({
     key: th.with,
     name: nameOfKey(th.with),
     src: circle.face(th.with),
-    last: th.last.text,
+    last: th.last.text ?? sealedText,
     when: ago(th.last.at),
     unread: th.unread,
   })),
@@ -66,7 +72,15 @@ const chatPerson = computed(() => {
   const key = circle.chatWith.value;
   return key ? { key, name: nameOfKey(key), src: circle.face(key) } : undefined;
 });
-const chatLines = computed(() => dm.chat.list.value.map((m) => ({ ...m, when: ago(m.at) })));
+const chatLines = computed(() =>
+  dm.chat.list.value.map((m) => ({
+    id: m.id,
+    mine: m.mine,
+    text: m.text ?? sealedText,
+    sealed: m.text === undefined,
+    when: ago(m.at),
+  })),
+);
 const inMessages = computed(() => circle.place.value.kind === 'inbox' || circle.place.value.kind === 'chat');
 const remove = (p: Photo) => {
   openId.value = undefined;
@@ -87,6 +101,11 @@ defineExpose({ reload: reloadAll, items });
       :messages="chatLines"
       :busy="dm.chat.busy.value"
       :error="dm.chat.error.value"
+      :locked="dm.locked.value"
+      :no-keys="dm.noKeys.value"
+      :safety="dm.safety.value"
+      :changed="dm.changed.value"
+      @accept="dm.accept"
       @back="circle.leave"
       @open="circle.go({ kind: 'chat', key: $event })"
       @profile="circle.visit"
@@ -113,7 +132,7 @@ defineExpose({ reload: reloadAll, items });
       <div class="bar">
         <BPressButton variant="plain" shape="round" class="inbox" :label="t('dm.inbox.open')" @click="circle.go({ kind: 'inbox' })">
           <BIcon name="send" />
-          <span v-if="dm.unread.value" class="badge">{{ dm.unread.value }}</span>
+          <span v-if="dm.unread.value" class="badge">{{ dm.unread.value > 99 ? "99+" : dm.unread.value }}</span>
         </BPressButton>
       </div>
       <BEmpty v-if="!items.length" icon="photos">{{ t('gallery.shared.empty') }}</BEmpty>

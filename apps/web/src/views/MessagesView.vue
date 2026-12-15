@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { MESSAGE_MAX } from '@bitten/contracts';
-import { BAvatarRing, BChat, BEmpty, BError, BIcon, BPressButton, BThreadList, t } from '@bitten/ui';
+import { BAvatarRing, BChat, BEmpty, BError, BIcon, BModalSheet, BPressButton, BThreadList, t } from '@bitten/ui';
+import { ref, watch } from 'vue';
 
 /**
  * SHARE-011 메시지: 대화 목록과 한 사람 대화. 데이터·주소는 FeedView(useCircle·useMessages)가 쥐고 여기는 그리기만.
  * chat이 있으면 대화, 없으면 목록. 머리의 사람을 누르면 그 프로필로.
  */
-defineProps<{
+const props = defineProps<{
   threads: readonly {
     key: string;
     name: string;
@@ -16,11 +17,28 @@ defineProps<{
     unread: number;
   }[];
   chat?: { key: string; name: string; src?: string | undefined } | undefined;
-  messages: readonly { id: string; text: string; when: string; mine: boolean }[];
+  messages: readonly { id: string; text: string; when: string; mine: boolean; sealed?: boolean }[];
   busy?: boolean;
   error?: string;
+  /** SHARE-011 6·7: 이 기기 열쇠가 잠김 · 상대 열쇠 없음 · 안전 번호 · 상대 열쇠 바뀜. */
+  locked?: boolean;
+  noKeys?: boolean;
+  safety?: readonly string[];
+  changed?: boolean;
 }>();
-const emit = defineEmits<{ back: []; open: [key: string]; profile: [key: string]; send: [text: string] }>();
+const emit = defineEmits<{ back: []; open: [key: string]; profile: [key: string]; send: [text: string]; accept: [] }>();
+const showSafety = ref(false);
+// 다른 대화로 옮기면 열린 안전 번호 시트를 닫는다(번호는 대화마다 다르다).
+watch(
+  () => props.chat?.key,
+  () => {
+    showSafety.value = false;
+  },
+);
+const verify = () => {
+  showSafety.value = false;
+  emit('accept');
+};
 </script>
 <template>
   <section class="messages" :aria-label="chat?.name ?? t('dm.inbox.open')">
@@ -31,14 +49,31 @@ const emit = defineEmits<{ back: []; open: [key: string]; profile: [key: string]
         <span class="title">{{ chat.name }}</span>
       </BPressButton>
       <span v-else class="title">{{ t('dm.inbox.open') }}</span>
+      <BPressButton v-if="chat && !noKeys" variant="plain" shape="round" :label="t('dm.safety.open')" @click="showSafety = true"><BIcon name="lock" /></BPressButton>
     </nav>
-    <BChat v-if="chat" class="body" :messages="messages" :label="t('dm.chat.placeholder')" :send="t('dm.chat.send')" :max="MESSAGE_MAX" :busy="!!busy" @send="emit('send', $event)">
+    <p v-if="chat && changed" class="warn" role="alert">
+      <span>{{ t('dm.safety.changed') }}</span>
+      <BPressButton variant="secondary" @click="showSafety = true">{{ t('dm.safety.open') }}</BPressButton>
+    </p>
+    <p v-if="chat && (locked || noKeys)" class="warn">{{ t(locked ? 'dm.chat.locked' : 'dm.chat.cannotSend') }}</p>
+    <BChat v-if="chat" class="body" :messages="messages" :label="t('dm.chat.placeholder')" :send="t('dm.chat.send')" :max="MESSAGE_MAX" :busy="!!busy || !!locked || !!noKeys" @send="emit('send', $event)">
       <template #note>{{ t('dm.chat.note') }}</template>
     </BChat>
     <BThreadList v-else :threads="threads" @open="emit('open', $event)">
       <template #empty><BEmpty icon="send">{{ t('dm.inbox.empty') }}</BEmpty></template>
     </BThreadList>
     <BError :text="error ?? ''" />
+    <Transition name="v-sheet">
+      <BModalSheet v-if="showSafety" :title="t('dm.safety.open')" :close-label="t('dm.nav.back')" @close="showSafety = false">
+        <div class="safety">
+          <p class="digits">
+            <span v-for="(g, i) in safety" :key="i">{{ g }}</span>
+          </p>
+          <p class="b-meta">{{ t('dm.safety.note') }}</p>
+          <BPressButton variant="primary" @click="verify">{{ t('dm.safety.accept') }}</BPressButton>
+        </div>
+      </BModalSheet>
+    </Transition>
   </section>
 </template>
 <style scoped>
@@ -47,4 +82,7 @@ const emit = defineEmits<{ back: []; open: [key: string]; profile: [key: string]
 .who{min-height:0;min-width:0;flex:1;padding:4px 8px;border:0;gap:10px;justify-content:flex-start}
 .title{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:650;font-size:var(--fs-title)}
 .body{flex:1;min-height:0}
+.warn{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 12px 8px;padding:10px 12px;border-radius:var(--r-sheet);box-shadow:inset 0 0 0 1px var(--warning);color:var(--ink);font-size:var(--fs-caption);overflow-wrap:anywhere}
+.safety{display:grid;gap:16px;padding:8px 4px 16px;justify-items:start}
+.digits{display:grid;grid-template-columns:repeat(4,auto);gap:8px 18px;margin:0;font-variant-numeric:tabular-nums;font-size:var(--fs-title);letter-spacing:0.04em}
 </style>

@@ -4,6 +4,7 @@ import {
   API,
   apiPath,
   type CommentDto,
+  type DmKeysDto,
   type EngineDto,
   type JobDto,
   type MemberLeaveDto,
@@ -17,6 +18,7 @@ import {
   type PublishSharedDto,
   publishSharedWire,
   type SealKeyDto,
+  type SendSealedDto,
   type SharedItemDto,
   type ShareInviteDto,
   type ShareStateDto,
@@ -76,7 +78,10 @@ export interface SharedGalleryApi {
   /** SHARE-011 1:1 메시지. 상대는 author 열쇠. */
   threads: () => Promise<ThreadDto[]>;
   thread: (author: string) => Promise<MessageDto[]>;
-  send: (author: string, text: string) => Promise<MessageDto>;
+  send: (author: string, sealed: SendSealedDto) => Promise<MessageDto>;
+  /** SHARE-011 5·6: 대화 두 사람의 열쇠, 이 기기 열쇠 등록(방장 기기). */
+  dmKeys: (author: string) => Promise<DmKeysDto>;
+  registerDmKey: (key: SealKeyDto) => Promise<void>;
 }
 /** 한쪽(방장·참여자)의 경로 묶음. 새 기능은 여기 한 줄과 아래 한 줄만 늘린다(Parameter Object). */
 interface SharedPaths {
@@ -89,6 +94,8 @@ interface SharedPaths {
   comment: string;
   threads: string;
   thread: string;
+  keys: string;
+  keysOf: string;
 }
 const sharedGalleryAt = (p: SharedPaths): SharedGalleryApi => ({
   list: (q = {}) => {
@@ -105,7 +112,9 @@ const sharedGalleryAt = (p: SharedPaths): SharedGalleryApi => ({
   removeComment: (id, comment) => request<void>(apiPath(p.comment, { id, comment }), 'DELETE'),
   threads: () => request<ThreadDto[]>(p.threads),
   thread: (author) => request<MessageDto[]>(apiPath(p.thread, { author })),
-  send: (author, text) => request<MessageDto>(apiPath(p.thread, { author }), 'POST', { text }),
+  send: (author, sealed) => request<MessageDto>(apiPath(p.thread, { author }), 'POST', sealed),
+  dmKeys: (author) => request<DmKeysDto>(apiPath(p.keysOf, { author })),
+  registerDmKey: (key) => request<void>(p.keys, 'POST', key),
 });
 export const sharedGalleryApi = {
   owner: sharedGalleryAt({
@@ -118,6 +127,8 @@ export const sharedGalleryApi = {
     comment: API.sharedComment,
     threads: API.sharedThreads,
     thread: API.sharedThread,
+    keys: API.sharedDmKeys,
+    keysOf: API.sharedDmKeysOf,
   }),
   member: sharedGalleryAt({
     list: API.memberGallery,
@@ -129,6 +140,8 @@ export const sharedGalleryApi = {
     comment: API.memberComment,
     threads: API.memberThreads,
     thread: API.memberThread,
+    keys: API.memberDmKeys,
+    keysOf: API.memberDmKeysOf,
   }),
 };
 

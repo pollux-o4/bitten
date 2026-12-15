@@ -1,0 +1,46 @@
+// SHARE-011 6 · ADR-0029: 이 기기의 메시지 열쇠(Strategy). 참여자는 계정 봉인 열쇠, 방장은 기기마다 만든 열쇠.
+import type { DmKeysDto, SealKeyDto } from '@bitten/contracts';
+import { deviceKey, keyShelf } from './member-keys';
+import type { SharedGalleryApi } from './share-api';
+
+/** 이 기기가 쓰는 열쇠. 없으면 'locked'(참여자가 복구 비밀번호를 아직 안 넣음). */
+type DmDevice = { priv: CryptoKey; key: SealKeyDto } | 'locked';
+export interface DmDeviceSource {
+  /** 대화 열쇠 목록(mine)을 보고 이 기기 열쇠를 고른다. */
+  pick(keys: DmKeysDto): Promise<DmDevice>;
+}
+
+/** 참여자: 개인키는 계정 봉인 열쇠(SHARE-005 9로 이 기기에 들인 것), 공개키는 host가 아는 계정 열쇠(mine 첫째). */
+const memberDevice = (): DmDeviceSource => ({
+  async pick(keys) {
+    const priv = await deviceKey.get();
+    const key = keys.mine[0];
+    return priv && key ? { priv, key } : 'locked';
+  },
+});
+
+/** 방장: 처음 쓸 때 내보낼 수 없는 열쇠를 만들어 IndexedDB에 두고, 공개키를 host에 한 번 등록한다. */
+function ownerDevice(api: () => SharedGalleryApi): DmDeviceSource {
+  const shelf = keyShelf<{ priv: CryptoKey; key: SealKeyDto }>('dm');
+  let registered: Promise<void> | undefined;
+  const mine = async () => {
+    const kept = await shelf.get();
+    if (kept) return kept;
+    const pair = await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, false, ['deriveBits']);
+    const { x = '', y = '' } = await crypto.subtle.exportKey('jwk', pair.publicKey);
+    const made = { priv: pair.privateKey, key: { kty: 'EC', crv: 'P-256', x, y } as const };
+    await shelf.put(made);
+    return made;
+  };
+  return {
+    async pick() {
+      const d = await mine();
+      registered ??= api().registerDmKey(d.key);
+      await registered;
+      return d;
+    },
+  };
+}
+
+export const dmDevice = (side: 'owner' | 'member', api: () => SharedGalleryApi): DmDeviceSource =>
+  side === 'owner' ? ownerDevice(api) : memberDevice();

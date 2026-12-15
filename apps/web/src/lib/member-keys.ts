@@ -6,15 +6,14 @@ import { unwrapPrivate } from './member-seal';
 
 const DB = 'bitten-member';
 const STORE = 'keys';
-const ID = 'seal';
 const WRAPPED = 'bitten-member-wrapped';
 
-/** 열쇠 보관소(Strategy): 브라우저는 IndexedDB, IndexedDB가 없는 곳(테스트)은 메모리. */
-interface KeyShelf {
-  get(): Promise<CryptoKey | undefined>;
-  put(key: CryptoKey | undefined): Promise<void>;
+/** 열쇠 보관소(Strategy): 브라우저는 IndexedDB, IndexedDB가 없는 곳(테스트)은 메모리. 값은 구조화 복제(CryptoKey 그대로). */
+export interface KeyShelf<T> {
+  get(): Promise<T | undefined>;
+  put(value: T | undefined): Promise<void>;
 }
-function idbShelf(): KeyShelf {
+function idbShelf<T>(ID: string): KeyShelf<T> {
   const db = new Promise<IDBDatabase>((ok, no) => {
     const r = indexedDB.open(DB, 1);
     r.onupgradeneeded = () => r.result.createObjectStore(STORE);
@@ -29,12 +28,12 @@ function idbShelf(): KeyShelf {
     });
   };
   return {
-    get: async () => (await tx('readonly', (s) => s.get(ID))) as CryptoKey | undefined,
-    put: async (key) => void (await tx('readwrite', (s) => (key ? s.put(key, ID) : s.delete(ID)))),
+    get: async () => (await tx('readonly', (s) => s.get(ID))) as T | undefined,
+    put: async (v) => void (await tx('readwrite', (s) => (v ? s.put(v, ID) : s.delete(ID)))),
   };
 }
-function memoryShelf(): KeyShelf {
-  let kept: CryptoKey | undefined;
+function memoryShelf<T>(): KeyShelf<T> {
+  let kept: T | undefined;
   return {
     get: async () => kept,
     put: async (k) => {
@@ -42,7 +41,9 @@ function memoryShelf(): KeyShelf {
     },
   };
 }
-const shelf: KeyShelf = typeof indexedDB === 'undefined' ? memoryShelf() : idbShelf();
+export const keyShelf = <T>(id: string): KeyShelf<T> =>
+  typeof indexedDB === 'undefined' ? memoryShelf<T>() : idbShelf<T>(id);
+const shelf = keyShelf<CryptoKey>('seal');
 
 /** 로그인 응답의 감싼 사본(host는 풀 수 없다). 풀기 전까지만 둔다. */
 interface Wrapped {
