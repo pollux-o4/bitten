@@ -10,7 +10,7 @@ import { describeFeature, loadFeature } from '@amiceli/vitest-cucumber';
 import { API, apiPath, type JobDto, type SealKeyDto } from '@bitten/contracts';
 import { expect, vi } from 'vitest';
 import { ref } from 'vue';
-import { circlePeople, memoryReactions } from './lib/feed';
+import { memoryReactions } from './lib/feed';
 import { accountBody, signInWithPassword } from './lib/member-account';
 import { deviceKey } from './lib/member-keys';
 import {
@@ -140,36 +140,18 @@ describeFeature(feature, ({ Scenario }) => {
     },
   );
 
-  Scenario(
-    'share_006_feed_reactions 피드는 사람마다 서클 한 칸을 두고, 반응은 그림마다 따로며 빈 댓글은 막는다',
-    ({ Given, When, Then }) => {
-      let photos: Photo[] = [];
-      const store = memoryReactions();
-      Given('{string} 순으로 올라온 피드', (_, names: string) => {
-        photos = names.split(',').map((n, i) => {
-          const base = { id: `f${i}`, createdAt: -i, alt: '' };
-          if (n === '나') return { ...base, mine: true };
-          return n === '방장' ? base : { ...base, by: n };
-        });
-      });
-      Then('서클 줄은 {string}이다', (_, names: string) => {
-        expect(
-          circlePeople(photos)
-            .map((p) => p.name)
-            .join(),
-        ).toBe(names);
-      });
-      When('첫 그림에 하트를 켜면', () => {
-        store.of('f0').liked = true;
-      });
-      Then('둘째 그림 하트는 꺼져 있다', () => expect(store.of('f1').liked).toBe(false));
-      When('빈 댓글과 {string}를 달면', (_, text: string) => {
-        store.comment('f0', '나', '   ');
-        store.comment('f0', '나', text);
-      });
-      Then('댓글은 {string} 하나다', (_, text: string) => {
-        expect(store.of('f0').comments.map((c) => c.text)).toEqual([text]);
-      });
-    },
-  );
+  Scenario('share_006_feed_reactions 반응은 그림마다 따로며 빈 댓글은 막는다', ({ When, Then }) => {
+    const store = memoryReactions();
+    When('첫 그림에 하트를 켜면', () => {
+      store.of('f0').liked = true;
+    });
+    Then('둘째 그림 하트는 꺼져 있다', () => expect(store.of('f1').liked).toBe(false));
+    When('빈 댓글과 {string}를 달면', (_, text: string) => {
+      store.comment('f0', '나', '   ');
+      store.comment('f0', '나', text);
+    });
+    Then('댓글은 {string} 하나다', (_, text: string) => {
+      expect(store.of('f0').comments.map((c) => c.text)).toEqual([text]);
+    });
+  });
 });

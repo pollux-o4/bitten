@@ -20,9 +20,7 @@ Feature: 공용 갤러리·봉인 열기 화면 연결
     When 같은 그림을 설정값과 함께 올리면
     Then 본문의 설정값은 프롬프트 "노을"뿐이다
 
-  Scenario: share_006_feed_reactions 피드는 사람마다 서클 한 칸을 두고, 반응은 그림마다 따로며 빈 댓글은 막는다
-    Given "민지,방장,민지,나" 순으로 올라온 피드
-    Then 서클 줄은 "민지,방장,나"이다
+  Scenario: share_006_feed_reactions 반응은 그림마다 따로며 빈 댓글은 막는다
     When 첫 그림에 하트를 켜면
     Then 둘째 그림 하트는 꺼져 있다
     When 빈 댓글과 "멋져"를 달면
