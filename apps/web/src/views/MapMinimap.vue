@@ -20,11 +20,13 @@ const props = defineProps<{
 const emit = defineEmits<{ center: [p: Pt] }>();
 /** 높이가 낮은 화면(휴대폰 가로)은 노드를 덜 가리게 작게. */
 const short = useMedia(SCREEN.short);
-const maxW = computed(() => (short.value ? 120 : 200));
-const MAX_H = 110;
+const compact = useMedia(SCREEN.compact);
+/** 휴대폰은 지도를 덜 가리게 작게(엄지 한 번에 닿는 크기는 유지). */
+const maxW = computed(() => (short.value || compact.value ? 140 : 200));
+const maxH = computed(() => (compact.value ? 84 : 110));
 const size = computed(() => {
   const b = props.bounds;
-  const h = Math.min(MAX_H, (maxW.value * b.h) / b.w);
+  const h = Math.min(maxH.value, (maxW.value * b.h) / b.w);
   return { w: (h * b.w) / b.h, h };
 });
 /** 그래프 밖을 보고 있어도 보이는 자리 테두리가 잘리지 않게 지도 안으로 자른다. */

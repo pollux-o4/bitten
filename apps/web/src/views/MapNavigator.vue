@@ -23,12 +23,14 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{ center: [p: Pt]; zoomIn: []; zoomOut: []; actual: []; fit: [] }>();
 const compact = useMedia(SCREEN.compact);
+/** 높이가 낮은 화면(휴대폰 가로): 세로로 쌓으면 지도 절반을 가리니 옆으로. */
+const short = useMedia(SCREEN.short);
 const parts = computed(() =>
   navParts({ compact: compact.value, roomy: props.roomy, whole: seesWhole(props.seen, props.bounds) }),
 );
 </script>
 <template>
-  <div class="nav glass thick" :class="{ solo: !parts.has('zoom') }">
+  <div class="nav glass thick" :class="{ beside: !parts.has('zoom') || short }">
     <MapMinimap v-if="parts.has('mini')" class="above" :layout="layout" :bounds="bounds" :seen="seen" :editable="editable" :focus="focus" @center="emit('center', $event)" />
     <MapZoomBar :percent="percent" :zoom="parts.has('zoom')" @zoom-in="emit('zoomIn')" @zoom-out="emit('zoomOut')" @actual="emit('actual')" @fit="emit('fit')" />
   </div>
@@ -36,4 +38,6 @@ const parts = computed(() =>
 <style scoped>
 .nav{position:absolute;padding:4px;border-radius:var(--r-pill)}
 .above{position:absolute;right:0;bottom:calc(100% + 6px)}
+/* 휴대폰(맞춤 단추 하나)·가로 휴대폰: 미니맵은 줄 왼쪽에 바닥을 맞춰 선다(세로로 쌓으면 지도를 더 가린다). */
+.beside .above{right:calc(100% + 6px);bottom:0}
 </style>
