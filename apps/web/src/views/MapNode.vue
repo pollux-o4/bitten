@@ -41,12 +41,19 @@ const areaLines = (v: unknown, w: number, h: number) =>
   String(v ?? '')
     .split('\n')
     .flatMap((l) => {
-      const n = Math.max(8, Math.floor((w - 16) / 6.4));
+      const n = Math.max(8, Math.floor((w - 16) / 6.8));
       const out: string[] = [];
       for (let i = 0; i < l.length || (!out.length && i === 0); i += n) out.push(l.slice(i, i + n));
       return out;
     })
-    .slice(0, Math.max(0, Math.floor((h - 18) / 14)));
+    .slice(0, Math.max(0, Math.floor((h - 20) / 16)));
+
+/** ComfyUI처럼 양옆 화살표로 값을 넘기는 칸. */
+const stepped = (k: string) => k === 'number' || k === 'combo' || k === 'upload';
+const inset = (k: string) => (stepped(k) ? 18 : 10);
+/** 칸 끝의 작은 삼각형(dir -1 왼쪽, 1 오른쪽). */
+const arrow = (x: number, y: number, dir: -1 | 1) =>
+  `M${x + dir * 2.5} ${y}L${x - dir * 2} ${y - 3.5}L${x - dir * 2} ${y + 3.5}Z`;
 
 const box = computed(() => nodeBox(props.node));
 const title = computed(() => fitTitle(props.label, (props.node.w - 34) / props.detail.title));
@@ -98,7 +105,7 @@ const press = (pill = false) => emit('press', props.node.id, pill);
       <template v-if="w.kind === 'textarea'">
         <rect :x="w.x" :y="w.y" :width="w.w" :height="w.h" rx="6" :fill="NODE.widget" class="frame" />
         <text :x="w.x + 8" :y="w.y + 13" class="label" :fill="NODE.dim">{{ w.name }}</text>
-        <text v-for="(l, j) in areaLines(w.value, w.w, w.h)" :key="j" :x="w.x + 8" :y="w.y + 28 + j * 14" class="area" :fill="NODE.text">{{ l }}</text>
+        <text v-for="(l, j) in areaLines(w.value, w.w, w.h)" :key="j" :x="w.x + 8" :y="w.y + 30 + j * 16" class="area" :fill="NODE.text">{{ l }}</text>
       </template>
       <template v-else-if="w.kind === 'toggle'">
         <text :x="w.x + 2" :y="w.y + 14" class="widget" :fill="NODE.dim">{{ w.name }}</text>
@@ -107,13 +114,12 @@ const press = (pill = false) => emit('press', props.node.id, pill);
       </template>
       <template v-else>
         <rect :x="w.x" :y="w.y" :width="w.w" :height="w.h" rx="10" :fill="NODE.widget" class="frame" />
-        <template v-if="w.kind === 'number'">
-          <text :x="w.x + 9" :y="w.y + 14" class="glyph" :fill="NODE.dim">−</text>
-          <text :x="w.x + w.w - 9" :y="w.y + 14" class="glyph" text-anchor="end" :fill="NODE.dim">+</text>
+        <template v-if="stepped(w.kind)">
+          <path :d="arrow(w.x + 8, w.y + w.h / 2, -1)" :fill="NODE.dim" class="arrow" />
+          <path :d="arrow(w.x + w.w - 8, w.y + w.h / 2, 1)" :fill="NODE.dim" class="arrow" />
         </template>
-        <text :x="w.x + (w.kind === 'number' ? 22 : 10)" :y="w.y + 14" class="widget" :fill="NODE.dim">{{ clip(w.name, w.w * 0.45) }}</text>
-        <text :x="w.x + w.w - (w.kind === 'number' ? 22 : w.kind === 'combo' || w.kind === 'upload' ? 20 : 10)" :y="w.y + 14" class="widget" text-anchor="end" :fill="NODE.text">{{ clip(show(w.value), w.w * 0.5) }}</text>
-        <text v-if="w.kind === 'combo' || w.kind === 'upload'" :x="w.x + w.w - 8" :y="w.y + 14" class="glyph" text-anchor="end" :fill="NODE.dim">▾</text>
+        <text :x="w.x + inset(w.kind)" :y="w.y + 14" class="widget" :fill="NODE.dim">{{ clip(w.name, w.w * 0.45) }}</text>
+        <text :x="w.x + w.w - inset(w.kind)" :y="w.y + 14" class="widget num" text-anchor="end" :fill="NODE.text">{{ clip(show(w.value), w.w * 0.5) }}</text>
       </template>
     </g>
     <foreignObject v-if="note" :x="node.x + 10" :y="node.y + 8" :width="node.w - 20" :height="node.h - 16">
@@ -145,10 +151,11 @@ const press = (pill = false) => emit('press', props.node.id, pill);
 .ring{stroke:var(--tint);stroke-width:4px;vector-effect:non-scaling-stroke;pointer-events:none}
 .ring.soft{stroke-opacity:.55}
 .editable{fill:var(--tint-ink)}
-.row-on .frame{stroke:var(--tint-ink);stroke-opacity:.4;stroke-width:1}
-.label{font:10px/1 var(--font-sans)}
-.area{font:11px/1 var(--font-mono, ui-monospace, monospace)}
-.glyph{font:13px/1 var(--font-sans)}
+.row-on .frame{stroke:var(--tint-ink);stroke-opacity:.32;stroke-width:1}
+.wg:not(.row-on){opacity:.6}
+.label{font:11px/1 var(--font-sans)}
+.area{font:12px/1 var(--font-sans)}
+.num{font-variant-numeric:tabular-nums}
 .note-body{font:13px/1.5 var(--font-sans);overflow:hidden;height:100%;word-break:keep-all;overflow-wrap:anywhere}
 .note-body p{margin:0 0 6px;white-space:pre-wrap}
 .enter rect{fill:var(--tint);fill-opacity:.9}

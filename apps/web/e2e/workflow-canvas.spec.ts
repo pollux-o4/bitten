@@ -354,6 +354,7 @@ test('wf_002_map_shape_e2e 지도 노드는 ComfyUI처럼 소켓과 위젯 종�
     await page.mouse.move(300, 650, { steps: 8 });
     await page.mouse.up();
     await page.screenshot({ path: `${process.env.BITTEN_SHOTS}/map2-${test.info().project.name}.png` });
+    await page.locator('[data-node="3"]').screenshot({ path: `${process.env.BITTEN_SHOTS}/node3.png` });
   }
   if (process.env.BITTEN_SHOTS)
     await page.screenshot({ path: `${process.env.BITTEN_SHOTS}/map-${test.info().project.name}.png` });
