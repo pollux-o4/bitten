@@ -359,3 +359,24 @@ test('wf_002_map_shape_e2e 지도 노드는 ComfyUI처럼 소켓과 위젯 종�
   if (process.env.BITTEN_SHOTS)
     await page.screenshot({ path: `${process.env.BITTEN_SHOTS}/map-${test.info().project.name}.png` });
 });
+
+test('wf_002_panel_fold_e2e 노드 이동은 ‹ 순번 › 한 덩어리, 패널을 접으면 실행 줄까지 모두 접힌다', async ({
+  page,
+}) => {
+  test.skip(test.info().project.name !== 'desktop', '떠 있는 패널은 넓은 화면만');
+  await open(page);
+  await page.getByRole('button', { name: '화면에 맞추기 (Shift+1)' }).click();
+  const [x0, y0] = await grab(page, '2');
+  await page.mouse.click(x0, y0);
+  const step = page.getByRole('group', { name: '이전 노드 · 다음 노드' });
+  await expect(step).toContainText(/\d\/\d/);
+  if (process.env.BITTEN_SHOTS)
+    await page.locator('form.head').screenshot({ path: `${process.env.BITTEN_SHOTS}/head-open.png` });
+  await page.getByRole('button', { name: '값 패널 접기' }).click();
+  await expect(page.getByRole('button', { name: '실행' })).toHaveCount(0);
+  await expect(step).toHaveCount(0);
+  if (process.env.BITTEN_SHOTS)
+    await page.locator('form.head').screenshot({ path: `${process.env.BITTEN_SHOTS}/head-fold.png` });
+  await page.getByRole('button', { name: '값 패널 펼치기' }).click();
+  await expect(page.getByRole('button', { name: '실행' })).toBeVisible();
+});

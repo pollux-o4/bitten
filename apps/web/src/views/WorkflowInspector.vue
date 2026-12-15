@@ -4,6 +4,7 @@ import { BDetentSheet, BDisclosure, BError, BIcon, BPressButton, type Detent, t,
 import { computed, nextTick, ref, watch } from 'vue';
 import type { SelectedNode } from '../lib/nodeSelection';
 import { nameOf } from '../lib/options';
+import { headParts } from '../lib/panelHead';
 import type { WorkflowNote } from '../lib/workflowNotes';
 import type { Section } from '../lib/workflowSections';
 import ComfyEdit from './ComfyEdit.vue';
@@ -16,7 +17,7 @@ import WorkflowValues from './WorkflowValues.vue';
  * WF-002 실행 값 인스펙터: 캔버스 위에 떠서 이번 실행 값을 정하고 실행한다. 지도와 값을 두 번 보이지 않는다.
  * 노드를 고르지 않으면 개요(주요 값 → 묶음별 값 → 안내), 고르면 그 노드의 값만 보인다(이전·다음으로 차례로 돈다).
  * 넓은 화면은 캔버스 옆 떠 있는 패널, 좁은 화면은 세 멈춤(살짝·반·전체) 바텀시트. 실행 줄은 머리에 있어 어느 높이에서도 닿는다.
- * 접기(folded): 머리(실행 줄)만 남긴다. 접기 단추·캔버스 빈 곳 누르기로 접고, 단추·노드 고르기·손잡이로 편다.
+ * 접기(folded): 떠 있는 패널은 제목과 펼치기만 남긴다(headParts). 접기 단추·캔버스 빈 곳 누르기로 접고, 단추·노드 고르기·손잡이로 편다.
  */
 const props = defineProps<{
   sections: readonly Section[];
@@ -61,6 +62,7 @@ watch(folded, (f) => {
 watch(detent, (d) => {
   if (d > 0) folded.value = false;
 });
+const parts = computed(() => headParts(props.floating, folded.value));
 const foldStyle = computed(() => ({ '--head-h': `${headH.value}px` }));
 const label = (o: WorkflowOptionDto) => props.node?.labels?.get(o.key) ?? nameOf(o);
 
@@ -79,13 +81,13 @@ watch(
   <BDetentSheet v-model:detent="detent" :label="t('workflow.tile.values')" :floating="floating" :class="{ docked: !floating, fold: folded }" :style="foldStyle">
     <form ref="head" class="head" @submit.prevent="emit('run')">
       <Transition name="v-fold" mode="out-in">
-        <NodeHead v-if="node" :key="node.id" class="title" :node="node" :total="total" @close="emit('close')" @step="emit('step', $event)" />
+        <NodeHead v-if="node" :key="node.id" class="title" :node="node" :total="total" :nav="parts.has('nav')" @close="emit('close')" @step="emit('step', $event)" />
         <h2 v-else class="title overview">{{ t('workflow.tile.values') }}</h2>
       </Transition>
-      <BPressButton v-if="floating" shape="round" class="fold-btn" :label="t(folded ? 'workflow.panel.unfold' : 'workflow.panel.fold')" :aria-expanded="!folded"
+      <BPressButton v-if="parts.has('fold')" shape="round" class="fold-btn" :label="t(folded ? 'workflow.panel.unfold' : 'workflow.panel.fold')" :aria-expanded="!folded"
         @click="folded = !folded"><BIcon name="chevron" :class="folded ? 'down' : 'up'" :size="18" /></BPressButton>
-      <div v-if="$slots.status" class="status"><slot name="status" /></div>
-      <div class="go">
+      <div v-if="$slots.status && parts.has('status')" class="status"><slot name="status" /></div>
+      <div v-if="parts.has('go')" class="go">
         <BPressButton variant="secondary" type="button" @click="emit('promote')">{{ t('workflow.action.promote') }}</BPressButton>
         <BPressButton variant="primary" type="submit" class="b-go" :loading="running" :disabled="!!blocked">{{ t('custom.run.go') }}</BPressButton>
       </div>
@@ -123,6 +125,7 @@ watch(
 .up{transform:rotate(-90deg)}
 .down{transform:rotate(90deg)}
 .head>.title{grid-column:1}
+.fold.float>.head{padding-bottom:var(--pad-tile);border-bottom:0}
 .fold-btn{grid-column:2;grid-row:1;align-self:center}
 .status{grid-column:1/-1}
 .go{grid-column:1/-1;display:flex;gap:10px}
