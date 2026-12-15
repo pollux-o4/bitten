@@ -26,7 +26,8 @@ withDefaults(
 <style scoped>
 a.pb{text-decoration:none;box-sizing:border-box}
 .pb{--lift:var(--raise-md);--sink:var(--inset-sm);min-height:var(--touch);min-width:var(--touch);border-radius:var(--r-pill);padding:0 18px;font-weight:600;font-size:var(--fs-body);white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:6px}
-.pb.round{border-radius:50%;padding:0}
+/* 동그란 버튼은 늘 1:1 — 부모 flex가 높이를 늘리면 폭도 같이 늘어 원을 유지한다(타원 금지). */
+.pb.round{border-radius:50%;padding:0;aspect-ratio:1;flex:none}
 .pb:active:not(:disabled){transform:scale(.96)}
 .pb.primary,.pb.primary:active:not(:disabled){background:var(--tint);color:var(--on-tint);border-color:transparent;box-shadow:none}
 /* 비활성 주 버튼: 눌림(inset)은 '켜짐' 문법이라 쓰지 않는다. 평면 + 옅은 강조색으로 '주 동작이지만 아직 못 누름'을 표시(M3 disabled container). */
