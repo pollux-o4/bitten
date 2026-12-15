@@ -4,6 +4,7 @@ import { type ApiGraph, applyValues, inputAt, layoutOf, optionsOf, type Workflow
 import { expect, vi } from 'vitest';
 import { fakeReading } from '../../../packages/comfy/src/fake-reading.ts';
 import { runGraph, shownPrompt } from './workflow-run.ts';
+import { createWorkflowWarmer } from './workflow-warmer.ts';
 import { promotedLabels } from './workflows.ts';
 
 // WF-002 옵션 사례의 정본은 features/WF-002.feature.
@@ -259,4 +260,25 @@ describeFeature(feature, ({ Scenario, ScenarioOutline }) => {
       });
     },
   );
+
+  Scenario('wf_002_warm 목록을 보면 워크플로를 뒤에서 하나씩 미리 읽어 둔다', ({ Given, When, Then, And }) => {
+    const ids = ['a', 'b', 'c'];
+    const read: string[] = [];
+    let busy = 0;
+    let most = 0;
+    const warmer = createWorkflowWarmer(async (id) => {
+      busy++;
+      most = Math.max(most, busy);
+      read.push(id);
+      await new Promise((r) => setTimeout(r, 5));
+      busy--;
+      if (id === 'b') throw new Error('읽기 실패');
+    });
+    Given('워크플로 "a", "b", "c"가 있고 "b"는 읽다가 실패한다', () => {});
+    When('목록을 두 번 잇달아 보면', async () => {
+      await Promise.all([warmer.warm(ids), warmer.warm(ids)]);
+    });
+    Then('읽기는 "a", "b", "c" 차례로 한 번씩만 한다', () => expect(read).toEqual(ids));
+    And('동시에 읽는 것은 하나뿐이다', () => expect(most).toBe(1));
+  });
 });

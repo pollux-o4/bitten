@@ -55,6 +55,8 @@ export interface HostDeps {
   templateSourceFor?: (engineId: string) => TemplateSource;
   /** WF-002: 빠진 모델 받기. 테스트가 가짜 fetch·공간으로 바꿔 끼운다. */
   modelDownloads?: ModelDownloads;
+  /** WF-002: 목록에 보인 워크플로를 뒤에서 미리 읽기. main이 실제 읽기를 꽂고, 테스트·기본값은 아무것도 하지 않는다. */
+  warmWorkflows?: (ids: readonly string[]) => unknown;
   /** ASSIST-001: 연결 → LLM 포트. 기본은 OpenAI 호환 어댑터, 테스트가 가짜 포트로 바꾼다. */
   assistLlm?: LlmFactory;
 }

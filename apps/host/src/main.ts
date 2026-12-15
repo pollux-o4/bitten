@@ -11,6 +11,8 @@ import { devPlanFromEnv } from './plan.ts';
 import { parseDirs } from './storage.ts';
 import { createFileStore } from './store.ts';
 import { cachedReader } from './workflow-reading.ts';
+import { createWorkflowWarmer } from './workflow-warmer.ts';
+import { getWorkflowDetail } from './workflows.ts';
 
 // tailnet 노출은 `tailscale serve`가 맡는다. 데몬 자체는 루프백에만 바인딩한다.
 const port = Number(process.env.BITTEN_PORT ?? 7860);
@@ -58,9 +60,11 @@ const loop = async (): Promise<void> => {
 };
 void loop();
 
+const warmer = createWorkflowWarmer((id) => getWorkflowDetail({ engines, store }, id));
 const server = createApp({
   engines,
   store,
+  warmWorkflows: warmer.warm,
   createEngine,
   modelDirs: parseDirs(process.env.BITTEN_MODEL_DIRS),
   outputDirs: Object.values(parseDirs(process.env.BITTEN_OUTPUT_DIRS)),

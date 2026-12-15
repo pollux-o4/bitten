@@ -31,7 +31,12 @@ import {
 } from '../workflows.ts';
 
 export const workflowsRoutes: Route[] = [
-  route('GET', API.workflows, async ({ deps }) => ({ json: await listWorkflows(deps) })),
+  route('GET', API.workflows, async ({ deps }) => {
+    const list = await listWorkflows(deps);
+    // 목록을 본 사람은 곧 하나를 연다: 처음 열어도 바로 뜨게 뒤에서 읽어 둔다.
+    deps.warmWorkflows(list.map((w) => w.id));
+    return { json: list };
+  }),
   route('POST', API.workflowImport, async ({ deps, req }) => {
     const q = new URL(req.url ?? '', 'http://localhost').searchParams;
     const name = q.get('name');
