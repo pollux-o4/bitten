@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { nextTick, onMounted, onUnmounted, ref } from 'vue';
-import { needsTip } from './tooltip';
+import { needsTip, placeTip, type TipSide } from './tooltip';
 
 /**
  * Surface: 도움말 풍선 하나(앱에 한 번만 둔다). 브라우저 기본 title 대신 요소에 data-tip을 적으면 여기서 띄운다.
@@ -29,13 +29,17 @@ async function show(el: HTMLElement) {
   const t = tip.value;
   if (on !== el || !el.isConnected || !t) return;
   t.showPopover();
-  const r = el.getBoundingClientRect();
-  const left = Math.min(Math.max(GAP, r.left + r.width / 2 - t.offsetWidth / 2), innerWidth - t.offsetWidth - GAP);
-  const below = r.bottom + GAP;
-  const up = below + t.offsetHeight > innerHeight - GAP;
-  t.style.left = `${left}px`;
-  t.style.top = `${up ? r.top - GAP - t.offsetHeight : below}px`;
-  t.style.transformOrigin = `${r.left + r.width / 2 - left}px ${up ? '100%' : '0'}`;
+  const side = (el.dataset.tipSide ?? 'below') as TipSide;
+  const p = placeTip(
+    el.getBoundingClientRect(),
+    { width: t.offsetWidth, height: t.offsetHeight },
+    { width: innerWidth, height: innerHeight },
+    side,
+    GAP,
+  );
+  t.style.left = `${p.left}px`;
+  t.style.top = `${p.top}px`;
+  t.style.transformOrigin = p.origin;
 }
 function aim(el: HTMLElement | null | undefined, wait: number) {
   if (el === on) return;
