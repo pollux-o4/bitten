@@ -33,6 +33,8 @@ const props = defineProps<
     editing: boolean;
     /** 지도를 덮는 떠 있는 면. 맞추기·따라가기·도구가 그 자리를 피한다. */
     inset: Insets;
+    /** 길잡이가 딛는 아래 여백(px): 덮는 면의 지금 윗변. 없으면 inset.bottom. */
+    floor?: number;
     /** 바뀔 때마다 화면에 맞춘다(자동 정리 뒤). */
     fitTick: number;
   }
@@ -105,11 +107,15 @@ watch(
 );
 
 /** 길잡이(미니맵+확대 줄)는 떠 있는 면을 비켜 선다. */
+/** 면이 캔버스를 거의 다 덮으면 길잡이는 위 막대 아래에서 멈추고 면이 그 위를 덮는다(캔버스 밖으로 밀려 나가지 않음). */
+const toolsFloor = computed(() =>
+  Math.min(props.floor ?? props.inset.bottom, pz.size.h - props.inset.top - TOOLBAR_PX - TOOL_GAP_PX * 2),
+);
 const tools = computed(() => ({
   right: `${props.inset.right + TOOL_GAP_PX}px`,
-  bottom: `${props.inset.bottom + TOOL_GAP_PX}px`,
+  bottom: `${Math.max(0, toolsFloor.value) + TOOL_GAP_PX}px`,
 }));
-const roomy = computed(() => pz.size.h - props.inset.top - props.inset.bottom > MINIMAP_ROOM_PX);
+const roomy = computed(() => pz.size.h - props.inset.top - (props.floor ?? props.inset.bottom) > MINIMAP_ROOM_PX);
 
 const key = mapKeys(pz, showFocus);
 /** 캔버스를 누르면 포커스를 받아 단축키가 바로 듣는다. 손으로 누른 것이니 키보드 포커스 고리는 그리지 않는다(Tab으로 오면 그대로 보인다). */

@@ -11,7 +11,8 @@ import { rubber, snapDetent } from './detent';
  * 높이만 바꾼다(이동 대신): 머리의 할 일이 어느 멈춤에서도 화면 안에 있고, 안쪽 스크롤이 끝까지 닿는다.
  */
 export type Detent = 0 | 1 | 2;
-const props = defineProps<{ label: string; floating?: boolean }>();
+/** edge: 탭 막대 없이 화면 아래 끝에 붙는 시트(아래 모서리 각지고 좌우·아래 여백 없음, 홈 표시 띠만큼 안쪽 여백). */
+const props = defineProps<{ label: string; floating?: boolean; edge?: boolean }>();
 const detent = defineModel<Detent>('detent', { default: 0 });
 const NAMES = [t('sheet.detent.peek'), t('sheet.detent.half'), t('sheet.detent.full')] as const;
 
@@ -78,7 +79,7 @@ function key(e: KeyboardEvent) {
   else return;
   e.preventDefault();
 }
-const cls = computed(() => (props.floating ? 'float' : `dock d${detent.value}`));
+const cls = computed(() => (props.floating ? 'float' : `dock d${detent.value}${props.edge ? ' edge' : ''}`));
 </script>
 <template>
   <aside ref="sheet" class="dsheet glass thick" :class="cls" :aria-label="label">
@@ -96,6 +97,9 @@ const cls = computed(() => (props.floating ? 'float' : `dock d${detent.value}`))
 .d0{height:30dvh}
 .d1{height:48dvh}
 .d2{height:calc(100dvh - var(--shell-top) - var(--sheet-floor))}
+/* 아래 끝에 붙음: 화면 밖에서 올라온 한 장처럼 위 모서리만 둥글고 바닥과 이어진다. 넓으면 가운데 640px 그대로. */
+.dock.edge{left:0;right:0;bottom:0;border-bottom-left-radius:0;border-bottom-right-radius:0;border-bottom:0;padding-bottom:env(safe-area-inset-bottom)}
+.edge.d2{height:calc(100dvh - var(--shell-top))}
 .grab{flex:none;display:grid;justify-items:center;align-items:start;height:var(--touch);margin-bottom:-18px;position:relative;z-index:1;width:100%;padding:9px 0 0;border:0;background:none;cursor:grab;touch-action:none}
 .grab i{width:36px;height:5px;border-radius:var(--r-pill);background:var(--ink-muted);opacity:.45;transition:opacity var(--dur-fast)}
 .grab:focus-visible i{opacity:.8}

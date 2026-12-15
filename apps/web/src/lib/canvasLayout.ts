@@ -47,8 +47,10 @@ export function useCanvasLayout(els: {
   const inset = computed<Insets>(() => ({
     top: whereH.value + WHERE_GAP_PX,
     right: wide.value ? panelW.value + PANEL_GAP_PX * 2 : 0,
-    bottom: wide.value ? clearH.value : cover.value,
+    bottom: wide.value ? clearH.value : cover.settled.value,
   }));
+  /** 캔버스 위 조작부(길잡이·실행 기록)가 딛는 바닥: 시트를 끄는 중에도 시트 윗변을 그대로 따라간다(지도 맞춤은 inset.bottom이 멈춘 뒤 한 번). */
+  const floor = computed(() => (wide.value ? clearH.value : cover.live.value));
   const whereStyle = computed(() => ({
     right: `${inset.value.right + (zoomCompact.value ? ZOOM_COMPACT_PX : ZOOM_BAR_PX)}px`,
   }));
@@ -60,5 +62,5 @@ export function useCanvasLayout(els: {
         }
       : undefined,
   );
-  return { wide, keepDock, inset, whereStyle, panelStyle };
+  return { wide, keepDock, inset, floor, whereStyle, panelStyle };
 }

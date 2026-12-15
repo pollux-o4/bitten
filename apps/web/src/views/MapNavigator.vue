@@ -30,13 +30,15 @@ const parts = computed(() =>
 );
 </script>
 <template>
-  <div class="nav glass thick" :class="{ beside: !parts.has('zoom') || short }">
+  <div class="nav glass thick" :class="{ group: parts.has('zoom'), beside: !parts.has('zoom') || short }">
     <MapMinimap v-if="parts.has('mini')" class="above" :layout="layout" :bounds="bounds" :seen="seen" :editable="editable" :focus="focus" @center="emit('center', $event)" />
     <MapZoomBar :percent="percent" :zoom="parts.has('zoom')" @zoom-in="emit('zoomIn')" @zoom-out="emit('zoomOut')" @actual="emit('actual')" @fit="emit('fit')" />
   </div>
 </template>
 <style scoped>
-.nav{position:absolute;padding:4px;border-radius:var(--r-pill)}
+/* 받침은 내용을 그대로 감싼다: 맞춤 단추 하나면 그 원 그대로, 확대 줄일 때만 안쪽 여백. */
+.nav{position:absolute;border-radius:var(--r-pill)}
+.nav.group{padding:4px}
 .above{position:absolute;right:0;bottom:calc(100% + 6px)}
 /* 휴대폰(맞춤 단추 하나)·가로 휴대폰: 미니맵은 줄 왼쪽에 바닥을 맞춰 선다(세로로 쌓으면 지도를 더 가린다). */
 .beside .above{right:calc(100% + 6px);bottom:0}

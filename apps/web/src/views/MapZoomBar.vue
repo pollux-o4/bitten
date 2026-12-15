@@ -7,10 +7,10 @@ const emit = defineEmits<{ zoomIn: []; zoomOut: []; actual: []; fit: [] }>();
 </script>
 <template>
   <div class="zoom" role="toolbar" :aria-label="t('map.zoom.toolbar')">
-    <BPressButton v-if="zoom" variant="on-glass" shape="round" :label="t('map.zoom.out')" @click="emit('zoomOut')"><BIcon name="minus" :size="16" /></BPressButton>
-    <BPressButton v-if="zoom" variant="on-glass" class="pct" :label="t('map.zoom.actual')" @click="emit('actual')">{{ percent }}%</BPressButton>
-    <BPressButton v-if="zoom" variant="on-glass" shape="round" :label="t('map.zoom.in')" @click="emit('zoomIn')"><BIcon name="plus" :size="16" /></BPressButton>
-    <i v-if="zoom" class="sep" aria-hidden="true" /><BPressButton variant="on-glass" shape="round" :label="t('map.zoom.fit')" @click="emit('fit')"><BIcon name="fit" :size="16" /></BPressButton>
+    <BPressButton v-if="zoom" variant="plain" shape="round" :label="t('map.zoom.out')" @click="emit('zoomOut')"><BIcon name="minus" :size="16" /></BPressButton>
+    <BPressButton v-if="zoom" variant="plain" class="pct" :label="t('map.zoom.actual')" @click="emit('actual')">{{ percent }}%</BPressButton>
+    <BPressButton v-if="zoom" variant="plain" shape="round" :label="t('map.zoom.in')" @click="emit('zoomIn')"><BIcon name="plus" :size="16" /></BPressButton>
+    <i v-if="zoom" class="sep" aria-hidden="true" /><BPressButton variant="plain" shape="round" :label="t('map.zoom.fit')" @click="emit('fit')"><BIcon name="fit" :size="16" /></BPressButton>
   </div>
 </template>
 <style scoped>

@@ -41,6 +41,8 @@ const props = defineProps<{
   floating: boolean;
   /** 커스텀 만드는 중: 두 번 눌러 둘이 생기지 않게 막고 진행을 보인다. */
   promoting?: boolean;
+  /** 탭 막대가 없는 상세(좁은 화면): 시트가 화면 아래 끝에 붙는다. */
+  edge?: boolean;
   /** 편집 중(WF-003): 값은 워크플로 기본값이 되고, 실행 줄은 내린다(한 번에 한 모드). */
   defaults?: boolean;
 }>();
@@ -84,7 +86,7 @@ watch(
 );
 </script>
 <template>
-  <BDetentSheet v-model:detent="detent" :label="heading" :floating="floating" :class="{ docked: !floating, fold: folded }" :style="foldStyle">
+  <BDetentSheet v-model:detent="detent" :label="heading" :floating="floating" :edge="edge" :class="{ docked: !floating, fold: folded }" :style="foldStyle">
     <form ref="head" class="head" @submit.prevent="emit('run')">
       <Transition name="v-fold" mode="out-in">
         <NodeHead v-if="node" :key="node.id" class="title" :node="node" :total="total" :nav="parts.has('nav')" @close="emit('close')" @step="emit('step', $event)" />

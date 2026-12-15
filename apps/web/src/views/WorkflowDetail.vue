@@ -92,7 +92,7 @@ const where = ref<HTMLElement>();
 const gauge = ref<HTMLElement>();
 const graphEl = ref<HTMLElement>();
 const inspector = ref<ComponentPublicInstance>();
-const { wide, keepDock, inset, whereStyle, panelStyle } = useCanvasLayout({
+const { wide, keepDock, inset, floor, whereStyle, panelStyle } = useCanvasLayout({
   where,
   gauge,
   graph: graphEl,
@@ -157,7 +157,7 @@ async function promote() {
     <div class="stage">
       <div ref="graphEl" class="graph" :class="{ canvas: shown }" @keydown="editor.key">
         <Transition :name="dir" mode="out-in">
-          <WorkflowMap v-if="shown" :key="here" class="map-fill" :layout="shown" :rows="rows" :editable="editable" :enterable="subs" :labels="titles" :descs="descs" :inset="inset" :start="start" :focus="focus" :hover="hover"
+          <WorkflowMap v-if="shown" :key="here" class="map-fill" :layout="shown" :rows="rows" :editable="editable" :enterable="subs" :labels="titles" :descs="descs" :inset="inset" :floor="floor" :start="start" :focus="focus" :hover="hover"
             :editing="editing && !here" :fit-tick="editor.fitTick.value" @select="select" @blank="blank" @enter="nav.enter" @movestart="draft.begin" @move="draft.move" />
         </Transition>
         <!-- 왼쪽 위: 지금 어디·무슨 모드. 서브그래프 안이면 경로, 아니면 편집 막대. -->
@@ -178,7 +178,7 @@ async function promote() {
         <i v-if="wide" ref="gauge" class="dock-gauge" aria-hidden="true" />
       </div>
       <Transition name="v-view">
-        <WorkflowInspector :defaults="editing" ref="inspector" v-model="values" v-model:focus="focus" v-model:hover="hover" v-model:folded="folded" :sections="sections" :titles="titles" :descs="descs" :notes="notes"
+        <WorkflowInspector :defaults="editing" :edge="!keepDock" ref="inspector" v-model="values" v-model:focus="focus" v-model:hover="hover" v-model:folded="folded" :sections="sections" :titles="titles" :descs="descs" :notes="notes"
           :node="node" :total="order.length" :editor="workflow.editor" :path="workflow.path" :blocked="view.blocked" :skipped="workflow.notes" :running="running" :error="bitten.state.error" :floating="wide" :style="panelStyle"
           :promoting="promoting" @run="run" @promote="promote" @step="step" @close="focus = ''">
           <template v-if="job" #status><WorkflowRunStatus :job="job" :engine="engine" @cancel="cancel" @open="emit('open', $event)" /></template>
