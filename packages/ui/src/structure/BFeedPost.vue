@@ -23,10 +23,12 @@ const props = defineProps<{
   likes?: number;
   comments?: number;
   remixOf?: string | undefined;
+  /** 그 사람이 고른 아바타 그림 주소. */
+  avatar?: string | undefined;
 }>();
 const liked = defineModel<boolean>('liked', { default: false });
 const saved = defineModel<boolean>('saved', { default: false });
-const emit = defineEmits<{ remix: []; open: [] }>();
+const emit = defineEmits<{ remix: []; open: []; profile: [] }>();
 const play = ref(0);
 const tap = () => {
   liked.value = true;
@@ -40,12 +42,14 @@ const { over } = useOverflow(cap);
 <template>
   <article class="post" :aria-label="name">
     <header class="head">
-      <BAvatarRing :name="name" />
-      <span class="who">
-        <span class="line"><span class="name">{{ name }}</span><span class="dot" aria-hidden="true">•</span><span class="when">{{ when }}</span></span>
-        <span v-if="remixOf" class="sub"><BIcon name="repost" :size="12" />{{ t('feed.post.remixOf', { name: remixOf }) }}</span>
-        <span v-else-if="badge" class="sub">{{ badge }}</span>
-      </span>
+      <BPressButton variant="plain" class="who" @click="emit('profile')">
+        <BAvatarRing :name="name" :src="avatar" />
+        <span class="txt">
+          <span class="line"><span class="name">{{ name }}</span><span class="dot" aria-hidden="true">•</span><span class="when">{{ when }}</span></span>
+          <span v-if="remixOf" class="sub"><BIcon name="repost" :size="12" />{{ t('feed.post.remixOf', { name: remixOf }) }}</span>
+          <span v-else-if="badge" class="sub">{{ badge }}</span>
+        </span>
+      </BPressButton>
       <BPressButton variant="plain" shape="round" :label="t('feed.post.options')" @click="emit('open')"><BIcon name="more" /></BPressButton>
     </header>
     <div class="pic" @dblclick="tap">
@@ -66,8 +70,9 @@ const { over } = useOverflow(cap);
 </template>
 <style scoped>
 .post{display:flex;flex-direction:column;padding-bottom:16px;container-type:inline-size}
-.head{display:flex;align-items:center;gap:10px;padding:8px 2px 8px 12px;min-width:0}
-.who{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px;line-height:var(--lh-tight)}
+.head{display:flex;align-items:center;gap:4px;padding:8px 2px 8px 12px;min-width:0}
+.who{flex:1;min-width:0;min-height:0;padding:0;justify-content:flex-start;gap:10px;font-weight:400;text-align:left}
+.txt{min-width:0;display:flex;flex-direction:column;gap:1px;line-height:var(--lh-tight)}
 .line{display:flex;align-items:baseline;gap:4px;min-width:0;font-size:var(--fs-caption)}
 .name{font-weight:650;color:var(--ink);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dot,.when{flex:none;color:var(--ink-muted)}

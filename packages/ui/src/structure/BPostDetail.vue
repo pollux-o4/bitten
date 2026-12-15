@@ -20,7 +20,8 @@ const props = defineProps<{
   badge?: string | undefined;
   caption?: string | undefined;
   likes?: number;
-  comments: readonly { id: string; who: string; text: string; when: string }[];
+  avatar?: string | undefined;
+  comments: readonly { id: string; who: string; text: string; when: string; avatar?: string | undefined }[];
   removable?: boolean;
 }>();
 const liked = defineModel<boolean>('liked', { default: false });
@@ -48,17 +49,17 @@ const post = async () => {
     </div>
     <section class="side" :aria-label="name">
       <header class="head" :class="{ tools: removable }">
-        <BAvatarRing :name="name" />
+        <BAvatarRing :name="name" :src="avatar" />
         <span class="who"><span class="name">{{ name }}</span><span v-if="badge" class="sub">{{ badge }}</span></span>
         <BPressButton v-if="removable" variant="plain" class="remove" @click="emit('remove')">{{ t('gallery.shared.remove') }}</BPressButton>
       </header>
       <ol ref="list" class="talk b-scroll-y">
         <li v-if="caption" class="c">
-          <BAvatarRing :name="name" ring="none" />
+          <BAvatarRing :name="name" :src="avatar" ring="none" />
           <p><b>{{ name }}</b> {{ caption }}<span class="meta">{{ when }}</span></p>
         </li>
         <li v-for="c in comments" :key="c.id" class="c">
-          <BAvatarRing :name="c.who" ring="none" />
+          <BAvatarRing :name="c.who" :src="c.avatar" ring="none" />
           <p><b>{{ c.who }}</b> {{ c.text }}<span class="meta">{{ c.when }}</span></p>
         </li>
         <li v-if="!comments.length" class="empty b-meta">{{ t('feed.comment.empty') }}</li>

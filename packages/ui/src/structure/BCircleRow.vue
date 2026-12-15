@@ -5,8 +5,11 @@ import { t } from '../copy';
 import BIcon from '../icons/BIcon.vue';
 import BAvatarRing from './BAvatarRing.vue';
 
-/** Structure: 피드 맨 위 서클 줄. 사람마다 큰 링과 이름, 넘치면 가로로 민다. ring은 BAvatarRing과 같다. */
-defineProps<{ people: { key: string; name: string; ring?: 'new' | 'seen' | 'live' }[] }>();
+/** Structure: 피드 맨 위 서클 줄. 사람마다 큰 링과 이름, 누르면 select(그 사람 프로필). me는 맨 앞 내 칸(「+」 표시, 링 없음). 넘치면 가로로 민다. */
+defineProps<{
+  people: { key: string; name: string; src?: string | undefined; me?: boolean; ring?: 'new' | 'seen' | 'live' }[];
+}>();
+const emit = defineEmits<{ select: [key: string] }>();
 
 const rowRef = ref<HTMLUListElement | null>(null);
 const canPrev = ref(false);
@@ -44,9 +47,14 @@ onBeforeUnmount(() => {
 <template>
   <div class="wrap">
     <ul ref="rowRef" class="row b-scroll-x" :aria-label="t('feed.circle.label')">
-      <li v-for="p in people" :key="p.key" class="who">
-        <BAvatarRing :name="p.name" :ring="p.ring ?? 'new'" size="lg" />
-        <span class="name">{{ p.name }}</span>
+      <li v-for="p in people" :key="p.key">
+        <BPressButton variant="plain" class="who" @click="emit('select', p.key)">
+          <span class="face">
+            <BAvatarRing :name="p.name" :src="p.src" :ring="p.me ? 'none' : (p.ring ?? 'new')" size="lg" />
+            <span v-if="p.me" class="plus" aria-hidden="true"><BIcon name="plus" :size="12" /></span>
+          </span>
+          <span class="name" :class="{ me: p.me }">{{ p.name }}</span>
+        </BPressButton>
       </li>
     </ul>
     <BPressButton
@@ -74,7 +82,11 @@ onBeforeUnmount(() => {
 <style scoped>
 .wrap{position:relative}
 .row{display:flex;gap:14px;margin:0;padding:4px 12px 14px;list-style:none;border-bottom:1px solid var(--tile-edge)}
-.who{flex:none;width:68px;display:flex;flex-direction:column;align-items:center;gap:6px}
+.row>li{flex:none}
+.who{width:72px;min-height:0;padding:0;display:flex;flex-direction:column;align-items:center;gap:6px;font-weight:400;color:var(--ink)}
+.face{position:relative;display:inline-grid}
+.plus{position:absolute;right:0;bottom:0;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:var(--tint);color:var(--on-tint);border:2px solid var(--canvas);box-sizing:border-box}
+.me{color:var(--ink-muted)}
 .name{max-width:100%;font-size:var(--fs-caption);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .nav{display:none;position:absolute;top:37px;transform:translateY(-50%);z-index:1}
 .prev{left:8px}

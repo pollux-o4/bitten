@@ -49,6 +49,8 @@ export { default as BMetricTile } from './structure/BMetricTile.vue';
 export { default as BPhotoFlow } from './structure/BPhotoFlow.vue';
 export { default as BPhotoGroup } from './structure/BPhotoGroup.vue';
 export { default as BPostDetail } from './structure/BPostDetail.vue';
+export { default as BProfileGrid } from './structure/BProfileGrid.vue';
+export { default as BProfileHead } from './structure/BProfileHead.vue';
 export { default as BProgressiveImage } from './structure/BProgressiveImage.vue';
 export { default as BReactionBar } from './structure/BReactionBar.vue';
 export { default as BSegmentMeter } from './structure/BSegmentMeter.vue';
