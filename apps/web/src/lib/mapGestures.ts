@@ -62,10 +62,14 @@ export function mapGestures(
   function down(e: PointerEvent) {
     motion.stop();
     vel.reset(e.timeStamp);
-    press = { target: e.target as Element, x: e.clientX, y: e.clientY };
+    // 휠(가운데)·오른쪽 단추는 화면 이동만: 노드를 잡거나 누름(탭)으로 치지 않는다(캔버스 도구 관례).
+    // 가운데 단추의 브라우저 자동 스크롤도 막는다.
+    const primary = !(e.button > 0);
+    if (!primary) e.preventDefault();
+    press = primary ? { target: e.target as Element, x: e.clientX, y: e.clientY } : undefined;
     (e.currentTarget as Element).setPointerCapture(e.pointerId);
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    if (pointers.size === 1) grabbed = opts.grab(e.target as Element, at(e));
+    if (pointers.size === 1 && primary) grabbed = opts.grab(e.target as Element, at(e));
     if (pointers.size === 2) {
       release();
       pinch = spread();

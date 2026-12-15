@@ -467,3 +467,20 @@ test('wf_003_inline_e2e 편집 중 지도 칸을 누르면 그 자리에서 고�
   await panel.getByRole('button', { name: /^설정/ }).click();
   await expect(panel.getByRole('textbox').first()).toHaveValue('inline');
 });
+
+test('wf_003_e2e 편집 중 휠(가운데) 단추로 노드를 끌면 노드는 그대로, 화면만 이동', async ({ page }) => {
+  await open(page);
+  await page.getByRole('button', { name: '편집', exact: true }).click();
+  await page.getByRole('button', { name: '화면에 맞추기 (Shift+1)' }).click();
+  const before = await nodeX(page, '2');
+  const [gx, gy] = await grab(page, '2');
+  const screenX = async () => (await page.locator('[data-node="2"] > rect').first().boundingBox())?.x ?? 0;
+  const seen = await screenX();
+  await page.mouse.move(gx, gy);
+  await page.mouse.down({ button: 'middle' });
+  await page.mouse.move(gx + 80, gy + 30, { steps: 6 });
+  await page.mouse.up({ button: 'middle' });
+  expect(await nodeX(page, '2')).toBe(before);
+  await expect(page.getByRole('button', { name: '되돌리기 (⌘Z)' })).toBeDisabled();
+  expect(await screenX()).toBeGreaterThan(seen + 40);
+});

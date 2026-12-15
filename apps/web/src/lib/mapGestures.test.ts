@@ -10,8 +10,10 @@ function rig(grab?: Grab) {
     grab: () => grab,
   });
   const target = { setPointerCapture: vi.fn() } as unknown as Element;
-  const ev = (type: string, id: number, x: number, y: number, t = 0, pointerType = 'mouse') =>
+  const ev = (type: string, id: number, x: number, y: number, t = 0, pointerType = 'mouse', button = 0) =>
     ({
+      button,
+      preventDefault: vi.fn(),
       type,
       pointerId: id,
       clientX: x,
@@ -47,6 +49,19 @@ describe('wf_002 그래프 지도 손짓', () => {
     expect(grab.move).toHaveBeenCalledWith({ x: 20, y: 0 }, expect.anything());
     expect(grab.end).toHaveBeenCalledOnce();
     expect(r.cam.pan).not.toHaveBeenCalled();
+  });
+
+  it('wf_003 휠(가운데) 단추로 끌면 잡을 수 있는 노드 위에서도 화면 이동, 떼도 탭이 아니다', () => {
+    const grab = { move: vi.fn(), end: vi.fn() };
+    const r = rig(grab);
+    r.g.pointerdown(r.ev('pointerdown', 1, 0, 0, 0, 'mouse', 1));
+    r.g.pointermove(r.ev('pointermove', 1, 20, 10, 0, 'mouse', 1));
+    r.g.pointerup(r.ev('pointerup', 1, 20, 10, 0, 'mouse', 1));
+    expect(grab.move).not.toHaveBeenCalled();
+    expect(r.cam.pan).toHaveBeenCalledWith(20, 10);
+    r.g.pointerdown(r.ev('pointerdown', 1, 0, 0, 0, 'mouse', 1));
+    r.g.pointerup(r.ev('pointerup', 1, 0, 0, 0, 'mouse', 1));
+    expect(r.tap).not.toHaveBeenCalled();
   });
 
   it('wf_002 두 손가락 벌리기는 확대, 터치로 튕기면 미끄러진다', () => {
