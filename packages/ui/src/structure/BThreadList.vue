@@ -22,7 +22,7 @@ const emit = defineEmits<{ open: [key: string] }>();
         <BAvatarRing :name="th.name" :src="th.src" ring="none" size="lg" />
         <span class="txt">
           <span class="name">{{ th.name }}</span>
-          <span class="last"><span class="text">{{ th.last }}</span><span class="when">· {{ th.when }}</span></span>
+          <span class="last"><span class="text">{{ th.last }}</span><span v-if="th.when" class="when">· {{ th.when }}</span></span>
         </span>
         <span v-if="th.unread" class="dot" aria-hidden="true" />
       </BPressButton>

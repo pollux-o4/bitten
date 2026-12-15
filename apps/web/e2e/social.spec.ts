@@ -58,3 +58,13 @@ test('share_011_e2e_dm @layout 피드의 메시지에서 대화를 열어 봉해
   for (let i = 0; i < 3; i += 1) await page.goBack();
   await expect(page.getByRole('region', { name: '메시지' })).toBeVisible();
 });
+
+test('share_011_e2e_find 받은편지함 검색으로 대화가 없는 사람도 찾아 새 대화를 연다', async ({ page }) => {
+  await story(page, 'app-공통-메시지--inbox');
+  await page.getByRole('searchbox', { name: '이름 검색' }).fill('하린');
+  await expect(page.getByRole('button', { name: /지수/ })).toHaveCount(0);
+  await page.getByRole('button', { name: /하린.*새 대화 시작/ }).click();
+  await expect(page).toHaveURL(/#gallery\/dm%2Fa-/);
+  // 하린은 아직 메시지 열쇠가 없다: 보내기가 막히고 이유를 알린다.
+  await expect(page.getByText('상대에게 아직 메시지 열쇠가 없음', { exact: false })).toBeVisible();
+});

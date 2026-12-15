@@ -1,13 +1,26 @@
 <script setup lang="ts">
 import { MESSAGE_MAX } from '@bitten/contracts';
-import { BAvatarRing, BChat, BEmpty, BError, BIcon, BModalSheet, BPressButton, BThreadList, t } from '@bitten/ui';
-import { ref, watch } from 'vue';
+import {
+  BAvatarRing,
+  BChat,
+  BEmpty,
+  BError,
+  BIcon,
+  BModalSheet,
+  BPressButton,
+  BSearch,
+  BThreadList,
+  t,
+} from '@bitten/ui';
+import { computed, nextTick, ref, watch } from 'vue';
 
 /**
  * SHARE-011 메시지: 대화 목록과 한 사람 대화. 데이터·주소는 FeedView(useCircle·useMessages)가 쥐고 여기는 그리기만.
  * chat이 있으면 대화, 없으면 목록. 머리의 사람을 누르면 그 프로필로.
  */
 const props = defineProps<{
+  /** 서클 사람(나 빼고). 검색·새 메시지로 아직 대화가 없는 사람도 찾는다. */
+  people: readonly { key: string; name: string; src?: string | undefined }[];
   threads: readonly {
     key: string;
     name: string;
@@ -28,6 +41,27 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{ back: []; open: [key: string]; profile: [key: string]; send: [text: string]; accept: [] }>();
 const showSafety = ref(false);
+// 목록 한 칸 검색: 대화가 있는 사람은 대화로, 없는 사람은 「새 대화」로 같은 목록에 보인다(Instagram 받은편지함).
+const query = ref('');
+const composing = ref(false);
+const search = ref<HTMLElement>();
+const rows = computed(() => {
+  const q = query.value.trim().toLocaleLowerCase();
+  const hit = (name: string) => !q || name.toLocaleLowerCase().includes(q);
+  const talked = new Set(props.threads.map((th) => th.key));
+  const fresh =
+    q || composing.value
+      ? props.people
+          .filter((p) => !talked.has(p.key) && hit(p.name))
+          .map((p) => ({ ...p, last: t('dm.inbox.start'), when: '', unread: 0 }))
+      : [];
+  return [...props.threads.filter((th) => hit(th.name)), ...fresh];
+});
+const compose = async () => {
+  composing.value = true;
+  await nextTick();
+  search.value?.querySelector('input')?.focus();
+};
 // 다른 대화로 옮기면 열린 안전 번호 시트를 닫는다(번호는 대화마다 다르다).
 watch(
   () => props.chat?.key,
@@ -48,7 +82,10 @@ const verify = () => {
         <BAvatarRing :name="chat.name" :src="chat.src" ring="none" size="sm" />
         <span class="title">{{ chat.name }}</span>
       </BPressButton>
-      <span v-else class="title">{{ t('dm.inbox.open') }}</span>
+      <template v-else>
+        <span class="title grow">{{ t('dm.inbox.open') }}</span>
+        <BPressButton variant="plain" shape="round" :label="t('dm.inbox.compose')" @click="compose"><BIcon name="edit" /></BPressButton>
+      </template>
       <BPressButton v-if="chat && !noKeys" variant="plain" shape="round" :label="t('dm.safety.open')" @click="showSafety = true"><BIcon name="lock" /></BPressButton>
     </nav>
     <p v-if="chat && changed" class="warn" role="alert">
@@ -59,9 +96,12 @@ const verify = () => {
     <BChat v-if="chat" class="body" :messages="messages" :label="t('dm.chat.placeholder')" :send="t('dm.chat.send')" :max="MESSAGE_MAX" :busy="!!busy || !!locked || !!noKeys" @send="emit('send', $event)">
       <template #note>{{ t('dm.chat.note') }}</template>
     </BChat>
-    <BThreadList v-else :threads="threads" @open="emit('open', $event)">
-      <template #empty><BEmpty icon="send">{{ t('dm.inbox.empty') }}</BEmpty></template>
-    </BThreadList>
+    <template v-else>
+      <div ref="search" class="find"><BSearch v-model="query" :label="t('dm.inbox.search')" :placeholder="t('dm.inbox.search')" /></div>
+      <BThreadList :threads="rows" @open="emit('open', $event)">
+        <template #empty><BEmpty icon="send">{{ t(query ? 'dm.inbox.none' : 'dm.inbox.empty') }}</BEmpty></template>
+      </BThreadList>
+    </template>
     <BError :text="error ?? ''" />
     <Transition name="v-sheet">
       <BModalSheet v-if="showSafety" :title="t('dm.safety.open')" :close-label="t('dm.nav.back')" @close="showSafety = false">
@@ -82,6 +122,8 @@ const verify = () => {
 .who{min-height:0;min-width:0;flex:1;padding:4px 8px;border:0;gap:10px;justify-content:flex-start}
 .title{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:650;font-size:var(--fs-title)}
 .body{flex:1;min-height:0}
+.grow{flex:1}
+.find{padding:4px 12px 8px}
 .warn{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 12px 8px;padding:10px 12px;border-radius:var(--r-sheet);box-shadow:inset 0 0 0 1px var(--warning);color:var(--ink);font-size:var(--fs-caption);overflow-wrap:anywhere}
 .safety{display:grid;gap:16px;padding:8px 4px 16px;justify-items:start}
 .digits{display:grid;grid-template-columns:repeat(4,auto);gap:8px 18px;margin:0;font-variant-numeric:tabular-nums;font-size:var(--fs-title);letter-spacing:0.04em}

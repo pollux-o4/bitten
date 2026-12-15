@@ -97,6 +97,7 @@ defineExpose({ reload: reloadAll, items });
     <MessagesView
       v-if="inMessages"
       :threads="threadRows"
+      :people="circle.row.value.filter((p) => !p.me)"
       :chat="chatPerson"
       :messages="chatLines"
       :busy="dm.chat.busy.value"
