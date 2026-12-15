@@ -55,7 +55,12 @@ const notice = computed(() => step.value.notice && t(step.value.notice));
 
 // SHARE-003: 탭 목록 정본은 surfaces 표(역할별).
 const nav = navOf('member');
-const tab = ref<Tab>('home');
+const TABS: readonly Tab[] = ['home', 'gallery', 'workflow', 'settings'];
+const tabFromHash = (): Tab => {
+  const h = location.hash.slice(1).split('/')[0] as Tab;
+  return TABS.includes(h) ? h : 'home';
+};
+const tab = ref<Tab>(tabFromHash());
 const wide = useMedia(SCREEN.desktop);
 const sideCollapsed = ref(false);
 // UI-009: 배치 정본은 html[data-nav] 하나(사이드바 폭 토큰 --side-w 활성화).
