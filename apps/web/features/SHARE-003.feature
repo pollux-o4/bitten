@@ -50,3 +50,7 @@ Feature: 역할별 화면 조립
       | a,b,c | yes      |      | a,b,c |
       | a     | no       | a    |       |
       |       | no       |      |       |
+
+  Scenario: 참여자 내비게이션과 설정 칸은 방장과 구분된다
+    When 참여자 내비게이션과 설정 칸을 고르면
+    Then 내비게이션 탭은 "home,gallery,workflow,settings"이고 설정 칸에 "look,install"이 포함된다

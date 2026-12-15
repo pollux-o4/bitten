@@ -1,7 +1,8 @@
 import { describeFeature, loadFeature } from '@amiceli/vitest-cucumber';
 import { expect } from 'vitest';
 import { homeLayout, sharePictures } from './lib/home-layout';
-import { type Role, sectionsOf, TABS, type Tab, tabsOf } from './lib/surfaces';
+import { memberSettings } from './lib/member-settings';
+import { navOf, type Role, sectionsOf, TABS, type Tab, tabsOf } from './lib/surfaces';
 
 // SHARE-003 역할별 화면 조립 정본은 features/SHARE-003.feature, 표 정본은 lib/surfaces.ts.
 const feature = await loadFeature('apps/web/features/SHARE-003.feature');
@@ -50,5 +51,23 @@ describeFeature(feature, ({ Scenario, ScenarioOutline }) => {
       got = `${s.latest ?? ''}|${s.recent.join(',')}`;
     });
     Then('결과 자리는 "<결과>" · 최근은 "<최근>"이다', () => expect(got).toBe(`${ex.결과}|${ex.최근}`));
+  });
+
+  Scenario('참여자 내비게이션과 설정 칸은 방장과 구분된다', ({ When, Then }) => {
+    let navIds = '';
+    let settingIds: string[] = [];
+    When('참여자 내비게이션과 설정 칸을 고르면', () => {
+      navIds = navOf('member')
+        .map((n) => n.id)
+        .join(',');
+      settingIds = memberSettings(true).map((s) => s.id);
+    });
+    Then(
+      '내비게이션 탭은 {string}이고 설정 칸에 {string}이 포함된다',
+      (_, expectedNav: string, expectedSettings: string) => {
+        expect(navIds).toBe(expectedNav);
+        for (const id of expectedSettings.split(',')) expect(settingIds).toContain(id);
+      },
+    );
   });
 });

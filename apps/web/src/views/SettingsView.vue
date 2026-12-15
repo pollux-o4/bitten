@@ -1,17 +1,5 @@
 <script setup lang="ts">
-import {
-  BIcon,
-  BListGroup,
-  BListRow,
-  BPressButton,
-  BSearch,
-  BSegmented,
-  BTile,
-  type Locale,
-  locale,
-  saveLocale,
-  t,
-} from '@bitten/ui';
+import { BIcon, BListGroup, BListRow, BPressButton, BSearch, locale, t } from '@bitten/ui';
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { useAssist } from '../lib/assist';
 import { here, installStatus, run, steps } from '../lib/install';
@@ -20,9 +8,10 @@ import { planView, usePlan } from '../lib/plan';
 import { groupTitle, pageTitle, type SettingsPage, searchItems, settingsPage, visibleMap } from '../lib/settings-pages';
 import { useSettingsSearch } from '../lib/settings-search';
 import { useBitten } from '../lib/store';
-import { loadTheme, saveTheme, switchTheme, type Theme } from '../lib/theme';
+import { loadTheme } from '../lib/theme';
 import BackupPanel from './BackupPanel.vue';
 import InstallPanel from './InstallPanel.vue';
+import LookSettings from './LookSettings.vue';
 import StorageCard from './StorageCard.vue';
 import AssistSettings from './settings/AssistSettings.vue';
 import EngineSettings from './settings/EngineSettings.vue';
@@ -51,7 +40,7 @@ const meta = computed<Record<SettingsPage, string>>(() => ({
   share: t('settings.meta.share'),
   mcp: t('settings.meta.mcp'),
   device: t('settings.meta.device'),
-  look: `${themes.find((x) => x.value === theme.value)?.label} · ${langs.find((x) => x.value === lang.value)?.label}`,
+  look: `${t(`settings.theme.${loadTheme()}`)} · ${t(`settings.locale.${locale()}`)}`,
   plan: plan.value ? planView(plan.value).title : '',
   privacy: t('settings.meta.report', { state: onOff(plan.value?.reportConsent === 'granted') }),
 }));
@@ -70,26 +59,6 @@ function openFirst() {
   const id = hitRows.value[0]?.id;
   if (id) route.open(id);
 }
-const theme = ref<Theme>(loadTheme());
-watch(theme, (value) => {
-  saveTheme(value);
-  switchTheme(value);
-});
-const themes = [
-  { value: 'system' as const, label: t('settings.theme.system') },
-  { value: 'light' as const, label: t('settings.theme.light') },
-  { value: 'dark' as const, label: t('settings.theme.dark') },
-];
-// UI-011: 언어를 바꾸면 기기에 남기고 화면을 다시 연다(문구는 그릴 때 한 번 읽는다).
-const lang = ref<Locale>(locale());
-watch(lang, (value) => {
-  saveLocale(value);
-  location.reload();
-});
-const langs = [
-  { value: 'ko' as const, label: t('settings.locale.ko') },
-  { value: 'en' as const, label: t('settings.locale.en') },
-];
 function loadAll() {
   if (state.offline) return;
   void loadStorage();
@@ -142,14 +111,7 @@ watch(() => state.offline, loadAll);
         </template>
       </SettingsGroup>
       <SettingsGroup v-else-if="page === 'look'" :order="0">
-        <BTile :span="4" class="theme">
-          <span class="theme__label" aria-hidden="true">{{ t('settings.theme.label') }}</span>
-          <BSegmented v-model="theme" :label="t('settings.theme.label')" :options="themes" class="theme__seg" />
-        </BTile>
-        <BTile :span="4" class="theme">
-          <span class="theme__label" aria-hidden="true">{{ t('settings.locale.label') }}</span>
-          <BSegmented v-model="lang" :label="t('settings.locale.label')" :options="langs" class="theme__seg" />
-        </BTile>
+        <LookSettings />
       </SettingsGroup>
       <SettingsGroup v-else-if="page === 'device'" :order="0">
         <InstallPanel :status="installStatus" :here="here" :progress="steps.progress.value" :folded="steps.folded.value" @act="run" @fold="steps.fold" @check="steps.recheck" />
@@ -172,7 +134,4 @@ watch(() => state.offline, loadAll);
 .find{flex:1;min-width:0}
 .map{display:grid;gap:28px;margin-top:20px}
 .none{margin:8px 6px;text-align:center}
-.theme{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
-.theme__label{font-size:var(--fs-body);font-weight:650}
-.theme__seg{flex:0 1 320px;min-width:240px}
 </style>

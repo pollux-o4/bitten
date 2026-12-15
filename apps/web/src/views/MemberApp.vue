@@ -1,19 +1,26 @@
 <script setup lang="ts">
-import { BBentoGrid, BEmpty, BGlassBar, BMark, BPressButton, BSearch, BTile, t } from '@bitten/ui';
-import { computed, ref } from 'vue';
+import { BBentoGrid, BEmpty, BGlassBar, BMark, BPressButton, BSearch, BSideBar, BTile, navMode, t } from '@bitten/ui';
+import { computed, ref, watchEffect } from 'vue';
 import { provideGen } from '../lib/gen-port';
+import { guestInstall } from '../lib/install/core';
+import { SCREEN, useMedia } from '../lib/media';
 import { memberGen } from '../lib/member-gen';
 import { passkeySupported } from '../lib/member-passkey';
 import { screenOf } from '../lib/member-session';
 import { type MemberSetting, memberSettings } from '../lib/member-settings';
 import { useSettingsSearch } from '../lib/settings-search';
 import { navOf, sectionsOf, type Tab } from '../lib/surfaces';
+import { useToast } from '../lib/toast';
 import { useMemberSession } from '../lib/use-member-session';
 import AccountPanel from './AccountPanel.vue';
 import HomeView from './HomeView.vue';
+import InstallGuide from './InstallGuide.vue';
+import InstallPanel from './InstallPanel.vue';
 import JoinPanel from './JoinPanel.vue';
 import LeavePanel from './LeavePanel.vue';
+import LookSettings from './LookSettings.vue';
 import MemberGallery from './MemberGallery.vue';
+import UndoToast from './UndoToast.vue';
 import WelcomePanel from './WelcomePanel.vue';
 
 /** SHARE-001·003 참여자 앱(그리기만). 탭·칸은 surfaces 표, 갈래·호출은 useMemberSession. 제공자 화면(App)과 섞지 않는다. */
@@ -46,8 +53,14 @@ const screen = computed(() => screenOf(phase.value));
 const notice = computed(() => step.value.notice && t(step.value.notice));
 
 // SHARE-003: 탭 목록 정본은 surfaces 표(역할별).
-const nav = navOf('owner');
+const nav = navOf('member');
 const tab = ref<Tab>('home');
+const wide = useMedia(SCREEN.desktop);
+const sideCollapsed = ref(false);
+// UI-009: 배치 정본은 html[data-nav] 하나(사이드바 폭 토큰 --side-w 활성화).
+watchEffect(() => (document.documentElement.dataset.nav = navMode(wide.value, sideCollapsed.value)));
+const toaster = useToast();
+const { installStatus, guide, here, steps, run } = guestInstall;
 const has = (section: 'personal' | 'shared') => sectionsOf('member', tab.value).some((s) => s.section === section);
 /** 홈은 방장과 같은 HomeView: 데이터만 참여자 포트로(SHARE-003). */
 provideGen(
@@ -69,7 +82,7 @@ const use = () => {
 };
 </script>
 <template>
-  <main class="member">
+  <main class="member" :class="{ wide }">
     <!-- 들어가기 화면: 앱 마크·이름을 위에 두고 좁은 카드 하나(로그인 화면의 업계 꼴). -->
     <section v-if="screen === 'account' || screen === 'gate'" class="gate">
       <header><BMark :size="52" wordmark="stack" /></header>
@@ -80,6 +93,8 @@ const use = () => {
       </BBentoGrid>
     </section>
     <template v-else-if="screen === 'app'">
+      <InstallGuide v-if="guide.shown.value" :status="installStatus" :role="here.role" @act="run" @close="guide.dismiss" />
+      <UndoToast v-if="toaster.toast.value" :message="toaster.toast.value.message" :undoable="!!toaster.toast.value.undo" @undo="toaster.undo" @pause="toaster.pause" @resume="toaster.arm" />
       <HomeView v-if="tab === 'home' && has('personal')" @open="tab = 'gallery'" />
       <section v-else-if="tab === 'gallery' && has('personal')" class="view">
         <header class="head"><h1>{{ t('share.mine.title') }}</h1></header>
@@ -100,6 +115,8 @@ const use = () => {
         <p v-if="searching && !hits.length" class="b-meta none" role="status">{{ t('settings.search.none', { query: query.trim() }) }}</p>
         <BBentoGrid>
           <BTile v-if="shows('me')" :span="4" :label="t('share.mine.me')">{{ name }}</BTile>
+          <LookSettings v-if="shows('look')" />
+          <InstallPanel v-if="shows('install')" :status="installStatus" :here="here" :progress="steps.progress.value" :folded="steps.folded.value" @act="run" @fold="steps.fold" @check="steps.recheck" />
           <BTile v-if="canPasskey && shows('passkey')" :span="4" :label="t('share.mine.passkeyAdd')">
             <p class="b-meta">{{ linked ? t('share.mine.passkeyAdded') : t('share.mine.passkeyNote') }}</p>
             <BPressButton v-if="!linked" variant="secondary" :loading="busy" @click="link">{{ t('share.mine.passkeyAdd') }}</BPressButton>
@@ -112,12 +129,14 @@ const use = () => {
           <LeavePanel v-if="shows('leave')" :host="host" :busy="busy" :notice="notice" @download="tab = 'gallery'" @leave="leave" />
         </BBentoGrid>
       </section>
-      <BGlassBar class="tab" :items="nav" :current="tab" @select="(id: string) => (tab = id as Tab)" />
+      <BSideBar v-if="wide" v-model:collapsed="sideCollapsed" :items="nav" :current="tab" :toggle-label="t('nav.sidebar.toggle')" @select="(id: string) => (tab = id as Tab)" />
+      <BGlassBar v-else class="tab" :items="nav" :current="tab" @select="(id: string) => (tab = id as Tab)" />
     </template>
   </main>
 </template>
 <style scoped>
-.member{min-height:100dvh;padding:calc(var(--shell-top) + 8px) var(--pad-screen) var(--shell-bottom);max-width:720px;margin:0 auto;box-sizing:border-box}
+.member{min-height:100dvh;padding:calc(var(--shell-top) + var(--notice-h) + 8px) var(--pad-screen) var(--shell-bottom);max-width:720px;margin:0 auto;box-sizing:border-box}
+.member.wide{max-width:none;margin:0;padding-left:calc(var(--side-w) + max(32px,calc((100% - var(--side-w) - 720px) / 2)));padding-right:max(32px,calc((100% - var(--side-w) - 720px) / 2))}
 .gate{min-height:calc(100dvh - var(--shell-top) - var(--shell-bottom));display:grid;align-content:center;gap:24px;max-width:440px;margin:0 auto}
 .head{margin:8px 4px 16px}
 h1{font-size:var(--fs-display);font-weight:800;letter-spacing:var(--track-display);line-height:1.05;margin:0;overflow-wrap:anywhere}
