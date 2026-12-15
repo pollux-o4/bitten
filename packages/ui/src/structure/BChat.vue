@@ -7,7 +7,7 @@ import BComposer from './BComposer.vue';
  * 머리(상대 아바타·이름)는 #head, 안내 한 줄은 #note 자리에 부르는 쪽이 둔다.
  */
 const props = defineProps<{
-  messages: readonly { id: string; text: string; when: string; mine: boolean }[];
+  messages: readonly { id: string; text: string; when: string; mine: boolean; sealed?: boolean }[];
   label: string;
   send: string;
   max: number;
@@ -29,7 +29,7 @@ watch(
     <header class="head"><slot name="head" /></header>
     <ol ref="list" class="talk b-scroll-y">
       <li class="note b-meta"><slot name="note" /></li>
-      <li v-for="m in messages" :key="m.id" class="m" :class="{ mine: m.mine }">
+      <li v-for="m in messages" :key="m.id" class="m" :class="{ mine: m.mine, sealed: m.sealed }">
         <p class="bubble">{{ m.text }}</p>
         <span class="when">{{ m.when }}</span>
       </li>
@@ -46,6 +46,7 @@ watch(
 .m.mine{align-self:flex-end;align-items:flex-end}
 .bubble{margin:0;padding:8px 12px;border-radius:var(--r-sheet);background:var(--tile);font-size:var(--fs-body);line-height:1.4;overflow-wrap:anywhere;white-space:pre-wrap}
 .mine .bubble{background:var(--tint);color:var(--on-tint)}
+.sealed .bubble{background:transparent;color:var(--ink-muted);font-style:italic;box-shadow:inset 0 0 0 1px var(--tile-edge)}
 .when{padding:2px 6px 0;color:var(--ink-muted);font-size:var(--fs-footnote)}
 .foot{padding:8px 12px;border-top:1px solid var(--tile-edge)}
 </style>
