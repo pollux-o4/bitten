@@ -1,31 +1,33 @@
 <script setup lang="ts">
-import { BCircleRow, BEmpty, BFeedPost, BPressButton, t } from '@bitten/ui';
-import { computed, reactive } from 'vue';
+import { BCircleRow, BEmpty, BFeedPost, BModalSheet, BPostDetail, BPressButton, t } from '@bitten/ui';
+import { computed, ref } from 'vue';
+import { circlePeople, memoryReactions } from '../lib/feed';
 import { ago } from '../lib/format';
 import { author, type Photo, photoPrompt, sharedSource, usePhotoList } from '../lib/photo-source';
 import { sharedGalleryApi } from '../lib/share-api';
 
 /**
  * SHARE-006 피드: 서클이 올린 그림을 한 장씩 크게 보는 세로 피드(갤러리 격자와 따로).
- * 목록·상태 갈래는 usePhotoList(UI-012), 그리기는 ui 부품(BCircleRow·BFeedPost)이 한다.
- * 하트·저장은 아직 계약이 없어 이 화면 안 상태만 바뀐다(다른 사람 하트 수는 0).
+ * 목록·상태 갈래는 usePhotoList(UI-012), 서클·반응 규칙은 lib/feed, 그리기는 ui 부품이 한다.
+ * 반응은 아직 계약이 없어 이 기기 메모리(memoryReactions)에만 남는다(다른 사람 수는 0).
  */
 const props = defineProps<{ side: keyof typeof sharedGalleryApi }>();
 const emit = defineEmits<{ remix: [prompt: string]; remove: [photo: Photo] }>();
 const source = computed(() => sharedSource(sharedGalleryApi[props.side]));
 const { phase, items, srcs, reload } = usePhotoList(source);
+const people = computed(() => circlePeople(items.value));
+const react = memoryReactions();
+const me = t('gallery.shared.me');
 
-/** 서클 줄: 올린 사람마다 한 번, 최근 올린 순. */
-const people = computed(() => {
-  const seen = new Map<string, { key: string; name: string }>();
-  for (const p of items.value) {
-    const a = author(p);
-    if (!seen.has(a.key)) seen.set(a.key, { key: a.key, name: a.label });
-  }
-  return [...seen.values()];
-});
-const marks = reactive<Record<string, { liked: boolean; saved: boolean }>>({});
-const mark = (id: string) => (marks[id] ??= { liked: false, saved: false });
+const openId = ref<string>();
+const opened = computed(() => items.value.find((p) => p.id === openId.value));
+const comments = computed(() =>
+  opened.value ? react.of(opened.value.id).comments.map((c) => ({ ...c, when: ago(c.at) })) : [],
+);
+const remove = (p: Photo) => {
+  openId.value = undefined;
+  emit('remove', p);
+};
 defineExpose({ reload });
 </script>
 <template>
@@ -41,19 +43,36 @@ defineExpose({ reload });
       <BFeedPost
         v-for="p in items"
         :key="p.id"
-        v-model:liked="mark(p.id).liked"
-        v-model:saved="mark(p.id).saved"
+        v-model:liked="react.of(p.id).liked"
+        v-model:saved="react.of(p.id).saved"
         :name="author(p).label"
-        :badge="author(p).kind === 'host' ? t('gallery.shelf.host') : undefined"
         :when="ago(p.createdAt)"
         :src="srcs[p.id] ?? undefined"
         :alt="p.alt"
-        :prompt="photoPrompt(p)"
-        :removable="!!p.removable"
+        :caption="photoPrompt(p)"
+        :comments="react.of(p.id).comments.length"
         @remix="emit('remix', photoPrompt(p) ?? '')"
-        @remove="emit('remove', p)"
+        @open="openId = p.id"
       />
     </template>
+    <Transition name="v-sheet">
+      <BModalSheet v-if="opened" wide :title="t('feed.post.comment')" :close-label="t('viewer.close.label')" @close="openId = undefined">
+        <BPostDetail
+          v-model:liked="react.of(opened.id).liked"
+          v-model:saved="react.of(opened.id).saved"
+          :name="author(opened).label"
+          :when="ago(opened.createdAt)"
+          :src="srcs[opened.id] ?? undefined"
+          :alt="opened.alt"
+          :caption="photoPrompt(opened)"
+          :comments="comments"
+          :removable="!!opened.removable"
+          @remix="emit('remix', photoPrompt(opened) ?? '')"
+          @remove="remove(opened)"
+          @comment="react.comment(opened.id, me, $event)"
+        />
+      </BModalSheet>
+    </Transition>
   </div>
 </template>
 <style scoped>
