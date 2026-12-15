@@ -31,7 +31,7 @@ async function newFolder(page: Page, dir: string, name: string) {
   await expect(page.getByRole('status')).toContainText(dir);
 }
 
-test('wf_002_e2e 목록에서 새 폴더에 담고, 폴더 이름을 바꾸고, 폴더째 지운다', { tag: '@layout' }, async ({ page }) => {
+test('wf_002_e2e 목록에서 새 폴더에 담고, 폴더 이름을 바꾸고, 폴더째 지운다', async ({ page }) => {
   const [name, a, b] = [uniq('wf'), uniq('fa'), uniq('fb')];
   await upload(page, name);
   await newFolder(page, a, name);
@@ -52,7 +52,7 @@ test('wf_002_e2e 목록에서 새 폴더에 담고, 폴더 이름을 바꾸고, 
   expect((await paths(page)).some((p) => p.includes(name))).toBe(false);
 });
 
-test('wf_002_e2e 목록에서 워크플로 이름을 바꾸고 복제하고 지운다', { tag: '@layout' }, async ({ page }) => {
+test('wf_002_e2e 목록에서 워크플로 이름을 바꾸고 복제하고 지운다', async ({ page }) => {
   const [name, next] = [uniq('one'), uniq('two')];
   await upload(page, name);
   await manage(page, name).click();
