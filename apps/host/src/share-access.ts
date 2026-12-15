@@ -69,6 +69,17 @@ const MEMBER_ROUTES: ReadonlyArray<{ method: string; path: RegExp }> = [
   { method: 'POST', path: /^\/api\/member\/gallery$/ },
   { method: 'DELETE', path: /^\/api\/member\/gallery\/[\w-]{1,64}$/ },
   { method: 'DELETE', path: /^\/api\/member\/sessions\/current$/ },
+  // SHARE-009~012: 프로필·댓글·메시지·열쇠·좋아요·활동. 사람 열쇠(author)는 %-인코딩될 수 있어 '/'만 막는다.
+  { method: 'GET', path: /^\/api\/member\/(?:profiles|messages|activity)$/ },
+  { method: 'PATCH', path: /^\/api\/member\/profiles\/me$/ },
+  { method: 'GET', path: /^\/api\/member\/gallery\/[\w-]{1,64}\/comments$/ },
+  { method: 'POST', path: /^\/api\/member\/gallery\/[\w-]{1,64}\/comments$/ },
+  { method: 'DELETE', path: /^\/api\/member\/gallery\/[\w-]{1,64}\/comments\/[\w-]{1,64}$/ },
+  { method: 'PUT', path: /^\/api\/member\/gallery\/[\w-]{1,64}\/like$/ },
+  { method: 'DELETE', path: /^\/api\/member\/gallery\/[\w-]{1,64}\/like$/ },
+  { method: 'GET', path: /^\/api\/member\/(?:messages|dm-keys)\/[^/]{1,200}$/ },
+  { method: 'POST', path: /^\/api\/member\/messages\/[^/]{1,200}$/ },
+  { method: 'POST', path: /^\/api\/member\/dm-keys$/ },
 ];
 
 /** 세션 없이 열리는 경로인가(지난 세션 쿠키가 남아도 막지 않는다). */

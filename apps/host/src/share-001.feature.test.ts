@@ -4,7 +4,9 @@ import { API, appManifest, memberKeysOf, memberName, roomTag } from '@bitten/con
 import { type MemberValues, makesPicture, memberEditable, memberValues } from '@bitten/domain';
 import { expect } from 'vitest';
 import { HttpError } from './errors.ts';
+import { routes } from './routes/index.ts';
 import { callerOf, createSharePolicy, MEMBER_COOKIE } from './share.ts';
+import { admit } from './share-access.ts';
 import { createMemoryStore } from './store.ts';
 
 // SHARE-001 사례의 정본은 features/SHARE-001.feature. HTTP 경계 전체는 share.test.ts(ADR-0016 위협 표).
@@ -127,6 +129,31 @@ describeFeature(feature, ({ Scenario, ScenarioOutline }) => {
       kind = callerOf({ host: ex.주소, ...login }, owner);
     });
     Then('판정은 "<판정>"이다', () => expect(kind).toBe(ex.판정));
+  });
+
+  // 라우트를 새로 달고 허용 목록을 빠뜨리면 참여자만 403이 난다(가짜 host·단위 테스트로는 안 보임).
+  Scenario('share_001_member_routes 참여자 경로로 만든 라우트는 모두 허용 목록을 통과한다', ({ Given, When, Then }) => {
+    let member: { method: string; path: string }[] = [];
+    const blocked: string[] = [];
+    Given('host가 /api/member/ 아래에 둔 라우트 전부', () => {
+      member = routes
+        .filter((r) => r.segments[0] === 'api' && r.segments[1] === 'member')
+        .map((r) => ({
+          method: r.method,
+          path: `/${r.segments.map((x) => (x.startsWith(':') ? 'k1' : x)).join('/')}`,
+        }));
+      expect(member.length).toBeGreaterThan(10);
+    });
+    When('참여자 세션으로 각각 부르면', () => {
+      for (const r of member) {
+        try {
+          admit({ kind: 'member', member: { id: 'm', createdAt: 0, name: 'm', jobs: [] } }, r.method, r.path);
+        } catch (e) {
+          if (e instanceof HttpError && e.status === 403) blocked.push(`${r.method} ${r.path}`);
+        }
+      }
+    });
+    Then('403으로 막히는 라우트가 없다', () => expect(blocked).toEqual([]));
   });
 
   Scenario('손님은 초대 참여만 할 수 있다', ({ Given, When, Then }) => {

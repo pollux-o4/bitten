@@ -66,6 +66,11 @@ Feature: 함께 쓰기 1차 — 허용한 것만
     When 설정을 읽으려 하면
     Then 응답은 "401"이고 초대 참여 경로는 열려 있다
 
+  Scenario: share_001_member_routes 참여자 경로로 만든 라우트는 모두 허용 목록을 통과한다
+    Given host가 /api/member/ 아래에 둔 라우트 전부
+    When 참여자 세션으로 각각 부르면
+    Then 403으로 막히는 라우트가 없다
+
   Scenario Outline: 방 이름표는 영문·숫자 1~3자만 받는다
     When 제공자가 방 이름표 "<입력>"을 넣으면
     Then 이름표 결과는 "<결과>"다
