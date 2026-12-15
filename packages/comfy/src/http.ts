@@ -4,6 +4,7 @@ import type { FrontendReader } from './frontend/reader.ts';
 import { createClient } from './http/client.ts';
 import { createFiles } from './http/files.ts';
 import { createJobs } from './http/jobs.ts';
+import { createNodeLocale } from './http/locale.ts';
 import { createModels } from './http/models.ts';
 import { readHealth } from './http/stats.ts';
 import { createWorkflows } from './http/workflows.ts';
@@ -35,5 +36,6 @@ export function createComfyHttp(opts: ComfyHttpOptions): ComfyPort {
     ...createFiles(client),
     ...createModels(client),
     ...createWorkflows(client, opts.baseUrl.replace(/\/+$/, ''), opts.reader),
+    nodeLocale: createNodeLocale(client),
   };
 }

@@ -61,6 +61,8 @@ export type WidgetKind = 'text' | 'textarea' | 'number' | 'toggle' | 'combo' | '
 /** WF-002: 노드 연결점(소켓). linked: 선이 꽂혀 있다. */
 export interface NodeSocket {
   readonly name: string;
+  /** 화면 언어로 보일 이름(엔진 번역). 없으면 name. */
+  readonly label?: string;
   readonly type: string;
   readonly linked?: true;
   /** 엔진 입력·출력 칸 번호(선의 칸 번호와 맞춘다). */
@@ -109,6 +111,25 @@ export interface WorkflowReading {
   readonly choices?: Readonly<Record<string, readonly string[]>>;
   /** ComfyUI 입력 이름·설명(`<노드>.<입력>`). 엔진이 알려 주지 못하면 없다. */
   readonly labels?: Readonly<Record<string, { readonly label?: string; readonly hint?: string }>>;
+}
+
+/**
+ * WF-002: ComfyUI 프론트엔드의 노드 번역(언어 하나). 키는 노드 type, 값은 ComfyUI 화면이 보이는 이름 그대로.
+ * 엔진이 서빙한 프론트엔드 번역 + 커스텀 노드 번역(`/i18n`)을 합친 것. 정본은 엔진이고 bitten은 고치지 않는다.
+ */
+export interface NodeText {
+  readonly name?: string;
+  readonly desc?: string;
+  /** 입력 이름 → 보이는 이름·설명. */
+  readonly inputs?: Readonly<Record<string, { readonly name?: string; readonly hint?: string }>>;
+  /** 출력 칸 번호('0'…) → 보이는 이름. */
+  readonly outputs?: Readonly<Record<string, string>>;
+}
+export interface NodeLocale {
+  /** 노드 type → 번역. */
+  readonly nodes: Readonly<Record<string, NodeText>>;
+  /** 연결 타입(LATENT 등) → 보이는 이름. 출력 칸에 따로 이름이 없을 때 ComfyUI가 쓴다. */
+  readonly types: Readonly<Record<string, string>>;
 }
 
 export interface HistoryItem {
@@ -168,6 +189,8 @@ export interface ComfyPort {
    * 파일에 쓰지 않는다(applyWidgetValues로 넣는다). 엔진·브라우저에 닿지 못하면 던진다.
    */
   widgetValues(workflow: unknown, values: Readonly<Record<string, unknown>>): Promise<Record<string, unknown[]>>;
+  /** WF-002: 엔진 프론트엔드의 노드 번역(lang 예: 'ko'). 번역이 없거나 엔진에 닿지 못하면 빈 표(nodes·types 모두 {}). 던지지 않는다. */
+  nodeLocale(lang: string): Promise<NodeLocale>;
   /** GAL-005: 엔진 /history에서 완료된 출력 목록을 가져온다. sinceCursor 이후 항목만 돌려준다. */
   history?(sinceCursor?: string): Promise<HistoryPage>;
   /** SHARE-008 1: 엔진에 이 노드 종류가 있는지. 모르면 false. */

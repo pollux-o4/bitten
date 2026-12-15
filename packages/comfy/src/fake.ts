@@ -1,4 +1,4 @@
-import type { ComfyPort, HistoryItem, RunState } from '@bitten/domain';
+import type { ComfyPort, HistoryItem, NodeLocale, RunState } from '@bitten/domain';
 import { fakeReading, fakeWidgetValues } from './fake-reading.ts';
 
 /** GPU 없이 쓰는 가짜 엔진. submitGraph 후 observe()할 때마다 진행하고 3번째에 done. 테스트·E2E 전용. */
@@ -20,6 +20,8 @@ export function createFakeComfy(
     history?: readonly HistoryItem[];
     /** SHARE-008: 없는 노드 종류(기본은 모두 있음). */
     missingNodes?: readonly string[];
+    /** WF-002: 가짜 노드 번역. */
+    locale?: NodeLocale;
   } = {},
 ): ComfyPort {
   const runs = new Map<string, number>();
@@ -115,5 +117,6 @@ export function createFakeComfy(
       const cursor = all.at(-1)?.promptId ?? sinceCursor;
       return { items, cursor };
     },
+    nodeLocale: async () => opts.locale ?? { nodes: {}, types: {} },
   };
 }
