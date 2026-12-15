@@ -41,6 +41,8 @@ export function cachedReader(inner: FrontendReader, store: Pick<Store, 'readings
   return {
     close: inner.close,
     ...(inner.method ? { method: inner.method } : {}),
+    // 기본값 직렬화는 저장할 때 한 번 쓰므로 담아 두지 않는다.
+    ...(inner.widgetValues ? { widgetValues: inner.widgetValues } : {}),
     read(req) {
       // 읽는 방식이 바뀌면(bitten 업데이트) 같은 워크플로도 다시 읽는다.
       const id = createHash('sha256')

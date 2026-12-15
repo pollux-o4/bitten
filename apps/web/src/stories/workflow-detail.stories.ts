@@ -26,10 +26,10 @@ export default {
 export const Detail = { name: '상세 · 지도와 실행 값', loaders: [scenario('idle', 'workflow', ID)] };
 export const Blocked = { name: '상세 · 엔진에 없는 노드', loaders: [scenario('workflow-blocked', 'workflow', ID)] };
 export const Editing = {
-  name: '상세 · 배치 편집',
+  name: '상세 · 편집',
   parameters: { spec: 'WF-003' },
   loaders: [scenario('idle', 'workflow', ID)],
-  play: press('배치 편집'),
+  play: press('편집'),
 };
 export const DeleteConfirm = {
   name: '상세 · 삭제 확인 시트',

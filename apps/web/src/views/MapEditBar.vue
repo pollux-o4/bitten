@@ -14,7 +14,7 @@ defineProps<{ editor: ReturnType<typeof useLayoutEditor>; error: string }>();
       <BPressButton variant="on-glass" shape="round" :label="t('workflow.layout.redo')" :disabled="!editor.draft.canRedo.value" @click="editor.draft.redo"><BIcon name="redo" :size="16" /></BPressButton>
       <span class="spacer" />
       <ToolButton icon="close" :label="t('common.action.cancel')" @click="editor.cancel" />
-      <BPressButton variant="primary" :disabled="!editor.draft.dirty.value" :loading="editor.busy.is('save')" @click="editor.save"><BIcon name="check" :size="16" />{{ t('workflow.layout.save') }}</BPressButton>
+      <BPressButton variant="primary" :disabled="!editor.dirty.value" :loading="editor.busy.is('save')" @click="editor.save"><BIcon name="check" :size="16" />{{ t('workflow.layout.save') }}</BPressButton>
     </template>
     <ToolButton v-else icon="edit" :label="t('workflow.layout.toolbar')" @click="editor.editing.value = true" />
   </div>

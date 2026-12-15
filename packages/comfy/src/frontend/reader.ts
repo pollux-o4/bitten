@@ -16,6 +16,8 @@ export interface ReadRequest {
 
 export interface FrontendReader {
   read(req: ReadRequest): Promise<WorkflowReading>;
+  /** WF-003: 값을 넣은 뒤 ComfyUI가 직렬화한 노드별 widgets_values(바뀐 노드만). 저장하지 않는다. */
+  widgetValues?(req: ReadRequest): Promise<Record<string, unknown[]>>;
   close(): Promise<void>;
   /** 읽는 방식(화면 안 스크립트)의 지문. 바뀌면 저장한 읽기 결과를 쓰지 않는다. */
   readonly method?: string;
@@ -89,20 +91,21 @@ export function createFrontendReader({ launch = launchFound, idleMs = IDLE_MS }:
     return page;
   }
 
-  async function once(req: ReadRequest): Promise<WorkflowReading> {
+  /** fn = 화면 함수 이름(read · widgetValues). 답은 JSON 글. */
+  async function once<T>(fn: string, req: ReadRequest): Promise<T> {
     const page = await open(req);
-    const call = `window.bittenPage.read(${JSON.stringify(req.workflow)}, ${JSON.stringify(req.values)})`;
-    return JSON.parse(await page.evaluate<string>(call, READ_MS)) as WorkflowReading;
+    const call = `window.bittenPage.${fn}(${JSON.stringify(req.workflow)}, ${JSON.stringify(req.values)})`;
+    return JSON.parse(await page.evaluate<string>(call, READ_MS)) as T;
   }
 
   /** 브라우저가 죽었거나 화면이 멈췄으면 새로 띄워 한 번만 다시 한다. */
-  async function attempt(req: ReadRequest): Promise<WorkflowReading> {
+  async function attempt<T>(fn: string, req: ReadRequest): Promise<T> {
     if (stopped) throw new Error('reader closed');
     clearTimeout(idle);
     try {
-      return await once(req).catch(async () => {
+      return await once<T>(fn, req).catch(async () => {
         await reset();
-        return once(req);
+        return once<T>(fn, req);
       });
     } catch (err) {
       await reset();
@@ -114,14 +117,17 @@ export function createFrontendReader({ launch = launchFound, idleMs = IDLE_MS }:
       idle.unref?.();
     }
   }
+  /** 한 화면을 쓰므로 차례로 한다. */
+  function queued<T>(fn: string, req: ReadRequest): Promise<T> {
+    const run = tail.then(() => attempt<T>(fn, req));
+    tail = run.catch(() => undefined);
+    return run;
+  }
 
   return {
     method: createHash('sha256').update(script).digest('hex').slice(0, 16),
-    read(req) {
-      const run = tail.then(() => attempt(req));
-      tail = run.catch(() => undefined);
-      return run;
-    },
+    read: (req) => queued<WorkflowReading>('read', req),
+    widgetValues: (req) => queued<Record<string, unknown[]>>('widgetValues', req),
     async close() {
       stopped = true;
       clearTimeout(idle);

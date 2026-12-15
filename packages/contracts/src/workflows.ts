@@ -180,8 +180,11 @@ export const PlacementDto = v.object({
   groups: v.array(v.tuple([v.number(), v.number(), v.number(), v.number()])),
 });
 export type PlacementDto = v.InferOutput<typeof PlacementDto>;
-/** WF-003 배치 저장: modified는 연 때의 파일 수정 시각(다르면 409 — 그 사이 ComfyUI에서 저장함). */
-export const SaveLayoutDto = v.object({ modified: v.number(), placement: PlacementDto });
+/**
+ * WF-003 편집 저장: modified는 연 때의 파일 수정 시각(다르면 409 — 그 사이 ComfyUI에서 저장함).
+ * values는 새 기본값(파일 값과 다른 칸만, `<노드>.<입력>`). 없으면 배치만 쓴다.
+ */
+export const SaveLayoutDto = v.object({ modified: v.number(), placement: PlacementDto, values: v.optional(Values) });
 export type SaveLayoutDto = v.InferInput<typeof SaveLayoutDto>;
 
 /** WF-002·CUS-001: 실행. 이미지 옵션 값은 ImageInput. */

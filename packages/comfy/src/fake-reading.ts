@@ -24,6 +24,7 @@ function defaultOf([type, opts]: Spec): unknown {
 interface FakeNode {
   id: number | string;
   type: string;
+  widgets_values?: unknown[];
   inputs?: { name: string; type: string; link?: number | null; widget?: { name: string } }[];
   outputs?: { name: string; type: string; links?: number[] | null }[];
 }
@@ -40,6 +41,31 @@ function kindOf(nodeType: string, name: string, [type, opts]: Spec, value: unkno
   return 'text';
 }
 
+/** 노드 종류의 위젯 칸(정의 순서). */
+function widgetSpecs(type: string): [string, Spec][] {
+  const input = INFO[type]?.input;
+  if (!input) return [];
+  return Object.entries({ ...input.required, ...input.optional }).filter(
+    ([, s]) => Array.isArray(s[0]) || String(s[0]) === 'COMBO' || WIDGET_TYPES.has(String(s[0])),
+  );
+}
+
+/** 가짜 직렬화: 값이 든 노드의 widgets_values를 위젯 정의 순서로(최상위 노드만). */
+export function fakeWidgetValues(wf: unknown, values: Readonly<Record<string, unknown>>): Record<string, unknown[]> {
+  const nodes = (wf as { nodes?: FakeNode[] }).nodes ?? [];
+  const out: Record<string, unknown[]> = {};
+  for (const n of nodes) {
+    const mine = Object.keys(values).filter((k) => k.startsWith(`${n.id}.`));
+    if (!mine.length) continue;
+    out[n.id] = widgetSpecs(n.type).map(([name, s], i) => {
+      const key = `${n.id}.${name}`;
+      if (key in values) return values[key];
+      return n.widgets_values && i < n.widgets_values.length ? n.widgets_values[i] : defaultOf(s);
+    });
+  }
+  return out;
+}
+
 export function fakeReading(wf: unknown): WorkflowReading {
   const base = { notes: [], shape: [], special: [], uploads: [] as string[] };
   if (isApiGraph(wf)) return { ...base, prompt: wf as ApiGraph, widgets: {} };
@@ -52,11 +78,10 @@ export function fakeReading(wf: unknown): WorkflowReading {
       if (!n.type.endsWith('Note')) widgets[n.id] = { widgets: [], missing: true };
       continue;
     }
-    const specs = Object.entries({ ...input.required, ...input.optional });
-    const rows = specs
-      .filter(([, s]) => Array.isArray(s[0]) || String(s[0]) === 'COMBO' || WIDGET_TYPES.has(String(s[0])))
-      .map(([name, s]) => {
-        const value = defaultOf(s);
+    const rows = widgetSpecs(n.type)
+      .map(([name, s], i) => {
+        // 가짜는 widgets_values를 위젯 정의 순서 그대로 읽는다(fakeWidgetValues와 짝).
+        const value = n.widgets_values && i < n.widgets_values.length ? n.widgets_values[i] : defaultOf(s);
         if (value === undefined) return undefined;
         const kind = kindOf(n.type, name, s, value);
         if (kind === 'upload') uploads.push(`${n.id}.${name}`);

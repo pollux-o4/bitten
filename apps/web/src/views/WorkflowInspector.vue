@@ -39,6 +39,8 @@ const props = defineProps<{
   error?: string | undefined;
   /** 넓은 화면: 떠 있는 패널(멈춤 없음). */
   floating: boolean;
+  /** 편집 중(WF-003): 값은 워크플로 기본값이 되고, 실행 줄은 내린다(한 번에 한 모드). */
+  defaults?: boolean;
 }>();
 const emit = defineEmits<{
   run: [];
@@ -63,7 +65,8 @@ watch(folded, (f) => {
 watch(detent, (d) => {
   if (d > 0) folded.value = false;
 });
-const parts = computed(() => headParts(props.floating, folded.value));
+const parts = computed(() => headParts(props.floating, folded.value, props.defaults));
+const heading = computed(() => t(props.defaults ? 'workflow.tile.defaults' : 'workflow.tile.values'));
 const foldStyle = computed(() => ({ '--head-h': `${headH.value}px` }));
 const label = (o: WorkflowOptionDto) => props.node?.labels?.get(o.key) ?? nameOf(o);
 
@@ -79,11 +82,11 @@ watch(
 );
 </script>
 <template>
-  <BDetentSheet v-model:detent="detent" :label="t('workflow.tile.values')" :floating="floating" :class="{ docked: !floating, fold: folded }" :style="foldStyle">
+  <BDetentSheet v-model:detent="detent" :label="heading" :floating="floating" :class="{ docked: !floating, fold: folded }" :style="foldStyle">
     <form ref="head" class="head" @submit.prevent="emit('run')">
       <Transition name="v-fold" mode="out-in">
         <NodeHead v-if="node" :key="node.id" class="title" :node="node" :total="total" :nav="parts.has('nav')" @close="emit('close')" @step="emit('step', $event)" />
-        <h2 v-else class="title overview">{{ t('workflow.tile.values') }}</h2>
+        <h2 v-else class="title overview">{{ heading }}</h2>
       </Transition>
       <BPressButton v-if="parts.has('fold')" shape="round" class="fold-btn" :label="t(folded ? 'workflow.panel.unfold' : 'workflow.panel.fold')" :aria-expanded="!folded"
         @click="folded = !folded"><BIcon name="chevron" :class="folded ? 'down' : 'up'" :size="18" /></BPressButton>
@@ -97,6 +100,7 @@ watch(
       <p v-if="blocked" class="b-err" role="alert">
         <BIcon name="alert" :size="16" />{{ t('workflow.blocked.body', { reason: blocked }) }}
       </p>
+      <p v-if="defaults" class="b-meta defaults-hint">{{ t('workflow.defaults.hint') }}</p>
       <BError :text="error" />
       <Transition name="v-fold" mode="out-in">
         <div v-if="node" :key="node.id" class="overview">

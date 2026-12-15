@@ -308,6 +308,38 @@ describe('WF-002 워크플로', () => {
     expect((files.get('ui.json')?.data as typeof ui | undefined)?.nodes[1]?.widgets_values).toEqual([7]);
   });
 
+  it('wf_003_편집_저장은_기본값을_ComfyUI가_직렬화한_widgets_values로_그_노드에만_쓴다', async () => {
+    const ui = {
+      nodes: [
+        { id: 1, type: 'A', pos: [0, 0], size: [100, 50], widgets_values: [1, 'x'] },
+        { id: 2, type: 'B', pos: [200, 0], size: [100, 50], widgets_values: [7] },
+      ],
+      links: [],
+    };
+    const { engine, files } = spy('a', { 'ui.json': ui });
+    engine.interpret = async () => ({ ...READ, prompt: GRAPH as never });
+    const asked: unknown[] = [];
+    engine.widgetValues = async (_wf, values) => {
+      asked.push(values);
+      return { '1': [5, 'x'] };
+    };
+    const { call } = await start([engine]);
+    const id = encodeURIComponent('a:ui.json');
+    const opened = v.parse(WorkflowDetailDto, await (await call('GET', `/api/workflows/${id}`)).json());
+    const placement = { nodes: { '2': [300, 10] as [number, number] }, groups: [] };
+    const res = await call('PUT', `/api/workflows/${id}/layout`, {
+      modified: opened.modified,
+      placement,
+      values: { '1.steps': 5 },
+    });
+    expect(res.status).toBe(200);
+    expect(asked).toEqual([{ '1.steps': 5 }]);
+    const out = files.get('ui.json')?.data as typeof ui;
+    expect(out.nodes[0]?.widgets_values).toEqual([5, 'x']);
+    expect(out.nodes[1]).toMatchObject({ pos: [300, 10], widgets_values: [7] });
+    expect(files.get('ui.json.bak')?.data).toBe(ui);
+  });
+
   it('wf_002_엔진이 알려 준 콤보 선택지를 옵션에 싣는다', async () => {
     const { engine } = spy('a', { 'p.json': GRAPH });
     engine.interpret = async () => ({ ...READ, prompt: GRAPH as never, choices: { '1.image': ['x.png', 'y.png'] } });

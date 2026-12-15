@@ -7,6 +7,7 @@ import { useReturn } from '../lib/comfySync';
 import { useLayoutEditor } from '../lib/layoutEditor';
 import { nodeIndex } from '../lib/nodeIndex';
 import { useNodeSelection } from '../lib/nodeSelection';
+import { defaultValues } from '../lib/options';
 import { useWorkflowRun } from '../lib/runJob';
 import { useRunValues } from '../lib/runValues';
 import { useBitten } from '../lib/store';
@@ -25,7 +26,7 @@ import WorkflowRunStatus from './WorkflowRunStatus.vue';
 /**
  * WF-002 상세: 그래프 캔버스가 화면을 채우고, 이번 실행 값은 그 위에 뜬 인스펙터 하나에서 정하고 실행한다(지도와 값을 두 번 보이지 않는다).
  * 지도에서 노드를 고르면(focus) 인스펙터가 그 노드의 값만 보인다. 넓은 화면은 옆에 뜬 패널, 좁은 화면은 세 멈춤 바텀시트. 배선과 저장 값은 ComfyUI 편집기에서 바꾼다.
- * WF-003 배치 편집: 끌어 옮기기·자동 정리를 초안에 모았다가 저장하면 ComfyUI 파일의 위치만 바꾼다(원본은 .bak).
+ * WF-003 편집: 끌어 옮기기·자동 정리와 기본값을 모았다가 저장하면 ComfyUI 파일의 위치·기본값만 바꾼다(원본은 .bak).
  * 편집 단축키: ⌘/Ctrl+Z 되돌리기 · ⇧⌘Z/Ctrl+Y 다시 · 화살표 1px(Shift 10px) 고른 노드 옮기기 · Esc 끝내기.
  */
 const props = defineProps<{ workflow: WorkflowDetailDto }>();
@@ -60,11 +61,7 @@ const descs = computed(() => new Map([...index.value].flatMap(([id, e]) => (e.de
 /** 값 칸 배치(옵션·배치가 바뀔 때만 다시 계산). 지도의 노드 고르기 ↔ 값 칸 강조는 focus·hover 둘로 잇는다. */
 const sections = computed(() => sectionsOf(view.value.options, props.workflow.layout, titles.value));
 const order = computed(() => nodeOrder(sections.value));
-const { focus, hover, editable, node, select, step, firstOf } = useNodeSelection(
-  index,
-  order,
-  computed(() => editing.value),
-);
+const { focus, hover, editable, node, select, step, firstOf } = useNodeSelection(index, order);
 
 const editor = useLayoutEditor(
   toRef(() => props.workflow),
@@ -74,9 +71,10 @@ const editor = useLayoutEditor(
     save: bitten.saveLayout,
     reload: bitten.reloadWorkflow,
   },
+  () => defaultValues(changes(), view.value.options),
 );
 const { draft, editing } = editor;
-/** ComfyUI에서 저장하고 돌아오면 새 내용을 받는다. 배치 편집 중에는 초안을 지키고 저장할 때 알린다(409). */
+/** ComfyUI에서 저장하고 돌아오면 새 내용을 받는다. 편집 중에는 초안을 지키고 저장할 때 알린다(409). */
 useReturn(async () => {
   await bitten.loadLibrary();
   const { id, modified } = props.workflow;
@@ -93,14 +91,16 @@ const where = ref<HTMLElement>();
 const gauge = ref<HTMLElement>();
 const graphEl = ref<HTMLElement>();
 const inspector = ref<ComponentPublicInstance>();
-const { wide, keepDock, inset, whereStyle, panelStyle } = useCanvasLayout(
-  { where, gauge, graph: graphEl, sheet: () => inspector.value?.$el as Element | undefined },
-  editing,
-);
+const { wide, keepDock, inset, whereStyle, panelStyle } = useCanvasLayout({
+  where,
+  gauge,
+  graph: graphEl,
+  sheet: () => inspector.value?.$el as Element | undefined,
+});
 /** 작성자 노트(사용법·모델 링크). 지도에서는 잘리므로 값 옆에서 글로 읽는다. */
 const notes = computed(() => workflowNotes(props.workflow.layout));
 
-/** 서브그래프 탐색(배치 편집은 최상위에서만). */
+/** 서브그래프 탐색(편집은 최상위에서만). */
 const subs = computed(() => props.workflow.layout?.subgraphs ?? {});
 const nav = useSubgraphNav(subs, editing);
 const { inside, here, dir, crumbs, goTo } = nav;
@@ -110,7 +110,7 @@ const shown = computed(() => {
 });
 const rows = computed(() => (shown.value ? mapRows(shown.value, view.value.options, values.value) : new Map()));
 watch(focus, (id) => id && nav.reveal(id));
-/** 배치 편집은 최상위 지도에서만. */
+/** 편집은 최상위 지도에서만. */
 watch(editing, (on) => on && goTo(0));
 const start = computed(() => firstOf(shown.value?.nodes.map((n) => n.id) ?? []));
 
@@ -146,7 +146,7 @@ async function promote() {
           <WorkflowMap v-if="shown" :key="here" class="map-fill" :layout="shown" :rows="rows" :editable="editable" :enterable="subs" :labels="titles" :descs="descs" :inset="inset" :start="start" :focus="focus" :hover="hover"
             :editing="editing && !here" :fit-tick="editor.fitTick.value" @select="select" @blank="blank" @enter="nav.enter" @movestart="draft.begin" @move="draft.move" />
         </Transition>
-        <!-- 왼쪽 위: 지금 어디·무슨 모드. 서브그래프 안이면 경로, 아니면 배치 편집 막대. -->
+        <!-- 왼쪽 위: 지금 어디·무슨 모드. 서브그래프 안이면 경로, 아니면 편집 막대. -->
         <div ref="where" class="chrome where" :style="whereStyle">
           <nav v-if="here" class="crumbs glass thick" :aria-label="t('workflow.sub.where')">
             <BPressButton shape="round" class="exit" :label="t('workflow.sub.exit')" @click="goTo(inside.length - 1)"><BIcon name="chevron" class="back" :size="18" /></BPressButton>
@@ -160,13 +160,11 @@ async function promote() {
           </nav>
           <MapEditBar v-else-if="draft.layout.value" :editor="editor" :error="bitten.state.error" />
         </div>
-        <!-- 왼쪽 아래: 배치 편집 도움말. 평소에는 비운다(값은 인스펙터에, 누를 수 있음은 노드 자체에 보인다). -->
-        <p v-if="shown && editing" class="chrome legend glass thick">{{ t('workflow.edit.hint') }}</p>
         <WorkflowGraph v-if="!draft.layout.value" :groups="workflow.groups" />
         <i v-if="wide" ref="gauge" class="dock-gauge" aria-hidden="true" />
       </div>
       <Transition name="v-view">
-        <WorkflowInspector v-if="!editing" ref="inspector" v-model="values" v-model:focus="focus" v-model:hover="hover" v-model:folded="folded" :sections="sections" :titles="titles" :descs="descs" :notes="notes"
+        <WorkflowInspector :defaults="editing" ref="inspector" v-model="values" v-model:focus="focus" v-model:hover="hover" v-model:folded="folded" :sections="sections" :titles="titles" :descs="descs" :notes="notes"
           :node="node" :total="order.length" :editor="workflow.editor" :path="workflow.path" :blocked="view.blocked" :skipped="workflow.notes" :running="running" :error="bitten.state.error" :floating="wide" :style="panelStyle"
           @run="run" @promote="promote" @step="step" @close="focus = ''">
           <template v-if="job" #status><WorkflowRunStatus :job="job" :engine="engine" @cancel="cancel" @open="emit('open', $event)" /></template>
@@ -201,7 +199,6 @@ async function promote() {
 .chrome{position:absolute;z-index:1;margin:0}
 .where{top:8px;left:8px;right:72px;display:grid;justify-items:start;gap:8px;pointer-events:none}
 .where>*{pointer-events:auto}
-.legend{left:8px;bottom:8px;max-width:min(70%,520px);padding:8px 14px;border-radius:var(--r-pill);font-size:var(--fs-footnote);color:var(--ink-muted)}
 .crumbs{display:flex;align-items:center;gap:10px;min-width:0;max-width:100%;padding:4px 14px 4px 4px;border-radius:var(--r-pill)}
 .exit{flex:none}
 .crumbs ol{display:flex;align-items:center;gap:6px;margin:0;padding:0;list-style:none;min-width:0;overflow:hidden}
@@ -213,7 +210,6 @@ async function promote() {
  * 넓은 배치(useCanvasWide): 캔버스가 창 폭과 아래 끝(작은 여백)까지 채우고, 인스펙터는 캔버스 오른쪽 위에 뜬다(지도는 inset-right로 그 띠를 피해 맞춘다).
  * 탭 바는 캔버스 위에 뜨고, 떠 있는 면(도움말·미니맵·인스펙터)은 그 위(--clear)에서 멈춘다.
  */
-.wide .legend{bottom:calc(var(--clear) + 8px)}
 .dock-gauge{position:absolute;left:0;bottom:0;width:0;height:var(--clear);visibility:hidden;pointer-events:none}
 .wide .stage>*{grid-area:1/1}
 .wide .stage>.graph{min-width:0}

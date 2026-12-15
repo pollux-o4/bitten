@@ -16,18 +16,15 @@ const WHERE_GAP_PX = 16;
 
 type El = Ref<HTMLElement | undefined>;
 
-export function useCanvasLayout(
-  els: {
-    /** 왼쪽 위 경로·배치 편집 막대. */
-    where: El;
-    /** 탭 바가 덮는 높이(--clear)를 재는 자. */
-    gauge: El;
-    graph: El;
-    /** 값 인스펙터(좁은 화면에서는 바텀시트). */
-    sheet: () => Element | undefined;
-  },
-  editing: Readonly<Ref<boolean>>,
-) {
+export function useCanvasLayout(els: {
+  /** 왼쪽 위 경로·편집 막대. */
+  where: El;
+  /** 탭 바가 덮는 높이(--clear)를 재는 자. */
+  gauge: El;
+  graph: El;
+  /** 값 인스펙터(좁은 화면에서는 바텀시트). */
+  sheet: () => Element | undefined;
+}) {
   const wide = useCanvasWide();
   /**
    * 탭 바는 데스크톱에서만 남긴다. 휴대폰·태블릿의 상세는 집중 화면이라 탭 바를 숨기고(돌아가기 = 머리의 뒤로 단추),
@@ -46,10 +43,10 @@ export function useCanvasLayout(
   );
 
   const panelW = computed(() => (short.value ? PANEL_SHORT_PX : PANEL_WIDE_PX));
-  /** 지도가 피할 여백. 오른쪽 띠는 인스펙터가 떠 있을 때만(배치 편집 중엔 내린다). */
+  /** 지도가 피할 여백. 오른쪽 띠는 인스펙터가 떠 있을 때만(넓은 화면). */
   const inset = computed<Insets>(() => ({
     top: whereH.value + WHERE_GAP_PX,
-    right: wide.value && !editing.value ? panelW.value + PANEL_GAP_PX * 2 : 0,
+    right: wide.value ? panelW.value + PANEL_GAP_PX * 2 : 0,
     bottom: wide.value ? clearH.value : cover.value,
   }));
   const whereStyle = computed(() => ({

@@ -163,6 +163,11 @@ export interface ComfyPort {
    * values는 입력 칸 구성을 바꾸는 값(shape)만 쓴다. 엔진·브라우저에 닿지 못하면 던진다.
    */
   interpret(workflow: unknown, values?: Readonly<Record<string, unknown>>): Promise<WorkflowReading>;
+  /**
+   * WF-003: 값(`<노드>.<입력>`)을 넣은 뒤 ComfyUI 화면이 직렬화한 노드별 widgets_values(바뀐 칸이 든 노드만).
+   * 파일에 쓰지 않는다(applyWidgetValues로 넣는다). 엔진·브라우저에 닿지 못하면 던진다.
+   */
+  widgetValues(workflow: unknown, values: Readonly<Record<string, unknown>>): Promise<Record<string, unknown[]>>;
   /** GAL-005: 엔진 /history에서 완료된 출력 목록을 가져온다. sinceCursor 이후 항목만 돌려준다. */
   history?(sinceCursor?: string): Promise<HistoryPage>;
   /** SHARE-008 1: 엔진에 이 노드 종류가 있는지. 모르면 false. */

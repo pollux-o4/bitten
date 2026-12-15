@@ -1,6 +1,6 @@
-// WF-003 배치 편집 흐름: 편집 시작 → 초안(끌기·자동 정리·되돌리기) → 저장/취소. 화면은 이 상태만 그린다.
+// WF-003 편집 흐름: 편집 시작 → 초안(끌기·자동 정리·되돌리기 + 기본값) → 저장/취소. 화면은 이 상태만 그린다.
 import type { PlacementDto, SaveLayoutDto, WorkflowDetailDto } from '@bitten/contracts';
-import { onBeforeUnmount, onMounted, type Ref, ref, toRef } from 'vue';
+import { computed, onBeforeUnmount, onMounted, type Ref, ref, toRef } from 'vue';
 import { useBusy } from './busy';
 import { useLayoutDraft } from './layoutDraft';
 
@@ -24,16 +24,24 @@ const ARROWS: Record<string, [number, number]> = {
  * workflow가 바뀌면(저장·다시 열기) 초안은 그 파일 기준으로 비워진다(useLayoutDraft).
  * 저장 실패(409 = 연 뒤 ComfyUI에서 바뀜 등)는 failed로 알리고 편집은 이어 간다.
  * 저장 안 한 변경이 있으면 창 닫기·뒤로 가기를 묻는다.
+ * defaults: 파일 값과 다른 지금 값(저장하면 기본값이 된다). 값 상태의 주인은 화면(runValues)이다.
  */
-export function useLayoutEditor(workflow: Ref<WorkflowDetailDto>, focus: Ref<string>, port: LayoutPort) {
+export function useLayoutEditor(
+  workflow: Ref<WorkflowDetailDto>,
+  focus: Ref<string>,
+  port: LayoutPort,
+  defaults: () => Record<string, unknown>,
+) {
   const draft = useLayoutDraft(toRef(() => workflow.value.layout));
   const busy = useBusy<'arrange' | 'save'>();
   const editing = ref(false);
   const failed = ref(false);
   /** 늘 때마다 지도가 화면에 맞춘다(자동 정리 뒤). */
   const fitTick = ref(0);
+  /** 저장할 것: 옮긴 배치 또는 파일과 다른 값. */
+  const dirty = computed(() => draft.dirty.value || Object.keys(defaults()).length > 0);
   /** 저장 안 한 변경이 있는지: 있으면 화면이 나가기 전에 묻는다. */
-  const pending = () => editing.value && draft.dirty.value;
+  const pending = () => editing.value && dirty.value;
 
   async function arrange() {
     const p = await busy.during('arrange', () => port.arrange(workflow.value.id));
@@ -44,7 +52,13 @@ export function useLayoutEditor(workflow: Ref<WorkflowDetailDto>, focus: Ref<str
   async function save() {
     failed.value = false;
     const w = workflow.value;
-    const d = await busy.during('save', () => port.save(w.id, { modified: w.modified, placement: draft.placement() }));
+    const values = defaults();
+    const req = {
+      modified: w.modified,
+      placement: draft.placement(),
+      ...(Object.keys(values).length ? { values } : {}),
+    };
+    const d = await busy.during('save', () => port.save(w.id, req));
     if (d) editing.value = false;
     else failed.value = true;
   }
@@ -90,5 +104,5 @@ export function useLayoutEditor(workflow: Ref<WorkflowDetailDto>, focus: Ref<str
   onMounted(() => window.addEventListener('beforeunload', beforeUnload));
   onBeforeUnmount(() => window.removeEventListener('beforeunload', beforeUnload));
 
-  return { draft, editing, failed, fitTick, busy, arrange, save, cancel, reopen, key, pending };
+  return { draft, dirty, editing, failed, fitTick, busy, arrange, save, cancel, reopen, key, pending };
 }

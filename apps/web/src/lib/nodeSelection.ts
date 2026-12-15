@@ -9,13 +9,9 @@ export interface SelectedNode extends NodeEntry {
 
 /**
  * WF-002 지도↔값 노드 고르기. 고른 것(focus)과 올려 둔 것(hover)만 상태이고 나머지는 색인에서 나온다.
- * order: 이전·다음으로 도는 순서, locked: 배치 편집 중에는 값을 보이지 않는다.
+ * order: 이전·다음으로 도는 순서. 편집 중에도 같다(고른 노드의 기본값을 고친다, WF-003).
  */
-export function useNodeSelection(
-  index: Ref<ReadonlyMap<string, NodeEntry>>,
-  order: Ref<readonly string[]>,
-  locked: Ref<boolean>,
-) {
+export function useNodeSelection(index: Ref<ReadonlyMap<string, NodeEntry>>, order: Ref<readonly string[]>) {
   const focus = ref('');
   const hover = ref('');
   const editable = computed(() => editableIds(index.value));
@@ -24,7 +20,7 @@ export function useNodeSelection(
   const node = computed<SelectedNode | undefined>(() => {
     const id = focus.value;
     const entry = index.value.get(id);
-    if (locked.value || !entry || !editable.value.has(id)) return undefined;
+    if (!entry || !editable.value.has(id)) return undefined;
     return { ...entry, id, at: at(id) };
   });
   /** 같은 노드를 다시 눌러도 다시 데려가도록 한 번 비운다. */

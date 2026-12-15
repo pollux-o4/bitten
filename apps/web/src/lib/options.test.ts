@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { changedValues, initialValues, optionLabel, parseOption, visibleCount } from './options';
+import { changedValues, defaultValues, initialValues, optionLabel, parseOption, visibleCount } from './options';
 
 describe('CUS-001 옵션 표시', () => {
   it('cus_001_이름은 입력 이름 + 노드 종류', () => {
@@ -46,5 +46,15 @@ describe('CUS-001 실행 값', () => {
   });
   it('cus_001_바뀐 값만 저장한다', () => {
     expect(changedValues({ '1.image': 'a.png', '8.steps': 9 }, opts)).toEqual({ '8.steps': 9 });
+  });
+});
+
+describe('WF-003 기본값', () => {
+  it('wf_003_기본값으로_저장할_값은_바뀐_값에서_이미지_칸을_뺀다', () => {
+    const opts = [
+      { key: '1.image', kind: 'image' as const },
+      { key: '8.steps', kind: 'number' as const },
+    ];
+    expect(defaultValues({ '1.image': 'a.png', '8.steps': 9 }, opts)).toEqual({ '8.steps': 9 });
   });
 });

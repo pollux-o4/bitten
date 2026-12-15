@@ -40,6 +40,7 @@ export {
   type WorkflowOption,
 } from './workflow.ts';
 export { applyPlacement, arrange, type Placement } from './workflow-arrange.ts';
+export { applyWidgetValues, type WidgetValuesByPath } from './workflow-defaults.ts';
 export { isApiGraph, readWorkflowFile, type WorkflowFileData } from './workflow-file.ts';
 export {
   type LayoutGroup,

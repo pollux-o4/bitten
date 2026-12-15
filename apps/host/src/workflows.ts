@@ -4,6 +4,7 @@ import { groupsOf, type NodeTerm, nodeTerm } from '@bitten/comfy';
 import type { PatchWorkflowDto, PlacementDto, SaveLayoutDto, WorkflowDetailDto } from '@bitten/contracts';
 import {
   applyPlacement,
+  applyWidgetValues,
   arrange,
   type ComfyPort,
   layoutOf,
@@ -180,7 +181,7 @@ export async function arrangeWorkflow(deps: Pick<Deps, 'engines'>, id: string): 
 }
 
 /**
- * WF-003 배치 저장: 노드 위치·묶음 상자만 바꿔 원본 파일에 쓴다. 쓰기 전 원본을 `<경로>.bak`에 남긴다(목록에는 .json만 보인다).
+ * WF-003 편집 저장: 노드 위치·묶음 상자와 기본값(widgets_values)만 바꿔 원본 파일에 쓴다. 쓰기 전 원본을 `<경로>.bak`에 남긴다(목록에는 .json만 보인다).
  * 연 뒤 파일이 바뀌었으면(ComfyUI에서 저장) 409로 멈춘다.
  */
 export async function saveWorkflowLayout(
@@ -190,8 +191,10 @@ export async function saveWorkflowLayout(
 ): Promise<WorkflowDetailDto> {
   const { engine, path, raw, modified } = await openWorkflowFile(deps.engines, id);
   if (modified !== dto.modified) throw new HttpError(409, 'workflow changed since it was opened', 'workflow.changed');
+  // 기본값은 ComfyUI 화면이 직렬화한 widgets_values를 그대로 넣는다(위젯 순서·숨은 칸을 손으로 맞추지 않음).
+  const defaults = dto.values && Object.keys(dto.values).length ? await engine.widgetValues(raw, dto.values) : {};
   await engine.writeWorkflow(`${path}.bak`, raw, true);
-  await engine.writeWorkflow(path, applyPlacement(raw, dto.placement), true);
+  await engine.writeWorkflow(path, applyPlacement(applyWidgetValues(raw, defaults), dto.placement), true);
   return getWorkflowDetail(deps, id);
 }
 

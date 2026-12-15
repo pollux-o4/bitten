@@ -96,8 +96,11 @@ const bittenPage = (() => {
   }
 
   /** 칸 등록: 먼저 나온 위젯이 주인. 입력 구성이 바뀌는 칸은 shape에도. */
-  function register(acc, key, node, w) {
-    if (!acc.slots.has(key)) acc.slots.set(key, w);
+  function register(acc, key, node, w, id) {
+    if (!acc.slots.has(key)) {
+      acc.slots.set(key, w);
+      acc.owners.set(key, { id, node });
+    }
     if (isDynamic(node, w.name)) acc.shape.push(key);
   }
 
@@ -136,13 +139,13 @@ const bittenPage = (() => {
   /** 위젯 하나를 칸(slots)·shape·special·uploads에 올리고, 보일 값이면 행을 돌려준다. */
   function visitWidget(acc, id, node, w) {
     if (w.hidden && !node.subgraph) {
-      register(acc, `${id}.${w.name}`, node, w);
+      register(acc, `${id}.${w.name}`, node, w, id);
       return undefined;
     }
     const origin = node.subgraph ? originOf(id, node, w) : undefined;
     // 상자가 먼저 나오므로 안쪽 위젯이 값의 주인(상자)을 덮지 않는다.
     const key = origin ? `${origin.from}.${origin.name}` : `${id}.${w.name}`;
-    register(acc, key, node, w);
+    register(acc, key, node, w, id);
     if (skipped(w)) return undefined;
     const kind = kindOf(node, w);
     if (kind === 'special') acc.special.push(key);
@@ -194,10 +197,19 @@ const bittenPage = (() => {
   }
 
   function survey() {
-    const acc = { widgets: {}, slots: new Map(), shape: [], uploads: [], special: [], missing: new Set(), notes: [] };
+    const acc = {
+      widgets: {},
+      slots: new Map(),
+      owners: new Map(),
+      shape: [],
+      uploads: [],
+      special: [],
+      missing: new Set(),
+      notes: [],
+    };
     for (const { id, node } of walk(app.rootGraph ?? app.graph)) visitNode(acc, id, node);
-    const { widgets, slots, shape, uploads, special, missing, notes } = acc;
-    return { widgets, slots, shape, uploads, special, missing: [...missing].sort(), notes };
+    const { widgets, slots, owners, shape, uploads, special, missing, notes } = acc;
+    return { widgets, slots, owners, shape, uploads, special, missing: [...missing].sort(), notes };
   }
 
   async function load(workflow) {
@@ -237,9 +249,31 @@ const bittenPage = (() => {
   async function read(workflow, values) {
     await load(workflow);
     await applyShape(values);
-    const { slots: _, missing, notes, ...seen } = survey();
+    const { slots: _, owners: __, missing, notes, ...seen } = survey();
     if (missing.length) return JSON.stringify({ ...seen, notes, blocked: `missing node types: ${missing.join(', ')}` });
     return JSON.stringify({ ...seen, notes, ...(await toPrompt()) });
   }
-  return { ready, read };
+  /**
+   * WF-003 기본값: 값을 위젯에 넣고 ComfyUI가 직렬화한 widgets_values를 노드 경로별로 돌려준다(바뀐 칸이 든 노드만).
+   * 입력 칸 구성을 바꾸는 값(shape)을 먼저 넣어 안쪽 칸이 생긴 뒤 나머지를 넣는다.
+   */
+  async function widgetValues(workflow, values) {
+    await load(workflow);
+    const shapeKeys = new Set(survey().shape);
+    await applyShape(Object.fromEntries(Object.entries(values).filter(([k]) => shapeKeys.has(k))));
+    const { slots, owners } = survey();
+    const touched = new Map();
+    for (const [key, value] of Object.entries(values)) {
+      const w = slots.get(key);
+      const owner = owners.get(key);
+      if (!w || !owner) continue;
+      w.value = value;
+      w.callback?.(value);
+      touched.set(owner.id, owner.node);
+    }
+    const out = {};
+    for (const [id, node] of touched) out[id] = plain(node.serialize?.().widgets_values ?? node.widgets_values ?? []);
+    return JSON.stringify(out);
+  }
+  return { ready, read, widgetValues };
 })();

@@ -112,6 +112,15 @@ export function keepTouched(
 }
 
 /** 원본과 다른 값만(저장할 차이). */
+/** WF-003: 기본값으로 저장할 값 = 바뀐 값에서 이미지 고르기 칸을 뺀 것(이번 실행의 입력 그림은 워크플로 기본값이 아니다). */
+export function defaultValues(
+  changed: Readonly<Record<string, unknown>>,
+  options: readonly Pick<WorkflowOptionDto, 'key' | 'kind'>[],
+): Record<string, unknown> {
+  const images = new Set(options.filter((o) => o.kind === 'image').map((o) => o.key));
+  return Object.fromEntries(Object.entries(changed).filter(([k]) => !images.has(k)));
+}
+
 export function changedValues(
   values: Readonly<Record<string, unknown>>,
   options: readonly WorkflowOptionDto[],

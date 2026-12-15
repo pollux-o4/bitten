@@ -50,7 +50,7 @@ const nodeX = (page: Page, id: string) =>
 test('wf_003_e2e 자동 정리를 되돌리고 다시 해서 저장하면 ComfyUI 파일 배치가 바뀐다', async ({ page }) => {
   const id = await open(page);
   const save = page.getByRole('button', { name: 'ComfyUI 파일에 저장' });
-  await page.getByRole('button', { name: '배치 편집' }).click();
+  await page.getByRole('button', { name: '편집', exact: true }).click();
   await expect(save).toBeDisabled();
   await page.getByRole('button', { name: '자동 정리' }).click();
   await expect(save).toBeEnabled();
@@ -58,7 +58,7 @@ test('wf_003_e2e 자동 정리를 되돌리고 다시 해서 저장하면 ComfyU
   await expect(save).toBeDisabled();
   await page.getByRole('button', { name: '다시 하기 (⇧⌘Z)' }).click();
   await save.click();
-  await expect(page.getByRole('button', { name: '배치 편집' })).toBeVisible();
+  await expect(page.getByRole('button', { name: '편집', exact: true })).toBeVisible();
 
   const after = await detail(page, id);
   expect(x(after.layout, '1')).toBeLessThan(x(after.layout, '2'));
@@ -70,7 +70,7 @@ test('wf_003_e2e 노드를 끌면 옮겨지고, 저장 안 하고 나가려면 �
   page,
 }) => {
   await open(page);
-  await page.getByRole('button', { name: '배치 편집' }).click();
+  await page.getByRole('button', { name: '편집', exact: true }).click();
   // 들어갈 때는 값 있는 첫 노드에 맞춘다 — 끌 노드가 보이게 전체로.
   await page.getByRole('button', { name: '화면에 맞추기 (Shift+1)' }).click();
   const before = await nodeX(page, '2');
@@ -92,6 +92,32 @@ test('wf_003_e2e 노드를 끌면 옮겨지고, 저장 안 하고 나가려면 �
   await expect(page.getByLabel('워크플로 파일 고르기')).toBeAttached();
 });
 
+test('wf_003_e2e 편집에서 고친 값은 저장하면 파일 기본값이 되고 다시 열어도 그 값', async ({ page }) => {
+  const id = await open(page);
+  const save = page.getByRole('button', { name: 'ComfyUI 파일에 저장' });
+  await page.getByRole('button', { name: '편집', exact: true }).click();
+  // 편집 중 값 패널은 기본값: 실행 줄은 내리고 무엇이 되는지 알린다.
+  await expect(page.getByText('여기서 고친 값은 저장하면 이 워크플로의 기본값')).toBeVisible();
+  await expect(page.getByRole('button', { name: '실행' })).toBeHidden();
+  await expect(save).toBeDisabled();
+  await page.getByRole('button', { name: /^묶음 밖/ }).click();
+  const field = page.getByRole('complementary', { name: '기본값' }).getByRole('textbox').first();
+  await field.fill('mine');
+  await expect(save).toBeEnabled();
+  await save.click();
+  await expect(page.getByRole('button', { name: '편집', exact: true })).toBeVisible();
+
+  const after = (await (await page.request.get(`/api/workflows/${encodeURIComponent(id)}`)).json()) as {
+    options: { key: string; value: unknown }[];
+  };
+  expect(after.options.find((o) => o.key === '2.filename_prefix')?.value).toBe('mine');
+  await page.reload();
+  await page.getByRole('button', { name: /^묶음 밖/ }).click();
+  await expect(page.getByRole('complementary', { name: '이번 실행 값' }).getByRole('textbox').first()).toHaveValue(
+    'mine',
+  );
+});
+
 test('wf_002_e2e ComfyUI에서 저장하고 이 창으로 돌아오면 새 내용을 보인다', async ({ page }) => {
   const id = await open(page);
   await expect(page.locator('[data-node="3"]')).toBeVisible();
@@ -106,7 +132,7 @@ test('wf_002_e2e ComfyUI에서 저장하고 이 창으로 돌아오면 새 내�
 
 test('wf_003_e2e 그 사이 파일이 바뀌면 저장을 멈추고 다시 열면 이어 간다', async ({ page }) => {
   const id = await open(page);
-  await page.getByRole('button', { name: '배치 편집' }).click();
+  await page.getByRole('button', { name: '편집', exact: true }).click();
   await page.getByRole('button', { name: '자동 정리' }).click();
   // ComfyUI에서 저장한 것처럼 파일을 먼저 바꾼다.
   const d = await detail(page, id);

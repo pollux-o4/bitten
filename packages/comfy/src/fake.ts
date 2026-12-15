@@ -1,5 +1,5 @@
 import type { ComfyPort, HistoryItem, RunState } from '@bitten/domain';
-import { fakeReading } from './fake-reading.ts';
+import { fakeReading, fakeWidgetValues } from './fake-reading.ts';
 
 /** GPU 없이 쓰는 가짜 엔진. submitGraph 후 observe()할 때마다 진행하고 3번째에 done. 테스트·E2E 전용. */
 const FAKE_PNG =
@@ -102,6 +102,7 @@ export function createFakeComfy(
       mtimes.delete(path);
     },
     interpret: async (wf) => fakeReading(wf),
+    widgetValues: async (wf, values) => fakeWidgetValues(wf, values),
     hasNode: async (classType) => !opts.missingNodes?.includes(classType),
     forget: async (pid) => {
       runs.delete(pid);
