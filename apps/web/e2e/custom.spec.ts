@@ -1,5 +1,6 @@
 import { crc32, deflateSync } from 'node:zlib';
 import { expect, test } from '@playwright/test';
+import { importGraph, setSlotMode, slot } from './steps/custom';
 
 /** 단색 RGB PNG(진짜 파일). host는 머리에서 크기를 읽는다(EDIT-002). */
 function png(width: number, height: number, rgb: [number, number, number]): Buffer {
@@ -37,11 +38,8 @@ test('cus_001_e2e 워크플로를 커스텀으로 올려 필요한 옵션만 바
   const tag = `${test.info().project.name} ${Date.now()}`;
   const name = `head-swap-${tag.replace(/\W+/g, '-')}`;
   const prompt = `e2e 커스텀 ${tag}`;
-  await page.goto('/#workflow');
+  await importGraph(page, name, GRAPH);
   // WF-002: 올리기 = 엔진 workflows/ 폴더에 파일로 저장(이름은 파일 이름).
-  await page
-    .getByLabel('워크플로 파일 고르기')
-    .setInputFiles({ name: `${name}.json`, mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(GRAPH)) });
   await expect(page.getByRole('heading', { name })).toBeVisible();
   await expect(page.getByRole('listitem').filter({ hasText: '샘플링' })).toBeVisible();
 
@@ -56,11 +54,9 @@ test('cus_001_e2e 워크플로를 커스텀으로 올려 필요한 옵션만 바
       .getByRole('heading', { name: /^홈에 보이는 칸/ })
       .locator('..')
       .locator('..')
-      .getByRole('button', { name: /^프롬프트, (나|친구)/ }),
+      .locator(slot(page, '프롬프트', /(나|친구)/)),
   ).toBeVisible();
-  await page.getByRole('button', { name: /^이미지, 고정/ }).click();
-  await page.getByRole('radio', { name: /^나/ }).click();
-  await page.getByRole('button', { name: '완료' }).click();
+  await setSlotMode(page, '이미지', '나');
   await page.getByRole('button', { name: '저장 · 홈 칸 2개' }).click();
 
   await page.getByRole('textbox', { name: '프롬프트' }).fill(prompt);
@@ -71,9 +67,7 @@ test('cus_001_e2e 워크플로를 커스텀으로 올려 필요한 옵션만 바
   await expect(page.getByRole('radiogroup').filter({ hasText: '고정' })).toHaveCount(0); // 실행 화면에는 노출한 옵션만
   // 옵션 편집은 취소로 버린다: 고친 설정이 실행 화면에 반영되지 않는다.
   await page.getByRole('button', { name: '편집' }).click();
-  await page.getByRole('button', { name: /^이미지, 나/ }).click();
-  await page.getByRole('radio', { name: /^고정/ }).click();
-  await page.getByRole('button', { name: '완료' }).click();
+  await setSlotMode(page, '이미지', '고정');
   await page.getByRole('button', { name: '취소' }).click();
   await page.getByRole('button', { name: '버리기' }).click(); // 고친 게 있으면 버릴지 묻는다
   await expect(page.getByLabel('이미지 고르기')).toBeAttached();
@@ -111,10 +105,7 @@ test('cus_001_e2e 칸이 많은 커스텀을 폰에서 찾고 고정 값을 비�
     process.env.BITTEN_SHOTS
       ? page.screenshot({ path: `${process.env.BITTEN_SHOTS}/${test.info().project.name}-${n}.png` })
       : undefined;
-  await page.goto('/#workflow');
-  await page
-    .getByLabel('워크플로 파일 고르기')
-    .setInputFiles({ name: `${name}.json`, mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(WIDE)) });
+  await importGraph(page, name, WIDE);
   await expect(page.getByRole('heading', { name })).toBeVisible();
   await page.getByRole('button', { name: '커스텀으로' }).click();
 
@@ -124,24 +115,24 @@ test('cus_001_e2e 칸이 많은 커스텀을 폰에서 찾고 고정 값을 비�
       .getByRole('heading', { name: /^홈에 보이는 칸/ })
       .locator('..')
       .locator('..')
-      .getByRole('button', { name: /^프롬프트, (나|친구)/ }),
+      .locator(slot(page, '프롬프트', /(나|친구)/)),
   ).toBeVisible();
   await page.waitForTimeout(600); // 시트가 다 올라온 뒤 찍는다
   await shot('1-list');
 
   await sheet.getByRole('searchbox', { name: '칸 찾기' }).fill('cfg');
-  await expect(sheet.getByRole('button', { name: /^CFG, 고정/ })).toBeVisible();
+  await expect(slot(sheet, 'CFG', '고정')).toBeVisible();
   await expect(sheet.getByRole('button', { name: /^박스 1/ })).toHaveCount(0);
   await shot('2-search');
   await sheet.getByRole('searchbox', { name: '칸 찾기' }).fill('');
 
-  await sheet.getByRole('button', { name: /^박스 1, 고정/ }).click();
+  await slot(sheet, '박스 1', '고정').click();
   const field = page.getByRole('dialog', { name: '박스 1' });
   await field.getByRole('textbox').first().fill('');
   await page.waitForTimeout(600);
   await shot('3-field');
   await field.getByRole('button', { name: '완료' }).click();
-  await expect(sheet.getByRole('button', { name: /^박스 1, 고정/ })).toContainText('빈 값');
+  await expect(slot(sheet, '박스 1', '고정')).toContainText('빈 값');
   await sheet.getByRole('button', { name: '저장 · 홈 칸 1개' }).click();
   await expect(sheet).toBeHidden();
 

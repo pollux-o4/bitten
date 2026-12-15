@@ -1,4 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
+import { importGraph } from './steps/custom';
 import { type Motion, motionDuring, recordMotion } from './support/motion';
 import { seedJob } from './support/seed-job';
 
@@ -146,10 +147,7 @@ test('ui_006_palette ui_006_ink_list 분류 팔레트와 필터 목록이 고른
 
 test('ui_006_tile_add 복제한 항목은 목록에 떠올라 들어온다', async ({ page }) => {
   const name = `mv-${test.info().project.name}-${Date.now()}`;
-  await page.goto('/#workflow');
-  await page
-    .getByLabel('워크플로 파일 고르기')
-    .setInputFiles({ name: `${name}.json`, mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(UI)) });
+  await importGraph(page, name, UI);
   await page.getByRole('button', { name: '목록으로' }).click();
   await page.getByRole('button', { name: `${name} 관리`, exact: true }).click();
   await expectMotion(page, () => page.getByRole('button', { name: '복제', exact: true }).click(), {

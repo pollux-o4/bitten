@@ -1,4 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
+import { importGraph } from './steps/custom';
 
 // WF-003: 그래프 지도 배치 편집 — 자동 정리·되돌리기·저장, 끌기·취소·떠나기 확인, 확대 도구, 저장 충돌(409).
 // 1 → 2로 이어지는데 1이 오른쪽에 있어 자동 정리하면 순서가 뒤집힌다. 3은 묶음 안.
@@ -16,12 +17,9 @@ type Layout = { nodes: { id: string; x: number; y: number }[] };
 type Detail = { id: string; modified: number; layout: Layout };
 
 /** 이름이 겹치지 않는 워크플로를 올리고 상세로 들어간다. 상세의 API id를 돌려준다. */
-async function open(page: Page, graph: unknown = UI): Promise<string> {
+async function open(page: Page, graph: object = UI): Promise<string> {
   const name = `canvas-${test.info().project.name}-${Date.now()}-${test.info().title.length}`;
-  await page.goto('/#workflow');
-  await page
-    .getByLabel('워크플로 파일 고르기')
-    .setInputFiles({ name: `${name}.json`, mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(graph)) });
+  await importGraph(page, name, graph);
   await expect(page.getByRole('heading', { name })).toBeVisible();
   const list = (await (await page.request.get('/api/workflows')).json()) as { id: string; name: string }[];
   const id = list.find((w) => w.name === name)?.id;

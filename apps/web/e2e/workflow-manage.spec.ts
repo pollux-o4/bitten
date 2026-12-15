@@ -1,14 +1,12 @@
 import { expect, type Page, test } from '@playwright/test';
+import { importGraph } from './steps/custom';
 
 // WF-002: 목록에서 워크플로와 폴더를 만들고·바꾸고·지운다. 가짜 엔진을 함께 쓰므로 이름은 테스트마다 다르다.
 const UI = { nodes: [{ id: 1, type: 'SaveImage', pos: [0, 0], size: [200, 80] }], links: [] };
 const uniq = (s: string) => `${s}-${test.info().project.name}-${Date.now()}`;
 
 async function upload(page: Page, name: string) {
-  await page.goto('/#workflow');
-  await page
-    .getByLabel('워크플로 파일 고르기')
-    .setInputFiles({ name: `${name}.json`, mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(UI)) });
+  await importGraph(page, name, UI);
   await expect(page.getByRole('heading', { name })).toBeVisible();
   await page.getByRole('button', { name: '목록으로' }).click();
   await expect(page.getByRole('heading', { name })).toBeHidden();

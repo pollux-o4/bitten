@@ -1,4 +1,4 @@
-import { expect, type Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 
 // CUS-001 커스텀 편집의 화면 조작 SSoT. 칸 UI가 바뀌면 여기만 고친다.
 export type SlotMode = '고정' | '나' | '친구';
@@ -22,8 +22,8 @@ export async function openCustomFromGraph(page: Page, name: string, graph: objec
 }
 
 /** 칸 버튼("<칸>, <모드>"). mode를 주면 그 모드인 칸만. */
-export const slot = (page: Page, label: string, mode?: SlotMode | RegExp) =>
-  page.getByRole('button', {
+export const slot = (root: Page | Locator, label: string, mode?: SlotMode | RegExp) =>
+  root.getByRole('button', {
     name: new RegExp(`^${label}, ${mode instanceof RegExp ? mode.source : (mode ?? '')}`),
   });
 
