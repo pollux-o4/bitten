@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { openCustomFromGraph, saveCustom, setSlotMode } from './steps/custom';
 import { seedJob } from './support/seed-job';
 
 const GRAPH = {
@@ -18,19 +19,9 @@ test('gal_004_e2e 갤러리 상세에서 입력으로 쓰기를 누르면 편집
   const prompt = `e2e 재사용 ${tag}`;
 
   // 1. 이미지 입력이 있는 커스텀 워크플로 준비
-  await page.goto('/#workflow');
-  await page.getByLabel('워크플로 파일 고르기').setInputFiles({
-    name: `${wfName}.json`,
-    mimeType: 'application/json',
-    buffer: Buffer.from(JSON.stringify(GRAPH)),
-  });
-  await expect(page.getByRole('heading', { name: wfName })).toBeVisible();
-  await page.getByRole('button', { name: '커스텀으로' }).click();
-  await page
-    .getByRole('radiogroup', { name: /^이미지/ })
-    .getByRole('radio', { name: '나' })
-    .click();
-  await page.getByRole('button', { name: '저장' }).click();
+  await openCustomFromGraph(page, wfName, GRAPH);
+  await setSlotMode(page, '이미지', '나');
+  await saveCustom(page);
 
   // 2. 갤러리에 표시할 이미지 생성
   await seedJob(request, prompt);

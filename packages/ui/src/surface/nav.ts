@@ -21,8 +21,7 @@ export const toggleSide = (collapsed: boolean): { collapsed: boolean; peek: bool
 });
 
 /** 방향키 이동: 끝에서 처음으로 돈다. 항목이 없으면 -1. O(1). */
-export const stepIndex = (index: number, delta: number, n: number): number =>
-  n > 0 ? (((index + delta) % n) + n) % n : -1;
+const stepIndex = (index: number, delta: number, n: number): number => (n > 0 ? (((index + delta) % n) + n) % n : -1);
 
 /** 지금 항목에서 delta만큼 옮긴 항목과 그 순번(지금 항목이 목록에 없으면 처음에서 센다). */
 export function stepItem(

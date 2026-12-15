@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { importGraph } from './steps/custom';
 import { layoutFaults } from './support/layout-probe';
 
 // UI-007: 실제 앱에서도 화면이 깨지지 않는다(모든 상태는 stories-layout.spec이 본다).
@@ -18,10 +19,7 @@ for (const width of [320, 1280]) {
   test(`ui_007_e2e 긴 이름이 새 폴더 시트를 밀어내지 않는다 ${width}`, { tag: '@layout' }, async ({ page }) => {
     await page.setViewportSize({ width, height: 640 });
     const name = `${'wan2.2_i2v_high_noise_'.repeat(6)}${test.info().project.name}${width}`;
-    await page.goto('/#workflow');
-    await page
-      .getByLabel('워크플로 파일 고르기')
-      .setInputFiles({ name: `${name}.json`, mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(UI)) });
+    await importGraph(page, name, UI);
     await page.getByRole('button', { name: '목록으로' }).click();
     await page.getByRole('button', { name: '새 폴더' }).click();
     const row = page.getByRole('checkbox', { name });

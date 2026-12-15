@@ -7,8 +7,8 @@ type Widget = NonNullable<LayoutNode['widgets']>[number];
 export type FaceKind = NonNullable<Widget['kind']>;
 
 /** LiteGraph NODE_SLOT_HEIGHT · NODE_WIDGET_HEIGHT · 위젯 사이 · 위젯 좌우 여백. */
-export const SLOT_H = 20;
-export const WIDGET_H = 20;
+const SLOT_H = 20;
+const WIDGET_H = 20;
 const GAP = 4;
 const INSET = 15;
 /** 여러 줄 글 칸 최소 높이(ComfyUI 기본 글 상자가 접혀도 이만큼은 남는다). */
@@ -25,7 +25,7 @@ export interface FaceSocket {
   readonly x: number;
   readonly y: number;
 }
-export interface FaceWidget {
+interface FaceWidget {
   readonly kind: FaceKind;
   readonly name: string;
   readonly value: unknown;
@@ -48,7 +48,7 @@ export interface RowOverlay {
 }
 
 /** 예전 읽기 결과(종류 없음)는 값 모양으로: 참거짓 → 스위치, 숫자 → 숫자, 여러 줄 글 → 글 상자. */
-export function kindOf(w: Pick<Widget, 'kind' | 'value'>): FaceKind {
+function kindOf(w: Pick<Widget, 'kind' | 'value'>): FaceKind {
   if (w.kind) return w.kind;
   if (typeof w.value === 'boolean') return 'toggle';
   if (typeof w.value === 'number') return 'number';

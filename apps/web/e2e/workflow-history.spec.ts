@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { importGraph } from './steps/custom';
 
 // WF-002 실행 기록: 상세는 늘 파일 값으로 열리고, 오른쪽 위 기록을 펼쳐 지난 실행 값을 다시 채운다.
 const GRAPH = {
@@ -10,10 +11,7 @@ const GRAPH = {
 test('wf_002_e2e_history 지난 실행 값을 기록에서 골라 다시 채운다 @layout', async ({ page }) => {
   const name = `history-${test.info().project.name}-${Date.now()}`;
   const prompt = `고친 값 ${Date.now()}`;
-  await page.goto('/#workflow');
-  await page
-    .getByLabel('워크플로 파일 고르기')
-    .setInputFiles({ name: `${name}.json`, mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(GRAPH)) });
+  await importGraph(page, name, GRAPH);
   await expect(page.getByRole('heading', { name })).toBeVisible();
   const history = page.getByRole('button', { name: /^실행 기록 \d+장$/ });
   await expect(history).toHaveCount(0); // 돌린 적 없으면 단추도 없다
