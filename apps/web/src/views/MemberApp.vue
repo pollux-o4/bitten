@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { BBentoGrid, BEmpty, BGlassBar, BMark, BPressButton, BSearch, BSideBar, BTile, navMode, t } from '@bitten/ui';
-import { computed, onMounted, ref, watchEffect } from 'vue';
+import { computed, nextTick, onMounted, ref, watchEffect } from 'vue';
 import { provideGen } from '../lib/gen-port';
 import { guestInstall } from '../lib/install/core';
 import type { InstallAct } from '../lib/install/status';
@@ -68,11 +68,15 @@ watchEffect(() => (document.documentElement.dataset.nav = navMode(wide.value, si
 const toaster = useToast();
 const { installStatus, guide, here, steps, run, startInstall } = guestInstall;
 onMounted(startInstall);
-/** 참여자는 방장 PC 4단계 마법사가 없으므로 '안내 보기(steps)' 시 설정 탭(이 기기 설치 카드)으로 이동한다. */
+const installAnchor = ref<HTMLElement>();
+/** 참여자는 방장 PC 4단계 마법사가 없으므로 '안내 보기(steps)' 시 설정 탭의 앱 설치 카드로 부드럽게 스크롤한다. */
 const actInstall = (act: InstallAct) => {
   if (act === 'steps') {
     guide.close();
     tab.value = 'settings';
+    void nextTick(() => {
+      installAnchor.value?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    });
     return;
   }
   run(act);
@@ -132,7 +136,9 @@ const use = () => {
         <BBentoGrid>
           <BTile v-if="shows('me')" :span="4" :label="t('share.mine.me')">{{ name }}</BTile>
           <LookSettings v-if="shows('look')" />
-          <InstallPanel v-if="shows('install')" single :status="installStatus" :here="here" :progress="steps.progress.value" :folded="steps.folded.value" @act="actInstall" @fold="steps.fold" @check="steps.recheck" />
+          <div v-if="shows('install')" ref="installAnchor" class="install-anchor">
+            <InstallPanel single :status="installStatus" :here="here" :progress="steps.progress.value" :folded="steps.folded.value" @act="actInstall" @fold="steps.fold" @check="steps.recheck" />
+          </div>
           <BTile v-if="canPasskey && shows('passkey')" :span="4" :label="t('share.mine.passkeyAdd')">
             <p class="b-meta">{{ linked ? t('share.mine.passkeyAdded') : t('share.mine.passkeyNote') }}</p>
             <BPressButton v-if="!linked" variant="secondary" :loading="busy" @click="link">{{ t('share.mine.passkeyAdd') }}</BPressButton>
@@ -159,6 +165,7 @@ h1{font-size:var(--fs-display);font-weight:800;letter-spacing:var(--track-displa
 .b-meta{margin:0 4px 12px}
 .find{margin:0 0 16px}
 .none{text-align:center}
+.install-anchor{grid-column:1 / -1;display:grid}
 .run{display:grid;gap:var(--gap-tile)}
 .tab{position:fixed;left:16px;right:16px;bottom:calc(14px + env(safe-area-inset-bottom));max-width:480px;margin:0 auto;z-index:5}
 </style>
