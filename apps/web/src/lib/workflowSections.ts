@@ -123,10 +123,13 @@ export function fieldParts(options: readonly WorkflowOptionDto[]) {
   ].filter((p) => p.options.length);
 }
 
-const LONG = 24;
-/** 한 줄을 다 쓰는 값: 자유 글(프롬프트·sigmas 등)과 이름이 긴 고르기(모델 파일 등, 잘리면 구분이 안 된다). */
+const SHORT = 8;
+/**
+ * 한 줄을 다 쓰는 값. 둘씩 나란히 서는 것은 짧은 숫자(단계·CFG 등, 8자 이하)뿐:
+ * 좁은 패널(360px)에서 반 칸은 150px라, 긴 숫자(시드)·고르기(이름+개수 배지)·스위치 이름은 잘리거나 줄이 꺾인다. O(1).
+ */
 export const isWideOption = (o: WorkflowOptionDto) =>
-  o.choices?.length ? String(o.value ?? '').length > LONG : o.kind === 'text';
+  !(o.kind === 'number' && !o.choices?.length && String(o.value ?? '').length <= SHORT);
 
 /** 지도·값 칸·시트가 함께 쓰는 노드 순서: 주요 값의 노드 → 묶음 순서. 중복 없음. O(n). */
 export function nodeOrder(sections: readonly Section[]): string[] {

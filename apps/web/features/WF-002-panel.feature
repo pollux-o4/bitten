@@ -11,3 +11,14 @@ Feature: 실행 값 패널 머리 — 접으면 전부 접히고, 노드 이동�
       | 떠있음 | 아니오 | title,nav,fold,status,go |
       | 떠있음 | 예     | title,fold               |
       | 시트   | 예     | title,nav,status,go      |
+
+  Scenario Outline: wf_002_panel_cell 짧은 숫자만 둘씩 나란히, 나머지는 한 줄 전체
+    Given 값이 종류 "<종류>", 값 "<값>", 고르기 "<고르기>"이다
+    Then 한 줄 전체 여부는 "<전체>"이다
+
+    Examples:
+      | 종류    | 값                  | 고르기 | 전체   |
+      | number  | 12                  | 아니오 | 아니오 |
+      | number  | 1076966395786493    | 아니오 | 예     |
+      | text    | er_sde              | 예     | 예     |
+      | boolean | true                | 아니오 | 예     |

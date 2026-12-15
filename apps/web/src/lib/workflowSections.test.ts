@@ -1,7 +1,7 @@
 import type { WorkflowLayoutDto, WorkflowOptionDto } from '@bitten/contracts';
 import { describe, expect, it } from 'vitest';
 import { groupOfNodes } from './mapGroups';
-import { fieldParts, isWideOption, nodeOrder, sectionsOf } from './workflowSections';
+import { fieldParts, nodeOrder, sectionsOf } from './workflowSections';
 
 const ROLES: Partial<Record<string, WorkflowOptionDto['role']>> = {
   ...{ image: 'image', text: 'prompt', prompt: 'prompt', seed: 'seed', unet_name: 'model' },
@@ -98,9 +98,6 @@ describe('workflowSections 칸 규칙', () => {
       ['thumbs', 1],
       ['fields', 1],
     ]);
-    expect(isWideOption({ ...opt('1', 'm', 'text'), value: 'x'.repeat(30), choices: ['a'] })).toBe(true);
-    expect(isWideOption({ ...opt('1', 'm', 'text'), value: 'short', choices: ['a'] })).toBe(false);
-    expect(isWideOption(opt('1', 'sigmas', 'text'))).toBe(true);
     const s = sectionsOf([opt('1', 'cfg'), opt('2', 'seed'), opt('3', 'steps')], layout);
     expect(nodeOrder(s)).toEqual(['2', '3', '1']);
   });

@@ -25,7 +25,7 @@ const selected = computed({ get: () => String(value.value ?? ''), set: (v: strin
 const on = computed({ get: () => value.value === true, set: (b: boolean) => (value.value = b) });
 </script>
 <template>
-  <div class="field">
+  <div class="field" :class="{ inline: option.kind === 'boolean' && !option.choices?.length }">
     <component :is="imageField" v-if="option.kind === 'image' && imageField" v-model="value" :option="option" :label="label" />
     <template v-else-if="option.choices?.length">
       <span class="b-label">{{ label }}</span>
@@ -42,4 +42,6 @@ const on = computed({ get: () => value.value === true, set: (b: boolean) => (val
 </template>
 <style scoped>
 .field{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;min-width:0}
+/* 켜고 끄기는 설정 앱처럼 이름 왼쪽 · 스위치 오른쪽 한 줄(스위치만 덩그러니 가운데 서지 않게). */
+.inline{grid-template-columns:minmax(0,1fr) auto;align-items:center;min-height:var(--touch)}
 </style>
