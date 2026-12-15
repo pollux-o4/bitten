@@ -743,6 +743,8 @@ export const ko = {
   'feed.post.remix': '리믹스',
   'feed.post.save': '저장',
   'feed.post.likedByMe': '내가 하트 누름',
+  'feed.post.likes': '{n}명이 하트',
+  'feed.post.remixOf': '{name} 그림에서 리믹스',
   'share.mine.title': '내가 만든 그림',
   'share.mine.none': '아직 만든 그림 없음',
   'share.mine.failed': '만들지 못함 · 다시 시도',

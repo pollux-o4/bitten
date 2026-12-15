@@ -739,6 +739,8 @@ const dict = {
   'feed.post.remix': 'Remix',
   'feed.post.save': 'Save',
   'feed.post.likedByMe': 'You liked this',
+  'feed.post.likes': '{n} hearts',
+  'feed.post.remixOf': 'Remixed from {name}',
   'share.mine.title': 'My pictures',
   'share.mine.none': 'No pictures yet',
   'share.mine.failed': "Couldn't make it · try again",
