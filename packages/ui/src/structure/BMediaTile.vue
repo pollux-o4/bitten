@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, getCurrentInstance, onBeforeUnmount, ref, watch } from 'vue';
+import { t } from '../copy';
 import BIcon from '../icons/BIcon.vue';
 import { shared } from '../motion/shared';
 import BProgressiveImage from './BProgressiveImage.vue';
@@ -27,6 +28,8 @@ const props = withDefaults(
     selection?: 'off' | 'on' | 'mixed' | undefined;
     /** 가장자리까지 꽉 채움(시트 머리 그림 등): 모서리·테두리·그림자 없이 감싼 판의 모양을 그대로 따른다. */
     bleed?: boolean;
+    /** SHARE-006 5a: 민감한 콘텐츠. 칸은 흐리게만 가리고(누름은 칸이 받음) 연 화면이 「보기」를 둔다. */
+    sensitive?: boolean | undefined;
   }>(),
   { span: 2, rows: 1 },
 );
@@ -54,13 +57,14 @@ watch(
 </script>
 <template>
   <BTile :span="span" :rows="rows" flush :class="{ 'mt-bleed': bleed }" :interactive="isInteractive" :aria-pressed="selection === 'mixed' ? 'mixed' : selection === 'on' ? true : selection ? false : undefined" @select="$emit('select')">
-    <div ref="box" class="mt" :class="{ busy: loading }" :style="ratio ? { aspectRatio: String(ratio) } : { minHeight: height ? `${height}px` : '120px' }">
+    <div ref="box" class="mt" :class="{ busy: loading, veiled: sensitive }" :style="ratio ? { aspectRatio: String(ratio) } : { minHeight: height ? `${height}px` : '120px' }">
       <!-- 자리표시: 생성 중일 때만 무드 빛, 아직 안 불러왔으면 중립 바탕, 실패면 아이콘. 결과로 오인되지 않게. -->
       <div v-if="!src || !loaded" class="mt__ph" :role="src ? undefined : 'img'" :aria-label="src ? undefined : alt" :class="{ mood: loading, loading: loading && !preview, wait: src && !loading && !failed }">
         <BIcon v-if="failed" name="alert" :size="22" />
       </div>
       <img v-if="preview && !loaded" class="mt__live" :src="preview" alt="" aria-hidden="true" :style="{ '--p': progress ?? 0 }" />
       <BProgressiveImage v-if="src" class="mt__img" :class="{ in: loaded }" :src="src" :placeholder="placeholder" :alt="alt" fit="cover" @load="loaded = true" @error="failed = true" />
+      <span v-if="sensitive" class="mt__veil" role="img" :aria-label="t('gallery.shared.sensitiveNote')"><BIcon name="eye" :size="18" /></span>
       <span v-if="loading" class="mt__sheen" aria-hidden="true" />
       <slot />
       <span v-if="selection" class="mt__pick" :class="{ on: selection !== 'off' }" aria-hidden="true"><BIcon v-if="selection !== 'off'" :name="selection === 'on' ? 'check' : 'minus'" :size="14" /></span>
@@ -74,6 +78,8 @@ watch(
 /* 투명도 전환은 BProgressiveImage가 맡는다. 타일은 내려앉는 크기 변화만 더한다. */
 .mt__img{transform:scale(1.03);transition:transform var(--dur-slow) var(--ease-out)}
 .mt__img.in{transform:none}
+.veiled .mt__img{filter:blur(24px);transform:scale(1.08)}
+.mt__veil{position:absolute;inset:0;display:grid;place-items:center;background:color-mix(in srgb,var(--p-black) 35%,transparent);color:var(--on-tint);pointer-events:none}
 .mt img.mt__live{opacity:1;filter:blur(calc((1 - var(--p)) * 10px + 2px)) saturate(calc(.7 + var(--p) * .3));transform:scale(1.06);transition:filter var(--dur-slow) linear}
 .mt img,.mt__img,.mt__ph{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .mt__ph{display:grid;place-items:center;background:var(--meter-track);color:var(--ink-muted)}

@@ -6,6 +6,7 @@ import BIcon from '../icons/BIcon.vue';
 import BAvatarRing from './BAvatarRing.vue';
 import BComposer from './BComposer.vue';
 import BReactionBar from './BReactionBar.vue';
+import BSensitiveVeil from './BSensitiveVeil.vue';
 
 /**
  * Structure: 게시물 상세(인스타 상세 문법). 넓으면 그림 왼쪽 · 대화 오른쪽, 좁으면 그림은 피드에 두고 대화만(댓글 시트).
@@ -33,6 +34,8 @@ const props = defineProps<{
   max?: number;
   busy?: boolean;
   removable?: boolean;
+  /** SHARE-006 5a. */
+  sensitive?: boolean | undefined;
 }>();
 const liked = defineModel<boolean>('liked', { default: false });
 const saved = defineModel<boolean>('saved', { default: false });
@@ -50,7 +53,7 @@ const post = async (text: string) => {
   <div class="detail">
     <div class="frame">
     <div class="pic">
-      <img v-if="src" :src="src" :alt="alt ?? ''" draggable="false" />
+      <BSensitiveVeil v-if="src" :on="sensitive"><img :src="src" :alt="alt ?? ''" draggable="false" /></BSensitiveVeil>
     </div>
     <section class="side" :aria-label="name">
       <header class="head" :class="{ tools: removable }">

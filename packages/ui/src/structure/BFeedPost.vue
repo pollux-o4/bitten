@@ -7,6 +7,7 @@ import { useOverflow } from '../measure/size';
 import BAvatarRing from './BAvatarRing.vue';
 import BHeartBurst from './BHeartBurst.vue';
 import BReactionBar from './BReactionBar.vue';
+import BSensitiveVeil from './BSensitiveVeil.vue';
 
 /**
  * Structure: 피드 게시물 한 장(인스타 문법). 머리(사람 · 때, 배지/리믹스 출처, 옵션) → 4:5 그림(더블탭 하트)
@@ -25,6 +26,8 @@ const props = defineProps<{
   remixOf?: string | undefined;
   /** 그 사람이 고른 아바타 그림 주소. */
   avatar?: string | undefined;
+  /** SHARE-006 5a: 민감한 콘텐츠(흐리게 가림). */
+  sensitive?: boolean | undefined;
 }>();
 const liked = defineModel<boolean>('liked', { default: false });
 const saved = defineModel<boolean>('saved', { default: false });
@@ -53,7 +56,7 @@ const { over } = useOverflow(cap);
       <BPressButton variant="plain" shape="round" :label="t('feed.post.options')" @click="emit('open')"><BIcon name="more" /></BPressButton>
     </header>
     <div class="pic" @dblclick="tap">
-      <img v-if="src" :src="src" :alt="alt ?? ''" draggable="false" loading="lazy" decoding="async" />
+      <BSensitiveVeil v-if="src" :on="sensitive"><img :src="src" :alt="alt ?? ''" draggable="false" loading="lazy" decoding="async" /></BSensitiveVeil>
       <span v-else class="b-meta">{{ t('gallery.shelf.cannotOpen') }}</span>
       <BHeartBurst :play="play" />
     </div>

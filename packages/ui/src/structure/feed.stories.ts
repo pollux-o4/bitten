@@ -3,7 +3,7 @@ import { ref } from 'vue';
 import { BAvatarRing, BCircleRow, BFeedPost, BHeartBurst, BPostDetail, BReactionBar } from '../index';
 import { src } from './story-photo';
 
-/** 피드 부품: 사람 링(새 글·봄·생성 중·없음, 긴 이름), 반응 줄(하트·리믹스·저장), 더블탭 하트, 조합(게시물·서클 줄). */
+/** 피드 부품(민감 가림막 BSensitiveVeil 포함): 사람 링(새 글·봄·생성 중·없음, 긴 이름), 반응 줄(하트·리믹스·저장), 더블탭 하트, 조합(게시물·서클 줄). */
 const meta: Meta = { title: 'Components/Structure/Photos/Circle/Feed' };
 export default meta;
 
@@ -55,7 +55,7 @@ export const Burst: StoryObj = {
 };
 
 export const Post: StoryObj = {
-  name: '게시물 · 방장·리믹스·긴 이름·프롬프트 없음',
+  name: '게시물 · 방장·리믹스·긴 이름·프롬프트 없음·민감',
   render: () => ({
     components: { BCircleRow, BFeedPost },
     setup: () => ({
@@ -75,6 +75,7 @@ export const Post: StoryObj = {
         <BFeedPost name="지수" badge="방장" when="12분 전" :src="src(1)" :likes="3" :comments="4" caption="neon alley at dusk, wet asphalt, cinematic lighting, 35mm film grain, long exposure, reflections of pink and teal signage, light rain, shallow depth of field" />
         <BFeedPost v-model:liked="liked" name="민지" when="1시간 전" :src="src(5)" :likes="1" remix-of="지수" caption="rainy version of the dusk alley" />
         <BFeedPost name="아주긴닉네임을쓰는사람" when="어제" :src="src(3)" />
+        <BFeedPost name="도윤" when="2일 전" :src="src(2)" sensitive caption="민감한 콘텐츠로 올린 그림(BSensitiveVeil)" />
       </div>`,
   }),
 };
