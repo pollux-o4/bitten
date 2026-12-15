@@ -8,7 +8,7 @@ const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'obj
 const nonEmptyStr = (v: unknown): string | undefined => (typeof v === 'string' && v.length > 0 ? v : undefined);
 
 /** ComfyUI 프론트엔드 번역 청크(ES 모듈 JS, 순수 데이터)를 빈 컨텍스트에서 평가해 default export 객체를 돌려준다. 실패 시 `{}`. */
-export function parseNodeDefs(source: string): Record<string, unknown> {
+function parseNodeDefs(source: string): Record<string, unknown> {
   const exportMatch = source.match(/export\s*\{([^}]*)\}\s*;?\s*$/);
   const exportBody = exportMatch?.[1];
   if (!exportBody) return {};
@@ -74,7 +74,7 @@ export function toNodeLocale(raw: Record<string, unknown>): NodeLocale['nodes'] 
 }
 
 /** i18n 청크에서 `"./<lang>/<part>.json":()=>...import("./<part>-XXXX.js")`의 파일 이름을 찾는다(part: nodeDefs·main). */
-export function localeChunk(i18nJs: string, lang: string, part = 'nodeDefs'): string | undefined {
+function localeChunk(i18nJs: string, lang: string, part = 'nodeDefs'): string | undefined {
   const escaped = lang.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const re = new RegExp(`["'\`]\\./${escaped}/${part}\\.json["'\`][^;{}]*?import\\(["'\`]\\./([^"'\`)]+)["'\`]\\)`);
   return i18nJs.match(re)?.[1];

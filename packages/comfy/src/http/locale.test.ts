@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ComfyClient } from './client.ts';
-import { createNodeLocale, localeChunk, parseNodeDefs, toNodeLocale } from './locale.ts';
+import { createNodeLocale, toNodeLocale } from './locale.ts';
 
 function fakeClient(routes: Record<string, Response | (() => Response | Promise<Response>)>): ComfyClient {
   const request = async (path: string): Promise<Response> => {
@@ -30,15 +30,6 @@ function fakeClient(routes: Record<string, Response | (() => Response | Promise<
 }
 
 describe('locale', () => {
-  it('wf_002_locale_parseNodeDefs evaluates ES module chunk default export', () => {
-    const src =
-      'var a={display_name:`KSampler`,description:`Sample`},b={display_name:`VAE 디코드`};var q_={KSampler:a,VAEDecode:b};export{a as K,q_ as default,b as V};';
-    const parsed = parseNodeDefs(src);
-    expect((parsed.VAEDecode as { display_name?: string }).display_name).toBe('VAE 디코드');
-    expect(parseNodeDefs('not valid js {{{')).toEqual({});
-    expect(parseNodeDefs('var x = 1;')).toEqual({});
-  });
-
   it('wf_002_locale_toNodeLocale converts fields and drops empty or non-string values', () => {
     const result = toNodeLocale({
       KSampler: {
@@ -72,26 +63,16 @@ describe('locale', () => {
     expect(result.EmptyNode).toBeUndefined();
   });
 
-  it('wf_002_locale_localeChunk finds nodeDefs chunk filename for language', () => {
-    const i18nJs = `
-      const map = {
-        "./en/nodeDefs.json": () => __vitePreload(() => import("./nodeDefs-EN123.js"), true),
-        './ko/nodeDefs.json': () => __vitePreload(() => import(\`./nodeDefs-KO456.js\`), true)
-      };
-    `;
-    expect(localeChunk(i18nJs, 'ko')).toBe('nodeDefs-KO456.js');
-    expect(localeChunk(i18nJs, 'en')).toBe('nodeDefs-EN123.js');
-    expect(localeChunk(i18nJs, 'ja')).toBeUndefined();
-  });
-
-  it('wf_002_locale_createNodeLocale merges /i18n over frontend chunk and caches', async () => {
+  it('wf_002_locale_createNodeLocale merges /i18n over frontend chunks and caches', async () => {
     let htmlCalls = 0;
     const client = fakeClient({
       '/': () => {
         htmlCalls += 1;
         return new Response('<script type="module" src="/assets/index-ABC.js"></script>', { status: 200 });
       },
-      '/assets/index-ABC.js': new Response('import("./i18n-XYZ.js");', { status: 200 }),
+      // 앱 문구 i18n 청크가 먼저 나와도 노드 번역 목록이 든 청크를 찾는다.
+      '/assets/index-ABC.js': new Response('import("./i18n-APP.js");import("./i18n-XYZ.js");', { status: 200 }),
+      '/assets/i18n-APP.js': new Response('export const t = 1;', { status: 200 }),
       '/assets/i18n-XYZ.js': new Response(
         '{"./ko/main.json":()=>import("./main-KO1.js"),"./ko/nodeDefs.json":()=>import("./nodeDefs-KO1.js")}',
         { status: 200 },
