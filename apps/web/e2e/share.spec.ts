@@ -47,6 +47,18 @@ test('share_002_settings_wired 설정에서 켜고 만든 초대 링크로 들�
   // 참여자 홈은 방장 홈과 같은 화면(SHARE-003).
   await expect(member.getByRole('heading', { name: '홈', exact: true })).toBeVisible();
   await expect(member).not.toHaveURL(/#join/);
+  // 참여자 설치 배너: 방장 PC 안내('휴대폰·노트북에서 앱으로')가 아니라 이 기기 설치 안내가 뜨고, 누르면 설정 탭으로 이동한다.
+  await member.evaluate(() => localStorage.removeItem('bitten-install-guide'));
+  await member.reload();
+  await expect(member.getByRole('heading', { name: '홈', exact: true })).toBeVisible();
+  await expect(member.getByText('앱으로 설치')).toBeVisible();
+  await expect(member.getByText('휴대폰·노트북에서 앱으로')).toHaveCount(0);
+  await member.getByRole('button', { name: '안내 보기' }).click();
+  await expect(member.getByRole('heading', { name: '설정', exact: true })).toBeVisible();
+  await expect(member.getByText('서버 PC')).toHaveCount(0);
+  await expect(member.getByText('이 기기', { exact: true }).first()).toBeVisible();
+  await member.getByRole('button', { name: '홈' }).click();
+  await expect(member.getByRole('heading', { name: '홈', exact: true })).toBeVisible();
   // 방장 홈과 같은 커스텀 칸: 이름은 사람 말(프롬프트), 실행 단추도 같다.
   await member.getByRole('textbox', { name: '프롬프트' }).fill(`참여자 그림 ${tag}`);
   await member.getByRole('button', { name: '실행' }).click();

@@ -11,11 +11,21 @@ import { SCREEN, useMedia } from '../lib/media';
  * UI-002 앱 설치: 서버 PC 칸 · 다른 기기 칸(벤토 두 칸). 기기 그림과 상태 색으로 어디까지 됐는지 한눈에.
  * 모두 끝나면 한 줄로 접히고, 펼치기·접기는 기기에 남는다(folded). 할 일은 이름만 내보낸다(act).
  */
-const props = defineProps<{ status: InstallStatus; here: Here; progress: Progress; folded: boolean }>();
+const props = defineProps<{
+  status: InstallStatus;
+  here: Here;
+  progress: Progress;
+  folded: boolean;
+  /** 참여자 등 이 기기 설치 카드 1장만 보여줄 때 true(서버 PC·Tailscale 4단계 카드 제외). */
+  single?: boolean;
+}>();
 const emit = defineEmits<{ act: [act: InstallAct]; fold: [folded: boolean]; check: [] }>();
 // 다른 기기 칸 진행은 서버 PC의 Tailscale 상태에 달려 있다: 보일 때 한 번 읽는다.
 onMounted(() => emit('check'));
-const cards = computed(() => deviceCards(props.here, props.status, props.progress));
+const cards = computed(() => {
+  const all = deviceCards(props.here, props.status, props.progress);
+  return props.single ? all.filter((c) => c.here) : all;
+});
 const phone = computed(() => props.here.device === 'phone');
 /** 쌓기는 화면 폭이 정한다(좁은 창의 노트북도 한 줄씩). 기기 종류는 순서·크기만 바꾼다. */
 const narrow = useMedia(SCREEN.compact);
@@ -39,7 +49,7 @@ const done = computed(() => settled(cards.value));
     </div>
   </BTile>
   <template v-else>
-    <BTile v-for="c in shown" :key="`install-${c.role}`" :span="phone || narrow ? 4 : 2" :label="c.name">
+    <BTile v-for="c in shown" :key="`install-${c.role}`" :span="single || phone || narrow ? 4 : 2" :label="c.name">
       <span v-if="c.here" class="here">{{ t('settings.install.here') }}</span>
       <div class="card">
         <BDeviceMark class="dev" :icons="[...c.icons]" :tone="c.tone" size="md" />

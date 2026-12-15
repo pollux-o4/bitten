@@ -3,6 +3,7 @@ import { BBentoGrid, BEmpty, BGlassBar, BMark, BPressButton, BSearch, BSideBar, 
 import { computed, ref, watchEffect } from 'vue';
 import { provideGen } from '../lib/gen-port';
 import { guestInstall } from '../lib/install/core';
+import type { InstallAct } from '../lib/install/status';
 import { SCREEN, useMedia } from '../lib/media';
 import { memberGen } from '../lib/member-gen';
 import { passkeySupported } from '../lib/member-passkey';
@@ -61,6 +62,15 @@ const sideCollapsed = ref(false);
 watchEffect(() => (document.documentElement.dataset.nav = navMode(wide.value, sideCollapsed.value)));
 const toaster = useToast();
 const { installStatus, guide, here, steps, run } = guestInstall;
+/** 참여자는 방장 PC 4단계 마법사가 없으므로 '안내 보기(steps)' 시 설정 탭(이 기기 설치 카드)으로 이동한다. */
+const actInstall = (act: InstallAct) => {
+  if (act === 'steps') {
+    guide.close();
+    tab.value = 'settings';
+    return;
+  }
+  run(act);
+};
 const has = (section: 'personal' | 'shared') => sectionsOf('member', tab.value).some((s) => s.section === section);
 /** 홈은 방장과 같은 HomeView: 데이터만 참여자 포트로(SHARE-003). */
 provideGen(
@@ -93,7 +103,7 @@ const use = () => {
       </BBentoGrid>
     </section>
     <template v-else-if="screen === 'app'">
-      <InstallGuide v-if="guide.shown.value" :status="installStatus" :role="here.role" @act="run" @close="guide.dismiss" />
+      <InstallGuide v-if="guide.shown.value" :status="installStatus" :role="here.role" @act="actInstall" @close="guide.dismiss" />
       <UndoToast v-if="toaster.toast.value" :message="toaster.toast.value.message" :undoable="!!toaster.toast.value.undo" @undo="toaster.undo" @pause="toaster.pause" @resume="toaster.arm" />
       <HomeView v-if="tab === 'home' && has('personal')" @open="tab = 'gallery'" />
       <section v-else-if="tab === 'gallery' && has('personal')" class="view">
@@ -116,7 +126,7 @@ const use = () => {
         <BBentoGrid>
           <BTile v-if="shows('me')" :span="4" :label="t('share.mine.me')">{{ name }}</BTile>
           <LookSettings v-if="shows('look')" />
-          <InstallPanel v-if="shows('install')" :status="installStatus" :here="here" :progress="steps.progress.value" :folded="steps.folded.value" @act="run" @fold="steps.fold" @check="steps.recheck" />
+          <InstallPanel v-if="shows('install')" single :status="installStatus" :here="here" :progress="steps.progress.value" :folded="steps.folded.value" @act="actInstall" @fold="steps.fold" @check="steps.recheck" />
           <BTile v-if="canPasskey && shows('passkey')" :span="4" :label="t('share.mine.passkeyAdd')">
             <p class="b-meta">{{ linked ? t('share.mine.passkeyAdded') : t('share.mine.passkeyNote') }}</p>
             <BPressButton v-if="!linked" variant="secondary" :loading="busy" @click="link">{{ t('share.mine.passkeyAdd') }}</BPressButton>

@@ -5,15 +5,16 @@ import { computed, ref, shallowRef } from 'vue';
 import { backTo, drillInto } from '../nav';
 import { usePersisted } from '../persisted';
 import { notify } from '../toast';
-import { type Here, useInstallSignals } from './browser';
+import { type Here, type Role, useInstallSignals } from './browser';
 import { createGuide } from './guide';
 import { type InstallAct, statusOf, worthGuiding } from './status';
 import { type StepId, stepsFor } from './steps';
 import { useUpdates } from './updates';
 
-export function createInstall(opts?: { fetchRemote?: () => Promise<RemoteDto | undefined> }) {
+export function createInstall(opts?: { fetchRemote?: () => Promise<RemoteDto | undefined>; role?: Role }) {
   const signals = useInstallSignals();
   const updates = useUpdates();
+  const role = computed<Role>(() => opts?.role ?? signals.role.value);
 
   const installStatus = computed(() =>
     statusOf({ ...signals.env, update: Boolean(updates.waiting.value), prompt: Boolean(signals.prompt.value) }),
@@ -25,7 +26,7 @@ export function createInstall(opts?: { fetchRemote?: () => Promise<RemoteDto | u
     onDismiss: () => notify({ message: t('settings.install.againNote') }),
   });
   /** 이 기기(역할·배치). */
-  const here = computed<Here>(() => ({ role: signals.role.value, device: signals.device.value }));
+  const here = computed<Here>(() => ({ role: role.value, device: signals.device.value }));
   const update = updates.apply;
 
   // UI-008 단계 안내: 사람이 끝낸 단계(기기에 저장) + host가 아는 이 PC 상태.
@@ -37,7 +38,7 @@ export function createInstall(opts?: { fetchRemote?: () => Promise<RemoteDto | u
   const installSteps = computed(() =>
     stepsFor(
       {
-        role: signals.role.value,
+        role: role.value,
         status: installStatus.value,
         onTailnet: signals.shareable.value,
         port: port(),
@@ -104,4 +105,4 @@ export function createInstall(opts?: { fetchRemote?: () => Promise<RemoteDto | u
   return { installStatus, guide, here, steps, install, run, copyText, startInstall };
 }
 
-export const guestInstall = createInstall();
+export const guestInstall = createInstall({ role: 'remote' });
