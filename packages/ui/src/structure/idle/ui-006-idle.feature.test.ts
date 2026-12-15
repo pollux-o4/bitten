@@ -1,5 +1,6 @@
 import { describeFeature, loadFeature } from '@amiceli/vitest-cucumber';
 import { expect } from 'vitest';
+import { type Box, IDLE_RATIO, stageGeometry, windowOf } from '../split-geometry';
 import { createFrameSource } from './frame-source';
 import { createScene, pathsAt, pointsAt, type Scene } from './morph';
 import { seeded } from './rand';
@@ -26,7 +27,7 @@ const manualClock = () => {
   };
 };
 
-describeFeature(feature, ({ Scenario }) => {
+describeFeature(feature, ({ Scenario, ScenarioOutline }) => {
   Scenario('따로 붙은 두 벌은 같은 프레임에 같은 윤곽을 받는다', ({ Given, When, Then }) => {
     const clock = manualClock();
     const got: string[][] = [[], []];
@@ -94,5 +95,53 @@ describeFeature(feature, ({ Scenario }) => {
     });
     When('그 그림이 사라지면', () => off());
     Then('예약된 프레임이 없다', () => expect(clock.pending()).toBe(0));
+  });
+
+  const sampleTiles = (ratio: string, axis: string): readonly [Box, Box] => {
+    if (axis === 'y') {
+      return [
+        { left: 0, top: 0, width: 400, height: 100 },
+        { left: 0, top: 112, width: 400, height: 300 },
+      ];
+    }
+    const h = ratio === '3:4' ? 260 : 194;
+    return [
+      { left: 0, top: 0, width: 194, height: h },
+      { left: 206, top: 0, width: 194, height: h },
+    ];
+  };
+
+  ScenarioOutline(
+    '대기 상태에서 두 창은 비율과 축에 무관하게 대기 사각형 전체로 겹친다',
+    ({ Given, When, Then }, variables) => {
+      let tiles: readonly [Box, Box];
+      let geom: ReturnType<typeof stageGeometry>;
+      Given('폭 400 무대의 "<비율>" "<축>" 배치', () => {
+        tiles = sampleTiles(variables.비율, variables.축);
+      });
+      When('대기 상태의 무대 기하를 계산하면', () => {
+        geom = stageGeometry(400, tiles, false, '26px');
+      });
+      Then('두 창은 모두 대기 사각형 전체로 같고 이음선이 없다', () => {
+        const expected = windowOf({ left: 0, top: 0, width: 400, height: 400 * IDLE_RATIO }, 400, geom.layerH, '26px');
+        expect(geom.clips[0]).toBe(expected);
+        expect(geom.clips[1]).toBe(expected);
+      });
+    },
+  );
+
+  Scenario('실행 상태에서 두 창은 각 칸 상자로 잘린다', ({ Given, When, Then }) => {
+    let tiles: readonly [Box, Box];
+    let geom: ReturnType<typeof stageGeometry>;
+    Given('폭 400 무대의 "1:1" "x" 배치', () => {
+      tiles = sampleTiles('1:1', 'x');
+    });
+    When('실행 상태의 무대 기하를 계산하면', () => {
+      geom = stageGeometry(400, tiles, true, '26px');
+    });
+    Then('두 창은 서로 다르고 아래 여백 보정은 0이다', () => {
+      expect(geom.clips[0]).not.toBe(geom.clips[1]);
+      expect(geom.marginBottom).toBe(0);
+    });
   });
 });
