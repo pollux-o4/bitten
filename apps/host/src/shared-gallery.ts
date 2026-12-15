@@ -432,10 +432,12 @@ export function createSharedGallery({ store, now, plan, note }: Deps) {
       plan.require('share');
       const id = await keyId(key);
       if (store.dmKeys.get(id)) return;
-      const owned = store.dmKeys.list().filter((k) => k.owner === me.id);
-      if (owned.length >= DM_KEYS_MAX) {
-        throw new HttpError(409, 'too many dm keys', 'share.notAllowed');
-      }
+      // 새 기기가 막히지 않게 상한에선 가장 오래된 기기 열쇠를 밀어낸다(그 기기는 이후 새 글을 못 연다).
+      const owned = store.dmKeys
+        .list()
+        .filter((k) => k.owner === me.id)
+        .sort((a, b) => a.createdAt - b.createdAt);
+      for (const old of owned.slice(0, Math.max(0, owned.length - DM_KEYS_MAX + 1))) store.dmKeys.remove(old.id);
       store.dmKeys.save({ id, owner: me.id, key, createdAt: now() });
     },
 

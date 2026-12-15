@@ -1,6 +1,6 @@
 import { generateKeyPairSync, randomBytes } from 'node:crypto';
 import { describeFeature, loadFeature } from '@amiceli/vitest-cucumber';
-import { keyId, type SealKeyDto, type SendSealedDto } from '@bitten/contracts';
+import { DM_KEYS_MAX, keyId, type SealKeyDto, type SendSealedDto } from '@bitten/contracts';
 import { expect } from 'vitest';
 import { HttpError } from './errors.ts';
 import { createPlanService } from './plan.ts';
@@ -179,4 +179,25 @@ describeFeature(feature, ({ Scenario }) => {
       expect(store.dmKeys.list().some((k) => k.owner === bobMember.id)).toBe(false);
     });
   });
+
+  Scenario(
+    'share_011_key_rotate 기기 열쇠가 상한이면 새 기기를 막지 않고 가장 오래된 열쇠를 밀어낸다',
+    ({ Given, When, Then }) => {
+      const r = room();
+      const old = Array.from({ length: DM_KEYS_MAX }, makeKey);
+      const fresh = makeKey();
+      Given('방장이 기기 열쇠를 상한까지 등록했다', async () => {
+        for (const k of old) await r.gallery.registerDmKey(r.host, k);
+      });
+      When('방장의 새 기기가 열쇠를 등록하면', async () => {
+        await r.gallery.registerDmKey(r.host, fresh);
+      });
+      Then('새 열쇠는 받는 열쇠에 들고 가장 오래된 열쇠는 빠진다', async () => {
+        const { theirs } = await r.gallery.dmKeys(r.ann, r.authorFor(r.host));
+        expect(theirs).toHaveLength(DM_KEYS_MAX);
+        expect(theirs).toContainEqual(fresh);
+        expect(theirs).not.toContainEqual(old[0]);
+      });
+    },
+  );
 });

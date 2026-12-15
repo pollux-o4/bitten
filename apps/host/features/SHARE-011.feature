@@ -30,3 +30,8 @@ Feature: 서클 1:1 메시지
     Given ann과 bob 사이에 메시지가 있다
     When bob이 방을 나가면
     Then ann의 대화 목록에서 bob 대화가 지워진다
+
+  Scenario: share_011_key_rotate 기기 열쇠가 상한이면 새 기기를 막지 않고 가장 오래된 열쇠를 밀어낸다
+    Given 방장이 기기 열쇠를 상한까지 등록했다
+    When 방장의 새 기기가 열쇠를 등록하면
+    Then 새 열쇠는 받는 열쇠에 들고 가장 오래된 열쇠는 빠진다
