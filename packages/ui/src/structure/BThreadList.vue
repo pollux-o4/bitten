@@ -2,7 +2,10 @@
 import BPressButton from '../control/BPressButton.vue';
 import BAvatarRing from './BAvatarRing.vue';
 
-/** 대화 목록(SHARE-011 3): 사람마다 한 줄 — 아바타·이름·마지막 글·시각, 안 읽은 글은 굵게 + 점. */
+/**
+ * 사람 줄 목록: 대화(SHARE-011 3)·활동(SHARE-012 5)이 같이 쓴다. 아바타·이름·한 줄 글·시각,
+ * 안 읽은 줄은 굵게 + 점, thumb가 있으면 오른쪽에 그 그림.
+ */
 defineProps<{
   threads: readonly {
     key: string;
@@ -11,6 +14,7 @@ defineProps<{
     last: string;
     when: string;
     unread: number;
+    thumb?: string | undefined;
   }[];
 }>();
 const emit = defineEmits<{ open: [key: string] }>();
@@ -25,6 +29,7 @@ const emit = defineEmits<{ open: [key: string] }>();
           <span class="last"><span class="text">{{ th.last }}</span><span v-if="th.when" class="when">· {{ th.when }}</span></span>
         </span>
         <span v-if="th.unread" class="dot" aria-hidden="true" />
+        <img v-if="th.thumb" class="thumb" :src="th.thumb" alt="" loading="lazy" />
       </BPressButton>
     </li>
   </ul>
@@ -39,5 +44,6 @@ const emit = defineEmits<{ open: [key: string] }>();
 .text{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .when{flex:none}
 .new .name,.new .text{font-weight:650;color:var(--ink)}
+.thumb{flex:none;width:44px;height:44px;border-radius:var(--r-photo);object-fit:cover}
 .dot{flex:none;width:8px;height:8px;border-radius:50%;background:var(--tint)}
 </style>
