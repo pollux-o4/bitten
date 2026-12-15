@@ -14,7 +14,7 @@ import SharedPost from './SharedPost.vue';
  */
 const props = defineProps<{ side: keyof typeof sharedGalleryApi }>();
 /** SHARE-012 화면: 피드 머리 「+」. 올리기 흐름은 부르는 쪽(방장·참여자)이 다르다. */
-const emit = defineEmits<{ compose: [] }>();
+const emit = defineEmits<{ compose: []; exit: [] }>();
 const api = computed<SharedGalleryApi>(() => sharedGalleryApi[props.side]);
 const only = ref<'all' | 'mine'>('all');
 const views = computed(() => [
@@ -46,7 +46,7 @@ defineExpose({ reload: () => list.value?.reload() });
     </div>
     <slot name="lead" />
     <SharedPost v-if="open" :photo="open" :src="api.fileUrl(open.id)" :busy="busy" :error="error" @back="open = undefined" @remove="open && remove(open)" />
-    <FeedView v-if="only === 'all'" ref="feed" :side="side" @remove="remove" @compose="emit('compose')" />
+    <FeedView v-if="only === 'all'" ref="feed" :side="side" @remove="remove" @compose="emit('compose')" @exit="emit('exit')" />
     <PhotoShelf v-else ref="shelf" :source="source" icon="photos" :empty="only === 'mine' ? t('gallery.shared.emptyMine') : t('gallery.shared.empty')" @select="(p) => (open = p)" />
   </div>
 </template>

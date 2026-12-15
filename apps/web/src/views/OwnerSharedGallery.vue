@@ -13,6 +13,7 @@ import PublishCard from './PublishCard.vue';
 import SharedGallery from './SharedGallery.vue';
 
 /** SHARE-006 5: 방장 갤러리 「공용」. 방장도 내 그림 하나를 골라 동의하고 올린다(방장 그림은 평문이라 바로 보낸다). */
+const emit = defineEmits<{ exit: [] }>();
 const { state } = useBitten();
 const PICK_MAX = 24;
 const recent = computed(() => state.assets.slice(0, PICK_MAX));
@@ -33,7 +34,7 @@ const publish = (a: AssetDto, withSettings: boolean) =>
   });
 </script>
 <template>
-  <SharedGallery ref="gallery" side="owner" @compose="picking = true">
+  <SharedGallery ref="gallery" side="owner" @compose="picking = true" @exit="emit('exit')">
     <template #action>
       <BPressButton v-if="!picking" variant="primary" @click="picking = true"><BIcon name="plus" :size="16" />{{ t('gallery.shared.publish') }}</BPressButton>
     </template>

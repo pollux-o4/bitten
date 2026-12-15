@@ -61,7 +61,7 @@ const publish = (p: Photo, withSettings: boolean) =>
         </template>
       </PhotoShelf>
     </template>
-    <SharedGallery v-else side="member" @compose="shelfOf = 'mine'" />
+    <SharedGallery v-else side="member" @compose="shelfOf = 'mine'" @exit="shelfOf = 'mine'" />
   </div>
 </template>
 <style scoped>

@@ -179,7 +179,7 @@ onBeforeUnmount(() => {
       </div>
     </header>
     <TrashView v-if="filter === 'trash'" />
-    <OwnerSharedGallery v-else-if="filter === 'shared'" />
+    <OwnerSharedGallery v-else-if="filter === 'shared'" @exit="filter = 'all'" />
     <BEmpty v-else-if="!items.length" size="page" :icon="filter === 'fav' ? 'heart' : 'photos'">
       {{ filter === 'fav' ? t('gallery.empty.favorite') : t('gallery.empty.all') }}
       <template v-if="filter === 'all'" #action><BPressButton variant="primary" @click="emit('go', 'home')">{{ t('gallery.empty.cta') }}</BPressButton></template>

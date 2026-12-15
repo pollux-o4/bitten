@@ -1,11 +1,24 @@
 <script setup lang="ts">
-import { BCircleRow, BEmpty, BFeedPost, BIcon, BModalSheet, BPostDetail, BPressButton, t } from '@bitten/ui';
+import {
+  BCircleRow,
+  BEmpty,
+  BFeedPost,
+  BGlassBar,
+  BIcon,
+  BModalSheet,
+  BPostDetail,
+  BPressButton,
+  type NavItem,
+  t,
+} from '@bitten/ui';
 import { computed, ref } from 'vue';
 import { useActivity } from '../lib/activity';
 import { useCircle } from '../lib/circle';
 import { dmDevice } from '../lib/dm-device';
+import { useDockClaim } from '../lib/dock';
 import { deviceSaves, hostLikes } from '../lib/feed';
 import { ago, chatStamp } from '../lib/format';
+import { SCREEN, useMedia } from '../lib/media';
 import { author, type Photo, photoPrompt, sharedSource, usePhotoList } from '../lib/photo-source';
 import { sharedGalleryApi } from '../lib/share-api';
 import { useComments, useMessages } from '../lib/social';
@@ -20,7 +33,7 @@ import ProfileView from './ProfileView.vue';
  * 서클·게시물의 사람을 누르면 그 사람 프로필(SHARE-009)로 바뀐다.
  */
 const props = defineProps<{ side: keyof typeof sharedGalleryApi }>();
-const emit = defineEmits<{ remix: [prompt: string]; remove: [photo: Photo]; compose: [] }>();
+const emit = defineEmits<{ remix: [prompt: string]; remove: [photo: Photo]; compose: []; exit: [] }>();
 const source = computed(() => sharedSource(sharedGalleryApi[props.side]));
 const { phase, items, srcs, reload } = usePhotoList(source);
 const api = computed(() => sharedGalleryApi[props.side]);
@@ -118,6 +131,36 @@ const leaveActivity = () => {
 };
 // 새 대화 후보: 나 빼고, 방장 맨 앞(참여자가 가장 먼저 찾는 상대). 정렬은 안정적이라 나머지 순서는 서클 줄 그대로.
 const dmPeople = computed(() => circle.row.value.filter((p) => !p.me).sort((a, b) => Number(b.host) - Number(a.host)));
+// 피드 아래 막대(인스타그램 관례): 피드 본 화면에서만 앱 탭 막대 자리를 빌린다. 대화·프로필 같은 아래 단계는 제 머리의 '뒤로'로 나온다.
+const narrow = useMedia(`not ${SCREEN.desktop}`);
+const onFeed = computed(() => circle.place.value.kind === 'feed');
+useDockClaim(() => narrow.value && onFeed.value);
+const inboxLabel = computed(() =>
+  dm.unread.value ? `${t('dm.inbox.open')} ${t('feed.dock.unread', { count: dm.unread.value })}` : t('dm.inbox.open'),
+);
+const dockItems = computed<NavItem[]>(() => {
+  const unread = dm.unread.value;
+  return [
+    { id: 'exit', label: t('feed.dock.exit'), icon: 'photos' },
+    { id: 'feed', label: t('feed.dock.feed'), icon: 'home' },
+    { id: 'compose', label: t('feed.post.compose'), icon: 'plus' },
+    {
+      id: 'inbox',
+      label: inboxLabel.value,
+      icon: 'send',
+      badge: unread,
+    },
+    { id: 'me', label: t('feed.dock.me'), icon: 'person' },
+  ];
+});
+const myKey = computed(() => circle.row.value.find((p) => p.me)?.key);
+const dockGo = (id: string) => {
+  if (id === 'exit') emit('exit');
+  else if (id === 'feed') scrollTo({ top: 0, behavior: 'smooth' });
+  else if (id === 'compose') emit('compose');
+  else if (id === 'inbox') circle.go({ kind: 'inbox' });
+  else if (id === 'me' && myKey.value) circle.visit(myKey.value);
+};
 const inMessages = computed(() => circle.place.value.kind === 'inbox' || circle.place.value.kind === 'chat');
 const remove = (p: Photo) => {
   openId.value = undefined;
@@ -172,13 +215,14 @@ defineExpose({ reload: reloadAll, items });
     />
     <template v-else>
       <div class="bar">
-        <BPressButton variant="plain" shape="round" :label="t('feed.post.compose')" @click="emit('compose')"><BIcon name="plus" /></BPressButton>
+        <BPressButton v-if="!narrow" variant="plain" shape="round" :label="t('feed.post.compose')" @click="emit('compose')"><BIcon name="plus" /></BPressButton>
         <span class="grow" />
         <BPressButton variant="plain" shape="round" class="inbox" :label="t('activity.list.open')" @click="openActivity">
           <BIcon name="heart" />
           <span v-if="act.fresh.value" class="dot" aria-hidden="true" />
         </BPressButton>
-        <BPressButton variant="plain" shape="round" class="inbox" :label="t('dm.inbox.open')" @click="circle.go({ kind: 'inbox' })">
+        <!-- 넓은 화면은 아래 막대가 없어 머리에 둔다. -->
+        <BPressButton v-if="!narrow" variant="plain" shape="round" class="inbox" :label="inboxLabel" @click="circle.go({ kind: 'inbox' })">
           <BIcon name="send" />
           <span v-if="dm.unread.value" class="badge">{{ dm.unread.value > 99 ? "99+" : dm.unread.value }}</span>
         </BPressButton>
@@ -227,6 +271,9 @@ defineExpose({ reload: reloadAll, items });
         />
       </BModalSheet>
     </Transition>
+    <Teleport to="body">
+      <BGlassBar v-if="narrow && onFeed" class="dock" icon-only :label="t('feed.dock.label')" :items="dockItems" current="feed" @select="dockGo" />
+    </Teleport>
   </div>
 </template>
 <style scoped>
@@ -236,4 +283,6 @@ defineExpose({ reload: reloadAll, items });
 .inbox{position:relative}
 .dot{position:absolute;top:8px;right:8px;width:8px;height:8px;border-radius:50%;background:var(--danger)}
 .badge{position:absolute;top:2px;right:0;min-width:18px;height:18px;padding:0 5px;border-radius:var(--r-pill);background:var(--danger);color:var(--on-tint);font-size:var(--fs-footnote);font-weight:650;line-height:18px;text-align:center}
+/* 앱 탭 막대와 같은 자리·모양(빌린 자리, lib/dock). */
+.dock{position:fixed;left:16px;right:16px;bottom:calc(14px + env(safe-area-inset-bottom));max-width:480px;margin:0 auto;z-index:5}
 </style>

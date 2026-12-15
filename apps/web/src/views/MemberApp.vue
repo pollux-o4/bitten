@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { BBentoGrid, BEmpty, BGlassBar, BMark, BPressButton, BSearch, BSideBar, BTile, navMode, t } from '@bitten/ui';
 import { computed, nextTick, onMounted, ref, watchEffect } from 'vue';
+import { dockTaken } from '../lib/dock';
 import { provideGen } from '../lib/gen-port';
 import { guestInstall } from '../lib/install/core';
 import type { InstallAct } from '../lib/install/status';
@@ -157,7 +158,7 @@ const use = () => {
         </BBentoGrid>
       </section>
       <BSideBar v-if="wide" v-model:collapsed="sideCollapsed" :items="nav" :current="tab" :toggle-label="t('nav.sidebar.toggle')" @select="(id: string) => (tab = id as Tab)" />
-      <BGlassBar v-else class="tab" :items="nav" :current="tab" @select="(id: string) => (tab = id as Tab)" />
+      <BGlassBar v-else-if="!dockTaken()" class="tab" :items="nav" :current="tab" @select="(id: string) => (tab = id as Tab)" />
     </template>
   </main>
 </template>

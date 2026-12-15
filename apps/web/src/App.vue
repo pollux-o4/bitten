@@ -4,6 +4,7 @@ import { computed, onMounted, ref, watch, watchEffect } from 'vue';
 import { useAssetFlow } from './lib/asset-flow';
 import { useHostRecovery } from './lib/desktop';
 import { warmOwnerDm } from './lib/dm-device';
+import { dockTaken } from './lib/dock';
 import { provideGen } from './lib/gen-port';
 import { keepIntent } from './lib/home-intent';
 import { copyText, guide, here, install, installStatus, run, steps } from './lib/install';
@@ -140,7 +141,7 @@ onMounted(() => {
       <UndoToast v-if="toaster.toast.value" :message="toaster.toast.value.message" :undoable="!!toaster.toast.value.undo" @undo="toaster.undo" @pause="toaster.pause" @resume="toaster.arm" />
     </Transition>
     <BSideBar v-if="wide" v-model:collapsed="sideCollapsed" :items="nav" :current="PARENT[cur] ?? cur" :toggle-label="t('nav.sidebar.toggle')" @select="go" />
-    <BGlassBar v-else class="tab" :items="nav" :current="PARENT[cur] ?? cur" @select="go" />
+    <BGlassBar v-else-if="!dockTaken()" class="tab" :items="nav" :current="PARENT[cur] ?? cur" @select="go" />
     <Transition name="v-zoom">
       <ViewerOverlay v-if="viewing" :id="viewing" :items="state[viewList]" @close="closeViewer" @select="open" @reuse="reuse" @edit="editFrom" />
     </Transition>

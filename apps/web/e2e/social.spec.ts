@@ -77,6 +77,24 @@ test('share_011_e2e_suggest @layout 빈 받은편지함도 대화 없는 사람�
   await expect(page).toHaveURL(/#gallery\/dm%2Fhost/);
 });
 
+test('share_011_e2e_dock @layout 피드 하단 막대: 메시지는 받은편지함으로, 나는 내 프로필로 가고 대화에선 비켜난다', async ({
+  page,
+}) => {
+  // 아래 막대는 좁은 화면 것(넓은 화면은 머리 단추).
+  test.skip(test.info().project.name !== 'mobile');
+  await story(page, 'app-공통-피드--circle');
+  const dock = page.getByRole('navigation', { name: '피드 메뉴' });
+  // 안 읽음 수는 서버 메모리를 같이 쓰는 다른 검사(대화 열기)에 따라 달라 이름만 본다.
+  await expect(dock.getByRole('button', { name: /메시지/ })).toBeVisible();
+  await dock.getByRole('button', { name: '나', exact: true }).click();
+  await expect(page).toHaveURL(/#gallery\/%40a-/);
+  await page.goBack();
+  await dock.getByRole('button', { name: /메시지/ }).click();
+  await expect(page.getByRole('region', { name: '메시지' })).toBeVisible();
+  // 대화 화면은 전체 화면이라 하단 막대가 비켜난다.
+  await expect(dock).toBeHidden();
+});
+
 test('share_012_e2e_activity 하트가 host로 가고, 활동에서 남이 남긴 댓글을 눌러 그 그림으로 간다', async ({ page }) => {
   await story(page, 'app-공통-피드--circle');
   const like = page.getByRole('button', { name: '하트', exact: true }).first();
