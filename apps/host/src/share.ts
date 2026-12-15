@@ -7,7 +7,6 @@ import {
   homeName,
   type MemberWorkflowDto,
   memberName,
-  roomTag,
   type ShareInviteDto,
   type ShareJoinDto,
   type ShareStateDto,
@@ -27,6 +26,7 @@ import type { RemoteProbe } from './remote.ts';
 import { admit, callerOf, createWindowLimit, isOpenPath, memberTokenOf, type Who } from './share-access.ts';
 import { accountRecord } from './share-account.ts';
 import { type AuditRecord, type MemberRecord, memberSessions, type ShareConfig } from './share-records.ts';
+import { roomSettings } from './share-room.ts';
 import { releaseShared } from './shared-gallery.ts';
 import type { Store } from './store.ts';
 
@@ -132,11 +132,12 @@ export function createSharePolicy({ store, now, remote, cancel, ownerLogin = asy
   return {
     async state(): Promise<ShareStateDto> {
       const off = (await remote()).funnel ? ('funnel' as const) : undefined;
-      const { enabled, tag, published } = config();
+      const { enabled, tag, deviceLink: link, published } = config();
       return {
         ...(off ? { off } : {}),
         enabled,
         ...(tag ? { tag } : {}),
+        ...(link ? { deviceLink: link } : {}),
         published,
         members: live().map((m) => ({ id: m.id, name: m.name, joinedAt: m.createdAt, paused: !!m.paused })),
       };
@@ -272,13 +273,7 @@ export function createSharePolicy({ store, now, remote, cancel, ownerLogin = asy
       audit('enable', { ref: String(enabled) });
     },
 
-    /** 12: 방 이름표 바꾸기. 규칙 밖은 400. */
-    setTag(raw: string): void {
-      const tag = roomTag(raw);
-      if ('rejected' in tag) throw new HttpError(400, 'invalid room tag', 'request.invalid');
-      store.shareConfig.save({ ...config(), tag: tag.ok });
-      audit('tag', { ref: tag.ok });
-    },
+    ...roomSettings(store, config, audit),
 
     /** 12: 홈 화면 이름. 주인 기기는 앱 이름, 그 밖(참여자·손님)은 이름표를 붙인다. */
     homeNameFor(who: Who): string {

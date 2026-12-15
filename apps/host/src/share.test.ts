@@ -231,4 +231,34 @@ describe('SHARE-001 함께 쓰기 1차 host', () => {
     expect(jobs.status).toBe(200);
     expect(((await jobs.json()) as unknown[]).length).toBe(1);
   });
+
+  it('share_012_device_link: 기기 공유 링크 저장·지움·400·주인 아닌 요청 거부', async () => {
+    const h = await start();
+    const link = 'https://login.tailscale.com/admin/invite/abc123';
+    expect((await h.call('PUT', '/api/share/device-link', { url: link })).status).toBe(204);
+    expect(((await (await h.call('GET', '/api/share')).json()) as { deviceLink?: string }).deviceLink).toBe(link);
+
+    // 잘못된 링크는 400(기존 값 유지)
+    for (const bad of ['http://login.tailscale.com/invite/abc', 'https://evil.example/invite/abc', 'not-a-url'])
+      expect((await h.call('PUT', '/api/share/device-link', { url: bad })).status).toBe(400);
+    expect(((await (await h.call('GET', '/api/share')).json()) as { deviceLink?: string }).deviceLink).toBe(link);
+
+    // 빈 문자열로 지우면 필드 제거
+    expect((await h.call('PUT', '/api/share/device-link', { url: '   ' })).status).toBe(204);
+    expect('deviceLink' in ((await (await h.call('GET', '/api/share')).json()) as Record<string, unknown>)).toBe(false);
+
+    // 주인 아닌 요청 거부(참여자 403, 원격 손님 401)
+    const m = await h.join();
+    expect((await m.as('PUT', '/api/share/device-link', { url: link })).status).toBe(403);
+    expect(
+      (
+        await h.call(
+          'PUT',
+          '/api/share/device-link',
+          { url: link },
+          { 'x-forwarded-for': '100.64.0.9', 'tailscale-user-login': 'friend@example.com' },
+        )
+      ).status,
+    ).toBe(401);
+  });
 });

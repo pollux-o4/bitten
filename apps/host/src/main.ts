@@ -1,5 +1,6 @@
 import { fileURLToPath } from 'node:url';
 import { createComfyHttp, createFakeComfy, createFrontendReader } from '@bitten/comfy';
+import { SERVE_PORT_DEFAULT } from '@bitten/contracts';
 import { createApp } from './app.ts';
 import { createComfyImporter } from './comfy-import.ts';
 import { engineSpecs } from './config.ts';
@@ -73,7 +74,11 @@ const server = createApp({
   ...(process.env.BITTEN_FAKE === '1'
     ? {
         discover: async () => [],
-        remote: async () => ({ tailscale: 'running' as const, url: 'https://bitten.example.ts.net' }),
+        remote: async () => ({
+          tailscale: 'running' as const,
+          port: SERVE_PORT_DEFAULT,
+          url: 'https://bitten.example.ts.net:41873',
+        }),
       }
     : {}),
   ...(process.env.BITTEN_MCP_TOKEN ? { mcpToken: process.env.BITTEN_MCP_TOKEN } : {}),

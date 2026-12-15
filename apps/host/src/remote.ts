@@ -1,6 +1,6 @@
 // UI-008: 이 PC의 Tailscale 상태를 읽는다. 설정은 바꾸지 않는다(읽기 전용 명령만).
 import { execFile } from 'node:child_process';
-import type { RemoteDto } from '@bitten/contracts';
+import { type RemoteDto, SERVE_PORT_DEFAULT } from '@bitten/contracts';
 
 export type RemoteProbe = () => Promise<RemoteDto>;
 
@@ -16,16 +16,28 @@ interface Serve {
   AllowFunnel?: Record<string, boolean>;
 }
 
-/** 두 명령의 결과 → 상태(순수). status가 없으면 설치 안 됨, Running이 아니면 꺼짐, 연 HTTPS 주소는 serve 설정의 첫 :443, ip는 첫 IPv4. */
-export function remoteFrom(status: Status | undefined, serve: Serve | undefined): RemoteDto {
+/** SHARE-012: BITTEN_SERVE_PORT가 정수 1~65535면 그 값, 아니면 기본값(순수). */
+export function servePortFromEnv(env: Record<string, string | undefined>): number {
+  const raw = env.BITTEN_SERVE_PORT?.trim();
+  if (!raw || !/^\d+$/.test(raw)) return SERVE_PORT_DEFAULT;
+  const port = Number(raw);
+  return port >= 1 && port <= 65535 ? port : SERVE_PORT_DEFAULT;
+}
+
+/** 두 명령의 결과 → 상태(순수). status가 없으면 설치 안 됨, Running이 아니면 꺼짐, 연 HTTPS 주소는 serve 설정의 첫 :<port>, ip는 첫 IPv4. */
+export function remoteFrom(status: Status | undefined, serve: Serve | undefined, port = SERVE_PORT_DEFAULT): RemoteDto {
   if (!status) return { tailscale: 'missing' };
   if (status.BackendState !== 'Running') return { tailscale: 'stopped' };
-  const web = Object.keys(serve?.Web ?? {}).find((k) => k.endsWith(':443'));
+  const suffix = `:${port}`;
+  const web = Object.keys(serve?.Web ?? {}).find((k) => k.endsWith(suffix));
+  const host = web ? web.slice(0, -suffix.length) : undefined;
+  const url = host ? (port === 443 ? `https://${host}` : `https://${host}:${port}`) : undefined;
   const ip = status.Self?.TailscaleIPs?.find((a) => !a.includes(':'));
   const funnel = Object.values(serve?.AllowFunnel ?? {}).some(Boolean);
   return {
     tailscale: 'running',
-    ...(web ? { url: `https://${web.slice(0, -4)}` } : {}),
+    port,
+    ...(url ? { url } : {}),
     ...(ip ? { ip } : {}),
     ...(funnel ? { funnel } : {}),
   };
@@ -44,12 +56,12 @@ const readJson = (args: string[]) =>
     }),
   );
 
-export function createTailscaleProbe(): RemoteProbe {
+export function createTailscaleProbe(port = SERVE_PORT_DEFAULT): RemoteProbe {
   return async () => {
     const status = (await readJson(['status', '--json'])) as Status | undefined;
     const serve =
       status?.BackendState === 'Running' ? ((await readJson(['serve', 'status', '--json'])) as Serve) : undefined;
-    return remoteFrom(status, serve);
+    return remoteFrom(status, serve, port);
   };
 }
 

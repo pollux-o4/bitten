@@ -13,6 +13,7 @@ import {
   PASSKEY_BODY_MAX,
   PasskeyResponseDto,
   PasswordSigninDto,
+  ShareDeviceLinkDto,
   ShareEnabledDto,
   ShareJoinDto,
   SharePauseDto,
@@ -50,6 +51,10 @@ export const shareRoutes: Route[] = [
   }),
   route('PUT', API.shareTag, async ({ share, req }) => {
     share.setTag(parseDto(ShareTagDto, await readJson(req)).tag);
+    return { status: 204 };
+  }),
+  route('PUT', API.shareDeviceLink, async ({ share, req }) => {
+    share.setDeviceLink(parseDto(ShareDeviceLinkDto, await readJson(req)).url);
     return { status: 204 };
   }),
   route('POST', API.sharePause, async ({ share, params, req }) => {
