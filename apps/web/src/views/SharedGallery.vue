@@ -4,6 +4,7 @@ import { computed, ref } from 'vue';
 import { type Photo, sharedSource, shelfSummary } from '../lib/photo-source';
 import { type SharedGalleryApi, sharedGalleryApi } from '../lib/share-api';
 import { useTask } from '../lib/task';
+import FeedView from './FeedView.vue';
 import PhotoShelf from './PhotoShelf.vue';
 import SharedPost from './SharedPost.vue';
 
@@ -20,16 +21,19 @@ const views = computed(() => [
 ]);
 const source = computed(() => sharedSource(api.value, only.value === 'mine' ? 'mine' : undefined));
 const shelf = ref<InstanceType<typeof PhotoShelf>>();
-const summary = computed(() => shelfSummary(shelf.value?.items ?? []));
+// 카나리: 「모두」는 세로 피드(FeedView), 「내가 올린」은 격자로 둔다.
+const feed = ref<InstanceType<typeof FeedView>>();
+const list = computed(() => (only.value === 'all' ? feed.value : shelf.value));
+const summary = computed(() => shelfSummary(list.value?.items ?? []));
 const open = ref<Photo>();
 const { busy, error, run } = useTask();
 const remove = (p: Photo) =>
   run(async () => {
     await api.value.remove(p.id);
     open.value = undefined;
-    await shelf.value?.reload();
+    await list.value?.reload();
   });
-defineExpose({ reload: () => shelf.value?.reload() });
+defineExpose({ reload: () => list.value?.reload() });
 </script>
 <template>
   <div class="shared">
@@ -40,7 +44,8 @@ defineExpose({ reload: () => shelf.value?.reload() });
     </div>
     <slot name="lead" />
     <SharedPost v-if="open" :photo="open" :src="api.fileUrl(open.id)" :busy="busy" :error="error" @back="open = undefined" @remove="open && remove(open)" />
-    <PhotoShelf ref="shelf" :source="source" icon="photos" :empty="only === 'mine' ? t('gallery.shared.emptyMine') : t('gallery.shared.empty')" @select="(p) => (open = p)" />
+    <FeedView v-if="only === 'all'" ref="feed" :side="side" @remove="remove" />
+    <PhotoShelf v-else ref="shelf" :source="source" icon="photos" :empty="only === 'mine' ? t('gallery.shared.emptyMine') : t('gallery.shared.empty')" @select="(p) => (open = p)" />
   </div>
 </template>
 <style scoped>

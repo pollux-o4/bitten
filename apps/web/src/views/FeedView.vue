@@ -28,7 +28,7 @@ const remove = (p: Photo) => {
   openId.value = undefined;
   emit('remove', p);
 };
-defineExpose({ reload });
+defineExpose({ reload, items });
 </script>
 <template>
   <div class="feed" :aria-busy="phase === 'loading'">
