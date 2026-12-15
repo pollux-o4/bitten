@@ -2,6 +2,7 @@
 import {
   ASSIST_CHAT,
   ASSIST_IMAGE,
+  type AssistBriefDto,
   type AssistEvent,
   type AssistImage,
   type AssistMessage,
@@ -89,8 +90,28 @@ const release = (shots: readonly Shot[]) => {
   for (const s of shots) if (s.ref.kind === 'data') URL.revokeObjectURL(s.src);
 };
 
+/**
+ * 도우미가 붙는 길(Strategy): 방장은 설정 전체를 읽고, 참여자는 켜짐·모델 이름만. 대화 규칙·화면은 같다.
+ * 앱마다 한 번 고른다(참여자 앱은 시작할 때 useMemberAssist).
+ */
+interface AssistPort {
+  brief(): Promise<AssistBriefDto>;
+  chat: typeof api.assistChat;
+}
+const briefOf = (s: AssistSettingsDto): AssistBriefDto => {
+  const model = s.links.find((l) => l.id === s.activeId)?.model;
+  return { enabled: s.enabled, ...(model ? { model } : {}) };
+};
+const ownerPort: AssistPort = {
+  brief: async () => briefOf((state.settings = await api.assist())),
+  chat: api.assistChat,
+};
+const memberPort: AssistPort = { brief: api.memberAssist, chat: api.memberAssistChat };
+let port = ownerPort;
+
 const state = reactive({
   settings: undefined as AssistSettingsDto | undefined,
+  brief: undefined as AssistBriefDto | undefined,
   turns: [] as Turn[],
   streaming: false,
   open: false,
@@ -118,10 +139,11 @@ let seq = 0;
 let controller: AbortController | undefined;
 
 async function load() {
-  state.settings = await api.assist().catch(() => undefined); // host가 모르면 도우미는 숨는다
+  state.brief = await port.brief().catch(() => undefined); // host가 모르면 도우미는 숨는다
 }
 async function patch(body: PatchAssistDto) {
   state.settings = await api.patchAssist(body);
+  state.brief = briefOf(state.settings);
   if (!state.settings.enabled) state.open = false;
 }
 /** ASSIST-003 · 연결 CRUD(Template Method): 바꾼 뒤 설정 전체를 다시 읽는다 — 쓰는 연결·켜짐이 같이 바뀔 수 있다. */
@@ -151,7 +173,7 @@ async function ask(text: string) {
   state.streaming = true;
   controller = new AbortController();
   try {
-    for await (const event of api.assistChat({ messages }, controller.signal)) if (applyEvent(answer, event)) break;
+    for await (const event of port.chat({ messages }, controller.signal)) if (applyEvent(answer, event)) break;
   } catch (err) {
     if ((err as Error).name !== 'AbortError') answer.error = (err as Error).message;
     if (!controller?.signal.aborted) void load(); // 꺼졌을 수 있다
@@ -177,8 +199,14 @@ function retry() {
   void ask(question.content);
 }
 
-const enabled = computed(() => Boolean(state.settings?.enabled));
+const enabled = computed(() => Boolean(state.brief?.enabled));
 const canAttach = computed(() => room(state.pending) > 0);
+
+/** 참여자 앱: 도우미를 참여자 길로 붙인다. 사진은 기기 것만(갤러리 id는 방장 것이라 쓰지 않는다). */
+export function useMemberAssist() {
+  port = memberPort;
+  return useAssist();
+}
 
 export function useAssist() {
   return {

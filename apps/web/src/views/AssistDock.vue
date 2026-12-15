@@ -5,14 +5,14 @@ import { toView, useAssist } from '../lib/assist';
 
 /** ASSIST-001: 캐릭터 Grub이 어느 화면에서나 오른쪽 아래에서 여는 채팅. 설정에서 켠 동안만 보인다. 코드 블록은 홈 프롬프트로 보낸다. */
 const emit = defineEmits<{ use: [prompt: string] }>();
-const { state, activeLink, enabled, canAttach, load, ask, stop, reset, retry, attachFiles, detach } = useAssist();
+const { state, enabled, canAttach, load, ask, stop, reset, retry, attachFiles, detach } = useAssist();
 const shots = computed(() => state.pending.map((p) => p.src));
 const turns = computed(() => state.turns.map(toView));
 const launcherMood = computed(() => chatMood(turns.value, state.streaming));
 onMounted(load);
 
 const starters = [t('assist.starter.prompt'), t('assist.starter.polish'), t('assist.starter.fix')];
-const model = computed(() => activeLink.value?.model || t('settings.assist.anyModel'));
+const model = computed(() => state.brief?.model || t('settings.assist.anyModel'));
 function use(prompt: string) {
   state.open = false;
   emit('use', prompt);

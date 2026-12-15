@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { BBentoGrid, BEmpty, BGlassBar, BMark, BPressButton, BSearch, BSideBar, BTile, navMode, t } from '@bitten/ui';
 import { computed, nextTick, onMounted, ref, watchEffect } from 'vue';
+import { useMemberAssist } from '../lib/assist';
 import { dockTaken } from '../lib/dock';
 import { provideGen } from '../lib/gen-port';
 import { guestInstall } from '../lib/install/core';
@@ -15,7 +16,8 @@ import { navOf, sectionsOf, type Tab } from '../lib/surfaces';
 import { useToast } from '../lib/toast';
 import { useMemberSession } from '../lib/use-member-session';
 import AccountPanel from './AccountPanel.vue';
-import HomeView from './HomeView.vue';
+import AssistDock from './AssistDock.vue';
+import HomeView, { type HomeIntent } from './HomeView.vue';
 import InstallGuide from './InstallGuide.vue';
 import InstallPanel from './InstallPanel.vue';
 import JoinPanel from './JoinPanel.vue';
@@ -62,6 +64,13 @@ const tabFromHash = (): Tab => {
   return TABS.includes(h) ? h : 'home';
 };
 const tab = ref<Tab>(tabFromHash());
+// ASSIST-001: 방장이 켠 도우미를 참여자 길로. 「홈에서 쓰기」는 참여자 홈 프롬프트로.
+useMemberAssist();
+const intent = ref<HomeIntent>();
+const reuse = (prompt: string) => {
+  intent.value = { kind: 'prompt', prompt };
+  tab.value = 'home';
+};
 const wide = useMedia(SCREEN.desktop);
 const sideCollapsed = ref(false);
 // UI-009: 배치 정본은 html[data-nav] 하나(사이드바 폭 토큰 --side-w 활성화).
@@ -116,7 +125,7 @@ const use = () => {
     <template v-else-if="screen === 'app'">
       <InstallGuide v-if="guide.shown.value" :status="installStatus" :role="here.role" @act="actInstall" @close="guide.dismiss" />
       <UndoToast v-if="toaster.toast.value" :message="toaster.toast.value.message" :undoable="!!toaster.toast.value.undo" @undo="toaster.undo" @pause="toaster.pause" @resume="toaster.arm" />
-      <HomeView v-if="tab === 'home' && has('personal')" @open="tab = 'gallery'" />
+      <HomeView v-if="tab === 'home' && has('personal')" :intent="intent" @open="tab = 'gallery'" />
       <section v-else-if="tab === 'gallery' && has('personal')" class="view">
         <header class="head"><h1>{{ t('share.mine.title') }}</h1></header>
         <MemberGallery :jobs="jobs" :host="host" />
@@ -157,6 +166,7 @@ const use = () => {
           <LeavePanel v-if="shows('leave')" :host="host" :busy="busy" :notice="notice" @download="tab = 'gallery'" @leave="leave" />
         </BBentoGrid>
       </section>
+      <AssistDock @use="reuse" />
       <BSideBar v-if="wide" v-model:collapsed="sideCollapsed" :items="nav" :current="tab" :toggle-label="t('nav.sidebar.toggle')" @select="(id: string) => (tab = id as Tab)" />
       <BGlassBar v-else-if="!dockTaken()" class="tab" :items="nav" :current="tab" @select="(id: string) => (tab = id as Tab)" />
     </template>

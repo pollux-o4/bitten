@@ -5,6 +5,7 @@ import {
   type AssetFileSize,
   type AssetIdsDto,
   type AssetLocation,
+  AssistBriefDto,
   type AssistChatDto,
   AssistEvent,
   AssistLinkDto,
@@ -133,6 +134,10 @@ export const api = {
   probeAssist: (req: AssistProbeDto) => call(AssistProbeResultDto, API.assistProbe, json('POST', req), 6000),
   assistChat: (req: AssistChatDto, signal: AbortSignal) =>
     events(AssistEvent, API.assistChat, { ...wireInit('POST', assistChatWire, req), signal }),
+  /** ASSIST-001 참여자: 켜짐·모델 이름만, 대화는 같은 SSE. */
+  memberAssist: () => call(AssistBriefDto, API.memberAssist),
+  memberAssistChat: (req: AssistChatDto, signal: AbortSignal) =>
+    events(AssistEvent, API.memberAssistChat, { ...wireInit('POST', assistChatWire, req), signal }),
   modelKinds: () => call(v.array(ModelKindDto), API.modelKinds),
   /** HOST-003: 종류·검색어로 거른 모델 파일 한 쪽. 빈 값은 보내지 않는다. */
   modelFiles: (query: Partial<ModelFileQuery>) => {

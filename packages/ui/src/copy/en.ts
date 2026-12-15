@@ -357,6 +357,7 @@ const dict = {
   'assist.error.disabled': 'Grub is off. Turn it on in Settings',
   'assist.error.linkNotFound': 'Connection not found. Refresh the list',
   'assist.error.unreachable': 'Cannot reach the LLM server',
+  'assist.error.busy': 'Too many messages right now · Try again shortly',
   'assist.error.failed': 'The answer was cut off',
   'settings.section.look': 'Display',
   'settings.section.device': 'Device',

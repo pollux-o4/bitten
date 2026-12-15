@@ -359,6 +359,7 @@ export const ko = {
   'assist.error.disabled': 'Grub이 꺼져 있음. 설정에서 켜기',
   'assist.error.linkNotFound': '없는 연결. 목록을 새로 고침',
   'assist.error.unreachable': 'LLM 서버에 닿지 않음',
+  'assist.error.busy': '지금 대화가 많음 · 잠시 후 다시 시도',
   'assist.error.failed': '답을 끝까지 받지 못함',
   'settings.section.look': '화면',
   'settings.section.device': '기기',
