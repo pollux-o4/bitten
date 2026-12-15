@@ -1,10 +1,9 @@
 // GAL: 갤러리 칸 목록 계산. 화면·고르기·끌기·키보드가 이 결과를 함께 쓴다.
 import { t } from '@bitten/ui';
 import { galleryGroups, type Stack as ItemStack } from './gallery';
-import type { state as hostState } from './store/state';
+import type { GalleryPhoto } from './gallery-port';
 
-type Item = (typeof hostState)['assets'][number];
-type Stack = ItemStack<Item>;
+type Stack = ItemStack<GalleryPhoto>;
 
 /**
  * 보이는 칸 목록 — 화면·고르기·끌기·키보드가 함께 쓰는 하나의 기준(SSoT).
@@ -22,7 +21,7 @@ export type Cell = {
   fav: boolean;
   comfy: boolean;
 };
-export function galleryCells(items: readonly Item[], thumb: (id: string) => string) {
+export function galleryCells(items: readonly GalleryPhoto[], thumb: (id: string) => string) {
   let i = 0;
   const order: string[][] = [];
   const byKey = new Map<string, Cell>();

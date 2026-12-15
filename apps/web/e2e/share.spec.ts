@@ -93,14 +93,16 @@ test('share_002_settings_wired 설정에서 켜고 만든 초대 링크로 들�
     await expect(member.getByRole('heading', { level: 1, name: '갤러리' })).toBeVisible({ timeout: 1_000 });
   }).toPass({ timeout: 10_000 });
 
-  // SHARE-006 · ADR-0028: 내 그림을 방에 올린다(그림 바이트는 protobuf 본문) → 공용 칸에 뜬다.
+  // SHARE-006 · ADR-0028 · GAL-001 5: 방장과 같은 입구 — 고르기에서 한 장 → 피드에 올리기(그림 바이트는 protobuf 본문) → 피드에 뜬다.
+  await member.getByRole('button', { name: '선택' }).click();
   await member
     .getByRole('img', { name: `참여자 그림 ${tag}` })
     .first()
     .click();
+  await member.getByRole('button', { name: '피드에 올리기' }).click();
   await member.getByRole('switch', { name: '방 사람 모두와 방장이 볼 수 있음에 동의' }).click();
   const sent = member.waitForRequest((r) => r.method() === 'POST' && r.url().includes('/gallery'));
-  await member.getByRole('button', { name: '방에 올리기' }).last().click();
+  await member.getByRole('button', { name: '피드에 올리기' }).last().click();
   expect((await sent).headers()['content-type']).toBe('application/x-protobuf');
   const shared = member.getByRole('img', { name: '민지' }).first();
   await expect(shared).toBeVisible({ timeout: 10_000 });

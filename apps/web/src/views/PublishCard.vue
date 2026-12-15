@@ -4,7 +4,7 @@ import { computed, ref, watch } from 'vue';
 import type { PublishChoice } from '../lib/photo-source';
 
 /**
- * SHARE-006 2·3·5a 「방에 올리기」 한 장 카드(방장·참여자 공통). 동의는 누르기 바로 위, 설정값·민감 표시는 기본 꺼짐.
+ * SHARE-006 2·3·5a 「피드에 올리기」 한 장 카드(방장·참여자 공통). 동의는 누르기 바로 위, 설정값·민감 표시는 기본 꺼짐.
  * 보내기는 부르는 쪽이 한다(그림을 푸는 방법이 방장·참여자마다 다르다).
  */
 const props = defineProps<{ src: string; alt: string; canSettings: boolean; busy?: boolean; error?: string }>();

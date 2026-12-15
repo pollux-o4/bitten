@@ -1,0 +1,86 @@
+import type { AssetDto } from '@bitten/contracts';
+import { computed } from 'vue';
+import { api } from '../lib/api';
+import { type GalleryPhoto, type GalleryPort, provideGallery } from '../lib/gallery-port';
+import { ownerGallery } from '../lib/owner-gallery';
+import type { ShelfPhase } from '../lib/photo-source';
+import { useBitten } from '../lib/store';
+import GalleryView from '../views/GalleryView.vue';
+import { scenario } from './scenario';
+
+// 검수용(CDD): 갤러리는 역할과 무관하게 한 화면(GAL-001 5). 방장 = 실제 포트, 참여자 = 같은 화면에 참여자 포트(풀린 봉인본·잠김·불러오는 중).
+export default {
+  title: 'App/공통/갤러리/격자',
+  tags: ['review'],
+  parameters: { layout: 'padded', spec: 'GAL-001' },
+};
+
+const HOUR = 3_600_000;
+const asset = (i: number, prompt: string, ago: number): AssetDto => ({
+  id: `a${i}`,
+  jobId: `j${i}`,
+  prompt,
+  model: 'sdxl',
+  width: 512,
+  height: 512,
+  seed: i,
+  favorite: i === 2,
+  createdAt: Date.now() - ago,
+  location: 'library',
+});
+const LIBRARY = [
+  asset(1, '비 오는 골목, 네온', 0),
+  asset(2, '비 오는 골목, 네온', 60_000),
+  asset(3, '고양이 수채화', 2 * HOUR),
+  asset(4, '겨울 숲 오두막', 30 * HOUR),
+];
+const withLibrary = async () => {
+  useBitten().state.assets = LIBRARY;
+};
+
+const ownerView = {
+  components: { GalleryView },
+  setup: () => provideGallery(ownerGallery()),
+  template: '<GalleryView />',
+};
+export const Owner = {
+  name: '방장 · 전체',
+  render: () => ownerView,
+  loaders: [scenario('idle', 'gallery'), withLibrary],
+};
+
+/** 참여자 포트(스토리용): 그림 주소만 fake host에서 빌리고, 동작은 역할 표 그대로(올리기만). */
+const memberPort = (phase: ShelfPhase, photos: readonly GalleryPhoto[]): GalleryPort => ({
+  role: 'member',
+  photos: computed(() => photos),
+  phase: computed(() => phase),
+  sharing: computed(() => true),
+  note: computed(() => '지수님의 PC를 거쳐 생성'),
+  thumb: (id) => api.fileUrl(id, 'thumb'),
+  src: (id) => api.fileUrl(id),
+  reload: async () => undefined,
+  act: async () => false,
+  publishable: async () => ({ bytes: new Uint8Array() }),
+});
+const memberView = (phase: ShelfPhase, photos: readonly GalleryPhoto[] = []) => ({
+  components: { GalleryView },
+  setup: () => provideGallery(memberPort(phase, photos)),
+  template: '<GalleryView />',
+});
+const MINE: GalleryPhoto[] = LIBRARY.map(({ id, prompt, model, width, height, createdAt }) => ({
+  id,
+  prompt,
+  model,
+  width,
+  height,
+  createdAt,
+  favorite: false,
+}));
+export const Member = {
+  name: '참여자 · 전체(같은 격자)',
+  render: () => memberView('ready', MINE),
+  loaders: [scenario('idle', 'gallery')],
+};
+export const MemberLocked = { name: '참여자 · 잠김(복구 비밀번호)', render: () => memberView('locked') };
+export const MemberLoading = { name: '참여자 · 푸는 중', render: () => memberView('loading') };
+export const MemberEmpty = { name: '참여자 · 아직 없음', render: () => memberView('ready') };

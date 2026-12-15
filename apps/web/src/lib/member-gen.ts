@@ -1,10 +1,10 @@
-// SHARE-003 참여자 쪽 GenPort: 세션(작업·엔진)과 이 기기에서 푼 봉인본(mineSource)을 방장 홈과 같은 모양으로.
+// SHARE-003 참여자 쪽 GenPort: 세션(작업·엔진)과 이 기기에서 푼 봉인본(GalleryPort)을 방장 홈과 같은 모양으로.
 import { type EngineDto, isActive, type JobDto, type MemberWorkflowDto, type RunDto } from '@bitten/contracts';
-import { computed, type Ref, shallowRef, watch } from 'vue';
+import { computed, type Ref } from 'vue';
 import { labelOf } from './engine-choice';
+import type { GalleryPort } from './gallery-port';
 import { engineChoice, type GenPort } from './gen-port';
 import { failText } from './member-job';
-import { mineSource, photoPrompt, usePhotoList } from './photo-source';
 import { memberApi } from './share-api';
 
 export function memberGen(s: {
@@ -15,12 +15,9 @@ export function memberGen(s: {
   workflows: Ref<MemberWorkflowDto[]>;
   runError: Ref<string>;
   run: (workflowId: string, req: RunDto) => Promise<void>;
+  /** 이 기기에서 푼 내 그림: 갤러리 포트가 정본(member-gallery). */
+  gallery: GalleryPort;
 }): GenPort {
-  // 폴링마다 다시 풀지 않게: 그림이 있는 작업이 바뀔 때만 소스를 갈아 끼운다.
-  const sealedKey = computed(() => s.jobs.value.flatMap((j) => j.assetIds).join());
-  const source = shallowRef(mineSource([]));
-  watch(sealedKey, () => (source.value = mineSource(s.jobs.value)), { immediate: true });
-  const { items, srcs } = usePhotoList(source);
   const engines = computed(() => s.engines.value);
   return {
     role: 'member',
@@ -29,21 +26,15 @@ export function memberGen(s: {
     ram: computed(() => undefined),
     jobs: computed(() => s.jobs.value),
     active: computed(() => s.jobs.value.filter(isActive)),
+    // 갤러리와 같은 풀이 결과 하나(GalleryPort)에서 홈 그림으로.
     pictures: computed(() =>
-      items.value.flatMap((p) => {
-        const src = srcs.value[p.id];
-        if (!src) return [];
-        const j = s.jobs.value.find((x) => x.assetIds.includes(p.id));
-        return [
-          {
-            id: p.id,
-            prompt: photoPrompt(p) ?? p.alt,
-            src,
-            thumb: src,
-            ...(j?.width && j.height ? { ratio: j.width / j.height } : {}),
-          },
-        ];
-      }),
+      s.gallery.photos.value.map((p) => ({
+        id: p.id,
+        prompt: p.prompt,
+        src: s.gallery.src(p.id),
+        thumb: s.gallery.thumb(p.id),
+        ...(p.width && p.height ? { ratio: p.width / p.height } : {}),
+      })),
     ),
     engineLabel: (id) => labelOf(s.engines.value, id),
     previewUrl: memberApi.previewUrl,

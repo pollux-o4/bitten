@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { BBentoGrid, BEmpty, BGlassTag, BMediaTile, BPressButton, BTile, type IconName, t } from '@bitten/ui';
+import { BBentoGrid, BEmpty, BGlassTag, BMediaTile, BTile, type IconName, t } from '@bitten/ui';
 import { toRef } from 'vue';
 import { author, type Photo, type PhotoSource, usePhotoList } from '../lib/photo-source';
+import ShelfPhase from './ShelfPhase.vue';
 
 /**
  * 사진 목록·보기 한 부품: 데이터는 소스(Strategy)가, 상태 갈래는 usePhotoList가 정한다(UI-012).
- * 쓰는 곳: 비밀 폴더(열림), 참여자 내 그림(봉인본), 공용 갤러리. 잠김 칸의 입력은 부르는 쪽이 #locked로 넣는다.
+ * 쓰는 곳: 비밀 폴더(열림). 갤러리 격자는 GalleryView(역할 포트). 잠김 칸의 입력은 부르는 쪽이 #locked로 넣는다.
  */
 const props = defineProps<{ source: PhotoSource; empty: string; icon: IconName }>();
 const emit = defineEmits<{ select: [photo: Photo, src: string] }>();
@@ -14,15 +15,9 @@ defineExpose({ reload, items });
 </script>
 <template>
   <div class="shelf" :aria-busy="phase === 'loading'">
-    <BEmpty v-if="phase === 'loading'" icon="photos">{{ t('gallery.shelf.loading') }}</BEmpty>
-    <BEmpty v-else-if="phase === 'closed'" icon="lock" :title="t('gallery.shelf.closed')">{{ t('gallery.shelf.closedNote') }}</BEmpty>
-    <BEmpty v-else-if="phase === 'failed'" icon="cloud" :title="t('gallery.shelf.failed')">
-      <template #action><BPressButton variant="secondary" @click="reload">{{ t('share.join.retry') }}</BPressButton></template>
-    </BEmpty>
-    <BEmpty v-else-if="phase === 'locked'" icon="lock" :title="t('gallery.shelf.locked')">
-      {{ t('gallery.shelf.lockedNote') }}
-      <template #action><slot name="locked" /></template>
-    </BEmpty>
+    <ShelfPhase v-if="phase !== 'ready'" :phase="phase" @retry="reload">
+      <template #locked><slot name="locked" /></template>
+    </ShelfPhase>
     <BEmpty v-else-if="!items.length && empty" :icon="icon">{{ empty }}</BEmpty>
     <BBentoGrid v-else photos>
       <template v-for="p in items" :key="p.id">

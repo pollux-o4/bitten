@@ -3,10 +3,12 @@ import { BBentoGrid, BEmpty, BGlassBar, BMark, BPressButton, BSearch, BSideBar, 
 import { computed, nextTick, onMounted, ref, watchEffect } from 'vue';
 import { useMemberAssist } from '../lib/assist';
 import { dockTaken } from '../lib/dock';
+import { provideGallery } from '../lib/gallery-port';
 import { provideGen } from '../lib/gen-port';
 import { guestInstall } from '../lib/install/core';
 import type { InstallAct } from '../lib/install/status';
 import { SCREEN, useMedia } from '../lib/media';
+import { memberGallery, memberPhotos } from '../lib/member-gallery';
 import { memberGen } from '../lib/member-gen';
 import { passkeySupported } from '../lib/member-passkey';
 import { screenOf } from '../lib/member-session';
@@ -17,14 +19,15 @@ import { useToast } from '../lib/toast';
 import { useMemberSession } from '../lib/use-member-session';
 import AccountPanel from './AccountPanel.vue';
 import AssistDock from './AssistDock.vue';
+import GalleryView from './GalleryView.vue';
 import HomeView, { type HomeIntent } from './HomeView.vue';
 import InstallGuide from './InstallGuide.vue';
 import InstallPanel from './InstallPanel.vue';
 import JoinPanel from './JoinPanel.vue';
 import LeavePanel from './LeavePanel.vue';
 import LookSettings from './LookSettings.vue';
-import MemberGallery from './MemberGallery.vue';
 import UndoToast from './UndoToast.vue';
+import ViewerOverlay from './ViewerOverlay.vue';
 import WelcomePanel from './WelcomePanel.vue';
 
 /** SHARE-001·003 참여자 앱(그리기만). 탭·칸은 surfaces 표, 갈래·호출은 useMemberSession. 제공자 화면(App)과 섞지 않는다. */
@@ -92,9 +95,17 @@ const actInstall = (act: InstallAct) => {
   run(act);
 };
 const has = (section: 'personal' | 'shared') => sectionsOf('member', tab.value).some((s) => s.section === section);
-/** 홈은 방장과 같은 HomeView: 데이터만 참여자 포트로(SHARE-003). */
+/** 홈·갤러리·뷰어는 방장과 같은 화면: 데이터만 참여자 포트로(SHARE-003·GAL-001 5). 내 그림은 한 번만 푼다. */
+const mine = memberPhotos(jobs);
+const gallery = memberGallery({ jobs, room: host, list: mine });
+provideGallery(gallery);
+const viewing = ref<string>();
+const go = (view: string) => {
+  if (TABS.includes(view as Tab)) tab.value = view as Tab;
+};
 provideGen(
   memberGen({
+    gallery,
     jobs,
     engines,
     room: host,
@@ -126,10 +137,7 @@ const use = () => {
       <InstallGuide v-if="guide.shown.value" :status="installStatus" :role="here.role" @act="actInstall" @close="guide.dismiss" />
       <UndoToast v-if="toaster.toast.value" :message="toaster.toast.value.message" :undoable="!!toaster.toast.value.undo" @undo="toaster.undo" @pause="toaster.pause" @resume="toaster.arm" />
       <HomeView v-if="tab === 'home' && has('personal')" :intent="intent" @open="tab = 'gallery'" />
-      <section v-else-if="tab === 'gallery' && has('personal')" class="view">
-        <header class="head"><h1 class="b-tab-title">{{ t('nav.gallery.label') }}</h1></header>
-        <MemberGallery :jobs="jobs" :host="host" />
-      </section>
+      <GalleryView v-else-if="tab === 'gallery' && has('personal')" @open="(id) => (viewing = id)" @go="go" />
       <section v-else-if="tab === 'workflow' && has('shared')" class="view">
         <header class="head"><h1>{{ t('share.mine.shared', { host }) }}</h1></header>
         <BEmpty v-if="!workflows.length" icon="workflow" size="inline">{{ t('share.mine.noWorkflow', { host }) }}</BEmpty>
@@ -166,6 +174,7 @@ const use = () => {
           <LeavePanel v-if="shows('leave')" :host="host" :busy="busy" :notice="notice" @download="tab = 'gallery'" @leave="leave" />
         </BBentoGrid>
       </section>
+      <ViewerOverlay v-if="viewing" :id="viewing" :items="gallery.photos.value" @close="viewing = undefined" @select="(id) => (viewing = id)" @reuse="(p) => ((viewing = undefined), reuse(p))" />
       <AssistDock @use="reuse" />
       <BSideBar v-if="wide" v-model:collapsed="sideCollapsed" :items="nav" :current="tab" :toggle-label="t('nav.sidebar.toggle')" @select="(id: string) => (tab = id as Tab)" />
       <BGlassBar v-else-if="!dockTaken()" class="tab" :items="nav" :current="tab" @select="(id: string) => (tab = id as Tab)" />

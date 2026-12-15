@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import type { AssetDto } from '@bitten/contracts';
 import { BGlassTag, BIcon, BMediaTile, BPressButton, t } from '@bitten/ui';
 import { computed } from 'vue';
-import { api } from '../lib/api';
 import { ago, altText } from '../lib/format';
+import { type GalleryPhoto, useGallery } from '../lib/gallery-port';
 
-const props = defineProps<{ items: readonly AssetDto[] }>();
+const props = defineProps<{ items: readonly GalleryPhoto[] }>();
+const { thumb } = useGallery();
 const emit = defineEmits<{ back: []; open: [id: string] }>();
 const cover = computed(() => props.items[0]);
 const models = computed(() => [...new Set(props.items.map((a) => a.model).filter(Boolean))]);
@@ -22,7 +22,7 @@ const models = computed(() => [...new Set(props.items.map((a) => a.model).filter
     </p>
     <div class="sv-grid">
       <div v-for="(a, i) in items" :key="a.id" class="sv-cell" :style="{ '--i': i }">
-        <BMediaTile :span="1" :ratio="1" :src="api.fileUrl(a.id, 'thumb')" :alt="altText(a.prompt)" :share-id="a.id" @select="emit('open', a.id)">
+        <BMediaTile :span="1" :ratio="1" :src="thumb(a.id)" :alt="altText(a.prompt)" :share-id="a.id" @select="emit('open', a.id)">
           <BGlassTag v-if="a.favorite" class="fav" :aria-label="t('gallery.favorite.badge')"><BIcon name="heart" :size="12" /></BGlassTag>
         </BMediaTile>
       </div>

@@ -13,42 +13,50 @@ import {
   BStackTile,
   t,
 } from '@bitten/ui';
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
-import { api } from '../lib/api';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { placeOf } from '../lib/circle';
 import { useDensity } from '../lib/density';
 import { altText } from '../lib/format';
-import { useGalleryBulk } from '../lib/galleryBulk';
+import {
+  ACT_LOOK,
+  actsOf,
+  type GalleryAct,
+  type GalleryView,
+  galleryActs,
+  galleryViews,
+  hasVault,
+  useGallery,
+} from '../lib/gallery-port';
 import { type Cell, galleryCells } from '../lib/galleryCells';
 import { useGalleryGestures } from '../lib/galleryGestures';
 import { useGallerySelection } from '../lib/gallerySelection';
-import { shareApi } from '../lib/share-api';
+import { type PublishChoice, publishBody } from '../lib/photo-source';
+import { sharedGalleryApi } from '../lib/share-api';
 import { useStackRoute } from '../lib/stackRoute';
-import { useBitten } from '../lib/store';
-import OwnerSharedGallery from './OwnerSharedGallery.vue';
+import { useTask } from '../lib/task';
+import PublishCard from './PublishCard.vue';
+import SharedGallery from './SharedGallery.vue';
+import ShelfPhase from './ShelfPhase.vue';
 import StackView from './StackView.vue';
-import TrashView from './TrashView.vue';
+import UnlockKeyForm from './UnlockKeyForm.vue';
 
-const { state } = useBitten();
+/** GAL-001 5: 방장·참여자가 같은 갤러리. 사진·동작은 역할 포트(useGallery)가, 보기·동작 차례는 역할 표가 정한다. */
+const g = useGallery();
 const emit = defineEmits<{ open: [id: string]; go: [view: string] }>();
-type Filter = 'all' | 'fav' | 'shared' | 'trash';
-const filter = ref<Filter>('all');
-/** SHARE-006: 함께 쓰기가 켜져 있으면 방 공용 갤러리를 같은 자리의 보기 하나로 둔다. */
-const sharing = ref(false);
-onMounted(() => {
-  shareApi
-    .state()
-    .then((s) => (sharing.value = s.enabled))
-    .catch(() => undefined);
-});
-const filters = computed(() => [
-  { value: 'all' as const, label: t('gallery.filter.all') },
-  { value: 'fav' as const, label: t('gallery.filter.favorite') },
-  ...(sharing.value ? [{ value: 'shared' as const, label: t('gallery.shelf.shared') }] : []),
-  { value: 'trash' as const, label: t('gallery.filter.trash') },
-]);
-const items = computed(() => (filter.value === 'fav' ? state.assets.filter((a) => a.favorite) : state.assets));
-const thumb = (id: string) => api.fileUrl(id, 'thumb');
+const filter = ref<GalleryView>('all');
+onMounted(() => void g.reload());
+const VIEW_LABEL = {
+  all: 'gallery.filter.all',
+  fav: 'gallery.filter.favorite',
+  shared: 'gallery.shelf.shared',
+  trash: 'gallery.filter.trash',
+} as const satisfies Record<GalleryView, string>;
+const filters = computed(() =>
+  galleryViews(g.role, g.sharing.value).map((value) => ({ value, label: t(VIEW_LABEL[value]) })),
+);
+const items = computed(() => (filter.value === 'fav' ? g.photos.value.filter((a) => a.favorite) : g.photos.value));
+const thumb = g.thumb;
+const vault = hasVault(g.role);
 
 const layout = computed(() => galleryCells(items.value, thumb));
 
@@ -61,6 +69,7 @@ const stopSelect = sel.stop;
 watch(filter, () => {
   stopSelect();
   peek.value = null;
+  publishing.value = undefined;
 });
 
 const flowEl = ref<HTMLElement>();
@@ -89,7 +98,7 @@ const peekPick = (i: number) => {
 const route = useStackRoute();
 // 피드 안 자리(프로필·메시지·활동) 주소로 들어오면 공용 보기를 연다(링크·뒤로가기로 바로 그 자리).
 watch(
-  [() => route.key.value, sharing],
+  [() => route.key.value, g.sharing],
   ([key, on]) => {
     if (on && key && placeOf(key).kind !== 'feed') filter.value = 'shared';
   },
@@ -112,12 +121,65 @@ function press(c: Cell) {
   else if (c.ids[0]) emit('open', c.ids[0]);
 }
 const selection = (c: Cell) => sel.stateOf(c.ids);
-const { busy, move, fav, share } = useGalleryBulk(sel);
+
+// 고른 사진 동작: 역할 표 차례로 그리고, 지금 못 쓰는 것은 끈다(자리는 그대로).
+const acts = actsOf(g.role);
+const usable = computed(() => new Set(galleryActs(g.role, count.value, g.sharing.value)));
+const busy = ref(false);
+/** 공유는 누른 순간(사용자 활성화)에 포트를 부른다: 여기서 먼저 await하지 않는다. */
+async function runAct(act: GalleryAct) {
+  if (busy.value || !usable.value.has(act)) return;
+  if (act === 'publish') return startPublish(sel.ids()[0]);
+  busy.value = true;
+  try {
+    if (await g.act(act, sel.ids())) stopSelect();
+  } finally {
+    busy.value = false;
+  }
+}
+const actLabel = (act: GalleryAct) =>
+  act === 'favorite' && allFav.value ? t('asset.action.unfavorite') : t(ACT_LOOK[act].label);
+
+// SHARE-006 올리기: 입구는 고르기 한 장 하나. 피드 「+」는 전체 보기 고르기로 들어온다.
+const publishing = ref<{ id: string; src: string; alt: string; canSettings: boolean }>();
+const publishTask = useTask();
+function startPublish(id: string | undefined) {
+  const p = id ? g.photos.value.find((a) => a.id === id) : undefined;
+  if (p) publishing.value = { id: p.id, src: g.src(p.id), alt: altText(p.prompt), canSettings: !!p.prompt.trim() };
+}
+const publish = (choice: PublishChoice) =>
+  publishTask.run(async () => {
+    const id = publishing.value?.id;
+    if (!id) return;
+    const { bytes, settings } = await g.publishable(id);
+    await sharedGalleryApi[g.role].publish(publishBody(bytes, settings, choice));
+    publishing.value = undefined;
+    stopSelect();
+    filter.value = 'shared';
+  });
+/** 피드 「+」로 들어온 고르기: 막대가 무엇을 고르는지 알린다. */
+const composing = ref(false);
+async function compose() {
+  filter.value = 'all';
+  await nextTick();
+  if (!items.value.length) return;
+  selecting.value = true;
+  composing.value = true;
+}
+watch(selecting, (on) => {
+  if (!on) composing.value = false;
+});
+const selLabel = computed(() => {
+  if (count.value) return t('gallery.select.count', { count: count.value });
+  if (composing.value) return t('gallery.shared.pick');
+  return allPicked.value ? t('gallery.select.none') : t('gallery.select.all');
+});
 
 // 격자 밀도: 핀치·Ctrl+휠·+/− 키·버튼. 폭은 흐름(BPhotoFlow)이 재어 알린다.
 const width = ref(0);
 const own = computed(() => filter.value === 'all' || filter.value === 'fav');
-const tools = computed(() => own.value && items.value.length > 0);
+const ready = computed(() => g.phase.value === 'ready');
+const tools = computed(() => own.value && ready.value && items.value.length > 0);
 const density = useDensity('bitten.gallery.density', width, 4);
 const { cols, can } = density;
 const changeDensity = density.change;
@@ -175,11 +237,16 @@ onBeforeUnmount(() => {
         <!-- 고르기 진입(사진 앱 '선택'). 끝내기는 엄지 닿는 아래 작업 바의 취소. -->
         <BPressButton variant="plain" class="select" :class="{ off: !tools || selecting }" :inert="!tools || selecting" @click="selecting = true">{{ t('gallery.select.start') }}</BPressButton>
         <!-- 비밀 폴더는 거르개가 아니라 다른 장소: 자물쇠 + 화살표로 '들어간다'를 보인다(사진 앱 '가려진 항목'). 숨길 땐 자리를 남겨 머리가 밀리지 않게(.off). -->
-        <BPressButton variant="plain" class="vault-link" :class="{ off: selecting || !own }" :inert="selecting || !own" :label="t('gallery.filter.vault')" @click="emit('go', 'vault')"><BIcon name="lock" :size="16" /><span class="vault-text">{{ t('gallery.filter.vault') }}</span><BIcon class="vault-chev" name="chevron" :size="14" /></BPressButton>
+        <BPressButton v-if="vault" variant="plain" class="vault-link" :class="{ off: selecting || !own }" :inert="selecting || !own" :label="t('gallery.filter.vault')" @click="emit('go', 'vault')"><BIcon name="lock" :size="16" /><span class="vault-text">{{ t('gallery.filter.vault') }}</span><BIcon class="vault-chev" name="chevron" :size="14" /></BPressButton>
       </div>
     </header>
-    <TrashView v-if="filter === 'trash'" />
-    <OwnerSharedGallery v-else-if="filter === 'shared'" @exit="filter = 'all'" />
+    <p v-if="g.note.value && own" class="b-meta note">{{ g.note.value }}</p>
+    <PublishCard v-if="publishing" class="publish" :src="publishing.src" :alt="publishing.alt" :can-settings="publishing.canSettings" :busy="publishTask.busy.value" :error="publishTask.error.value" @cancel="publishing = undefined" @publish="publish" />
+    <component :is="g.trash" v-if="filter === 'trash' && g.trash" />
+    <SharedGallery v-else-if="filter === 'shared'" :side="g.role" @compose="compose" @exit="filter = 'all'" />
+    <ShelfPhase v-else-if="g.phase.value !== 'ready'" :phase="g.phase.value" @retry="g.reload">
+      <template #locked><UnlockKeyForm @unlocked="g.reload" /></template>
+    </ShelfPhase>
     <BEmpty v-else-if="!items.length" size="page" :icon="filter === 'fav' ? 'heart' : 'photos'">
       {{ filter === 'fav' ? t('gallery.empty.favorite') : t('gallery.empty.all') }}
       <template v-if="filter === 'all'" #action><BPressButton variant="primary" @click="emit('go', 'home')">{{ t('gallery.empty.cta') }}</BPressButton></template>
@@ -202,15 +269,24 @@ onBeforeUnmount(() => {
       </BPhotoFlow>
     </div>
     <!-- 고른 사진 작업 바: 고르는 동안 탭 바 자리를 덮는다. 왼쪽 = 취소·개수, 오른쪽 = 동작(엄지 닿는 곳). -->
-    <BSelectionBar v-if="selecting" :label="t('gallery.select.toolbar')">
+    <BSelectionBar v-if="selecting && !publishing" :label="t('gallery.select.toolbar')">
       <template #lead>
         <BPressButton variant="on-glass" shape="round" :label="t('common.action.cancel')" @click="stopSelect"><BIcon name="close" /></BPressButton>
-        <BPressButton variant="on-glass" class="sel" :aria-pressed="allPicked" @click="sel.toggleAll"><span aria-live="polite">{{ count ? t('gallery.select.count', { count }) : allPicked ? t('gallery.select.none') : t('gallery.select.all') }}</span></BPressButton>
+        <!-- 피드 「+」로 들어왔으면 고를 것을 글로 알린다(모두 선택은 올리기와 맞지 않아 숨긴다). -->
+        <span v-if="composing && !count" class="sel hint" role="status">{{ selLabel }}</span>
+        <BPressButton v-else variant="on-glass" class="sel" :aria-pressed="allPicked" @click="sel.toggleAll"><span aria-live="polite">{{ selLabel }}</span></BPressButton>
       </template>
-      <BPressButton variant="on-glass" shape="round" :disabled="!count || busy" :label="allFav ? t('asset.action.unfavorite') : t('asset.action.favorite')" :aria-pressed="allFav" @click="fav"><BIcon name="heart" :filled="allFav" /></BPressButton>
-      <BPressButton variant="on-glass" shape="round" :disabled="!count || busy" :label="t('asset.action.share')" @click="share"><BIcon name="share" /></BPressButton>
-      <BPressButton variant="on-glass" shape="round" :disabled="!count || busy" :label="t('asset.action.vault')" @click="move('vault')"><BIcon name="lock" /></BPressButton>
-      <BPressButton variant="on-glass" shape="round" class="danger" :disabled="!count || busy" :label="t('asset.action.trash')" @click="move('trash')"><BIcon name="trash" /></BPressButton>
+      <BPressButton
+        v-for="act in acts"
+        :key="act"
+        variant="on-glass"
+        shape="round"
+        :class="{ danger: ACT_LOOK[act].danger }"
+        :disabled="!usable.has(act) || busy"
+        :label="actLabel(act)"
+        :aria-pressed="act === 'favorite' ? allFav : undefined"
+        @click="runAct(act)"
+      ><BIcon :name="ACT_LOOK[act].icon" :filled="act === 'favorite' && allFav" /></BPressButton>
     </BSelectionBar>
     <BStackPeek v-if="peek" :key="peek.cell.key" :anchor="peek.anchor" :items="peekItems" :caption="peek.cell.stack.items[0]?.prompt" :seed="peek.cell.key" :label="t('gallery.stack.open', { count: peek.cell.ids.length })" :all-label="t('gallery.stack.all', { count: peek.cell.ids.length })" @pick="peekPick" @all="peekAll" @close="peek = null" />
   </section>
@@ -245,6 +321,7 @@ onBeforeUnmount(() => {
 @container (max-width:72px){.origin{display:none}}
 .danger{color:var(--danger)}
 .sel{font-variant-numeric:tabular-nums;min-width:0}
+.hint{padding:0 12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fade-enter-active,.fade-leave-active{transition:opacity var(--dur-fade) var(--ease-out)}
 .fade-enter-from,.fade-leave-to{opacity:0}
 </style>
