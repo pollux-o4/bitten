@@ -34,6 +34,15 @@ const shown = computed(() =>
   phone.value ? cards.value.toSorted((a, b) => Number(b.here) - Number(a.here)) : cards.value,
 );
 const done = computed(() => settled(cards.value));
+/** 참여자 단일 카드(single)에서는 이미 설정 안에 있으므로 '안내 보기(steps)' 무반응 버튼을 숨기고, 수동 설치 시 바로 따라 할 2단계 안내를 보여준다. */
+const showAct = (act?: InstallAct) => !!act && !(props.single && act === 'steps');
+const manualHints = computed<string[]>(() => {
+  if (!props.single) return [];
+  if (props.status === 'ios') return ['아래 공유(□↑) 누르기', '「홈 화면에 추가」 선택'];
+  if (props.status === 'manual')
+    return ['브라우저 오른쪽 위 메뉴(⋮) 누르기', '「앱 설치」 또는 「홈 화면에 추가」 선택'];
+  return [];
+});
 </script>
 <template>
   <BTile v-if="done && folded" key="install-folded" :span="4" :label="t('settings.install.label')">
@@ -49,15 +58,18 @@ const done = computed(() => settled(cards.value));
     </div>
   </BTile>
   <template v-else>
-    <BTile v-for="c in shown" :key="`install-${c.role}`" :span="single || phone || narrow ? 4 : 2" :label="c.name">
-      <span v-if="c.here" class="here">{{ t('settings.install.here') }}</span>
+    <BTile v-for="c in shown" :key="`install-${c.role}`" :span="single || phone || narrow ? 4 : 2" :label="single ? t('settings.install.label') : c.name">
+      <span v-if="c.here && !single" class="here">{{ t('settings.install.here') }}</span>
       <div class="card">
         <BDeviceMark class="dev" :icons="[...c.icons]" :tone="c.tone" size="md" />
         <p class="title">{{ c.title }}</p>
         <p class="note">{{ c.note }}</p>
+        <ol v-if="manualHints.length" class="hints">
+          <li v-for="h in manualHints" :key="h">{{ h }}</li>
+        </ol>
         <BSegmentMeter v-if="c.progress" class="meter" :done="c.progress.done" :total="c.progress.total" />
-        <div v-if="c.act || (done && c.here)" class="acts">
-          <BPressButton v-if="c.act" :variant="c.act === 'steps' ? 'secondary' : 'primary'" @click="emit('act', c.act)">{{ t(ACT_LABEL[c.act]) }}</BPressButton>
+        <div v-if="showAct(c.act) || (done && c.here)" class="acts">
+          <BPressButton v-if="showAct(c.act)" :variant="c.act === 'steps' ? 'secondary' : 'primary'" @click="emit('act', c.act!)">{{ t(ACT_LABEL[c.act!]) }}</BPressButton>
           <BPressButton v-if="done && c.here" variant="plain" :aria-expanded="true" @click="emit('fold', true)">{{ t('settings.install.fold') }}</BPressButton>
         </div>
       </div>
@@ -72,6 +84,7 @@ const done = computed(() => settled(cards.value));
 .here{position:absolute;top:var(--pad-tile);right:var(--pad-tile);white-space:nowrap;padding:3px 8px;border-radius:var(--r-pill);font-size:var(--fs-caption);font-weight:700;color:var(--tint-ink);background:color-mix(in srgb,var(--tint) 12%,transparent)}
 .title{margin:0;font-size:var(--fs-body);font-weight:700;word-break:keep-all}
 .note{margin:0;color:var(--ink-muted);font-size:var(--fs-footnote);line-height:1.45;word-break:keep-all}
+.hints{margin:8px 0 0;padding-left:18px;display:grid;gap:4px;font-size:var(--fs-footnote);color:var(--ink);line-height:1.45}
 .acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 .meter{margin-top:6px}
 .row{display:flex;flex-wrap:wrap;align-items:center;gap:12px}

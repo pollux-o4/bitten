@@ -56,7 +56,8 @@ test('share_002_settings_wired 설정에서 켜고 만든 초대 링크로 들�
   await member.getByRole('button', { name: '안내 보기' }).click();
   await expect(member.getByRole('heading', { name: '설정', exact: true })).toBeVisible();
   await expect(member.getByText('서버 PC')).toHaveCount(0);
-  await expect(member.getByText('이 기기', { exact: true }).first()).toBeVisible();
+  await expect(member.getByText('앱 설치', { exact: true }).first()).toBeVisible();
+  await expect(member.getByRole('button', { name: '안내 보기' })).toHaveCount(0);
   await member.getByRole('button', { name: '홈' }).click();
   await expect(member.getByRole('heading', { name: '홈', exact: true })).toBeVisible();
   // 방장 홈과 같은 커스텀 칸: 이름은 사람 말(프롬프트), 실행 단추도 같다.

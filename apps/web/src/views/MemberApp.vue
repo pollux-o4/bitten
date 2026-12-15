@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { BBentoGrid, BEmpty, BGlassBar, BMark, BPressButton, BSearch, BSideBar, BTile, navMode, t } from '@bitten/ui';
-import { computed, ref, watchEffect } from 'vue';
+import { computed, onMounted, ref, watchEffect } from 'vue';
 import { provideGen } from '../lib/gen-port';
 import { guestInstall } from '../lib/install/core';
 import type { InstallAct } from '../lib/install/status';
@@ -66,7 +66,8 @@ const sideCollapsed = ref(false);
 // UI-009: 배치 정본은 html[data-nav] 하나(사이드바 폭 토큰 --side-w 활성화).
 watchEffect(() => (document.documentElement.dataset.nav = navMode(wide.value, sideCollapsed.value)));
 const toaster = useToast();
-const { installStatus, guide, here, steps, run } = guestInstall;
+const { installStatus, guide, here, steps, run, startInstall } = guestInstall;
+onMounted(startInstall);
 /** 참여자는 방장 PC 4단계 마법사가 없으므로 '안내 보기(steps)' 시 설정 탭(이 기기 설치 카드)으로 이동한다. */
 const actInstall = (act: InstallAct) => {
   if (act === 'steps') {

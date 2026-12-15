@@ -97,7 +97,10 @@ export function createInstall(opts?: { fetchRemote?: () => Promise<RemoteDto | u
       notify({ message: t('settings.install.copyFailed') });
     }
   }
+  let started = false;
   function startInstall() {
+    if (started) return;
+    started = true;
     signals.start(guide.close);
     void updates.start();
   }
