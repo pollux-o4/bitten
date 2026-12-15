@@ -18,7 +18,10 @@ const KINDS = [
 const LOBES = [2, 3, 4] as const;
 const K = 12;
 const TAU = Math.PI * 2;
-const ANGLES: Point[] = Array.from({ length: K }, (_, k) => [Math.cos((k / K) * TAU), Math.sin((k / K) * TAU)]);
+const ANGLES: readonly { c: number; s: number; a: number }[] = Array.from({ length: K }, (_, k) => {
+  const a = (k / K) * TAU;
+  return { c: Math.cos(a), s: Math.sin(a), a };
+});
 
 export const createScene = (rand: Rand): Scene => {
   const range = (a: number, b: number) => a + rand() * (b - a);
@@ -42,8 +45,7 @@ export const createScene = (rand: Rand): Scene => {
 const outline = (b: Blob, t: number): Point[] => {
   const cx = Math.sin(t * b.freq[0] + b.offset[0]) * b.reach;
   const cy = Math.sin(t * b.freq[1] + b.offset[1]) * b.reach;
-  return ANGLES.map(([c, s], k) => {
-    const a = (k / K) * TAU;
+  return ANGLES.map(({ c, s, a }) => {
     let r = b.base;
     for (const w of b.waves) r += w.amp * Math.sin(w.lobes * a + w.speed * t + w.phase);
     return [cx + c * r, cy + s * r];
@@ -58,14 +60,16 @@ const smoothClosedPath = (pts: readonly Point[]): string => {
   const n = pts.length;
   const P = (i: number): Point => pts[(i + n) % n] ?? [0, 0];
   const f = (v: number) => v.toFixed(4);
-  const parts = [`M${f(P(0)[0])} ${f(P(0)[1])}`];
+  const start = P(0);
+  let d = `M${f(start[0])} ${f(start[1])}`;
   for (let i = 0; i < n; i++) {
-    const [p0, p1, p2, p3] = [P(i - 1), P(i), P(i + 1), P(i + 2)];
-    parts.push(
-      `C${f(p1[0] + (p2[0] - p0[0]) / 6)} ${f(p1[1] + (p2[1] - p0[1]) / 6)} ${f(p2[0] - (p3[0] - p1[0]) / 6)} ${f(p2[1] - (p3[1] - p1[1]) / 6)} ${f(p2[0])} ${f(p2[1])}`,
-    );
+    const p0 = P(i - 1);
+    const p1 = P(i);
+    const p2 = P(i + 1);
+    const p3 = P(i + 2);
+    d += `C${f(p1[0] + (p2[0] - p0[0]) / 6)} ${f(p1[1] + (p2[1] - p0[1]) / 6)} ${f(p2[0] - (p3[0] - p1[0]) / 6)} ${f(p2[1] - (p3[1] - p1[1]) / 6)} ${f(p2[0])} ${f(p2[1])}`;
   }
-  return `${parts.join('')}Z`;
+  return `${d}Z`;
 };
 
 export const pathsAt = (scene: Scene, t: number): string[] => pointsAt(scene, t).map(smoothClosedPath);

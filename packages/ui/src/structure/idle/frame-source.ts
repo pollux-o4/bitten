@@ -15,7 +15,7 @@ export const createFrameSource = <T>(compute: (ms: number) => T, clock: FrameClo
   const tick = (ms: number) => {
     const v = compute(ms);
     for (const s of subs) s(v);
-    handle = clock.raf(tick);
+    if (subs.size > 0) handle = clock.raf(tick);
   };
   return {
     subscribe(fn: (v: T) => void) {
