@@ -5,6 +5,8 @@ export interface NavItem {
   id: string;
   label: string;
   icon: IconName;
+  /** 안 읽음 수. 0·없음이면 안 그린다(99 넘으면 99+). */
+  badge?: number;
 }
 
 /** 배치 정본: 셸이 html[data-nav]에 적고 tokens/nav.css가 자리 토큰으로 바꾼다. */
