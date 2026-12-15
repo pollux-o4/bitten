@@ -41,6 +41,7 @@ export { default as BFeedPost } from './structure/BFeedPost.vue';
 export { default as BFolderShelf } from './structure/BFolderShelf.vue';
 export { default as BGrub, type GrubMood } from './structure/BGrub.vue';
 export { default as BHeartBurst } from './structure/BHeartBurst.vue';
+export { default as BInvite, type InviteItem } from './structure/BInvite.vue';
 export { default as BLinkMap, type LinkMapParts, type LinkState } from './structure/BLinkMap.vue';
 export { default as BLinkState, type LinkPhase } from './structure/BLinkState.vue';
 export { default as BListGroup } from './structure/BListGroup.vue';

@@ -1,3 +1,4 @@
+import { SERVE_PORT_DEFAULT } from '@bitten/contracts';
 // SHARE-002: 믿음 수준 → Tailscale 쪽 준비(순수). 수준·이름·단계를 바꿀 때 고치는 곳은 표 REACH 하나다.
 /** 안내 한 단계 = 문구 사전 키(인자 없는 문장). */
 export type ReachStep =
@@ -42,16 +43,13 @@ export interface Reach {
   acl?: string;
 }
 
-/** `tailscale serve`가 여는 HTTPS 포트(UI-008). */
-const SERVE_PORT = 443;
-
-/** 내 계정 기기는 그대로, 공유받은 사람은 이 PC의 serve 포트만. */
-const sharedAcl = (ip: string) =>
+/** 내 계정 기기는 그대로, 공유받은 사람은 이 PC의 serve 포트(SHARE-012, host 설정값) 하나만. */
+const sharedAcl = (ip: string, port: number) =>
   JSON.stringify(
     {
       acls: [
         { action: 'accept', src: ['autogroup:member'], dst: ['*:*'] },
-        { action: 'accept', src: ['autogroup:shared'], dst: [`${ip}:${SERVE_PORT}`] },
+        { action: 'accept', src: ['autogroup:shared'], dst: [`${ip}:${port}`] },
       ],
     },
     null,
@@ -61,12 +59,12 @@ const sharedAcl = (ip: string) =>
 /**
  * 고르기 전(undefined)은 초대 없음. 규칙 자리는 주소가 있으면 붙여넣기+규칙, 없으면 연결 안내. O(단계 수).
  */
-export function reachFor(trust: Trust | undefined, ip: string | undefined): Reach {
+export function reachFor(trust: Trust | undefined, ip: string | undefined, port = SERVE_PORT_DEFAULT): Reach {
   if (!trust) return { invite: false, steps: [] };
   const def: ReachDef = REACH[trust];
   const steps = def.steps.map((s) => (s !== RULE ? s : ip ? 'share.reach.pasteRule' : 'share.reach.needTailscale'));
   const base = { invite: def.invite, steps };
-  return def.steps.includes(RULE) && ip ? { ...base, acl: sharedAcl(ip) } : base;
+  return def.steps.includes(RULE) && ip ? { ...base, acl: sharedAcl(ip, port) } : base;
 }
 
 const TRUST_KEY = 'bitten-share-trust';
@@ -94,11 +92,14 @@ export function saveTrust(
 export type StepState = 'done' | 'current' | 'next';
 interface StepFacts {
   invited: boolean;
+  /** SHARE-012: 기기 공유 링크를 host에 저장했다. */
+  linked: boolean;
   /** 본인이 「완료」로 확인한 사람 단계. */
   acked: ReadonlySet<string>;
 }
 /** 시스템이 끝남을 아는 단계 → 그 사실(정본). 표에 없는 단계는 사람이 하는 단계라 「완료」로 확인한다. */
-const STEP_FACT: Partial<Record<ReachStep, 'invited'>> = {
+const STEP_FACT: Partial<Record<ReachStep, 'invited' | 'linked'>> = {
+  'share.reach.shareDevice': 'linked',
   'share.reach.sendInvite': 'invited',
 };
 export const isManual = (step: ReachStep) => !STEP_FACT[step];

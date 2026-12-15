@@ -17,10 +17,11 @@ Feature: 믿음 수준별 접속 방식
     When 믿음 수준을 고르지 않으면
     Then 초대는 "없음", 접근 규칙은 "없음"이다
 
-  Scenario: 모르는 사람 규칙은 이 PC의 443만 공유받은 사람에게 연다
+  @SHARE-012
+  Scenario: 모르는 사람 규칙은 이 PC의 bitten 전용 포트만 공유받은 사람에게 연다
     Given 이 PC의 tailnet 주소가 "100.64.0.7"이다
     When 믿음 수준 "stranger"를 고르면
-    Then 공유받은 사람은 "100.64.0.7:443"에만 닿고 내 기기 규칙은 그대로다
+    Then 공유받은 사람은 "100.64.0.7:41873"에만 닿고 내 기기 규칙은 그대로다
 
   Scenario: 주소를 모르면 규칙 대신 연결 안내를 보인다
     Given 이 PC의 tailnet 주소를 모른다
@@ -37,3 +38,9 @@ Feature: 믿음 수준별 접속 방식
       | 안 했다 | 안 만들었다 | current,next,next |
       | 했다    | 안 만들었다 | done,done,current |
       | 안 했다 | 만들었다    | done,done,done    |
+
+  @SHARE-012
+  Scenario: 기기 공유 링크를 저장하면 공유 단계가 끝난다
+    Given 이 PC의 tailnet 주소가 "100.64.0.7"이다
+    When 믿음 수준 "stranger"를 고르고 기기 공유 링크를 저장하면
+    Then 단계 상태는 "done,current,next"다

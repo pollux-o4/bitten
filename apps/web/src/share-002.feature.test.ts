@@ -33,7 +33,7 @@ describeFeature(feature, ({ Scenario, ScenarioOutline }) => {
     Then('초대는 {string}, 접근 규칙은 {string}이다', (_, i: string, r: string) => expectInviteRule(i, r));
   });
 
-  Scenario('모르는 사람 규칙은 이 PC의 443만 공유받은 사람에게 연다', ({ Given, When, Then }) => {
+  Scenario('모르는 사람 규칙은 이 PC의 bitten 전용 포트만 공유받은 사람에게 연다', ({ Given, When, Then }) => {
     given(Given);
     When('믿음 수준 {string}를 고르면', (_, t: string) => pick(t as Trust));
     Then('공유받은 사람은 {string}에만 닿고 내 기기 규칙은 그대로다', (_, dst: string) => {
@@ -66,7 +66,15 @@ describeFeature(feature, ({ Scenario, ScenarioOutline }) => {
       acked = new Set(ex.확인 === '했다' ? reach.steps.filter(isManual) : []);
     });
     Then('단계 상태는 "<상태>"다', () => {
-      expect(stepStates(reach.steps, { invited, acked }).join(',')).toBe(ex.상태);
+      expect(stepStates(reach.steps, { invited, linked: false, acked }).join(',')).toBe(ex.상태);
+    });
+  });
+
+  Scenario('기기 공유 링크를 저장하면 공유 단계가 끝난다', ({ Given, When, Then }) => {
+    given(Given);
+    When('믿음 수준 "stranger"를 고르고 기기 공유 링크를 저장하면', () => pick('stranger'));
+    Then('단계 상태는 {string}다', (_, want: string) => {
+      expect(stepStates(reach.steps, { invited: false, linked: true, acked: new Set() }).join(',')).toBe(want);
     });
   });
 });

@@ -7,7 +7,7 @@ export default {
   title: 'App/방장/설정/방 공유',
   component: SharePanel,
   tags: ['review'],
-  parameters: { layout: 'padded', spec: 'SHARE-002' },
+  parameters: { layout: 'padded', spec: 'SHARE-002' }, // 초대 한 장·포트: SHARE-012,
 };
 const flows = [
   { id: 'a', name: 'Z-Image 텍스트→이미지', shared: true },
@@ -41,12 +41,13 @@ export const StrangerNoTailscale = {
   render: live({ on: true, trust: 'stranger', workflows: flows, members: [] }),
 };
 export const Members = {
-  name: '가족·지인 · 초대 링크와 2명',
+  name: '가족·지인 · 초대 한 장(QR 두 장)과 2명',
   render: live({
     on: true,
     trust: 'close',
     workflows: flows,
-    invite: 'https://pc.example.ts.net/#join/7Kq…',
+    invite: 'https://pc.example.ts.net:41873/#join/7KqZx2mPw9LrT4vB',
+    deviceLink: 'https://login.tailscale.com/admin/invite/AbCdEf123456',
     members: [
       { id: '1', name: '민지', paused: false },
       { id: '2', name: '아주아주긴별명을가진친구입니다스무자', paused: true },

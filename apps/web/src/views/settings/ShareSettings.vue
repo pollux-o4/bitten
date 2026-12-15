@@ -63,6 +63,7 @@ const setTag = (tag: string) =>
     await shareApi.setTag(tag);
     notify({ message: tagSavedMessage(tag) });
   });
+const setDeviceLink = (url: string) => act(() => shareApi.setDeviceLink(url));
 async function makeInvite(): Promise<void> {
   try {
     invite.value = inviteUrl((await shareApi.invite()).code, origin.value);
@@ -82,11 +83,14 @@ const copy = (text: string) => void copyText(text);
     :invite="invite"
     :ip="remote?.ip"
     :tag="state.tag"
+    :port="remote?.port"
+    :device-link="state.deviceLink"
     @publish="publish"
     @invite="makeInvite"
     @copy="copy"
     @pause="pause"
     @remove="remove"
     @tag="setTag"
+    @device-link="setDeviceLink"
   />
 </template>

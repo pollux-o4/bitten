@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-// share_002_settings_wired (SHARE-001 흐름, 1회용·기억은 host 단위·SHARE-001.feature·share_002_trust_remembered가 맡는다): 설정에서 켜기·공개·초대(실제 /api/share) → 참여자가 링크 → 이름 → 만들기 → 내가 만든 그림.
+// share_002_settings_wired (SHARE-001 흐름 + SHARE-012 기기 공유 링크·초대 QR, 1회용·기억은 host 단위·SHARE-001.feature·share_002_trust_remembered가 맡는다): 설정에서 켜기·공개·초대(실제 /api/share) → 참여자가 링크 → 이름 → 만들기 → 내가 만든 그림.
 // 함께 쓰기 켜기는 공유 host 전체를 바꾸므로 @global.
 const GRAPH = {
   '5': { class_type: 'CLIPTextEncode', inputs: { clip: ['2', 0], text: '기본' } },
@@ -24,9 +24,26 @@ test('share_002_settings_wired 설정에서 켜고 만든 초대 링크로 들�
   await page.getByRole('switch', { name: '함께 쓰기 켜기' }).click();
   await page.getByRole('checkbox', { name: new RegExp(name) }).click();
   await page.getByRole('checkbox', { name: /가족·믿는 지인/ }).click();
-  // 사람이 하는 단계(Tailscale에서 이 PC 공유)는 본인 확인으로 넘어간다(SHARE-002 9).
-  await page.getByRole('button', { name: '완료' }).click();
+  // SHARE-012: 이 PC 기기 공유 링크를 붙여 넣으면(host 저장) 공유 단계가 끝난다. 잘못된 링크는 저장 단추가 잠긴다.
+  const field = page.getByRole('textbox', { name: '기기 공유 링크' });
+  await field.fill('https://example.com/x');
+  await expect(page.getByText('Tailscale 공유 링크(https://login.tailscale.com/…)만 가능')).toBeVisible();
+  await expect(page.getByRole('button', { name: '저장', exact: true })).toBeDisabled();
+  const device = `https://login.tailscale.com/admin/invite/e2e${tag}`;
+  await field.fill(device);
+  await page.getByRole('button', { name: '저장', exact: true }).click();
+  await expect(page.getByRole('textbox', { name: '기기 공유 링크' })).toHaveCount(0); // 끝난 단계는 접힌다
   await page.getByRole('button', { name: '초대 링크 만들기' }).click();
+  // 초대 한 장: ① 이 PC 공유 받기 ② bitten 참여, 각각 QR·복사. 「한 번에 복사」는 두 링크를 순서대로 담는다.
+  await expect(page.getByRole('img', { name: '이 PC 공유 받기 QR 코드' })).toBeVisible();
+  await expect(page.getByRole('img', { name: 'bitten 참여 QR 코드' })).toBeVisible();
+  await page.waitForTimeout(400); // 펼침 전환이 끝난 화면을 남긴다
+  await page.locator('section[aria-label="초대"]').screenshot({ path: 'test-results/share-012-invite.png' });
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.getByRole('button', { name: '한 번에 복사' }).click();
+  const all = await page.evaluate(() => navigator.clipboard.readText());
+  expect(all).toContain(`1) 이 PC 공유 받기: ${device}`);
+  expect(all).toMatch(/2\) bitten 참여: .*#join\//);
   const link = (await page.getByText(/#join\//).textContent())?.trim() ?? '';
   expect(link).toMatch(/#join\/[\w-]{16,}$/);
   // 링크 주소는 가짜 host의 tailnet 주소다: 같은 초대를 이 e2e 서버에서 연다.
@@ -91,6 +108,7 @@ test('share_002_settings_wired 설정에서 켜고 만든 초대 링크로 들�
   await member.screenshot({ path: 'test-results/share-006-published.png' });
 
   // 끄고 정리: 다른 @global 테스트에 영향 없게.
+  await request.put('/api/share/device-link', { data: { url: '' } });
   await request.put('/api/share/enabled', { data: { enabled: false } });
   await guest.close();
 });
