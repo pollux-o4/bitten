@@ -59,7 +59,15 @@ const onForm = (phase: MemberPhase) => SCREEN[phase] === 'account';
 /** 세션이 없다는 답(로그인 안 된 tailnet 사람). 참여자 화면에선 로그인, 방장 화면에선 참여자 화면으로 다시 열기. */
 const NO_SESSION: ErrorCode = 'share.ownerOnly';
 const codeOf = (err: unknown) => (err instanceof ApiError ? err.code : undefined);
-export const reopenAsMember = (err: unknown): boolean => codeOf(err) === NO_SESSION;
+/** 세션은 있는데 방장 것을 물었다는 답: 다른 주소(포트)에서 들어와 이 기기 기억만 없는 참여자. */
+const MEMBER_SESSION: ErrorCode = 'share.notAllowed';
+/** 방장 화면이 받은 오류 → 다시 열 참여자 화면(환영 · 참여자 앱). 그대로 둘 오류면 undefined. */
+export function reopenAsMember(err: unknown): 'welcome' | 'member' | undefined {
+  const code = codeOf(err);
+  if (code === NO_SESSION) return 'welcome';
+  if (code === MEMBER_SESSION) return 'member';
+  return undefined;
+}
 
 /** 초대 코드 → 만들기, 들어온 적 있음 → 들어가기, 처음 온 사람 → 환영(4a), 그 밖(쓰던 링크가 사라짐) → 만료. */
 export function startPhase(hash: string, joined: boolean): MemberPhase {

@@ -13,10 +13,16 @@ Feature: 참여자 화면 갈래
       | #welcome               | 없다 | welcome | gate    |
       | #home                  | 없다 | expired | gate    |
 
-  Scenario: 세션 없는 tailnet 사람이 주소만 열면 연결 끊김 대신 참여자 환영 화면으로 간다
+  Scenario Outline: 방장 화면이 참여자에게 열리면 연결 끊김 대신 참여자 화면으로 다시 연다
     Given 방장 화면이 열렸다
-    When host가 "share.ownerOnly" 오류로 답하면
-    Then 이 기기는 참여자 화면으로 다시 열린다
+    When host가 "<코드>" 오류로 답하면
+    Then 이 기기는 "<화면>"으로 다시 열린다
+
+    Examples:
+      | 코드              | 화면        |
+      | share.ownerOnly   | welcome     |
+      | share.notAllowed  | member      |
+      | share.paused      | stay        |
 
   Scenario Outline: 환영 화면에 붙여넣은 글에서 초대 코드를 찾는다
     When 환영 화면에 "<글>"을 붙여넣으면

@@ -43,14 +43,17 @@ describeFeature(feature, ({ Scenario, ScenarioOutline }) => {
     Then('초대 코드는 "<코드>"이다', () => expect(found ?? '없음').toBe(ex.코드));
   });
 
-  Scenario('세션 없는 tailnet 사람이 주소만 열면 연결 끊김 대신 참여자 환영 화면으로 간다', ({ Given, When, Then }) => {
-    let reopen = false;
-    Given('방장 화면이 열렸다', () => {});
-    When('host가 {string} 오류로 답하면', (_, code: string) => {
-      reopen = reopenAsMember(fail(code));
-    });
-    Then('이 기기는 참여자 화면으로 다시 열린다', () => expect(reopen).toBe(true));
-  });
+  ScenarioOutline(
+    '방장 화면이 참여자에게 열리면 연결 끊김 대신 참여자 화면으로 다시 연다',
+    ({ Given, When, Then }, ex) => {
+      let reopen: ReturnType<typeof reopenAsMember>;
+      Given('방장 화면이 열렸다', () => {});
+      When('host가 "<코드>" 오류로 답하면', () => {
+        reopen = reopenAsMember(fail(ex.코드 as string));
+      });
+      Then('이 기기는 "<화면>"으로 다시 열린다', () => expect(reopen ?? 'stay').toBe(ex.화면));
+    },
+  );
 
   ScenarioOutline('host 오류 코드가 다음 화면을 정한다', ({ When, Then }, ex) => {
     When('host가 "<코드>" 오류로 답하면', () => {
