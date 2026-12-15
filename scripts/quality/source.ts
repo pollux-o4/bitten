@@ -40,6 +40,8 @@ const tests = (): string[] =>
   all()
     .filter((f) => f.startsWith('apps/') || f.startsWith('packages/') || f.startsWith('scripts/'))
     .filter((f) => TEST.test(f));
+/** Playwright e2e spec. */
+export const e2eSpecs = (): string[] => all().filter((f) => /^apps\/web\/e2e\/.+\.spec\.ts$/.test(f));
 export const plans = (): string[] => all().filter((f) => /^plan\/goal-[^/]+\/m\d+-.+\.md$/.test(f));
 export const specs = (): string[] => all().filter((f) => /^docs\/specs\/.+\.md$/.test(f));
 export const stories = (): string[] => all().filter((f) => /\.stories\.ts$/.test(f));

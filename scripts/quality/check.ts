@@ -7,6 +7,7 @@ import { fileSize, shortcuts } from './rules/basic.ts';
 import { copy } from './rules/copy.ts';
 import { deviceNeutral } from './rules/device-neutral.ts';
 import { docIds } from './rules/doc-ids.ts';
+import { e2eSteps } from './rules/e2e-steps.ts';
 import { glossary } from './rules/glossary.ts';
 import { motion } from './rules/motion.ts';
 import { plan } from './rules/plan.ts';
@@ -29,6 +30,7 @@ const base: Rule[] = [
   docIds,
   duplication,
   rest,
+  e2eSteps,
 ];
 const rules = [...base, specCoverage(new Set(base.map((r) => r.spec)))];
 
