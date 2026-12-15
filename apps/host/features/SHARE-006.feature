@@ -47,3 +47,13 @@ Feature: 공용 갤러리(원하는 것만 방에 공유)
     Given 내 결과 하나
     When JSON 본문으로 올리면
     Then 형식이 맞지 않는다고 415로 거절된다
+
+  Scenario Outline: 민감한 콘텐츠 표시는 목록에 그대로 실린다
+    Given 내 결과 하나
+    When 민감한 콘텐츠를 "<민감>"으로 protobuf 본문으로 올리면
+    Then 목록의 그 항목은 민감 표시가 "<표시>"
+
+    Examples:
+      | 민감 | 표시 |
+      | 끔   | 없다 |
+      | 켬   | 있다 |

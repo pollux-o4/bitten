@@ -173,6 +173,8 @@ export const PublishSharedDto = v.strictObject({
   agreed: v.boolean(),
   /** 2: 「설정값도 함께」를 고른 때만. 없으면 그림만 간다. */
   settings: v.optional(v.record(v.string(), v.unknown())),
+  /** 5a: 민감한 콘텐츠. 보는 화면이 흐리게 가린다. */
+  sensitive: v.optional(v.boolean()),
 });
 export type PublishSharedDto = v.InferOutput<typeof PublishSharedDto>;
 /** 공용 항목. host = 방장이 올림(닉네임 없음), removable = 이 사람이 내릴 수 있음(올린 사람·방장). */
@@ -191,6 +193,8 @@ export interface SharedItemDto {
   /** SHARE-012 2: 전체 좋아요 수와 내가 눌렀는지. */
   likes: number;
   liked: boolean;
+  /** 5a: 민감한 콘텐츠(흐리게 가려 보인다). */
+  sensitive?: boolean;
 }
 
 /** SHARE-012 2: 좋아요 켜기·끄기의 답. */

@@ -124,4 +124,21 @@ describeFeature(feature, ({ Scenario, ScenarioOutline }) => {
       expect(status).toBe(415);
     });
   });
+  ScenarioOutline('민감한 콘텐츠 표시는 목록에 그대로 실린다', ({ Given, When, Then }, v) => {
+    let id = '';
+    Given('내 결과 하나', enabledHost);
+    When('민감한 콘텐츠를 "<민감>"으로 protobuf 본문으로 올리면', async () => {
+      const res = await host.wire(API.sharedGallery, publishSharedWire, {
+        image: PNG,
+        agreed: true,
+        sensitive: v.민감 === '켬',
+      });
+      expect(res.status).toBe(201);
+      id = ((await res.json()) as SharedItemDto).id;
+    });
+    Then('목록의 그 항목은 민감 표시가 "<표시>"', async () => {
+      const list = (await (await fetch(`${host.base}${API.sharedGallery}`)).json()) as SharedItemDto[];
+      expect(list.find((x) => x.id === id)?.sensitive === true).toBe(v.표시 === '있다');
+    });
+  });
 });

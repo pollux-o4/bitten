@@ -11,6 +11,8 @@ message PublishShared {
   bool agreed = 2;
   // 2: 「설정값도 함께」를 고른 때만. JSON 객체 문자열.
   optional string settings_json = 3;
+  // 5a: 민감한 콘텐츠(보는 화면이 흐리게 가린다).
+  bool sensitive = 4;
 }
 
 // ASSIST-002: 대화 속 그림 한 장.

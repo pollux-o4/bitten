@@ -42,6 +42,8 @@ export interface SharedItemRecord {
   name?: string;
   type: 'png' | 'jpeg' | 'webp';
   settings?: Record<string, unknown>;
+  /** SHARE-006 5a. */
+  sensitive?: boolean;
 }
 /** SHARE-006 3: 공용 사본 그림(평문, base64url). id = 항목 id. */
 export interface SharedImageRecord {

@@ -42,11 +42,13 @@ export const publishSharedWire = wire<PublishSharedDto, PublishShared>(
     image: d.image,
     agreed: d.agreed,
     ...(d.settings ? { settingsJson: JSON.stringify(d.settings) } : {}),
+    sensitive: d.sensitive === true,
   }),
   (m) => ({
     image: m.image,
     agreed: m.agreed,
     ...(m.settingsJson !== undefined ? { settings: JSON.parse(m.settingsJson) as unknown } : {}),
+    ...(m.sensitive ? { sensitive: true } : {}),
   }),
 );
 

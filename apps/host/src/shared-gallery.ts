@@ -172,6 +172,7 @@ export function createSharedGallery({ store, now, plan, note }: Deps) {
     likes,
     liked,
     ...(r.settings ? { settings: r.settings } : {}),
+    ...(r.sensitive ? { sensitive: true } : {}),
   });
   const resolveAuthor = (author: string, meId: string): string => {
     const people = [
@@ -265,6 +266,7 @@ export function createSharedGallery({ store, now, plan, note }: Deps) {
         type: info.type,
         ...(me.name !== undefined ? { name: me.name } : {}),
         ...(copy.ok.settings ? { settings: copy.ok.settings } : {}),
+        ...(dto.sensitive ? { sensitive: true } : {}),
       };
       // 목록은 메타만 읽도록 그림은 따로 둔다(목록 비용이 그림 크기에 비례하지 않게).
       const blob: SharedImageRecord = {

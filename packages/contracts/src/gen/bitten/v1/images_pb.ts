@@ -12,7 +12,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file bitten/v1/images.proto.
  */
 export const file_bitten_v1_images: GenFile = /*@__PURE__*/
-  fileDesc("ChZiaXR0ZW4vdjEvaW1hZ2VzLnByb3RvEgliaXR0ZW4udjEiXAoNUHVibGlzaFNoYXJlZBINCgVpbWFnZRgBIAEoDBIOCgZhZ3JlZWQYAiABKAgSGgoNc2V0dGluZ3NfanNvbhgDIAEoCUgAiAEBQhAKDl9zZXR0aW5nc19qc29uIlMKC0Fzc2lzdEltYWdlEhIKCGFzc2V0X2lkGAEgASgJSAASJgoEZGF0YRgCIAEoCzIWLmJpdHRlbi52MS5EZXZpY2VJbWFnZUgAQggKBnNvdXJjZSIqCgtEZXZpY2VJbWFnZRIMCgR0eXBlGAEgASgJEg0KBWJ5dGVzGAIgASgMIlYKDUFzc2lzdE1lc3NhZ2USDAoEcm9sZRgBIAEoCRIPCgdjb250ZW50GAIgASgJEiYKBmltYWdlcxgDIAMoCzIWLmJpdHRlbi52MS5Bc3Npc3RJbWFnZSI4CgpBc3Npc3RDaGF0EioKCG1lc3NhZ2VzGAEgAygLMhguYml0dGVuLnYxLkFzc2lzdE1lc3NhZ2ViBnByb3RvMw");
+  fileDesc("ChZiaXR0ZW4vdjEvaW1hZ2VzLnByb3RvEgliaXR0ZW4udjEibwoNUHVibGlzaFNoYXJlZBINCgVpbWFnZRgBIAEoDBIOCgZhZ3JlZWQYAiABKAgSGgoNc2V0dGluZ3NfanNvbhgDIAEoCUgAiAEBEhEKCXNlbnNpdGl2ZRgEIAEoCEIQCg5fc2V0dGluZ3NfanNvbiJTCgtBc3Npc3RJbWFnZRISCghhc3NldF9pZBgBIAEoCUgAEiYKBGRhdGEYAiABKAsyFi5iaXR0ZW4udjEuRGV2aWNlSW1hZ2VIAEIICgZzb3VyY2UiKgoLRGV2aWNlSW1hZ2USDAoEdHlwZRgBIAEoCRINCgVieXRlcxgCIAEoDCJWCg1Bc3Npc3RNZXNzYWdlEgwKBHJvbGUYASABKAkSDwoHY29udGVudBgCIAEoCRImCgZpbWFnZXMYAyADKAsyFi5iaXR0ZW4udjEuQXNzaXN0SW1hZ2UiOAoKQXNzaXN0Q2hhdBIqCghtZXNzYWdlcxgBIAMoCzIYLmJpdHRlbi52MS5Bc3Npc3RNZXNzYWdlYgZwcm90bzM");
 
 /**
  * SHARE-006 1~3: 공용 갤러리 올리기. POST API.sharedGallery, content-type application/x-protobuf.
@@ -40,6 +40,13 @@ export type PublishShared = Message<"bitten.v1.PublishShared"> & {
    * @generated from field: optional string settings_json = 3;
    */
   settingsJson?: string | undefined;
+
+  /**
+   * 5a: 민감한 콘텐츠(보는 화면이 흐리게 가린다).
+   *
+   * @generated from field: bool sensitive = 4;
+   */
+  sensitive: boolean;
 };
 
 /**
