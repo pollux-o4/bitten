@@ -1,8 +1,10 @@
 // MCP-001 안내 화면: 주소 · 클라이언트별 설정 글 · 연결 상태 한 줄과 그 불러오기. 화면(McpGuide)은 그리기만.
+
 import { API, type McpStatusDto, type RemoteDto } from '@bitten/contracts';
 import { t } from '@bitten/ui';
 import { api } from './api';
 import { ago } from './format';
+import { isLoopbackHost } from './loopback';
 
 export type McpWhere = 'local' | 'remote';
 export type McpClient = 'claude-desktop' | 'claude-code' | 'cursor';
@@ -15,13 +17,12 @@ export const MCP_CLIENTS = [
 /** 3: 비밀값은 그리지 않는다. 토큰이 있으면 이 자리표시만 글에 넣는다. */
 export const TOKEN_SLOT = '<TOKEN>';
 const NAME = 'bitten';
-const LOOPBACK = /^(127\.0\.0\.1|localhost|\[::1\])$/;
 
 /** 2: 이 PC용은 이 화면이 loopback으로 열렸을 때만 안다(포트를 지어내지 않는다). 원격은 tailnet 주소. */
 function mcpAddresses(page: Pick<Location, 'hostname' | 'port' | 'protocol'>, remote?: RemoteDto) {
   const port = page.port ? `:${page.port}` : '';
   return {
-    local: LOOPBACK.test(page.hostname) ? `${page.protocol}//127.0.0.1${port}${API.mcp}` : undefined,
+    local: isLoopbackHost(page.hostname) ? `${page.protocol}//127.0.0.1${port}${API.mcp}` : undefined,
     remote: remote?.url ? `${remote.url.replace(/\/$/, '')}${API.mcp}` : undefined,
   } satisfies Record<McpWhere, string | undefined>;
 }
