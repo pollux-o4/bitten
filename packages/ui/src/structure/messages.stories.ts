@@ -27,22 +27,27 @@ export const Threads: StoryObj = {
   }),
 };
 export const Chat: StoryObj = {
-  name: '대화 · 말풍선·보내기',
+  name: '대화 · 날짜 줄·묶음·보내는 중·실패',
   render: () => ({
     components: { BChat },
     setup: () => ({
       messages: [
-        { id: '1', text: '노을 사진 프롬프트 알려줘', when: '15분 전', mine: false },
+        { id: '1', text: '노을 사진 프롬프트 알려줘', when: '오후 9:02', day: '어제', mine: false },
+        { id: '1b', text: '어제 올린 거', when: '오후 9:02', day: '어제', mine: false },
         {
           id: '2',
           text: '노을 지는 바닷가, 필름 사진, 역광 실루엣 — 이거에 seed 고정하면 비슷하게 나와',
-          when: '10분 전',
+          when: '오전 8:10',
+          day: '오늘',
           mine: true,
         },
-        { id: '3', text: 'ㄱㅅ', when: '방금', mine: false },
+        { id: '2b', text: '스텝은 30', when: '오전 8:10', day: '오늘', mine: true },
+        { id: '3', text: 'ㄱㅅ', when: '오전 8:15', day: '오늘', mine: false },
+        { id: '4', text: '다음엔 별 사진도', when: '', day: '오늘', mine: true, state: 'sending' },
+        { id: '5', text: '이건 안 갔네', when: '', day: '오늘', mine: true, state: 'failed' },
       ],
     }),
-    template: `<div style="max-width:470px;height:520px"><BChat :messages="messages" label="메시지 보내기…" send="보내기" :max="1000"><template #note>메시지는 방장 PC에 저장되고 방장도 볼 수 있음</template></BChat></div>`,
+    template: `<div style="max-width:470px;height:600px"><BChat :messages="messages" label="메시지 보내기…" send="보내기" :max="1000"><template #note>종단간 암호화 · 방장도 못 봄</template></BChat></div>`,
   }),
 };
 export const Composer: StoryObj = {
