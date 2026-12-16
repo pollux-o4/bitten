@@ -7,9 +7,12 @@ import {
   type WorkflowLayout,
 } from './workflow-layout.ts';
 
+type Bounds = [number, number, number, number];
+/** WF-003: 노드 키는 경로(`29:5` = 상자 29 안의 5). subgroups는 상자 경로별 묶음 칸. */
 export interface Placement {
   nodes: Record<string, [number, number]>;
-  groups: [number, number, number, number][];
+  groups: Bounds[];
+  subgroups?: Record<string, Bounds[]> | undefined;
 }
 
 // LiteGraph NODE_TITLE_HEIGHT: pos.y는 제목 아래 본문 위쪽
@@ -241,25 +244,92 @@ export function arrange(layout: WorkflowLayout): Placement {
   return buildPlacement(nodes, groups, home, inner, outer);
 }
 
+type Json = Record<string, unknown>;
+type Scope = { nodes: Record<string, [number, number]>; groups?: Bounds[] };
+
+function placeNodes(items: unknown, at: Scope['nodes']): unknown {
+  if (!Array.isArray(items)) return items;
+  return items.map((item) => {
+    const n = rec(item);
+    const pos = n && n.id !== undefined ? at[String(n.id)] : undefined;
+    return n && pos ? { ...n, pos: [...pos] } : item;
+  });
+}
+
+function placeGroups(items: unknown, boxes: Bounds[] | undefined): unknown {
+  if (!boxes || !Array.isArray(items)) return items;
+  let k = 0;
+  return items.map((g) => {
+    if (!validBounding(g)) return g;
+    const b = boxes[k++];
+    return b ? { ...(g as object), bounding: [...b] } : g;
+  });
+}
+
+/** 상자 경로를 정의 id로: 같은 정의를 쓰는 상자는 배치를 함께 쓴다(ComfyUI와 같음). */
+function defResolver(root: Json, defs: ReadonlyMap<string, Json>) {
+  return (path: readonly string[]): string | undefined => {
+    let nodes: unknown = root.nodes;
+    let def: string | undefined = '';
+    for (const id of path) {
+      const n = Array.isArray(nodes) ? nodes.map(rec).find((x) => String(x?.id) === id) : undefined;
+      def = typeof n?.type === 'string' && defs.has(n.type) ? n.type : undefined;
+      if (def === undefined) return undefined;
+      nodes = defs.get(def)?.nodes;
+    }
+    return def;
+  };
+}
+
+function scopesOf(root: Json, defs: ReadonlyMap<string, Json>, p: Placement): Map<string, Scope> {
+  const resolve = defResolver(root, defs);
+  const scopes = new Map<string, Scope>([['', { nodes: {}, groups: p.groups }]]);
+  const scope = (def: string): Scope => {
+    const s = scopes.get(def) ?? { nodes: {} };
+    scopes.set(def, s);
+    return s;
+  };
+  for (const [key, pos] of Object.entries(p.nodes)) {
+    const parts = key.split(':');
+    const id = parts.pop();
+    const def = resolve(parts);
+    if (def !== undefined && id) scope(def).nodes[id] = pos;
+  }
+  for (const [path, boxes] of Object.entries(p.subgroups ?? {})) {
+    const def = resolve(path.split(':'));
+    if (def) scope(def).groups = boxes;
+  }
+  return scopes;
+}
+
 export function applyPlacement(raw: unknown, p: Placement): unknown {
   const root = rec(raw);
   if (!root || !Array.isArray(root.nodes)) return raw;
-  let k = 0;
-  return {
-    ...root,
-    nodes: root.nodes.map((item) => {
-      const n = rec(item);
-      const pos = n && n.id !== undefined ? p.nodes[String(n.id)] : undefined;
-      return n && pos ? { ...n, pos: [...pos] } : item;
-    }),
-    ...(Array.isArray(root.groups)
-      ? {
-          groups: root.groups.map((g) => {
-            if (!validBounding(g)) return g;
-            const b = p.groups[k++];
-            return b ? { ...(g as object), bounding: [...b] } : g;
-          }),
-        }
-      : {}),
-  };
+  const definitions = rec(root.definitions);
+  const list = Array.isArray(definitions?.subgraphs) ? (definitions.subgraphs as unknown[]) : [];
+  const defs = new Map<string, Json>();
+  for (const d of list) {
+    const r = rec(d);
+    if (r && typeof r.id === 'string') defs.set(r.id, r);
+  }
+  const scopes = scopesOf(root, defs, p);
+  const out: Json = { ...root, nodes: placeNodes(root.nodes, scopes.get('')?.nodes ?? {}) };
+  if (Array.isArray(root.groups)) out.groups = placeGroups(root.groups, p.groups);
+  if (definitions && scopes.size > 1) {
+    out.definitions = {
+      ...definitions,
+      subgraphs: list.map((d) => {
+        const r = rec(d);
+        const s = typeof r?.id === 'string' ? scopes.get(r.id) : undefined;
+        return r && s
+          ? {
+              ...r,
+              nodes: placeNodes(r.nodes, s.nodes),
+              ...(s.groups ? { groups: placeGroups(r.groups, s.groups) } : {}),
+            }
+          : d;
+      }),
+    };
+  }
+  return out;
 }

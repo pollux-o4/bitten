@@ -142,9 +142,12 @@ export type CreateWorkflowFolderDto = v.InferInput<typeof CreateWorkflowFolderDt
 export const RemoveWorkflowFolderDto = v.object({ path: FolderPath });
 
 const Pair = v.tuple([v.number(), v.number()]);
+const Bounds = v.tuple([v.number(), v.number(), v.number(), v.number()]);
+// WF-003: 노드 키는 경로(`29:5`), subgroups는 상자 경로별 묶음 칸
 export const PlacementDto = v.object({
   nodes: v.record(v.string(), Pair),
-  groups: v.array(v.tuple([v.number(), v.number(), v.number(), v.number()])),
+  groups: v.array(Bounds),
+  subgroups: v.optional(v.record(v.string(), v.array(Bounds))),
 });
 export type PlacementDto = v.InferOutput<typeof PlacementDto>;
 // modified: 낙관적 잠금(파일 변경 시 409)
