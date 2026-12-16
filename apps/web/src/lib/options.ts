@@ -5,9 +5,6 @@ import { t } from '@bitten/ui';
 const NAMES: Record<string, string> = {
   text: t('option.input.prompt'),
   prompt: t('option.input.prompt'),
-  positive: t('option.input.prompt'),
-  positive_prompt: t('option.input.prompt'),
-  negative: t('option.input.negativePrompt'),
   negative_prompt: t('option.input.negativePrompt'),
   steps: t('option.input.steps'),
   cfg: 'CFG',
@@ -24,12 +21,10 @@ const NAMES: Record<string, string> = {
   desc: t('option.input.description'),
 };
 
-/** 엔진 이름이 원시 키 꼴(positive_prompt)일 때만 bitten 이름으로 바꾼다. 사람이 붙인 이름(Steps·내 이름)은 그대로. */
-const rawLabel = (label: string) => (/^[a-z0-9_]+$/.test(label) && NAMES[label]) || label;
 export const inputName = (input: string, label?: string) =>
   input
     .split(' ')
-    .map((w, i) => (i === 0 && label && rawLabel(label)) || NAMES[w] || w)
+    .map((w, i) => (i === 0 && label) || NAMES[w] || w)
     .join(' ');
 type Named = Pick<WorkflowOptionDto, 'input' | 'label'>;
 export const nameOf = (o: Named) => inputName(o.input, o.label);
@@ -55,7 +50,16 @@ function distinctLabels<T extends Labeled>(
     }),
   );
 }
-export const homeLabels = (options: readonly Labeled[]) => distinctLabels(options, [nameOf, optionLabel, withNode]);
+/** 홈에서만: 엔진 이름이 원시 키 꼴(positive_prompt)이면 bitten 이름으로. 사람이 붙인 이름은 그대로, 워크플로 화면은 원형 유지(WF-002). */
+const HOME_NAMES: Record<string, string> = {
+  ...NAMES,
+  positive: t('option.input.prompt'),
+  positive_prompt: t('option.input.prompt'),
+  negative: t('option.input.negativePrompt'),
+};
+const homeName: Namer = (o) =>
+  o.label && /^[a-z0-9_]+$/.test(o.label) && HOME_NAMES[o.label] ? HOME_NAMES[o.label] : nameOf(o);
+export const homeLabels = (options: readonly Labeled[]) => distinctLabels(options, [homeName, optionLabel, withNode]);
 export function keyLabels(
   options: readonly (Labeled & Pick<WorkflowOptionDto, 'kind' | 'role'>)[],
   titleOf: (node: string) => string,
