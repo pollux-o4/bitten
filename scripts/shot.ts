@@ -16,6 +16,7 @@ const VIEWPORTS: Record<string, { width: number; height: number }> = {
   tablet: { width: 768, height: 1024 },
   'tablet-wide': { width: 1024, height: 768 },
   desktop: { width: 1280, height: 800 },
+  laptop: { width: 1440, height: 900 },
   wide: { width: 1920, height: 1080 },
 };
 

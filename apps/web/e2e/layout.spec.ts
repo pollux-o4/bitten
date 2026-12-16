@@ -54,3 +54,18 @@ for (const [width, duo] of [
     if (width === 1920) expect(a.width + b.width).toBeGreaterThan(1300);
     expect(await layoutFaults(page)).toEqual([]);
   });
+
+// 넓은 화면: 커스텀 추가하기 칩은 넘겨 숨지 않고 늘 보이며, 떠 있는 도우미 단추는 홈 내용과 겹치지 않는다.
+for (const width of [1280, 1440, 1920])
+  test(`ui_007_home_chrome ${width}`, { tag: '@layout' }, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/#home');
+    await expect(page.locator('.home .compose')).toBeVisible();
+    await expect(page.getByRole('button', { name: '추가하기' })).toBeInViewport({ ratio: 1 });
+    const fab = page.locator('.fd .launch');
+    if (await fab.isVisible()) {
+      const [f, h] = [await fab.boundingBox(), await page.locator('.home').boundingBox()];
+      if (!f || !h) throw new Error('상자 없음');
+      expect(f.x).toBeGreaterThanOrEqual(h.x + h.width);
+    }
+  });
