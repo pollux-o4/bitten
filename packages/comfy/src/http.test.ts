@@ -142,7 +142,13 @@ describe('createComfyHttp', () => {
         if (url.endsWith('/history/p-err')) {
           return jsonRes({
             'p-err': {
-              status: { status_str: 'error', messages: [['execution_error', { exception_message: 'OOM' }]] },
+              status: {
+                status_str: 'error',
+                messages: [
+                  ['execution_start', { prompt_id: 'p-err' }],
+                  ['execution_error', { node_type: 'UNETLoader', exception_message: 'OOM\n' }],
+                ],
+              },
               outputs: {},
             },
           });
@@ -159,7 +165,7 @@ describe('createComfyHttp', () => {
 
     const failed = await runOf(engine, 'p-err');
     expect(failed.status).toBe('failed');
-    expect(failed.error).toContain('OOM');
+    expect(failed.error).toBe('UNETLoader: OOM');
   });
 
   it('gen_001_run_queued_and_running_from_queue', async () => {

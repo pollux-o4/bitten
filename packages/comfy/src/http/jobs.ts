@@ -1,6 +1,7 @@
 import {
   type ApiGraph,
   type ComfyPort,
+  executionErrorText,
   type ImageRef,
   PromptRejected,
   progressOf,
@@ -31,7 +32,9 @@ interface HistoryEntry {
 
 function extractError(messages: ReadonlyArray<unknown> | undefined): string {
   if (!messages || messages.length === 0) return 'ComfyUI execution failed';
-  return messages.map((m) => (typeof m === 'string' ? m : JSON.stringify(m))).join('; ');
+  return (
+    executionErrorText(messages) ?? messages.map((m) => (typeof m === 'string' ? m : JSON.stringify(m))).join('; ')
+  );
 }
 
 function idsOf(items: ReadonlyArray<readonly unknown[]> | undefined): ReadonlySet<unknown> {
