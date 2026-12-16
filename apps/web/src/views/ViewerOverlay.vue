@@ -78,7 +78,6 @@ const shown = computed(
       }),
     ),
 );
-const can = (act: 'favorite' | 'publish' | 'trash') => shown.value.has(act);
 /** 닫은 뒤 끝난 작업이 뷰어를 다시 열지 않게. */
 let gone = false;
 onUnmounted(() => {
@@ -195,11 +194,11 @@ useModal(root, {
         </div>
         <!-- 사진 다루기: 같은 무게의 아이콘 줄, 위험 동작은 끝. -->
         <div class="tools" role="toolbar" :aria-label="t('viewer.tools.label')">
-          <BPressButton v-if="can('favorite')" variant="on-glass" shape="round" :label="asset.favorite ? t('viewer.favorite.remove') : t('viewer.favorite.add')" :aria-pressed="asset.favorite" class="fav" :class="{ on: asset.favorite }" @click="toggleFavorite"><BIcon name="heart" :filled="asset.favorite" /></BPressButton>
+          <BPressButton v-if="shown.has('favorite')" variant="on-glass" shape="round" :label="asset.favorite ? t('viewer.favorite.remove') : t('viewer.favorite.add')" :aria-pressed="asset.favorite" class="fav" :class="{ on: asset.favorite }" @click="toggleFavorite"><BIcon name="heart" :filled="asset.favorite" /></BPressButton>
           <slot name="tools" :photo="asset" :move="moveHere" />
-          <BPressButton v-if="can('publish')" variant="on-glass" shape="round" :label="t(ACT_LOOK.publish.label)" @click="publish"><BIcon :name="ACT_LOOK.publish.icon" /></BPressButton>
+          <BPressButton v-if="shown.has('publish')" variant="on-glass" shape="round" :label="t(ACT_LOOK.publish.label)" @click="publish"><BIcon :name="ACT_LOOK.publish.icon" /></BPressButton>
           <BPressButton variant="on-glass" shape="round" :label="t('viewer.download.label')" :href="g.src(asset.id)" :download="`bitten-${asset.id}.png`"><BIcon name="download" /></BPressButton>
-          <BPressButton v-if="can('trash')" variant="on-glass" shape="round" :label="t(ACT_LOOK.trash.label)" class="danger" @click="moveHere('trash')"><BIcon :name="ACT_LOOK.trash.icon" /></BPressButton>
+          <BPressButton v-if="shown.has('trash')" variant="on-glass" shape="round" :label="t(ACT_LOOK.trash.label)" class="danger" @click="moveHere('trash')"><BIcon :name="ACT_LOOK.trash.icon" /></BPressButton>
         </div>
     </BSheet>
   </div>

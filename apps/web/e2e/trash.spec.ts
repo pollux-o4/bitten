@@ -36,30 +36,10 @@ test('gal_002_trash 삭제 후 휴지통에서 복구 및 영구 삭제 확인 �
   await expect(page.locator(`img[alt="휴지통 ${tag}"]`)).toBeVisible();
 });
 
-test('gal_002_trash 삭제 후 되돌리기 토스트로 원복', async ({ page, request }) => {
-  const tag = `${test.info().project.name}-undo-${Date.now()}`;
-  await seedJob(request, `원복 ${tag}`);
-  await page.goto('/#gallery');
-
-  const img = page.locator(`img[alt="원복 ${tag}"]`);
-  await expect(img).toBeVisible({ timeout: 15_000 });
-  await img.click();
-
-  const viewer = page.getByRole('dialog', { name: '이미지 보기' });
-  await viewer.getByRole('button', { name: '휴지통으로' }).click();
-  // 지우면 뷰어는 다음 사진으로 넘어가거나(사진 앱) 마지막 한 장이면 닫힌다.
-  if (await viewer.isVisible()) await page.keyboard.press('Escape');
-  await expect(viewer).toBeHidden();
-  await expect(img).toHaveCount(0);
-
-  const undoBtn = page.getByRole('button', { name: '되돌리기', exact: true });
-  await expect(undoBtn).toBeVisible();
-  await undoBtn.click();
-
-  await expect(img).toBeVisible();
-});
-
-test('gal_002_trash_keeps_viewer_while_moving', async ({ page, request }) => {
+test('gal_002_trash_keeps_viewer_while_moving 옮기는 중에도 뷰어 유지, 닫은 뒤엔 다시 안 열림, 되돌리기로 원복', async ({
+  page,
+  request,
+}) => {
   const tag = `${test.info().project.name}-hold-${Date.now()}`;
   await seedJob(request, `유지1 ${tag}`);
   await seedJob(request, `유지2 ${tag}`);
@@ -101,6 +81,9 @@ test('gal_002_trash_keeps_viewer_while_moving', async ({ page, request }) => {
   );
   hold.release();
   await done2;
-  await expect(page.getByRole('button', { name: '되돌리기', exact: true })).toBeVisible();
   await expect(viewer).toBeHidden();
+  // 3) 되돌리기 토스트로 원복.
+  await expect(img2).toHaveCount(0);
+  await page.getByRole('button', { name: '되돌리기', exact: true }).click();
+  await expect(img2).toBeVisible();
 });

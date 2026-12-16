@@ -22,35 +22,30 @@ async function guard<T>(task: () => Promise<T>): Promise<T | false> {
 export function photoActions(g: GalleryPort) {
   async function move(id: AssetActionId, ids: readonly string[]): Promise<boolean> {
     if (!ids.length) return false;
-    const ok = await guard(() => g.move(id, ids));
-    if (!ok) return false;
-    const a = assetAction(id);
-    const back = a.undo;
+    if (!(await guard(() => g.move(id, ids)))) return false;
+    const { done, undo } = assetAction(id);
     notify({
-      message: tKey(a.done, { count: ids.length }),
-      ...(back ? { undo: async () => void (await move(back, ids)) } : {}),
+      message: tKey(done, { count: ids.length }),
+      ...(undo ? { undo: async () => void (await move(undo, ids)) } : {}),
     });
     return true;
   }
   async function favorite(photos: readonly GalleryPhoto[]): Promise<boolean> {
     const on = favoriteTarget(photos);
-    const ok = await guard(() =>
-      g.favorite(
-        photos.map((p) => p.id),
-        on,
-      ),
-    );
+    const ids = photos.map((p) => p.id);
+    const ok = await guard(() => g.favorite(ids, on));
     if (ok && on) notify({ message: t('asset.done.favorite', { count: photos.length }) });
     return !!ok;
   }
   /** 고르기 막대 동작(올리기 밖). 고르기를 마칠지 돌려준다. */
   async function run(act: Exclude<GalleryAct, 'publish'>, photos: readonly GalleryPhoto[]): Promise<boolean> {
-    const ids = photos.map((p) => p.id);
     if (act === 'favorite') {
-      await favorite(photos);
+      await favorite(photos); // 즐겨찾기는 고르기를 유지한다.
       return false;
     }
-    if (act === 'share') return g.share ? !!(await guard(() => g.share?.(ids) ?? Promise.resolve(false))) : false;
+    const ids = photos.map((p) => p.id);
+    const share = g.share;
+    if (act === 'share') return !!share && !!(await guard(() => share(ids)));
     return move(act, ids);
   }
   return { move, favorite, run };
