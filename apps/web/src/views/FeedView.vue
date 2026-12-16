@@ -332,7 +332,7 @@ defineExpose({ reload: reloadAll, items });
       </BModalSheet>
     </Transition>
     <Teleport to="body">
-      <BGlassBar v-if="nav.showDock.value" class="dock" icon-only :label="t('feed.dock.label')" :items="nav.dock.value" :current="nav.current.value" @select="nav.run" />
+      <BGlassBar v-if="nav.showDock.value" class="dock" edge icon-only :label="t('feed.dock.label')" :items="nav.dock.value" :current="nav.current.value" @select="nav.run" />
     </Teleport>
   </div>
 </template>
@@ -340,5 +340,5 @@ defineExpose({ reload: reloadAll, items });
 .head.head{padding-left:8px}
 .chans{flex:1;min-width:0}
 .feed{max-width:470px;width:100%;margin:0 auto;display:flex;flex-direction:column}
-.dock{position:fixed;left:16px;right:16px;bottom:calc(14px + env(safe-area-inset-bottom));max-width:480px;margin:0 auto;z-index:25}
+.dock{position:fixed;left:0;right:0;bottom:0;z-index:25}
 </style>
