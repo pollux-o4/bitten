@@ -40,7 +40,7 @@ export interface WorkflowFile {
   readonly modified: number;
 }
 
-export type WidgetKind = 'text' | 'textarea' | 'number' | 'toggle' | 'combo' | 'upload' | 'special';
+export type WidgetKind = 'text' | 'textarea' | 'number' | 'toggle' | 'combo' | 'upload' | 'special' | 'action';
 
 export interface NodeSocket {
   readonly name: string;
@@ -59,6 +59,8 @@ export interface NodeWidgets {
     readonly kind?: WidgetKind;
     readonly linked?: true;
     readonly slot?: number;
+    /** WF-004: 단추를 누를 자리(노드 경로#위젯 순번). kind 'action'일 때만. */
+    readonly action?: string;
   }[];
   readonly inputs?: readonly NodeSocket[];
   readonly outputs?: readonly NodeSocket[];
@@ -124,7 +126,40 @@ export interface ComfyPort {
   interpret(workflow: unknown, values?: Readonly<Record<string, unknown>>): Promise<WorkflowReading>;
   widgetValues(workflow: unknown, values: Readonly<Record<string, unknown>>): Promise<Record<string, unknown[]>>;
   nodeLocale(lang: string): Promise<NodeLocale>;
+  /** WF-004: 확장 단추를 누른다(이번 실행 값을 얹어). */
+  act?(workflow: unknown, values: Readonly<Record<string, unknown>>, action: string): Promise<SurfaceOutcome>;
+  /** WF-004: 비춘 대화창의 손을 전한다. */
+  interact?(event: SurfaceEvent): Promise<SurfaceOutcome>;
   history?(sinceCursor?: string): Promise<HistoryPage>;
   hasNode?(classType: string): Promise<boolean>;
   forget?(promptId: string): Promise<void>;
+}
+
+/** WF-004 · ADR-0033: 확장이 띄운 층의 요소. 글은 문자열, 요소는 다시 이 모양이다. */
+export interface SurfaceNode {
+  readonly id: number;
+  readonly tag: string;
+  readonly attrs?: Readonly<Record<string, string | boolean>>;
+  readonly options?: readonly { readonly value: string; readonly label: string; readonly selected: boolean }[];
+  readonly kids?: readonly (string | SurfaceNode)[];
+  /** 자식을 가로로 늘어놓는 묶음. */
+  readonly row?: true;
+}
+
+export interface SurfaceEvent {
+  readonly id: number;
+  readonly type: 'click' | 'input' | 'close';
+  readonly value?: string | boolean | undefined;
+}
+
+/** 누름·입력 뒤 화면: 확장이 바꾼 칸 값·위젯 줄·콤보 목록·떠 있는 층·알림. */
+export interface SurfaceOutcome {
+  readonly values: Readonly<Record<string, unknown>>;
+  readonly widgets: Readonly<Record<string, NodeWidgets>>;
+  readonly combos: Readonly<Record<string, readonly string[]>>;
+  readonly layers: readonly SurfaceNode[];
+  readonly notices: readonly string[];
+  readonly error?: string;
+  /** 화면이 다시 열려 대화창을 잃었다. */
+  readonly gone?: true;
 }

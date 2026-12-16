@@ -35,6 +35,7 @@ export const API = {
   workflow: '/api/workflows/:workflowId',
   workflowDuplicate: '/api/workflows/:workflowId/copies',
   workflowOptions: '/api/workflows/:workflowId/options',
+  workflowAct: '/api/workflows/:workflowId/act',
   workflowArrange: '/api/workflows/:workflowId/arrangement',
   workflowLayout: '/api/workflows/:workflowId/layout',
   workflowRun: '/api/workflows/:workflowId/runs',

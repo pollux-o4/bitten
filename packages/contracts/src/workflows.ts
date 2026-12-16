@@ -63,9 +63,12 @@ const LayoutParts = {
             value: v.unknown(),
             from: v.optional(v.string()),
             label: v.optional(v.string()),
-            kind: v.optional(v.picklist(['text', 'textarea', 'number', 'toggle', 'combo', 'upload', 'special'])),
+            kind: v.optional(
+              v.picklist(['text', 'textarea', 'number', 'toggle', 'combo', 'upload', 'special', 'action']),
+            ),
             linked: v.optional(v.literal(true)),
             slot: v.optional(v.number()),
+            action: v.optional(v.string()),
           }),
         ),
       ),
@@ -112,6 +115,41 @@ const Values = v.record(v.string(), v.unknown());
 
 export const WorkflowOptionsDto = v.object({ values: Values });
 export type WorkflowOptionsDto = v.InferOutput<typeof WorkflowOptionsDto>;
+
+/** WF-004: 확장 단추 누르기(action) 또는 비춘 대화창의 손(event). values = 이번 실행 값. */
+export const WorkflowActDto = v.union([
+  v.strictObject({ values: Values, action: v.pipe(v.string(), v.maxLength(512)) }),
+  v.strictObject({
+    values: Values,
+    event: v.strictObject({
+      id: v.number(),
+      type: v.picklist(['click', 'input', 'close']),
+      value: v.optional(v.union([v.pipe(v.string(), v.maxLength(100_000)), v.boolean()])),
+    }),
+  }),
+]);
+export type WorkflowActDto = v.InferOutput<typeof WorkflowActDto>;
+
+/** 확장이 띄운 층의 요소(태그·글·입력 상태만). ADR-0033 */
+export interface SurfaceNodeDto {
+  id: number;
+  tag: string;
+  attrs?: Record<string, string | boolean>;
+  options?: { value: string; label: string; selected: boolean }[];
+  kids?: (string | SurfaceNodeDto)[];
+  row?: true;
+}
+
+/** detail = 콤보 목록·단추 이름이 반영된 상세, values = 확장이 바꾼 칸 값(이번 실행 값에 넣는다). */
+export const WorkflowActResultDto = v.object({
+  detail: WorkflowDetailDto,
+  values: Values,
+  layers: v.array(v.custom<SurfaceNodeDto>((x) => typeof x === 'object' && x !== null)),
+  notices: v.array(v.string()),
+  error: v.optional(v.string()),
+  gone: v.optional(v.literal(true)),
+});
+export type WorkflowActResultDto = v.InferOutput<typeof WorkflowActResultDto>;
 
 const Folder = v.pipe(
   v.string(),
