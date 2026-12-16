@@ -128,3 +128,21 @@ export function imageRef(value: unknown): { file?: string; hint?: string } {
   if (!v.is(ImageInput, value)) return {};
   return 'engineInput' in value ? { hint: value.engineInput } : { file: 'asset' in value ? value.asset : value.upload };
 }
+
+/** 지금 친 값, 없으면 워크플로 값. */
+export const currentOf = (o: Pick<WorkflowOptionDto, 'key' | 'value'>, values: Readonly<Record<string, unknown>>) =>
+  o.key in values ? values[o.key] : o.value;
+
+/** WF-002 묶음 켜기 칸: 거느린 칸 노드(controls)가 있는 스위치. */
+export const isGroupSwitch = (o: Pick<WorkflowOptionDto, 'controls'>) => o.controls !== undefined;
+
+/**
+ * WF-002 묶음 켜기: 꺼진 묶음이 거느린 칸은 실행에 안 들어가므로 뺀다(ComfyUI 건너뛰기와 같은 뜻).
+ */
+export function liveOptions<T extends Pick<WorkflowOptionDto, 'key' | 'node' | 'value' | 'controls'>>(
+  options: readonly T[],
+  values: Readonly<Record<string, unknown>>,
+): T[] {
+  const off = new Set(options.filter((o) => currentOf(o, values) === false).flatMap((o) => o.controls ?? []));
+  return off.size ? options.filter((o) => !off.has(o.node)) : [...options];
+}

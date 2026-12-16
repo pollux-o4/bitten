@@ -122,3 +122,13 @@ Feature: 커스텀 편집 시트
       | steps               |            | 단계 수         |
       | my_knob             |            | my_knob         |
       | editor_state 1 text | 상자 편집 | 상자 편집 1 프롬프트 |
+
+  Scenario Outline: 꺼진 묶음 안 칸은 홈에서 숨는다
+    Given 홈 칸이 이미지 "61.image"와 그 칸을 거느린 묶음 스위치 "img2"이다
+    When 묶음 스위치를 "<스위치>"로 둔다
+    Then 보이는 칸은 "<보이는 칸>"이다
+
+    Examples:
+      | 스위치 | 보이는 칸             |
+      | 켬     | group:1.on,61.image   |
+      | 끔     | group:1.on            |

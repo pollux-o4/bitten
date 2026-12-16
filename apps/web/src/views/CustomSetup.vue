@@ -1,6 +1,17 @@
 <script setup lang="ts">
 import type { CustomDto } from '@bitten/contracts';
-import { BChoiceList, BConfirm, BListGroup, BListRow, BModalSheet, BPressButton, BSearch, BWell, t } from '@bitten/ui';
+import {
+  BChoiceList,
+  BConfirm,
+  BIcon,
+  BListGroup,
+  BListRow,
+  BModalSheet,
+  BPressButton,
+  BSearch,
+  BWell,
+  t,
+} from '@bitten/ui';
 import { computed, ref, watchEffect } from 'vue';
 import { draftOf, isDirty, openCount, type Reach, savedFields, withValue } from '../lib/custom-draft';
 import {
@@ -41,8 +52,14 @@ const setValue = (key: string, v: unknown) => {
   draft.value = withValue(draft.value, key, v);
 };
 
+// 홈 노출은 줄 끝 스위치로 바로: 켜면 '나', 끄면 '고정'. 누가 바꾸는지는 줄을 눌러 고름.
+const shownHome = (r: SheetRow) => rowsReach(draft.value, [r]) !== 'fixed';
+const setHome = (r: SheetRow, on: boolean) => setReach([r], on ? 'owner' : 'fixed');
+// 꼬리표는 기본(나)과 다를 때만: 친구도 바꿈·섞임.
 const tagProps = (r: SheetRow) => {
-  const { tag, tone } = reachTag(rowsReach(draft.value, [r]));
+  const reach = rowsReach(draft.value, [r]);
+  if (reach === 'owner' || reach === 'fixed') return {};
+  const { tag, tone } = reachTag(reach);
   return { tag, tagTone: tone };
 };
 
@@ -75,7 +92,15 @@ async function remove() {
           </BPressButton>
         </template>
         <BListRow v-for="r in s.rows" :key="r.id" :title="r.title" :meta="rowPreview(r, draft.values) || r.type" v-bind="tagProps(r)"
-          @select="target = { title: r.title, rows: [r] }" />
+          @select="target = { title: r.title, rows: [r] }">
+          <template #actions>
+            <!-- 홈 노출은 눈 단추: 값 자체가 스위치인 칸(묶음 켜기 등)과 헷갈리지 않게(레이어 보이기 관례). -->
+            <BPressButton variant="plain" shape="round" class="eye" :class="{ on: shownHome(r) }" :aria-pressed="shownHome(r)" :label="t('custom.setup.showHome', { name: r.title })"
+              :title="t('custom.setup.showHome', { name: r.title })" @click="setHome(r, !shownHome(r))">
+              <BIcon :name="shownHome(r) ? 'eye' : 'hide'" :size="20" />
+            </BPressButton>
+          </template>
+        </BListRow>
       </BListGroup>
       <p v-if="!shown.length" class="b-meta empty">{{ t('custom.setup.empty') }}</p>
       <BPressButton variant="plain" type="button" class="del" @click="ask = 'delete'">{{ t('custom.action.delete') }}</BPressButton>
@@ -114,4 +139,6 @@ async function remove() {
 .empty{text-align:center;padding:24px 0}
 .del{color:var(--danger);justify-self:center}
 .field{gap:16px}
+.eye{color:var(--ink-muted);opacity:.55;transition:color var(--dur-fast) ease,opacity var(--dur-fast) ease}
+.eye.on{color:var(--tint-ink);opacity:1}
 </style>
