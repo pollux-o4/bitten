@@ -22,6 +22,8 @@ test('share_002_settings_wired 설정에서 켜고 만든 초대 링크로 들�
 
   await page.goto('/#settings/share');
   await page.getByRole('switch', { name: '함께 쓰기 켜기' }).click();
+  // SHARE-001 13: 친구 Grub 자리는 방장 도우미가 꺼져 있으면 켜러 가는 길만 보인다.
+  await expect(page.getByText('친구도 Grub 쓰기')).toBeVisible();
   await page.getByRole('checkbox', { name: new RegExp(name) }).click();
   await page.getByRole('checkbox', { name: /가족·믿는 지인/ }).click();
   // SHARE-012: 이 PC 기기 공유 링크를 붙여 넣으면(host 저장) 공유 단계가 끝난다. 잘못된 링크는 저장 단추가 잠긴다.

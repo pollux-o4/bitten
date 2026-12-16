@@ -32,6 +32,7 @@
 ## 친구에게 여는 도구
 
 13. 「친구도 Grub 쓰기」(`ShareConfig.memberAssist`, 기본 꺼짐): 켜면 참여자가 방장 도우미(`ASSIST-001`)를 쓴다. 공개 워크플로 아래에 두고, 방장 도우미가 꺼져 있으면 스위치를 막고 "채팅 도우미를 먼저 켜야 함"을 보인다. 방장 도우미를 다시 켜도 이 값은 그대로다. 바꾸면 감사 기록(`memberAssist`)을 남긴다. `PUT API.shareMemberAssist {enabled}` → 204.
+    - 화면은 공개 워크플로와 같은 묶음 꼴: 제목 줄 끝에 전체 스위치, 행마다 사람과 체크 동그라미. 체크를 풀면 그 사람만 막힌다(`MemberRecord.noAssist`, `POST API.shareMemberAssistOf {enabled}` → 204). 전체가 꺼져 있으면 행은 흐리게 막는다. 실제로 쓰는 조건 = 전체 켜짐 ∧ 그 사람 안 막힘 ∧ 방장 도우미 켜짐.
 
 ## 화면(검수: `App/설정/방` · `App/홈/초대`)
 

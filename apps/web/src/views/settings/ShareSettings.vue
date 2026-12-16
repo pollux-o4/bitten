@@ -86,6 +86,7 @@ const setTag = (tag: string) =>
 const setDeviceLink = (url: string) => act(() => shareApi.setDeviceLink(url));
 const settings = useRouteItem('settings');
 const setMemberAssist = (on: boolean) => act(() => shareApi.setMemberAssist(on));
+const setMemberAssistOf = (id: string, on: boolean) => act(() => shareApi.setMemberAssistOf(id, on));
 async function makeInvite(): Promise<void> {
   if (!origin.value) {
     notify({ message: t('share.panel.noServe') });
@@ -122,6 +123,7 @@ const copy = (text: string) => void copyText(text);
     @tag="setTag"
     @device-link="setDeviceLink"
     @member-assist="setMemberAssist"
+    @member-assist-of="setMemberAssistOf"
     @open-assist="settings.open('assist')"
   />
 </template>

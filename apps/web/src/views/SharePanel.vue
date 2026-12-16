@@ -27,6 +27,7 @@ interface ShareMember {
   id: string;
   name: string;
   paused: boolean;
+  noAssist?: boolean;
 }
 const props = defineProps<{
   workflows: readonly ShareWorkflow[];
@@ -50,6 +51,7 @@ const emit = defineEmits<{
   tag: [tag: string];
   deviceLink: [url: string];
   memberAssist: [on: boolean];
+  memberAssistOf: [id: string, on: boolean];
   openAssist: [];
 }>();
 const linkDraft = ref(props.deviceLink ?? '');
@@ -101,10 +103,11 @@ const steps = computed(() => {
     return { id, label, state: states[i] ?? 'next', ...(note ? { note } : {}) };
   });
 });
-/** 스위치 옆 글: 막힘(먼저 할 일) → 켜짐(친구에게 보이는 것) → 꺼짐(켜면 생기는 일). */
-const grubNote = computed(() =>
-  t(!props.assistReady ? 'share.grub.needAssist' : props.memberAssist ? 'share.grub.onNote' : 'share.grub.offNote'),
-);
+const grubNote = computed(() => {
+  if (!props.assistReady) return t('share.grub.needAssist');
+  if (!props.memberAssist) return t('share.grub.offNote');
+  return t(props.members.length ? 'share.grub.onNote' : 'share.grub.noMembers');
+});
 const grub = computed({
   get: () => !!props.assistReady && !!props.memberAssist,
   set: (v: boolean) => emit('memberAssist', v),
@@ -136,10 +139,22 @@ const inviteNote = computed(() => (anyShared.value ? 'share.invite.note' : 'shar
           @select="emit('publish', w.id, !w.shared)"
         />
       </BListGroup>
-      <BActionRow class="share__grub" :title="t('share.grub.toggle')" :note="grubNote">
-        <BPressButton v-if="!assistReady" variant="secondary" @click="emit('openAssist')">{{ t('share.grub.openAssist') }}</BPressButton>
-        <BToggle v-else v-model="grub" :label="t('share.grub.toggle')" />
-      </BActionRow>
+      <BListGroup :title="t('share.grub.toggle')" icon="sparkles">
+        <template #actions>
+          <BPressButton v-if="!assistReady" variant="plain" @click="emit('openAssist')">{{ t('share.grub.openAssist') }}</BPressButton>
+          <BToggle v-else v-model="grub" :label="t('share.grub.toggle')" />
+        </template>
+        <BListRow
+          v-for="m in members"
+          :key="m.id"
+          :title="m.name"
+          :meta="t(grub && !m.noAssist ? 'share.grub.uses' : 'share.grub.blocked')"
+          :checked="grub && !m.noAssist"
+          :disabled="!grub"
+          @select="emit('memberAssistOf', m.id, !!m.noAssist)"
+        />
+      </BListGroup>
+      <p class="share__note share__grub">{{ grubNote }}</p>
       <ShareReach v-model:trust="trust" />
       <BStepList v-if="steps.length" :title="t('share.reach.stepsTitle')" icon="check" :steps="steps">
         <template #['share.reach.shareDevice']>
@@ -201,7 +216,7 @@ const inviteNote = computed(() => (anyShared.value ? 'share.invite.note' : 'shar
 .share__note{color:var(--ink-muted);font-size:var(--fs-footnote)}
 .share__tag{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:var(--gap-tile);padding-bottom:var(--gap-tile)}
 .share__tag-note{grid-column:1/-1}
-.share__grub{padding-block:var(--gap-tile)}
+.share__grub{margin:0;padding:6px var(--pad-tile) var(--gap-tile)}
 .share__linkrow{padding-block:var(--gap-tile)}
 .share__link{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:var(--gap-tile);width:100%}
 .share__tag-note--bad{color:var(--danger)}

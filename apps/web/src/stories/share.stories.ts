@@ -54,6 +54,7 @@ export const Members = {
     memberAssist: true,
     members: [
       { id: '1', name: '민지', paused: false },
+      { id: '3', name: '지수', paused: false, noAssist: true },
       { id: '2', name: '아주아주긴별명을가진친구입니다스무자', paused: true },
     ],
   }),

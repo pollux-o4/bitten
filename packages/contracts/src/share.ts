@@ -99,6 +99,8 @@ export interface ShareMemberDto {
   name: string;
   joinedAt: number;
   paused: boolean;
+  /** SHARE-001 13 */
+  noAssist: boolean;
 }
 export interface ShareStateDto {
   off?: 'funnel';

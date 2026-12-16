@@ -29,6 +29,7 @@ describeFeature(feature, ({ Background, Scenario, ScenarioOutline }) => {
   const llm: LlmFactory = () => ({ models: async () => ['m1'], chat: async function* () {} });
   let service: ReturnType<typeof createAssistService>;
   let shared = true;
+  let blocked = new Set<string>();
   const say = (member: string, images: AssistImage[] = []) =>
     reason(() => service.memberChat({ messages: [{ role: 'user', content: '안녕', images }] }, member));
 
@@ -39,20 +40,21 @@ describeFeature(feature, ({ Background, Scenario, ScenarioOutline }) => {
         llm,
         now: () => 0,
         readAsset: async () => PNG,
-        memberAllowed: () => shared,
+        memberAllowed: (m) => shared && !blocked.has(m),
       });
       await service.createLink({ url: 'http://llm', key: 'sk-secret-key', model: 'm1' });
       await service.update({ enabled: true });
     });
     And('방장이 친구에게 Grub을 열었다', () => {
       shared = true;
+      blocked = new Set();
     });
   });
 
   Scenario('참여자는 켜짐과 모델 이름만 받고 연결 주소·키 표시는 받지 않는다', ({ When, Then }) => {
     let brief: unknown;
     When('참여자가 도우미 상태를 물으면', () => {
-      brief = service.memberBrief();
+      brief = service.memberBrief('m-a');
     });
     Then('켜짐과 모델 이름 {string}만 받는다', (_, model: string) => expect(brief).toEqual({ enabled: true, model }));
   });
@@ -84,14 +86,24 @@ describeFeature(feature, ({ Background, Scenario, ScenarioOutline }) => {
         shared = false;
       },
       '방장이 도우미를 껐다': () => service.update({ enabled: false }),
+      '방장이 그 참여자만 막았다': async () => {
+        blocked.add('m-a');
+      },
     };
     Given('<막음>', async () => {
       await block[ex['막음'] as string]?.();
     });
     When('참여자가 도우미 상태를 물으면', () => {
-      brief = service.memberBrief();
+      brief = service.memberBrief('m-a');
     });
     Then('꺼짐만 받는다', () => expect(brief).toEqual({ enabled: false }));
     And('대화를 보내면 결과는 "assist.notShared"다', async () => expect(await say('m-a')).toBe('assist.notShared'));
+  });
+
+  Scenario('한 사람만 막아도 다른 사람은 그대로 쓴다', ({ Given, Then }) => {
+    Given('방장이 {string}만 막았다', (_, who: string) => {
+      blocked.add(who);
+    });
+    Then('{string}는 보낼 수 있다', async (_, who: string) => expect(await say(who)).toBe('ok'));
   });
 });

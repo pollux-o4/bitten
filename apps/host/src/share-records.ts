@@ -19,6 +19,7 @@ export interface MemberRecord {
   session?: string;
   revoked?: boolean;
   paused?: boolean;
+  noAssist?: boolean;
   jobs: string[];
   account?: AccountRecord;
   signin?: SigninState;

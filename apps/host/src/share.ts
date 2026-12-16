@@ -131,7 +131,13 @@ export function createSharePolicy({ store, now, remote, cancel, ownerLogin = asy
         ...(link ? { deviceLink: link } : {}),
         published,
         memberAssist: !!memberAssist,
-        members: live().map((m) => ({ id: m.id, name: m.name, joinedAt: m.createdAt, paused: !!m.paused })),
+        members: live().map((m) => ({
+          id: m.id,
+          name: m.name,
+          joinedAt: m.createdAt,
+          paused: !!m.paused,
+          noAssist: !!m.noAssist,
+        })),
       };
     },
 
@@ -259,7 +265,15 @@ export function createSharePolicy({ store, now, remote, cancel, ownerLogin = asy
       store.shareConfig.save({ ...config(), memberAssist: on });
       audit('memberAssist', { ref: String(on) });
     },
-    memberAssist: (): boolean => !!config().memberAssist,
+    /** 그 사람만 막기·풀기. 없는 사람 404. */
+    setMemberAssistOf(id: string, on: boolean): void {
+      const m = store.shareMembers.get(id);
+      if (!m || m.revoked) throw new HttpError(404, 'member not found', 'share.memberNotFound');
+      store.shareMembers.save({ ...m, noAssist: !on });
+      audit('memberAssist', { member: id, ref: String(on) });
+    },
+    /** 쓰는 조건(방장 도우미 켜짐은 assist가 본다): 전체 켜짐 ∧ 그 사람 안 막힘. */
+    memberAssist: (id: string): boolean => !!config().memberAssist && !store.shareMembers.get(id)?.noAssist,
 
     ...roomSettings(store, config, audit),
 

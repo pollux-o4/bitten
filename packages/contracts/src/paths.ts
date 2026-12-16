@@ -72,7 +72,7 @@ export const API = {
   shareEnabled: '/api/share/enabled',
   shareTag: '/api/share/tag',
   shareMemberAssist: '/api/share/member-assist',
-  /** SHARE-012: PUT ShareDeviceLinkDto → 204, 빈 url은 지움, 잘못된 링크 400. 주인만. */
+  shareMemberAssistOf: '/api/share/members/:id/assist',
   shareDeviceLink: '/api/share/device-link',
   sharedGallery: '/api/share/gallery',
   sharedItem: '/api/share/gallery/:id',

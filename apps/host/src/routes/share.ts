@@ -73,6 +73,10 @@ export const shareRoutes: Route[] = [
     share.setMemberAssist(parseDto(ShareEnabledDto, await readJson(req)).enabled);
     return { status: 204 };
   }),
+  route('POST', API.shareMemberAssistOf, async ({ share, params, req }) => {
+    share.setMemberAssistOf(params.id ?? '', parseDto(ShareEnabledDto, await readJson(req)).enabled);
+    return { status: 204 };
+  }),
   route('PUT', API.shareTag, async ({ share, req }) => {
     share.setTag(parseDto(ShareTagDto, await readJson(req)).tag);
     return { status: 204 };
@@ -149,8 +153,7 @@ export const shareRoutes: Route[] = [
     return { json };
   }),
   route('GET', API.memberAssist, ({ assist, who }) => {
-    memberOf(who);
-    return { json: assist.memberBrief() };
+    return { json: assist.memberBrief(memberOf(who).id) };
   }),
   route('POST', API.memberAssistChat, async ({ assist, who, req }) => ({
     sse: await assist.memberChat(await readWire(req, assistChatWire, ASSIST_BODY_MAX), memberOf(who).id),
