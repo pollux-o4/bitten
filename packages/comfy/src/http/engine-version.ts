@@ -2,23 +2,18 @@
 import type { ObjectInfo } from '../object-info.ts';
 import type { ComfyClient } from './client.ts';
 
-/** 화면 판을 다시 묻지 않는 간격. 워크플로를 연달아 열 때 확장 수백 개를 매번 묻지 않게. */
+// 화면 판(확장 JS ETag·번역) 15초 · 노드 정의 10분 SWR(/object_info는 전체 자산 스캔), 화면 판이 바뀌면 기다려 새로 읽음
 const SCREEN_MS = 15_000;
-/** 노드 정의를 다시 묻는 간격: /object_info는 ComfyUI의 전체 자산 스캔을 유발한다. */
 const INFO_MS = 10 * 60_000;
 
-export interface Definitions {
+interface Definitions {
   readonly info: ObjectInfo;
-  /** 노드 정의 + 화면 판 + 엔진·프론트엔드 버전. 읽기 결과 저장소의 키. */
   readonly version: string;
-  /** 화면 판(확장 JS·번역). */
   readonly screen: string;
 }
 
 export interface EngineVersion {
-  /** 화면 판. 실패한 조회는 빈 값으로 셈한다(엔진이 잠깐 꺼져도 막히지 않게). */
   screen(): Promise<string>;
-  /** 노드 정의와 판. 10분 stale-while-revalidate, 화면 판이 바뀌면 기다려서 새로 읽는다. */
   definitions(): Promise<Definitions>;
 }
 
@@ -48,7 +43,6 @@ export function nodesVersion(info: ObjectInfo, extra: readonly unknown[]): Promi
   return hash(JSON.stringify(defs) + JSON.stringify(extra), 16);
 }
 
-/** 확장 파일마다 ETag(없으면 Last-Modified). 본문은 받지 않는다. */
 async function extensionTags(client: ComfyClient): Promise<unknown> {
   const files = await client.json<unknown>('/extensions').catch(() => undefined);
   if (!Array.isArray(files)) return files;
@@ -81,7 +75,6 @@ export function createEngineVersion(client: ComfyClient, opts: Options = {}): En
 
   let known: { at: number; value: Definitions } | undefined;
   let loading: Promise<Definitions> | undefined;
-  /** 한 번에 하나만 묻는다. 실패는 기억하지 않는다. */
   function refresh(): Promise<Definitions> {
     loading ??= Promise.all([
       client.json<ObjectInfo>('/object_info'),
