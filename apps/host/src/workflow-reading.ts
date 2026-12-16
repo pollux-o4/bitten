@@ -48,6 +48,8 @@ export function cachedReader(inner: FrontendReader, store: Pick<Store, 'readings
     close: inner.close,
     ...(inner.method ? { method: inner.method } : {}),
     ...(inner.widgetValues ? { widgetValues: inner.widgetValues } : {}),
+    ...(inner.act ? { act: inner.act } : {}),
+    ...(inner.interact ? { interact: inner.interact } : {}),
     read(req) {
       // 읽는 방식이 바뀌면(bitten 업데이트) 같은 워크플로도 다시 읽는다.
       const id = createHash('sha256')

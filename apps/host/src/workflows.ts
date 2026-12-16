@@ -1,6 +1,6 @@
 // WF-002 · WF-003
 import { basename, extname } from 'node:path';
-import { groupsOf } from '@bitten/comfy';
+import { groupsOf, withLive } from '@bitten/comfy';
 import type { PatchWorkflowDto, PlacementDto, SaveLayoutDto, WorkflowDetailDto } from '@bitten/contracts';
 import {
   applyPlacement,
@@ -13,6 +13,7 @@ import {
   optionsOf,
   readWorkflowFile,
   relinkGraph,
+  type SurfaceOutcome,
   specialsOf,
   type WorkflowReading,
 } from '@bitten/domain';
@@ -42,19 +43,33 @@ interface Deps {
 const NO_LOCALE: NodeLocale = { nodes: {}, types: {} };
 const UNREAD = { notes: [], widgets: {}, shape: [], special: [] };
 
+/** WF-004: 확장 단추·대화창이 화면에 남긴 것(단추 이름이 든 위젯 줄·채운 콤보 목록). */
+type Live = Pick<SurfaceOutcome, 'widgets' | 'combos'>;
+
+function withSurface(read: WorkflowReading, live: Live): WorkflowReading {
+  if (!read.prompt) return read;
+  return {
+    ...read,
+    widgets: { ...read.widgets, ...live.widgets },
+    choices: withLive({ ...(read.choices as Record<string, string[]>) }, live.combos),
+  };
+}
+
 export async function getWorkflowDetail(
   deps: Pick<Deps, 'engines'> & Partial<Pick<Deps, 'store'>> & Pick<Deps, 'lang'>,
   id: string,
   values: Readonly<Record<string, unknown>> = {},
+  live?: Live,
 ): Promise<WorkflowDetailDto> {
   const { engine, path, raw, modified } = await openWorkflowFile(deps.engines, id);
-  const [read, locale] = await Promise.all([
+  const [stored, locale] = await Promise.all([
     readWith(engine, raw, values).then(
       (r) => r.reading,
       (err: unknown): WorkflowReading => ({ ...UNREAD, blocked: messageOf(err) }),
     ),
     deps.lang ? engine.nodeLocale(deps.lang) : Promise.resolve(NO_LOCALE),
   ]);
+  const read = live ? withSurface(stored, live) : stored;
   const plain = layoutOf(raw, read.widgets);
   const layout = plain && localizeLayout(plain, locale);
   const terms = termsOf(layout, locale);

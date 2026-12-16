@@ -9,11 +9,13 @@ import {
   RemoveWorkflowFolderDto,
   RunDto,
   SaveLayoutDto,
+  WorkflowActDto,
   WorkflowOptionsDto,
 } from '@bitten/contracts';
 import { createCustom, patchCustom, removeCustom } from '../customs.ts';
 import { HttpError } from '../errors.ts';
 import { MAX_WORKFLOW, parseDto, type Route, readBytes, readJson, route } from '../http/route.ts';
+import { actOnWorkflow } from '../workflow-act.ts';
 import {
   createWorkflowFolder,
   listWorkflows,
@@ -96,6 +98,13 @@ export const workflowsRoutes: Route[] = [
       withLang(deps, req),
       params.workflowId ?? '',
       parseDto(WorkflowOptionsDto, await readJson(req)).values,
+    ),
+  })),
+  route('POST', API.workflowAct, async ({ deps, params, req }) => ({
+    json: await actOnWorkflow(
+      withLang(deps, req),
+      params.workflowId ?? '',
+      parseDto(WorkflowActDto, await readJson(req)),
     ),
   })),
   route('POST', API.workflowRun, async ({ deps, plan, params, req }) => ({
