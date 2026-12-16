@@ -267,20 +267,23 @@ export function createSharedGallery({ store, now, plan, note }: Deps) {
     list(who: Who, q: ListQuery<SharedFilter>): SharedItemDto[] {
       const me = actorOf(who);
       plan.require('share');
-      const counts = new Map<string, number>();
+      const filters: ListFilters<SharedItemRecord, SharedFilter> = { mine: (r) => r.owner === me.id };
+      const page = pageOf(store.sharedItems.list(), q, filters, (r) => r.id);
+      // 수는 이 쪽 항목만 센다: 집계 Map이 방 전체가 아니라 쪽 크기에 비례(공간 O(쪽)).
+      const counts = new Map(page.map((r) => [r.id, 0]));
       for (const c of store.comments.list()) {
-        counts.set(c.item, (counts.get(c.item) ?? 0) + 1);
+        const n = counts.get(c.item);
+        if (n !== undefined) counts.set(c.item, n + 1);
       }
-      const likeCounts = new Map<string, number>();
+      const likeCounts = new Map(page.map((r) => [r.id, 0]));
       const likedByMe = new Set<string>();
       for (const l of store.likes.list()) {
-        likeCounts.set(l.item, (likeCounts.get(l.item) ?? 0) + 1);
+        const n = likeCounts.get(l.item);
+        if (n === undefined) continue;
+        likeCounts.set(l.item, n + 1);
         if (l.owner === me.id) likedByMe.add(l.item);
       }
-      const filters: ListFilters<SharedItemRecord, SharedFilter> = { mine: (r) => r.owner === me.id };
-      return pageOf(store.sharedItems.list(), q, filters).map((r) =>
-        toDto(r, me, counts.get(r.id) ?? 0, likeCounts.get(r.id) ?? 0, likedByMe.has(r.id)),
-      );
+      return page.map((r) => toDto(r, me, counts.get(r.id) ?? 0, likeCounts.get(r.id) ?? 0, likedByMe.has(r.id)));
     },
 
     publish(who: Who, dto: PublishSharedDto): SharedItemDto {
