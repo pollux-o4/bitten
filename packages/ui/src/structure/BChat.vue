@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue';
+import BComposer from '../control/BComposer.vue';
 import { t } from '../copy';
 import BIcon from '../icons/BIcon.vue';
-import BComposer from '../control/BComposer.vue';
 
 /**
  * 1:1 대화(SHARE-011). 메신저 관례:

@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { computed, nextTick, ref } from 'vue';
+import BComposer from '../control/BComposer.vue';
 import BPressButton from '../control/BPressButton.vue';
 import { t } from '../copy';
 import BIcon from '../icons/BIcon.vue';
 import BAvatarRing from './BAvatarRing.vue';
-import BComposer from '../control/BComposer.vue';
 import BReactionBar from './BReactionBar.vue';
 import BSensitiveVeil from './BSensitiveVeil.vue';
 
