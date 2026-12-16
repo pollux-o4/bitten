@@ -8,7 +8,15 @@ import { type ComfyClient, httpError, jsonBody } from './client.ts';
 
 type WorkflowsPort = Pick<
   ComfyPort,
-  'workflowFiles' | 'readWorkflow' | 'writeWorkflow' | 'moveWorkflow' | 'removeWorkflow' | 'interpret' | 'widgetValues'
+  | 'workflowFiles'
+  | 'readWorkflow'
+  | 'writeWorkflow'
+  | 'moveWorkflow'
+  | 'removeWorkflow'
+  | 'interpret'
+  | 'widgetValues'
+  | 'act'
+  | 'interact'
 >;
 
 const fileUrl = (path: string) => `/api/userdata/${encodeURIComponent(`workflows/${path}`)}`;
@@ -100,6 +108,18 @@ export function createWorkflows(client: ComfyClient, baseUrl: string, reader?: F
       if (!reader?.widgetValues) throw new Error('workflow reader not configured');
       const { version } = await definitions();
       return reader.widgetValues({ url: baseUrl, version, workflow: wf, values });
+    },
+
+    async act(wf, values, action) {
+      if (!reader?.act) throw new Error('workflow reader not configured');
+      const { version } = await definitions();
+      return reader.act({ url: baseUrl, version, workflow: wf, values }, action);
+    },
+
+    async interact(event) {
+      if (!reader?.interact) throw new Error('workflow reader not configured');
+      const { version } = await definitions();
+      return reader.interact({ url: baseUrl, version }, event);
     },
   };
 }

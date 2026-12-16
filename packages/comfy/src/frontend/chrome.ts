@@ -19,20 +19,22 @@ const ARGS = [
   '--mute-audio',
 ];
 
-/** 페이지와 같은 출처의 읽기 요청(GET/HEAD)만 허용한다. */
+/** ADR-0033: ComfyUI 본체가 상태를 바꾸는 경로. 확장 경로의 POST(목록 조회 등)는 지나간다. */
+const CORE_WRITES =
+  /^\/(?:api\/)?(?:prompt|queue|interrupt|free|history|userdata|v2\/userdata|settings|users|upload|manager|internal)(?:[/?]|$)/;
+
+/** 페이지와 같은 출처만. 읽기(GET/HEAD)는 모두, 그 밖은 본체 쓰기 경로가 아닐 때만. */
 export function allowed(pageOrigin: string, method: string, url: string): boolean {
-  const upper = method.toUpperCase();
-  if (upper !== 'GET' && upper !== 'HEAD') {
-    return false;
-  }
-  if (!pageOrigin || pageOrigin === 'null') {
-    return false;
-  }
+  if (!pageOrigin || pageOrigin === 'null') return false;
+  let target: URL;
   try {
-    return new URL(url).origin === pageOrigin;
+    target = new URL(url);
   } catch {
     return false;
   }
+  if (target.origin !== pageOrigin) return false;
+  const upper = method.toUpperCase();
+  return upper === 'GET' || upper === 'HEAD' || !CORE_WRITES.test(target.pathname);
 }
 
 export interface ChromePage {

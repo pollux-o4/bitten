@@ -1,7 +1,7 @@
 // ADR-0009
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
-import type { WorkflowReading } from '@bitten/domain';
+import type { SurfaceEvent, SurfaceOutcome, WorkflowReading } from '@bitten/domain';
 import { type Chrome, type ChromePage, launchChrome } from './chrome.ts';
 import { findBrowser } from './find-browser.ts';
 
@@ -15,6 +15,10 @@ export interface ReadRequest {
 export interface FrontendReader {
   read(req: ReadRequest): Promise<WorkflowReading>;
   widgetValues?(req: ReadRequest): Promise<Record<string, unknown[]>>;
+  /** WF-004: 단추를 누르고 결과 화면을 돌려준다. */
+  act?(req: ReadRequest, action: string): Promise<SurfaceOutcome>;
+  /** WF-004: 비춘 대화창의 손을 같은 화면에 전한다. 화면을 다시 열지 않는다. */
+  interact?(req: Pick<ReadRequest, 'url' | 'version'>, event: SurfaceEvent): Promise<SurfaceOutcome>;
   close(): Promise<void>;
   readonly method?: string;
 }
@@ -47,7 +51,9 @@ async function waitForApp(page: ChromePage, deadline: number): Promise<void> {
 }
 
 export function createFrontendReader({ launch = launchFound, idleMs = IDLE_MS }: Options = {}): FrontendReader {
-  const script = readFileSync(new URL('./in-page.js', import.meta.url), 'utf8');
+  const script = ['./surface.js', './in-page.js']
+    .map((f) => readFileSync(new URL(f, import.meta.url), 'utf8'))
+    .join(';\n');
   let chrome: Chrome | undefined;
   const pages = new Map<string, { page: ChromePage; version: string; reads: number }>();
   let tail: Promise<unknown> = Promise.resolve();
@@ -61,7 +67,7 @@ export function createFrontendReader({ launch = launchFound, idleMs = IDLE_MS }:
     await old?.close().catch(() => undefined);
   }
 
-  async function open({ url, version }: ReadRequest): Promise<ChromePage> {
+  async function open({ url, version }: Pick<ReadRequest, 'url' | 'version'>): Promise<ChromePage> {
     const had = pages.get(url);
     if (had && !had.page.closed && had.version === version && had.reads < MAX_READS) {
       had.reads++;
@@ -87,19 +93,23 @@ export function createFrontendReader({ launch = launchFound, idleMs = IDLE_MS }:
     return page;
   }
 
-  async function once<T>(fn: string, req: ReadRequest): Promise<T> {
+  const callOf = (fn: string, args: readonly unknown[]) =>
+    `window.bittenPage.${fn}(${args.map((a) => JSON.stringify(a)).join(', ')})`;
+
+  async function once<T>(req: Pick<ReadRequest, 'url' | 'version'>, call: string): Promise<T> {
     const page = await open(req);
-    const call = `window.bittenPage.${fn}(${JSON.stringify(req.workflow)}, ${JSON.stringify(req.values)})`;
     return JSON.parse(await page.evaluate<string>(call, READ_MS)) as T;
   }
 
-  async function attempt<T>(fn: string, req: ReadRequest): Promise<T> {
+  /** 한 번 실패하면 브라우저를 새로 띄워 다시 한다(retry=false면 그대로 실패: 화면 상태가 사라졌으므로). */
+  async function attempt<T>(req: Pick<ReadRequest, 'url' | 'version'>, call: string, retry: boolean): Promise<T> {
     if (stopped) throw new Error('reader closed');
     clearTimeout(idle);
     try {
-      return await once<T>(fn, req).catch(async () => {
+      return await once<T>(req, call).catch(async (err) => {
         await reset();
-        return once<T>(fn, req);
+        if (!retry) throw err;
+        return once<T>(req, call);
       });
     } catch (err) {
       await reset();
@@ -111,16 +121,20 @@ export function createFrontendReader({ launch = launchFound, idleMs = IDLE_MS }:
       idle.unref?.();
     }
   }
-  function queued<T>(fn: string, req: ReadRequest): Promise<T> {
-    const run = tail.then(() => attempt<T>(fn, req));
+  function queued<T>(req: Pick<ReadRequest, 'url' | 'version'>, call: string, retry = true): Promise<T> {
+    const run = tail.then(() => attempt<T>(req, call, retry));
     tail = run.catch(() => undefined);
     return run;
   }
+  const withValues = (fn: string, req: ReadRequest, ...rest: unknown[]) =>
+    callOf(fn, [req.workflow, req.values, ...rest]);
 
   return {
     method: createHash('sha256').update(script).digest('hex').slice(0, 16),
-    read: (req) => queued<WorkflowReading>('read', req),
-    widgetValues: (req) => queued<Record<string, unknown[]>>('widgetValues', req),
+    read: (req) => queued<WorkflowReading>(req, withValues('read', req)),
+    widgetValues: (req) => queued<Record<string, unknown[]>>(req, withValues('widgetValues', req)),
+    act: (req, action) => queued<SurfaceOutcome>(req, withValues('act', req, action), false),
+    interact: (req, event) => queued<SurfaceOutcome>(req, callOf('interact', [event]), false),
     async close() {
       stopped = true;
       clearTimeout(idle);

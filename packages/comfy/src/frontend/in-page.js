@@ -32,8 +32,9 @@ const bittenPage = (() => {
   /** 요청이 모두 끝날 때까지(최대 limit ms). ComfyUI 화면이 보여 줄 값을 같은 시점에 읽기 위해서다. */
   async function settle(limit = 5000) {
     const until = Date.now() + limit;
-    do await frame();
-    while (inflight > 0 && Date.now() < until);
+    // 확장은 마이크로태스크·타이머 뒤에 요청을 내기도 하므로 몇 프레임은 늘 기다린다.
+    for (let i = 0; i < 3; i++) await frame();
+    while (inflight > 0 && Date.now() < until) await frame();
   }
 
   /** 확장까지 실렸는지 볼 노드 등록 수. 화면이 아직이면 0. */
@@ -102,6 +103,8 @@ const bittenPage = (() => {
   };
 
   const isDynamic = (node, name) => specOf(node, name)?.[0] === DYNAMIC;
+  /** WF-004: 확장 단추. 이미지 올리기 단추는 올리기 칸이 맡는다. */
+  const isAction = (node, w) => w.type === 'button' && w.name !== 'upload' && !node.subgraph;
   const skipped = (w) => w.type === 'button' || w.serialize === false || w.options?.serialize === false;
   const isSpecial = (w) => w.type !== 'imagecompare' && !BASIC.has(String(w.type).toLowerCase());
 
@@ -166,7 +169,12 @@ const bittenPage = (() => {
     // 상자가 먼저 나오므로 안쪽 위젯이 값의 주인(상자)을 덮지 않는다.
     const key = origin ? `${origin.from}.${origin.name}` : `${id}.${w.name}`;
     register(acc, key, node, w, id);
-    if (skipped(w)) return undefined;
+    if (isAction(node, w)) return actionRow(id, node, w);
+    return skipped(w) ? undefined : valueRow(acc, key, node, w, origin);
+  }
+
+  /** 값 칸 줄. 고칠 수 없는 칸(special)·올리기 칸은 따로 적어 둔다. */
+  function valueRow(acc, key, node, w, origin) {
     const kind = kindOf(node, w);
     if (kind === 'special') acc.special.push(key);
     if (kind === 'upload') acc.uploads.push(key);
@@ -201,6 +209,12 @@ const bittenPage = (() => {
       ...(inputs.length ? { inputs } : {}),
       ...(outputs.length ? { outputs } : {}),
     };
+  }
+
+  /** 단추 줄: 이름은 지금 보이는 글(확장이 바꾸는 상태 글 포함), action은 누를 자리(노드 경로#위젯 순번). */
+  function actionRow(id, node, w) {
+    const name = String(w.label ?? w.name ?? '');
+    return { name, value: name, kind: 'action', action: `${id}#${node.widgets.indexOf(w)}` };
   }
 
   // 상자 위젯의 label = 서브그래프 입력에 붙인 이름(같은 위젯 이름 switch 둘을 구분, WF-002).
@@ -328,6 +342,15 @@ const bittenPage = (() => {
    */
   async function widgetValues(workflow, values) {
     await load(workflow);
+    const touched = await assign(values);
+    const out = {};
+    for (const [id, node] of touched) out[id] = plain(node.serialize?.().widgets_values ?? node.widgets_values ?? []);
+    loadedSig = graphSignature(workflow, out);
+    return JSON.stringify(out);
+  }
+
+  /** 입력 칸 구성을 바꾸는 값(shape)을 먼저 넣어 안쪽 칸이 생긴 뒤 나머지를 넣는다. 값이 든 노드를 돌려준다. */
+  async function assign(values) {
     let seen = survey();
     const shapeKeys = new Set(seen.shape);
     const shapeEntries = Object.entries(values).filter(([k]) => shapeKeys.has(k));
@@ -340,10 +363,54 @@ const bittenPage = (() => {
       const chain = seen.chains.get(key);
       if (chain) for (const { id, node } of write(chain, value)) touched.set(id, node);
     }
-    const out = {};
-    for (const [id, node] of touched) out[id] = plain(node.serialize?.().widgets_values ?? node.widgets_values ?? []);
-    loadedSig = graphSignature(workflow, out);
-    return JSON.stringify(out);
+    return touched;
   }
-  return { ready, read, widgetValues };
+
+  // WF-004: 확장 단추·대화창. 누른 뒤 확장 요청이 끝날 때까지 기다려 결과를 한 번에 돌려준다.
+  const ACT_MS = 15000;
+  let base = new Map();
+  const valuesOf = (chains) => new Map([...chains].map(([k, c]) => [k, JSON.stringify(plain(c[0].widget.value))]));
+
+  /** 누름·입력 뒤의 화면: 확장이 바꾼 칸 값(누르기 전과 다른 것만)·위젯 줄·콤보 목록·떠 있는 층·알림. */
+  function outcome(extra = {}) {
+    const { chains, widgets } = survey();
+    const values = {};
+    for (const [k, v] of valuesOf(chains)) if (base.has(k) && base.get(k) !== v) values[k] = JSON.parse(v);
+    return JSON.stringify({ values, widgets, combos: liveCombos(chains), ...bittenSurface.snapshot(), ...extra });
+  }
+
+  function nodeAt(path) {
+    for (const { id, node } of walk(app.rootGraph ?? app.graph)) if (id === path) return node;
+    return undefined;
+  }
+
+  /** 단추(노드 경로#위젯 순번)를 ComfyUI 캔버스가 부르는 것과 같은 인자로 부른다. */
+  async function act(workflow, values, action) {
+    await load(workflow);
+    await assign(values);
+    loadedSig = '';
+    const at = action.lastIndexOf('#');
+    const node = nodeAt(action.slice(0, at));
+    const widget = node?.widgets?.[Number(action.slice(at + 1))];
+    base = valuesOf(survey().chains);
+    bittenSurface.begin();
+    if (widget?.type !== 'button') return outcome({ error: `button not found: ${action}` });
+    try {
+      await widget.callback?.(widget, app.canvas, node, [0, 0], undefined);
+    } catch (err) {
+      await settle(ACT_MS);
+      return outcome({ error: String(err?.message ?? err) });
+    }
+    await settle(ACT_MS);
+    return outcome();
+  }
+
+  /** 비춘 대화창에서 온 손(누름·입력·닫기)을 그 요소에 전한다. 워크플로는 다시 열지 않는다. */
+  async function interact(event) {
+    if (!bittenSurface.dispatch(event)) return outcome({ gone: true });
+    await settle(ACT_MS);
+    return outcome();
+  }
+
+  return { ready, read, widgetValues, act, interact };
 })();
