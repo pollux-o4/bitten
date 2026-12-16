@@ -13,9 +13,9 @@ export default defineConfig({
     coverage: {
       provider: 'v8',
       include: ['{apps,packages}/*/src/**/*.ts'],
-      exclude: ['**/*.test.ts', '**/stories/**', '**/*.d.ts'],
+      exclude: ['**/*.test.ts', '**/stories/**', '**/*.stories.ts', '**/*.d.ts'],
       reporter: ['text-summary'],
-      thresholds: { autoUpdate: (n: number) => Math.floor(n), lines: 78, functions: 70, branches: 72, statements: 76 },
+      thresholds: { autoUpdate: (n: number) => Math.floor(n), lines: 80, functions: 71, branches: 72, statements: 77 },
     },
   },
 });

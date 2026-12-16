@@ -66,4 +66,67 @@ describe('WF-003 자동 정리', () => {
     expect(out.links).toBe(raw.links);
     expect(out.extra).toBe(raw.extra);
   });
+
+  it('wf_003_빈_워크플로와_빈_묶음은_크기를_지킨다', () => {
+    expect(arrange({ nodes: [], links: [], groups: [] })).toEqual({ nodes: {}, groups: [] });
+    const p = arrange({
+      nodes: [node('1', 900, 900)],
+      links: [],
+      groups: [{ title: 'E', x: 0, y: 0, w: 300, h: 200 }],
+    });
+    expect(p.groups[0]?.slice(2)).toEqual([300, 200]);
+    const [gx, gy] = p.groups[0] ?? [0, 0];
+    const [x, y] = p.nodes['1'] ?? [0, 0];
+    expect(x >= gx + 300 || y - NODE_TITLE_H >= gy + 200).toBe(true); // 묶음과 겹치지 않음
+  });
+
+  it('wf_003_겹친_묶음에서는_더_작은_안쪽_묶음에_속한다', () => {
+    const p = arrange({
+      nodes: [node('in', 120, 120), node('out', 20, 400)],
+      links: [link('ghost', 'in'), link('in', 'in')],
+      groups: [
+        { title: 'Big', x: 0, y: 0, w: 600, h: 600 },
+        { title: 'Small', x: 100, y: 100, w: 200, h: 200 },
+      ],
+    });
+    const [sx, sy, sw, sh] = p.groups[1] ?? [0, 0, 0, 0];
+    const [x, y] = p.nodes.in ?? [0, 0];
+    expect(x >= sx && x + 100 <= sx + sw && y - NODE_TITLE_H >= sy && y + 50 <= sy + sh).toBe(true);
+  });
+
+  it('wf_003_상자_안_노드_크기_묶음은_정의별로_적용하고_모르는_경로는_무시', () => {
+    const raw = {
+      nodes: [{ id: 7, type: 'sub' }, { id: 8, type: 'Plain' }, 'junk'],
+      groups: [{ title: 'G', bounding: [0, 0, 1, 1] }],
+      definitions: {
+        subgraphs: [
+          { id: 'sub', nodes: [{ id: 1 }, { id: 2 }], groups: [{ title: 'S', bounding: [0, 0, 1, 1] }] },
+          { id: 'other', nodes: [{ id: 1 }] },
+        ],
+      },
+    };
+    const out = applyPlacement(raw, {
+      nodes: { '8': [1, 1], '7:1': [5, 5], '8:1': [9, 9], '99:1': [9, 9] },
+      sizes: { '7:2': [30, 40] },
+      groups: [],
+      subgroups: { '7': [[2, 2, 3, 3]], '8': [[9, 9, 9, 9]] },
+    }) as {
+      nodes: unknown[];
+      groups: unknown[];
+      definitions: { subgraphs: { nodes: unknown[]; groups?: unknown[] }[] };
+    };
+    expect(out.nodes).toEqual([{ id: 7, type: 'sub' }, { id: 8, type: 'Plain', pos: [1, 1] }, 'junk']);
+    expect(out.groups).toEqual(raw.groups); // 묶음 칸이 모자라면 원래 값
+    const [sub, other] = out.definitions.subgraphs;
+    expect(sub?.nodes).toEqual([
+      { id: 1, pos: [5, 5] },
+      { id: 2, size: [30, 40] },
+    ]);
+    expect(sub?.groups).toEqual([{ title: 'S', bounding: [2, 2, 3, 3] }]);
+    expect(other).toBe(raw.definitions.subgraphs[1]);
+  });
+
+  it('wf_003_노드_목록이_없는_값은_그대로_돌려준다', () => {
+    for (const raw of [null, 'x', { nodes: {} }]) expect(applyPlacement(raw, { nodes: {}, groups: [] })).toBe(raw);
+  });
 });
