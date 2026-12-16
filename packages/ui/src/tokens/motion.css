@@ -138,6 +138,30 @@
 }
 .v-fold-leave-active {
   display: none;
+  /* 요소 자체 전환(예: .neu-well 배경색)이 남으면 Vue가 그 시간만큼 제거를 미룬다. */
+  transition: none;
+}
+
+/* 칸에서 떠 나오는 목록(선택 칸 펼침, 가끔): 누른 칸 쪽에서 조금 커지며 내려(올라)오고, 같은 길로 빨리 돌아간다.
+   위로 열리면 요소에 data-up을 붙인다. */
+.v-pop-enter-active {
+  transition:
+    opacity var(--dur-fade) var(--ease-out),
+    transform var(--dur-base) var(--ease-out);
+}
+.v-pop-leave-active {
+  transition:
+    opacity var(--dur-fast) var(--ease-out),
+    transform var(--dur-fast) var(--ease-out);
+}
+.v-pop-enter-from,
+.v-pop-leave-to {
+  opacity: 0;
+  transform: translateY(-6px) scale(0.96);
+}
+.v-pop-enter-from[data-up],
+.v-pop-leave-to[data-up] {
+  transform: translateY(6px) scale(0.96);
 }
 
 /* 격자 항목 추가·제거(나타남)·재배치(화면 안 이동) */
