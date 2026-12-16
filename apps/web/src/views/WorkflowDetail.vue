@@ -56,6 +56,9 @@ const sections = computed(() => sectionsOf(view.value.options, props.workflow.la
 const order = computed(() => nodeOrder(sections.value));
 const { focus, hover, editable, node, select, step, firstOf } = useNodeSelection(index, order);
 
+const subs = computed(() => props.workflow.layout?.subgraphs ?? {});
+const nav = useSubgraphNav(subs);
+const { inside, here, dir, crumbs, goTo } = nav;
 const editor = useLayoutEditor(
   toRef(() => props.workflow),
   focus,
@@ -65,6 +68,7 @@ const editor = useLayoutEditor(
     reload: bitten.reloadWorkflow,
   },
   () => defaultValues(changes(), view.value.options),
+  here,
 );
 const { draft, editing } = editor;
 // 편집 중에는 초안을 지키고 저장 시 409로 알린다
@@ -94,16 +98,9 @@ const { wide, keepDock, inset, floor, whereStyle, panelStyle } = useCanvasLayout
 );
 const notes = computed(() => workflowNotes(props.workflow.layout));
 
-const subs = computed(() => props.workflow.layout?.subgraphs ?? {});
-const nav = useSubgraphNav(subs, editing);
-const { inside, here, dir, crumbs, goTo } = nav;
-const shown = computed(() => {
-  const s = here.value ? subs.value[here.value] : undefined;
-  return s ? { nodes: s.nodes, links: s.links, groups: s.groups } : draft.layout.value;
-});
+const shown = draft.view;
 const rows = computed(() => (shown.value ? mapRows(shown.value, view.value.options, values.value) : new Map()));
 watch(focus, (id) => id && nav.reveal(id));
-watch(editing, (on) => on && goTo(0));
 const start = computed(() => firstOf(shown.value?.nodes.map((n) => n.id) ?? []));
 
 const cell = ref<{ key: string; el: SVGGElement }>();
@@ -198,7 +195,7 @@ async function promote() {
       <div ref="graphEl" class="graph" :class="{ canvas: shown }" @keydown="editor.key">
         <Transition :name="dir" mode="out-in">
           <WorkflowMap v-if="shown" :key="here" class="map-fill" :layout="shown" :rows="rows" :editable="editable" :enterable="subs" :labels="titles" :descs="descs" :inset="inset" :floor="floor" :start="start" :focus="focus" :hover="hover"
-            :editing="editing && !here" :fit-tick="editor.fitTick.value" @select="select" @blank="blank" @enter="nav.enter" @movestart="draft.begin" @move="draft.move" @widget="editCell" />
+            :editing="editing" :fit-tick="editor.fitTick.value" @select="select" @blank="blank" @enter="nav.enter" @movestart="draft.begin" @move="draft.move" @widget="editCell" />
         </Transition>
         <MapInlineEdit v-if="editing && cell && cellOption" :key="cell.key" v-model="cellValue" :option="cellOption" :label="optionLabel(cellOption)" :cell="cell.el" @close="cell = undefined" />
         <div ref="where" class="chrome where" :style="whereStyle">

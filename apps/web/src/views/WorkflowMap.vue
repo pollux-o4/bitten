@@ -7,7 +7,7 @@ import { NODE, nodeBox } from '../lib/comfyLook';
 import type { Move } from '../lib/layoutDraft';
 import { useLayoutGrab } from '../lib/layoutGrab';
 import { mapKeys } from '../lib/mapKeys';
-import { type MapDetail, mapBounds, mapDetail, nodeAccess, steady } from '../lib/mapLook';
+import { entersOnPress, type MapDetail, mapBounds, mapDetail, nodeAccess, steady } from '../lib/mapLook';
 import type { MapGraphProps } from '../lib/mapProps';
 import { usePanZoom } from '../lib/panZoom';
 import type { Insets } from '../lib/viewport';
@@ -49,7 +49,7 @@ function boxOf(id: string | undefined) {
 
 function press(id: string, pill: boolean) {
   const can = nodeAccess(id, props);
-  if (can.enter && (pill || !can.value)) emit('enter', id);
+  if (entersOnPress(can, pill, props.editing)) emit('enter', id);
   else if (can.pick) emit('select', id);
 }
 const drag = useLayoutGrab(

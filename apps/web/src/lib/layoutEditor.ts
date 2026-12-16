@@ -24,8 +24,12 @@ export function useLayoutEditor(
   focus: Ref<string>,
   port: LayoutPort,
   defaults: () => Record<string, unknown>,
+  scope?: Ref<string>,
 ) {
-  const draft = useLayoutDraft(toRef(() => workflow.value.layout));
+  const draft = useLayoutDraft(
+    toRef(() => workflow.value.layout),
+    scope,
+  );
   const busy = useBusy<'arrange' | 'save'>();
   const editing = ref(false);
   const failed = ref(false);
@@ -62,7 +66,7 @@ export function useLayoutEditor(
     await port.reload(workflow.value.id);
   }
   function nudge(e: KeyboardEvent, dir: [number, number]) {
-    const n = draft.layout.value?.nodes.find((x) => x.id === focus.value);
+    const n = draft.view.value?.nodes.find((x) => x.id === focus.value);
     if (!n) return false;
     const d = e.shiftKey ? NUDGE_BIG : NUDGE;
     if (!e.repeat) draft.begin();

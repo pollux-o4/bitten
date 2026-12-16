@@ -13,7 +13,7 @@ export function containersOf(id: string, isBox: (path: string) => boolean): stri
 export type PushDir = 'v-push-fwd' | 'v-push-back';
 
 // WF-002
-export function useSubgraphNav(names: Ref<Readonly<Record<string, { name: string }>>>, locked: Ref<boolean>) {
+export function useSubgraphNav(names: Ref<Readonly<Record<string, { name: string }>>>) {
   const inside = ref<string[]>([]);
   const dir = ref<PushDir>('v-push-fwd');
   const here = computed(() => inside.value.at(-1) ?? '');
@@ -26,10 +26,10 @@ export function useSubgraphNav(names: Ref<Readonly<Record<string, { name: string
   }
   const goTo = (depth: number) => show(inside.value.slice(0, depth));
   function enter(id: string) {
-    if (!locked.value && id in names.value) show([...inside.value, id]);
+    if (id in names.value) show([...inside.value, id]);
   }
   function reveal(id: string) {
-    if (!locked.value) show(containersOf(id, (p) => p in names.value));
+    show(containersOf(id, (p) => p in names.value));
   }
   return { inside, here, dir, crumbs, goTo, enter, reveal };
 }

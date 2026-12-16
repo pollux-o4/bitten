@@ -4,27 +4,49 @@ import { computed, type Ref, ref, shallowRef, watch } from 'vue';
 import type { Box } from './box';
 
 type Group = WorkflowLayoutDto['groups'][number];
+type Node = WorkflowLayoutDto['nodes'][number];
+type Bounds = PlacementDto['groups'][number];
 const HISTORY = 50;
 
+const boundsOf = (groups: readonly Group[]) => groups.map((g): Bounds => [g.x, g.y, g.w, g.h]);
+
+/** 최상위와 상자 안을 한 배치로: 노드 키는 경로라 겹치지 않는다. */
 function placementOf(layout: WorkflowLayoutDto): PlacementDto {
+  const subs = Object.entries(layout.subgraphs ?? {});
+  const nodes = [layout.nodes, ...subs.map(([, s]) => s.nodes)].flat();
   return {
-    nodes: Object.fromEntries(layout.nodes.map((n) => [n.id, [n.x, n.y] as [number, number]])),
-    groups: layout.groups.map((g) => [g.x, g.y, g.w, g.h] as [number, number, number, number]),
+    nodes: Object.fromEntries(nodes.map((n) => [n.id, [n.x, n.y] as [number, number]])),
+    groups: boundsOf(layout.groups),
+    ...(subs.length ? { subgroups: Object.fromEntries(subs.map(([k, s]) => [k, boundsOf(s.groups)])) } : {}),
   };
 }
 
 /** 안 옮긴 노드는 같은 객체 참조를 유지해 지도가 다시 그리지 않게 한다. */
-function withPlacement(layout: WorkflowLayoutDto, p: PlacementDto): WorkflowLayoutDto {
+function placed<T extends { nodes: Node[]; groups: Group[] }>(
+  scope: T,
+  p: PlacementDto,
+  boxes: Bounds[] | undefined,
+): T {
   return {
-    ...layout,
-    nodes: layout.nodes.map((n) => {
+    ...scope,
+    nodes: scope.nodes.map((n) => {
       const at = p.nodes[n.id];
       return at && (at[0] !== n.x || at[1] !== n.y) ? { ...n, x: at[0], y: at[1] } : n;
     }),
-    groups: layout.groups.map((g, k): Group => {
-      const b = p.groups[k];
+    groups: scope.groups.map((g, k): Group => {
+      const b = boxes?.[k];
       return b ? { ...g, x: b[0], y: b[1], w: b[2], h: b[3] } : g;
     }),
+  };
+}
+
+function withPlacement(layout: WorkflowLayoutDto, p: PlacementDto): WorkflowLayoutDto {
+  const subs = layout.subgraphs;
+  return {
+    ...placed(layout, p, p.groups),
+    ...(subs
+      ? { subgraphs: Object.fromEntries(Object.entries(subs).map(([k, s]) => [k, placed(s, p, p.subgroups?.[k])])) }
+      : {}),
   };
 }
 
@@ -43,7 +65,10 @@ export interface Move {
   groups?: Iterable<readonly [number, number, number]>;
 }
 
-export function useLayoutDraft(source: Ref<WorkflowLayoutDto | undefined>) {
+type Scoped = Pick<WorkflowLayoutDto, 'nodes' | 'links' | 'groups'>;
+
+/** scope: 지금 보는 상자 경로(''는 최상위). 화면·옮기기·묶음 칸 번호가 모두 이 범위를 따른다. */
+export function useLayoutDraft(source: Ref<WorkflowLayoutDto | undefined>, scope: Ref<string> = ref('')) {
   const base = computed(() => (source.value ? placementOf(source.value) : { nodes: {}, groups: [] }));
   const current = shallowRef<PlacementDto>(base.value);
   const undos = ref<PlacementDto[]>([]);
@@ -55,6 +80,11 @@ export function useLayoutDraft(source: Ref<WorkflowLayoutDto | undefined>) {
   });
 
   const layout = computed(() => (source.value ? withPlacement(source.value, current.value) : undefined));
+  const view = computed((): Scoped | undefined => {
+    const l = layout.value;
+    const s = scope.value ? l?.subgraphs?.[scope.value] : undefined;
+    return s ? { nodes: s.nodes, links: s.links, groups: s.groups } : l;
+  });
   const dirty = computed(() => JSON.stringify(current.value) !== JSON.stringify(base.value));
 
   function begin() {
@@ -62,18 +92,21 @@ export function useLayoutDraft(source: Ref<WorkflowLayoutDto | undefined>) {
     redos.value = [];
   }
   function move(m: Move) {
-    const nodes = { ...current.value.nodes };
-    const groups = [...current.value.groups];
+    const p = current.value;
+    const at = scope.value;
+    const nodes = { ...p.nodes };
     for (const [id, x, y] of m.nodes ?? []) nodes[id] = [x, y];
+    const groups = [...((at ? p.subgroups?.[at] : p.groups) ?? [])];
     for (const [k, x, y] of m.groups ?? []) {
       const g = groups[k];
       if (g) groups[k] = [x, y, g[2], g[3]];
     }
-    current.value = { nodes, groups };
+    current.value = at ? { ...p, nodes, subgroups: { ...p.subgroups, [at]: groups } } : { ...p, nodes, groups };
   }
+  /** 자동 정리는 최상위만 낸다: 상자 안 배치는 그대로 둔다. */
   function replace(p: PlacementDto) {
     begin();
-    current.value = p;
+    current.value = { ...current.value, ...p, nodes: { ...current.value.nodes, ...p.nodes } };
   }
   function step(from: Ref<PlacementDto[]>, to: Ref<PlacementDto[]>) {
     const prev = from.value.at(-1);
@@ -84,6 +117,7 @@ export function useLayoutDraft(source: Ref<WorkflowLayoutDto | undefined>) {
   }
   return {
     layout,
+    view,
     dirty,
     placement: () => current.value,
     begin,

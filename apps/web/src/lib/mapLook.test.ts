@@ -18,7 +18,5 @@ describe('mapLook', () => {
     expect(nodeAccess('v', ctx)).toEqual({ value: true, enter: false, pick: true });
     expect(nodeAccess('s', ctx)).toEqual({ value: false, enter: true, pick: true });
     expect(nodeAccess('x', ctx).pick).toBe(false);
-    // 배치 편집 중에는 아무 노드나 고르고, 안으로 들어가지는 않는다.
-    expect(nodeAccess('s', { ...ctx, editing: true })).toEqual({ value: false, enter: false, pick: true });
   });
 });

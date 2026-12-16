@@ -85,11 +85,15 @@ export interface NodeAccess {
   enter: boolean;
   pick: boolean;
 }
+/** 편집 중 본문을 누르면 고르기(옮기기), 들어가기는 아래 띠로만. */
+export const entersOnPress = (can: NodeAccess, pill: boolean, editing: boolean) =>
+  can.enter && (pill || (!can.value && !editing));
+
 export function nodeAccess(
   id: string,
   ctx: { editable: ReadonlySet<string>; enterable: Readonly<Record<string, unknown>>; editing: boolean },
 ): NodeAccess {
   const value = ctx.editable.has(id);
-  const enter = !ctx.editing && id in ctx.enterable;
+  const enter = id in ctx.enterable;
   return { value, enter, pick: value || ctx.editing || enter };
 }
