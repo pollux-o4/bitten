@@ -3,6 +3,7 @@ import {
   changedValues,
   defaultValues,
   homeLabels,
+  imageRef,
   initialValues,
   optionLabel,
   parseOption,
@@ -75,5 +76,18 @@ describe('WF-003 기본값', () => {
       { key: '8.steps', kind: 'number' as const },
     ];
     expect(defaultValues({ '1.image': 'a.png', '8.steps': 9 }, opts)).toEqual({ '8.steps': 9 });
+  });
+});
+
+describe('EDIT-002 이미지 칸 값', () => {
+  it('edit_002_image_ref_null: 엔진에서 비운 칸(null)도 화면을 멈추지 않고 빈 값으로 읽는다', () => {
+    expect(imageRef(null)).toEqual({});
+    expect(imageRef(undefined)).toEqual({});
+  });
+  it('edit_002_image_ref_kinds: 내 그림·업로드는 파일, 엔진 input·문자열은 이름', () => {
+    expect(imageRef({ asset: 'a1' })).toEqual({ file: 'a1', hint: undefined });
+    expect(imageRef({ upload: 'u1' })).toEqual({ file: 'u1', hint: undefined });
+    expect(imageRef({ engineInput: 'cat.png' })).toEqual({ file: undefined, hint: 'cat.png' });
+    expect(imageRef('cat.png')).toEqual({ hint: 'cat.png' });
   });
 });

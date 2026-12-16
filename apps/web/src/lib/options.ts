@@ -117,3 +117,15 @@ export function changedValues(
   const base = new Map(options.map((o) => [o.key, JSON.stringify(o.value)]));
   return Object.fromEntries(Object.entries(values).filter(([k, v]) => JSON.stringify(v) !== base.get(k)));
 }
+
+/**
+ * EDIT-002 이미지 칸 값 읽기. 엔진 편집기에서 비운 칸은 null로 온다(typeof null === 'object' 함정).
+ * file = 썸네일을 받을 bitten 파일 · hint = 엔진 input 이름(문자열 값 포함).
+ */
+export function imageRef(value: unknown): { file?: string | undefined; hint?: string | undefined } {
+  if (typeof value === 'string') return { hint: value };
+  if (!value || typeof value !== 'object') return {};
+  const v = value as Partial<Record<'asset' | 'upload' | 'engineInput', unknown>>;
+  const file = typeof v.asset === 'string' ? v.asset : typeof v.upload === 'string' ? v.upload : undefined;
+  return { file, hint: v.engineInput === undefined ? undefined : String(v.engineInput) };
+}

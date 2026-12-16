@@ -2,6 +2,7 @@
 import type { ImageInput, WorkflowOptionDto } from '@bitten/contracts';
 import { computed } from 'vue';
 import { api } from '../lib/api';
+import { imageRef } from '../lib/options';
 import { useBitten } from '../lib/store';
 import { useTask } from '../lib/task';
 import ImageSourcePicker from './ImageSourcePicker.vue';
@@ -13,16 +14,9 @@ const { upload, state } = useBitten();
 // 엔진 input 탭은 고른 엔진(자동이면 첫 엔진)의 파일을 보여 준다.
 const engineId = computed(() => (state.primaryEngine !== 'auto' ? state.primaryEngine : state.health?.engines[0]?.id));
 const { busy, run } = useTask();
-const src = computed(() => {
-  const v = value.value as Partial<{ asset: string; upload: string; engineInput: string }> | undefined;
-  const id = typeof v === 'object' ? (v.asset ?? v.upload) : undefined;
-  return id ? api.fileUrl(id, 'thumb') : undefined;
-});
-const hint = computed(() => {
-  const v = value.value;
-  if (typeof v === 'string') return v;
-  return typeof v === 'object' && v && 'engineInput' in v ? String(v.engineInput) : undefined;
-});
+const picked = computed(() => imageRef(value.value));
+const src = computed(() => (picked.value.file ? api.fileUrl(picked.value.file, 'thumb') : undefined));
+const hint = computed(() => picked.value.hint);
 async function pick(file: File) {
   const up = await run(() => upload(file));
   if (up) value.value = { upload: up.id } satisfies ImageInput;
