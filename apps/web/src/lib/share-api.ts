@@ -9,7 +9,10 @@ import {
   AssistEvent,
   apiPath,
   assistChatWire,
+  type ChannelDto,
+  type ChannelListDto,
   type CommentDto,
+  type CreateChannelDto,
   type DmKeysDto,
   type EngineDto,
   type JobDto,
@@ -25,8 +28,10 @@ import {
   type MessageDto,
   type ProfileAvatarDto,
   type ProfileDto,
+  type PublishPostDto,
   type PublishSharedDto,
   profileAvatarWire,
+  publishPostWire,
   publishSharedWire,
   type SealKeyDto,
   type SendSealedDto,
@@ -34,6 +39,7 @@ import {
   type ShareInviteDto,
   type ShareStateDto,
   type ThreadDto,
+  type UpdateChannelDto,
   type UpdateProfileDto,
 } from '@bitten/contracts';
 import { events, request, requestBytes, requestWire, wireInit } from './http';
@@ -106,6 +112,14 @@ export interface SharedGalleryApi {
   registerDmKey: (key: SealKeyDto) => Promise<void>;
   like: (item: string, on: boolean) => Promise<LikeStateDto>;
   activity: () => Promise<ActivityDto[]>;
+  /** SHARE-013 1: 글 + 첨부 여러 개. */
+  publishPost: (dto: PublishPostDto) => Promise<SharedItemDto>;
+  /** SHARE-013 6: 첨부 바이트(poster면 영상 첫 장면). */
+  attachmentUrl: (id: string, index: number, poster?: boolean) => string;
+  channels: () => Promise<ChannelListDto>;
+  createChannel: (dto: CreateChannelDto) => Promise<ChannelDto>;
+  updateChannel: (id: string, dto: UpdateChannelDto) => Promise<ChannelDto>;
+  removeChannel: (id: string) => Promise<void>;
 }
 interface SharedPaths {
   list: string;
@@ -123,6 +137,8 @@ interface SharedPaths {
   keysOf: string;
   like: string;
   activity: string;
+  channels: string;
+  channel: string;
 }
 const sharedGalleryAt = (p: SharedPaths): SharedGalleryApi => ({
   list: (q = {}) => {
@@ -151,6 +167,12 @@ const sharedGalleryAt = (p: SharedPaths): SharedGalleryApi => ({
   registerDmKey: (key) => request<void>(p.keys, 'POST', key),
   like: (id, on) => request<LikeStateDto>(apiPath(p.like, { id }), on ? 'PUT' : 'DELETE'),
   activity: () => request<ActivityDto[]>(p.activity),
+  publishPost: (dto) => requestWire<SharedItemDto, PublishPostDto>(p.list, 'POST', publishPostWire, dto),
+  attachmentUrl: (id, i, poster) => `${apiPath(p.file, { id })}?i=${i}${poster ? '&poster=1' : ''}`,
+  channels: () => request<ChannelListDto>(p.channels),
+  createChannel: (dto) => request<ChannelDto>(p.channels, 'POST', dto),
+  updateChannel: (id, dto) => request<ChannelDto>(apiPath(p.channel, { id }), 'PATCH', dto),
+  removeChannel: (id) => request<void>(apiPath(p.channel, { id }), 'DELETE'),
 });
 export const sharedGalleryApi = {
   owner: sharedGalleryAt({
@@ -169,6 +191,8 @@ export const sharedGalleryApi = {
     keysOf: API.sharedDmKeysOf,
     like: API.sharedLike,
     activity: API.sharedActivity,
+    channels: API.sharedChannels,
+    channel: API.sharedChannel,
   }),
   member: sharedGalleryAt({
     list: API.memberGallery,
@@ -186,7 +210,15 @@ export const sharedGalleryApi = {
     keysOf: API.memberDmKeysOf,
     like: API.memberLike,
     activity: API.memberActivity,
+    channels: API.memberChannels,
+    channel: API.memberChannel,
   }),
+};
+
+/** SHARE-013 10·5: 방장만 — 채널 순서, 게시물 고정. */
+export const hostFeedApi = {
+  reorderChannels: (ids: string[]) => request<void>(API.sharedChannelOrder, 'PUT', { ids }),
+  pin: (id: string, pinned: boolean) => request<void>(apiPath(API.sharedPin, { id }), 'PUT', { pinned }),
 };
 
 export const inviteUrl = (code: string, origin: string) => `${origin}/#join/${code}`;
