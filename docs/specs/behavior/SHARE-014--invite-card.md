@@ -1,4 +1,4 @@
-# SHARE-012 · 초대 한 장(기기 공유 링크 + 참여 링크)과 bitten 전용 포트
+# SHARE-014 · 초대 한 장(기기 공유 링크 + 참여 링크)과 bitten 전용 포트
 
 - 상태: draft · 상위: `PRD` 함께 쓰기 · 기대: `SHARE-002`(믿음 수준·단계) · 결정: `ADR-0030`
 
@@ -28,6 +28,6 @@
 
 ## 검증
 
-- host Vitest `share_012_*`(포트 선택·url·env, 링크 저장·지움·400·권한).
-- web `SHARE-002.feature`의 `@SHARE-012` 사례(포트 규칙, 링크 저장 단계).
+- host Vitest `share_014_*`(포트 선택·url·env, 링크 저장·지움·400·권한).
+- web `SHARE-002.feature`의 `@SHARE-014` 사례(포트 규칙, 링크 저장 단계).
 - e2e `share_002_settings_wired`: 잘못된 링크 잠김 → 저장 → 초대 QR 두 장 → 한 번에 복사 내용 → 참여자 설정의 「내 PC도 열기」.

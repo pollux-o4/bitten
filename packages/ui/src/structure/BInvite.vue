@@ -4,7 +4,7 @@ import BPressButton from '../control/BPressButton.vue';
 import { t } from '../copy';
 
 /**
- * Structure: 초대 한 장(SHARE-012). 손님이 따라 할 순서대로 링크마다 QR·주소·복사를 한 칸씩.
+ * Structure: 초대 한 장(SHARE-014). 손님이 따라 할 순서대로 링크마다 QR·주소·복사를 한 칸씩.
  * QR 모듈은 부르는 쪽이 계산해 넘긴다(ui는 그리기만). 휴대폰에서 찍기 쉽게 어두운 모듈·밝은 바탕은 테마와 무관하게 고정.
  */
 export interface InviteItem {

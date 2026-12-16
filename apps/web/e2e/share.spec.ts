@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-// share_002_settings_wired (SHARE-001 흐름 + SHARE-012 기기 공유 링크·초대 QR, 1회용·기억은 host 단위·SHARE-001.feature·share_002_trust_remembered가 맡는다): 설정에서 켜기·공개·초대(실제 /api/share) → 참여자가 링크 → 이름 → 만들기 → 갤러리.
+// share_002_settings_wired (SHARE-001 흐름 + SHARE-014 기기 공유 링크·초대 QR, 1회용·기억은 host 단위·SHARE-001.feature·share_002_trust_remembered가 맡는다): 설정에서 켜기·공개·초대(실제 /api/share) → 참여자가 링크 → 이름 → 만들기 → 갤러리.
 // 함께 쓰기 켜기는 공유 host 전체를 바꾸므로 @global.
 const GRAPH = {
   '5': { class_type: 'CLIPTextEncode', inputs: { clip: ['2', 0], text: '기본' } },
@@ -26,7 +26,7 @@ test('share_002_settings_wired 설정에서 켜고 만든 초대 링크로 들�
   await expect(page.getByText('친구도 Grub 쓰기')).toBeVisible();
   await page.getByRole('checkbox', { name: new RegExp(name) }).click();
   await page.getByRole('checkbox', { name: /가족·믿는 지인/ }).click();
-  // SHARE-012: 이 PC 기기 공유 링크를 붙여 넣으면(host 저장) 공유 단계가 끝난다. 잘못된 링크는 저장 단추가 잠긴다.
+  // SHARE-014: 이 PC 기기 공유 링크를 붙여 넣으면(host 저장) 공유 단계가 끝난다. 잘못된 링크는 저장 단추가 잠긴다.
   const field = page.getByRole('textbox', { name: '기기 공유 링크' });
   await field.fill('https://example.com/x');
   await expect(page.getByText('Tailscale 공유 링크(https://login.tailscale.com/…)만 가능')).toBeVisible();
@@ -76,7 +76,7 @@ test('share_002_settings_wired 설정에서 켜고 만든 초대 링크로 들�
   await expect(member.getByRole('heading', { name: '설정', exact: true })).toBeVisible();
   await expect(member.getByText('서버 PC')).toHaveCount(0);
   await expect(member.getByText('앱 설치', { exact: true }).first()).toBeVisible();
-  // SHARE-012 8: 받은 쪽도 되돌려 초대하는 길이 설정에 있다.
+  // SHARE-014 8: 받은 쪽도 되돌려 초대하는 길이 설정에 있다.
   await expect(member.getByText('내 PC도 열기').first()).toBeVisible();
   await expect(member.getByRole('button', { name: '안내 보기' })).toHaveCount(0);
   await member.getByRole('button', { name: '홈' }).click();

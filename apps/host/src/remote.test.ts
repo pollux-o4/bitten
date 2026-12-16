@@ -32,7 +32,7 @@ describe('UI-008 원격 접속 상태', () => {
   });
 });
 
-describe('SHARE-012 serve 포트 선택·URL 표기·환경 파싱', () => {
+describe('SHARE-014 serve 포트 선택·URL 표기·환경 파싱', () => {
   it.each([
     [
       '기본 포트(41873)는 url에 포트 포함, 443은 무시',
@@ -52,7 +52,7 @@ describe('SHARE-012 serve 포트 선택·URL 표기·환경 파싱', () => {
       8443,
       { tailscale: 'running', port: 8443, url: 'https://pc.tail1.ts.net:8443' },
     ],
-  ])('share_012_remote_port: %s', (_, serve, port, want) => {
+  ])('share_014_remote_port: %s', (_, serve, port, want) => {
     expect(remoteFrom({ BackendState: 'Running' }, serve, port)).toEqual(want);
   });
 
@@ -63,7 +63,7 @@ describe('SHARE-012 serve 포트 선택·URL 표기·환경 파싱', () => {
     ['65536은 무효', { BITTEN_SERVE_PORT: '65536' }, SERVE_PORT_DEFAULT],
     ['소수는 무효', { BITTEN_SERVE_PORT: '443.5' }, SERVE_PORT_DEFAULT],
     ['숫자 아님', { BITTEN_SERVE_PORT: 'abc' }, SERVE_PORT_DEFAULT],
-  ])('share_012_serve_port_env: %s', (_, env, want) => {
+  ])('share_014_serve_port_env: %s', (_, env, want) => {
     expect(servePortFromEnv(env)).toBe(want);
   });
 });

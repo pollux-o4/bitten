@@ -7,7 +7,7 @@ export default {
   title: 'App/방장/설정/방 공유',
   component: SharePanel,
   tags: ['review'],
-  parameters: { layout: 'padded', spec: 'SHARE-002' }, // 초대 한 장·포트: SHARE-012,
+  parameters: { layout: 'padded', spec: 'SHARE-002' }, // 초대 한 장·포트: SHARE-014,
 };
 const flows = [
   { id: 'a', name: 'Z-Image 텍스트→이미지', shared: true },

@@ -38,7 +38,7 @@ export interface Reach {
   acl?: string;
 }
 
-// SHARE-012: 내 계정은 전체, 공유자는 이 PC의 serve 포트만 허용.
+// SHARE-014: 내 계정은 전체, 공유자는 이 PC의 serve 포트만 허용.
 const sharedAcl = (ip: string, port: number) =>
   JSON.stringify(
     {
@@ -83,7 +83,7 @@ export function saveTrust(
 export type StepState = 'done' | 'current' | 'next';
 interface StepFacts {
   invited: boolean;
-  // SHARE-012
+  // SHARE-014
   linked: boolean;
   acked: ReadonlySet<string>;
 }

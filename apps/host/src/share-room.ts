@@ -1,4 +1,4 @@
-// SHARE-001 12 · SHARE-012
+// SHARE-001 12 · SHARE-014
 import { deviceLink, roomTag } from '@bitten/contracts';
 import { HttpError } from './errors.ts';
 import type { AuditRecord, ShareConfig } from './share-records.ts';
@@ -29,7 +29,7 @@ export function roomSettings(store: Store, config: () => ShareConfig, audit: Aud
   };
   return {
     setTag: (raw: string) => set('tag', raw),
-    // SHARE-012
+    // SHARE-014
     setDeviceLink: (raw: string) => set('deviceLink', raw),
   };
 }

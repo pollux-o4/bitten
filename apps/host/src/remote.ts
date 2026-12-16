@@ -16,7 +16,7 @@ interface Serve {
   AllowFunnel?: Record<string, boolean>;
 }
 
-// SHARE-012
+// SHARE-014
 export function servePortFromEnv(env: Record<string, string | undefined>): number {
   const raw = env.BITTEN_SERVE_PORT?.trim();
   if (!raw || !/^\d+$/.test(raw)) return SERVE_PORT_DEFAULT;

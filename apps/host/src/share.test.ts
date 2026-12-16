@@ -232,7 +232,7 @@ describe('SHARE-001 함께 쓰기 1차 host', () => {
     expect(((await jobs.json()) as unknown[]).length).toBe(1);
   });
 
-  it('share_012_device_link: 기기 공유 링크 저장·지움·400·주인 아닌 요청 거부', async () => {
+  it('share_014_device_link: 기기 공유 링크 저장·지움·400·주인 아닌 요청 거부', async () => {
     const h = await start();
     const link = 'https://login.tailscale.com/admin/invite/abc123';
     expect((await h.call('PUT', '/api/share/device-link', { url: link })).status).toBe(204);

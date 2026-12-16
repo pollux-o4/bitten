@@ -1,4 +1,4 @@
-// SHARE-012: 이 PC 기기 공유 링크. 손님은 bitten 주소에 닿기 전에 이 링크로 공유를 먼저 받는다.
+// SHARE-014: 이 PC 기기 공유 링크. 손님은 bitten 주소에 닿기 전에 이 링크로 공유를 먼저 받는다.
 import * as v from 'valibot';
 
 const DEVICE_LINK_HOSTS: ReadonlySet<string> = new Set(['login.tailscale.com']);

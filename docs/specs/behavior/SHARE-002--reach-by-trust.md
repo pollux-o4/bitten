@@ -13,7 +13,7 @@
 | stranger | 잘 모르는 사람 | 가능 | 이 PC만 기기 공유 → 접근 규칙 붙여넣기 → 초대 링크 |
 
 1. 수준을 고르기 전에는 초대 링크를 만들 수 없다. `self`는 초대 단추를 숨긴다.
-2. `stranger`의 접근 규칙은 실행 중에 이 PC의 tailnet 주소(`GET /api/remote`의 `ip`)로 만든다(`CFG-001`). 규칙은 공유받은 사람(`autogroup:shared`)에게 이 PC의 bitten serve 포트(`SHARE-012`)만 열고, 내 계정 기기(`autogroup:member`)는 그대로 둔다.
+2. `stranger`의 접근 규칙은 실행 중에 이 PC의 tailnet 주소(`GET /api/remote`의 `ip`)로 만든다(`CFG-001`). 규칙은 공유받은 사람(`autogroup:shared`)에게 이 PC의 bitten serve 포트(`SHARE-014`)만 열고, 내 계정 기기(`autogroup:member`)는 그대로 둔다.
 3. 주소를 모르면(꺼짐·응답 없음) 규칙 대신 "Tailscale 연결 뒤 규칙 생성" 안내를 보인다.
 
 ## 단계 안내
@@ -23,7 +23,7 @@
 
 ## 범위 밖
 
-- 포트·기기 공유 링크·초대 한 장은 `SHARE-012`.
+- 포트·기기 공유 링크·초대 한 장은 `SHARE-014`.
 
 - Tailscale 관리 화면 자동 조작(OAuth)은 후속.
 
