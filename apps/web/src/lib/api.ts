@@ -56,6 +56,8 @@ import {
   type VaultSetupDto,
   VaultStatusDto,
   type VaultUnlockDto,
+  type WorkflowActDto,
+  WorkflowActResultDto,
   WorkflowDetailDto,
   WorkflowDto,
 } from '@bitten/contracts';
@@ -139,6 +141,8 @@ export const api = {
     }),
   patchWorkflow: (id: string, req: PatchWorkflowDto) =>
     call(WorkflowDetailDto, apiPath(API.workflow, { workflowId: id }), json('PATCH', req)),
+  workflowAct: (id: string, req: WorkflowActDto) =>
+    call(WorkflowActResultDto, apiPath(API.workflowAct, { workflowId: id }), json('POST', req)),
   workflowOptions: (id: string, values: Record<string, unknown>) =>
     call(WorkflowDetailDto, apiPath(API.workflowOptions, { workflowId: id }), json('POST', { values })),
   arrangeWorkflow: (id: string) => call(PlacementDto, apiPath(API.workflowArrange, { workflowId: id })),

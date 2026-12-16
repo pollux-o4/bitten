@@ -8,6 +8,12 @@ export interface NodeEntry {
   /** 옵션 key → 이 노드에서 보일 이름(서브그래프 switch 구분용). */
   labels?: Map<string, string>;
   special: string[];
+  /** WF-004: 확장 단추(누를 자리·지금 이름). */
+  actions: NodeAction[];
+}
+export interface NodeAction {
+  action: string;
+  name: string;
 }
 
 /** 서브그래프 상자는 바깥 인터페이스라 끌어올린 값(widget.from)도 갖는다. */
@@ -20,7 +26,7 @@ export function nodeIndex(
   const entry = (id: string, fallback: string) => {
     const found = out.get(id);
     if (found) return found;
-    const e: NodeEntry = { label: fallback, options: [], special: [] };
+    const e: NodeEntry = { label: fallback, options: [], special: [], actions: [] };
     out.set(id, e);
     return e;
   };
@@ -37,7 +43,10 @@ export function nodeIndex(
     const e = entry(n.id, n.title);
     e.label = nodeLabel(n, terms);
     e.desc = nodeDesc(n.type, terms);
-    for (const w of n.widgets ?? []) addHoisted(e, w);
+    for (const w of n.widgets ?? []) {
+      if (w.kind === 'action' && w.action) e.actions.push({ action: w.action, name: w.name });
+      else addHoisted(e, w);
+    }
   }
   // 배치가 없는 노드도 값은 고칠 수 있다.
   for (const o of options) entry(o.node, o.type).options.push(o);
@@ -46,4 +55,4 @@ export function nodeIndex(
 }
 
 export const editableIds = (index: ReadonlyMap<string, NodeEntry>) =>
-  new Set([...index].flatMap(([id, e]) => (e.options.length || e.special.length ? [id] : [])));
+  new Set([...index].flatMap(([id, e]) => (e.options.length || e.special.length || e.actions.length ? [id] : [])));

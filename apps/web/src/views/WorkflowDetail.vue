@@ -4,6 +4,7 @@ import { BConfirm, BIcon, BPressButton, t } from '@bitten/ui';
 import { type ComponentPublicInstance, computed, nextTick, ref, toRef, watch } from 'vue';
 import { useCanvasLayout } from '../lib/canvasLayout';
 import { useReturn } from '../lib/comfySync';
+import { useExtensionActions } from '../lib/extensionActions';
 import { useLayoutEditor } from '../lib/layoutEditor';
 import { nodeIndex } from '../lib/nodeIndex';
 import { useNodeSelection } from '../lib/nodeSelection';
@@ -20,6 +21,7 @@ import { workflowNotes } from '../lib/workflowNotes';
 import { nodeOrder, sectionsOf } from '../lib/workflowSections';
 import MapEditBar from './MapEditBar.vue';
 import MapInlineEdit from './MapInlineEdit.vue';
+import SurfaceSheet from './SurfaceSheet.vue';
 import WorkflowFileSheet from './WorkflowFileSheet.vue';
 import WorkflowGraph from './WorkflowGraph.vue';
 import WorkflowHistory from './WorkflowHistory.vue';
@@ -43,11 +45,12 @@ function blank() {
   focus.value = '';
   folded.value = true;
 }
-const { values, view, changes } = useRunValues(
+const { values, view, changes, adopt } = useRunValues(
   toRef(() => props.workflow),
   bitten.workflowOptions,
   () => (focus.value = ''),
 );
+const actions = useExtensionActions({ id: () => props.workflow.id, changes: () => changes(), adopt });
 
 const index = computed(() => nodeIndex(view.value));
 const titles = computed(() => new Map([...index.value].map(([id, e]) => [id, e.label])));
@@ -218,11 +221,12 @@ async function promote() {
       <Transition name="v-view">
         <WorkflowInspector v-if="!editing" :edge="!keepDock" ref="inspector" v-model="values" v-model:focus="focus" v-model:hover="hover" v-model:folded="folded" :sections="sections" :titles="titles" :descs="descs" :notes="notes"
           :node="node" :total="order.length" :editor="workflow.editor" :path="workflow.path" :blocked="view.blocked" :skipped="workflow.notes" :running="running" :error="bitten.state.error" :floating="wide" :style="panelStyle"
-          :promoting="promoting" @run="run" @promote="promote" @step="step" @close="focus = ''">
+          :promoting="promoting" :acting="actions.busy.value" :act-error="actions.error.value" @run="run" @promote="promote" @step="step" @close="focus = ''" @act="actions.press">
           <template v-if="job" #status><WorkflowRunStatus :job="job" :engine="engine" @cancel="cancel" @open="emit('open', $event)" /></template>
         </WorkflowInspector>
       </Transition>
     </div>
+    <SurfaceSheet :layers="actions.layers.value" :busy="actions.busy.value === 'surface'" @touch="actions.touch" />
     <Transition name="v-sheet">
       <BConfirm v-if="leaving" :title="t('workflow.leave.title')" :body="t('workflow.leave.body')" :action="t('workflow.leave.action')" :cancel="t('workflow.leave.stay')"
         @confirm="emit('back')" @cancel="leaving = false" />

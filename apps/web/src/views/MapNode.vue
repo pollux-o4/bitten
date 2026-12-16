@@ -89,6 +89,10 @@ const press = (pill = false) => emit('press', props.node.id, pill);
         <text :x="w.x + 8" :y="w.y + 13" class="label" :fill="NODE.dim">{{ w.name }}</text>
         <text v-for="(l, j) in areaLines(w.value, w.w, w.h)" :key="j" :x="w.x + 8" :y="w.y + 30 + j * 16" class="area" :fill="NODE.text">{{ l }}</text>
       </template>
+      <template v-else-if="w.kind === 'action'">
+        <rect :x="w.x" :y="w.y" :width="w.w" :height="w.h" rx="5" :fill="NODE.widget" class="frame" />
+        <text :x="w.x + w.w / 2" :y="w.y + 14" class="widget" text-anchor="middle" :fill="NODE.text">{{ clip(String(w.value ?? w.name), w.w - 16) }}</text>
+      </template>
       <template v-else-if="w.kind === 'toggle'">
         <text :x="w.x + 2" :y="w.y + 14" class="widget" :fill="NODE.dim">{{ w.name }}</text>
         <rect :x="w.x + w.w - 30" :y="w.y + 2" width="30" height="16" rx="8" :fill="w.value ? 'var(--tint)' : '#555'" class="frame" />
@@ -143,7 +147,7 @@ const press = (pill = false) => emit('press', props.node.id, pill);
 .ring.soft{stroke-opacity:.55}
 .editable{fill:var(--tint-ink)}
 .row-on .frame{stroke:var(--tint-ink);stroke-opacity:.32;stroke-width:1}
-.wg:not(.row-on){opacity:.6}
+.wg:not(.row-on,.wg-action){opacity:.6}
 .inline{cursor:text}
 .inline.wg-toggle,.inline.wg-combo,.inline.wg-upload{cursor:pointer}
 @media (hover:hover){.inline:hover .frame{stroke:var(--tint);stroke-opacity:1;stroke-width:1.5px;vector-effect:non-scaling-stroke}}

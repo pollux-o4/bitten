@@ -3,7 +3,7 @@ import { ref, shallowRef } from 'vue';
 import type { NodeEntry } from './nodeIndex';
 import { useNodeSelection } from './nodeSelection';
 
-const entry = (label: string, special: string[] = ['x']): NodeEntry => ({ label, options: [], special });
+const entry = (label: string, special: string[] = ['x']): NodeEntry => ({ label, options: [], special, actions: [] });
 function setup() {
   const index = shallowRef(
     new Map([

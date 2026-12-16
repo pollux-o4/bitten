@@ -18,7 +18,7 @@ const press =
   };
 
 export default {
-  title: 'App/방장/워크플로/상세',
+  title: 'App/방장/워크플로/상세/지도',
   tags: ['review'],
   parameters: { layout: 'fullscreen', spec: 'WF-002' },
   render: () => ({ components: { App }, template: '<App />' }),

@@ -9,7 +9,7 @@ import { scenario } from './scenario';
 const ID = 'local:edit/head-swap.json';
 
 export default {
-  title: 'App/방장/워크플로/실행 기록',
+  title: 'App/방장/워크플로/상세/실행 기록',
   tags: ['review'],
   parameters: { layout: 'fullscreen', spec: 'WF-002' },
   render: () => ({ components: { App }, template: '<App />' }),

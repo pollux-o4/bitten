@@ -8,6 +8,7 @@ import { headParts } from '../lib/panelHead';
 import type { WorkflowNote } from '../lib/workflowNotes';
 import type { Section } from '../lib/workflowSections';
 import ComfyEdit from './ComfyEdit.vue';
+import NodeActions from './NodeActions.vue';
 import NodeFields from './NodeFields.vue';
 import NodeHead from './NodeHead.vue';
 import ToolButton from './ToolButton.vue';
@@ -30,12 +31,16 @@ const props = defineProps<{
   floating: boolean;
   promoting?: boolean;
   edge?: boolean;
+  /** WF-004: 누르는 중인 단추·실패한 단추. */
+  acting?: string | undefined;
+  actError?: { action: string; text: string } | undefined;
 }>();
 const emit = defineEmits<{
   run: [];
   promote: [];
   step: [delta: 1 | -1];
   close: [];
+  act: [action: string];
 }>();
 defineSlots<{ status?: () => unknown }>();
 const values = defineModel<Record<string, unknown>>({ required: true });
@@ -91,6 +96,7 @@ watch(
       <Transition name="v-fold" mode="out-in">
         <div v-if="node" :key="node.id" class="overview">
           <NodeFields v-model="values" :options="node.options" :label-of="label" />
+          <NodeActions v-if="node.actions.length" :actions="node.actions" :busy="acting" :error="actError" @press="emit('act', $event)" />
           <ComfyEdit v-if="editor && node.special.length" :editor="editor" :path="path ?? ''" special />
         </div>
         <div v-else class="overview">

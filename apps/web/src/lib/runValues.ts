@@ -39,14 +39,24 @@ export function useRunValues(
       const next = await load(id, picked);
       // 새 모양을 읽지 못했으면 지금 칸을 그대로 둔다(실행할 때 까닭을 알린다).
       if (!next || next.blocked || turn !== asked || id !== workflow.value.id) return;
-      const before = view.value.options;
-      reshaped.value = next;
-      values.value = { ...carryValues(values.value, before, next.options), ...pick(values.value, next.shape ?? []) };
+      adopt(next);
     },
   );
 
+  /** 새로 읽은 상세(모양이 바뀜·확장 단추 결과)를 보기로 삼고, 고친 값은 지킨다. */
+  function adopt(next: WorkflowDetailDto, extra: Values = {}) {
+    if (next.id !== workflow.value.id) return;
+    const before = view.value.options;
+    reshaped.value = next;
+    values.value = {
+      ...carryValues(values.value, before, next.options),
+      ...pick(values.value, next.shape ?? []),
+      ...extra,
+    };
+  }
+
   const changes = () => changedValues(values.value, [...view.value.options, ...workflow.value.options]);
-  return { values, view, changes };
+  return { values, view, changes, adopt };
 }
 
 const pick = (from: Readonly<Values>, keys: readonly string[]): Values =>
