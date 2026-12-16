@@ -98,7 +98,7 @@ const bittenPage = (() => {
   /** 칸 등록: 제어 대상(slots)은 먼저 나온 위젯(승격 상자 우선), 저장 대상(owners)은 실제 리프 노드(!subgraph)가 주인. */
   function register(acc, key, node, w, id) {
     if (!acc.slots.has(key)) acc.slots.set(key, w);
-    if (!acc.owners.has(key) || !node.subgraph) acc.owners.set(key, { id, node });
+    if (!acc.owners.has(key) || !node.subgraph) acc.owners.set(key, { id, node, widget: w });
     if (isDynamic(node, w.name)) acc.shape.push(key);
   }
 
@@ -211,16 +211,43 @@ const bittenPage = (() => {
     return { widgets, slots, owners, shape, uploads, special, missing: [...missing].sort(), notes };
   }
 
+  let loadedSig = '';
+
+  /** 배치(pos·size·bounding)를 제외한 논리 그래프 서명. widgetValues 직후 read의 중복 loadGraphData를 건너뛴다. */
+  function graphSignature(workflow, overrides = {}) {
+    if (!workflow || typeof workflow !== 'object') return '';
+    const subById = new Map((workflow.definitions?.subgraphs ?? []).map((s) => [s.id, s]));
+    const parts = [];
+    const visit = (g, prefix) => {
+      for (const n of g?.nodes ?? []) {
+        const path = prefix + n.id;
+        const wv = Object.hasOwn(overrides, path) ? overrides[path] : n.widgets_values;
+        parts.push([path, n.type, n.mode ?? 0, wv ?? null]);
+        const sub = subById.get(n.type);
+        if (sub) visit(sub, `${path}:`);
+      }
+      parts.push(g?.links ?? []);
+    };
+    visit(workflow, '');
+    return JSON.stringify(parts);
+  }
+
   async function load(workflow) {
+    const sig = graphSignature(workflow);
+    if (sig && sig === loadedSig) return;
+    loadedSig = '';
     try {
       await app.loadGraphData(workflow, true, false, null);
     } catch (err) {
       // 그래프를 다 편 뒤 탭을 만들다 실패하는 수가 있다(1.57 곡선 위젯). 노드가 모두 섰으면 읽을 수 있다.
       if (app.graph.nodes.length !== workflow.nodes.length) throw err;
     }
+    loadedSig = sig;
   }
 
   async function applyShape(values) {
+    if (!Object.keys(values).length) return;
+    loadedSig = '';
     for (const [key, value] of Object.entries(values)) {
       const w = survey().slots.get(key);
       if (!w) continue;
@@ -273,10 +300,15 @@ const bittenPage = (() => {
       if (!w || !owner) continue;
       w.value = value;
       w.callback?.(value);
+      if (owner.widget && owner.widget !== w && owner.widget.value !== value) {
+        owner.widget.value = value;
+        owner.widget.callback?.(value);
+      }
       touched.set(owner.id, owner.node);
     }
     const out = {};
     for (const [id, node] of touched) out[id] = plain(node.serialize?.().widgets_values ?? node.widgets_values ?? []);
+    loadedSig = graphSignature(workflow, out);
     return JSON.stringify(out);
   }
   return { ready, read, widgetValues };
