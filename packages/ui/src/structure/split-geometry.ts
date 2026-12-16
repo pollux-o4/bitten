@@ -34,8 +34,10 @@ export const stageGeometry = (
   tiles: readonly [Box, Box],
   split: boolean,
   radius: string,
+  /** 옆 열에 맞출 최소 높이(px): 대기 그림이 그만큼 늘어난다. */
+  fill = 0,
 ): StageGeometry => {
-  const idleH = width * IDLE_RATIO;
+  const idleH = Math.max(width * IDLE_RATIO, fill);
   const naturalH = naturalHeight(tiles);
   const layerH = Math.max(idleH, naturalH);
   const marginBottom = split ? 0 : idleH - naturalH;

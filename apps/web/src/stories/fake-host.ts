@@ -55,6 +55,7 @@ export const SCENARIOS = [
   'owner-waiting',
   'member-failed',
   'member-two-engines',
+  'home-form',
 ] as const;
 type Scenario = (typeof SCENARIOS)[number];
 
@@ -232,8 +233,55 @@ const longRows = Array.from({ length: 14 }, (_, i) => {
   return { ...workflowRow, id: `local:${path}`, path, name: path.split('/')[1]?.replace('.json', '') ?? path };
 });
 /** 이 엔진에 없는 노드가 있는 워크플로: 실행 대신 고칠 곳을 알린다. */
+/** 홈 만들기 폼 검수: 엔진 이름표가 원시 키(positive_prompt)인 기본 노드 값. */
+const RAW_KEYED: WorkflowDetailDto['options'] = [
+  {
+    key: '20.value',
+    node: '20',
+    input: 'value',
+    label: 'positive_prompt',
+    type: 'PrimitiveStringMultiline',
+    kind: 'text',
+    value: '',
+    role: 'prompt',
+  },
+  {
+    key: '21.value',
+    node: '21',
+    input: 'value',
+    label: 'negative_prompt',
+    type: 'PrimitiveStringMultiline',
+    kind: 'text',
+    value: 'worst quality, bad anatomy, watermark',
+    role: 'negative',
+  },
+];
 const blocked = (s: Scenario): WorkflowDetailDto =>
-  s === 'workflow-blocked' ? { ...workflow, blocked: 'ReActorFaceSwap 노드 없음' } : workflow;
+  s === 'workflow-blocked'
+    ? { ...workflow, blocked: 'ReActorFaceSwap 노드 없음' }
+    : s === 'home-form'
+      ? { ...workflow, options: [...workflow.options, ...RAW_KEYED] }
+      : workflow;
+/** 홈 만들기 폼 검수: 커스텀 여럿(입력 칸이 많은 것·없는 것·긴 이름). */
+const formCustoms = (): CustomDto[] => [
+  {
+    id: 'c2',
+    name: 'image_moss_image_t2i',
+    workflow: workflow.id,
+    exposed: ['20.value', '21.value', '8.steps', '8.cfg'],
+    values: {},
+    createdAt: T0,
+  },
+  ...customs,
+  {
+    id: 'c3',
+    name: 'image_moss_image_t2i_bboxes 복사본',
+    workflow: workflow.id,
+    exposed: [],
+    values: {},
+    createdAt: T0,
+  },
+];
 /** 공식 템플릿: 상태마다 하나(받을 것·수정됨·최신) + 모델 있음/받기/라이선스 미상. */
 const OFFICIAL: OfficialWorkflowDto[] = [
   {
@@ -376,6 +424,9 @@ const health = (busy: boolean, none = false, s?: Scenario): HealthDto => ({
           vram: { used: busy ? 18.4 : 6.1, total: 24 },
           ...(s && BUSY[s] ? { busy: BUSY[s] } : {}),
         },
+        ...(s === 'home-form'
+          ? [{ id: 'eng-sub', label: '서브 GPU', state: 'up' as const, queue: 0, vram: { used: 3.2, total: 12 } }]
+          : []),
       ],
   ram: { used: busy ? 21.7 : 12.3, total: 31.3 },
 });
@@ -809,7 +860,7 @@ export const ROUTES = {
   [API.engines]: (s: Scenario) => enginesOf(s),
   [API.discover]: (s: Scenario) => (s === 'engines-found' ? [{ url: 'http://127.0.0.1:8188', version: '0.3.60' }] : []),
   [API.workflows]: (s: Scenario) => (s === 'workflows-empty' ? [] : s === 'workflows-long' ? longRows : [workflowRow]),
-  [API.customs]: () => customs,
+  [API.customs]: (s: Scenario) => (s === 'home-form' ? formCustoms() : customs),
   [API.jobs]: (s: Scenario) =>
     s === 'workflow-history'
       ? historyJobs

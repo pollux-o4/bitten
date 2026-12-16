@@ -50,7 +50,15 @@ function distinctLabels<T extends Labeled>(
     }),
   );
 }
-export const homeLabels = (options: readonly Labeled[]) => distinctLabels(options, [nameOf, optionLabel, withNode]);
+/** 홈에서만: 엔진 이름이 원시 키 꼴(positive_prompt)이면 bitten 이름으로. 사람이 붙인 이름은 그대로, 워크플로 화면은 원형 유지(WF-002). */
+const HOME_NAMES: Record<string, string> = {
+  ...NAMES,
+  positive: t('option.input.prompt'),
+  positive_prompt: t('option.input.prompt'),
+  negative: t('option.input.negativePrompt'),
+};
+const homeName: Namer = (o) => (o.label && /^[a-z0-9_]+$/.test(o.label) && HOME_NAMES[o.label]) || nameOf(o);
+export const homeLabels = (options: readonly Labeled[]) => distinctLabels(options, [homeName, optionLabel, withNode]);
 export function keyLabels(
   options: readonly (Labeled & Pick<WorkflowOptionDto, 'kind' | 'role'>)[],
   titleOf: (node: string) => string,

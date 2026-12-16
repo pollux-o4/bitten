@@ -130,6 +130,18 @@ describeFeature(feature, ({ Scenario, ScenarioOutline }) => {
     },
   );
 
+  ScenarioOutline('대기 무대는 옆 열 높이까지 늘고 그보다 줄지는 않는다', ({ Given, When, Then }, variables) => {
+    let tiles: readonly [Box, Box];
+    let geom: ReturnType<typeof stageGeometry>;
+    Given('폭 400 무대의 "1:1" "x" 배치', () => {
+      tiles = sampleTiles('1:1', 'x');
+    });
+    When('옆 열 높이 <옆> 에 맞춰 대기 무대 기하를 계산하면', () => {
+      geom = stageGeometry(400, tiles, false, '26px', Number(variables.옆));
+    });
+    Then('대기 높이는 <높이> 이다', () => expect(geom.idleH).toBe(Number(variables.높이)));
+  });
+
   Scenario('실행 상태에서 두 창은 각 칸 상자로 잘린다', ({ Given, When, Then }) => {
     let tiles: readonly [Box, Box];
     let geom: ReturnType<typeof stageGeometry>;
