@@ -11,6 +11,7 @@ import {
 import { type ChatTurn, t } from '@bitten/ui';
 import { computed, reactive } from 'vue';
 import { tError } from './errors';
+import { usePersisted } from './persisted';
 import { memberApi } from './share-api';
 
 export function applyEvent(turn: ChatTurn, event: AssistEvent): boolean {
@@ -159,7 +160,17 @@ function retry() {
   void ask(question.content);
 }
 
-const enabled = computed(() => Boolean(state.brief?.enabled));
+const shared = computed(() => Boolean(state.brief?.enabled));
+/** SHARE-001 13 */
+const hiddenOnThisDevice = usePersisted('bitten.grub.hidden', '');
+const hidden = computed({
+  get: () => hiddenOnThisDevice.value === '1',
+  set: (v: boolean) => {
+    hiddenOnThisDevice.value = v ? '1' : '';
+    if (v) state.open = false;
+  },
+});
+const enabled = computed(() => shared.value && !hidden.value);
 const canAttach = computed(() => room(state.pending) > 0);
 
 /** 참여자 앱: 갤러리 id는 방장 것이라 기기 사진만 쓴다. */
@@ -172,6 +183,8 @@ export function useAssist() {
   return {
     state,
     enabled,
+    shared,
+    hidden,
     canAttach,
     load,
     put,

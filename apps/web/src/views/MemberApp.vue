@@ -26,6 +26,7 @@ import InstallPanel from './InstallPanel.vue';
 import JoinPanel from './JoinPanel.vue';
 import LeavePanel from './LeavePanel.vue';
 import LookSettings from './LookSettings.vue';
+import MemberGrubSettings from './MemberGrubSettings.vue';
 import UndoToast from './UndoToast.vue';
 import ViewerOverlay from './ViewerOverlay.vue';
 import WelcomePanel from './WelcomePanel.vue';
@@ -146,6 +147,7 @@ const use = () => {
         <BBentoGrid>
           <BTile v-if="shows('me')" :span="4" :label="t('share.mine.me')">{{ name }}</BTile>
           <LookSettings v-if="shows('look')" />
+          <MemberGrubSettings v-if="shows('grub')" />
           <div v-if="shows('install')" ref="installAnchor" class="install-anchor">
             <InstallPanel single :status="installStatus" :here="here" :progress="steps.progress.value" :folded="steps.folded.value" @act="actInstall" @fold="steps.fold" @check="steps.recheck" />
           </div>

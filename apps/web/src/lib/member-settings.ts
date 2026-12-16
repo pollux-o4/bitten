@@ -2,13 +2,14 @@
 import { t } from '@bitten/ui';
 import type { Searchable } from './settings-search';
 
-export type MemberSetting = 'me' | 'look' | 'install' | 'giveBack' | 'passkey' | 'signout' | 'leave';
+export type MemberSetting = 'me' | 'look' | 'grub' | 'install' | 'giveBack' | 'passkey' | 'signout' | 'leave';
 
 /** passkey: 기기가 패스키를 못 쓰면 칸이 없다. */
 export const memberSettings = (passkey: boolean): Searchable<MemberSetting>[] =>
   [
     { id: 'me' as const, title: t('share.mine.me'), extra: [t('share.find.me')] },
     { id: 'look' as const, title: t('settings.theme.label'), extra: [t('settings.locale.label')] },
+    { id: 'grub' as const, title: t('share.grub.mine'), extra: [t('share.find.grub')] },
     { id: 'install' as const, title: t('settings.install.label'), extra: [t('settings.meta.device')] },
     { id: 'giveBack' as const, title: t('share.giveBack.label'), extra: [t('share.find.giveBack')] },
     { id: 'passkey' as const, title: t('share.mine.passkeyAdd'), extra: [t('share.find.passkey')] },
