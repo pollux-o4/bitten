@@ -7,6 +7,7 @@ import {
   BIcon,
   BPressButton,
   BProgressiveImage,
+  BSegmented,
   BSheet,
   clock,
   t,
@@ -19,6 +20,7 @@ import { ago, altText, looksStructured } from '../lib/format';
 import { photoActions } from '../lib/gallery-acts';
 import { ACT_LOOK, type GalleryPhoto, useGallery, viewerActs } from '../lib/gallery-port';
 import { useListCursor } from '../lib/listCursor';
+import { type PromptView, promptViews } from '../lib/prompt-views';
 import { useViewerGesture } from '../lib/useViewerGesture';
 
 const props = defineProps<{ id: string; items: readonly T[] }>();
@@ -36,11 +38,13 @@ defineSlots<{
 const failed = ref(false);
 const expanded = ref(false);
 const clamped = ref(false);
+const view = ref<PromptView>('asked');
 watch(
   () => props.id,
   () => {
     failed.value = false;
     expanded.value = false;
+    view.value = 'asked';
   },
 );
 const cursor = useListCursor(
@@ -61,6 +65,16 @@ const meta = computed(() => {
     .filter(Boolean)
     .join(' · ');
 });
+/** 요청·실제 들어간 글. 보이는 글이 곧 '이 프롬프트로'가 쓰는 글(보이는 그대로). */
+const views = computed(() => (asset.value ? promptViews(asset.value) : []));
+const viewOptions = computed(() =>
+  views.value.map((v) => ({
+    value: v.value,
+    label: v.value === 'used' ? t('viewer.prompt.used') : t('viewer.prompt.asked'),
+    ...(v.value === 'used' ? { icon: 'sparkles' as const } : {}),
+  })),
+);
+const text = computed(() => views.value.find((v) => v.value === view.value)?.text ?? asset.value?.prompt ?? '');
 const close = () => emit('close');
 const sound = computed(() => asset.value?.media === 'audio');
 
@@ -153,7 +167,8 @@ useModal(root, {
     <BSheet :label="t('viewer.info.label')" class="sheet" :class="{ off: !chrome }" :inert="!chrome || undefined" :aria-hidden="!chrome || undefined">
         <div class="title-row">
           <div class="prompt-wrap">
-            <BClampText :id="`prompt-${asset.id}`" v-model:open="expanded" v-model:overflow="clamped" class="prompt" :class="{ strong: !looksStructured(asset.prompt) }" :text="asset.prompt" :code="looksStructured(asset.prompt)" data-testid="viewer-prompt" />
+            <BSegmented v-if="views.length > 1" v-model="view" class="views" :label="t('viewer.prompt.label')" :options="viewOptions" data-testid="viewer-prompt-views" />
+            <BClampText :id="`prompt-${asset.id}`" :key="view" v-model:open="expanded" v-model:overflow="clamped" class="prompt" :class="{ strong: !looksStructured(text) }" :text="text" :code="looksStructured(text)" data-testid="viewer-prompt" />
           </div>
           <slot name="info" :photo="asset" />
         </div>
@@ -162,7 +177,7 @@ useModal(root, {
           <BFoldToggle v-if="clamped" v-model="expanded" class="more" :controls="`prompt-${asset.id}`" />
         </div>
         <div class="continue">
-          <BPressButton variant="primary" class="reuse" @click="emit('reuse', asset.prompt)"><BIcon name="redo" :size="18" />{{ t('viewer.reuse.action') }}</BPressButton>
+          <BPressButton variant="primary" class="reuse" @click="emit('reuse', text)"><BIcon name="redo" :size="18" />{{ t('viewer.reuse.action') }}</BPressButton>
           <slot name="continue" :photo="asset" />
         </div>
         <div class="tools" role="toolbar" :aria-label="t('viewer.tools.label')">
@@ -192,6 +207,7 @@ useModal(root, {
 .title-row{display:flex;flex-wrap:wrap;align-items:flex-start;gap:8px}
 .prompt-wrap{flex:1 1 0;min-width:0;margin:0 0 4px}
 .strong{font-weight:600}
+.views{margin:0 0 8px}
 .meta-row{display:flex;align-items:center;gap:8px;min-height:var(--touch);margin:0 0 6px}
 .more{flex:none;margin-right:-10px}
 .meta{flex:1;min-width:0;margin:0;color:var(--ink-muted);font-size:var(--fs-footnote);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

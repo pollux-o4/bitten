@@ -8,7 +8,7 @@ import type { ShelfPhase } from './photo-source';
 export type GalleryRole = 'owner' | 'member';
 
 export type GalleryPhoto = Pick<AssetDto, 'id' | 'prompt' | 'model' | 'width' | 'height' | 'createdAt' | 'favorite'> &
-  Partial<Pick<AssetDto, 'seed' | 'origin' | 'location' | 'trashedAt' | 'media' | 'mime' | 'duration'>>;
+  Partial<Pick<AssetDto, 'usedPrompt' | 'seed' | 'origin' | 'location' | 'trashedAt' | 'media' | 'mime' | 'duration'>>;
 
 export type GalleryView = 'all' | 'fav' | 'shared' | 'trash';
 export type GalleryAct = 'favorite' | 'share' | 'publish' | 'vault' | 'trash';

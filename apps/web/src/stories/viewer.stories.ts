@@ -49,7 +49,22 @@ export const ViewerExtreme = {
   loaders: [
     async () => {
       await scenario('idle', 'gallery')();
-      useBitten().state.assets = (await api.assets()).slice(0, 3).map((a, i) => ({ ...a, ...VIEWER_EXTREMES[i] }));
+      useBitten().state.assets = (await api.assets())
+        .slice(0, VIEWER_EXTREMES.length)
+        .map((a, i) => ({ ...a, ...VIEWER_EXTREMES[i] }));
+    },
+  ],
+  render: Viewer.render.bind(null),
+};
+
+/** GEN-001 실제 프롬프트: 짧은 요청 ↔ 인핸서가 늘린 실제 글을 골라 본다. */
+export const ViewerEnhanced = {
+  name: '뷰어 · 요청과 실제 프롬프트',
+  loaders: [
+    async () => {
+      await scenario('idle', 'gallery')();
+      const [first, ...rest] = await api.assets();
+      useBitten().state.assets = first ? [{ ...first, ...VIEWER_EXTREMES.at(-1) }, ...rest] : [];
     },
   ],
   render: Viewer.render.bind(null),

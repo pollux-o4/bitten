@@ -32,10 +32,15 @@ export const OCCUPANCY_EXTREME = {
 } as const;
 
 /** 뷰어 극한 세트: 앞에서부터 JSON 프롬프트 → 무공백 파노라마 → 세로 사진. */
+const ENHANCED_PROMPT =
+  `${'A photograph of a young woman in a yellow sundress lying on a yellow-and-white gingham picnic mat by the Han River, holding a red apple to her open mouth, an open book beside her, willow trees and a city skyline behind. '.repeat(4)}`.trim();
+
 export const VIEWER_EXTREMES = [
   { prompt: WORKFLOW_PROMPT, model: LONG_MODEL },
   { prompt: UNBROKEN_PROMPT, ...PANORAMA },
   { ...TOWER },
+  // GEN-001 실제 프롬프트: 짧은 요청이 LLM 인핸서를 거쳐 긴 영어 캡션이 된 경우.
+  { prompt: '돗자리에서 책 읽는 여성, 한강 공원', usedPrompt: ENHANCED_PROMPT },
 ] as const;
 
 /** 피드 극한(SHARE-013): 채널 이름 상한(CHANNEL_NAME_MAX=24) 무공백 · 채널 많음 · 본문 상한(POST_TEXT_MAX=1000). */
