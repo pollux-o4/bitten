@@ -29,17 +29,14 @@ export const EmptyAndError: StoryObj = {
       <BEmpty icon="photos" size="page">아직 결과가 없어요.<template #action><button type="button">이미지 만들기</button></template></BEmpty><BEmpty icon="photos" size="row">이전 그림 없음</BEmpty></div>`,
   }),
 };
-// 불러오는 동안의 자리: 곧 나타날 행 모양.
+// 불러오는 동안의 자리: 행·피드 글·3칸 격자. 올 글·칸과 같은 크기(4:5)라 붙을 때 화면이 튀지 않는다.
 export const Skeleton: StoryObj = {
-  render: () => ({ components: { BSkeleton }, template: '<BSkeleton label="불러오는 중" style="max-width:520px" />' }),
-};
-// 피드 글·3칸 격자 자리: 올 글·칸과 같은 크기(4:5)라 붙을 때 화면이 튀지 않는다.
-export const SkeletonFeed: StoryObj = {
   render: () => ({
     components: { BSkeleton },
-    template: `<div style="display:grid;gap:24px;width:min(360px,100%)">
-      <BSkeleton kind="post" :rows="1" label="불러오는 중" />
-      <BSkeleton kind="grid" :rows="2" label="불러오는 중" />
+    template: `<div style="display:grid;gap:24px;width:min(520px,100%)">
+      <BSkeleton label="불러오는 중" />
+      <BSkeleton kind="post" :rows="1" label="불러오는 중" style="max-width:360px" />
+      <BSkeleton kind="grid" :rows="2" label="불러오는 중" style="max-width:360px" />
     </div>`,
   }),
 };

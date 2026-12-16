@@ -26,4 +26,6 @@ export const joined =
   };
 
 /** 피드 묶음(FeedView)의 프로필 편집이 생성 풀(GalleryPort)을 읽는다. 앱에서는 App·MemberApp이 꽂는다. */
+/** 앱 셸과 같은 화면 여백(--pad-screen). 화면 끝까지 붙는(full-bleed) 칸이 셸 여백을 기준으로 계산하므로 Storybook 기본 여백 대신 쓴다. */
+export const withScreen = () => ({ template: '<div style="padding:16px var(--pad-screen)"><story /></div>' });
 export const withGallery = () => ({ setup: () => provideGallery(ownerGallery()), template: '<story />' });

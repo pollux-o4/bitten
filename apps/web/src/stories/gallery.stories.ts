@@ -6,13 +6,14 @@ import { ownerGallery } from '../lib/owner-gallery';
 import type { ShelfPhase } from '../lib/photo-source';
 import { useBitten } from '../lib/store';
 import GalleryView from '../views/GalleryView.vue';
-import { scenario } from './scenario';
+import { scenario, withScreen } from './scenario';
 
 // 검수용(CDD): 갤러리는 역할과 무관하게 한 화면(GAL-001 5). 방장 = 실제 포트, 참여자 = 같은 화면에 참여자 포트(풀린 봉인본·잠김·불러오는 중).
 export default {
   title: 'App/공통/갤러리/격자',
   tags: ['review'],
-  parameters: { layout: 'padded', spec: 'GAL-001' },
+  parameters: { layout: 'fullscreen', spec: 'GAL-001' },
+  decorators: [withScreen],
 };
 
 const HOUR = 3_600_000;

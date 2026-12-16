@@ -36,6 +36,6 @@ const lost = (id: string) => {
 .cell{display:block;width:100%;aspect-ratio:4/5;min-height:0;padding:0;border-radius:0;background:var(--media-bg);overflow:hidden}
 .cell img{width:100%;height:100%;object-fit:cover;display:block;transition:opacity var(--dur-base) var(--ease-out)}
 .gone{background:color-mix(in srgb,var(--ink) 7%,transparent);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;height:100%;padding:8px;color:var(--ink-muted);text-align:center}
-.gone small{font-size:var(--fs-caption);line-height:1.3}
+.gone small{max-width:100%;overflow:hidden;text-overflow:ellipsis;font-size:var(--fs-caption);line-height:1.3}
 @media (hover:hover){.cell:hover img{opacity:.86}}
 </style>

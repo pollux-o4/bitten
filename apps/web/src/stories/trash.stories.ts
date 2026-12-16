@@ -3,7 +3,7 @@ import { t } from '@bitten/ui';
 import { useBitten } from '../lib/store';
 import TrashView from '../views/TrashView.vue';
 import UndoToast from '../views/UndoToast.vue';
-import { scenario } from './scenario';
+import { scenario, withGallery } from './scenario';
 
 const SAMPLE_TRASH: AssetDto[] = [
   {
@@ -38,6 +38,7 @@ export default {
   title: 'App/방장/갤러리/휴지통',
   tags: ['review'],
   parameters: { layout: 'padded', spec: 'GAL-001' },
+  decorators: [withGallery],
   render: () => ({ components: { TrashView }, template: '<TrashView />' }),
 };
 

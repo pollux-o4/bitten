@@ -56,11 +56,16 @@ const up = (e: PointerEvent) => {
 .act{grid-area:act}
 .close{grid-area:close}
 .more{grid-area:more;display:flex;justify-content:flex-start;gap:4px;margin:2px 0 -6px -6px}
-.title{margin:0;font-size:var(--fs-body);font-weight:600}
+.title{margin:0;font-size:var(--fs-body);font-weight:600;word-break:keep-all;overflow-wrap:anywhere}
 .note{margin:2px 0 0;color:var(--ink-muted);font-size:var(--fs-footnote);line-height:1.4;word-break:keep-all;overflow-wrap:anywhere}
 .more :deep(.pb){padding:0 8px;font-size:var(--fs-footnote);font-weight:500;color:var(--ink-muted)}
 /* 알림 안의 주 버튼은 면 위라 빛 그림자 없이(시트와 같은 문법). */
 .act :deep(.primary){box-shadow:none}
+/* 좁은 폰: 버튼이 제목 칸을 눌러 글자가 세로로 쪼개지지 않게, 버튼은 아래 줄 오른쪽으로. */
+@media (max-width:419px){
+  .notice{grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:'icon text close' 'act act act' 'more more more';row-gap:6px}
+  .act{justify-self:end;margin-right:8px}
+}
 @media (min-width:720px){
   .notice{grid-template-columns:auto minmax(0,1fr) auto auto auto;grid-template-areas:'icon text more act close'}
   .more{margin:0}
