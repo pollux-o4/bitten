@@ -95,12 +95,14 @@ const bittenPage = (() => {
     else acc.notes.push(`${node.type} #${node.id}`);
   }
 
-  /** 칸 등록: 제어 대상(slots)은 먼저 나온 위젯(승격 상자 우선), 저장 대상(owners)은 실제 리프 노드(!subgraph)가 주인. */
+  /**
+   * 칸 등록(SSoT): 칸 하나 = 값을 들고 있는 위젯 사슬(바깥 상자 → 안쪽 리프).
+   * 상자도 승격 값을 widgets_values에 저장하고 불러올 때 안쪽을 덮으므로, 값은 사슬 전체에 함께 쓴다.
+   */
   function register(acc, key, node, w, id) {
-    if (!acc.slots.has(key)) acc.slots.set(key, w);
-    // 상자(서브그래프 노드)도 승격 값을 widgets_values에 들고 있어, 불러올 때 안쪽 값을 덮는다 → 같이 저장한다.
-    if (node.subgraph) acc.boxes.set(key, [...(acc.boxes.get(key) ?? []), { id, node, widget: w }]);
-    if (!acc.owners.has(key) || !node.subgraph) acc.owners.set(key, { id, node, widget: w });
+    const chain = acc.chains.get(key) ?? [];
+    chain.push({ id, node, widget: w });
+    acc.chains.set(key, chain);
     if (isDynamic(node, w.name)) acc.shape.push(key);
   }
 
@@ -136,7 +138,7 @@ const bittenPage = (() => {
     return at < 0 ? undefined : at;
   };
 
-  /** 위젯 하나를 칸(slots)·shape·special·uploads에 올리고, 보일 값이면 행을 돌려준다. */
+  /** 위젯 하나를 칸(chains)·shape·special·uploads에 올리고, 보일 값이면 행을 돌려준다. */
   function visitWidget(acc, id, node, w) {
     if (w.hidden && !node.subgraph) {
       register(acc, `${id}.${w.name}`, node, w, id);
@@ -200,9 +202,7 @@ const bittenPage = (() => {
   function survey() {
     const acc = {
       widgets: {},
-      slots: new Map(),
-      owners: new Map(),
-      boxes: new Map(),
+      chains: new Map(),
       shape: [],
       uploads: [],
       special: [],
@@ -210,8 +210,8 @@ const bittenPage = (() => {
       notes: [],
     };
     for (const { id, node } of walk(app.rootGraph ?? app.graph)) visitNode(acc, id, node);
-    const { widgets, slots, owners, boxes, shape, uploads, special, missing, notes } = acc;
-    return { widgets, slots, owners, boxes, shape, uploads, special, missing: [...missing].sort(), notes };
+    const { widgets, chains, shape, uploads, special, missing, notes } = acc;
+    return { widgets, chains, shape, uploads, special, missing: [...missing].sort(), notes };
   }
 
   let loadedSig = '';
@@ -248,24 +248,23 @@ const bittenPage = (() => {
     loadedSig = sig;
   }
 
-  /** 제어 위젯과 리프 저장 위젯(승격 위젯 포함)을 한 경로로 동기화한다(SSoT). */
-  function setWidget(w, value, owner) {
-    w.value = value;
-    w.callback?.(value);
-    if (owner?.widget && owner.widget !== w && owner.widget.value !== value) {
-      owner.widget.value = value;
-      owner.widget.callback?.(value);
+  /** 칸 값을 사슬의 모든 위젯에 쓰고, 값이 든 노드들을 돌려준다. */
+  function write(chain, value) {
+    for (const { widget } of chain) {
+      if (widget.value === value) continue;
+      widget.value = value;
+      widget.callback?.(value);
     }
+    return chain;
   }
 
   async function applyShape(values) {
     if (!Object.keys(values).length) return;
     loadedSig = '';
     for (const [key, value] of Object.entries(values)) {
-      const { slots, owners } = survey();
-      const w = slots.get(key);
-      if (!w) continue;
-      setWidget(w, value, owners.get(key));
+      const chain = survey().chains.get(key);
+      if (!chain) continue;
+      write(chain, value);
       await new Promise((r) => setTimeout(r, 0));
     }
   }
@@ -288,7 +287,7 @@ const bittenPage = (() => {
   async function read(workflow, values) {
     await load(workflow);
     await applyShape(values);
-    const { slots: _, owners: __, boxes: ___, missing, notes, ...seen } = survey();
+    const { chains: _, missing, notes, ...seen } = survey();
     if (missing.length) return JSON.stringify({ ...seen, notes, blocked: `missing node types: ${missing.join(', ')}` });
     return JSON.stringify({ ...seen, notes, ...(await toPrompt()) });
   }
@@ -305,18 +304,10 @@ const bittenPage = (() => {
       await applyShape(Object.fromEntries(shapeEntries));
       seen = survey();
     }
-    const { slots, owners, boxes } = seen;
     const touched = new Map();
     for (const [key, value] of Object.entries(values)) {
-      const w = slots.get(key);
-      const owner = owners.get(key);
-      if (!w || !owner) continue;
-      setWidget(w, value, owner);
-      touched.set(owner.id, owner.node);
-      for (const box of boxes.get(key) ?? []) {
-        if (box.widget.value !== value) setWidget(box.widget, value);
-        touched.set(box.id, box.node);
-      }
+      const chain = seen.chains.get(key);
+      if (chain) for (const { id, node } of write(chain, value)) touched.set(id, node);
     }
     const out = {};
     for (const [id, node] of touched) out[id] = plain(node.serialize?.().widgets_values ?? node.widgets_values ?? []);
