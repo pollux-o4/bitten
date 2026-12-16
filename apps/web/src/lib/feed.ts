@@ -18,11 +18,12 @@ export interface Person {
   me: boolean;
   bio?: string | undefined;
   avatar?: string | undefined;
+  avatarAt?: number | undefined;
   posts: number;
 }
 
 const nameOf = (p: Pick<ProfileDto, 'host' | 'mine' | 'name'>) =>
-  p.mine ? t('gallery.shared.me') : p.host ? t('gallery.shelf.host') : (p.name ?? '');
+  p.name?.trim() || (p.host ? t('gallery.shelf.host') : p.mine ? t('gallery.shared.me') : '');
 
 export function circlePeople(items: readonly Photo[], profiles: readonly ProfileDto[] = []): Person[] {
   const byKey = new Map(profiles.map((p) => [p.author, p]));
@@ -32,7 +33,18 @@ export function circlePeople(items: readonly Photo[], profiles: readonly Profile
     const p = byKey.get(key);
     out.set(
       key,
-      p ? { key, name: nameOf(p), host: p.host, me: p.mine, bio: p.bio, avatar: p.avatar, posts: p.posts } : fallback(),
+      p
+        ? {
+            key,
+            name: nameOf(p),
+            host: p.host,
+            me: p.mine,
+            bio: p.bio,
+            avatar: p.avatar,
+            avatarAt: p.avatarAt,
+            posts: p.posts,
+          }
+        : fallback(),
     );
   };
   const me = profiles.find((p) => p.mine);
@@ -44,6 +56,15 @@ export function circlePeople(items: readonly Photo[], profiles: readonly Profile
   for (const p of profiles) add(p.author, () => ({ key: p.author, name: '', host: false, me: false, posts: 0 }));
   return [...out.values()];
 }
+
+/** 사람 얼굴 주소 한 곳(SSoT): 피드 줄·프로필 머리가 같이 쓴다. */
+export const faceOf = (api: SharedGalleryApi, p: Person | undefined): string | undefined =>
+  p &&
+  api.faceUrl({
+    author: p.key,
+    ...(p.avatar ? { avatar: p.avatar } : {}),
+    ...(p.avatarAt !== undefined ? { avatarAt: p.avatarAt } : {}),
+  });
 
 interface SaveStore {
   of(id: string): Reaction;

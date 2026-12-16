@@ -1,23 +1,11 @@
 <script setup lang="ts">
-import { profileBio } from '@bitten/contracts';
-import {
-  BAvatarRing,
-  BEmpty,
-  BError,
-  BModalSheet,
-  BPressButton,
-  BProfileGrid,
-  BProfileHead,
-  BSegmented,
-  BWell,
-  t,
-} from '@bitten/ui';
+import { BEmpty, BPressButton, BProfileGrid, BProfileHead, BSegmented, t } from '@bitten/ui';
 import { computed, ref } from 'vue';
-import type { Person } from '../lib/feed';
+import { faceOf, type Person } from '../lib/feed';
 import type { Photo } from '../lib/photo-source';
 import { sharedGalleryApi } from '../lib/share-api';
-import { useTask } from '../lib/task';
 import FeedPage from './FeedPage.vue';
+import ProfileEditSheet from './ProfileEditSheet.vue';
 
 /**
  * SHARE-009 프로필: 피드 안의 한 사람 공간. 머리(BProfileHead) → 게시물·저장 탭 → 3칸 격자.
@@ -31,7 +19,6 @@ const props = defineProps<{
   srcs: Readonly<Record<string, string | null | undefined>>;
 }>();
 const emit = defineEmits<{ select: [id: string]; back: []; changed: []; message: [key: string] }>();
-// 피드 중간에서 들어와도 머리부터 보인다.
 const api = computed(() => sharedGalleryApi[props.side]);
 const tab = ref<'posts' | 'saved'>('posts');
 const tabs = [
@@ -41,32 +28,17 @@ const tabs = [
 const cells = (list: readonly Photo[]) =>
   list.map((p) => ({ id: p.id, src: props.srcs[p.id] ?? undefined, alt: p.alt, sensitive: p.sensitive }));
 const shown = computed(() => cells(tab.value === 'saved' && props.person.me ? props.saved : props.posts));
-const avatarSrc = (id?: string) => (id ? api.value.fileUrl(id) : undefined);
-
-// 편집 시트: 아바타는 내가 올린 그림 중 하나(SHARE-009 2), 소개는 profileBio 판정(3).
+const face = computed(() => faceOf(api.value, props.person));
+const hostBadge = computed(() =>
+  props.person.host && props.person.name !== t('gallery.shelf.host') ? t('gallery.shelf.host') : undefined,
+);
 const editing = ref(false);
-const draftBio = ref('');
-const draftAvatar = ref<string | null>(null);
-const open = () => {
-  draftBio.value = props.person.bio ?? '';
-  draftAvatar.value = props.person.avatar ?? null;
-  editing.value = true;
-};
-const bio = computed(() => profileBio(draftBio.value));
-const { busy, error, run } = useTask();
-const save = () =>
-  run(async () => {
-    if ('rejected' in bio.value) return;
-    await api.value.updateProfile({ bio: bio.value.ok, avatar: draftAvatar.value });
-    editing.value = false;
-    emit('changed');
-  });
 </script>
 <template>
   <FeedPage dock :label="person.name" :title="person.name" :back-label="t('profile.nav.back')" @back="emit('back')">
-    <BProfileHead :name="person.name" :src="avatarSrc(person.avatar)" :bio="person.bio" :posts="person.posts">
+    <BProfileHead :name="person.name" :src="face" :bio="person.bio" :posts="person.posts" :badge="hostBadge" :editable="person.me" @edit="editing = true">
       <template #actions>
-        <BPressButton v-if="person.me" variant="secondary" @click="open">{{ t('profile.edit.open') }}</BPressButton>
+        <BPressButton v-if="person.me" variant="secondary" @click="editing = true">{{ t('profile.edit.open') }}</BPressButton>
         <BPressButton v-else variant="secondary" @click="emit('message', person.key)">{{ t('profile.head.message') }}</BPressButton>
       </template>
     </BProfileHead>
@@ -76,43 +48,10 @@ const save = () =>
         <BEmpty icon="photos">{{ tab === 'saved' ? t('profile.empty.saved') : t('profile.empty.posts') }}</BEmpty>
       </template>
     </BProfileGrid>
-    <Transition name="v-sheet">
-      <BModalSheet v-if="editing" fit :title="t('profile.edit.title')" :close-label="t('viewer.close.label')" @close="editing = false">
-        <div class="edit">
-          <p class="label">{{ t('profile.edit.avatar') }}</p>
-          <ul class="picks b-scroll-x">
-            <li>
-              <BPressButton variant="plain" class="pick" :class="{ on: draftAvatar === null }" :label="t('profile.edit.avatarReset')" :aria-pressed="draftAvatar === null" @click="draftAvatar = null">
-                <BAvatarRing :name="person.name" ring="none" size="lg" />
-              </BPressButton>
-            </li>
-            <li v-for="p in posts" :key="p.id">
-              <BPressButton variant="plain" class="pick" :class="{ on: draftAvatar === p.id }" :label="p.alt || t('profile.edit.avatar')" :aria-pressed="draftAvatar === p.id" @click="draftAvatar = p.id">
-                <BAvatarRing :name="person.name" :src="srcs[p.id] ?? undefined" ring="none" size="lg" />
-              </BPressButton>
-            </li>
-          </ul>
-          <p v-if="!posts.length" class="b-meta">{{ t('profile.edit.avatarNone') }}</p>
-          <BWell v-model="draftBio" :label="t('profile.edit.bio')" :placeholder="t('profile.edit.bio')" :rows="2" />
-          <p class="b-meta count" :class="{ over: 'rejected' in bio }">{{ 'rejected' in bio ? t('profile.edit.bioLong') : t('profile.edit.bioHint', { n: [...draftBio.trim()].length }) }}</p>
-          <BError :text="error" />
-        </div>
-        <template #foot>
-          <BPressButton variant="primary" :loading="busy" :disabled="'rejected' in bio" @click="save">{{ t('profile.edit.save') }}</BPressButton>
-        </template>
-      </BModalSheet>
-    </Transition>
+    <ProfileEditSheet :open="editing" :api="api" :person="person" :face="face" :posts="cells(posts)" @close="editing = false" @saved="emit('changed')" />
   </FeedPage>
 </template>
 <style scoped>
 @media (min-width:600px){.posts{padding:0 16px}}
 .tabs{margin:4px 16px 12px}
-.edit{display:flex;flex-direction:column;gap:10px}
-.label{margin:0;font-weight:600}
-.picks{display:flex;gap:12px;margin:0;padding:6px;list-style:none}
-.picks>li{flex:none}
-.pick{padding:0;min-height:0;border-radius:50%;aspect-ratio:1;outline:2px solid transparent;outline-offset:2px}
-.pick.on{outline-color:var(--tint)}
-.count{margin:-4px 0 0;text-align:right;font-variant-numeric:tabular-nums}
-.count.over{color:var(--danger)}
 </style>
