@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import type { OfficialWorkflowDto } from '@bitten/contracts';
+import type { OfficialModelSize, OfficialWorkflowDto } from '@bitten/contracts';
 import { BError, BIcon, BMediaTile, BPressButton, BSegmented, locale, t, useModal } from '@bitten/ui';
 import { computed, ref, watch } from 'vue';
 import { bytes } from '../lib/format';
 import {
   autoOpensAfterGet,
+  fitFor,
   knownBytes,
   localized,
   modelKey,
@@ -12,8 +13,10 @@ import {
   type TemplateAct,
   type TemplateLang,
   type useOfficialTemplates,
+  withSizes,
 } from '../lib/officialTemplates';
 import ModelLinkPicker from './ModelLinkPicker.vue';
+import TemplateFit from './TemplateFit.vue';
 import TemplateModels from './TemplateModels.vue';
 
 const props = defineProps<{
@@ -54,7 +57,29 @@ const langs = [
   { value: 'en' as const, label: 'ENG' },
 ];
 const text = computed(() => localized(props.item, hasKo.value ? lang.value : 'en'));
-const plan = computed(() => sheetPlan(props.item));
+// 크기는 원격 머리만 읽어 따로 받는다(목록을 느리게 하지 않음). 늦게 온 이전 템플릿 답은 버린다.
+const sizes = ref<OfficialModelSize[]>([]);
+const sizing = ref(false);
+watch(
+  () => props.item.path,
+  async (path) => {
+    sizes.value = [];
+    if (!props.item.models.length) return;
+    sizing.value = true;
+    const got = await o.sizes(path).catch(() => []);
+    if (path !== props.item.path) return;
+    sizes.value = got;
+    sizing.value = false;
+  },
+  { immediate: true },
+);
+const sized = computed(() => ({ ...props.item, models: withSizes(props.item.models, sizes.value) }));
+const hw = computed(() => o.hardware.value);
+const showFit = computed(
+  () => sized.value.models.length > 0 && (hw.value.vram !== undefined || hw.value.ram !== undefined),
+);
+const fit = computed(() => fitFor(sized.value.models, hw.value));
+const plan = computed(() => sheetPlan(sized.value));
 const planBytes = computed(() => knownBytes(plan.value.models));
 const ACT: Record<TemplateAct, string> = {
   openNow: t('official.sheet.openNow'),
@@ -90,7 +115,8 @@ async function act() {
           <p v-if="text.description" class="desc" :lang="hasKo ? lang : 'en'">{{ text.description }}</p>
 
           <BError :text="o.modelError.value" />
-          <TemplateModels v-if="item.models.length" :models="item.models" :official="o" @link="(m) => (linkingKey = modelKey(m))" />
+          <TemplateFit v-if="showFit" :fit="fit" :checking="sizing" />
+          <TemplateModels v-if="item.models.length" :models="sized.models" :official="o" @link="(m) => (linkingKey = modelKey(m))" />
           <p v-if="anyMissing" class="hint">
             {{ t('official.sheet.hint') }}
             <BPressButton variant="plain" class="rescan" :loading="o.refreshing.value" @click="o.reload()">{{ t('official.sheet.rescan') }}</BPressButton>

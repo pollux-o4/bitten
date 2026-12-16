@@ -33,6 +33,7 @@ import {
   type ModelFileQuery,
   ModelKindDto,
   type ModelLinkDto,
+  OfficialModelSize,
   OfficialWorkflowDto,
   type PatchAssetDto,
   type PatchAssistDto,
@@ -185,6 +186,8 @@ export const api = {
   modelLink: (engineId: string, dto: ModelLinkDto) =>
     call(v.unknown(), apiPath(API.modelLinks, { id: engineId }), json('PUT', dto)),
   eventsUrl: () => url(API.events),
+  officialSizes: (engineId: string, path: string) =>
+    call(v.array(OfficialModelSize), apiPath(API.officialSizes, { id: engineId }), json('POST', { path })),
   officialThumbUrl: (engineId: string, file: string) => url(apiPath(API.officialThumb, { id: engineId, file })),
   fileUrl: (id: string, size: AssetFileSize = 'original') =>
     url(`${apiPath(API.assetFile, { id })}${size === 'original' ? '' : `?size=${size}`}`),
