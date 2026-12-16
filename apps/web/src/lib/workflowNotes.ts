@@ -1,5 +1,6 @@
 import type { WorkflowLayoutDto } from '@bitten/contracts';
-import { t } from '@bitten/ui';
+import { type Locale, locale, t } from '@bitten/ui';
+import { defaultNoteTranslator, type NoteTranslator } from './noteTranslations';
 
 // WF-002: v-html 없이 조각으로 그려 스크립트 차단
 export type NotePart = { text: string; href?: string; strong?: boolean; code?: boolean };
@@ -7,7 +8,13 @@ type TextBlock = { kind: 'h' | 'p' | 'li' | 'code'; parts: NotePart[] };
 /** head: 첫 줄 아래 `| --- |` 구분선이 있으면 머리행 */
 type TableBlock = { kind: 'table'; head: boolean; rows: NotePart[][][] };
 export type NoteBlock = TextBlock | TableBlock;
-export type WorkflowNote = { id: string; title: string; blocks: NoteBlock[] };
+export type WorkflowNote = {
+  id: string;
+  title: string;
+  blocks: NoteBlock[];
+  originalTitle?: string;
+  originalText?: string;
+};
 
 const NOTE_TYPES = new Set(['Note', 'MarkdownNote']);
 export const isNoteType = (type: string) => NOTE_TYPES.has(type);
@@ -93,16 +100,41 @@ export function noteBlocks(src: string): NoteBlock[] {
   return blocks;
 }
 
-export function workflowNotes(layout: WorkflowLayoutDto | undefined): WorkflowNote[] {
+function buildWorkflowNote(
+  n: WorkflowLayoutDto['nodes'][number],
+  translator: NoteTranslator,
+  lang: Locale,
+): WorkflowNote | undefined {
+  const text = n.widgets?.find((w) => typeof w.value === 'string')?.value;
+  if (typeof text !== 'string') return undefined;
+  const translatedText = translator.translate(text, lang);
+  const blocks = noteBlocks(translatedText);
+  if (!blocks.length) return undefined;
+  const isDefaultTitle = n.title === n.type;
+  const rawTitle = isDefaultTitle ? t('workflow.note.title') : n.title;
+  const title = isDefaultTitle ? rawTitle : translator.translate(rawTitle, lang);
+  const originalText = translatedText !== text ? text : undefined;
+  const originalTitle = !isDefaultTitle && title !== rawTitle ? rawTitle : undefined;
+  return {
+    id: n.id,
+    title,
+    blocks,
+    ...(originalTitle ? { originalTitle } : {}),
+    ...(originalText ? { originalText } : {}),
+  };
+}
+
+export function workflowNotes(
+  layout: WorkflowLayoutDto | undefined,
+  translator: NoteTranslator = defaultNoteTranslator,
+  lang: Locale = locale(),
+): WorkflowNote[] {
   if (!layout) return [];
   return layout.nodes
     .filter((n) => isNoteType(n.type))
     .sort((a, b) => a.y - b.y || a.x - b.x)
     .flatMap((n) => {
-      const text = n.widgets?.find((w) => typeof w.value === 'string')?.value;
-      const blocks = typeof text === 'string' ? noteBlocks(text) : [];
-      return blocks.length
-        ? [{ id: n.id, title: n.title === n.type ? t('workflow.note.title') : n.title, blocks }]
-        : [];
+      const note = buildWorkflowNote(n, translator, lang);
+      return note ? [note] : [];
     });
 }
