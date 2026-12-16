@@ -1,7 +1,9 @@
 // SHARE-006: 공용 갤러리 라우트. 방장(/api/share/gallery)과 참여자(/api/member/gallery)가 같은 처리기를 쓴다.
 import {
   API,
+  AVATAR_BODY_MAX,
   PostTextDto,
+  profileAvatarWire,
   publishSharedWire,
   SealKeyDto,
   SendSealedDto,
@@ -30,10 +32,18 @@ const galleryRoutes = (list: string, item: string, file: string): Route[] => [
   })),
 ];
 
-const profileRoutes = (list: string, me: string): Route[] => [
+const profileRoutes = (list: string, me: string, myAvatar: string, avatar: string): Route[] => [
   route('GET', list, ({ gallery, who }) => ({ json: gallery.profiles(who) })),
   route('PATCH', me, async ({ gallery, who, req }) => ({
     json: gallery.updateProfile(who, parseDto(UpdateProfileDto, await readJson(req))),
+  })),
+  route('PUT', myAvatar, async ({ gallery, who, req }) => ({
+    json: gallery.setAvatar(who, await readWire(req, profileAvatarWire, AVATAR_BODY_MAX)),
+  })),
+  // 주소에 판(?v=avatarAt)이 붙어 바뀌면 새 주소라 오래 둬도 된다.
+  route('GET', avatar, ({ gallery, who, params }) => ({
+    ...gallery.avatarFile(who, params.author ?? ''),
+    cache: 'private, max-age=31536000, immutable',
   })),
 ];
 
@@ -84,8 +94,8 @@ const likeRoutes = (like: string, activity: string): Route[] => [
 export const sharedGalleryRoutes: Route[] = [
   ...galleryRoutes(API.sharedGallery, API.sharedItem, API.sharedItemFile),
   ...galleryRoutes(API.memberGallery, API.memberGalleryItem, API.memberGalleryItemFile),
-  ...profileRoutes(API.sharedProfiles, API.sharedProfileMe),
-  ...profileRoutes(API.memberProfiles, API.memberProfileMe),
+  ...profileRoutes(API.sharedProfiles, API.sharedProfileMe, API.sharedProfileMeAvatar, API.sharedProfileAvatar),
+  ...profileRoutes(API.memberProfiles, API.memberProfileMe, API.memberProfileMeAvatar, API.memberProfileAvatar),
   ...commentRoutes(API.sharedComments, API.sharedComment),
   ...commentRoutes(API.memberComments, API.memberComment),
   ...messageRoutes(API.sharedThreads, API.sharedThread, API.sharedDmKeys, API.sharedDmKeysOf),

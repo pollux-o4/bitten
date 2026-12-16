@@ -130,6 +130,8 @@ export interface Store {
   sealed: Collection<SealedRecord>;
   sharedItems: Collection<SharedItemRecord>;
   sharedImages: Collection<SharedImageRecord>;
+  /** SHARE-009 2: 직접 등록 아바타. id는 사람 id(한 사람 한 장, 덮어쓰기). */
+  avatarImages: Collection<SharedImageRecord>;
   profiles: Collection<ProfileRecord>;
   comments: Collection<CommentRecord>;
   likes: Collection<LikeRecord>;
@@ -213,6 +215,7 @@ function createSqliteStore(path: string, images: ImageIo): Store {
     sealed: collection<SealedRecord>('sealed'),
     sharedItems: collection<SharedItemRecord>('shared-item'),
     sharedImages: collection<SharedImageRecord>('shared-image'),
+    avatarImages: collection<SharedImageRecord>('avatar-image'),
     profiles: collection<ProfileRecord>('profile'),
     comments: collection<CommentRecord>('comment'),
     likes: collection<LikeRecord>('like'),

@@ -8,10 +8,12 @@ import {
   AssistChatSchema,
   type AssistImage as AssistImagePb,
   type AssistImageSchema,
+  type ProfileAvatar,
+  ProfileAvatarSchema,
   type PublishShared,
   PublishSharedSchema,
 } from './gen/bitten/v1/images_pb.ts';
-import { PublishSharedDto } from './share.ts';
+import { ProfileAvatarDto, PublishSharedDto } from './share.ts';
 
 export const PROTOBUF_TYPE = 'application/x-protobuf';
 
@@ -50,6 +52,13 @@ export const publishSharedWire = wire<PublishSharedDto, PublishShared>(
     ...(m.settingsJson !== undefined ? { settings: JSON.parse(m.settingsJson) as unknown } : {}),
     ...(m.sensitive ? { sensitive: true } : {}),
   }),
+);
+
+export const profileAvatarWire = wire<ProfileAvatarDto, ProfileAvatar>(
+  ProfileAvatarDto,
+  ProfileAvatarSchema,
+  (d) => ({ image: d.image }),
+  (m) => ({ image: m.image }),
 );
 
 const imageTo = (i: AssistImage): MessageInitShape<typeof AssistImageSchema> =>

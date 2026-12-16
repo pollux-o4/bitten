@@ -12,7 +12,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file bitten/v1/images.proto.
  */
 export const file_bitten_v1_images: GenFile = /*@__PURE__*/
-  fileDesc("ChZiaXR0ZW4vdjEvaW1hZ2VzLnByb3RvEgliaXR0ZW4udjEibwoNUHVibGlzaFNoYXJlZBINCgVpbWFnZRgBIAEoDBIOCgZhZ3JlZWQYAiABKAgSGgoNc2V0dGluZ3NfanNvbhgDIAEoCUgAiAEBEhEKCXNlbnNpdGl2ZRgEIAEoCEIQCg5fc2V0dGluZ3NfanNvbiJTCgtBc3Npc3RJbWFnZRISCghhc3NldF9pZBgBIAEoCUgAEiYKBGRhdGEYAiABKAsyFi5iaXR0ZW4udjEuRGV2aWNlSW1hZ2VIAEIICgZzb3VyY2UiKgoLRGV2aWNlSW1hZ2USDAoEdHlwZRgBIAEoCRINCgVieXRlcxgCIAEoDCJWCg1Bc3Npc3RNZXNzYWdlEgwKBHJvbGUYASABKAkSDwoHY29udGVudBgCIAEoCRImCgZpbWFnZXMYAyADKAsyFi5iaXR0ZW4udjEuQXNzaXN0SW1hZ2UiOAoKQXNzaXN0Q2hhdBIqCghtZXNzYWdlcxgBIAMoCzIYLmJpdHRlbi52MS5Bc3Npc3RNZXNzYWdlYgZwcm90bzM");
+  fileDesc("ChZiaXR0ZW4vdjEvaW1hZ2VzLnByb3RvEgliaXR0ZW4udjEibwoNUHVibGlzaFNoYXJlZBINCgVpbWFnZRgBIAEoDBIOCgZhZ3JlZWQYAiABKAgSGgoNc2V0dGluZ3NfanNvbhgDIAEoCUgAiAEBEhEKCXNlbnNpdGl2ZRgEIAEoCEIQCg5fc2V0dGluZ3NfanNvbiIeCg1Qcm9maWxlQXZhdGFyEg0KBWltYWdlGAEgASgMIlMKC0Fzc2lzdEltYWdlEhIKCGFzc2V0X2lkGAEgASgJSAASJgoEZGF0YRgCIAEoCzIWLmJpdHRlbi52MS5EZXZpY2VJbWFnZUgAQggKBnNvdXJjZSIqCgtEZXZpY2VJbWFnZRIMCgR0eXBlGAEgASgJEg0KBWJ5dGVzGAIgASgMIlYKDUFzc2lzdE1lc3NhZ2USDAoEcm9sZRgBIAEoCRIPCgdjb250ZW50GAIgASgJEiYKBmltYWdlcxgDIAMoCzIWLmJpdHRlbi52MS5Bc3Npc3RJbWFnZSI4CgpBc3Npc3RDaGF0EioKCG1lc3NhZ2VzGAEgAygLMhguYml0dGVuLnYxLkFzc2lzdE1lc3NhZ2ViBnByb3RvMw");
 
 /**
  * SHARE-006 1~3: 공용 갤러리 올리기. POST API.sharedGallery, content-type application/x-protobuf.
@@ -57,6 +57,27 @@ export const PublishSharedSchema: GenMessage<PublishShared> = /*@__PURE__*/
   messageDesc(file_bitten_v1_images, 0);
 
 /**
+ * SHARE-009 2: 프로필 아바타 직접 등록(생성 풀·기기 파일). PUT API.sharedProfileAvatar, content-type application/x-protobuf.
+ *
+ * @generated from message bitten.v1.ProfileAvatar
+ */
+export type ProfileAvatar = Message<"bitten.v1.ProfileAvatar"> & {
+  /**
+   * png·jpeg·webp, 보내는 쪽이 줄인 바이트. 상한 AVATAR_IMAGE.bytes.
+   *
+   * @generated from field: bytes image = 1;
+   */
+  image: Uint8Array;
+};
+
+/**
+ * Describes the message bitten.v1.ProfileAvatar.
+ * Use `create(ProfileAvatarSchema)` to create a new message.
+ */
+export const ProfileAvatarSchema: GenMessage<ProfileAvatar> = /*@__PURE__*/
+  messageDesc(file_bitten_v1_images, 1);
+
+/**
  * ASSIST-002: 대화 속 그림 한 장.
  *
  * @generated from message bitten.v1.AssistImage
@@ -89,7 +110,7 @@ export type AssistImage = Message<"bitten.v1.AssistImage"> & {
  * Use `create(AssistImageSchema)` to create a new message.
  */
 export const AssistImageSchema: GenMessage<AssistImage> = /*@__PURE__*/
-  messageDesc(file_bitten_v1_images, 1);
+  messageDesc(file_bitten_v1_images, 2);
 
 /**
  * @generated from message bitten.v1.DeviceImage
@@ -115,7 +136,7 @@ export type DeviceImage = Message<"bitten.v1.DeviceImage"> & {
  * Use `create(DeviceImageSchema)` to create a new message.
  */
 export const DeviceImageSchema: GenMessage<DeviceImage> = /*@__PURE__*/
-  messageDesc(file_bitten_v1_images, 2);
+  messageDesc(file_bitten_v1_images, 3);
 
 /**
  * @generated from message bitten.v1.AssistMessage
@@ -144,7 +165,7 @@ export type AssistMessage = Message<"bitten.v1.AssistMessage"> & {
  * Use `create(AssistMessageSchema)` to create a new message.
  */
 export const AssistMessageSchema: GenMessage<AssistMessage> = /*@__PURE__*/
-  messageDesc(file_bitten_v1_images, 3);
+  messageDesc(file_bitten_v1_images, 4);
 
 /**
  * ASSIST-001: POST API.assistChat 본문. 응답은 그대로 text/event-stream(JSON 줄).
@@ -163,5 +184,5 @@ export type AssistChat = Message<"bitten.v1.AssistChat"> & {
  * Use `create(AssistChatSchema)` to create a new message.
  */
 export const AssistChatSchema: GenMessage<AssistChat> = /*@__PURE__*/
-  messageDesc(file_bitten_v1_images, 4);
+  messageDesc(file_bitten_v1_images, 5);
 

@@ -15,6 +15,12 @@ message PublishShared {
   bool sensitive = 4;
 }
 
+// SHARE-009 2: 프로필 아바타 직접 등록(생성 풀·기기 파일). PUT API.sharedProfileAvatar, content-type application/x-protobuf.
+message ProfileAvatar {
+  // png·jpeg·webp, 보내는 쪽이 줄인 바이트. 상한 AVATAR_IMAGE.bytes.
+  bytes image = 1;
+}
+
 // ASSIST-002: 대화 속 그림 한 장.
 message AssistImage {
   oneof source {
