@@ -91,7 +91,10 @@ test('share_011_e2e_dock @layout 피드 하단 막대: 메시지는 받은편지
   await page.goBack();
   await dock.getByRole('button', { name: /메시지/ }).click();
   await expect(page.getByRole('region', { name: '메시지' })).toBeVisible();
-  // 대화 화면은 전체 화면이라 하단 막대가 비켜난다.
+  await expect(dock).toBeVisible();
+  // 대화 화면은 전체 화면이라 하단 막대가 비켜난다(받은편지함은 막대 유지).
+  await page.getByRole('button', { name: /지수/ }).click();
+  await expect(page.getByRole('region', { name: '지수' })).toBeVisible();
   await expect(dock).toBeHidden();
 });
 
