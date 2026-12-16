@@ -26,9 +26,13 @@ export type { IconName } from './icons/paths';
 export { useHeight, useOverflow } from './measure/size';
 export { morphFrom, useSharedEnter } from './motion/shared';
 export { default as BActionRow } from './structure/BActionRow.vue';
+export { default as BAttachmentStrip } from './structure/BAttachmentStrip.vue';
+export { default as BAttachmentView } from './structure/BAttachmentView.vue';
 export { default as BAura } from './structure/BAura.vue';
 export { default as BAvatarRing } from './structure/BAvatarRing.vue';
 export { default as BBentoGrid } from './structure/BBentoGrid.vue';
+export { default as BChannelBar } from './structure/BChannelBar.vue';
+export { default as BChannelSheet } from './structure/BChannelSheet.vue';
 export { default as BChat } from './structure/BChat.vue';
 export { default as BChatReply } from './structure/BChatReply.vue';
 export { default as BCircleRow } from './structure/BCircleRow.vue';
@@ -53,6 +57,8 @@ export { default as BMetricTile } from './structure/BMetricTile.vue';
 export { default as BPageBar } from './structure/BPageBar.vue';
 export { default as BPhotoFlow } from './structure/BPhotoFlow.vue';
 export { default as BPhotoGroup } from './structure/BPhotoGroup.vue';
+export { default as BPostCard } from './structure/BPostCard.vue';
+export { default as BPostComposer } from './structure/BPostComposer.vue';
 export { default as BPostDetail } from './structure/BPostDetail.vue';
 export { default as BProfileGrid } from './structure/BProfileGrid.vue';
 export { default as BProfileHead } from './structure/BProfileHead.vue';
@@ -73,6 +79,16 @@ export { default as BValue } from './structure/BValue.vue';
 export { blocks as chatBlocks } from './structure/chat-text';
 export { type ChatMoodTurn, chatMood, linkMood } from './structure/grub/mood';
 export { grubPixelCount, grubShapes } from './structure/grub/sprite';
+export {
+  type AttachItem,
+  type AttachKind,
+  bytesLabel,
+  type ChannelItem,
+  type ChannelQuota,
+  channelQuota,
+  moved,
+  splitAttachments,
+} from './structure/post';
 export { createStageSequencer, type Stage, stageSteps, useStageSequence } from './structure/stage-sequence';
 export type { Stat, StatTone } from './structure/stat';
 export { type ChatTurn, default as BChatPanel } from './surface/BChatPanel.vue';
