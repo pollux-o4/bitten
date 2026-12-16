@@ -1,6 +1,7 @@
 // WF-002 · CUS-001
-import type { WorkflowOptionDto } from '@bitten/contracts';
+import { ImageInput, type WorkflowOptionDto } from '@bitten/contracts';
 import { t } from '@bitten/ui';
+import * as v from 'valibot';
 
 const NAMES: Record<string, string> = {
   text: t('option.input.prompt'),
@@ -119,13 +120,11 @@ export function changedValues(
 }
 
 /**
- * EDIT-002 이미지 칸 값 읽기. 엔진 편집기에서 비운 칸은 null로 온다(typeof null === 'object' 함정).
- * file = 썸네일을 받을 bitten 파일 · hint = 엔진 input 이름(문자열 값 포함).
+ * EDIT-002 이미지 칸 값 읽기. 모양의 정본 = contracts ImageInput(그 밖은 엔진 값, 문자열이면 이름).
+ * 엔진 편집기에서 비운 칸은 null로 온다: 스키마가 걸러 빈 값이 된다.
  */
-export function imageRef(value: unknown): { file?: string | undefined; hint?: string | undefined } {
+export function imageRef(value: unknown): { file?: string; hint?: string } {
   if (typeof value === 'string') return { hint: value };
-  if (!value || typeof value !== 'object') return {};
-  const v = value as Partial<Record<'asset' | 'upload' | 'engineInput', unknown>>;
-  const file = typeof v.asset === 'string' ? v.asset : typeof v.upload === 'string' ? v.upload : undefined;
-  return { file, hint: v.engineInput === undefined ? undefined : String(v.engineInput) };
+  if (!v.is(ImageInput, value)) return {};
+  return 'engineInput' in value ? { hint: value.engineInput } : { file: 'asset' in value ? value.asset : value.upload };
 }
