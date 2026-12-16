@@ -1,5 +1,3 @@
-// WF-002 · CUS-001: ComfyUI API 그래프의 옵션 추출과 값 적용. 그래프는 원본 그대로 두고 복사본에 값을 쓴다.
-
 import { type ApiGraph, type ApiNode, isLink, optionPath } from './graph.ts';
 import { negativeNodes, type OptionRole, promptFeeders, roleOf } from './option-role.ts';
 
@@ -15,7 +13,6 @@ export interface WorkflowOption {
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 
-/** API 그래프인지 확인한다. 아니면 이유를 돌려준다. */
 export function checkGraph(raw: unknown): { graph: ApiGraph } | { error: string } {
   if (!isRecord(raw)) return { error: 'API 그래프(JSON 객체)가 아니다' };
   const entries = Object.entries(raw);
@@ -42,27 +39,18 @@ function kindOf(
 
 const byId = (a: string, b: string) => Number(a) - Number(b) || a.localeCompare(b);
 
-/**
- * 객체·배열 값 안의 칸(키 `<노드>.<입력>#/<경로>`, 경로는 JSON Pointer). 박스 편집처럼 ComfyUI 화면이 객체로 들고 있는 값도
- * 글·숫자·참거짓 하나하나가 칸이 된다. 깊이 우선 한 번 — O(값 크기).
- */
 const encodeSegment = (s: string) => s.replace(/~/g, '~0').replace(/\//g, '~1');
 function* leaves(value: unknown, path: readonly string[] = []): Generator<[path: readonly string[], value: unknown]> {
   if (typeof value !== 'object' || value === null) yield [path, value];
   else for (const [k, v] of Object.entries(value)) yield* leaves(v, [...path, k]);
 }
-/** 화면 이름: 입력 · 순번(1부터) · 끝 이름. 감싸는 키(`__value__`·`metadata` 등)는 뺀다. */
 const readable = (input: string, path: readonly string[]) =>
   [
     input,
     ...path.flatMap((p, i) => (/^\d+$/.test(p) ? [String(Number(p) + 1)] : i === path.length - 1 ? [p] : [])),
   ].join(' ');
 
-/**
- * 거울 입력: 같은 노드에서 앞 입력과 같은 객체 값을 든 입력(박스 편집의 last_incoming 등 화면 내부 상태).
- * 칸은 앞 입력(원본)에만 만든다. 값을 넣을 때 거울은 그대로 둔다: last_incoming은 '마지막으로 받은 위쪽 값'이라
- * 고친 값으로 맞추면 ComfyUI가 위쪽 값이 바뀐 줄 알고 고친 박스를 버린다. 거울 → 원본. O(노드 값 크기).
- */
+// last_incoming 등 거울 입력은 수정 시 ComfyUI가 위쪽 값 변경으로 오인하므로 제외
 function mirrorsOf(node: ApiNode): ReadonlyMap<string, string> {
   const seen = new Map<string, string>();
   const out = new Map<string, string>();
@@ -84,7 +72,6 @@ interface Scan {
   readonly feeders: ReadonlySet<string>;
 }
 
-/** 입력 하나 → 칸들. 객체면 안의 글·숫자·참거짓마다. ComfyUI 전용 칸 자체는 빼되 그 안의 칸은 남긴다. */
 function* inputOptions(n: ApiNode, node: string, input: string, value: unknown, s: Scan): Generator<WorkflowOption> {
   const key = `${node}.${input}`;
   for (const [path, leaf] of leaves(value)) {
@@ -105,10 +92,6 @@ function* inputOptions(n: ApiNode, node: string, input: string, value: unknown, 
   }
 }
 
-/**
- * 링크가 아닌 입력값마다 옵션(키 `<노드>.<입력>`, 객체 안은 `#/<경로>`). 노드 id 순.
- * combos: 목록에서 고르는 칸, except: 여기서 고칠 수 없는 칸(ComfyUI 전용). O(그래프 값 크기).
- */
 export function optionsOf(
   graph: ApiGraph,
   {
@@ -146,7 +129,6 @@ export interface SpecialInput {
   readonly type: string;
 }
 
-/** ComfyUI 전용 편집 칸: 화면이 알려 준 칸(marked) + 글·숫자·참거짓이 아닌 값(좌표 목록 등). */
 export function specialsOf(graph: ApiGraph, marked: readonly string[]): SpecialInput[] {
   const known = new Set(marked);
   return Object.entries(graph).flatMap(([node, n]) =>
@@ -160,7 +142,6 @@ export function specialsOf(graph: ApiGraph, marked: readonly string[]): SpecialI
   );
 }
 
-/** 경로 자리에 값을 넣은 사본(경로 위의 객체만 복사 — 나머지는 공유). 없는 경로는 undefined. O(경로 깊이 × 형제 수). */
 function setAt(root: unknown, path: readonly string[], value: unknown): unknown {
   if (!path.length) return value;
   const [head = '', ...rest] = path;

@@ -1,4 +1,4 @@
-// ASSIST-001 · LLM 포트와 OpenAI 호환 어댑터(Adapter). 서버 종류는 이 파일 밖으로 새지 않는다.
+// ASSIST-001
 
 import { ASSIST_PROBE_TIMEOUT_MS, type AssistEvent, createSseDecoder } from '@bitten/contracts';
 
@@ -8,21 +8,16 @@ export interface LlmConnection {
   model?: string | undefined;
 }
 
-/** LLM에 보낼 말 한 개. images는 이미 정규화된 data URL(ASSIST-002). */
 export interface LlmMessage {
   role: 'user' | 'assistant';
   content: string;
   images?: readonly string[] | undefined;
 }
 
-/** 도우미가 LLM에게 바라는 두 가지: 모델 목록(연결 확인)과 대화 스트림. */
 export interface LlmPort {
-  /** 실패하면 던진다. */
   models(): Promise<string[]>;
-  /** 끝은 늘 done 또는 error 하나. 신호가 끊기면 조용히 멈춘다. */
   chat(messages: readonly LlmMessage[], signal: AbortSignal): AsyncIterable<AssistEvent>;
 }
-/** 연결 확인 실패 원인. 화면이 고칠 곳(주소·키)을 가리키게 나눈다. */
 export type LlmProbeFailure = 'unreachable' | 'keyRejected' | 'notCompatible';
 export class LlmProbeError extends Error {
   readonly failure: LlmProbeFailure;
@@ -32,7 +27,6 @@ export class LlmProbeError extends Error {
   }
 }
 const isKeyRejected = (status: number) => status === 401 || status === 403;
-/** 대화 요청이 본문을 읽기 전에 끝나는 원인. */
 const refusalOf = (res: Response | undefined) =>
   !res ? ('assist.unreachable' as const) : isKeyRejected(res.status) ? ('assist.keyRejected' as const) : undefined;
 
@@ -50,7 +44,6 @@ interface Chunk {
   choices?: { delta?: Delta; message?: Delta }[];
 }
 
-/** OpenAI 조각 하나 → 도우미 이벤트(생각 먼저, 답 다음). */
 function* eventsOf(chunk: Chunk): Generator<AssistEvent> {
   const d = chunk.choices?.[0]?.delta ?? chunk.choices?.[0]?.message;
   const thinking = d?.reasoning_content ?? d?.reasoning;
@@ -58,7 +51,6 @@ function* eventsOf(chunk: Chunk): Generator<AssistEvent> {
   if (typeof d?.content === 'string' && d.content) yield { type: 'delta', text: d.content };
 }
 
-/** 사진이 있으면 OpenAI 부분 배열(글 먼저, 사진은 순서대로), 없으면 기존 문자열. */
 const toOpenAi = ({ role, content, images }: LlmMessage) => ({
   role,
   content: images?.length
@@ -66,7 +58,6 @@ const toOpenAi = ({ role, content, images }: LlmMessage) => ({
     : content,
 });
 
-/** 응답 본문 → OpenAI 조각들. 스트림(SSE)과 스트림을 무시한 JSON 둘 다 받는다(Strategy). */
 async function* chunksOf(res: Response): AsyncGenerator<Chunk> {
   if ((res.headers.get('content-type') ?? '').includes('application/json')) {
     yield (await res.json()) as Chunk;
@@ -89,7 +80,6 @@ async function* chunksOf(res: Response): AsyncGenerator<Chunk> {
   yield* parse(decoder.end());
 }
 
-/** 받은 응답을 답 조각으로 흘린다. 끝은 done, 끊기면 failed(신호로 멈춘 것은 조용히). */
 async function* streamOf(res: Response, signal: AbortSignal): AsyncIterable<AssistEvent> {
   try {
     if (!res.ok) throw new Error(`status ${res.status}`);
@@ -102,7 +92,6 @@ async function* streamOf(res: Response, signal: AbortSignal): AsyncIterable<Assi
 
 export function openAiCompatible(conn: LlmConnection, fetchFn: typeof fetch): LlmPort {
   const headers = { 'content-type': 'application/json', ...(conn.key ? { authorization: `Bearer ${conn.key}` } : {}) };
-  // 연결 실패면 undefined(응답 상태 검사는 호출 쪽).
   const post = (messages: Parameters<LlmPort['chat']>[0], signal: AbortSignal) =>
     fetchFn(`${conn.url}/v1/chat/completions`, {
       method: 'POST',

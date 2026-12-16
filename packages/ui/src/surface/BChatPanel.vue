@@ -12,25 +12,17 @@ export interface ChatTurn {
   content: string;
   thinking?: string;
   error?: string;
-  /** 사용자 말에 붙인 사진(미리보기 주소). */
   images?: readonly string[];
 }
 
-/**
- * Surface 안 채팅 한 화면(표시 전용): 머리 · 대화 · 입력. 상태는 부르는 쪽이 갖고, 여기서는 그리고 알리기만 한다.
- * 첫 화면 = 번지는 빛 + 인사 + 시작 문장 · 사용자 말 = 강조색 말풍선 · 답 = 바탕 위 잉크 글.
- */
 const props = defineProps<{
   title: string;
   subtitle?: string;
   turns: readonly ChatTurn[];
   streaming?: boolean;
   starters?: readonly string[];
-  /** 보낼 사진 미리보기. 있으면 글 없이도 보낼 수 있다. */
   attachments?: readonly string[];
-  /** 사진 붙이기 칸을 보일지(최대치면 막는다). */
   attachable?: boolean;
-  /** 입력 줄 위 안내(장수 초과 등). */
   notice?: string;
 }>();
 const emit = defineEmits<{
@@ -55,7 +47,6 @@ function picked() {
   attach(picker.value?.files);
   if (picker.value) picker.value.value = ''; // 같은 파일을 다시 골라도 change가 오게
 }
-/** 붙여넣기에 사진이 있으면 사진으로 받는다(글은 그대로 붙는다). */
 const onPaste = (e: ClipboardEvent) => attach(Array.from(e.clipboardData?.files ?? []));
 const canSend = computed(() => Boolean(draft.value.trim() || props.attachments?.length));
 
@@ -64,7 +55,6 @@ const input = ref<HTMLTextAreaElement>();
 const scroller = ref<HTMLElement>();
 const last = computed(() => props.turns[props.turns.length - 1]);
 const pending = (turn: ChatTurn) => Boolean(props.streaming) && turn === last.value && !turn.content;
-/** 캐릭터 슬롯(avatar)에 넘기는 표정(ASSIST-001 · chatMood). */
 const mood = computed<GrubMood>(() => chatMood(props.turns, Boolean(props.streaming)));
 defineSlots<{ avatar?: (p: { mood: GrubMood; size: number }) => unknown }>();
 
@@ -88,7 +78,7 @@ function onKey(e: KeyboardEvent) {
   }
 }
 
-/** 바닥에 붙어 있을 때만 따라 내려간다: 위로 올려 읽는 중이면 끌어내리지 않는다. */
+// 위로 올려 읽는 중이면 끌어내리지 않음
 const pinned = ref(true);
 const onScroll = () => {
   const el = scroller.value;
@@ -191,7 +181,6 @@ watch(
 .orb{position:relative;width:56px;height:56px;border-radius:50%;
   background:radial-gradient(circle at 30% 26%,color-mix(in srgb,var(--on-tint) 85%,var(--tint)) 0,color-mix(in srgb,var(--tint) 55%,var(--on-tint)) 34%,var(--tint) 72%);
   box-shadow:0 10px 30px color-mix(in srgb,var(--tint) 38%,transparent),inset 0 -4px 10px color-mix(in srgb,var(--tint) 70%,var(--ink))}
-/* 번지는 빛(DESIGN.md §0): 공 뒤로 흐린 빛 한 겹. */
 .orb::before{content:"";position:absolute;inset:-60%;z-index:-1;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--tint) 28%,transparent),transparent 65%);filter:blur(8px)}
 @keyframes float{50%{transform:translateY(-5px) scale(1.03)}}
 .hello h3{margin:0;font-size:var(--fs-title);font-weight:800;letter-spacing:var(--track-display);line-height:1.15}
@@ -235,9 +224,7 @@ watch(
 
 .compose{flex:none;padding:8px var(--gutter) 12px}
 .field{display:flex;align-items:flex-end;gap:6px;padding:4px 4px 4px 16px;border-radius:var(--r-tile);background:color-mix(in srgb,var(--ink) 5%,transparent);border:1px solid color-mix(in srgb,var(--ink) 10%,transparent);transition:border-color var(--dur-fast) ease,background-color var(--dur-fast) ease}
-/* 시트 위 = 잉크(DESIGN.md §2): 그림자 대신 선 한 줄과 한 톤 바탕, 포커스는 강조색 선. */
 .field:focus-within{border-color:color-mix(in srgb,var(--tint) 60%,transparent);background:color-mix(in srgb,var(--ink) 3%,transparent)}
-/* 사진 붙이기는 왼쪽 끝 둥근 칸: 있으면 글 시작을 칸 너비만큼 민다. */
 .field:has(.clip){padding-left:4px}
 .clip{flex:none;width:var(--touch);height:var(--touch);border:0;border-radius:50%;display:grid;place-items:center;background:none;color:var(--ink-muted);cursor:pointer;transition:color var(--dur-fast) ease,background-color var(--dur-fast) ease}
 @media (hover:hover) and (pointer:fine){.clip:hover:not(:disabled){color:var(--ink);background:color-mix(in srgb,var(--ink) 7%,transparent)}}
@@ -246,7 +233,6 @@ watch(
 .tray{list-style:none;margin:0 0 8px;padding:0 2px;display:flex;gap:8px;flex-wrap:wrap}
 .tray li{position:relative;width:64px;height:64px}
 .tray img{width:100%;height:100%;object-fit:cover;border-radius:var(--r-control);box-shadow:0 0 0 1px color-mix(in srgb,var(--ink) 10%,transparent)}
-/* 빼기: 눈에 보이는 점은 작게, 누르는 자리는 44px(DESIGN.md 터치). */
 .x{position:absolute;top:-14px;right:-14px;width:var(--touch);height:var(--touch);border:0;padding:0;background:none;display:grid;place-items:center;cursor:pointer;color:var(--canvas)}
 .x::before{content:"";position:absolute;width:22px;height:22px;border-radius:50%;background:var(--ink);box-shadow:0 0 0 2px var(--canvas)}
 .x .b-icon{position:relative}

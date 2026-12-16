@@ -1,4 +1,4 @@
-// WF-002 · WF-003: 워크플로 내용 — 상세 보기·가져오기·복제·배치.
+// WF-002 · WF-003
 import { basename, extname } from 'node:path';
 import { groupsOf } from '@bitten/comfy';
 import type { PatchWorkflowDto, PlacementDto, SaveLayoutDto, WorkflowDetailDto } from '@bitten/contracts';
@@ -36,16 +36,12 @@ import { readWith } from './workflow-reading.ts';
 interface Deps {
   engines: EngineSource;
   store: Store;
-  /** 화면 언어(노드 이름 번역). 없으면 번역 없이 ComfyUI 원래 이름. */
   lang?: string;
 }
 
-/** 엔진·브라우저에 닿지 못해 읽지 못한 워크플로. */
-/** 화면 언어를 모르면 번역 없이 ComfyUI 원래 이름. */
 const NO_LOCALE: NodeLocale = { nodes: {}, types: {} };
 const UNREAD = { notes: [], widgets: {}, shape: [], special: [] };
 
-/** values: 이번에 고른 값. 입력 칸 구성이 바뀌는 값이 있으면 그 모양으로 보인다(WF-002). */
 export async function getWorkflowDetail(
   deps: Pick<Deps, 'engines'> & Partial<Pick<Deps, 'store'>> & Pick<Deps, 'lang'>,
   id: string,
@@ -72,7 +68,6 @@ export async function getWorkflowDetail(
     ...(terms ? { terms } : {}),
     ...(engine.url ? { editor: engine.url } : {}),
   };
-  // 실행 변환이 막혀도(엔진에 없는 노드 등) 지도는 보여 주고 까닭을 알린다.
   if (!read.prompt)
     return {
       ...base,
@@ -84,7 +79,6 @@ export async function getWorkflowDetail(
       graph: {},
     };
   const { notes, choices = {}, shape } = read;
-  // 이름: 서브그래프에 올린 칸은 ComfyUI 노드에 보이는 그 이름(positive_prompt 등) → 엔진 번역 → 노드 정의 display_name.
   const labels = promotedLabels(read.widgets, localizeLabels(read.labels ?? {}, read.prompt, locale));
   const prompt = relinkGraph(read.prompt, deps.store ? linksOf(deps.store, engine.id) : {}, choices);
   const special = specialsOf(prompt, read.special);
@@ -148,7 +142,6 @@ export async function patchWorkflow(deps: Deps, id: string, dto: PatchWorkflowDt
   return getWorkflowDetail(deps, await moveWorkflow(deps, id, dto));
 }
 
-/** 아직 없는 첫 복사본 경로(최대 50번째까지). 없으면 undefined. */
 function freeCopyPath(dir: string, base: string, existing: ReadonlySet<string>): string | undefined {
   for (let n = 1; n <= 50; n++) {
     const candidate = joinPath(dir, `${n === 1 ? base : `${base} ${n}`}.json`);
@@ -157,7 +150,6 @@ function freeCopyPath(dir: string, base: string, existing: ReadonlySet<string>):
   return undefined;
 }
 
-/** 같은 폴더에 '<이름> 복사본', 있으면 '<이름> 복사본 2'… 로 원본 파일을 그대로 복제한다. */
 export async function duplicateWorkflow(
   deps: Pick<Deps, 'engines'> & Pick<Deps, 'lang'>,
   id: string,
@@ -181,7 +173,6 @@ export async function duplicateWorkflow(
   throw new HttpError(409, `too many copies: ${path}`, 'workflow.exists');
 }
 
-/** WF-003 자동 정리 제안(파일은 그대로). UI 형식이 아니면 400. */
 export async function arrangeWorkflow(deps: Pick<Deps, 'engines'>, id: string): Promise<PlacementDto> {
   const { engine, path } = parseWorkflowId(deps.engines, id);
   const layout = layoutOf(await readRaw(engine, path, id));
@@ -192,10 +183,6 @@ export async function arrangeWorkflow(deps: Pick<Deps, 'engines'>, id: string): 
   return arrange(layout);
 }
 
-/**
- * WF-003 편집 저장: 노드 위치·묶음 상자와 기본값(widgets_values)만 바꿔 원본 파일에 쓴다. 쓰기 전 원본을 `<경로>.bak`에 남긴다(목록에는 .json만 보인다).
- * 연 뒤 파일이 바뀌었으면(ComfyUI에서 저장) 409로 멈춘다.
- */
 export async function saveWorkflowLayout(
   deps: Pick<Deps, 'engines'> & Pick<Deps, 'lang'>,
   id: string,
@@ -203,14 +190,13 @@ export async function saveWorkflowLayout(
 ): Promise<WorkflowDetailDto> {
   const { engine, path, raw, modified } = await openWorkflowFile(deps.engines, id);
   if (modified !== dto.modified) throw new HttpError(409, 'workflow changed since it was opened', 'workflow.changed');
-  // 기본값은 ComfyUI 화면이 직렬화한 widgets_values를 그대로 넣는다(위젯 순서·숨은 칸을 손으로 맞추지 않음).
+  // ComfyUI 화면이 직렬화한 widgets_values를 그대로 넣는다(수동 매핑 회피).
   const defaults = dto.values && Object.keys(dto.values).length ? await engine.widgetValues(raw, dto.values) : {};
   await engine.writeWorkflow(`${path}.bak`, raw, true);
   await engine.writeWorkflow(path, applyPlacement(applyWidgetValues(raw, defaults), dto.placement), true);
   return getWorkflowDetail(deps, id);
 }
 
-/** 서브그래프 상자에 올린 칸의 이름: 키 `<안쪽 노드>.<입력>` → 바깥에 보이는 이름. O(위젯). */
 export function promotedLabels(
   widgets: WorkflowReading['widgets'],
   base: NonNullable<WorkflowReading['labels']>,

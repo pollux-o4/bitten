@@ -22,10 +22,6 @@ import { rowState, type ShareRow } from '../lib/share-rows';
 import { tagField } from '../lib/share-tag';
 import ShareReach from './ShareReach.vue';
 
-/**
- * SHARE-001 제공자 칸: 켜기 → 워크플로 공개 → 초대 링크 → 사람 관리. 위에서 아래로 한 방향.
- * 공개한 워크플로가 없거나 믿음 수준(SHARE-002)을 고르지 않았으면 초대 단추를 막는다.
- */
 type ShareWorkflow = ShareRow;
 interface ShareMember {
   id: string;
@@ -36,17 +32,11 @@ const props = defineProps<{
   workflows: readonly ShareWorkflow[];
   members: readonly ShareMember[];
   invite?: string | undefined;
-  /** 이 PC의 tailnet IPv4(`/api/remote`). 모르면 접근 규칙 대신 연결 안내. */
   ip?: string | undefined;
-  /** SHARE-001 12: 방 이름표(host 정본). 친구 홈 화면 이름 `bitten-<이름표>`. */
   tag?: string | undefined;
-  /** SHARE-012: serve 포트(host 설정값). 접근 규칙이 이 포트만 연다. */
   port?: number | undefined;
-  /** SHARE-012: 저장된 이 PC 기기 공유 링크(host 정본). */
   deviceLink?: string | undefined;
-  /** SHARE-001 13: 친구도 Grub 쓰기(host 정본). */
   memberAssist?: boolean;
-  /** 방장 도우미가 켜져 있는가. 꺼져 있으면 위 스위치를 막는다. */
   assistReady?: boolean;
 }>();
 const trust = defineModel<Trust | undefined>('trust', { required: true });
@@ -62,7 +52,6 @@ const emit = defineEmits<{
   memberAssist: [on: boolean];
   openAssist: [];
 }>();
-/** 기기 공유 링크 칸. 판정은 contracts deviceLink 하나(host 400과 같은 함수). */
 const linkDraft = ref(props.deviceLink ?? '');
 watch(
   () => props.deviceLink,
@@ -76,7 +65,6 @@ const saveLink = () => {
 };
 const ADMIN = STEP_LINK['share.reach.shareDevice'] ?? '';
 const invites = computed(() => (props.invite ? inviteItems({ join: props.invite, device: props.deviceLink }) : []));
-/** 이름표 고치는 중인 값. host 값이 바뀌면 따라간다. 칸 상태(미리보기·오류·바꿀 값)는 tagField 하나가 정한다. */
 const tagDraft = ref(props.tag ?? '');
 watch(
   () => props.tag,
@@ -90,12 +78,10 @@ const saveTag = () => {
 };
 const anyShared = computed(() => props.workflows.some((w) => w.shared));
 const reach = computed(() => reachFor(trust.value, props.ip, props.port));
-/** 본인이 「했어요」로 확인한 단계. 믿음 수준을 바꾸면 새 안내라 비운다. */
 const acked = ref<ReadonlySet<string>>(new Set());
 watch(trust, () => {
   acked.value = new Set();
 });
-/** 전용 동작이 있는 단계. 나머지 사람 단계는 「완료」 단추 하나. */
 const OWN: ReadonlySet<ReachStep> = new Set([
   'share.reach.shareDevice',
   'share.reach.pasteRule',
@@ -108,7 +94,7 @@ const ack = (id: string) => {
 const steps = computed(() => {
   const ids = reach.value.steps;
   const states = stepStates(ids, { invited: !!props.invite, linked: !!props.deviceLink, acked: acked.value });
-  // 문구 관례 「제목 · 설명」을 제목과 설명으로 나눈다.
+  // 「제목 · 설명」 형식 분리
   return ids.map((id, i) => {
     const [label = '', ...rest] = t(id).split(' · ');
     const note = rest.join(' · ');

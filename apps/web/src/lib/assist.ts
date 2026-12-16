@@ -1,4 +1,4 @@
-// ASSIST-001·002 · AI 도우미 상태: 설정(host가 정본) · 대화 한 줄기 · 보낼 사진. 전송은 api, 그리기는 ui(BChatPanel)가 맡는다.
+// ASSIST-001·002
 import {
   ASSIST_CHAT,
   ASSIST_IMAGE,
@@ -13,7 +13,6 @@ import { computed, reactive } from 'vue';
 import { tError } from './errors';
 import { memberApi } from './share-api';
 
-/** 이벤트 하나를 답 칸에 반영한다(순수). 오류 문구는 공통 오류 표에서. 끝났으면 true. */
 export function applyEvent(turn: ChatTurn, event: AssistEvent): boolean {
   if (event.type === 'delta') turn.content += event.text;
   else if (event.type === 'thinking') turn.thinking = (turn.thinking ?? '') + event.text;
@@ -21,12 +20,10 @@ export function applyEvent(turn: ChatTurn, event: AssistEvent): boolean {
   return event.type === 'done' || event.type === 'error';
 }
 
-/** 붙인 사진 한 장: 미리보기 주소 + 보낼 참조(갤러리 id 또는 줄인 바이트). 기기 사진은 src(blob:)가 곧 신원. */
 export interface Shot {
   src: string;
   ref: AssistImage;
 }
-/** 화면 칸. 사진은 attached 하나가 정본이고, 화면의 images는 여기서 만든다(toView). */
 export interface Turn extends Omit<ChatTurn, 'images'> {
   attached?: readonly Shot[];
 }
@@ -36,10 +33,7 @@ export const toView = (turn: Turn): ChatTurn =>
 const room = (tray: readonly Shot[]) => Math.max(0, ASSIST_IMAGE.max - tray.length);
 const keyOf = (s: Shot) => (s.ref.kind === 'asset' ? `asset:${s.ref.id}` : s.src);
 
-/**
- * 붙이기 규칙 한 곳(순수): 이미 붙은 것은 거르고 남은 칸만큼 받는다.
- * skipped = 읽지도 않고 버린 수(넘침), failed = 읽기에 실패한 수. 넘침이 읽기 실패보다 먼저 알려진다.
- */
+/** skipped = 넘쳐서 미읽음, failed = 읽기 실패. 넘침이 읽기 실패보다 우선. */
 export function admit(
   tray: readonly Shot[],
   incoming: readonly Shot[],
@@ -53,7 +47,7 @@ export function admit(
   return { add, notice };
 }
 
-/** 보낼 대화: 실패·빈 답과 생각은 빼고 최근 말만. 사진은 뒤에서부터 합계 예산을 나눠 준다(한 번 훑기 O(n)). */
+/** 실패·빈 답과 생각은 빼고 최근 말만, 사진은 뒤에서부터 예산 배분. */
 export function history(turns: readonly Turn[]): AssistMessage[] {
   const kept = turns.filter((x) => !x.error && (x.content.trim() || x.attached?.length)).slice(-ASSIST_CHAT.messages);
   let budget: number = ASSIST_IMAGE.max;
@@ -67,7 +61,7 @@ export function history(turns: readonly Turn[]): AssistMessage[] {
   return out;
 }
 
-/** 기기 사진 → 긴 변 1024 JPEG 바이트 + 미리보기 blob: 주소. 올리는 양만 줄이고, 최종 규칙은 host가 다시 맞춘다. */
+/** 올리는 양만 줄이고 최종 규칙은 host가 다시 맞춘다. */
 async function shrink(file: File): Promise<Shot> {
   const bitmap = await createImageBitmap(file);
   const scale = Math.min(1, ASSIST_IMAGE.edge / Math.max(bitmap.width, bitmap.height));
@@ -82,23 +76,17 @@ async function shrink(file: File): Promise<Shot> {
   const bytes = new Uint8Array(await blob.arrayBuffer());
   return { src: URL.createObjectURL(blob), ref: { kind: 'data', type: 'image/jpeg', bytes } };
 }
-/** blob: 미리보기는 대화가 지워질 때 함께 돌려준다. */
 const release = (shots: readonly Shot[]) => {
   for (const s of shots) if (s.ref.kind === 'data') URL.revokeObjectURL(s.src);
 };
 
-/**
- * 도우미가 붙는 길(Strategy): 방장은 설정 전체를 읽고, 참여자는 켜짐·모델 이름만. 대화 규칙·화면은 같다.
- * 앱마다 한 번 고른다(참여자 앱은 시작할 때 useMemberAssist).
- */
 export interface AssistPort {
   brief(): Promise<AssistBriefDto>;
   chat: typeof memberApi.assistChat;
 }
 const memberPort: AssistPort = { brief: memberApi.assist, chat: memberApi.assistChat };
-/** 앱이 시작할 때 고른다. 고르기 전에는 도우미가 숨는다. */
 let port: AssistPort | undefined;
-/** 방장 앱(assist-owner)이 꽂는다: 참여자 묶음이 방장 api에 닿지 않게(ADR-0022). */
+/** ADR-0022: 참여자 묶음이 방장 api에 닿지 않게 방장 앱이 꽂는다. */
 export const setAssistPort = (p: AssistPort) => {
   port = p;
 };
@@ -109,7 +97,6 @@ const state = reactive({
   turns: [] as Turn[],
   streaming: false,
   open: false,
-  /** 다음 말에 붙일 사진. */
   pending: [] as Shot[],
   notice: '',
 });
@@ -150,7 +137,7 @@ async function ask(text: string) {
     for await (const event of port.chat({ messages }, controller.signal)) if (applyEvent(answer, event)) break;
   } catch (err) {
     if ((err as Error).name !== 'AbortError') answer.error = (err as Error).message;
-    if (!controller?.signal.aborted) void load(); // 꺼졌을 수 있다
+    if (!controller?.signal.aborted) void load();
   } finally {
     state.streaming = false;
     controller = undefined;
@@ -164,7 +151,6 @@ function reset() {
   state.pending = [];
   state.notice = '';
 }
-/** 실패한 답을 지우고 같은 질문을 다시 보낸다. */
 function retry() {
   const i = state.turns.findLastIndex((x) => x.role === 'user');
   const [question] = i < 0 || state.streaming ? [] : (state.turns.splice(i) as Turn[]);
@@ -176,7 +162,7 @@ function retry() {
 const enabled = computed(() => Boolean(state.brief?.enabled));
 const canAttach = computed(() => room(state.pending) > 0);
 
-/** 참여자 앱: 도우미를 참여자 길로 붙인다. 사진은 기기 것만(갤러리 id는 방장 것이라 쓰지 않는다). */
+/** 참여자 앱: 갤러리 id는 방장 것이라 기기 사진만 쓴다. */
 export function useMemberAssist() {
   setAssistPort(memberPort);
   return useAssist();

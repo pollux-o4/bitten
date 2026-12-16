@@ -1,4 +1,4 @@
-// host와의 연결: 상태 확인, SSE 구독(JOB-002), 끊겼을 때의 적응형 폴링, host 전환.
+// JOB-002
 import { JobDto } from '@bitten/contracts';
 import { t } from '@bitten/ui';
 import * as v from 'valibot';
@@ -12,12 +12,10 @@ const POLL_OFFLINE_MAX_MS = 30_000;
 
 let timer: ReturnType<typeof setTimeout> | undefined;
 let es: EventSource | undefined;
-let live = false; // SSE 연결 중이면 작업 폴링을 쉰다.
-let offlineStreak = 0; // 오프라인 연속 실패 횟수(지수 백오프용).
-/** 지금 세대의 새로고침. 다른 세대의 것은 합치지 않는다. */
+let live = false;
+let offlineStreak = 0;
 let inflight: { epoch: number; done: Promise<void> } | undefined;
 
-/** 새 작업 목록을 반영하고, 끝난 작업이 생기면 결과 목록을 다시 받는다. */
 function applyJobs(jobs: JobDto[]) {
   const was = new Map(state.jobs.map((j) => [j.id, j.status]));
   state.jobs = jobs;
@@ -41,7 +39,7 @@ function listen() {
     live = true;
   };
   source.onerror = () => {
-    live = false; // 끊기면 폴링으로 전환. 오프라인이면 refresh에서 닫는다.
+    live = false;
     loop();
   };
   source.addEventListener('jobs', (e) => {
@@ -50,10 +48,7 @@ function listen() {
   });
 }
 
-/**
- * 연결 상태(Liveness)의 단일 원본은 api.health()뿐이다.
- * 하위 리소스(jobs·assets·workflows)의 부분 실패(404 등)로 앱 전체를 오프라인 오진하지 않는다.
- */
+// 연결 상태(Liveness)의 단일 원본은 api.health()뿐이다(하위 리소스 부분 실패로 오프라인 오진 금지).
 const offlineReason = (e: unknown) =>
   e instanceof DOMException && e.name === 'TimeoutError' ? t('settings.host.timeout') : t('settings.host.noResponse');
 
@@ -92,7 +87,6 @@ async function syncOnce() {
   }
 }
 
-/** Single-flight: 같은 세대 안에서는 동시에 여러 번 호출돼도 하나의 요청만 보낸다. */
 export function refresh(): Promise<void> {
   const epoch = currentEpoch();
   if (inflight?.epoch === epoch) return inflight.done;

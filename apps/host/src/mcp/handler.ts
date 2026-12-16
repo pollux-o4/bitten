@@ -1,5 +1,3 @@
-// MCP JSON-RPC 처리: 도구 호출을 같은 REST 경로로 넘긴다. 도구 목록은 tools.ts가 원본이다.
-// 메서드는 표(Command) 한 곳, 인자 검증은 단계마다 실패를 던지고 진입점 한 곳에서 오류 응답으로 바꾼다.
 import { apiPath } from '@bitten/contracts';
 import { isSafeRelativePath } from '@bitten/domain';
 import { inputSchema, pathParam, TOOLS, type ToolDef as Tool } from './tools.ts';
@@ -39,7 +37,6 @@ class RpcFailure extends Error {
     this.id = id;
   }
 }
-/** 조건이 거짓이면 -32602로 끊는다. */
 function ensure(ok: unknown, message: string): asserts ok {
   if (!ok) throw new RpcFailure(INVALID_PARAMS, message);
 }
@@ -72,7 +69,6 @@ const METHODS: Record<string, Method> = {
   'tools/call': (params, { call }) => callTool(params, call),
 };
 
-/** 도구 이름과 인자를 확인한다. inputSchema(additionalProperties: false)와 같은 규칙. */
 function resolveTool(params: unknown): { tool: Tool; args: Params } {
   ensure(isPlainObject(params) && typeof params.name === 'string', 'Invalid params');
   const tool = TOOL_MAP.get(params.name);
@@ -85,7 +81,6 @@ function resolveTool(params: unknown): { tool: Tool; args: Params } {
   return { tool, args };
 }
 
-/** 인자를 REST 경로(경로 인자 + 쿼리)로 옮긴다. */
 function toPath(tool: Tool, args: Params): string {
   const param = pathParam(tool);
   const pathParams: Record<string, string> = {};
@@ -107,7 +102,6 @@ function toPath(tool: Tool, args: Params): string {
   return apiPath(tool.path, pathParams) + (search.size ? `?${search}` : '');
 }
 
-/** 실패는 상태·메시지를 같은 모양으로 준다(MCP-001). 본문이 비어도 상태는 남긴다. */
 function toolResult(status: number, json: unknown) {
   const isError = status >= 400;
   const structuredContent = isError
@@ -128,7 +122,6 @@ async function callTool(params: unknown, call: McpCallFn) {
   return toolResult(status, json);
 }
 
-/** 요청 봉투 검사. 알림(id 없음)은 undefined, 잘못된 봉투는 RpcFailure. */
 function envelope(message: unknown): { id: string | number; method: string; params: unknown } | undefined {
   if (!isPlainObject(message)) throw new RpcFailure(INVALID_REQUEST, 'Invalid Request');
   const { id, method, params } = message;
@@ -142,7 +135,6 @@ function envelope(message: unknown): { id: string | number; method: string; para
   return { id, method, params };
 }
 
-// JSON-RPC 2.0 단일 메시지를 처리하는 MCP 핸들러 생성
 export function createMcpHandler(ctx: Ctx): (message: unknown) => Promise<unknown | undefined> {
   return async (message) => {
     let id: JsonRpcId = null;

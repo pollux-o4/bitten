@@ -1,4 +1,4 @@
-// HOST-003: 엔진이 알려 준 모델 파일 이름(정본)에 host가 읽을 수 있는 크기를 붙이고, 같은 실제 파일을 한 줄로 합친다.
+// HOST-003
 import { realpath, stat } from 'node:fs/promises';
 import { dirname, join, sep } from 'node:path';
 import type { ModelFileDto, ModelRootDto } from '@bitten/contracts';
@@ -7,7 +7,6 @@ import { limited } from './concurrency.ts';
 
 export type ModelFolders = Readonly<Record<string, readonly string[]>>;
 
-/** 표준 종류 폴더. 덮어쓰기(env) 구성과, 폴더를 모르는 엔진(다른 기기·옛 ComfyUI)에 물어볼 종류로 쓴다. */
 export const STANDARD_FOLDERS = [
   'diffusion_models',
   'unet',
@@ -18,11 +17,9 @@ export const STANDARD_FOLDERS = [
   'loras',
 ] as const;
 
-/** 한 번에 담는 파일 수 상한(엔진 여럿 합계). 넘으면 truncated. */
 const FILES_MAX = 5000;
 const STAT_CONCURRENCY = 8;
 
-/** 한 종류의 검색 순서: 자기 폴더 먼저, 그다음 같은 엔진의 다른 종류 폴더(옛 별칭 clip→text_encoders 등). 종류마다 한 번 만든다. */
 interface KindScope {
   readonly engine: string;
   readonly kind: string;
@@ -34,18 +31,16 @@ interface Seen {
   readonly name: string;
 }
 interface Located {
-  /** 실제 파일 정체(장치:inode). 심볼릭 링크·하드 링크로 여러 경로에 보여도 한 파일. */
+  /** 장치:inode(링크로 여러 경로에 보여도 한 파일). */
   readonly id: string;
-  /** 파일을 찾은 종류 폴더. */
   readonly dir: string;
   readonly bytes: number;
-  /** 자기 종류 폴더에서 찾았는가. 아니면 별칭이라 같은 파일의 원래 종류 줄에 합친다. */
   readonly direct: boolean;
 }
 
 const identify = async (path: string) => {
   try {
-    const s = await stat(path); // 링크를 따라간다
+    const s = await stat(path);
     return s.isFile() ? { id: `${s.dev}:${s.ino}`, bytes: s.size } : undefined;
   } catch {
     return undefined;
@@ -78,7 +73,6 @@ function scopesOf(engine: string, folders: ModelFolders | undefined): KindScope[
   }));
 }
 
-/** 엔진마다 종류별 파일 이름을 받는다. 종류를 하나도 못 받은 엔진은 unreadable. */
 async function listFiles(engines: readonly ComfyPort[], dirs: Record<string, ModelFolders>) {
   const unreadable: string[] = [];
   const perEngine = await Promise.all(
@@ -104,12 +98,6 @@ async function listFiles(engines: readonly ComfyPort[], dirs: Record<string, Mod
 
 type Row = { kind: string; name: string; bytes?: number; engines: Set<string>; direct: boolean; dir?: string };
 
-/**
- * 같은 파일(절대 경로, 경로를 모르면 종류·이름)을 한 줄로 합치고 보는 엔진을 잇는다.
- * 별칭 종류가 먼저 들어왔으면 파일이 실제로 있는 종류로 바꾼다.
- * 시간: 파일 F·종류당 폴더 R일 때 stat O(F·R)(동시 8), 합치기 O(F). 공간 O(F + 종류 수·R).
- * 같은 파일 판정은 장치:inode라 링크로 여러 번 보여도 한 번만 센다.
- */
 function merge(seen: readonly Seen[], located: readonly (Located | undefined)[]): Row[] {
   const byKey = new Map<string, Row>();
   seen.forEach(({ scope, name }, i) => {
@@ -134,10 +122,6 @@ function merge(seen: readonly Seen[], located: readonly (Located | undefined)[])
 
 const toDto = ({ direct: _, dir: __, engines, ...row }: Row): ModelFileDto => ({ ...row, engines: [...engines] });
 
-/**
- * 모델이 실제로 놓인 폴더: 종류 폴더의 실제 경로(링크 해제)의 부모. 다른 루트 안에 든 루트는 바깥 루트로 합친다.
- * 시간 O(F + D log D)(D = 종류 폴더 수), realpath는 폴더마다 한 번.
- */
 async function rootsOf(rows: readonly Row[]): Promise<ModelRootDto[]> {
   const dirs = [...new Set(rows.flatMap((r) => (r.dir ? [r.dir] : [])))];
   const parentOf = new Map(
@@ -157,7 +141,6 @@ async function rootsOf(rows: readonly Row[]): Promise<ModelRootDto[]> {
     const hit = acc.get(path) ?? { path, bytes: 0, files: 0 };
     acc.set(path, { path, bytes: hit.bytes + r.bytes, files: hit.files + 1 });
   }
-  // 루트마다 stat 한 번으로 디스크(장치 번호)를 단다.
   const withDisk = await Promise.all(
     [...acc.values()].map(async (r) => ({
       ...r,

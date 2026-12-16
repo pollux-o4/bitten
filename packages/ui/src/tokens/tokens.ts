@@ -1,5 +1,4 @@
-// 디자인 토큰의 단일 원본(SSoT). tokens.css는 이 파일에서 생성한다: `pnpm --filter @bitten/ui tokens`.
-// 계층: primitive → semantic(테마별) → layer(테마별). 컴포넌트는 semantic·layer 변수만 쓴다(DESIGN.md §1).
+// tokens.css 원본(SSoT). 생성: pnpm --filter @bitten/ui tokens
 
 export const primitive = {
   'wine-300': '#e3899a',
@@ -25,15 +24,13 @@ export const primitive = {
 } as const;
 
 type Primitive = keyof typeof primitive;
-/** 브랜드 색(UI-010): CSS 변수를 못 쓰는 manifest·PNG 아이콘용이라 hex 그대로. mark=마크 · chrome=브라우저 줄 · splash=시작 화면. */
+/** CSS 변수 미지원(manifest·PNG)용 hex. */
 export const brand = {
   mark: primitive['wine-600'],
   chrome: primitive['wine-700'],
   splash: primitive['sand-850'],
 } as const;
 
-/** 브랜드 마크 기하(UI-010, 64 격자): 원 → 원으로 한 입 깎음 → 떨어져 나온 둥근 사각 조각. 앱 아이콘 생성기와 화면 마크(BMark)가 함께 읽는다. */
-/** 앱 이름(워드마크). 브랜드라 번역하지 않는다. */
 export const brandName = 'bitten';
 
 export const markShape = {
@@ -45,9 +42,8 @@ export const markShape = {
 
 const p = (name: Primitive) => `var(--p-${name})`;
 
-/** 테마와 무관한 값: 서체·크기·간격·모서리·모션. */
 export const scale = {
-  // UI-007: 기기마다 글자 폭이 달라 레이아웃이 갈리지 않게 동봉 서체(Pretendard, OFL)를 맨 앞에 둔다.
+  // UI-007: 기기별 폭 차이 방지용 동봉 서체 우선
   'font-sans': `"Pretendard Variable", -apple-system, BlinkMacSystemFont, system-ui, sans-serif`,
   'font-mono': `"SF Mono", ui-monospace, Menlo, monospace`,
   'fs-caption': '12px',
@@ -71,43 +67,30 @@ export const scale = {
   'r-sheet': '32px',
   'r-pill': '9999px',
   touch: '44px',
-  /** 화면 아래 고정 탭 바가 차지하는 높이: 토스트·고정 바는 이 위에 쌓는다(겹침 방지 정본). */
   dock: 'calc(92px + env(safe-area-inset-bottom))',
-  /** 바텀시트가 붙는 바닥: 기본은 탭 바 위. 탭 바를 숨긴 화면([data-covers-dock])은 이 값을 바꿔 시트를 화면 아래에 붙인다. */
   'sheet-floor': 'calc(var(--dock) + 6px)',
-  /** 앱 셸 위아래 여백. 셸 패딩과 한 화면 높이에 맞추는 화면이 함께 읽는다. */
   'shell-top': 'calc(20px + env(safe-area-inset-top))',
-  /** 화면 위 알림(BNotice)이 떠 있는 동안 그 키 + 간격. 알림이 실행 중에 바꾼다. */
   'notice-h': '0px',
   'shell-bottom': 'calc(var(--dock) + 28px)',
-  /** 넓은 화면 사이드바(BSideBar) 폭. 셸이 넓은 화면에서 바꾸고, 떠 있는 표면이 이만큼 비켜선다. */
   'side-w': '0px',
-  /** 떠 있는 도우미 단추(BFloatDock) 크기와, 옆·위 내용이 비워 둘 폭(단추+간격). */
   'fab-size': '56px',
   'fab-clear': 'calc(var(--fab-size) + 12px)',
-  /** 고를 수 없는 조작(disabled)의 흐림. 모든 조작이 같은 값. */
   'dim-disabled': '0.45',
   'dur-fast': '120ms',
   'dur-base': '280ms',
   'dur-slow': '420ms',
-  /** 처음 나타남(격자 차례 등장) · 항목 간 간격 · 반복 연출 한 바퀴. 자주 보는 화면이라 짧게(UI-006). */
   'dur-enter': '300ms',
   stagger: '24ms',
-  /** 들어옴 차례(b-enter). 칸마다 덮어써 순번을 정하고, 정하지 않으면 차례의 끝. */
   'enter-k': '6',
   'dur-loop': '2.6s',
-  /** 무대 모양 바꿈(분할 무대 붙기·갈라지기). 큰 면이 자리를 옮기는 드문 전환이라 가장 길다. */
   'dur-stage': '680ms',
-  /** 투명도 전환 길이. */
   'dur-fade': '200ms',
-  /** 곡선은 뜻으로 고른다(UI-006 규칙 2): 나타남·누름 / 화면 안 이동 / 시트·서랍·끌기 놓음. */
   'ease-out': 'cubic-bezier(.23, 1, .32, 1)',
   'ease-in-out': 'cubic-bezier(.77, 0, .175, 1)',
   spring: 'cubic-bezier(.32, .72, 0, 1)',
   'glass-blur': 'blur(28px) saturate(190%)',
 } as const;
 
-/** 테마가 바꾸는 값. 두 테마는 같은 키 집합을 가져야 한다(타입으로 강제). */
 type ThemeTokens = Record<
   | 'canvas'
   | 'tile'
@@ -141,10 +124,6 @@ type ThemeTokens = Record<
   string
 >;
 
-/**
- * 높이·깊이(Factory): 그림자 한 겹. 경계는 --control-edge·--tile-edge 선이 맡는다. 높이 = 떠 있는 정도, 깊이(inset) = 켜짐·입력 칸.
- * 재질(평면·유리·입체)은 화면이 고르는 표현이고, 토큰은 용도만 정한다(DESIGN.md §2).
- */
 const depth = (shade: string) => ({
   'tile-shadow': `0 1px 2px ${shade}`,
   raise: `0 6px 20px ${shade}`,
@@ -166,7 +145,6 @@ export const themes = {
     success: p('green-700'),
     warning: p('amber-700'),
     danger: p('red-700'),
-    // 보조 계열(차트 두 번째 몫): 와인·상태색과 겹치지 않는 청록. 칸 위 비텍스트 3:1 이상.
     accent: p('teal-700'),
     'media-bg': p('black'),
     ...depth('rgba(48, 36, 20, .08)'),
@@ -178,18 +156,17 @@ export const themes = {
     'glass-fill': 'rgba(250, 248, 242, .62)',
     'glass-edge': 'rgba(255, 255, 255, .75)',
     'glass-solid': '#f4f1ea',
-    // 두꺼운 재질: 테마와 무관하게 늘 어두운 노드 캔버스 위에서도 제 테마 색으로 읽힌다(옅은 재질은 그 위에서 탁한 회색이 된다).
+    // 어두운 노드 캔버스 위에서도 테마 색 유지
     'glass-thick': 'rgba(246, 243, 236, .94)',
     'glass-shadow': '0 8px 32px rgba(48, 36, 20, .14)',
     scrim: 'rgba(233, 230, 223, .9)',
   },
-  // 다크: 바탕 < 칸 < 조작부 순으로 한 단계씩 밝아져 그림자 없이도 층이 읽힌다(DESIGN.md §3).
   dark: {
     canvas: p('sand-850'),
     tile: p('sand-750'),
     ink: '#f3efe7',
     'ink-muted': '#b5aea2',
-    // 다크 와인: 짙은 회색 위 비텍스트 3:1 하한 → 채도 높은 크림슨 와인 + 흰 글자(밝고 탁하면 핑크로 보임)
+    // 짙은 회색 위 비텍스트 3:1 하한
     tint: p('wine-500'),
     'tint-ink': p('wine-300'),
     'on-tint': '#ffffff',
@@ -224,7 +201,6 @@ const rule = (selector: string, body: string, indent = '') => `${indent}${select
 const theme = (name: ThemeName, indent: string) =>
   `${indent}color-scheme: ${name};\n${decls(themes[name], '', indent)}`;
 
-/** tokens.css 본문을 만든다. 토큰 수 n에 대해 O(n). 다크 값 반복은 생성물에만 있고 원본은 한 곳이다. */
 export function toCss(): string {
   return [
     '/* 생성 파일: 직접 수정 금지. 원본은 tokens.ts (`pnpm --filter @bitten/ui tokens`). */',

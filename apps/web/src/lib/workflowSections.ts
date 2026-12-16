@@ -3,10 +3,7 @@ import { t } from '@bitten/ui';
 import type { Pt } from './box';
 import { groupAt, groupOfNodes } from './mapGroups';
 
-/**
- * WF-002 값 배치 규칙(순수 함수). 이번 실행 값을 그래프 지도와 같은 단위로 나눈다:
- * 주요 값(이미지·프롬프트·시드·부정 프롬프트) → ComfyUI 묶음 → 노드. 그래프에서 노드를 고르면 같은 노드 칸으로 간다.
- */
+// WF-002
 interface NodeValues {
   id: string;
   title: string;
@@ -20,29 +17,25 @@ export interface Section {
 }
 
 type Role = WorkflowOptionDto['role'];
-/** 자주 바꾸는 값과 그 순서. 부정 프롬프트는 드물게 고쳐 끝에 둔다. */
+// 부정 프롬프트는 드물게 고쳐 끝에 둠.
 const KEY_ROLES: readonly Role[] = ['image', 'prompt', 'seed', 'negative'];
 const keyRank = (o: Pick<WorkflowOptionDto, 'role'>) => {
   const i = KEY_ROLES.indexOf(o.role);
   return i < 0 ? KEY_ROLES.length : i;
 };
-/** 자주 바꾸는 칸 먼저(안정 정렬, 나머지는 원래 순서). 접힌 목록에서도 핵심 칸이 앞 4개에 보인다. O(n log n). */
 export const keyFirst = <T extends Pick<WorkflowOptionDto, 'role'>>(options: readonly T[]): T[] =>
   [...options].sort((a, b) => keyRank(a) - keyRank(b));
-/** 묶음 밖 노드를 나누는 용도. 앞쪽이 화면 순서. */
 const PURPOSES = [
   ['model', 'workflow.section.model'],
   ['size', 'workflow.section.size'],
   ['sampling', 'workflow.section.sampling'],
   ['etc', 'workflow.section.etc'],
 ] as const;
-/** 한 노드에 여러 역할이 섞였을 때 노드를 대표하는 순서. */
 const PURPOSE_RANK = ['model', 'sampling', 'size'] as const;
 const purposeOf = (n: NodeValues) => PURPOSE_RANK.find((p) => n.options.some((o) => o.role === p)) ?? 'etc';
-/** 묶음 밖 값이 이보다 많으면 용도별로 나눈다(적으면 한 칸이 더 빨리 읽힌다). */
+// 적으면 한 칸이 더 빨리 읽힘.
 const SPLIT_AFTER = 8;
 
-/** 같은 열쇠끼리 순서대로 묶는다. O(n). */
 function bucket<K, T>(items: Iterable<T>, keyOf: (item: T) => K): Map<K, T[]> {
   const out = new Map<K, T[]>();
   for (const item of items) {
@@ -53,7 +46,6 @@ function bucket<K, T>(items: Iterable<T>, keyOf: (item: T) => K): Map<K, T[]> {
   }
   return out;
 }
-/** 그래프 읽는 순서: 왼→오, 위→아래. */
 const reading = (a: Pt, b: Pt) => a.x - b.x || a.y - b.y;
 
 function keySection(options: readonly WorkflowOptionDto[]): Section[] {
@@ -62,7 +54,6 @@ function keySection(options: readonly WorkflowOptionDto[]): Section[] {
   return [{ key: 'key', title: t('workflow.section.key'), nodes: [{ id: '', title: '', options: sorted }] }];
 }
 
-/** 묶음 밖 노드: 적으면 한 칸, 많으면 용도별. */
 function looseSections(nodes: NodeValues[], title: string): Section[] {
   if (nodes.reduce((n, x) => n + x.options.length, 0) <= SPLIT_AFTER) return [{ key: 'g-1', title, nodes }];
   const by = bucket(nodes, purposeOf);
@@ -72,10 +63,6 @@ function looseSections(nodes: NodeValues[], title: string): Section[] {
   });
 }
 
-/**
- * 주요 값 → 묶음(그래프 읽는 순서, 노드도 같은 순서) → 묶음 밖. 배치가 없으면(API 형식) 노드 번호순.
- * titles: 노드 id → 보일 이름(서브그래프 안쪽 포함). 없으면 배치 제목 → 노드 type. O(n log n + n·g).
- */
 export function sectionsOf(
   options: readonly WorkflowOptionDto[],
   layout?: WorkflowLayoutDto,
@@ -112,7 +99,6 @@ export function sectionsOf(
   return [...keySection(options.filter(isKey)), ...grouped, ...(loose ? looseSections(loose, outside) : [])];
 }
 
-/** 이미지는 썸네일 줄(thumbs), 나머지는 칸 격자(fields). 빈 쪽은 빠진다. O(n). */
 export function fieldParts(options: readonly WorkflowOptionDto[]) {
   const thumbs: WorkflowOptionDto[] = [];
   const fields: WorkflowOptionDto[] = [];
@@ -124,14 +110,10 @@ export function fieldParts(options: readonly WorkflowOptionDto[]) {
 }
 
 const SHORT = 8;
-/**
- * 한 줄을 다 쓰는 값. 둘씩 나란히 서는 것은 짧은 숫자(단계·CFG 등, 8자 이하)뿐:
- * 좁은 패널(360px)에서 반 칸은 150px라, 긴 숫자(시드)·고르기(이름+개수 배지)·스위치 이름은 잘리거나 줄이 꺾인다. O(1).
- */
+// 360px 패널에서 반 칸(150px)은 시드·고르기·스위치가 잘리거나 줄이 꺾임.
 export const isWideOption = (o: WorkflowOptionDto) =>
   !(o.kind === 'number' && !o.choices?.length && String(o.value ?? '').length <= SHORT);
 
-/** 지도·값 칸·시트가 함께 쓰는 노드 순서: 주요 값의 노드 → 묶음 순서. 중복 없음. O(n). */
 export function nodeOrder(sections: readonly Section[]): string[] {
   const seen = new Set<string>();
   for (const s of sections)

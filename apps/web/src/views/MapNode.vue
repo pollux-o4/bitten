@@ -7,36 +7,25 @@ import { linkColor, NODE, nodeBox, TITLE_H } from '../lib/comfyLook';
 import { fitTitle, type MapDetail, type NodeAccess } from '../lib/mapLook';
 import { FOOT_H, type NodeFace } from '../lib/nodeFace';
 
-/**
- * WF-002 지도의 노드 하나: ComfyUI 편집기와 같은 모양(ADR-0001) 위에 값 있음(강조색 점·줄)·고름·들어가기만 얹는다.
- * 카메라를 모른다: 배율에 따라 달라지는 것은 detail로만 받아, 지도를 옮기는 동안에는 다시 그리지 않는다.
- * 누름은 지도가 data-node로 알아채고(끌기와 구분), 키보드(Enter·Space)만 press로 알린다.
- */
 const props = defineProps<{
   node: WorkflowLayoutDto['nodes'][number];
   label: string;
   desc?: string | undefined;
-  /** 본문 배치(소켓·위젯). 읽을 수 있는 배율이 아니면 없음. */
   face?: NodeFace | undefined;
-  /** 작성자 노트 본문: ComfyUI처럼 노드 안에 글 전체를 그린다(마크다운 기호는 걷어냄). */
   note?: readonly string[] | undefined;
   detail: MapDetail;
   access: NodeAccess;
   editing: boolean;
-  /** 고른 노드 · 값 칸에서 가리키는 노드. */
   mark?: 'focus' | 'hover' | undefined;
-  /** 이름 있는 묶음에 든 노드. */
   grouped: boolean;
 }>();
 const emit = defineEmits<{ press: [id: string, pill: boolean] }>();
 
-/** 글자 수로 자르기(폭 어림 7px/자). */
 const clip = (s: string, room: number) => {
   const n = Math.max(3, Math.floor(room / 7));
   return s.length > n ? `${s.slice(0, n - 1)}…` : s;
 };
 const show = (v: unknown) => (typeof v === 'string' ? splitPath(v).name : v == null ? '' : JSON.stringify(v));
-/** 여러 줄 글 상자 안 줄(상자 높이만큼). */
 const areaLines = (v: unknown, w: number, h: number) =>
   String(v ?? '')
     .split('\n')
@@ -48,12 +37,10 @@ const areaLines = (v: unknown, w: number, h: number) =>
     })
     .slice(0, Math.max(0, Math.floor((h - 20) / 16)));
 
-/** 이름 열 비율(ComfyUI 칸: 이름 왼쪽, 값 상자 오른쪽). */
 const LABEL = 0.35;
 
 const box = computed(() => nodeBox(props.node));
 const title = computed(() => fitTitle(props.label, (props.node.w - 34) / props.detail.title));
-/** 멀리서는 겹치지 않게: 고른 노드와, 묶음 밖에서 이름이 다 들어가는 노드만 이름을 보인다. */
 const named = computed(() => {
   if (!props.detail.far || props.mark) return true;
   return !quiet.value && !props.grouped && title.value === props.label;
@@ -68,18 +55,15 @@ const aria = computed(() => {
   if (editing) return label;
   return t(access.enter && !access.value ? 'workflow.node.enter' : 'workflow.node.values', { name: label });
 });
-/** 정할 값이 없는 노드는 멀리서 흐린 윤곽만. */
 const quiet = computed(
   () => props.detail.far && !props.access.value && !props.access.enter && !props.node.missing && !props.mark,
 );
 const opacity = computed(() => (props.node.mode === 2 ? 0.4 : 1) * (quiet.value ? 0.28 : 1));
-/** '안으로' 알약(오른쪽 아래). */
 const pill = computed(() => {
   const { node: n, detail } = props;
   const [w, h] = [detail.title * 5.2, detail.title * 1.9];
   return { x: n.x + n.w - 8 - w, y: n.y + n.h - 8 - h, w, h };
 });
-/** 경계 노드(서브그래프 바깥 인터페이스 자리). */
 const edge = computed(() => props.node.type.startsWith('@subgraph-'));
 const press = (pill = false) => emit('press', props.node.id, pill);
 </script>
@@ -109,7 +93,6 @@ const press = (pill = false) => emit('press', props.node.id, pill);
         <circle :cx="w.value ? w.x + w.w - 9 : w.x + w.w - 21" :cy="w.y + 10" r="6" fill="#eee" />
       </template>
       <template v-else>
-        <!-- ComfyUI 칸: 왼쪽 열 이름, 오른쪽 열 값 상자 -->
         <text :x="w.x" :y="w.y + 14" class="widget" :fill="NODE.dim">{{ clip(w.name, w.w * LABEL - 6) }}</text>
         <rect :x="w.x + w.w * LABEL" :y="w.y" :width="w.w * (1 - LABEL)" :height="w.h" rx="5" :fill="NODE.widget" class="frame" />
         <template v-if="w.kind === 'number'">
@@ -126,7 +109,6 @@ const press = (pill = false) => emit('press', props.node.id, pill);
     <g v-if="access.enter" class="enter" role="button" tabindex="0" :aria-label="t('workflow.node.enter', { name: label })"
       @keydown.enter.stop.prevent="press(true)" @keydown.space.stop.prevent="press(true)">
       <template v-if="face">
-        <!-- ComfyUI '서브그래프 진입' 줄: 본문 아래 띠 -->
         <rect class="foot" :x="node.x" :y="node.y + node.h - FOOT_H" :width="node.w" :height="FOOT_H" />
         <path :d="`M${node.x} ${node.y + node.h - FOOT_H}h${node.w}`" :stroke="NODE.title" />
         <text class="foot-label" :x="node.x + node.w / 2" :y="node.y + node.h - FOOT_H / 2 + 4" text-anchor="middle">{{ t('workflow.sub.enter') }}</text>
@@ -145,7 +127,6 @@ const press = (pill = false) => emit('press', props.node.id, pill);
   </g>
 </template>
 <style scoped>
-/* 단계가 바뀔 때 흐려짐·선명해짐을 잇는다(확대는 자주 하므로 짧게). */
 .node{transition:opacity var(--dur-fast) var(--ease-out)}
 .widget{font:12px/1 var(--font-sans)}
 .title{font-weight:600;font-family:var(--font-sans)}
@@ -159,11 +140,10 @@ const press = (pill = false) => emit('press', props.node.id, pill);
 .editable{fill:var(--tint-ink)}
 .row-on .frame{stroke:var(--tint-ink);stroke-opacity:.32;stroke-width:1}
 .wg:not(.row-on){opacity:.6}
-/* WF-003 편집: 고칠 수 있는 칸은 눌러 제자리에서 고친다(ComfyUI 캔버스와 같은 손맛). 가리키면 칸 테두리가 강조색으로 선다. */
 .inline{cursor:text}
 .inline.wg-toggle,.inline.wg-combo,.inline.wg-upload{cursor:pointer}
 @media (hover:hover){.inline:hover .frame{stroke:var(--tint);stroke-opacity:1;stroke-width:1.5px;vector-effect:non-scaling-stroke}}
-/* 고치는 중인 칸: 그 위에 겹친 입력이 값을 그리므로 아래 글은 감춘다(두 겹으로 읽히지 않게). */
+/* 인라인 입력이 위에 겹치므로 아래 글 감춤 */
 .inline.live .num,.inline.live .area,.inline.live .label{visibility:hidden}
 .label{font:11px/1 var(--font-sans)}
 .area{font:11px/1 var(--font-mono, ui-monospace, monospace)}

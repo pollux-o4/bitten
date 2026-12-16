@@ -1,4 +1,3 @@
-// WF-002: ComfyUI 편집기 형식(UI JSON)의 노드 배치. 미리보기 지도를 그리는 데만 쓰고 실행 그래프와는 무관하다.
 import { num, pair, rec, str } from './json-shape.ts';
 import type { NodeSocket, NodeWidgets, WidgetKind } from './types.ts';
 
@@ -12,9 +11,8 @@ export interface LayoutNode {
   h: number;
   color?: string | undefined;
   bgcolor?: string | undefined;
-  /** 0 켜짐 · 2 꺼짐(mute) · 4 건너뜀(bypass) — ComfyUI 값 그대로. */
+  // 0 켜짐 · 2 꺼짐(mute) · 4 건너뜀(bypass)
   mode: number;
-  /** 노드 본문 위젯 줄(엔진이 이름을 붙인 값). 없으면 빈 노드. */
   widgets?:
     | {
         name: string;
@@ -26,19 +24,15 @@ export interface LayoutNode {
         slot?: number | undefined;
       }[]
     | undefined;
-  /** 위젯이 아닌 입력 소켓(왼쪽) · 출력(오른쪽). */
   inputs?: NodeSocket[] | undefined;
   outputs?: NodeSocket[] | undefined;
-  /** 엔진에 없는 노드. */
   missing?: true | undefined;
-  /** 서브그래프 컨테이너(제목은 정의의 이름). */
   subgraph?: true | undefined;
 }
 export interface LayoutLink {
   from: string;
   to: string;
   type: string;
-  /** 엔진의 출력·입력 칸 번호(있을 때만). */
   fromSlot?: number;
   toSlot?: number;
 }
@@ -54,11 +48,6 @@ export interface WorkflowLayout {
   nodes: LayoutNode[];
   links: LayoutLink[];
   groups: LayoutGroup[];
-  /**
-   * 서브그래프 안쪽 화면: 컨테이너 인스턴스 경로('57', 중첩이면 '57:12') → 내부 배치.
-   * 내부 노드 id는 실행 옵션과 같은 경로('57:27'). 바깥 인터페이스는 경계 노드 둘(type SUB_INPUT·SUB_OUTPUT,
-   * 위젯 줄 = 포트 이름·타입)로 그린다(ComfyUI 프론트엔드의 입력·출력 노드와 같은 자리).
-   */
   subgraphs?: Record<string, SubLayout>;
 }
 export interface SubLayout {
@@ -67,20 +56,17 @@ export interface SubLayout {
   links: LayoutLink[];
   groups: LayoutGroup[];
 }
-/** 서브그래프 경계 노드 type. ComfyUI 노드 이름과 겹치지 않는다. */
 export const SUB_INPUT = '@subgraph-input';
 export const SUB_OUTPUT = '@subgraph-output';
 const IO_IN = -10;
 const IO_OUT = -20;
 
-/** 읽을 수 있는 묶음 상자(bounding 숫자 4개). 지도와 배치 저장이 같은 순번을 쓰도록 한 판정. */
 export const validBounding = (g: unknown): boolean => {
   const b = rec(g)?.bounding;
   return Array.isArray(b) && b.length >= 4 && b.slice(0, 4).every((x) => num(x) !== undefined);
 };
 
 type Def = { name: string; raw: Record<string, unknown> };
-/** 파일 안 서브그래프 정의: id → 이름·원본. */
 function subgraphDefs(root: Record<string, unknown>): Map<string, Def> {
   const defs = rec(root.definitions)?.subgraphs;
   const out = new Map<string, Def>();
@@ -104,7 +90,6 @@ function nodesOf(items: unknown, prefix: string, defs: Map<string, Def>, widgets
   return nodes;
 }
 
-/** UI JSON 노드 하나. 자리·id가 없으면 undefined. */
 function nodeOf(
   n: Record<string, unknown> | undefined,
   prefix: string,
@@ -143,13 +128,11 @@ const linkEnds = (item: unknown) => {
   return { from: r?.origin_id, to: r?.target_id, type: r?.type, fromSlot: r?.origin_slot, toSlot: r?.target_slot };
 };
 const slot = (v: unknown) => (Number.isInteger(v) && (v as number) >= 0 ? (v as number) : undefined);
-/** 칸 번호가 있는 쪽만 싣는다. */
 const slotsOf = (l: { fromSlot: unknown; toSlot: unknown }) => {
   const [fromSlot, toSlot] = [slot(l.fromSlot), slot(l.toSlot)];
   return { ...(fromSlot === undefined ? {} : { fromSlot }), ...(toSlot === undefined ? {} : { toSlot }) };
 };
 
-/** 배열 [id, from, fromSlot, to, toSlot, type] 또는 객체 {origin_id, target_id, type}. alias는 경계 노드 id(-10·-20)를 바꾼다. */
 function linksOf(
   items: unknown,
   prefix: string,
@@ -179,7 +162,6 @@ function groupsOf(items: unknown): LayoutGroup[] {
   return groups;
 }
 
-/** 경계 노드: ComfyUI 프론트엔드가 그리는 입력·출력 노드 자리(bounding)에, 포트를 위젯 줄로. */
 function boundary(
   raw: Record<string, unknown>,
   side: 'inputNode' | 'outputNode',
@@ -208,7 +190,6 @@ function boundary(
   };
 }
 
-/** 컨테이너 인스턴스마다 안쪽 배치(중첩은 경로를 이어 붙임, 깊이 8까지). */
 function collectSubs(
   nodes: readonly LayoutNode[],
   defs: Map<string, Def>,
@@ -239,10 +220,6 @@ function collectSubs(
   }
 }
 
-/**
- * UI JSON이 아니면(API 형식 등) undefined. 알 수 없는 항목은 건너뛴다.
- * widgets(엔진이 이름을 붙인 노드별 위젯 줄, 키는 인스턴스 경로)가 있으면 노드에 합친다. O(노드 + 연결 + 묶음).
- */
 export function layoutOf(raw: unknown, widgets?: Readonly<Record<string, NodeWidgets>>): WorkflowLayout | undefined {
   const root = rec(raw);
   if (!root || !Array.isArray(root.nodes)) return undefined;

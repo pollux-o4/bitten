@@ -5,13 +5,6 @@ import BIcon from '../icons/BIcon.vue';
 import type { IconName } from '../icons/paths';
 import { clamp, isDrag, parseSpot, type Spot, snapSpot } from './float-spot';
 
-/**
- * Surface: 화면 구석에 떠 있는 단추 하나가 그 자리에서 패널로 자라난다.
- * 넓은 화면 = 오른쪽 아래 떠 있는 카드 · 좁은 화면 = 아래에서 올라오는 시트(뒤 흐림).
- * 열리면 패널 안 첫 [data-autofocus]에 포커스, 닫히면 단추로 돌려준다. Esc·바깥 누름으로 닫는다.
- * 단추는 채팅 버블처럼 끌어 옮긴다: 손가락을 1:1로 따라가다 놓으면 가까운 좌우 가장자리에 붙고, 자리는 기기에 남는다.
- * 짧게 누르면(움직임 < DRAG_SLOP) 열기. 위아래는 탭 바 위 ~ 화면 위 여백 사이로 묶는다.
- */
 const props = defineProps<{ label: string; openLabel: string; icon: IconName; busy?: boolean }>();
 const open = defineModel<boolean>('open', { default: false });
 const launcher = ref<HTMLButtonElement>();
@@ -29,7 +22,7 @@ const EDGE = 16;
 const spot = ref<Spot | null>(parseSpot(localStorage.getItem(SPOT_KEY)));
 const drag = ref<{ x: number; y: number } | null>(null);
 let start: { px: number; py: number; moved: boolean } | null = null;
-let floor = 0; // 탭 바 위(CSS 기본 bottom)
+let floor = 0;
 
 const ceiling = () => window.innerHeight - (launcher.value?.offsetHeight ?? 56) - EDGE - 48;
 const clampBottom = (b: number) => clamp(b, floor, ceiling());
@@ -85,7 +78,7 @@ function onUp(e: PointerEvent) {
   suppressClick = true;
 }
 let suppressClick = false;
-/** FLIP: 놓은 자리에서 새 가장자리 자리로 transform만 움직여 붙는다(레이아웃 속성은 애니메이션하지 않음). */
+/** FLIP: 레이아웃 속성 대신 transform만 이동. */
 async function settle(from: DOMRect) {
   await nextTick();
   const el = launcher.value;

@@ -12,13 +12,6 @@ import { bytes } from '../lib/format';
 import type { OfficialModel, useOfficialTemplates } from '../lib/officialTemplates';
 import { useModelFiles } from '../lib/useModelFiles';
 
-/**
- * WF-002 내 파일 연결: 원본 이름과 다른 이름으로 직접 받아 둔 모델을 고른다.
- * 기본은 그 모델을 읽는 종류 폴더만 보인다. 다른 폴더의 파일은 보이되 고를 수 없다(엔진이 읽지 못해 연결해도 돌지 않는다).
- * 맨 위에는 같은 폴더에서 전에 연결한 파일: 비슷한 템플릿마다 다시 찾지 않게.
- * 목록은 파일 관리자처럼 위에서 아래로: 하위 폴더들 → 맨 위 파일. 폴더를 누르면 그 안으로 들어가고 뒤로가 한 단계 올라간다.
- * 검색 중이거나 다른 폴더까지 볼 때는 폴더 구분 없이 한 목록(어디 있는지는 이름의 경로가 말한다).
- */
 const props = defineProps<{
   model: OfficialModel & { directory: string };
   official: ReturnType<typeof useOfficialTemplates>;
@@ -28,9 +21,7 @@ const o = props.official;
 
 const q = ref('');
 const everywhere = ref(false);
-/** 들어가 있는 하위 폴더. 없으면 종류 폴더 맨 위. */
 const folder = ref<string>();
-/** 폴더로 보기: 검색어 없이 이 모델의 종류 폴더만 볼 때. */
 const browsing = computed(() => !everywhere.value && !q.value.trim());
 const dir = ref<string | undefined>();
 const { files, total, dirs, loading, failed, more, reload } = useModelFiles({
@@ -40,7 +31,6 @@ const { files, total, dirs, loading, failed, more, reload } = useModelFiles({
   sort: ref<ModelFileSort>('name'),
   active: ref(true),
 });
-// 보기 상태가 질의 폴더를 정한다: 폴더로 보기면 들어간 폴더(맨 위는 '.'), 아니면 전체.
 watch(
   [browsing, folder],
   () => {
@@ -48,10 +38,7 @@ watch(
   },
   { immediate: true },
 );
-/**
- * 화면에 그리는 폴더는 목록이 도착한 뒤에 바꾼다: 누르자마자 바꾸면 새 목록이 오기 전 빈 상태가 잠깐 비치고 키가 출렁인다.
- * 바뀌는 순간 방향(들어감·나옴)에 맞춰 밀려 들어온다(v-push).
- */
+// 목록 도착 후 전환해 빈 상태 튐 방지
 const view = ref<string | undefined>(folder.value);
 const push = ref<'fwd' | 'back'>('fwd');
 watch(loading, (busy) => {
@@ -59,11 +46,10 @@ watch(loading, (busy) => {
   push.value = folder.value === undefined ? 'back' : 'fwd';
   view.value = folder.value;
 });
-/** 맨 위에서만 하위 폴더 줄을 보인다(한 단계씩 내려간다). */
 const folders = computed<readonly ModelDirDto[]>(() =>
   browsing.value && view.value === undefined ? dirs.value.filter((d) => d.dir !== MODEL_DIR_ROOT) : [],
 );
-/** 폴더로 보는 중 맨 위인데 맨 위 파일이 없으면 서버가 전체를 돌려줄 수 있다: 맨 위 파일만 남긴다. */
+// 서버가 전체를 돌려줄 수 있어 맨 위 파일만 남김
 const shown = computed(() =>
   browsing.value && view.value === undefined
     ? files.value.filter((f) => splitModelName(f.name).top === MODEL_DIR_ROOT)
@@ -84,7 +70,6 @@ const recent = computed(() =>
   (o.usage.value.recent.get(props.model.directory) ?? []).filter((f) => f !== props.model.linked),
 );
 const usable = (f: ModelFileDto) => f.kind === props.model.directory;
-/** 고를 수 있는 줄: 지금 연결된 파일은 체크와 '지금 연결됨', 나머지는 크기(모르면 비움). */
 function rowOf(f: ModelFileDto): { title: string; meta?: string; icon?: 'check' } {
   const title = browsing.value ? splitModelName(f.name).base : f.name;
   if (f.name === props.model.linked) return { title, meta: t('official.link.current'), icon: 'check' };
@@ -157,7 +142,6 @@ async function pick(file: string | null) {
   </section>
 </template>
 <style scoped>
-/* 같은 시트 안의 다음 단계(iOS 내비게이션 푸시): 옆에서 밀려 들어오고, 키가 갑자기 줄지 않게 최소 높이. */
 .picker{display:grid;grid-template-columns:minmax(0,1fr);gap:18px;align-content:start;animation:push var(--dur-base) var(--ease-out)}
 @keyframes push{from{opacity:0;transform:translateX(24px)}}
 .nav{position:relative;display:flex;align-items:center;justify-content:center;min-height:var(--touch);margin:-8px -8px -6px}
@@ -166,7 +150,6 @@ async function pick(file: string | null) {
 .lead{text-align:center}
 .for{margin:0;font-size:var(--fs-headline);font-weight:700;letter-spacing:-.022em;line-height:1.2;overflow-wrap:anywhere}
 .sub{margin:4px 0 0;font-size:var(--fs-footnote);color:var(--ink-muted)}
-/* 묶은 목록 판: 템플릿 시트의 '필요한 모델'과 같은 판. */
 .group{margin:0;padding:0;list-style:none;border-radius:var(--r-control);background:color-mix(in srgb,var(--ink) 4.5%,transparent);overflow:hidden}
 .rows{--pad-tile:14px;--glyph:0px;--glyph-gap:0px}
 .head{margin:0 4px 7px;font-size:var(--fs-footnote);font-weight:600;color:var(--ink-muted)}
@@ -179,7 +162,6 @@ async function pick(file: string | null) {
 .find{display:grid;gap:4px}
 .scope{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:var(--touch);padding:0 4px}
 .scope-text{font-size:var(--fs-footnote);color:var(--ink-muted)}
-/* 다른 폴더의 파일: 보이되 누를 수 없다(엔진이 읽지 못한다). */
 .away{position:relative;display:grid;gap:2px;padding:10px 14px}
 .away::before{content:'';position:absolute;top:0;left:14px;right:0;border-top:.5px solid color-mix(in srgb,var(--ink) 12%,transparent)}
 .away .f-name{color:var(--ink-muted)}

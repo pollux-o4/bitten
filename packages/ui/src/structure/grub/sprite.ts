@@ -1,15 +1,12 @@
-// Grub 픽셀 스프라이트(순수 데이터·계산). 16×11 몸 격자 + 표정 조각 + 효과. 외곽선은 몸 둘레에 자동으로 붙인다.
-// 표정(face)은 프레임으로 갈아 끼우고, 몸 동작(rig)·효과(fx)는 CSS가 맡아 끊기지 않는다.
+// 16×11 격자 + 표정 프레임; 몸 동작(rig)·효과(fx)는 CSS 담당
 
 export type GrubMood = 'idle' | 'think' | 'chew' | 'yay' | 'oops' | 'sleep' | 'connect' | 'read';
-/** 칸 하나: 좌표 + 색 클래스. */
 interface Pixel {
   readonly x: number;
   readonly y: number;
   readonly c: string;
 }
 
-/** # 몸 · E 눈 자리 · M 입 자리 · c 볼 · g/G 새싹. */
 const BASE = [
   '.....gg..gg.....',
   '.......GG.......',
@@ -45,7 +42,6 @@ const EYES = {
 type EyeName = keyof typeof EYES;
 const MOUTH = { smile: ['mm'], open: ['mm', 'mm'], flat: ['ll'], snore: ['.m'], none: [] as string[] };
 type Prop = readonly [x: number, y: number, rows: readonly string[]];
-/** 몸에 붙는 조각: 펼친 책(표지 r · 종이 p · 책등 P · 글줄 i). */
 const BOOK: Prop = [3, 7, ['.pppPPppp.', 'rpiiPPiipr', 'rpi.PPi.pr', '.rrrrrrrr.']];
 
 interface Face {
@@ -54,8 +50,6 @@ interface Face {
   readonly mouth?: keyof typeof MOUTH;
   readonly book?: boolean;
 }
-/** 효과: 조각 + CSS 동작 이름 + 지연(s). */
-/** 같은 색 가로 칸 묶음(그리기 단위). */
 export interface Shape extends Pixel {
   readonly w: number;
 }
@@ -79,7 +73,6 @@ const N4 = [
   [0, -1],
 ] as const;
 
-/** 기본 몸 격자에 눈·입을 찍은 사본. */
 function draw(f: Face): string[][] {
   const g = BASE.map((r) => [...r]);
   const put = (x: number, y: number, ch: string) => {
@@ -99,7 +92,6 @@ function draw(f: Face): string[][] {
   return g;
 }
 
-/** 몸 바깥이면서 몸에 4방향으로 닿은 칸 = 외곽선. */
 function outline(g: string[][], out: Pixel[]): void {
   const at = (x: number, y: number) => g[y]?.[x] ?? '.';
   for (let y = -1; y <= g.length; y++)
@@ -110,7 +102,6 @@ function outline(g: string[][], out: Pixel[]): void {
     }
 }
 
-/** 얼굴 한 장을 칸 목록으로(16×11 격자 한 번 훑기, O(격자)). */
 function face(f: Face): Pixel[] {
   const g = draw(f);
   const out: Pixel[] = [];
@@ -132,7 +123,6 @@ const Z = {
 const SPARK = ['.s.', 'sss', '.s.'];
 
 type Spec = { rig: string; frames: readonly (readonly [Face, number])[]; fx?: readonly Fx[] };
-/** 표정별 프레임([얼굴, ms]) · 몸 동작 · 효과. 앱 상태와의 대응은 mood.ts. */
 const SPECS: Record<GrubMood, Spec> = {
   idle: {
     rig: 'breathe',

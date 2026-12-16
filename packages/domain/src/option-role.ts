@@ -1,4 +1,3 @@
-// WF-002: 옵션이 하는 일(role). 작업 이름·시드 뽑기·값 배치가 모두 이 판정 하나를 쓴다.
 import { type ApiGraph, isLink } from './graph.ts';
 
 export type OptionRole = 'image' | 'prompt' | 'seed' | 'negative' | 'model' | 'sampling' | 'size' | 'etc';
@@ -8,15 +7,12 @@ interface RoleSubject {
   readonly type: string;
   readonly input: string;
   readonly value: unknown;
-  /** 목록에서 고르는 값(콤보). */
   readonly combo: boolean;
-  /** 부정 프롬프트로만 이어지는 노드. */
   readonly negative: boolean;
-  /** 프롬프트 입력(text·prompt·positive)에 바로 이어지는 노드(글 상자 노드 등). */
   readonly feedsPrompt: boolean;
 }
 
-/** ComfyUI가 모델로 읽는 확장자(folder_paths.supported_pt_extensions + GGUF). */
+// ComfyUI folder_paths.supported_pt_extensions + GGUF
 export const MODEL_FILE = /\.(safetensors|sft|ckpt|pt|pt2|pth|bin|pkl|gguf)$/i;
 
 const named =
@@ -31,7 +27,6 @@ const isSeed = named('seed', 'noise_seed');
 const isModelFile = (s: RoleSubject) => typeof s.value === 'string' && MODEL_FILE.test(s.value);
 const freeText = (s: RoleSubject) => s.kind === 'text' && !s.combo;
 
-/** 위에서부터 처음 맞는 줄이 역할이다. 새 역할은 줄 하나로 더한다. */
 const RULES: readonly (readonly [OptionRole, (s: RoleSubject) => boolean])[] = [
   ['image', (s) => s.kind === 'image'],
   ['seed', (s) => s.kind === 'number' && isSeed(s)],
@@ -43,7 +38,6 @@ const RULES: readonly (readonly [OptionRole, (s: RoleSubject) => boolean])[] = [
 ];
 export const roleOf = (s: RoleSubject): OptionRole => RULES.find(([, matches]) => matches(s))?.[0] ?? 'etc';
 
-/** 프롬프트 입력(text·prompt·positive)에 바로 이어지는 노드. O(노드 + 연결). */
 export function promptFeeders(graph: ApiGraph): ReadonlySet<string> {
   const out = new Set<string>();
   for (const n of Object.values(graph))
@@ -52,7 +46,6 @@ export function promptFeeders(graph: ApiGraph): ReadonlySet<string> {
   return out;
 }
 
-/** 출력이 모두 `negative…` 입력(또는 그런 노드)으로만 이어지는 노드. O(노드 + 연결). */
 export function negativeNodes(graph: ApiGraph): ReadonlySet<string> {
   const uses = new Map<string, { to: string; input: string }[]>();
   for (const [to, n] of Object.entries(graph))

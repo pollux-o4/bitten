@@ -30,7 +30,6 @@ import UndoToast from './UndoToast.vue';
 import ViewerOverlay from './ViewerOverlay.vue';
 import WelcomePanel from './WelcomePanel.vue';
 
-/** SHARE-001·003 참여자 앱(그리기만). 탭·칸은 surfaces 표, 갈래·호출은 useMemberSession. 제공자 화면(App)과 섞지 않는다. */
 const {
   step,
   busy,
@@ -59,7 +58,6 @@ const phase = computed(() => step.value.phase);
 const screen = computed(() => screenOf(phase.value));
 const notice = computed(() => step.value.notice && t(step.value.notice));
 
-// SHARE-003: 탭 목록 정본은 surfaces 표(역할별).
 const nav = navOf('member');
 const TABS: readonly Tab[] = ['home', 'gallery', 'workflow', 'settings'];
 const tabFromHash = (): Tab => {
@@ -67,7 +65,6 @@ const tabFromHash = (): Tab => {
   return TABS.includes(h) ? h : 'home';
 };
 const tab = ref<Tab>(tabFromHash());
-// ASSIST-001: 방장이 켠 도우미를 참여자 길로. 「홈에서 쓰기」는 참여자 홈 프롬프트로.
 useMemberAssist();
 const intent = ref<HomeIntent>();
 const reuse = (prompt: string) => {
@@ -76,13 +73,11 @@ const reuse = (prompt: string) => {
 };
 const wide = useMedia(SCREEN.desktop);
 const sideCollapsed = ref(false);
-// UI-009: 배치 정본은 html[data-nav] 하나(사이드바 폭 토큰 --side-w 활성화).
 watchEffect(() => (document.documentElement.dataset.nav = navMode(wide.value, sideCollapsed.value)));
 const toaster = useToast();
 const { installStatus, guide, here, steps, run, startInstall } = guestInstall;
 onMounted(startInstall);
 const installAnchor = ref<HTMLElement>();
-/** 참여자는 방장 PC 4단계 마법사가 없으므로 '안내 보기(steps)' 시 설정 탭의 앱 설치 카드로 부드럽게 스크롤한다. */
 const actInstall = (act: InstallAct) => {
   if (act === 'steps') {
     guide.close();
@@ -95,7 +90,6 @@ const actInstall = (act: InstallAct) => {
   run(act);
 };
 const has = (section: 'personal' | 'shared') => sectionsOf('member', tab.value).some((s) => s.section === section);
-/** 홈·갤러리·뷰어는 방장과 같은 화면: 데이터만 참여자 포트로(SHARE-003·GAL-001 5). 내 그림은 한 번만 푼다. */
 const mine = memberPhotos(jobs);
 const gallery = memberGallery({ jobs, room: host, list: mine });
 provideGallery(gallery);
@@ -115,7 +109,6 @@ provideGen(
     run: runWith,
   }),
 );
-// UI-002 찾기: 방장 설정과 같은 엔진. 찾는 중에는 맞는 칸만 남긴다(차례는 그대로).
 const { query, searching, hits } = useSettingsSearch(() => memberSettings(canPasskey));
 const shows = (id: MemberSetting) => !searching.value || hits.value.includes(id);
 const use = () => {
@@ -124,7 +117,6 @@ const use = () => {
 </script>
 <template>
   <main class="member" :class="{ wide }">
-    <!-- 들어가기 화면: 앱 마크·이름을 위에 두고 좁은 카드 하나(로그인 화면의 업계 꼴). -->
     <section v-if="screen === 'account' || screen === 'gate'" class="gate">
       <header><BMark :size="52" wordmark="stack" /></header>
       <BBentoGrid>
@@ -157,7 +149,6 @@ const use = () => {
           <div v-if="shows('install')" ref="installAnchor" class="install-anchor">
             <InstallPanel single :status="installStatus" :here="here" :progress="steps.progress.value" :folded="steps.folded.value" @act="actInstall" @fold="steps.fold" @check="steps.recheck" />
           </div>
-          <!-- SHARE-012 8: 받은 쪽도 자기 PC가 있으면 되돌려 초대한다(관계는 각 PC가 따로 허락). -->
           <BTile v-if="shows('giveBack')" :span="4" :label="t('share.giveBack.label')">
             <p class="b-meta">{{ t('share.giveBack.note') }}</p>
             <p class="b-meta">{{ t('share.giveBack.how') }}</p>
@@ -170,7 +161,6 @@ const use = () => {
             <p class="b-meta">{{ t('share.account.signoutNote') }}</p>
             <BPressButton variant="secondary" :loading="busy" @click="signout">{{ t('share.account.signout') }}</BPressButton>
           </BTile>
-          <!-- SHARE-007 4: 「내 그림 받기」는 내 그림 탭에서 한 장씩 받는다(봉인본 일괄 받기는 SHARE-008). -->
           <LeavePanel v-if="shows('leave')" :host="host" :busy="busy" :notice="notice" @download="tab = 'gallery'" @leave="leave" />
         </BBentoGrid>
       </section>

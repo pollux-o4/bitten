@@ -41,7 +41,6 @@ interface Deps {
   random: () => number;
 }
 
-/** WF-002 실행 그래프: 워크플로 + 보낸 칸만 교체. 보내지 않은 칸은 워크플로 값 그대로(추측해 비우거나 이어 붙이지 않는다). */
 export function runGraph(graph: ApiGraph, values: Record<string, unknown>): ApiGraph {
   try {
     return applyValues(graph, values);
@@ -50,20 +49,15 @@ export function runGraph(graph: ApiGraph, values: Record<string, unknown>): ApiG
   }
 }
 
-/** LIC-002 3: 두 번째 이후 엔진(등록 순서, HOST-002)에서 실행하는 순간이 `multiEngine` 사용이다. 첫 엔진은 늘 무료. */
 export type RequirePro = (feature: ProFeature) => void;
 
-/** 실행 경로(워크플로·커스텀·참여자)마다 다른 부분. 순서는 execute 하나가 정한다(Template Method). */
 interface RunPlan {
   workflow: string;
   values: Record<string, unknown>;
-  /** 없으면 워크플로 파일 이름. */
   label?: string;
   custom?: string;
   count?: number | undefined;
-  /** SHARE-008: 고른 엔진. 워크플로는 원래 엔진에서 읽고 이 엔진에서 돌린다. */
   runOn?: ComfyPort;
-  /** SHARE-008: 참여자 실행. 디스크 없는 출력으로 바꾸고 결과·설정을 이 키로 봉인한다. */
   sealTo?: SealKeyDto;
 }
 
@@ -81,7 +75,6 @@ async function execute(deps: Deps, plan: RunPlan, requirePro: RequirePro): Promi
   return run(deps, engine, loaded, { ...plan, label: plan.label ?? basename(path, extname(path)) });
 }
 
-/** 세 실행 경로가 같이 받는 요청 부분(개수·고른 엔진). */
 const asked = (deps: Deps, dto: Pick<RunDto, 'count' | 'engine'>) => ({
   ...runOn(deps.engines, dto.engine),
   count: dto.count,
@@ -90,7 +83,6 @@ const asked = (deps: Deps, dto: Pick<RunDto, 'count' | 'engine'>) => ({
 export const runWorkflow = (deps: Deps, id: string, dto: RunDto, requirePro: RequirePro = () => {}) =>
   execute(deps, { workflow: id, values: dto.values ?? {}, ...asked(deps, dto) }, requirePro);
 
-/** CUS-001: 공개한 칸(exposed)만 바꿀 수 있다. */
 function customPlan(store: Store, id: string, values: Record<string, unknown> = {}, open?: readonly string[]): RunPlan {
   const c = getCustom(store, id);
   const allowed = open ?? c.exposed;
@@ -102,16 +94,13 @@ function customPlan(store: Store, id: string, values: Record<string, unknown> = 
 export const runCustom = (deps: Deps, id: string, dto: RunDto, requirePro: RequirePro = () => {}) =>
   execute(deps, { ...customPlan(deps.store, id, dto.values), ...asked(deps, dto) }, requirePro);
 
-/** SHARE-001 6: 참여자가 바꿀 칸. 방장 옵션 시트와 같은 읽기(getWorkflowDetail)에서 방장이 친구에게 연 칸만. 목록·실행이 이 판정 하나를 쓴다. */
 export async function memberOptions(deps: Deps, id: string): Promise<WorkflowOptionDto[]> {
   const c = getCustom(deps.store, id);
   const detail = await getWorkflowDetail(deps, c.workflow, c.values);
-  // 그림을 돌려줄 수 없으면 친구에게 없는 워크플로: 목록에서 빠지고 실행도 GPU를 쓰기 전에 막힌다.
   if (!makesPicture(detail.graph as ApiGraph)) throw new HttpError(404, 'workflow makes no picture', 'request.invalid');
   return memberEditable(detail.options, memberKeysOf(c));
 }
 
-/** SHARE-008: 참여자 실행. 봉인 공개키가 없으면 409(5). 바꿀 수 있는 칸은 memberOptions와 같다. */
 export async function runMember(
   deps: Deps,
   sealKey: SealKeyDto | undefined,
@@ -129,7 +118,6 @@ export async function runMember(
   return execute(deps, { ...plan, ...asked(deps, dto), sealTo: sealKey }, requirePro);
 }
 
-/** 고른 엔진. 없으면 워크플로가 놓인 엔진. 등록되지 않은 엔진은 400(목록 밖 id는 거절). */
 function runOn(engines: EngineSource, id: string | undefined): Pick<RunPlan, 'runOn'> {
   if (id === undefined) return {};
   const engine = engines.get(id);
@@ -137,7 +125,6 @@ function runOn(engines: EngineSource, id: string | undefined): Pick<RunPlan, 'ru
   return { runOn: engine };
 }
 
-/** 값을 그래프에 바로 넣을 값과 엔진에 올릴 이미지 입력으로 나눈다. */
 async function splitInputs(deps: Deps, options: readonly WorkflowOption[], values: Record<string, unknown>) {
   const kinds = new Map(options.map((o) => [o.key, o.kind]));
   const plain: Record<string, unknown> = {};
@@ -154,7 +141,6 @@ async function splitInputs(deps: Deps, options: readonly WorkflowOption[], value
   return { plain, images };
 }
 
-/** 실행: 워크플로가 놓인 엔진에서만 돌린다. 이미지 값은 그 엔진에 올리고, 시드는 장마다 새로 뽑는다. */
 async function run(
   deps: Deps,
   engine: ComfyPort,
@@ -201,7 +187,6 @@ async function run(
   return jobs;
 }
 
-/** 그림 이름으로 보일 글: 이번에 보낸 프롬프트 역할 글, 없으면 주 프롬프트(mainPromptKeys). O(n). */
 export function shownPrompt(
   g: ApiGraph,
   options: readonly WorkflowOption[],
@@ -212,7 +197,6 @@ export function shownPrompt(
   return keys.map((k) => String(inputAt(g, k) ?? '').trim()).find(Boolean);
 }
 
-/** 결과 크기 추정: 그래프의 width·height, 없으면 첫 입력 이미지, 없으면 1MP 정사각. 실제 결과 파일이 원본이다. */
 function sizeOf(g: ApiGraph, img?: { width: number; height: number }): { width: number; height: number } {
   for (const n of Object.values(g)) {
     const { width, height } = n.inputs;

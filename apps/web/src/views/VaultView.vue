@@ -1,6 +1,4 @@
 <script setup lang="ts">
-// GAL-003 비밀 폴더. 세 상태(설정 전·잠김·열림)를 한 화면이 순서대로 보인다.
-// 첫 설정은 한 번에 하나만 정한다(PIN → 복구 비밀번호 → 다짐): 키패드가 한 화면에 하나뿐이다.
 import type { AssetDto, VaultStatusDto } from '@bitten/contracts';
 import { BDisclosure, BIcon, BPinPad, BPressButton, BToggle, t } from '@bitten/ui';
 import { computed, onMounted, ref } from 'vue';
@@ -14,14 +12,12 @@ import PhotoShelf from './PhotoShelf.vue';
 const emit = defineEmits<{
   back: [];
   open: [asset: AssetDto];
-  /** 방금 열렸다(설정·잠금 해제·PIN 재설정): 기다리던 "비밀 폴더로" 동작을 이어 간다. */
   unlocked: [];
 }>();
 
 const status = ref<VaultStatusDto | null>(null);
 const { busy, error, run } = useTask();
 const { state, loadVault } = useBitten();
-/** 열린 목록은 store가 정본: 사진 목록 부품에는 손에 든 소스로 넘긴다. */
 const shelf = computed(() =>
   heldSource(
     'vault',
@@ -34,7 +30,6 @@ const openPhoto = (id: string) => {
   if (asset) emit('open', asset);
 };
 
-// 설정 단계(Wizard): 앞 단계가 끝나야 다음 단계 키패드가 나온다.
 const step = ref<'pin' | 'recovery' | 'confirm'>('pin');
 const setupPin = ref('');
 const setupRecovery = ref('');
@@ -54,7 +49,6 @@ async function refresh() {
   if (status.value.unlocked) await loadVault();
   else state.vault = [];
 }
-/** 여는 동작 공통: 실행 → 다시 읽기 → 열렸으면 알린다. */
 const opening = (fn: () => Promise<unknown>) =>
   run(async () => {
     await fn();
@@ -97,7 +91,6 @@ onMounted(() => void run(refresh));
 
     <p v-if="error" class="vault-error" role="alert">{{ error }}</p>
 
-    <!-- 1. 설정: 단계마다 키패드 하나 -->
     <template v-if="status">
     <div v-if="!status.configured" class="vault-card">
       <p class="vault-step" aria-live="polite">{{ t('vault.setup.step', { step: step === 'pin' ? 1 : step === 'recovery' ? 2 : 3 }) }}</p>
@@ -123,7 +116,6 @@ onMounted(() => void run(refresh));
       </template>
     </div>
 
-    <!-- 2. 잠김: PIN 하나, 잊었으면 복구 비밀번호로 재설정 -->
     <div v-else-if="!status.unlocked" class="vault-card">
       <template v-if="!showReset">
         <h2>{{ t('vault.unlock.title') }}</h2>
@@ -139,7 +131,6 @@ onMounted(() => void run(refresh));
       </template>
     </div>
 
-    <!-- 3. 열림: 사진이 주인공, 관리 기능은 접어 둔다 -->
     <div v-else class="vault-unlocked">
       <PhotoShelf :source="shelf" icon="lock" :empty="t('vault.empty.default')" @select="(p) => openPhoto(p.id)" />
       <BDisclosure v-model:open="checkOpen" :title="t('vault.recovery.checkTitle')" class="vault-more">

@@ -11,10 +11,6 @@ interface BlobStat {
 export interface BlobStore {
   put(key: string, bytes: Uint8Array): Promise<void>;
   get(key: string): Promise<Uint8Array | null>;
-  /**
-   * 대상 저장소(또는 같은 저장소의 다른 키)로 이동한다.
-   * 같은 볼륨이면 rename, 다른 볼륨이면 복사 + fsync + 원본 삭제.
-   */
   move(fromKey: string, toKey: string, targetStore?: BlobStore): Promise<void>;
   remove(key: string): Promise<void>;
   exists(key: string): Promise<boolean>;
@@ -22,11 +18,8 @@ export interface BlobStore {
 }
 
 export interface FileBlobStoreOptions {
-  /** 다른 볼륨으로 복사하기 전 여유 공간을 확인하는 훅. 부족하면 예외를 던진다. */
   checkFreeSpace?: (requiredBytes: number, targetDir: string) => Promise<void> | void;
-  /** 테스트/관측용: 실제 복사가 일어날 때 호출된다(같은 볼륨 rename이면 호출되지 않음). */
   onCopy?: (fromKey: string, toKey: string) => void;
-  /** 파일 확장자(기본 .png). 암호문 저장소는 .bin. */
   ext?: string;
 }
 
@@ -64,7 +57,6 @@ export function createFileBlobStore(dir: string, options: FileBlobStoreOptions =
   const checkFreeSpace = options.checkFreeSpace ?? defaultCheckFreeSpace;
   const resolvePath = (key: string): string => join(dir, `${key}${options.ext ?? '.png'}`);
 
-  // 파일 저장소 사이 이동: 같은 장치면 rename, 아니면 공간 확인 후 복사·삭제.
   const moveFile = async (fromKey: string, toKey: string, srcPath: string, dstPath: string): Promise<void> => {
     if (srcPath === dstPath) return;
     mkdirSync(dirname(dstPath), { recursive: true });
@@ -147,7 +139,6 @@ export function createFileBlobStore(dir: string, options: FileBlobStoreOptions =
   return store;
 }
 
-// 장치가 달라(EXDEV) 못 옮기면 false.
 async function tryRename(srcPath: string, dstPath: string): Promise<boolean> {
   try {
     await rename(srcPath, dstPath);
@@ -158,7 +149,6 @@ async function tryRename(srcPath: string, dstPath: string): Promise<boolean> {
   }
 }
 
-/** 테스트용 메모리 BlobStore. */
 export function createMemoryBlobStore(): BlobStore {
   const map = new Map<string, Uint8Array>();
   return {
@@ -185,7 +175,7 @@ export function createMemoryBlobStore(): BlobStore {
   };
 }
 
-/** GAL-003 Decorator: 읽을 때 풀고 쓸 때 잠그는 BlobStore. 키는 해제된 세션에서만 얻는다. */
+/** GAL-003 */
 export function encryptedBlobStore(
   inner: BlobStore,
   seal: (bytes: Uint8Array) => Uint8Array,

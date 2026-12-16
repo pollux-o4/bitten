@@ -26,12 +26,6 @@ import ActivityView from './ActivityView.vue';
 import MessagesView from './MessagesView.vue';
 import ProfileView from './ProfileView.vue';
 
-/**
- * SHARE-006 피드: 서클이 올린 그림을 한 장씩 크게 보는 세로 피드(갤러리 격자와 따로).
- * 목록·상태 갈래는 usePhotoList(UI-012), 서클·반응 규칙은 lib/feed, 그리기는 ui 부품이 한다.
- * 좋아요는 host 원본(SHARE-012, 낙관적 반영), 저장은 이 기기(deviceSaves). 하트는 활동, 「+」는 올리기(부르는 쪽).
- * 서클·게시물의 사람을 누르면 그 사람 프로필(SHARE-009)로 바뀐다.
- */
 const props = defineProps<{ side: keyof typeof sharedGalleryApi }>();
 const emit = defineEmits<{ remix: [prompt: string]; remove: [photo: Photo]; compose: []; exit: [] }>();
 const source = computed(() => sharedSource(sharedGalleryApi[props.side]));
@@ -46,7 +40,6 @@ const savedItems = computed(() => items.value.filter((p) => saves.of(p.id).saved
 
 const openId = ref<string>();
 const opened = computed(() => items.value.find((p) => p.id === openId.value));
-// SHARE-010: 열린 그림의 댓글은 host가 원본. 사람 이름·아바타는 서클(useCircle)에서 author로 찾는다.
 const talk = useComments(api, openId);
 const nameOfKey = (key: string) => circle.people.value.get(key)?.name ?? t('feed.comment.gone');
 const comments = computed(() =>
@@ -59,7 +52,6 @@ const comments = computed(() =>
     removable: c.removable,
   })),
 );
-// 열려 있는 동안 단 댓글 수를 피드 줄에도 곧바로 반영한다.
 const countOf = (p: Photo) => (p.id === openId.value ? talk.list.value.length : (p.comments ?? 0));
 const closeDetail = () => {
   const p = opened.value;
@@ -67,7 +59,6 @@ const closeDetail = () => {
   openId.value = undefined;
 };
 
-// SHARE-011: 대화 목록(배지)과 열린 대화. 주소가 원본(useCircle.place).
 const dm = useMessages(
   api,
   circle.chatWith,
@@ -102,7 +93,6 @@ const chatLines = computed(() =>
     };
   }),
 );
-// SHARE-012: 활동(남이 내 그림에 남긴 일). 열면 본 것으로, 줄을 누르면 그 그림의 댓글 시트.
 const act = useActivity(api, props.side);
 const activityRows = computed(() =>
   act.list.value.map((a) => ({
@@ -126,7 +116,6 @@ const leaveActivity = () => {
   act.markSeen();
   circle.leave();
 };
-// 새 대화 후보: 나 빼고, 방장 맨 앞(참여자가 가장 먼저 찾는 상대). 정렬은 안정적이라 나머지 순서는 서클 줄 그대로.
 const dmPeople = computed(() => circle.row.value.filter((p) => !p.me).sort((a, b) => Number(b.host) - Number(a.host)));
 const narrow = useMedia(`not ${SCREEN.desktop}`);
 const myKey = computed(() => circle.row.value.find((p) => p.me)?.key);
@@ -148,7 +137,6 @@ const remove = (p: Photo) => {
   openId.value = undefined;
   emit('remove', p);
 };
-/** 목록이 다시 오면(올리기·내리기) 게시물 수·아바타도 다시. */
 const reloadAll = async () => {
   await Promise.all([reload(), circle.load(), dm.loadThreads(), act.load()]);
 };
@@ -251,6 +239,5 @@ defineExpose({ reload: reloadAll, items });
 </template>
 <style scoped>
 .feed{max-width:470px;width:100%;margin:0 auto;display:flex;flex-direction:column}
-/* 앱 탭 막대와 같은 자리·모양(빌린 자리, lib/dock). */
 .dock{position:fixed;left:16px;right:16px;bottom:calc(14px + env(safe-area-inset-bottom));max-width:480px;margin:0 auto;z-index:25}
 </style>

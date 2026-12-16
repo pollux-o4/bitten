@@ -1,5 +1,4 @@
-// CUS-001 편집 시트 목록(순수 함수). 줄 = 칸 묶음 하나(groupsOf), 묶음 = 홈에 보이는 칸 → WF-002 값 배치(sectionsOf).
-// 워크플로마다 다른 규칙은 두지 않는다: 순서·묶음·찾기 모두 옵션의 역할·키·이름만 본다.
+// CUS-001
 import type { WorkflowLayoutDto, WorkflowOptionDto } from '@bitten/contracts';
 import { t } from '@bitten/ui';
 import { type CustomDraft, REACHES, type Reach } from './custom-draft';
@@ -8,13 +7,10 @@ import { homeLabels, inputName } from './options';
 import { keyFirst, sectionsOf } from './workflowSections';
 
 export interface SheetRow {
-  /** 묶음 id(객체 밖 칸이면 칸 키). */
   readonly id: string;
   readonly group: OptionGroup<WorkflowOptionDto>;
   readonly title: string;
-  /** 노드 종류 — 같은 이름 칸을 구분한다. */
   readonly type: string;
-  /** 찾기 대상(소문자): 이름·입력·종류·키. 값은 화면이 지금 값으로 더한다. */
   readonly haystack: string;
 }
 export interface SheetSection {
@@ -38,10 +34,7 @@ function rowOf(g: OptionGroup<WorkflowOptionDto>, labels: Readonly<Record<string
   return { id: g.id, group: g, title, type: first.type, haystack };
 }
 
-/**
- * 편집 목록: 저장된 노출이 든 줄은 맨 위 「홈에 보이는 칸」, 나머지는 sectionsOf 묶음 순서 그대로.
- * 기준이 저장본이라 시트에서 범위를 바꿔도 줄이 옮겨 다니지 않는다. 시간 O(n log n), 공간 O(n).
- */
+// 저장된 exposed 기준이므로 시트에서 범위를 바꿔도 줄 위치가 바뀌지 않음.
 export function sheetSections(
   options: readonly WorkflowOptionDto[],
   exposed: readonly string[],
@@ -79,11 +72,9 @@ export function sheetSections(
 
 type Values = Readonly<Record<string, unknown>>;
 
-/** 칸의 지금 값: 편집본에 있으면 그것, 없으면 워크플로 값. 값 덮어쓰기의 단일 출처. */
 export const currentOf = (o: Pick<WorkflowOptionDto, 'key' | 'value'>, values: Values): unknown =>
   o.key in values ? values[o.key] : o.value;
 
-/** 줄의 지금 값 한 줄(객체 안 묶음은 글 칸, 아니면 값). 비운 글은 「빈 값」(비운 줄을 알아보게). */
 export function rowPreview(row: SheetRow, values: Values = {}): string {
   const members = row.group.members.map((o) => ({ ...o, value: currentOf(o, values) }));
   const text =
@@ -97,7 +88,7 @@ export function rowPreview(row: SheetRow, values: Values = {}): string {
 
 const hasImage = (rows: readonly SheetRow[]) => rows.some((r) => r.group.members.some((o) => o.kind === 'image'));
 
-/** 줄들의 범위: 모두 같으면 그것, 섞였으면 없음. 이미지는 친구가 못 바꾸므로 친구여도 「나」로 보인다. */
+// 이미지는 친구가 바꿀 수 없어 member여도 owner로 표시.
 export function rowsReach(d: CustomDraft, rows: readonly SheetRow[]): Reach | undefined {
   const [first, ...rest] = rows.map((r) => groupReach(d, r.group));
   const r = rest.every((x) => x === first) ? first : undefined;
@@ -109,12 +100,10 @@ const REACH_COPY = {
   owner: ['custom.reach.owner', 'custom.reach.ownerMeaning'],
   member: ['custom.reach.member', 'custom.reach.memberMeaning'],
 } as const;
-/** 범위 → 꼬리표 이름·강조 정도(고정 < 나 < 친구). */
 export const reachTag = (r: Reach | undefined) => ({
   tag: r ? t(REACH_COPY[r][0]) : '—',
   tone: ({ fixed: 'quiet', owner: 'soft', member: 'solid' } as const)[r ?? 'fixed'],
 });
-/** 범위 고르기 선택지. 이미지가 든 줄은 친구를 막고 까닭을 뜻 자리에 쓴다. */
 export const reachChoices = (rows: readonly SheetRow[]) =>
   REACHES.map((value) => {
     const off = value === 'member' && hasImage(rows);
@@ -126,7 +115,6 @@ export const reachChoices = (rows: readonly SheetRow[]) =>
     };
   });
 
-/** 찾기: 띄어 쓴 낱말이 모두 이름·종류·키·지금 값 어딘가에 있으면 남긴다. 빈 묶음은 뺀다. O(n·q). */
 export function filterSections(sections: readonly SheetSection[], query: string, values: Values = {}): SheetSection[] {
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
   if (!words.length) return [...sections];

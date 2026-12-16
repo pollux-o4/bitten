@@ -7,13 +7,7 @@ import { useObserved } from '../measure/size';
 import BFoldToggle from './BFoldToggle.vue';
 import { contentHeight, foldHeight } from './fold';
 
-/**
- * Control: 움푹 들어간 입력 칸(프롬프트). 실제 textarea라 키보드·스크린리더가 그대로 동작한다.
- * rows=1이면 한 줄 칸: Enter는 줄바꿈 대신 enter로 알린다(한글 조합 중 제외).
- * 여러 줄 칸은 글 길이만큼 자라고(8줄 상한), 상한을 넘으면 펼침 단추가 나타나 칸을 화면 60%까지 연다.
- * secret이면 한 줄 비밀 칸(API 키): 글자를 가리고 눈 단추로 잠깐 보인다. 비밀번호 관리자 자동 채움은 막는다.
- * field-sizing은 Firefox 미지원이라 숨은 거울 칸으로 재서 높이를 직접 정한다(높이 전환이 그대로 애니메이션된다).
- */
+/** field-sizing Firefox 미지원으로 숨은 거울 칸으로 높이 측정. */
 const props = withDefaults(
   defineProps<{ placeholder?: string; label: string; rows?: number; secret?: boolean; shut?: number }>(),
   {
@@ -29,7 +23,6 @@ const open = ref(false);
 const reveal = ref(false);
 const multi = computed(() => props.rows > 1);
 const over = ref(false);
-/** 거울 칸으로 잰 글 높이에 접기 규칙(foldHeight)을 적용한다. 실제 칸은 목표 높이로 한 번만 바뀌어 전환만 보인다. */
 function fit() {
   const now = el.value;
   if (!now || !multi.value) return;
@@ -49,7 +42,7 @@ function fit() {
   now.style.height = `${r.height}px`;
 }
 onMounted(fit);
-// 접힌 시트 안에서 처음 그려지면 폭이 0이라 잘못 잰다: 칸의 폭이 바뀔 때마다 다시 잰다(높이 변화는 무시해 자기 순환 없음).
+// 접힌 시트 안 초기 폭 0 오측정 방지용 폭 변화 재측정(높이 변화는 무시)
 let width = 0;
 useObserved(field, (box) => {
   const w = box.clientWidth;
@@ -100,11 +93,8 @@ function key(e: KeyboardEvent) {
 .field{position:relative}
 .well{display:block;width:100%;box-sizing:border-box;resize:none;border-radius:var(--r-control);padding:14px;font:var(--fs-body)/1.4 var(--font-sans)}
 .well::placeholder{color:var(--ink-muted)}
-/* 접힌 칸은 안쪽 스크롤이 없다(휠은 바깥 칸으로). 펼치면 b-scroll-y가 안쪽 스크롤을 연다. */
 .multi .well:not(.b-scroll-y){overflow:hidden}
-/* 여러 줄: 내용만큼 자라고 shut줄(기본 8)에서 멈춤. 펼치면 화면 높이의 60%까지. 높이 변화는 제자리 재배치 곡선. */
 .multi .well{scrollbar-gutter:stable;transition:height var(--dur-slow) var(--ease-in-out)}
-/* 접힌 긴 글: 아래 끝을 칸 바탕색으로 흐려 "더 있음"을 알린다. 편집(포커스) 중에는 걷는다. */
 .toggle .field::after{content:'';opacity:0;position:absolute;inset:auto 1px 1px;height:40px;border-bottom-left-radius:var(--r-control);border-bottom-right-radius:var(--r-control);background:linear-gradient(transparent,var(--field));pointer-events:none;transition:opacity var(--dur-fade) var(--ease-out)}
 .toggle:not(.open) .field::after{opacity:1}
 .toggle:not(.open) .field:focus-within::after{opacity:0}

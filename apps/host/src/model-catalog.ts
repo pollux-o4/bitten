@@ -1,5 +1,4 @@
-// HOST-003: 저장소 스냅숏 하나에서 세 리소스(요약·종류별 합·파일 쪽)를 만든다. 스캔은 비싸므로(파일마다 stat)
-// 짧게 기억하고 동시 요청은 한 번만 읽는다. 응답 모양을 만드는 함수는 모두 순수 함수다.
+// HOST-003
 import {
   MODEL_FILE_ORDER,
   type ModelFileDto,
@@ -15,7 +14,6 @@ import {
 import type { EngineSource } from './engine-registry.ts';
 import { readStorage, resolveModelFolders, type StorageScan } from './storage.ts';
 
-/** 스캔을 다시 쓰는 시간. 설정 폴링(30초)보다 짧게, 화면 이동(종류 → 파일) 사이에는 다시 읽지 않게. */
 const CATALOG_TTL_MS = 10_000;
 
 export interface Catalog {
@@ -42,10 +40,8 @@ export function summarize({ scan }: Catalog): StorageDto {
   return { disks, roots, ...all, unreadable, truncated };
 }
 
-/** 종류별 합, 큰 순. */
 export const kindsOf = ({ scan }: Catalog): ModelKindDto[] => modelKinds(scan.models);
 
-/** 종류·검색어·폴더로 거른 한 쪽(알고리즘은 contracts pageModelFiles). */
 export const pageOf = (catalog: Catalog, query: ModelFileQuery): ModelFilePageDto =>
   pageModelFiles(catalog.sorted(query.sort), query);
 
@@ -73,7 +69,6 @@ export function createCatalogCache(
   };
 }
 
-/** host 의존성으로 캐시를 만든다. */
 export function catalogFor(
   source: EngineSource,
   modelDirs: Record<string, string>,

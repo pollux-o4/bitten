@@ -1,4 +1,4 @@
-// LIC-001·LIC-002·REP-001 · 이용 등급·Pro 잠금·오류 보고 동의. 판정은 domain(tierOf·lockedFeatures) — 여기는 저장과 조립만.
+// LIC-001 · LIC-002 · REP-001
 import type { PatchPlanDto, PlanDto } from '@bitten/contracts';
 import { createLicenseVerifier } from '@bitten/contracts/license-token';
 import {
@@ -16,7 +16,6 @@ import type { PlanRecord, Store } from './store.ts';
 
 const ID = 'default';
 
-/** LIC-002 개발자 스위치 값. 개발 빌드에서만 쓰이고 메모리에만 둔다(재시작하면 .env 값으로). */
 export interface DevPlan {
   readonly tier?: Tier | undefined;
   readonly paywall?: Paywall | undefined;
@@ -31,13 +30,11 @@ export const devPlanFromEnv = (env: Record<string, string | undefined>): DevPlan
   return { ...(tier ? { tier } : {}), ...(paywall ? { paywall } : {}) };
 };
 
-/** 개발 스위치 패치: 'auto'는 자동 판정으로 되돌리고, 빠진 값은 그대로 둔다. */
 function mergeDev(dev: DevPlan, patch: NonNullable<PatchPlanDto['dev']>): DevPlan {
   const { tier, paywall } = patch;
   return { tier: tier === undefined ? dev.tier : tier === 'auto' ? undefined : tier, paywall: paywall ?? dev.paywall };
 }
 
-/** 기록 패치: 라이선스는 다듬어 담고, 동의는 값이 있을 때만 바꾼다. */
 function patchRecord(r: PlanRecord, patch: PatchPlanDto): PlanRecord {
   return {
     ...r,
@@ -107,7 +104,6 @@ export function createPlanService({
 
   return {
     get: () => view(record()),
-    /** LIC-002: 잠긴 기능이면 402 `plan.proRequired`. 기능을 처음 쓰는 순간에 부른다. */
     require(feature: ProFeature): void {
       if (view(record()).locked.includes(feature))
         throw new HttpError(402, `pro required: ${feature}`, 'plan.proRequired');

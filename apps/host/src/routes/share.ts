@@ -1,4 +1,4 @@
-// SHARE-001: 함께 쓰기 라우트. 판정은 참여자 정책(share.ts)이, 참여자 생성은 share-run.ts가 맡는다.
+// SHARE-001
 
 import {
   API,
@@ -38,10 +38,8 @@ import { engineStatuses } from './system.ts';
 const memberCookie = (session: string, extra = '') =>
   `${MEMBER_COOKIE}=${session}; HttpOnly; Secure; SameSite=Strict; Path=/${extra}`;
 
-/** 내 결과 id(작업마다 낸 그림). */
 const ownedBy = (deps: Required<HostDeps>, m: MemberRecord) =>
   new Set(m.jobs.flatMap((j) => deps.store.getJob(j)?.assetIds ?? []));
-/** GAL-001 6: 정리 상태를 저장하고, 영구 삭제는 봉인본을 지우고 작업 결과 목록에서도 뺀다. */
 function commitShelf(deps: Required<HostDeps>, m: MemberRecord, { shelf, purge }: ShelfChange) {
   if (purge.length) {
     const gone = new Set(purge);
@@ -62,10 +60,9 @@ const memberOf = (who: Who): MemberRecord => {
 };
 
 export const shareRoutes: Route[] = [
-  // 제공자
   route('GET', API.share, async ({ share }) => ({ json: await share.state() })),
   route('POST', API.shareInvites, async ({ plan, share }) => {
-    plan.require('share'); // LIC-003 2
+    plan.require('share');
     return { json: await share.invite() };
   }),
   route('PUT', API.shareEnabled, async ({ share, req }) => {
@@ -97,13 +94,12 @@ export const shareRoutes: Route[] = [
     return { status: 204 };
   }),
 
-  // 누구나: 홈 화면 이름이 요청한 사람에 따라 다르므로 공유 캐시에 남기지 않는다.
+  // 홈 화면 이름이 요청자에 따라 다르므로 공유 캐시에 남기지 않는다.
   route('GET', API.appManifest, ({ share, who }) => ({
     json: appManifest(share.homeNameFor(who)),
     headers: { 'content-type': 'application/manifest+json', 'cache-control': 'private, no-cache' },
   })),
 
-  // 참여자
   route('POST', API.shareJoin, async ({ share, req }) => {
     const { member, session } = await share.join(parseDto(ShareJoinDto, await readJson(req, 4096)), originOf(req));
     return {
@@ -111,7 +107,7 @@ export const shareRoutes: Route[] = [
       headers: { 'set-cookie': memberCookie(session) },
     };
   }),
-  // SHARE-004: 방 안 패스키. 주소는 브라우저 Origin으로 정한다(중계가 Host를 바꾼다).
+  // SHARE-004: 중계가 Host를 바꾸므로 Origin으로 정한다.
   route('POST', API.memberPasskeyChallenges, async ({ passkeys, who, req }) => ({
     json: await passkeys.registerOptions(memberOf(who), req.headers.origin),
   })),
@@ -127,7 +123,6 @@ export const shareRoutes: Route[] = [
     const { member, session } = await passkeys.login(dto, req.headers.origin, originOf(req));
     return { status: 201, json: { name: member.name }, headers: { 'set-cookie': memberCookie(session) } };
   }),
-  // SHARE-005: 닉네임·비밀번호 로그인. 판정은 계정(share-account.ts), 라우트는 파싱·호출·응답만.
   route('POST', API.memberSalts, async ({ accounts, req }) => ({
     json: await accounts.salts(parseDto(MemberSaltsDto, await readJson(req, 1024)).name, originOf(req)),
   })),
@@ -142,7 +137,6 @@ export const shareRoutes: Route[] = [
     share.closeSession(memberOf(who), memberTokenOf(req.headers) ?? '');
     return { status: 204, headers: { 'set-cookie': memberCookie('', '; Max-Age=0') } };
   }),
-  // SHARE-007: 나가기. Pro가 끝나도 된다(LIC-003 4).
   route('POST', API.memberLeave, async ({ accounts, share, who, req }) => {
     const member = memberOf(who);
     const { auth, keepOutcomes, keepShared } = parseDto(MemberLeaveDto, await readJson(req, 1024));
@@ -154,7 +148,6 @@ export const shareRoutes: Route[] = [
     const json: MemberMeDto = { name: memberOf(who).name, room: share.homeNameFor(who) };
     return { json };
   }),
-  // ASSIST-001 참여자: 켜짐·모델 이름만, 대화는 기기 사진만·사람별 한도.
   route('GET', API.memberAssist, ({ assist, who }) => {
     memberOf(who);
     return { json: assist.memberBrief() };
@@ -164,7 +157,7 @@ export const shareRoutes: Route[] = [
   })),
   route('GET', API.memberWorkflows, async ({ deps, share, who }) => {
     memberOf(who);
-    // 엔진이 상세를 못 주는 워크플로만 빠진다(하나 때문에 목록 전체가 깨지지 않게). 실행도 그때는 못 한다.
+    // 일부 워크플로 실패로 목록 전체가 깨지지 않게 건너뛴다.
     const read = await Promise.allSettled(
       share.workflows().map(async (w) => ({ ...w, options: await memberOptions(deps, w.id) })),
     );
@@ -175,12 +168,11 @@ export const shareRoutes: Route[] = [
   }),
   route('POST', API.memberRuns, async ({ deps, plan, share, who, req }) => {
     const member = memberOf(who);
-    plan.require('share'); // LIC-003 2: 참여자의 새 생성은 실행이라 잠근다. 로그인·조회·나가기는 그대로.
+    plan.require('share');
     const dto = parseDto(MemberRunDto, await readJson(req, MEMBER_BODY_MAX));
     const jobs = await memberRun(deps, share, member, dto, plan.require);
     return { json: jobs };
   }),
-  // 8: 참여자 범위 조회. 남의 작업·결과는 없는 것처럼(404).
   route('GET', API.memberJobs, ({ deps, who }) => {
     const { jobs } = memberOf(who);
     return { json: jobsFor(deps.store.listJobs(), { kind: 'member', jobs }) };
@@ -192,7 +184,6 @@ export const shareRoutes: Route[] = [
       json: enginesFor(engines, deps.store.listJobs(), deps.store.shareMembers.list(), { kind: 'member', jobs }),
     };
   }),
-  // JOB-002 · 8: 참여자 미리보기. 자기 작업만, 남의 것은 없는 것처럼(404).
   route('GET', API.memberJobPreview, ({ deps, who, params }) => {
     const id = params.id ?? '';
     if (!memberOf(who).jobs.includes(id)) throw new HttpError(404, 'no preview', 'request.invalid');
@@ -222,7 +213,6 @@ export const shareRoutes: Route[] = [
       shelfAct(m.shelf ?? {}, dto, (id) => owned.has(id), deps.now()),
     );
   }),
-  // SHARE-008 3·7: 참여자 결과는 봉인본 그대로 준다. 여는 것은 참여자 기기(host는 못 푼다).
   route('GET', API.memberAssetFile, ({ deps, who, params }) => {
     const id = params.id ?? '';
     const mine = memberOf(who).jobs.some((j) => deps.store.getJob(j)?.assetIds.includes(id));

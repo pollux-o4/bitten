@@ -1,8 +1,7 @@
-// BAK-001: 백업 아카이브 코덱(zip 쓰기·읽기). 백업 서비스는 이 모듈의 ZipBuilder·readZip만 안다.
+// BAK-001
 import { crc32, deflateRawSync, inflateRawSync } from 'node:zlib';
 import { HttpError } from './errors.ts';
 
-/** 되살리기 한 번에 풀 수 있는 최대 바이트(메모리 상한). */
 const MAX_RESTORE_BYTES = 2 * 2 ** 30;
 
 const ZIP_LOCAL_SIG = 0x04034b50;
@@ -11,7 +10,6 @@ const ZIP_EOCD_SIG = 0x06054b50;
 export const UTF8_ENC = new TextEncoder();
 export const UTF8_DEC = new TextDecoder();
 
-/** Builder: 파일 하나씩 deflateRawSync + crc32로 zip을 조립한다. */
 export class ZipBuilder {
   private entries: Array<{
     nameBytes: Uint8Array;
@@ -111,7 +109,6 @@ export function invalidBackup(): never {
   throw new HttpError(400, '백업 파일 손상', 'backup.invalid');
 }
 
-/** 끝에서부터 EOCD 서명을 찾는다(주석 최대 64KiB까지). 없으면 backup.invalid. */
 function findEocd(bytes: Uint8Array, dv: DataView): number {
   const minPos = Math.max(0, bytes.length - 65557);
   for (let i = bytes.length - 22; i >= minPos; i--) if (dv.getUint32(i, true) === ZIP_EOCD_SIG) return i;
@@ -128,7 +125,6 @@ interface CentralEntry {
   next: number;
 }
 
-/** 중앙 디렉터리 항목 하나를 읽는다. next는 다음 항목 위치. */
 function readCentral(bytes: Uint8Array, dv: DataView, pos: number, eocdPos: number): CentralEntry {
   if (pos + 46 > eocdPos || dv.getUint32(pos, true) !== ZIP_CENTRAL_SIG) invalidBackup();
   const nameLen = dv.getUint16(pos + 28, true);
@@ -145,7 +141,6 @@ function readCentral(bytes: Uint8Array, dv: DataView, pos: number, eocdPos: numb
   };
 }
 
-/** 로컬 헤더를 건너 압축 데이터 조각을 돌려준다. */
 function compressedOf(bytes: Uint8Array, dv: DataView, e: CentralEntry): Uint8Array {
   const at = e.localOffset;
   if (at + 30 > bytes.length || dv.getUint32(at, true) !== ZIP_LOCAL_SIG) invalidBackup();
@@ -154,7 +149,6 @@ function compressedOf(bytes: Uint8Array, dv: DataView, e: CentralEntry): Uint8Ar
   return bytes.subarray(dataStart, dataStart + e.compSize);
 }
 
-/** 저장(0)·deflate(8)만 푼다. 선언 크기까지만 풀고 크기·CRC를 확인한다. */
 function inflateEntry(e: CentralEntry, comp: Uint8Array): Uint8Array {
   let data: Uint8Array;
   try {
@@ -171,7 +165,6 @@ function inflateEntry(e: CentralEntry, comp: Uint8Array): Uint8Array {
   return data;
 }
 
-/** zip 바이트를 읽어 파일명 → 압축 해제된 바이트 맵으로 반환. CRC·구조 불일치 시 backup.invalid. */
 export function readZip(bytes: Uint8Array): Map<string, Uint8Array> {
   if (bytes.length < 22) invalidBackup();
   const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);

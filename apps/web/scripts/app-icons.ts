@@ -1,9 +1,7 @@
-// UI-010 · 앱 아이콘: 마크 기하 하나 + 브랜드 색에서 모든 플랫폼 아이콘을 파생한다. manifest 정본은 contracts(appManifest), ui_010이 이 표와 대조.
-// 실행: pnpm --filter @bitten/web icons (마크·색·표를 바꾼 뒤). 검사: ui-010.feature.test.ts가 파생 결과와 저장본이 같은지 본다.
+// UI-010
 import { writeFileSync } from 'node:fs';
 import { brand, markShape } from '@bitten/ui/tokens';
 
-/** 마크 기하 정본은 tokens(markShape): 화면 마크와 같은 값. */
 const { view: VIEW, body: BODY, bite: BITE, crumb: CRUMB } = markShape;
 
 export function markSvg(fill: string = brand.mark): string {
@@ -18,7 +16,6 @@ export function markSvg(fill: string = brand.mark): string {
 `;
 }
 
-/** 그리는 방식: mark=투명 바탕 마크 · plate=브랜드 판 + 흰 마크(scale=판 대비 마크) · mono=흰 실루엣(알파만 쓰임). */
 interface IconTarget {
   readonly file: string;
   readonly size: number;
@@ -28,7 +25,6 @@ interface IconTarget {
   readonly install: boolean;
 }
 
-/** 아이콘 표(정본): 생성기와 manifest가 이 표 하나를 읽는다. install=manifest에 싣는지. */
 export const ICONS: readonly IconTarget[] = [
   { file: 'icon-192.png', size: 192, kind: 'mark', install: true },
   { file: 'icon-512.png', size: 512, kind: 'mark', install: true },
@@ -38,7 +34,6 @@ export const ICONS: readonly IconTarget[] = [
   { file: 'favicon-32.png', size: 32, kind: 'mark', install: false }, // SVG 못 읽는 브라우저
 ];
 
-/** 마크 중심에서 가장 먼 점까지 거리 / 마크 크기. 원은 중심거리+반지름, 조각은 네 모서리. O(1). */
 function markReach(): number {
   const m = VIEW / 2;
   const d = (x: number, y: number) => Math.hypot(x - m, y - m);

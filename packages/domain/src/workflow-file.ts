@@ -1,6 +1,3 @@
-// WF-002: 워크플로 파일(JSON·PNG·WebP)에서 workflow / prompt 메타데이터를 읽는다.
-// 순수 TypeScript(외부 import 없음).
-
 export interface WorkflowFileData {
   workflow?: unknown;
   prompt?: unknown;
@@ -16,7 +13,6 @@ function isRecord(v: unknown): v is RecordVal {
   return typeof v === 'object' && v !== null && !Array.isArray(v);
 }
 
-/** ComfyUI API 그래프(노드 id → `{ class_type, inputs }`) 형태인지 판별한다(SSoT). */
 export function isApiGraph(v: unknown): boolean {
   if (!isRecord(v)) return false;
   const vals = Object.values(v);
@@ -41,7 +37,6 @@ function normalizeKey(key: string): 'workflow' | 'prompt' | undefined {
   return undefined;
 }
 
-/** PNG·WebP 메타데이터에서 workflow/prompt JSON을 수집하는 공통 버퍼. */
 function createMetaBag() {
   let workflow: unknown;
   let prompt: unknown;
@@ -74,14 +69,12 @@ function readJsonWorkflow(bytes: Uint8Array): WorkflowFileData | undefined {
 
 type PngText = (bytes: Uint8Array, start: number, end: number) => readonly [string, string] | undefined;
 
-/** tEXt: 키 \0 값. */
 const readTExt: PngText = (bytes, start, end) => {
   const zero = bytes.indexOf(0, start);
   if (zero === -1 || zero >= end) return undefined;
   return [UTF8.decode(bytes.subarray(start, zero)), UTF8.decode(bytes.subarray(zero + 1, end))];
 };
 
-/** iTXt(압축 없음만): 키 \0 압축표시 방식 언어 \0 번역키 \0 값. */
 const readITxt: PngText = (bytes, start, end) => {
   const kZero = bytes.indexOf(0, start);
   if (kZero === -1 || kZero + 3 > end || bytes[kZero + 1] !== 0) return undefined;
@@ -91,7 +84,6 @@ const readITxt: PngText = (bytes, start, end) => {
   return [UTF8.decode(bytes.subarray(start, kZero)), UTF8.decode(bytes.subarray(transZero + 1, end))];
 };
 
-/** 글 조각 종류별 해석(Strategy). */
 const PNG_TEXT: Record<string, PngText> = { tEXt: readTExt, iTXt: readITxt };
 
 function readPngWorkflow(bytes: Uint8Array): WorkflowFileData | undefined {
@@ -141,7 +133,6 @@ interface Tiff {
   ifd: number;
 }
 
-/** Exif 머리(선택)를 건너뛰고 TIFF 머리를 확인한다. 첫 IFD가 범위 밖이면 undefined. */
 function openTiff(exif: Uint8Array): Tiff | undefined {
   const start = exif.length >= 6 && ascii(exif, 0, 4) === 'Exif' && exif[4] === 0 && exif[5] === 0 ? 6 : 0;
   const tiff = exif.subarray(start);
@@ -156,7 +147,6 @@ function openTiff(exif: Uint8Array): Tiff | undefined {
   return { tiff, dv, little, ifd };
 }
 
-/** IFD 항목 하나: ASCII 값 '키:값'이면 [키, 값]. */
 function exifText({ tiff, dv, little }: Tiff, entry: number): readonly [string, string] | undefined {
   const type = dv.getUint16(entry + 2, little);
   const len = dv.getUint32(entry + 4, little);

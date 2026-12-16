@@ -1,4 +1,4 @@
-// JOB-001: 엔진의 실제 상태와 작업 기록 맞추기·취소.
+// JOB-001
 import { randomUUID } from 'node:crypto';
 import type { JobDto } from '@bitten/contracts';
 import { isActive } from '@bitten/contracts';
@@ -9,7 +9,7 @@ import { saveSealed } from '../seal.ts';
 import type { JobRecord, Store } from '../store.ts';
 import { idle, toJobDto } from './record.ts';
 
-/** 엔진이 취소를 확인해야 canceled로 기록한다. 확인 못 하면 502로 알리고 작업은 그대로 둔다(GPU에 남은 채 취소로 보이지 않게). */
+/** 엔진이 취소를 확인해야 canceled로 기록(GPU에 남은 채 취소로 보이지 않게). */
 export async function cancelJob(store: Store, engines: EngineSource, id: string): Promise<JobDto> {
   const job = store.getJob(id);
   if (!job) throw new HttpError(404, 'job not found', 'request.invalid');
@@ -27,20 +27,14 @@ export async function cancelJob(store: Store, engines: EngineSource, id: string)
   return toJobDto(updated);
 }
 
-/**
- * 조정 루프(JOB-001): 엔진이 정본, 기록은 그 사본. 엔진마다 한 번 관측하고(observe) 작업마다 판정(judge)해 맞춘다.
- * lastSeen(엔진이 마지막으로 작업을 보여 준 시각)은 메모리에만 둔다. 매 회차 저장하지 않기 위해서이며,
- * 처음 만난 작업은 그 시각부터 센다(재시작 직후 바로 버리지 않는다).
- */
+/** lastSeen은 매 회차 저장하지 않고 메모리에만 두며, 처음 만난 작업은 그 시각부터 유예를 센다. */
 export function createReconciler(store: Store, engines: EngineSource, now: () => number = Date.now) {
   const lastSeen = new Map<string, number>();
 
-  /** engine이 없으면(구성에서 빠짐) 관측은 늘 실패이므로 seen에 닿지 않는다. */
   async function settle(engine: ComfyPort | undefined, job: JobRecord, obs: Observation, at: number): Promise<void> {
-    const verdict = judge(obs, lastSeen.get(job.id) ?? at, at); // ?? at: tick이 먼저 채우므로 닿지 않는다(타입용)
+    const verdict = judge(obs, lastSeen.get(job.id) ?? at, at);
     if (verdict.kind === 'wait') return;
     if (verdict.kind === 'abandon' || !engine) {
-      // 엔진에 닿으면 치운다. 닿지 않으면 할 수 있는 게 없다(엔진이 돌아오면 그쪽 기록으로 끝난다).
       await engine?.cancel(job.promptId).catch(() => {});
       await release(engine, job);
       store.saveJob({ ...idle(job), status: 'failed', error: verdict.kind === 'abandon' ? verdict.error : LOST_ERROR });
@@ -50,7 +44,7 @@ export function createReconciler(store: Store, engines: EngineSource, now: () =>
       await apply(store, engine, job, verdict.state, at);
       lastSeen.set(job.id, at);
     } catch (err) {
-      // 결과 내려받기 실패 등은 관측 실패와 같게 다룬다: 유예 안에서는 다음 회차에 다시.
+      // 결과 내려받기 실패도 유예 안에서는 다음 회차에 재시도한다.
       await settle(engine, job, err instanceof Error ? err : new Error(messageOf(err)), at);
     }
   }
@@ -59,13 +53,12 @@ export function createReconciler(store: Store, engines: EngineSource, now: () =>
     async tick(): Promise<void> {
       const active = store.listJobs().filter(isActive);
       const at = now();
-      // 끝난 작업은 잊고, 처음 만난 작업은 지금부터 유예를 센다. O(활성 + 기억).
       const ids = new Set(active.map((j) => j.id));
       for (const id of lastSeen.keys()) if (!ids.has(id)) lastSeen.delete(id);
       for (const id of ids) if (!lastSeen.has(id)) lastSeen.set(id, at);
       await Promise.all(
         [...groupBy(active, (j) => j.engine)].map(async ([engineId, jobs]) => {
-          // 구성에서 빠진 엔진도 닿지 않는 엔진과 같다: 재시작·설정 실수 한 번에 작업을 굳히지 않고 유예를 준다.
+          // 구성에서 빠진 엔진도 재시작·설정 실수에 대비해 유예를 준다.
           const engine = engines.get(engineId);
           const seen = engine
             ? await engine.observe(jobs.map((j) => j.promptId)).catch((err: unknown) => new Error(messageOf(err)))
@@ -90,12 +83,11 @@ function groupBy<T, K>(items: readonly T[], key: (item: T) => K): Map<K, T[]> {
   return groups;
 }
 
-/** SHARE-008 2: 참여자 작업은 끝나면(완료·실패·취소) 엔진 기록을 지운다. 지우지 못해도 결과 저장은 막지 않는다. */
+/** SHARE-008: 참여자 작업은 종료 시 엔진 기록을 지운다(실패해도 결과 저장은 유지). */
 const release = async (engine: ComfyPort | undefined, job: JobRecord) => {
   if (job.sealTo) await engine?.forget?.(job.promptId).catch(() => {});
 };
 
-/** 결과를 어디에 둘지(Strategy): 참여자 작업은 봉인본으로만(SHARE-008 3), 그 밖은 갤러리 자산으로. 결과 id를 돌려준다. */
 type OutcomeSink = (store: Store, job: JobRecord, images: readonly Uint8Array[], at: number) => Promise<string[]>;
 
 const toAssets: OutcomeSink = async (store, job, images, at) => {
@@ -133,10 +125,8 @@ const toSealed =
       return id;
     });
 
-/** SHARE-008: 봉인 실행인데 웹소켓 결과를 하나도 받지 못함(소켓 끊김·호스트 재시작 등). */
 export const NO_OUTPUT_ERROR = 'job.noOutput';
 
-/** 완료 결과(파일 + 웹소켓으로 받은 그림)를 모두 저장한 뒤 기록을 done으로 바꾼다. */
 async function saveDone(store: Store, engine: ComfyPort, job: JobRecord, state: RunState, at: number): Promise<void> {
   const images = [...(await Promise.all(state.images.map((ref) => engine.image(ref)))), ...(state.streamed ?? [])];
   if (job.sealTo && images.length === 0) {
@@ -148,7 +138,6 @@ async function saveDone(store: Store, engine: ComfyPort, job: JobRecord, state: 
   await release(engine, job);
 }
 
-/** 진행 중 상태(진행률·단계·ETA·미리보기)를 바뀐 경우에만 저장한다. */
 function saveRunning(
   store: Store,
   engine: ComfyPort,
@@ -167,7 +156,7 @@ function saveRunning(
   if (JSON.stringify(next) !== JSON.stringify(job)) store.saveJob(next);
 }
 
-/** 관측한 상태를 기록에 반영한다. done이면 결과를 모두 받은 뒤에야 저장한다(일부만 저장된 채 재시도하지 않게). */
+/** done이면 결과를 모두 받은 뒤에야 저장한다(일부만 저장된 채 재시도 방지). */
 async function apply(store: Store, engine: ComfyPort, job: JobRecord, state: RunState, at: number): Promise<void> {
   const status = nextStatus(job.status, state.status);
   if (status === 'done') return saveDone(store, engine, job, state, at);

@@ -1,4 +1,4 @@
-// ADR-0009: 워크플로 해석은 ComfyUI 프론트엔드가 한다. 숨은 브라우저에 엔진 화면을 열어 두고 한 번에 하나씩 묻는다.
+// ADR-0009
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import type { WorkflowReading } from '@bitten/domain';
@@ -6,9 +6,7 @@ import { type Chrome, type ChromePage, launchChrome } from './chrome.ts';
 import { findBrowser } from './find-browser.ts';
 
 export interface ReadRequest {
-  /** 엔진 주소. */
   readonly url: string;
-  /** 엔진 노드 정의의 판. 바뀌면 화면을 새로 연다. */
   readonly version: string;
   readonly workflow: unknown;
   readonly values: Readonly<Record<string, unknown>>;
@@ -16,18 +14,15 @@ export interface ReadRequest {
 
 export interface FrontendReader {
   read(req: ReadRequest): Promise<WorkflowReading>;
-  /** WF-003: 값을 넣은 뒤 ComfyUI가 직렬화한 노드별 widgets_values(바뀐 노드만). 저장하지 않는다. */
   widgetValues?(req: ReadRequest): Promise<Record<string, unknown[]>>;
   close(): Promise<void>;
-  /** 읽는 방식(화면 안 스크립트)의 지문. 바뀌면 저장한 읽기 결과를 쓰지 않는다. */
   readonly method?: string;
 }
 
 const READY_MS = 45_000;
 const READ_MS = 30_000;
-/** 한 화면에서 이만큼 읽으면 새로 연다(열린 워크플로 탭이 쌓인다). */
+// 열린 워크플로 탭 누적을 막기 위해 일정 횟수마다 페이지 재생성
 const MAX_READS = 30;
-/** 쓰지 않으면 브라우저를 닫아 메모리를 돌려준다. */
 const IDLE_MS = 120_000;
 
 interface Options {
@@ -91,14 +86,12 @@ export function createFrontendReader({ launch = launchFound, idleMs = IDLE_MS }:
     return page;
   }
 
-  /** fn = 화면 함수 이름(read · widgetValues). 답은 JSON 글. */
   async function once<T>(fn: string, req: ReadRequest): Promise<T> {
     const page = await open(req);
     const call = `window.bittenPage.${fn}(${JSON.stringify(req.workflow)}, ${JSON.stringify(req.values)})`;
     return JSON.parse(await page.evaluate<string>(call, READ_MS)) as T;
   }
 
-  /** 브라우저가 죽었거나 화면이 멈췄으면 새로 띄워 한 번만 다시 한다. */
   async function attempt<T>(fn: string, req: ReadRequest): Promise<T> {
     if (stopped) throw new Error('reader closed');
     clearTimeout(idle);
@@ -117,7 +110,6 @@ export function createFrontendReader({ launch = launchFound, idleMs = IDLE_MS }:
       idle.unref?.();
     }
   }
-  /** 한 화면을 쓰므로 차례로 한다. */
   function queued<T>(fn: string, req: ReadRequest): Promise<T> {
     const run = tail.then(() => attempt<T>(fn, req));
     tail = run.catch(() => undefined);

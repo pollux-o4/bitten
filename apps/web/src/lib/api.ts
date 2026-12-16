@@ -1,4 +1,3 @@
-// host API 클라이언트. 응답은 contracts 스키마로 검증한다(경계에서 한 번).
 import {
   API,
   ASSIST_PROBE_TIMEOUT_MS,
@@ -64,7 +63,6 @@ import * as v from 'valibot';
 import { events, request, send, url, wireInit } from './http';
 
 const HEALTH_TIMEOUT_MS = 4000;
-/** host가 LLM 연결을 확인하는 동안 기다림: 확인 제한 + 여유. */
 const ASSIST_WAIT_MS = ASSIST_PROBE_TIMEOUT_MS + 2000;
 
 async function call<S extends v.GenericSchema>(
@@ -82,7 +80,7 @@ async function call<S extends v.GenericSchema>(
     ...(signal ? { signal } : {}),
     headers: { 'content-type': 'application/json', ...init?.headers },
   });
-  // 204는 본문이 없다: 빈 본문을 JSON으로 읽지 않는다.
+  // 204는 본문이 없음.
   return v.parse(schema, res.status === 204 ? undefined : await res.json());
 }
 
@@ -105,15 +103,15 @@ export const api = {
   storage: () => call(StorageDto, API.storage),
   space: () => call(SpaceDto, API.space),
   remote: () => call(RemoteDto, API.remote),
-  /** MCP-001 4 */
+  // MCP-001
   mcpStatus: () => request<McpStatusDto>(API.mcpStatus),
-  /** LIC-001·REP-001 */
+  // LIC-001 · REP-001
   plan: () => call(PlanDto, API.plan),
   patchPlan: (req: PatchPlanDto) => call(PlanDto, API.plan, json('PUT', req)),
-  /** ASSIST-001 */
+  // ASSIST-001
   assist: () => call(AssistSettingsDto, API.assist),
   patchAssist: (req: PatchAssistDto) => call(AssistSettingsDto, API.assist, json('PUT', req), ASSIST_WAIT_MS),
-  /** ASSIST-003 */
+  // ASSIST-003
   createAssistLink: (req: CreateAssistLinkDto) =>
     call(AssistLinkDto, API.assistLinks, json('POST', req), ASSIST_WAIT_MS),
   patchAssistLink: (id: string, req: PatchAssistLinkDto) =>
@@ -122,20 +120,16 @@ export const api = {
   probeAssist: (req: AssistProbeDto) => call(AssistProbeResultDto, API.assistProbe, json('POST', req), ASSIST_WAIT_MS),
   assistChat: (req: AssistChatDto, signal: AbortSignal) =>
     events(AssistEvent, API.assistChat, { ...wireInit('POST', assistChatWire, req), signal }),
-  /** ASSIST-001 참여자: 켜짐·모델 이름만, 대화는 같은 SSE. */
   modelKinds: () => call(v.array(ModelKindDto), API.modelKinds),
-  /** HOST-003: 종류·검색어로 거른 모델 파일 한 쪽. 빈 값은 보내지 않는다. */
   modelFiles: (query: Partial<ModelFileQuery>) => {
     const qs = new URLSearchParams();
     for (const [k, val] of Object.entries(query)) if (val !== undefined && val !== '') qs.set(k, String(val));
     return call(ModelFilePageDto, `${API.modelFiles}?${qs}`);
   },
-  /** EDIT-002: 파일 바이트를 그대로 보낸다. */
   upload: (file: Blob) =>
     call(UploadDto, API.uploads, { method: 'POST', body: file, headers: { 'content-type': file.type } }),
   workflows: () => call(v.array(WorkflowDto), API.workflows),
   workflow: (id: string) => call(WorkflowDetailDto, apiPath(API.workflow, { workflowId: id })),
-  /** WF-002: 파일(.json·.png·.webp) 바이트를 그대로 보낸다. 엔진 workflows/ 폴더에 저장된다. */
   importWorkflow: (file: File) =>
     call(WorkflowDetailDto, `${API.workflowImport}?name=${encodeURIComponent(file.name)}`, {
       method: 'POST',
@@ -144,17 +138,14 @@ export const api = {
     }),
   patchWorkflow: (id: string, req: PatchWorkflowDto) =>
     call(WorkflowDetailDto, apiPath(API.workflow, { workflowId: id }), json('PATCH', req)),
-  /** WF-002: 고른 값대로 입력 칸 구성을 다시 받는다. */
   workflowOptions: (id: string, values: Record<string, unknown>) =>
     call(WorkflowDetailDto, apiPath(API.workflowOptions, { workflowId: id }), json('POST', { values })),
-  /** WF-003: 자동 정리 제안(저장 안 함) · 배치 저장(409 = 연 뒤 ComfyUI에서 바뀜). */
   arrangeWorkflow: (id: string) => call(PlacementDto, apiPath(API.workflowArrange, { workflowId: id })),
   saveLayout: (id: string, req: SaveLayoutDto) =>
     call(WorkflowDetailDto, apiPath(API.workflowLayout, { workflowId: id }), json('PUT', req)),
   duplicateWorkflow: (id: string) =>
     call(WorkflowDetailDto, apiPath(API.workflowDuplicate, { workflowId: id }), { method: 'POST' }),
   removeWorkflow: (id: string) => remove(apiPath(API.workflow, { workflowId: id })),
-  /** WF-002 폴더 동작: 하위 폴더까지 한 번에. */
   createWorkflowFolder: (req: CreateWorkflowFolderDto) => call(v.undefined(), API.workflowFolders, json('POST', req)),
   renameWorkflowFolder: (req: PatchWorkflowFolderDto) => call(v.undefined(), API.workflowFolders, json('PATCH', req)),
   removeWorkflowFolder: (path: string) => remove(`${API.workflowFolders}?path=${encodeURIComponent(path)}`),
@@ -168,7 +159,6 @@ export const api = {
   cancel: (id: string) => call(JobDto, apiPath(API.jobCancel, { id }), { method: 'POST' }),
   assets: (location: AssetLocation = 'library') => call(v.array(AssetDto), `${API.assets}?location=${location}`),
   patch: (id: string, body: PatchAssetDto) => call(AssetDto, apiPath(API.asset, { id }), json('PATCH', body)),
-  /** GAL-001: 휴지통으로(되돌리기 가능) · 복구 · 영구 삭제(휴지통 항목만) · 휴지통 비우기. */
   trash: (ids: string[]) => call(v.unknown(), API.assetsTrash, json('POST', { ids } satisfies AssetIdsDto)),
   restore: (ids: string[]) => call(v.array(AssetDto), API.assetsRestore, json('POST', { ids } satisfies AssetIdsDto)),
   purge: (ids: string[]) => call(v.unknown(), API.assetsPurge, json('POST', { ids } satisfies AssetIdsDto)),
@@ -192,16 +182,13 @@ export const api = {
   modelDownloadCancel: (engineId: string, dto: ModelDownloadCancelDto) =>
     call(v.unknown(), apiPath(API.modelDownloadCancel, { id: engineId }), json('POST', dto)),
   modelDownloads: () => call(v.array(ModelDownloadState), API.modelDownloads),
-  /** WF-002: 원본 모델 이름을 내 파일에 잇는다(file=null이면 해제). 엔진의 모든 템플릿·실행에 적용. */
   modelLink: (engineId: string, dto: ModelLinkDto) =>
     call(v.unknown(), apiPath(API.modelLinks, { id: engineId }), json('PUT', dto)),
   eventsUrl: () => url(API.events),
-  /** 공식 템플릿 썸네일(host가 엔진에서 대신 받아 준다). */
   officialThumbUrl: (engineId: string, file: string) => url(apiPath(API.officialThumb, { id: engineId, file })),
-  /** 자산 파일. thumb = 격자·작은 미리보기, original = 뷰어·다운로드(크기 이름의 정본은 contracts AssetFileSize). */
   fileUrl: (id: string, size: AssetFileSize = 'original') =>
     url(`${apiPath(API.assetFile, { id })}${size === 'original' ? '' : `?size=${size}`}`),
-  /** 미리보기는 캐시하지 않으므로 단계마다 주소를 바꿔 새 프레임을 받는다. */
+  // 미리보기는 캐시하지 않으므로 단계마다 주소를 바꿈.
   previewUrl: (id: string, step = 0) => url(`${apiPath(API.jobPreview, { id })}?s=${step}`),
   engineInputs: (engineId: string) =>
     call(v.object({ inputs: v.array(v.string()) }), apiPath(API.engineInputs, { id: engineId })),

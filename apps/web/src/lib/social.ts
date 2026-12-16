@@ -15,10 +15,7 @@ import { safetyNumber } from './dm-seal';
 import type { SharedGalleryApi } from './share-api';
 import { useTask } from './task';
 
-/**
- * SHARE-010 댓글 · SHARE-011 메시지: 둘 다 「한 대상의 글 목록 + 보내기」(Template Method의 공통 뼈대).
- * 글 판정은 contracts 함수 하나(web·host 같음), 실패 문구는 useTask 하나에 모인다.
- */
+// SHARE-010, SHARE-011
 function useTextList<T extends { id: string }>(
   target: Ref<string | undefined>,
   io: { load: (on: string) => Promise<T[]>; post: (on: string, text: string) => Promise<T> },
@@ -42,7 +39,6 @@ function useTextList<T extends { id: string }>(
   return { list, load, send, ...task };
 }
 
-/** 열린 그림의 댓글. 지우기는 화면에 바로 반영한다(실패하면 다시 불러온다). */
 export function useComments(api: Ref<SharedGalleryApi>, item: Ref<string | undefined>) {
   const base = useTextList<CommentDto>(
     item,
@@ -62,9 +58,8 @@ export function useComments(api: Ref<SharedGalleryApi>, item: Ref<string | undef
   return { ...base, remove };
 }
 
-/** 처음 본 상대 열쇠를 기억한다(TOFU). 바뀌면 화면이 경고하고, 사람이 안전 번호를 대조한 뒤 받아들인다. */
+/** TOFU: 처음 본 상대 열쇠를 기억하고 변경 시 경고. */
 const SEEN = 'bitten-dm-seen:';
-/** 새 글 확인 간격: 대화 열림 3초, 목록만이면 30초(10틱). */
 const POLL_MS = 3000;
 const POLL_IDLE_TICKS = 10;
 const seenChanged = (partner: string, ids: string[]) => {
@@ -74,10 +69,7 @@ const seenChanged = (partner: string, ids: string[]) => {
   return before !== null && before !== now;
 };
 
-/**
- * SHARE-011 대화 목록 + 열린 대화(종단간 암호화, ADR-0029). 열쇠·봉하기·풀기는 이 기기에서만 일어난다.
- * 열면 host가 읽음으로 바꾸므로 목록 배지도 다시 읽는다.
- */
+// ADR-0029
 export function useMessages(api: Ref<SharedGalleryApi>, withKey: Ref<string | undefined>, device: DmDeviceSource) {
   const { keysOf, me, open, seal } = createDmCipher(api, device);
 
@@ -128,7 +120,6 @@ export function useMessages(api: Ref<SharedGalleryApi>, withKey: Ref<string | un
   );
   watch(chat.list, loadThreads, { immediate: true });
 
-  // 보낼 글함(메신저 관례): 바로 말풍선으로 보이고, 실패하면 남아 다시 보낸다. 입력칸은 막지 않는다.
   const outbox = ref<(OpenedMessage & { to: string })[]>([]);
   let seq = 0;
   const deliver = async (id: string) => {
@@ -158,21 +149,18 @@ export function useMessages(api: Ref<SharedGalleryApi>, withKey: Ref<string | un
   const discard = (id: string) => {
     outbox.value = outbox.value.filter((x) => x.id !== id);
   };
-  /** 열린 대화에 보일 글: host 목록 + 이 대화의 보낼 글. */
   const lines = computed(() => [...chat.list.value, ...outbox.value.filter((o) => o.to === withKey.value)]);
 
-  // 새 글 확인: 대화가 열려 있으면 짧게, 아니면 목록 배지만 길게. 화면이 숨겨져 있으면 쉰다.
   const refresh = async () => {
     if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
     const partner = withKey.value;
     if (!partner) return loadThreads();
-    // 상대 열쇠를 기다리는 중이면 다시 확인(상대가 앱을 열면 안내가 걷힌다).
     if (noKeys.value) noKeys.value = !(await keysOf(partner).catch(() => undefined))?.theirs.length;
     const fresh = await api.value
       .thread(partner)
       .then((list) => open(partner, list))
       .catch(() => undefined);
-    // 그 사이 다른 대화로 옮겼거나 바뀐 게 없으면 그대로(목록·스크롤을 흔들지 않는다).
+    // 다른 대화로 옮겼거나 변경 없으면 스크롤 유지를 위해 건너뜀.
     if (!fresh || withKey.value !== partner) return;
     const last = (xs: readonly OpenedMessage[]) => xs.at(-1)?.id;
     if (fresh.length !== chat.list.value.length || last(fresh) !== last(chat.list.value)) chat.list.value = fresh;
@@ -184,7 +172,6 @@ export function useMessages(api: Ref<SharedGalleryApi>, withKey: Ref<string | un
   }, POLL_MS);
   onScopeDispose(() => clearInterval(timer));
   const unread = computed(() => threads.value.reduce((n, th) => n + th.unread, 0));
-  /** 안전 번호를 대조했다: 지금 열쇠를 기억한다. */
   const accept = async () => {
     const partner = withKey.value;
     if (!partner) return;

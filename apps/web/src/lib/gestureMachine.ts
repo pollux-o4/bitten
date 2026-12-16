@@ -1,10 +1,5 @@
-// GAL: 사진 격자 제스처의 상태 기계(State 패턴, 순수 함수). DOM을 모른다 — 입력 이벤트를 받아 다음 상태와 효과만 돌려준다.
-// 상태: idle → press(누름) → drag(끌어 고르기) | pinch(두 손가락). 포인터 id로 추적하고, 취소·추가 손가락·오른쪽 버튼을 한 곳에서 처리한다.
-
 export const LONG_PRESS_MS = 450;
-/** 이만큼 움직이면 누르기가 아니라 스크롤·끌기로 본다. */
 const SLOP = 8;
-/** 제스처가 끝난 뒤 따라오는 click을 무시하는 시간. 이보다 늦은 click은 새 조작이다. */
 const SWALLOW_MS = 400;
 const PINCH_IN = 0.8;
 const PINCH_OUT = 1.25;
@@ -38,7 +33,6 @@ export const IDLE: GestureState = { kind: 'idle' };
 type Out = [GestureState, Effect[]];
 
 const dist = (a: Pt, b: Pt) => Math.hypot(a.x - b.x, a.y - b.y);
-/** 핀치 비율 → 밀도 한 단계. 벌리면(>1) 사진이 커지고(열 -1), 오므리면 작아진다(열 +1). 작은 흔들림은 무시. */
 export function pinchStep(ratio: number): -1 | 0 | 1 {
   if (!Number.isFinite(ratio) || ratio <= 0) return 0;
   if (ratio > PINCH_OUT) return -1;
@@ -54,14 +48,13 @@ const isHeld = (s: GestureState): s is Held => s.kind === 'press' || s.kind === 
 const stay = (s: GestureState): Out => [s, []];
 
 const down: On<'down'> = (s, e) => {
-  // 두 번째 손가락: 하던 누르기·끌기를 끝내고 핀치로 바꾼다. 세 번째부터는 무시.
+  // 두 번째 손가락이면 핀치로 전환(세 번째부터는 무시).
   if (e.p.type === 'touch' && isHeld(s) && s.p.type === 'touch' && s.p.id !== e.p.id)
     return [{ kind: 'pinch', a: s.p, b: e.p, from: dist(s.p, e.p) }, endDrag(s, e.t)];
   if (s.kind !== 'idle' || e.button !== 0 || e.idx === null) return stay(s);
   return [{ kind: 'press', p: e.p, idx: e.idx, at: e.t, selecting: e.selecting }, []];
 };
 
-/** 길게 누르기: 고르기를 시작하고, 놓지 않고 이어 끌면 그대로 여러 장 고르기(iOS 사진). */
 const timer: On<'timer'> = (s, e) => {
   if (s.kind !== 'press' || s.selecting || e.t - s.at < LONG_PRESS_MS) return stay(s);
   return [
@@ -109,7 +102,6 @@ const move: On<'move'> = (s, e) => {
   return s.kind === 'drag' ? moveDrag(s, e) : movePress(s, e);
 };
 
-/** 손가락을 떼거나 취소: 추적 중인 포인터일 때만 끝낸다. */
 const release = (s: GestureState, id: number, t: number): Out => {
   if (s.kind === 'pinch') return s.a.id === id || s.b.id === id ? [IDLE, []] : stay(s);
   if (isHeld(s) && s.p.id === id) return [IDLE, endDrag(s, t)];
@@ -126,7 +118,7 @@ const ON: { [T in GestureEvent['type']]: On<T> } = {
 
 export const step = (s: GestureState, e: GestureEvent): Out => (ON[e.type] as On<typeof e.type>)(s, e as never);
 
-/** 고르는 중 끌기 시작 판정: 마우스는 어느 방향이든, 손가락은 가로로 더 많이 움직일 때만(세로는 스크롤에 양보). */
+/** 터치는 세로 스크롤에 양보하도록 가로 이동이 더 클 때만 끌기를 시작한다. */
 function startsSelectDrag(type: string, dx: number, dy: number) {
   if (Math.hypot(dx, dy) < SLOP) return false;
   return type !== 'touch' || Math.abs(dx) > Math.abs(dy);

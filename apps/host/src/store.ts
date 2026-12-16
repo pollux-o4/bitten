@@ -1,4 +1,4 @@
-// JOB-003: 저장소. 작업·에셋은 SQLite(node:sqlite), 이미지는 파일. 테스트는 같은 구현을 :memory:로 쓴다.
+// JOB-003
 import { existsSync, mkdirSync, readFileSync, renameSync } from 'node:fs';
 import { readFile, unlink, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -29,7 +29,6 @@ export type { AssetRecord };
 export interface JobRecord extends JobDto {
   promptId: string;
   seed: number;
-  /** ETA 기준점(처음 관측한 단계와 시각). */
   since?: { step: number; at: number };
   /** SHARE-008: 참여자 실행이면 결과를 이 공개키로 봉인한다(갤러리에 넣지 않음). */
   sealTo?: SealKeyDto;
@@ -48,15 +47,12 @@ interface ImportCursorRecord {
   cursor: string;
 }
 
-/** id로 찾고 만든 순으로 나열하는 문서 묶음(커스텀). */
 interface Collection<T extends { id: string; createdAt: number }> {
   list(): T[];
-  /** 최근 것부터 id만(내용을 풀지 않는다). */
   ids(): string[];
   get(id: string): T | undefined;
   save(doc: T): void;
   remove(id: string): void;
-  /** 최근 count개만 남긴다. */
   keep(count: number): void;
 }
 
@@ -83,7 +79,6 @@ interface ModelLinksRecord {
   links: Record<string, string>;
 }
 
-/** ASSIST-003: 켜짐 + 쓰는 연결. url·key·model은 옛 한 벌 설정(처음 읽을 때 연결로 옮긴다). */
 export interface AssistRecord {
   id: string;
   createdAt: number;
@@ -94,7 +89,6 @@ export interface AssistRecord {
   model?: string;
 }
 
-/** ASSIST-003: 저장한 LLM 연결 하나. */
 export interface AssistLinkRecord {
   id: string;
   createdAt: number;
@@ -104,13 +98,13 @@ export interface AssistLinkRecord {
   model?: string;
 }
 
-/** LIC-001·REP-001(id = 'default'). firstImageAt은 한 번 정하면 바꾸지 않는다(이미지를 지워도 체험이 다시 시작되지 않음). */
+/** firstImageAt은 한 번 정하면 바꾸지 않는다(체험 재시작 방지). */
 export interface PlanRecord {
   id: string;
   createdAt: number;
   license?: string;
   firstImageAt?: number;
-  /** LIC-001 9: 이 기기가 본 가장 늦은 시각(시계 되돌림 방지). */
+  /** 시계 되돌림 방지용 최근 시각. */
   seenAt?: number;
   reportConsent: 'unasked' | 'granted' | 'denied';
 }
@@ -118,28 +112,21 @@ export interface PlanRecord {
 export interface Store {
   customs: Collection<CustomDto>;
   engines: Collection<EngineRecord>;
-  /** HOST-001: BITTEN_ENGINES에서 이미 넣은 엔진 id(지워도 다시 넣지 않는다). */
   engineSeeds: Collection<{ id: string; createdAt: number }>;
   vault: Collection<VaultDoc>;
   inputUploads: Collection<InputUploadRecord>;
   importCursors: Collection<ImportCursorRecord>;
   officialManifests: Collection<{ id: string; createdAt: number; hashes: Record<string, string> }>;
-  /** WF-002: 엔진별 모델 연결(원본 이름 → 내 파일). id = 엔진 id. */
   modelLinks: Collection<ModelLinksRecord>;
-  /** ASSIST-001·003: AI 도우미 설정(id = 'default'). */
   assist: Collection<AssistRecord>;
-  /** ASSIST-003: AI 도우미 연결 목록. */
   assistLinks: Collection<AssistLinkRecord>;
   plan: Collection<PlanRecord>;
-  /** ADR-0009: 워크플로 읽기 결과. 언제든 다시 만들 수 있다. */
   readings: Collection<{ id: string; createdAt: number; reading: WorkflowReading }>;
-  /** SHARE-001: 초대(해시)·참여자·감사 기록·설정. */
   shareInvites: Collection<InviteRecord>;
   shareMembers: Collection<MemberRecord>;
   shareAudit: Collection<AuditRecord>;
   shareConfig: Collection<ShareConfig>;
   sharePasskeys: Collection<PasskeyRecord>;
-  /** SHARE-008 참여자 봉인본 · SHARE-006 공용 갤러리 메타·그림(목록은 메타만 읽는다). */
   sealed: Collection<SealedRecord>;
   sharedItems: Collection<SharedItemRecord>;
   sharedImages: Collection<SharedImageRecord>;
@@ -156,7 +143,6 @@ export interface Store {
   saveJob(job: JobRecord): void;
   removeJob(id: string): void;
   transaction<T>(fn: () => T): T;
-  /** 작업이 바뀔 때마다 부른다(SSE, JOB-002). 해제 함수를 돌려준다. */
   subscribe(fn: () => void): () => void;
   close(): void;
 }
@@ -267,7 +253,6 @@ function createSqliteStore(path: string, images: ImageIo): Store {
   };
 }
 
-/** 테스트용: :memory: DB + 메모리 이미지. */
 export function createMemoryStore(): Store {
   const images = new Map<string, Uint8Array>();
   return createSqliteStore(':memory:', {
@@ -277,7 +262,6 @@ export function createMemoryStore(): Store {
   });
 }
 
-/** 로컬 디스크 저장소: `<dir>/bitten.db` + `<dir>/<assetId>.png`. */
 export function createFileStore(dir: string): Store {
   mkdirSync(dir, { recursive: true });
   const store = createSqliteStore(join(dir, 'bitten.db'), {
@@ -296,7 +280,6 @@ export function createFileStore(dir: string): Store {
       });
     },
   });
-  // 이전 JSON 저장소를 한 번 가져온다(JOB-003).
   const legacy = join(dir, 'assets.json');
   if (existsSync(legacy)) {
     const now = Date.now();

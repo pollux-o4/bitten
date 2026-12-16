@@ -1,5 +1,4 @@
-// SHARE-004 · ADR-0026: 방 안 패스키. 도전값·상한·주소·서명 횟수 판정은 이 한 곳에서만 한다.
-// 서명 검증 자체는 PasskeyCrypto 포트(진짜: member-passkey-webauthn.ts, 테스트: 가짜)에 맡긴다.
+// SHARE-004 · ADR-0026
 
 import { randomBytes } from 'node:crypto';
 import { MEMBER_PASSKEY_MAX, type PasskeyResponseDto } from '@bitten/contracts';
@@ -9,7 +8,6 @@ import type { MemberRecord, PasskeyRecord } from './share-records.ts';
 import type { Store } from './store.ts';
 
 const CHALLENGE_TTL = 5 * 60_000;
-/** 들고 있는 도전값 상한. 넘치면 가장 오래된 것부터 버려 메모리를 묶는다. */
 const CHALLENGE_MAX = 1_000;
 
 type Response = PasskeyResponseDto['response'];
@@ -18,7 +16,6 @@ interface Ceremony {
   origin: string;
   rpID: string;
 }
-/** 서명 검증 포트. 실패는 undefined(이유는 밖으로 내지 않는다: 모두 401). */
 export interface PasskeyCrypto {
   registerOptions(a: Ceremony & { user: { id: string; name: string }; exclude: string[] }): Promise<unknown>;
   loginOptions(a: Ceremony): Promise<unknown>;
@@ -47,7 +44,6 @@ interface Deps {
 const failed = () => new HttpError(401, 'passkey not verified', 'share.passkeyFailed');
 const atLimit = () => new HttpError(409, 'passkey limit', 'share.passkeyLimit');
 
-/** 5: 요청 주소(브라우저 Origin) → rpID. 주소가 없거나 이상하면 401. */
 function rpOf(origin: string | undefined): { origin: string; rpID: string } {
   try {
     const url = new URL(origin ?? '');
@@ -58,7 +54,7 @@ function rpOf(origin: string | undefined): { origin: string; rpID: string } {
   }
 }
 
-/** 서명 횟수: 둘 다 0이면 횟수를 세지 않는 인증기(대부분의 동기화 패스키), 그 밖은 늘어야 한다. */
+/** 둘 다 0이면 횟수를 세지 않는 인증기(대부분의 동기화 패스키). */
 const counterOk = (stored: number, next: number): boolean => (stored === 0 && next === 0) || next > stored;
 
 export type MemberPasskeys = ReturnType<typeof createMemberPasskeys>;
@@ -78,7 +74,6 @@ export function createMemberPasskeys({ store, now, crypto, share }: Deps) {
     return challenge;
   }
 
-  /** 4: 1회용 · 5분 · 같은 종류·같은 주소. 꺼내는 순간 지운다(재사용 401). */
   function take(challenge: string, kind: Pending['kind'], origin: string): Pending {
     const p = pending.get(challenge);
     pending.delete(challenge);
@@ -89,7 +84,6 @@ export function createMemberPasskeys({ store, now, crypto, share }: Deps) {
   const ownedBy = (member: string) => store.sharePasskeys.list().filter((k) => k.member === member);
 
   return {
-    /** 1: 세션이 있는 참여자만. 상한을 미리 알려 등록 화면을 띄우기 전에 막는다. */
     async registerOptions(member: MemberRecord, rawOrigin: string | undefined): Promise<unknown> {
       const at = rpOf(rawOrigin);
       const mine = ownedBy(member.id);
@@ -119,14 +113,12 @@ export function createMemberPasskeys({ store, now, crypto, share }: Deps) {
       return { id: ok.id };
     },
 
-    /** 6: 세션 없는 새 기기. 꺼짐·출발지 한도는 초대 참여와 같은 문. */
     async loginOptions(rawOrigin: string | undefined, from: string): Promise<unknown> {
       const at = rpOf(rawOrigin);
       await share.gate(from);
       return crypto.loginOptions({ ...at, challenge: issue({ kind: 'login', origin: at.origin }) });
     },
 
-    /** 3·5·6: 검증을 통과하면 같은 참여자의 새 기기 세션. */
     async login(dto: PasskeyResponseDto, rawOrigin: string | undefined, from: string) {
       const at = rpOf(rawOrigin);
       await share.gate(from);

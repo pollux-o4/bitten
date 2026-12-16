@@ -1,4 +1,4 @@
-// WF-002: 엔진 공식 템플릿을 workflows/comfyui_official/로 동기화.
+// WF-002
 import { createHash } from 'node:crypto';
 import type { OfficialState, OfficialWorkflowDto } from '@bitten/contracts';
 import {
@@ -20,7 +20,6 @@ export const OFFICIAL_DIR = 'comfyui_official';
 
 import { assertSafeTemplatePath, type ModelRef, type TemplateSource, workflowModels } from './official-source.ts';
 
-/** 받은 템플릿 바이트를 워크플로로 검증·해석한다. 실패는 400. */
 function parseTemplate(path: string, bytes: Uint8Array): unknown {
   try {
     readWorkflowFile(path, bytes);
@@ -73,9 +72,7 @@ async function readCurrent(engine: ComfyPort, relPath: string): Promise<{ raw: u
   }
 }
 
-/** 엔진에 한꺼번에 보내는 파일 읽기 수. */
 const READ_LIMIT = 8;
-/** 순서를 지키며 최대 limit개씩 동시에 처리한다. */
 async function mapLimit<T, R>(items: readonly T[], limit: number, fn: (item: T) => Promise<R>): Promise<R[]> {
   const out = new Array<R>(items.length);
   let next = 0;
@@ -94,7 +91,6 @@ export interface OfficialService {
   sync(engineId: string, paths: string[]): Promise<OfficialWorkflowDto[]>;
 }
 
-/** 준비 여부(domain readinessOf): 하위 폴더에서 찾은 파일은 found, 사용자가 고른 연결은 linked로 싣는다. */
 function judgeModel(m: ModelRef, files: ModelFiles, links: ModelLinks): ModelRef {
   const r = readinessOf(m.name, files, links);
   const extra = r.state === 'found' ? { found: r.file } : 'file' in r ? { linked: r.file } : {};

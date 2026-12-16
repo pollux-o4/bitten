@@ -1,4 +1,3 @@
-// 브라우저의 설치 신호를 반응형 값으로 옮긴다(Adapter). 정책은 모른다.
 import { reactive, ref, shallowRef } from 'vue';
 import { usePersisted } from '../persisted';
 
@@ -12,18 +11,12 @@ export type Device = 'phone' | 'desktop';
 /** 폭이 아니라 손가락이 주 입력인지로 가른다: 가로로 든 휴대폰도 휴대폰이다. */
 const deviceOf = (): Device => (matchMedia('(hover: none) and (pointer: coarse)').matches ? 'phone' : 'desktop');
 const LOCAL = /^(localhost|127\.\d+\.\d+\.\d+|\[::1\]|.+\.localhost)$/;
-/**
- * 설치 흐름의 역할(배치와 별개): 로컬 주소로 연 기기는 bitten이 도는 서버 PC, 그 밖(Tailscale 주소 등)은 다른 기기.
- * 노트북도 휴대폰도 다른 기기다. 배치(휴대폰/넓은 화면)는 Device가 따로 정한다.
- */
 export type Role = 'server' | 'remote';
-/** 이 기기: 흐름의 역할 + 화면 배치(Parameter Object). */
 export interface Here {
   role: Role;
   device: Device;
 }
 export const roleOf = (l: Pick<Location, 'hostname'>): Role => (LOCAL.test(l.hostname) ? 'server' : 'remote');
-/** 다른 기기에서도 열고 설치할 수 있는 주소인가. */
 export const isShareable = (l: Pick<Location, 'protocol' | 'hostname'>) =>
   l.protocol === 'https:' && !LOCAL.test(l.hostname);
 
@@ -31,7 +24,6 @@ const isStandalone = () =>
   matchMedia('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true;
 
 export function useInstallSignals() {
-  /** 설치를 마친 기기를 기억한다: 브라우저 탭으로 다시 와도 권하지 않는다. */
   const done = usePersisted('bitten-installed', '');
   const env = reactive({ installed: false, secure: true, ios: false });
   const device = ref<Device>('desktop');

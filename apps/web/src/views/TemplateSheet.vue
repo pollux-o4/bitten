@@ -15,12 +15,6 @@ import {
 import ModelLinkPicker from './ModelLinkPicker.vue';
 import TemplateModels from './TemplateModels.vue';
 
-/**
- * WF-002 템플릿 한 개의 자세히(좁은 화면은 아래에서 올라오는 시트, 넓은 화면은 가운데 카드).
- * 위에서 아래로: 그림 → 이름·분류 → 설명 → 필요한 모델(받기 · 내 파일 연결) → 버튼(엄지 자리).
- * 모델이 빠졌으면 '모델 받기'가 주 버튼, 템플릿 버튼은 보조로 남아 직접 준비하는 사람도 막지 않는다.
- * 내 파일 연결은 같은 시트 안의 다음 단계로 밀려 들어온다(시트를 겹쳐 열지 않는다).
- */
 const props = defineProps<{
   item: OfficialWorkflowDto;
   thumb?: string | undefined;
@@ -29,7 +23,6 @@ const props = defineProps<{
 const emit = defineEmits<{ close: []; open: [] }>();
 const o = props.official;
 const root = ref<HTMLElement>();
-/** 연결 중인 모델의 열쇠(폴더/이름). 모델 자체는 목록에서 찾는다: 연결 직후 새 상태가 그대로 보인다(복사본 없음). */
 const linkingKey = ref<string>();
 const linkTarget = computed(() => {
   const m = props.item.models.find((x) => modelKey(x) === linkingKey.value);
@@ -38,7 +31,6 @@ const linkTarget = computed(() => {
 const endLink = () => {
   linkingKey.value = undefined;
 };
-/** Esc·바깥: 연결 화면이면 상세로, 상세면 닫기. */
 useModal(root, {
   initialFocus: () => root.value,
   close: () => {
@@ -48,7 +40,6 @@ useModal(root, {
 });
 watch(() => props.item.path, endLink);
 
-/** 설명 언어: 한 번 고르면 다른 템플릿을 열어도 유지한다(이 기기에 기억). */
 const LANG_KEY = 'bitten.templateLang';
 const saved = localStorage.getItem(LANG_KEY);
 const lang = ref<TemplateLang>(saved === 'en' || saved === 'ko' ? saved : locale());
@@ -71,7 +62,6 @@ const ACT: Record<TemplateAct, string> = {
   openAnyway: t('official.sheet.openAnyway'),
   getOnly: t('official.sheet.getOnly'),
 };
-/** 받은 상태는 버튼 이름(열기·업데이트)이 이미 말한다: 모델의 '받기'와 헷갈리는 '받음'은 싣지 않는다. */
 const meta = computed(() =>
   [text.value.group, props.item.api ? t('official.card.apiFact') : undefined].filter(Boolean).join(' · '),
 );
@@ -121,7 +111,6 @@ async function act() {
   </div>
 </template>
 <style scoped>
-/* 바탕은 흐려지고, 시트는 제 키만큼 아래에서 올라온다(iOS 서랍 곡선). 그림은 시트 끝까지 꽉 채우고(가장자리 없음), 글은 그 아래 한 단에. */
 .scrim{position:fixed;inset:0;z-index:30;display:flex;align-items:flex-end;justify-content:center;background:var(--scrim);transition:opacity var(--dur-fade) ease}
 .sheet{position:relative;width:100%;max-width:520px;max-height:min(90dvh,880px);display:flex;flex-direction:column;overflow:hidden;border-radius:var(--r-sheet) var(--r-sheet) 0 0;background:var(--canvas);box-shadow:0 -1px 0 color-mix(in srgb,var(--ink) 6%,transparent);transition:transform var(--dur-slow) cubic-bezier(.32,.72,0,1)}
 @starting-style{.scrim{opacity:0}.sheet{transform:translateY(100%)}}
@@ -130,10 +119,8 @@ async function act() {
 .close{position:absolute;top:6px;right:6px;z-index:3}
 .body{display:flex;flex-direction:column;min-height:0;padding:0 20px 8px}
 .body.linking{padding-top:20px}
-/* 연결 단계는 키를 고정한다(큰 단계 시트): 폴더를 오가며 목록 길이가 바뀌어도 시트 가장자리가 움직이지 않게. */
 .sheet.linking{height:min(90dvh,880px)}
 .sheet.linking .body{flex:1}
-/* 그림: 시트 위 모서리를 그대로 이어받아 꽉 채움. 아래쪽은 아주 옅은 안쪽 선으로만 끊는다. */
 .art{margin:0 -20px}
 .title-row{display:flex;align-items:center;gap:12px;margin-top:18px}
 .title-row .name{flex:1;min-width:0}
@@ -144,7 +131,6 @@ async function act() {
 .hint{margin:10px 2px 0;font-size:var(--fs-caption);line-height:1.5;color:var(--ink-muted)}
 .rescan{min-height:28px;padding:0 4px;font-size:var(--fs-caption);font-weight:600;color:var(--tint-ink)}
 .b-err{display:flex;align-items:center;gap:6px;margin:8px 20px 0}
-/* 버튼: 주 동작 하나만 꽉 찬 알약, 다른 길은 그 아래 글자 버튼(같은 무게로 경쟁하지 않게). */
 .acts{display:grid;gap:2px;padding:12px 20px calc(14px + env(safe-area-inset-bottom));border-top:.5px solid color-mix(in srgb,var(--ink) 8%,transparent)}
 .act{width:100%;min-height:50px;font-size:var(--fs-title);letter-spacing:-.01em}
 .act.quiet{min-height:40px;font-size:var(--fs-body);font-weight:600;color:var(--tint-ink)}

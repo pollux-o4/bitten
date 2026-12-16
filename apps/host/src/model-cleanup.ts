@@ -1,5 +1,4 @@
-// LIB-001: 모델 저장소 정리 제안(중복·안 쓰는 모델·깨진 파일)과 휴지통 이동.
-// 엔진이 보고한 종류 폴더만 훑는다(HOST-003 폴더 출처). 영구 삭제는 하지 않는다.
+// LIB-001
 import { createHash } from 'node:crypto';
 import { createReadStream } from 'node:fs';
 import { mkdir, open, readdir, rename, stat } from 'node:fs/promises';
@@ -12,16 +11,14 @@ import type { ModelFolders } from './model-inventory.ts';
 
 const FILES_MAX = 5000;
 const IO_CONCURRENCY = 4;
-/** safetensors 머리 상한(실제 머리는 수 MB 이하). 넘으면 깨진 것으로 본다. */
+/** safetensors 머리 상한(넘으면 깨진 것으로 간주). */
 const HEADER_MAX = 100 * 1024 * 1024;
 export const TRASH_DIR = '.bitten-trash';
 
 interface Found {
   readonly kind: string;
-  /** 종류 폴더 기준 경로(`/` 구분). */
   readonly name: string;
   readonly path: string;
-  /** 종류 폴더의 절대 경로. 휴지통은 그 부모(모델 루트) 아래. */
   readonly root: string;
   readonly bytes: number;
 }
@@ -39,7 +36,6 @@ async function walk(dir: string, out: string[], budget: number): Promise<void> {
   }
 }
 
-/** 종류 폴더를 훑어 모델 파일을 모은다. 같은 실제 파일(장치:inode)은 한 번. 시간 O(F) stat. */
 export async function scanFolders(dirs: Record<string, ModelFolders>) {
   const scan = { seen: new Set<string>(), found: [] as Found[], truncated: false };
   for (const folders of Object.values(dirs))
@@ -47,7 +43,6 @@ export async function scanFolders(dirs: Record<string, ModelFolders>) {
   return { found: scan.found, truncated: scan.truncated };
 }
 
-/** 루트 하나를 훑어 처음 보는 실제 파일만 더한다. 상한에 닿으면 truncated. */
 async function scanRoot(
   scan: { seen: Set<string>; found: Found[]; truncated: boolean },
   kind: string,
@@ -77,7 +72,7 @@ async function sha256(path: string): Promise<string> {
   return hash.digest('hex');
 }
 
-/** 크기가 같은 파일끼리만 해시한다(크기가 유일하면 읽지 않음). 묶음은 아낄 바이트 큰 순. */
+/** 크기가 유일하면 해시하지 않는다. */
 export async function findDuplicates(
   files: readonly Found[],
   hashOf: (path: string) => Promise<string> = sha256,
@@ -100,14 +95,12 @@ export async function findDuplicates(
     .sort((a, b) => b.savable - a.savable);
 }
 
-/** 워크플로 JSON 안의 모든 문자열 값(구분자는 `/`로). */
 function collectStrings(value: unknown, out: Set<string>): void {
   if (typeof value === 'string') out.add(value.replaceAll('\\', '/'));
   else if (Array.isArray(value)) for (const v of value) collectStrings(v, out);
   else if (value && typeof value === 'object') for (const v of Object.values(value)) collectStrings(v, out);
 }
 
-/** 저장된 워크플로가 쓰는 문자열들. 하나도 못 읽으면 undefined(판단 불가). */
 async function workflowStrings(engines: readonly ComfyPort[]): Promise<Set<string> | undefined> {
   const out = new Set<string>();
   let read = 0;
@@ -129,7 +122,6 @@ function findUnused(files: readonly Found[], used: ReadonlySet<string>): Cleanup
   return files.filter((f) => !used.has(f.name) && !used.has(baseName(f.name))).map(dto);
 }
 
-/** 크기 0, 또는 safetensors 머리(8바이트 길이 + JSON)가 어긋난 파일. */
 async function isBroken(f: Pick<Found, 'path' | 'bytes'>): Promise<boolean> {
   if (f.bytes === 0) return true;
   if (!/\.safetensors$/i.test(f.path)) return false;
@@ -175,7 +167,6 @@ export async function cleanupReport(
 
 const stamp = (now: number) => new Date(now).toISOString().replace(/[:.]/g, '-');
 
-/** 고른 파일을 같은 모델 루트의 `.bitten-trash/<시각>/<종류>/<이름>`으로 옮긴다. 스캔에 없는 파일은 거부(전부 또는 무). */
 export async function moveToTrash(dirs: Record<string, ModelFolders>, req: ModelTrashDto, now: number) {
   const { found } = await scanFolders(dirs);
   const byKey = new Map(found.map((f) => [`${f.kind}\0${f.name}`, f]));

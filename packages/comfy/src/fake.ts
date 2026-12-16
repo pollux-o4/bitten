@@ -1,7 +1,6 @@
 import type { ComfyPort, HistoryItem, NodeLocale, RunState } from '@bitten/domain';
 import { fakeReading, fakeWidgetValues } from './fake-reading.ts';
 
-/** GPU 없이 쓰는 가짜 엔진. submitGraph 후 observe()할 때마다 진행하고 3번째에 done. 테스트·E2E 전용. */
 const FAKE_PNG =
   'iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAAZUlEQVR42u3QQREAAAQAMIm9BdOPHM4eK7Co7PksBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAgPsWp9+SaAph28kAAAAASUVORK5CYII=';
 
@@ -12,28 +11,21 @@ export function createFakeComfy(
     queue?: number;
     workflows?: Record<string, unknown>;
     folderPaths?: Readonly<Record<string, readonly string[]>>;
-    /** 종류 → 파일 이름(HOST-003). */
     modelFiles?: Readonly<Record<string, readonly string[]>>;
-    /** 엔진 input/에 미리 있는 파일 이름(EDIT-002). */
     inputs?: readonly string[];
-    /** GAL-005: 가짜 /history 항목 목록. */
     history?: readonly HistoryItem[];
-    /** SHARE-008: 없는 노드 종류(기본은 모두 있음). */
     missingNodes?: readonly string[];
-    /** WF-002: 가짜 노드 번역. */
     locale?: NodeLocale;
   } = {},
 ): ComfyPort {
   const runs = new Map<string, number>();
-  /** SHARE-008: SaveImageWebsocket으로 낸 작업은 결과를 웹소켓으로만 준다. */
   const streams = new Set<string>();
   const files = new Map<string, unknown>(Object.entries(opts.workflows ?? {}));
   const inputFiles = new Set<string>(opts.inputs ?? []);
-  /** 파일 수정 시각(쓸 때마다 증가하는 논리 시계): 배치 저장의 충돌 확인(WF-003)이 실제 엔진처럼 동작하게. */
   const mtimes = new Map<string, number>();
   let clock = 0;
   let n = 0;
-  // 가짜 결과도 브라우저·libvips가 실제로 풀 수 있는 완전한 PNG(64×64 단색 RGBA): 실제 엔진과 같은 계약.
+  // 실제 PNG 디코더(브라우저·libvips)가 처리할 수 있는 유효한 64x64 RGBA PNG 사용
   const png = Uint8Array.from(atob(FAKE_PNG), (c) => c.charCodeAt(0));
   return {
     id,
@@ -53,7 +45,6 @@ export function createFakeComfy(
           return { status: 'done', progress: 1, images: [{ filename: `${pid}.png`, subfolder: '', type: 'output' }] };
         return { status: 'running', progress: t / 3, step: t, steps: 3, images: [] };
       };
-      // 모르는 id(취소됨·엔진 재시작)는 결과에 없다. 실제 엔진과 같은 계약.
       return new Map(
         pids.flatMap((pid) => (runs.has(pid) ? [[pid, step(pid, (runs.get(pid) ?? 0) + 1)] as const] : [])),
       );

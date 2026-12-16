@@ -1,4 +1,4 @@
-// WF-002: 엔진 userdata `workflows/`의 파일(목록·읽기·옮기기·지우기). 내용의 뜻(변환·실행)은 모른다.
+// WF-002
 import { basename, dirname, extname } from 'node:path';
 import type { CreateWorkflowFolderDto, PatchWorkflowDto, PatchWorkflowFolderDto, WorkflowDto } from '@bitten/contracts';
 import type { ComfyPort } from '@bitten/domain';
@@ -15,7 +15,6 @@ interface Deps {
 
 const isJson = (path: string) => path.toLowerCase().endsWith('.json');
 
-/** `<engine>:<path>` 형식의 워크플로 id를 분해한다. */
 export function parseWorkflowId(engines: EngineSource, id: string): { engine: ComfyPort; path: string } {
   const parts = splitWorkflowId(id);
   const engine = parts && engines.get(parts.engineId);
@@ -29,7 +28,6 @@ export function isExistsError(err: unknown): boolean {
   return err instanceof Error && err.message === 'exists';
 }
 
-/** 엔진의 'exists' 오류를 HTTP 409 충돌 오류로 바꾼다. */
 export function rethrowIfExists(err: unknown, path: string): void {
   if (isExistsError(err)) {
     throw new HttpError(409, `workflow already exists: ${path}`, 'workflow.exists');
@@ -53,7 +51,6 @@ export async function readRaw(engine: ComfyPort, path: string, id: string): Prom
   }
 }
 
-/** 워크플로 id를 해석해 원본 데이터와 수정 시각을 읽는다. */
 export async function openWorkflowFile(
   engines: EngineSource,
   id: string,
@@ -83,7 +80,6 @@ export async function listWorkflows(deps: Pick<Deps, 'engines'>): Promise<Workfl
             }),
           );
       } catch {
-        // 내려간 엔진은 건너뛴다.
         return [];
       }
     }),
@@ -91,13 +87,9 @@ export async function listWorkflows(deps: Pick<Deps, 'engines'>): Promise<Workfl
   return perEngine.flat();
 }
 
-/** 엔진의 파일 경로를 새 경로로 바꾸는 규칙. 대상이 아니면 undefined. */
 type Relocation = (path: string, engineId: string) => string | undefined;
 
-/**
- * 엔진을 차례로, 건드리기 직전에 파일 목록을 읽어 넘긴다: 두 엔진이 같은 workflows/를 봐도 앞에서 처리한 파일을 또 건드리지 않는다.
- * 내려간 엔진은 건너뛴다.
- */
+/** 두 엔진이 같은 workflows/를 봐도 중복 처리하지 않도록 건드리기 직전에 목록을 읽는다. */
 async function* scan(engines: readonly ComfyPort[]): AsyncGenerator<{ engine: ComfyPort; paths: string[] }> {
   for (const engine of engines) {
     const files = await engine.workflowFiles().catch(() => undefined);
@@ -105,7 +97,6 @@ async function* scan(engines: readonly ComfyPort[]): AsyncGenerator<{ engine: Co
   }
 }
 
-/** 이 엔진에서 실제로 옮길 것. 워크플로끼리 겹치면 하나도 옮기기 전에 409, 백업(.bak)만 겹치면 제자리에 둔다. */
 function planMoves(
   paths: readonly string[],
   next: (path: string) => string | undefined,
@@ -125,10 +116,6 @@ function planMoves(
   return moves;
 }
 
-/**
- * 파일 옮기기의 핵심. 이름 바꾸기·폴더 옮기기·새 폴더에 담기·폴더 이름 바꾸기는 모두 규칙(next)만 다르다(Strategy).
- * 전부 옮기거나 하나도 옮기지 않으며, 옮긴 파일을 쓰던 커스텀이 따라간다. O(파일 + 커스텀).
- */
 async function relocate(
   deps: Pick<Deps, 'store'>,
   engines: readonly ComfyPort[],
@@ -162,7 +149,6 @@ async function relocate(
   }
 }
 
-/** 규칙에 맞는 파일을 지운다. 되돌릴 수 없으므로 중간에 막히면 거기서 멈춘다. */
 async function purge(engines: readonly ComfyPort[], match: (path: string) => boolean, what: string): Promise<void> {
   let found = false;
   for await (const { engine, paths } of scan(engines)) {
@@ -180,7 +166,6 @@ async function purge(engines: readonly ComfyPort[], match: (path: string) => boo
 
 const inFolder = (path: string, dir: string) => path.startsWith(`${dir}/`);
 
-/** 이름·폴더 바꾸기. 새 id를 돌려준다. */
 export async function moveWorkflow(deps: Deps, id: string, dto: PatchWorkflowDto): Promise<string> {
   const { engine, path } = parseWorkflowId(deps.engines, id);
   const dir = (dto.folder ?? folderOf(path)).replace(/\/+$/, '');
@@ -195,7 +180,6 @@ export async function removeWorkflow(deps: Pick<Deps, 'engines'>, id: string): P
   await purge([engine], (p) => p === path, id);
 }
 
-/** 새 폴더: 고른 워크플로를 그 폴더로 모은다(엔진은 빈 폴더를 저장하지 않는다). */
 export async function createWorkflowFolder(deps: Deps, dto: CreateWorkflowFolderDto): Promise<void> {
   const picked = new Set(dto.workflows);
   const engines = new Set(dto.workflows.map((id) => parseWorkflowId(deps.engines, id).engine));
@@ -207,7 +191,6 @@ export async function createWorkflowFolder(deps: Deps, dto: CreateWorkflowFolder
   );
 }
 
-/** 폴더 이름 바꾸기: 하위 폴더·백업 파일까지, 모든 엔진에서. */
 export async function renameWorkflowFolder(deps: Deps, { from, to }: PatchWorkflowFolderDto): Promise<void> {
   await relocate(
     deps,
@@ -217,7 +200,7 @@ export async function renameWorkflowFolder(deps: Deps, { from, to }: PatchWorkfl
   );
 }
 
-/** 폴더 삭제: 하위 폴더까지 목록에 보이는 .json만. 배치 저장이 남긴 .bak은 되살릴 수 있게 둔다. */
+/** .json만 지우고 .bak은 복구용으로 둔다. */
 export async function removeWorkflowFolder(deps: Pick<Deps, 'engines'>, dir: string): Promise<void> {
   await purge(deps.engines.list(), (p) => isJson(p) && inFolder(p, dir), dir);
 }

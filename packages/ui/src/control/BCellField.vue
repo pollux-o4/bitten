@@ -2,27 +2,17 @@
 import { computed, nextTick, onMounted, ref } from 'vue';
 import { splitPath, wordFilter } from './path';
 
-/**
- * Control: 노드 캔버스 칸 그 자리에서 고치는 입력(WF-003). 부모가 칸의 값 상자 위에 같은 크기로 겹쳐 놓으면
- * 별도 카드 없이 칸 자체가 입력이 된 것처럼 보인다. 글꼴·여백·모서리는 scale(화면 px / 그래프 단위)로 칸 그림과 같이 커진다.
- * 색은 캔버스 원본 색(colors: 칸 바탕·글·흐린 글)을 부모가 준다(캔버스는 늘 어두움).
- * kind: line(한 줄) · area(여러 줄, 위에 칸 이름) · pick(상자가 찾기 칸, 아래로 목록).
- * 키: Enter = 끝(area는 줄바꿈, ⌘/Ctrl+Enter = 끝) · Esc = 끝 · pick은 ↑/↓ 이동·Enter 고르기.
- * 키는 바깥(캔버스 단축키)으로 새지 않는다.
- */
+/** 노드 캔버스 칸 위 인라인 입력(WF-003). 키는 캔버스 단축키로 새지 않게 막는다. */
 const props = defineProps<{
   label: string;
   kind: 'line' | 'area' | 'pick';
   scale: number;
-  /** area 위에 보이는 칸 이름. */
   name?: string;
-  /** pick의 선택지와 지금 값. */
   options?: readonly string[];
   current?: string;
   numeric?: boolean;
   colors: { bg: string; ink: string; dim: string };
 }>();
-/** line·area: 입력 글. pick: 찾기 글. */
 const text = defineModel<string>({ required: true });
 const emit = defineEmits<{ choose: [value: string]; done: [] }>();
 
@@ -92,14 +82,12 @@ const currentName = computed(() => splitPath(props.current ?? '').name);
   </div>
 </template>
 <style scoped>
-/* 칸 그림과 같은 색·모서리. 테두리만 강조색으로 고치는 중임을 알린다. */
 .cell{position:relative;width:100%;height:100%}
 .box{box-sizing:border-box;display:block;width:100%;height:100%;margin:0;border:0;border-radius:calc(var(--u) * 5px);background:var(--cell-bg);color:var(--cell-ink);
   font-family:var(--font-sans);outline:calc(var(--u) * 1.5px) solid var(--tint);outline-offset:0;caret-color:var(--tint);font-variant-numeric:tabular-nums}
 .box::placeholder{color:var(--cell-dim)}
 .area{resize:none;font-family:var(--font-mono, ui-monospace, monospace)}
 .name{position:absolute;color:var(--cell-dim);font-family:var(--font-sans);pointer-events:none;line-height:1}
-/* 고르기 목록: 상자 바로 아래, 캔버스와 같은 어두운 판. 긴 목록은 안에서 넘긴다. */
 .menu{position:absolute;left:0;top:calc(100% + 4px);min-width:100%;max-width:min(420px,90vw);max-height:min(320px,50vh);margin:0;padding:4px;list-style:none;
   background:var(--cell-bg);border:1px solid color-mix(in srgb,var(--cell-ink) 14%,transparent);border-radius:var(--r-control);box-shadow:var(--raise)}
 .menu li{display:flex;align-items:baseline;gap:8px;padding:6px 8px;border-radius:var(--r-control);color:var(--cell-ink);font-size:var(--fs-footnote);cursor:pointer;white-space:nowrap}

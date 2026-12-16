@@ -1,15 +1,11 @@
 import type { AssetFileSize } from '@bitten/contracts';
 import sharp from 'sharp';
 
-/** GAL-001: 격자용 썸네일. 짧은 변 기준 이 크기(레티나 2x 타일 ≈ 200pt). */
 export const THUMB_EDGE = 400;
 const THUMB_QUALITY = 78;
 
-/** 원본 한 장에서 응답 한 벌을 만드는 규칙(Strategy). 크기가 늘면 표(createRenditions)에 한 줄 더한다. */
 export interface Rendition {
-  /** 원본 ETag에서 이 표현의 ETag를 만든다. 표현마다 달라야 브라우저가 서로의 캐시를 재사용하지 않는다. */
   etag(original: string): string;
-  /** read는 원본을 처음 부를 때만 읽는다(캐시 적중이면 디스크를 건드리지 않는다). */
   render(read: () => Promise<Uint8Array>, etag: string): Promise<{ bytes: Uint8Array; type: string }>;
 }
 
@@ -31,7 +27,6 @@ function resized(cache: ThumbCache, edge: number): Rendition {
   };
 }
 
-/** 크기 이름(contracts의 AssetFileSize) → 규칙. 타입이 표의 빈칸을 막는다. */
 export function createRenditions(cache: ThumbCache = createThumbCache()): Record<AssetFileSize, Rendition> {
   return { original, thumb: resized(cache, THUMB_EDGE) };
 }

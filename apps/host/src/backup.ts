@@ -1,4 +1,4 @@
-// BAK-001: 전체 백업(.bitten = zip)·미리보기·되살리기·PNG 내보내기.
+// BAK-001
 import type { IncomingMessage } from 'node:http';
 import type { AssetLocation, BackupPreviewDto, BackupResultDto, CustomDto } from '@bitten/contracts';
 import { allOrNothing } from './all-or-nothing.ts';
@@ -20,7 +20,6 @@ interface BackupManifestV1 {
   models: Array<{ name: string; size: number }>;
 }
 
-/** 버전별 Strategy 표: 옛 백업 형식도 v1으로 정규화한다. */
 const MANIFEST_STRATEGIES: Record<number, (raw: Record<string, unknown>) => BackupManifestV1> = {
   1: (raw) => {
     if (
@@ -57,7 +56,6 @@ function parseManifest(files: Map<string, Uint8Array>): BackupManifestV1 {
   return strategy(obj);
 }
 
-/** 영구 삭제는 휴지통을 거친다(정문 규칙). */
 async function discard(assets: AssetService, ids: string[]): Promise<void> {
   assets.trash(ids);
   await assets.purge(ids);
@@ -93,7 +91,6 @@ export async function createBackup(
   for (const record of records) {
     let fileBytes: Uint8Array;
     if (record.location === 'vault') {
-      // 비밀 폴더는 암호화된 채로 백업한다.
       const enc = await deps.vault?.blobs?.get(record.id);
       if (!enc) continue;
       fileBytes = enc;
@@ -148,7 +145,6 @@ interface RestoreContext {
   onUndo: OnUndo;
 }
 
-// 같은 내용(sha256)이나 남아 있는 같은 id면 건너뛴다.
 function isDuplicate(ctx: RestoreContext, record: Asset): boolean {
   if (record.sha256 && ctx.existingBySha.has(record.sha256)) return true;
   return Boolean(ctx.deps.store.assets.get(record.id)) && !ctx.replacedIds.has(record.id);
@@ -158,11 +154,9 @@ async function restoreAsset(ctx: RestoreContext, record: Asset): Promise<void> {
   const { deps, onUndo } = ctx;
   const imgBytes = ctx.files.get(`images/${record.id}.png`);
   if (!imgBytes) invalidBackup();
-  // replace 대상과 id가 겹치면 새 id로 들여 기존 행을 지우기 전까지 둘 다 유지한다.
   const id = ctx.replacedIds.has(record.id) ? `${record.id}-r${(deps.now ?? Date.now)()}` : record.id;
   const row = { ...record, id };
   if (record.location === 'vault') {
-    // 비밀 폴더 항목은 암호문 그대로 암호문 저장소로(평문 저장소에 쓰지 않는다).
     if (!deps.vault) invalidBackup();
     await deps.vault.blobs.put(id, imgBytes);
     await deps.store.assets.put(row);

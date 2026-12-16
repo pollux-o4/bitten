@@ -12,7 +12,6 @@ interface Candidate {
   load: number;
 }
 
-/** HOST-002: up 엔진 후보와 현재 부하. 순서는 BITTEN_ENGINES 순서(동률이면 앞이 주력). pinned면 그 엔진만. */
 export async function candidates(engines: readonly ComfyPort[], pinned?: string): Promise<Candidate[]> {
   if (pinned && !engines.some((e) => e.id === pinned))
     throw new HttpError(400, `unknown engine: ${pinned}`, 'request.invalid');
@@ -30,7 +29,6 @@ export async function candidates(engines: readonly ComfyPort[], pinned?: string)
   return up.map((p) => ({ engine: p.engine, load: p.health.queue }));
 }
 
-/** 가장 한가한 후보(동률이면 앞). 고른 후보의 부하를 1 올린다. */
 function assign(pool: Candidate[]): ComfyPort {
   let best = pool[0] as Candidate;
   for (const c of pool) if (c.load < best.load) best = c;
@@ -38,7 +36,6 @@ function assign(pool: Candidate[]): ComfyPort {
   return best.engine;
 }
 
-/** 한가한 엔진부터 넣고, 거절(503 등)하면 그 엔진을 이번 요청에서 빼고 다음 엔진에 넣는다(HOST-002). */
 async function submitSomewhere(
   pool: Candidate[],
   submit: (engine: ComfyPort) => Promise<string>,
@@ -61,7 +58,6 @@ async function submitSomewhere(
 }
 
 export type JobDeps = { engines: EngineSource; store: Store; now: () => number; random: () => number };
-/** 작업마다 달라지는 기록 필드. 공통 필드(id·엔진·상태·시각·시드)는 enqueue가 채운다. */
 type JobFields = Omit<
   JobRecord,
   'id' | 'engine' | 'status' | 'progress' | 'assetIds' | 'createdAt' | 'promptId' | 'seed'

@@ -22,15 +22,10 @@ import PrivacySettings from './settings/PrivacySettings.vue';
 import SettingsGroup from './settings/SettingsGroup.vue';
 import ShareSettings from './settings/ShareSettings.vue';
 
-/**
- * 설정(UI-002). 첫 화면 = 묶음별 행 목록(행 끝에 현재 값 한 줄), 행을 누르면 #settings/<id> 상세(iOS 설정 관례).
- * 지도는 lib/settings-pages가 원본. 상세 = 머리글(뒤로 · 제목) + 칸들. 도움말은 목록 머리글 ? 버튼.
- */
 const { state, loadStorage, loadEngines } = useBitten();
 const route = useRouteItem('settings');
 const page = computed(() => settingsPage(route.item.value, state.offline));
 const groups = computed(() => visibleMap(state.offline));
-// 행 끝의 현재 값: 들어가 보지 않아도 상태를 안다.
 const { enabled: assistOn, activeLink } = useOwnerAssist();
 const { plan } = usePlan();
 const onOff = (on: boolean) => t(on ? 'settings.meta.on' : 'settings.meta.off');
@@ -44,9 +39,7 @@ const meta = computed<Record<SettingsPage, string>>(() => ({
   plan: plan.value ? planView(plan.value).title : '',
   privacy: t('settings.meta.report', { state: onOff(plan.value?.reportConsent === 'granted') }),
 }));
-// UI-002 찾기: 제목·행 끝 값·관련어. 결과는 한 묶음으로 모으고 행 끝에 원래 묶음을 붙인다(iOS·Android 설정 관례).
 const { query, searching, hits } = useSettingsSearch(() => searchItems(state.offline, meta.value));
-/** 결과 행: 원래 묶음 이름을 행 끝 값 앞에 붙인다. 찾기는 보이는 행만 하니 모두 지도에 있다. */
 const hitRows = computed(() => {
   const rows = new Map(groups.value.flatMap((g) => g.rows.map((r) => [r.id, { ...r, group: g.group }] as const)));
   return hits.value.flatMap((id) => {
@@ -54,7 +47,6 @@ const hitRows = computed(() => {
     return r ? [{ ...r, meta: [groupTitle(r.group), meta.value[id]].filter(Boolean).join(' · ') }] : [];
   });
 });
-/** Enter는 첫 결과를 연다(키보드로 끝까지). */
 function openFirst() {
   const id = hitRows.value[0]?.id;
   if (id) route.open(id);
@@ -64,7 +56,7 @@ function loadAll() {
   void loadStorage();
   void loadEngines();
 }
-const STORAGE_POLL_MS = 30_000; // 디스크는 천천히 바뀐다
+const STORAGE_POLL_MS = 30_000;
 let timer: ReturnType<typeof setInterval> | undefined;
 onMounted(() => {
   loadAll();
@@ -80,9 +72,7 @@ watch(() => state.offline, loadAll);
     <template v-if="!page">
       <header class="head">
         <h1 class="b-tab-title">{{ t('settings.title.default') }}</h1>
-        <!-- 찾기는 머리글 한 줄 안에(제목이 숨는 좁은 화면에서 빈 줄을 만들지 않는다). -->
         <BSearch v-model="query" class="find" :label="t('settings.search.label')" :placeholder="t('settings.search.label')" @keydown.enter="openFirst" />
-        <!-- HELP-001: 도움말 진입점은 이 버튼 하나(연결 없이도 열림). -->
         <BPressButton shape="round" href="#help" :label="t('settings.help.open')"><BIcon name="help" :size="20" /></BPressButton>
       </header>
       <div v-if="searching" class="map">
@@ -102,7 +92,6 @@ watch(() => state.offline, loadAll);
         <BPressButton shape="round" :label="t('common.action.back')" @click="route.close"><BIcon name="chevron" class="back" :size="20" /></BPressButton>
         <h1 class="head__title">{{ pageTitle(page) }}</h1>
       </header>
-      <!-- HOST-004: 엔진 상세는 연결 → 저장 공간 → 백업 차례. -->
       <SettingsGroup v-if="page === 'engine'" :order="0">
         <EngineSettings @reload="loadAll" />
         <template v-if="state.engines.length">
@@ -126,7 +115,6 @@ watch(() => state.offline, loadAll);
   </section>
 </template>
 <style scoped>
-/* 설정은 폼: 넓은 화면에서도 라벨과 값이 멀어지지 않게 읽기 폭으로 묶는다. */
 .view{max-width:720px;margin-inline:auto}
 .head{margin-bottom:8px;display:flex;align-items:center;justify-content:space-between;gap:12px}
 .head__title{flex:1;min-width:0;margin:0;}

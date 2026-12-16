@@ -1,5 +1,4 @@
-// ComfyUI 공식 템플릿 목록 읽기: index.json 해석과 HTTP 출처.
-// WF-002: 엔진 공식 템플릿을 workflows/comfyui_official/로 동기화.
+// WF-002
 import { createHash } from 'node:crypto';
 import type { OfficialWorkflowDto } from '@bitten/contracts';
 import { isSafeRelativePath } from '@bitten/domain';
@@ -13,13 +12,11 @@ export interface TemplateEntry {
   card?: TemplateCard;
 }
 
-/** 목록 카드에 그릴 정보(index에서 그대로 옮긴다). */
 type TemplateCard = Pick<
   OfficialWorkflowDto,
   'thumb' | 'group' | 'kind' | 'description' | 'api' | 'usage' | 'ko' | 'tags' | 'families' | 'date' | 'size'
 >;
 
-/** 썸네일로 내어 줄 수 있는 파일 종류. 다른 파일은 이 경로로 새지 않는다. */
 const THUMB_TYPES: Readonly<Record<string, string>> = {
   webp: 'image/webp',
   png: 'image/png',
@@ -35,17 +32,13 @@ export interface TemplateSource {
 
 export type ModelRef = OfficialWorkflowDto['models'][number];
 
-/** 모델 항목: 실제 index는 이름 문자열, 옛 형식·픽스처는 객체. */
 function toModel(m: unknown): ModelRef | undefined {
   if (typeof m === 'string') return { name: m };
   if (m && typeof m === 'object' && typeof (m as ModelRef).name === 'string') return m as ModelRef;
   return undefined;
 }
 
-/**
- * Adapter: ComfyUI 템플릿 목록 두 모양을 하나로. 실제 엔진은 [분류{templates[]}]이고 내용 해시가 없어
- * 원격 버전을 이름·날짜·크기의 해시로 둔다(템플릿이 바뀌면 날짜·크기가 바뀐다).
- */
+/** 원격 버전을 이름·날짜·크기의 해시로 둔다(내용 해시가 없음). */
 function parseTemplateIndex(raw: unknown, ko?: unknown): TemplateEntry[] {
   const kos = koIndex(ko);
   if (!Array.isArray(raw)) return [];
@@ -78,7 +71,6 @@ function parseTemplateIndex(raw: unknown, ko?: unknown): TemplateEntry[] {
 const str = (x: unknown) => (typeof x === 'string' && x ? x : undefined);
 const strs = (x: unknown): string[] => (Array.isArray(x) ? x.filter((s): s is string => !!str(s)) : []);
 
-/** index 항목의 카드 정보. 썸네일은 ComfyUI 관례대로 '<name>-1.<mediaSubtype>'. */
 function cardOf(
   item: Record<string, unknown>,
   name: string,
@@ -98,7 +90,6 @@ function cardOf(
   if (typeof item.usage === 'number') card.usage = item.usage;
   const tags = strs(item.tags);
   if (tags.length) card.tags = tags;
-  // index의 models는 이름 문자열일 때만 계열 이름이다(객체는 받을 파일).
   const families = strs(item.models);
   if (families.length) card.families = families;
   const date = str(item.date);
@@ -110,7 +101,6 @@ function cardOf(
 
 type Ko = NonNullable<OfficialWorkflowDto['ko']>;
 
-/** 번역 항목 하나: 비어 있지 않은 제목·설명·묶음만 담는다. */
 function koOf(t: Record<string, unknown>, groupTitle: unknown): Ko {
   const ko: Ko = {};
   const title = str(t.title);
@@ -122,7 +112,6 @@ function koOf(t: Record<string, unknown>, groupTitle: unknown): Ko {
   return ko;
 }
 
-/** index.ko.json(원문과 같은 모양)을 이름 → 번역 표로. 모양이 다르면 빈 표. O(n). */
 function koIndex(raw: unknown): Map<string, Ko> {
   const out = new Map<string, Ko>();
   if (!Array.isArray(raw)) return out;
@@ -139,7 +128,6 @@ function koIndex(raw: unknown): Map<string, Ko> {
 }
 const withKo = (card: TemplateCard, ko?: Ko): TemplateCard => (ko && Object.keys(ko).length ? { ...card, ko } : card);
 
-/** 워크플로 안 노드 properties.models(서브그래프 포함)의 받을 모델. 같은 폴더·이름은 한 번만. */
 export function workflowModels(raw: unknown): ModelRef[] {
   const out = new Map<string, ModelRef>();
   const visit = (nodes: unknown) => {
@@ -160,7 +148,6 @@ export function workflowModels(raw: unknown): ModelRef[] {
   return [...out.values()];
 }
 
-/** 실제 ComfyUI 엔진의 /templates/index.json · /templates/<path> 를 읽는 TemplateSource. */
 export function createHttpTemplateSource(baseUrl: string, fetchFn: typeof fetch = fetch): TemplateSource {
   const base = baseUrl.replace(/\/+$/, '');
   // 주소 없는 엔진(가짜 엔진·지워진 엔진): 상대 경로로 찌르지 않고 템플릿 없음으로 답한다.

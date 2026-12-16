@@ -1,7 +1,3 @@
-// JOB-002: ComfyUI 웹소켓에서 단계 진행과 잠재 미리보기를 모은다.
-// 끊겨도 상태 판정은 HTTP(history·queue)가 맡으므로, 여기는 있으면 좋은 정보만 갖는다.
-// SHARE-008 1: 예외로 SaveImageWebsocket 결과는 여기로만 온다(디스크에 없음). capture한 노드의 그림은 미리보기가 아니라 결과다.
-
 interface SocketLike {
   binaryType: string;
   onmessage: ((e: { data: unknown }) => void) | null;
@@ -16,10 +12,8 @@ interface Live {
   step: number;
   steps: number;
   preview?: Uint8Array;
-  /** 결과로 받을 노드 id(capture). */
   outputs?: ReadonlySet<string>;
   streamed?: Uint8Array[];
-  /** 이 작업의 실행 끝 메시지를 받았다(결과 프레임은 그보다 먼저 온다). */
   ended?: boolean;
 }
 
@@ -53,7 +47,6 @@ export function createLiveFeed(url: string, make: SocketFactory = defaultSocket)
     if (pid) entry(pid).ended = true;
     clear();
   };
-  // 메시지 종류별 처리 표(Command). 모르는 종류는 무시.
   const textHandlers: Record<string, (m: Msg) => void> = {
     execution_start: ({ pid }) => {
       executing = pid;
@@ -112,7 +105,7 @@ export function createLiveFeed(url: string, make: SocketFactory = defaultSocket)
         if (typeof e.data === 'string') onText(e.data);
         else if (e.data instanceof ArrayBuffer) onBinary(e.data);
       } catch {
-        // 형식이 다른 메시지는 무시한다(진행 정보는 보조 신호).
+        // 진행 정보는 보조 신호이므로 알 수 없는 형식은 무시
       }
     };
     socket.onerror = () => socket?.close();
@@ -120,13 +113,13 @@ export function createLiveFeed(url: string, make: SocketFactory = defaultSocket)
       socket = null;
       open = false;
       clear();
-      // 지수 백오프로 다시 붙는다. 프로세스 종료를 막지 않는다.
+      // 프로세스 종료를 막지 않도록 unref
       setTimeout(connect, backoff).unref?.();
       backoff = Math.min(MAX_BACKOFF, backoff * 2);
     };
   }
 
-  /** SHARE-008: 스트림 결과는 연결 전에 보내면 사라지므로, 열릴 때까지 기다린다. 시간 안에 못 열면 던진다. */
+  // SHARE-008: 스트림 결과는 연결 전에 보내면 유실되므로 오픈 대기
   function ready(timeoutMs: number): Promise<void> {
     connect();
     if (open) return Promise.resolve();
@@ -151,7 +144,6 @@ export function createLiveFeed(url: string, make: SocketFactory = defaultSocket)
       return e && e.steps > 0 ? { step: e.step, steps: e.steps } : undefined;
     },
     preview: (id: string) => jobs.get(id)?.preview,
-    /** 이 작업에서 nodeIds가 보내는 그림을 결과로 모은다. */
     capture(id: string, nodeIds: readonly string[]): void {
       if (nodeIds.length) entry(id).outputs = new Set(nodeIds);
     },

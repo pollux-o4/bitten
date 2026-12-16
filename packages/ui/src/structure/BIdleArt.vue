@@ -3,12 +3,6 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { markShape as m } from '../tokens/tokens';
 import { idleFrames, idleInitial, idlePhase, syncToDocumentClock } from './idle/shared';
 
-/**
- * 대기 그림: 한 입 베인 브랜드 마크(UI-010)가 유리 구슬이 되어 화면 가운데 떠 있다. 글·수치 없음.
- * 움직임: 속에서 녹은 빛 하나가 모양을 바꾸며 색이 오가고(UI-006, `idle/`), 구슬이 숨 쉬듯 뜨고, 베어 나간 조각이 곁에서 떠돈다.
- * 이 파일은 그리기만 한다: 윤곽 계산·프레임·위상은 페이지 공유 장면이 정한다.
- */
-/** 그림 크기(px, 4:3). 배경은 놓인 층 전체를 채우고 중심은 그림 가운데. */
 const props = defineProps<{ uid: string; w: number; h: number }>();
 const fill = computed(() => ({
   background: `radial-gradient(${props.w * 0.7}px ${props.h * 0.7}px at 50% ${props.h / 2}px,var(--idle-in),var(--idle-out))`,
@@ -23,10 +17,8 @@ const crumb = { x: OX + m.crumb.x * S, y: OY + m.crumb.y * S, size: m.crumb.size
 const crumbC = { x: crumb.x + crumb.size / 2, y: crumb.y + crumb.size / 2 };
 const spec = { x: body.cx - body.r * 0.42, y: body.cy - body.r * 0.5 };
 const at = (x: number, y: number) => ({ transformOrigin: `${x}px ${y}px` });
-/** 윤곽은 구슬 반지름 1 단위라 구슬 자리로 옮겨 키운다. */
 const unit = `translate(${body.cx} ${body.cy}) scale(${body.r})`;
 
-/** 같은 흐름 윤곽의 두 색 층: 장밋빛(toneB)이 호박빛 위에서 나타났다 사라진다. */
 const tones = ['blobA', 'toneB'] as const;
 const art = ref<SVGSVGElement | null>(null);
 const flow = ref<SVGPathElement[]>([]);
@@ -86,13 +78,11 @@ onBeforeUnmount(() => off());
 
 
     <g class="float" :style="at(body.cx, body.cy)">
-      <!-- 바닥 번짐: 구슬 아래로 퍼지는 빛. 숨에 맞춰 옅어졌다 짙어진다. -->
       <ellipse class="glow" :cx="body.cx" :cy="body.cy + body.r * 0.55" :rx="body.r * 1.6" :ry="body.r * 1.1" :fill="`url(#${uid}-glow)`" />
 
       <g :mask="`url(#${uid}-bite)`">
         <circle :cx="body.cx" :cy="body.cy" :r="body.r" :fill="`url(#${uid}-glass)`" />
         <g :clip-path="`url(#${uid}-body)`">
-          <!-- 하나의 덩어리: 호박빛 위에 장밋빛 층을 교차시켜 색이 옮겨 가고, 속에서 뜨거운 심이 따로 일렁인다. -->
           <g :transform="unit">
             <path v-for="t in tones" :key="t" ref="flow" :class="t" :d="idleInitial[0]" :fill="`url(#${uid}-${t})`" />
             <path ref="core" :d="idleInitial[1]" :fill="`url(#${uid}-hot)`" />
@@ -101,14 +91,12 @@ onBeforeUnmount(() => off());
         </g>
         <circle class="rim" :cx="body.cx" :cy="body.cy" :r="body.r - 0.75" :stroke="`url(#${uid}-rim)`" />
       </g>
-      <!-- 베어 문 자리의 단면: 안쪽 곡선에도 유리 테두리. -->
       <g :clip-path="`url(#${uid}-body)`">
         <circle class="rim bite-rim" :cx="bite.cx" :cy="bite.cy" :r="bite.r + 0.75" />
       </g>
       <ellipse class="spec" :cx="spec.x" :cy="spec.y" :rx="body.r * 0.2" :ry="body.r * 0.09"
         :transform="`rotate(-38 ${spec.x} ${spec.y})`" />
 
-      <!-- 베어 나간 조각: 같은 유리로, 곁에서 떠돈다. -->
       <g class="crumb" :style="at(crumbC.x, crumbC.y)">
         <rect :x="crumb.x" :y="crumb.y" :width="crumb.size" :height="crumb.size" :rx="crumb.rx" :fill="`url(#${uid}-glass)`" />
         <rect class="crumb-core" :x="crumb.x + 3" :y="crumb.y + 4" :width="crumb.size - 6" :height="crumb.size - 7" :rx="crumb.rx" />
@@ -116,7 +104,7 @@ onBeforeUnmount(() => off());
       </g>
     </g>
   </svg>
-  <!-- 결: 그라데이션 디더링 체크무늬를 덮는 정지 노이즈. 따로 합성되는 층이라 그림이 바뀌어도 다시 그리지 않는다. -->
+  <!-- 그라데이션 디더링 체크무늬를 덮는 정지 노이즈(별도 합성 층). -->
   <div class="grain" />
   </div>
 </template>
