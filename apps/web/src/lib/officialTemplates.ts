@@ -124,6 +124,45 @@ export const fitFor = (models: readonly OfficialModel[], hw: { vram?: number | u
     hw,
   );
 
+/** 시트가 보이는 판정 상태: 판정 결과 + 크기를 재는 중·잴 수 없음. */
+export type FitState = FitResult['fit'] | 'checking' | 'unknown';
+export type Tone = 'ok' | 'warn' | 'busy' | 'idle';
+export const fitStateOf = (fit: FitResult | undefined, sizing: boolean): FitState =>
+  fit?.fit ?? (sizing ? 'checking' : 'unknown');
+/** 판정 문구 키 — 시트 머리·근거 카드가 같은 표를 본다(SSoT). */
+export const FIT_VERDICT = {
+  roomy: 'official.fit.roomy',
+  tight: 'official.fit.tight',
+  short: 'official.fit.short',
+  checking: 'official.fit.checking',
+  unknown: 'official.fit.unknown',
+} as const satisfies Record<FitState, string>;
+export const FIT_TONE = {
+  roomy: 'ok',
+  tight: 'warn',
+  short: 'warn',
+  checking: 'busy',
+  unknown: 'idle',
+} as const satisfies Record<FitState, Tone>;
+/** 쓸 수 있는 모델 수(받음·내 파일 연결). 한 번 훑기(O(n)). */
+export function readyCount(models: readonly OfficialModel[]) {
+  let n = 0;
+  for (const m of models) {
+    const s = statusOf(m);
+    if (s === 'ready' || s === 'linked') n++;
+  }
+  return n;
+}
+/** WF-002 시트 요약: "돌아가나?"와 "무엇이 있나?"는 서로의 색을 빌리지 않는다. */
+export function sheetChecks(models: readonly OfficialModel[], fit: FitState) {
+  const ready = readyCount(models);
+  const total = models.length;
+  return {
+    fit: { state: fit, tone: FIT_TONE[fit] as Tone },
+    models: { ready, total, tone: (ready === total ? 'ok' : 'idle') as Tone },
+  };
+}
+
 const POLL_MS = 1000;
 
 // WF-002

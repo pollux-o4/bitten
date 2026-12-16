@@ -2,7 +2,14 @@ import { describeFeature, loadFeature } from '@amiceli/vitest-cucumber';
 import type { OfficialWorkflowDto } from '@bitten/contracts';
 import { expect, vi } from 'vitest';
 import { effectScope, ref } from 'vue';
-import { autoOpensAfterGet, type SheetPlan, sheetPlan, useOfficialTemplates } from './lib/officialTemplates';
+import {
+  autoOpensAfterGet,
+  type FitState,
+  type SheetPlan,
+  sheetChecks,
+  sheetPlan,
+  useOfficialTemplates,
+} from './lib/officialTemplates';
 
 const TE = { name: 'te.safetensors', directory: 'text_encoders' };
 const host = vi.hoisted(() => ({ downloads: [] as unknown[] }));
@@ -20,6 +27,28 @@ const MODELS: Record<string, OfficialWorkflowDto['models']> = {
 };
 
 describeFeature(feature, ({ Scenario, ScenarioOutline }) => {
+  ScenarioOutline(
+    'wf_002_sheet_checks 실행 판정과 모델 준비는 따로 결론 내고, 각자 자기 상태로만 색을 정한다',
+    ({ Given, When, Then }, ex) => {
+      let state = 'unknown' as FitState;
+      let models: OfficialWorkflowDto['models'] = [];
+      let checks = {} as ReturnType<typeof sheetChecks>;
+      Given('구동 판정이 {string}이고 모델 준비가 {string}이다', () => {
+        state = ex['판정'] as FitState;
+        const [ready, total] = String(ex['준비']).split('/').map(Number);
+        models = Array.from({ length: total ?? 0 }, (_, i) => ({ name: `m${i}`, present: i < (ready ?? 0) }));
+      });
+      When('시트 요약을 만들면', () => {
+        checks = sheetChecks(models, state);
+      });
+      Then('판정 표식은 {string}, 모델 표식은 {string}, 모델 요약은 {string}이다', () => {
+        expect(checks.fit.tone).toBe(ex['판정색']);
+        expect(checks.models.tone).toBe(ex['모델색']);
+        expect(`${checks.models.ready}/${checks.models.total}`).toBe(ex['요약']);
+      });
+    },
+  );
+
   ScenarioOutline(
     'wf_002_sheet_plan 빠진 모델이 있으면 모델 받기가 주 버튼, 여는 단추는 그 사실을 말한다',
     ({ Given, When, Then }, ex) => {
