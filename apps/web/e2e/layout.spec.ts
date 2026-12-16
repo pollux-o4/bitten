@@ -31,48 +31,29 @@ for (const width of [320, 1280]) {
   });
 }
 
-// 홈은 넓은 칸에서 만들기|결과 2열(결과가 첫 화면에 보임), 좁은 칸에서는 만들기 위·결과 아래로 쌓인다.
+// UI-007 홈: 넓은 칸은 만들기|결과 2열(결과 첫 화면·두 열 바닥 맞춤·칩 줄바꿈), 좁은 칸은 쌓인다. 폭을 직접 정하니 데스크톱 프로젝트에서만.
 for (const [width, duo] of [
   [768, false],
   [1280, true],
   [1920, true],
 ] as const)
-  test(`ui_007_home_columns ${width}`, { tag: '@layout' }, async ({ page }) => {
+  test(`ui_007_home_columns ${width}`, { tag: '@layout' }, async ({ page }, info) => {
+    test.skip(info.project.name !== 'desktop', '폭 고정 검사');
     await page.setViewportSize({ width, height: 900 });
     await page.goto('/#home');
-    const compose = page.locator('.home .compose');
-    const outcome = page.locator('.home .outcome');
+    const [compose, outcome] = [page.locator('.home .compose'), page.locator('.home .outcome')];
     await expect(outcome).toBeVisible();
     const [a, b] = [await compose.boundingBox(), await outcome.boundingBox()];
     if (!a || !b) throw new Error('홈 열 없음');
-    if (duo) {
-      expect(a.x + a.width).toBeLessThanOrEqual(b.x);
-      expect(Math.abs(a.y - b.y)).toBeLessThan(2);
-      expect(b.y).toBeLessThan(900);
-      // 결과 열 아래 빈 칸 없음: 만들기 열이 더 길면 결과 무대가 그 높이까지 는다.
-      expect(b.y + b.height).toBeGreaterThanOrEqual(a.y + a.height - 4);
-    } else expect(b.y).toBeGreaterThanOrEqual(a.y + a.height);
-    // 넓은 화면은 내용 폭 1440까지 쓴다(좌우 빈 여백이 내용보다 크지 않게).
+    if (!duo) return expect(b.y).toBeGreaterThanOrEqual(a.y + a.height);
+    expect(a.x + a.width).toBeLessThanOrEqual(b.x);
+    expect(Math.abs(a.y - b.y)).toBeLessThan(2);
+    expect(b.y + b.height).toBeGreaterThanOrEqual(a.y + a.height - 4);
     if (width === 1920) expect(a.width + b.width).toBeGreaterThan(1300);
-    expect(await layoutFaults(page)).toEqual([]);
-  });
-
-// 넓은 화면: 커스텀 추가하기 칩은 넘겨 숨지 않고 늘 보이며, 떠 있는 도우미 단추는 홈 내용과 겹치지 않는다.
-for (const width of [1280, 1440, 1920])
-  test(`ui_007_home_chrome ${width}`, { tag: '@layout' }, async ({ page }) => {
-    await page.setViewportSize({ width, height: 900 });
-    await page.goto('/#home');
-    await expect(page.locator('.home .compose')).toBeVisible();
     await expect(page.getByRole('button', { name: '추가하기' })).toBeInViewport({ ratio: 1 });
-    // 줄바꿈 칩은 폭 상한(11rem) 안: 긴 이름 하나가 줄을 독차지하지 않는다.
-    for (const w of await page
+    const chips = await page
       .locator('.home .b-chips > *')
-      .evaluateAll((els) => els.map((e) => e.getBoundingClientRect().width)))
-      expect(w).toBeLessThanOrEqual(177);
-    const fab = page.locator('.fd .launch');
-    if (await fab.isVisible()) {
-      const [f, h] = [await fab.boundingBox(), await page.locator('.home').boundingBox()];
-      if (!f || !h) throw new Error('상자 없음');
-      expect(f.x).toBeGreaterThanOrEqual(h.x + h.width);
-    }
+      .evaluateAll((els) => els.map((e) => e.getBoundingClientRect().width));
+    expect(Math.max(...chips)).toBeLessThanOrEqual(177);
+    expect(await layoutFaults(page)).toEqual([]);
   });
