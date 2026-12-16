@@ -9,6 +9,7 @@ import {
   EngineDto,
   HealthDto,
   JobDto,
+  MemberShelfDto,
   ModelFilePageDto,
   ModelKindDto,
   PlanDto,
@@ -41,6 +42,7 @@ const SCHEMAS: Record<keyof typeof ROUTES, v.GenericSchema> = {
   [API.memberMe]: v.object({ name: v.string() }),
   [API.memberWorkflows]: v.array(v.object({ id: v.string(), name: v.string(), exposed: v.array(v.string()) })),
   [API.memberJobs]: v.array(JobDto),
+  [API.memberShelf]: MemberShelfDto,
 };
 
 describe('UI-001 가짜 host는 계약을 지킨다', () => {

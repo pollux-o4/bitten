@@ -49,7 +49,7 @@ export const Owner = {
   loaders: [scenario('idle', 'gallery'), withLibrary],
 };
 
-/** 참여자 포트(스토리용): 그림 주소만 fake host에서 빌리고, 동작은 역할 표 그대로(올리기만). */
+/** 참여자 포트(스토리용): 그림 주소만 fake host에서 빌리고, 동작은 역할 표 그대로. */
 const memberPort = (phase: ShelfPhase, photos: readonly GalleryPhoto[]): GalleryPort => ({
   role: 'member',
   photos: computed(() => photos),
@@ -61,6 +61,14 @@ const memberPort = (phase: ShelfPhase, photos: readonly GalleryPhoto[]): Gallery
   reload: async () => undefined,
   act: async () => false,
   publishable: async () => ({ bytes: new Uint8Array() }),
+  bin: {
+    items: computed(() => []),
+    load: async () => undefined,
+    restore: async () => true,
+    purge: async () => true,
+    empty: async () => undefined,
+    dependents: async () => 0,
+  },
 });
 const memberView = (phase: ShelfPhase, photos: readonly GalleryPhoto[] = []) => ({
   components: { GalleryView },

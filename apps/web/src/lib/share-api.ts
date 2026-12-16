@@ -14,6 +14,8 @@ import {
   type MemberMeDto,
   type MemberRunDto,
   type MemberSaltsResultDto,
+  type MemberShelfAct,
+  type MemberShelfDto,
   type MemberSigninResultDto,
   type MemberWorkflowDto,
   type MessageDto,
@@ -63,6 +65,10 @@ export const memberApi = {
   sealed: (id: string) => requestBytes(apiPath(API.memberAssetFile, { id })),
   /** SHARE-008: 그 작업에 쓴 값의 봉인본. */
   settings: (jobId: string) => requestBytes(apiPath(API.memberJobSettings, { id: jobId })),
+  /** GAL-001 6: 정리 상태(즐겨찾기·휴지통). 읽을 때 보관 기간 지난 휴지통은 host가 지운다. */
+  shelf: () => request<MemberShelfDto>(API.memberShelf),
+  shelfAct: (act: MemberShelfAct, ids: readonly string[]) =>
+    request<MemberShelfDto>(API.memberShelfActs, 'POST', { act, ids }),
   /** SHARE-007: 204. 비밀번호 틀림 401 share.signinFailed. */
   leave: (dto: MemberLeaveDto) => request<void>(API.memberLeave, 'POST', dto),
 };

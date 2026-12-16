@@ -38,6 +38,7 @@ import PublishCard from './PublishCard.vue';
 import SharedGallery from './SharedGallery.vue';
 import ShelfPhase from './ShelfPhase.vue';
 import StackView from './StackView.vue';
+import TrashView from './TrashView.vue';
 import UnlockKeyForm from './UnlockKeyForm.vue';
 
 /** GAL-001 5: 방장·참여자가 같은 갤러리. 사진·동작은 역할 포트(useGallery)가, 보기·동작 차례는 역할 표가 정한다. */
@@ -242,7 +243,7 @@ onBeforeUnmount(() => {
     </header>
     <p v-if="g.note.value && own" class="b-meta note">{{ g.note.value }}</p>
     <PublishCard v-if="publishing" class="publish" :src="publishing.src" :alt="publishing.alt" :can-settings="publishing.canSettings" :busy="publishTask.busy.value" :error="publishTask.error.value" @cancel="publishing = undefined" @publish="publish" />
-    <component :is="g.trash" v-if="filter === 'trash' && g.trash" />
+    <TrashView v-if="filter === 'trash'" />
     <SharedGallery v-else-if="filter === 'shared'" :side="g.role" @compose="compose" @exit="filter = 'all'" />
     <ShelfPhase v-else-if="g.phase.value !== 'ready'" :phase="g.phase.value" @retry="g.reload">
       <template #locked><UnlockKeyForm @unlocked="g.reload" /></template>

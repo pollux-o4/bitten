@@ -1,7 +1,6 @@
 // GAL-001 5 역할 포트: 갤러리 화면은 하나(SSoT), 사진과 동작만 역할별로 꽂는다(Port/Adapter, gen-port와 같은 꼴).
 import type { AssetDto } from '@bitten/contracts';
 import type { IconName } from '@bitten/ui';
-import type { Component } from 'vue';
 import { type ComputedRef, type InjectionKey, inject, provide } from 'vue';
 import type { ShelfPhase } from './photo-source';
 
@@ -21,7 +20,8 @@ const ROLES = {
     acts: ['favorite', 'share', 'publish', 'vault', 'trash'],
     vault: true,
   },
-  member: { views: ['all', 'shared'], acts: ['publish'], vault: false },
+  // 공유·비밀 폴더는 방장 PC 일(평문 파일)이라 참여자 표에 없다.
+  member: { views: ['all', 'fav', 'shared', 'trash'], acts: ['favorite', 'publish', 'trash'], vault: false },
 } as const satisfies Record<
   GalleryRole,
   { views: readonly GalleryView[]; acts: readonly GalleryAct[]; vault: boolean }
@@ -68,8 +68,19 @@ export interface GalleryPort {
   /** 고른 것에 동작(올리기 밖). 끝나면 고르기를 마칠지 돌려준다. */
   act: (act: Exclude<GalleryAct, 'publish'>, ids: readonly string[]) => Promise<boolean>;
   publishable: (id: string) => Promise<Publishable>;
-  /** 휴지통 보기(방장 PC 일). 보기 표에 휴지통이 있는 역할만 준다: 참여자 묶음이 방장 store에 닿지 않게(ADR-0022). */
-  trash?: Component;
+  bin: TrashBin;
+}
+
+/** GAL-002 휴지통(GAL-001 6 참여자도): 휴지통 화면은 하나, 목록과 동작만 역할별로. */
+interface TrashBin {
+  items: ComputedRef<readonly GalleryPhoto[]>;
+  load: () => Promise<unknown>;
+  /** 끝나면 고르기를 비울지. */
+  restore: (ids: readonly string[]) => Promise<boolean>;
+  purge: (ids: readonly string[]) => Promise<boolean>;
+  empty: () => Promise<unknown>;
+  /** 영구 삭제로 원본을 잃는 편집본 수(알림용, 없으면 0). */
+  dependents: (ids: readonly string[]) => Promise<number>;
 }
 
 const KEY: InjectionKey<GalleryPort> = Symbol('gallery-port');

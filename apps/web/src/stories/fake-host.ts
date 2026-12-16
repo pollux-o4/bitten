@@ -803,6 +803,7 @@ export const ROUTES = {
     },
   ],
   [API.memberJobs]: (s: Scenario) => memberJobs(s),
+  [API.memberShelf]: () => ({ favorites: [], trash: [] }),
   [API.memberEngines]: (s: Scenario) => memberEngines(s),
   [API.health]: (s: Scenario) => health(s === 'generating' || !!BUSY[s], NO_ENGINE.includes(s), s),
   [API.engines]: (s: Scenario) => enginesOf(s),

@@ -1,18 +1,16 @@
 <script setup lang="ts">
-// GAL-002 휴지통: 눌러 고르고 → 복구(되돌릴 수 있어 바로) 또는 영구 삭제(되돌릴 수 없어 확인 시트).
-// 동작·문구·확인 여부는 ASSET_ACTIONS 표가 정한다. 이 화면은 고르기와 확인 시트만 맡는다.
+// GAL-002 휴지통(GAL-001 6 참여자도 같은 화면): 눌러 고르고 → 복구(되돌릴 수 있어 바로) 또는 영구 삭제(되돌릴 수 없어 확인 시트).
+// 문구·확인 여부는 ASSET_ACTIONS 표, 목록과 동작은 역할 포트(TrashBin)가 정한다. 이 화면은 고르기와 확인 시트만 맡는다.
 import { TRASH_RETENTION_DAYS } from '@bitten/contracts';
 import { BBentoGrid, BConfirm, BEmpty, BMediaTile, BPressButton, t, tKey } from '@bitten/ui';
 import { computed, onMounted, ref } from 'vue';
-import { api } from '../lib/api';
 import { assetAction, PURGE_CONFIRM } from '../lib/asset-actions';
-import { useAssetFlow } from '../lib/asset-flow';
 import { altText } from '../lib/format';
-import { useBitten } from '../lib/store';
+import { useGallery } from '../lib/gallery-port';
 import { useTask } from '../lib/task';
 
-const { state, loadTrash, emptyTrash } = useBitten();
-const flow = useAssetFlow();
+const g = useGallery();
+const bin = g.bin;
 const { busy, run } = useTask();
 const picked = ref(new Set<string>());
 /** 확인을 기다리는 영구 삭제 대상(고른 것 또는 전체). */
@@ -20,18 +18,13 @@ const asking = ref<string[]>();
 const all = ref(false);
 const childCount = ref(0);
 /** 고른 것 중 아직 휴지통에 있는 것만(목록이 다시 읽히면 사라진 id는 빠진다). */
-const chosen = computed(() => state.trash.filter((a) => picked.value.has(a.id)).map((a) => a.id));
+const chosen = computed(() => bin.items.value.filter((a) => picked.value.has(a.id)).map((a) => a.id));
 const count = computed(() => chosen.value.length);
-/** 영구 삭제는 표에서 확인 문구를 가진 유일한 동작이다(asset-actions.test가 보장). */
 const purge = assetAction('purge');
-const ask_ = purge.confirm ?? {
-  title: 'asset.confirm.purgeTitle',
-  body: 'asset.confirm.purgeBody',
-  action: 'asset.action.purge',
-};
+const ask_ = PURGE_CONFIRM;
 const restore = assetAction('restore');
 
-onMounted(loadTrash);
+onMounted(bin.load);
 const toggle = (id: string) => {
   const next = new Set(picked.value);
   next.has(id) ? next.delete(id) : next.add(id);
@@ -39,17 +32,12 @@ const toggle = (id: string) => {
 };
 const back = () =>
   run(async () => {
-    if (await flow.perform('restore', chosen.value)) picked.value = new Set();
+    if (await bin.restore(chosen.value)) picked.value = new Set();
   });
 async function ask(everything: boolean) {
-  const ids = everything ? state.trash.map((a) => a.id) : chosen.value;
+  const ids = everything ? bin.items.value.map((a) => a.id) : chosen.value;
   // 편집본 수는 알림용 부가 정보: 못 읽어도 확인 시트는 연다.
-  childCount.value = ids.length
-    ? await api.childrenCount(ids).then(
-        (r) => r.count,
-        () => 0,
-      )
-    : 0;
+  childCount.value = ids.length ? await bin.dependents(ids).catch(() => 0) : 0;
   all.value = everything;
   asking.value = ids;
 }
@@ -57,8 +45,8 @@ const confirm = () =>
   run(async () => {
     const ids = asking.value ?? [];
     let ok = true;
-    if (all.value) await emptyTrash();
-    else ok = await flow.perform('purge', ids);
+    if (all.value) await bin.empty();
+    else ok = await bin.purge(ids);
     if (ok) {
       asking.value = undefined;
       picked.value = new Set();
@@ -74,15 +62,15 @@ const body = computed(() =>
 <template>
   <div class="trash">
     <p class="note">{{ t('gallery.trash.retention', { days: TRASH_RETENTION_DAYS }) }}</p>
-    <BEmpty v-if="!state.trash.length" size="page" icon="trash">{{ t('gallery.trash.empty') }}</BEmpty>
+    <BEmpty v-if="!bin.items.value.length" size="page" icon="trash">{{ t('gallery.trash.empty') }}</BEmpty>
     <template v-else>
       <BBentoGrid photos>
         <BMediaTile
-          v-for="a in state.trash"
+          v-for="a in bin.items.value"
           :key="a.id"
           :span="1"
           :ratio="1"
-          :src="api.fileUrl(a.id, 'thumb')"
+          :src="g.thumb(a.id)"
           :alt="altText(a.prompt)"
           :selection="picked.has(a.id) ? 'on' : 'off'"
           @select="toggle(a.id)"

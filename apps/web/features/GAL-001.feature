@@ -9,7 +9,7 @@ Feature: GAL-001 갤러리는 역할과 무관하게 한 화면
       | 역할   | 함께 | 보기                    |
       | owner  | 켜짐 | all,fav,shared,trash    |
       | owner  | 꺼짐 | all,fav,trash           |
-      | member | 켜짐 | all,shared              |
+      | member | 켜짐 | all,fav,shared,trash    |
 
   Scenario Outline: gal_001_acts 고른 사진 동작은 역할 표 차례이고 올리기는 한 장일 때만
     Given 역할이 "<역할>"이고 함께 쓰기가 "켜짐"이다
@@ -20,8 +20,8 @@ Feature: GAL-001 갤러리는 역할과 무관하게 한 화면
       | 역할   | 장수 | 동작                                |
       | owner  | 1    | favorite,share,publish,vault,trash  |
       | owner  | 2    | favorite,share,vault,trash          |
-      | member | 1    | publish                             |
-      | member | 2    |                                     |
+      | member | 1    | favorite,publish,trash              |
+      | member | 2    | favorite,trash                      |
 
   Scenario: gal_001_member_cells 참여자 봉인본도 방장과 같은 날짜·더미 칸이 된다
     Given 참여자 작업 "노을"이 그림 2장을 냈다
