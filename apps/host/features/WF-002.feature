@@ -99,3 +99,13 @@ Feature: 워크플로 옵션 — ComfyUI가 고칠 수 있는 값은 모두 칸�
     Given 노드 정의의 profile_id 목록은 "krea2"뿐이고 확장이 위젯 목록에 "minimax3"를 더했다
     When 선택지를 합치면
     Then profile_id 선택지는 "krea2", "minimax3" 차례다
+
+  Scenario: wf_002_runtime_label 확장이 실행 중에 바꾼 칸 이름은 화면이 읽어 보낸다
+    Given 프롬프트 개선 노드가 만들어질 때 profile_id 이름은 번역 "모델·프로필"이고 확장이 "모델"로 바꾼다
+    When 엔진 화면이 워크플로를 읽으면
+    Then profile_id 줄의 이름은 "모델"이고 바꾸지 않은 server_url 줄에는 이름이 없다
+
+  Scenario: wf_002_label_priority 실행 중 이름이 번역 이름보다 먼저고 설명은 번역 그대로다
+    Given 번역은 "40.profile_id"를 "모델·프로필"과 설명 "서버 종류에 따라"로 주고 화면은 "모델"로 읽었다
+    When 이름을 합치면
+    Then "40.profile_id"의 이름은 "모델"이고 설명은 "서버 종류에 따라"다

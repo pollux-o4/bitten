@@ -48,6 +48,27 @@ const bittenPage = (() => {
     for (const e of window.app.extensions ?? []) if (e.name === 'Comfy.DynamicPrompts') e.nodeCreated = undefined;
   }
 
+  // WF-002 실행 중 이름: 노드가 만들어진 직후(확장의 nodeCreated 전) 위젯 이름을 적어 둔다.
+  // 지금 이름이 이와 다르면 확장(또는 작성자)이 바꾼 이름이다. 화면 언어의 번역 이름은 여기에 들어 있어 바뀜으로 세지 않는다.
+  const born = new WeakMap();
+  function watchBirthNames() {
+    for (const type of Object.values(window.LiteGraph?.registered_node_types ?? {})) {
+      const proto = type?.prototype;
+      if (!proto || Object.hasOwn(proto, '__bittenBorn')) continue;
+      const created = proto.onNodeCreated;
+      proto.onNodeCreated = function (...args) {
+        for (const w of this.widgets ?? []) born.set(w, w.label);
+        return created?.apply(this, args);
+      };
+      proto.__bittenBorn = true;
+    }
+  }
+  /** 처음 이름이 적힌 위젯의 지금 이름이 처음과 다르면 그 이름. */
+  const renamed = (w) =>
+    born.has(w) && typeof w.label === 'string' && w.label && w.label !== born.get(w) && w.label !== w.name
+      ? w.label
+      : undefined;
+
   /** 노드 등록이 400ms 동안 늘지 않으면 확장까지 다 실린 것으로 본다. */
   async function ready(deadline) {
     let count = 0;
@@ -59,6 +80,7 @@ const bittenPage = (() => {
         since = Date.now();
       } else if (window.LiteGraph?.registered_node_types?.KSampler && Date.now() - since > 400) {
         freezeDynamicPrompts();
+        watchBirthNames();
         return true;
       }
       await new Promise((r) => setTimeout(r, 50));
@@ -217,9 +239,10 @@ const bittenPage = (() => {
     return { name, value: name, kind: 'action', action: `${id}#${node.widgets.indexOf(w)}` };
   }
 
-  // 상자 위젯의 label = 서브그래프 입력에 붙인 이름(같은 위젯 이름 switch 둘을 구분, WF-002).
+  // WF-002 label: 상자 위젯은 서브그래프 입력에 붙인 이름(같은 위젯 이름 switch 둘을 구분), 그 밖은 실행 중 바뀐 이름.
   function rowOf(node, w, origin, value, kind) {
-    const label = origin && typeof w.label === 'string' && w.label !== origin.name ? w.label : undefined;
+    const boxed = origin && typeof w.label === 'string' && w.label !== origin.name ? w.label : undefined;
+    const label = origin ? boxed : renamed(w);
     const slot = linkedSlot(node, w.name);
     return {
       name: origin?.name ?? w.name,

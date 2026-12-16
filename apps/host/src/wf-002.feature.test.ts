@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { runInNewContext } from 'node:vm';
 import { describeFeature, loadFeature } from '@amiceli/vitest-cucumber';
 import { createComfyHttp, nodeDesc } from '@bitten/comfy';
 import type { NodeLocale } from '@bitten/domain';
@@ -387,4 +389,79 @@ describeFeature(feature, ({ Scenario, ScenarioOutline }) => {
       expect(out['40.profile_id']).toEqual(['krea2', 'minimax3']);
     });
   });
+
+  Scenario('wf_002_runtime_label 확장이 실행 중에 바꾼 칸 이름은 화면이 읽어 보낸다', ({ Given, When, Then }) => {
+    let page: { ready(deadline: number): Promise<boolean>; read(wf: unknown, v: object): Promise<string> };
+    let rows: { name: string; label?: string }[] = [];
+    Given(
+      '프롬프트 개선 노드가 만들어질 때 profile_id 이름은 번역 "모델·프로필"이고 확장이 "모델"로 바꾼다',
+      async () => {
+        // ComfyUI: 생성자가 번역 이름을 붙이고, onNodeCreated에서 확장이 이름을 바꾼다.
+        class Enhancer {
+          id = 40;
+          type = 'RemotePromptEnhancer';
+          widgets = [
+            { name: 'profile_id', type: 'combo', value: 'krea2', label: '모델·프로필' },
+            { name: 'server_url', type: 'text', value: 'http://x', label: '서버 주소' },
+          ];
+          onNodeCreated() {
+            const w = this.widgets[0];
+            if (w) w.label = '모델';
+          }
+        }
+        const graph = { nodes: [] as Enhancer[] };
+        const app = {
+          extensionManager: {},
+          graph,
+          rootGraph: graph,
+          loadGraphData: async () => {
+            const n = new Enhancer();
+            n.onNodeCreated();
+            graph.nodes = [n];
+          },
+          graphToPrompt: async () => ({ output: {} }),
+        };
+        const LiteGraph = { registered_node_types: { KSampler: class {}, RemotePromptEnhancer: Enhancer } };
+        const src = readFileSync(new URL('../../../packages/comfy/src/frontend/in-page.js', import.meta.url), 'utf8');
+        page = runInNewContext(`${src}; bittenPage`, { window: { app, LiteGraph }, setTimeout, Date });
+        expect(await page.ready(Date.now() + 3000)).toBe(true);
+      },
+    );
+    When('엔진 화면이 워크플로를 읽으면', async () => {
+      const read = JSON.parse(await page.read({ nodes: [{ id: 40 }] }, {}));
+      rows = read.widgets['40'].widgets;
+    });
+    Then('profile_id 줄의 이름은 "모델"이고 바꾸지 않은 server_url 줄에는 이름이 없다', () => {
+      expect(rows.map((r) => [r.name, r.label])).toEqual([
+        ['profile_id', '모델'],
+        ['server_url', undefined],
+      ]);
+    });
+  });
+
+  Scenario(
+    'wf_002_label_priority 실행 중 이름이 번역 이름보다 먼저고 설명은 번역 그대로다',
+    ({ Given, When, Then }) => {
+      let out: ReturnType<typeof promotedLabels> = {};
+      let base: Parameters<typeof promotedLabels>[1] = {};
+      let widgets: Parameters<typeof promotedLabels>[0] = {};
+      Given('번역은 "40.profile_id"를 "모델·프로필"과 설명 "서버 종류에 따라"로 주고 화면은 "모델"로 읽었다', () => {
+        const g = { '40': { class_type: 'RemotePromptEnhancer', inputs: { profile_id: 'krea2' } } };
+        const locale: NodeLocale = {
+          nodes: {
+            RemotePromptEnhancer: { inputs: { profile_id: { name: '모델·프로필', hint: '서버 종류에 따라' } } },
+          },
+          types: {},
+        };
+        base = localizeLabels({}, g, locale);
+        widgets = { '40': { widgets: [{ name: 'profile_id', value: 'krea2', label: '모델' }] } };
+      });
+      When('이름을 합치면', () => {
+        out = promotedLabels(widgets, base);
+      });
+      Then('"40.profile_id"의 이름은 "모델"이고 설명은 "서버 종류에 따라"다', () => {
+        expect(out['40.profile_id']).toEqual({ label: '모델', hint: '서버 종류에 따라' });
+      });
+    },
+  );
 });

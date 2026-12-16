@@ -212,15 +212,19 @@ export async function saveWorkflowLayout(
   return getWorkflowDetail(deps, id);
 }
 
+/**
+ * WF-002 이름 우선순위: 화면이 읽은 위젯 label(상자 이름·실행 중 바뀐 이름) > 번역(localizeLabels) > 원래 이름.
+ * 상자 위젯은 값의 주인(from) 자리에, 그 밖은 자기 자리에 붙는다. 설명(hint)은 번역 그대로다.
+ */
 export function promotedLabels(
   widgets: WorkflowReading['widgets'],
   base: NonNullable<WorkflowReading['labels']>,
 ): NonNullable<WorkflowReading['labels']> {
   const out = { ...base };
-  for (const n of Object.values(widgets ?? {}))
+  for (const [id, n] of Object.entries(widgets ?? {}))
     for (const w of n.widgets) {
-      const key = `${w.from}.${w.name}`;
-      if (w.from && w.label) out[key] = { ...base[key], label: w.label };
+      const key = `${w.from ?? id}.${w.name}`;
+      if (w.label) out[key] = { ...base[key], label: w.label };
     }
   return out;
 }
