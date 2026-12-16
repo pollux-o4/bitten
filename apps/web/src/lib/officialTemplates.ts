@@ -1,8 +1,16 @@
-import type { ModelDownloadState, OfficialState, OfficialWorkflowDto } from '@bitten/contracts';
+import {
+  type FitResult,
+  fitOf,
+  type ModelDownloadState,
+  type OfficialModelSize,
+  type OfficialState,
+  type OfficialWorkflowDto,
+} from '@bitten/contracts';
 import { locale } from '@bitten/ui';
 import { computed, onUnmounted, type Ref, ref, watch } from 'vue';
 import { api } from './api';
 import { useBusy } from './busy';
+import { state } from './store/state';
 import { useTask } from './task';
 
 export type OfficialModel = OfficialWorkflowDto['models'][number];
@@ -103,6 +111,19 @@ export const indexDownloads = (list: readonly ModelDownloadState[]) =>
   new Map(list.map((d) => [modelKey(d), d] as const));
 export const progressOf = (d: ModelDownloadState) => (d.total > 0 ? d.received / d.total : 0);
 
+/** 크기를 모델에 붙인다(이미 아는 크기는 그대로). */
+export function withSizes(models: readonly OfficialModel[], sizes: readonly OfficialModelSize[]): OfficialModel[] {
+  const by = new Map(sizes.map((s) => [modelKey(s), s.size] as const));
+  return models.map((m) => (m.size === undefined && by.has(modelKey(m)) ? { ...m, size: by.get(modelKey(m)) } : m));
+}
+export type { FitResult };
+/** WF-002 구동 적절성: 엔진 GPU의 VRAM 전체·host RAM 전체 기준. */
+export const fitFor = (models: readonly OfficialModel[], hw: { vram?: number | undefined; ram?: number | undefined }) =>
+  fitOf(
+    models.map((m) => m.size),
+    hw,
+  );
+
 const POLL_MS = 1000;
 
 // WF-002
@@ -149,6 +170,15 @@ export function useOfficialTemplates(engineId: Ref<string>, onSynced: () => Prom
       await load();
     }
   }
+  const follow = () => {
+    poll ??= setInterval(() => void refresh().catch(stop), POLL_MS);
+  };
+  /** 화면을 새로 열어도 host가 받는 중인 것을 이어서 보여 준다: 다시 받기로 중복 받기를 부르지 않게. */
+  async function resume() {
+    const all = await api.modelDownloads();
+    downloads.value = indexDownloads(all);
+    if (all.some((d) => d.status === 'running')) follow();
+  }
   async function download(m: OfficialModel) {
     const id = engineId.value;
     if (!id || !m.url || !m.directory) return;
@@ -156,7 +186,7 @@ export function useOfficialTemplates(engineId: Ref<string>, onSynced: () => Prom
     await models.run(async () => {
       await api.modelDownload(id, { name, url, directory });
       await refresh();
-      poll ??= setInterval(() => void refresh().catch(stop), POLL_MS);
+      follow();
     });
   }
   async function cancelDownload(m: OfficialModel) {
@@ -182,8 +212,20 @@ export function useOfficialTemplates(engineId: Ref<string>, onSynced: () => Prom
     });
   }
   const usage = computed(() => linkUsage(items.value));
+  const hardware = computed(() => {
+    const e = state.health?.engines.find((x) => x.id === engineId.value);
+    return { vram: e?.vram?.total, ram: state.health?.ram?.total };
+  });
+  const sizes = (path: string) => (engineId.value ? api.officialSizes(engineId.value, path) : Promise.resolve([]));
 
-  watch(engineId, () => void load(), { immediate: true });
+  watch(
+    engineId,
+    () => {
+      void load();
+      void resume().catch(() => undefined);
+    },
+    { immediate: true },
+  );
   onUnmounted(stop);
 
   return {
@@ -200,6 +242,8 @@ export function useOfficialTemplates(engineId: Ref<string>, onSynced: () => Prom
     downloadOf,
     link,
     usage,
+    hardware,
+    sizes,
     reload: load,
     refreshing: list.busy,
   };
