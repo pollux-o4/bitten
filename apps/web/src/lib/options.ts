@@ -57,8 +57,7 @@ const HOME_NAMES: Record<string, string> = {
   positive_prompt: t('option.input.prompt'),
   negative: t('option.input.negativePrompt'),
 };
-const homeName: Namer = (o) =>
-  o.label && /^[a-z0-9_]+$/.test(o.label) && HOME_NAMES[o.label] ? HOME_NAMES[o.label] : nameOf(o);
+const homeName: Namer = (o) => (o.label && /^[a-z0-9_]+$/.test(o.label) && HOME_NAMES[o.label]) || nameOf(o);
 export const homeLabels = (options: readonly Labeled[]) => distinctLabels(options, [homeName, optionLabel, withNode]);
 export function keyLabels(
   options: readonly (Labeled & Pick<WorkflowOptionDto, 'kind' | 'role'>)[],
