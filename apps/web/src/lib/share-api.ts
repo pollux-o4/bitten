@@ -4,7 +4,11 @@ import {
   type AccountDto,
   type ActivityDto,
   API,
+  type AssistBriefDto,
+  type AssistChatDto,
+  AssistEvent,
   apiPath,
+  assistChatWire,
   type CommentDto,
   type DmKeysDto,
   type EngineDto,
@@ -30,7 +34,7 @@ import {
   type ThreadDto,
   type UpdateProfileDto,
 } from '@bitten/contracts';
-import { request, requestBytes, requestWire } from './http';
+import { events, request, requestBytes, requestWire, wireInit } from './http';
 import { isLoopbackHost } from './loopback';
 
 /** 제공자(이 PC 주인) 쪽. */
@@ -54,6 +58,10 @@ export const memberApi = {
     request<MemberSigninResultDto>(API.memberPasswordSessions, 'POST', { name, auth }),
   signout: () => request<void>(API.memberSessionCurrent, 'DELETE'),
   me: () => request<MemberMeDto>(API.memberMe),
+  /** ASSIST-001: 참여자 도우미는 켜짐·모델 이름만, 대화는 방장과 같은 계약. */
+  assist: () => request<AssistBriefDto>(API.memberAssist),
+  assistChat: (req: AssistChatDto, signal: AbortSignal) =>
+    events(AssistEvent, API.memberAssistChat, { ...wireInit('POST', assistChatWire, req), signal }),
   workflows: () => request<MemberWorkflowDto[]>(API.memberWorkflows),
   run: (dto: MemberRunDto) => request<JobDto[]>(API.memberRuns, 'POST', dto),
   jobs: () => request<JobDto[]>(API.memberJobs),

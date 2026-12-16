@@ -16,12 +16,12 @@ import {
   t,
 } from '@bitten/ui';
 import { computed, onMounted, ref } from 'vue';
-import { useAssist } from '../../lib/assist';
 import { assistLinkRows, showToggle } from '../../lib/assist-form';
+import { useOwnerAssist } from '../../lib/assist-owner';
 import AssistLinkForm from './AssistLinkForm.vue';
 
 /** ASSIST-001·003: AI 도우미 카드 — 머리(상태·스위치) · 연결 목록(고르기·고치기·지우기) · 추가/고치기 폼(AssistLinkForm). */
-const { state, load, patch, links, activeLink } = useAssist();
+const { state, load, patch, links, activeLink } = useOwnerAssist();
 onMounted(load);
 
 const s = computed(() => state.settings);

@@ -2,6 +2,7 @@
 import { BGlassBar, BIcon, BPressButton, BSideBar, BTile, BTooltip, type NavItem, navMode, t } from '@bitten/ui';
 import { computed, onMounted, ref, watch, watchEffect } from 'vue';
 import { useAssetFlow } from './lib/asset-flow';
+import { useOwnerAssist } from './lib/assist-owner';
 import { useHostRecovery } from './lib/desktop';
 import { warmOwnerDm } from './lib/dm-device';
 import { dockTaken } from './lib/dock';
@@ -39,6 +40,7 @@ import WorkflowView from './views/WorkflowView.vue';
 
 provideGen(ownerGen());
 provideGallery(ownerGallery());
+useOwnerAssist(); // AssistDock(공용)이 방장 길로 붙는다.
 
 const views = VIEWS;
 /** 넓은 화면은 왼쪽 사이드바, 좁은 화면은 아래 유리 탭 바(같은 목록 nav). 접힘은 이 기기에 남긴다. */

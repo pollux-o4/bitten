@@ -2,8 +2,8 @@
 import { type AssistLinkDto, normalizeLlmUrl } from '@bitten/contracts';
 import { BCombo, BError, BPressButton, BWell, t } from '@bitten/ui';
 import { computed, onMounted, reactive, ref } from 'vue';
-import { useAssist } from '../../lib/assist';
 import { modelChoice, showKeyField } from '../../lib/assist-form';
+import { useOwnerAssist } from '../../lib/assist-owner';
 
 /**
  * ASSIST-003: 연결 하나의 추가·고치기 폼(주소 → 이름 → 키 → 확인 → 모델).
@@ -12,7 +12,7 @@ import { modelChoice, showKeyField } from '../../lib/assist-form';
  */
 const props = defineProps<{ link?: AssistLinkDto | undefined; cancelable: boolean }>();
 const emit = defineEmits<{ done: []; cancel: []; busy: [boolean] }>();
-const { probe, links } = useAssist();
+const { probe, links } = useOwnerAssist();
 
 const form = reactive({
   name: props.link?.name ?? '',

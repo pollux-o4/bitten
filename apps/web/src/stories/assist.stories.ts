@@ -1,5 +1,5 @@
 import App from '../App.vue';
-import { useAssist } from '../lib/assist';
+import { useOwnerAssist as useAssist } from '../lib/assist-owner';
 import AssistDock from '../views/AssistDock.vue';
 import { scenario } from './scenario';
 

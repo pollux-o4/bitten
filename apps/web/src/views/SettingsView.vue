@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { BIcon, BListGroup, BListRow, BPressButton, BSearch, locale, t } from '@bitten/ui';
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
-import { useAssist } from '../lib/assist';
+import { useOwnerAssist } from '../lib/assist-owner';
 import { here, installStatus, run, steps } from '../lib/install';
 import { useRouteItem } from '../lib/nav';
 import { planView, usePlan } from '../lib/plan';
@@ -31,7 +31,7 @@ const route = useRouteItem('settings');
 const page = computed(() => settingsPage(route.item.value, state.offline));
 const groups = computed(() => visibleMap(state.offline));
 // 행 끝의 현재 값: 들어가 보지 않아도 상태를 안다.
-const { enabled: assistOn, activeLink } = useAssist();
+const { enabled: assistOn, activeLink } = useOwnerAssist();
 const { plan } = usePlan();
 const onOff = (on: boolean) => t(on ? 'settings.meta.on' : 'settings.meta.off');
 const meta = computed<Record<SettingsPage, string>>(() => ({

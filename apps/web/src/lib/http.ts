@@ -1,6 +1,14 @@
 // host HTTP 기본부: 보내기·실패(ApiError)·실패 옵저버. 방장(api)·참여자(share-api) 클라이언트가 같이 쓴다. 엔드포인트는 모른다.
-import { ERROR_CODES, type ErrorBody, type ErrorCode, PROTOBUF_TYPE, type Wire } from '@bitten/contracts';
+import {
+  createSseDecoder,
+  ERROR_CODES,
+  type ErrorBody,
+  type ErrorCode,
+  PROTOBUF_TYPE,
+  type Wire,
+} from '@bitten/contracts';
 import { locale, t } from '@bitten/ui';
+import * as v from 'valibot';
 import { tError } from './errors';
 
 export const url = (path: string) => path; // host = 화면을 보낸 곳(origin)
@@ -81,4 +89,19 @@ export async function requestWire<R, T>(path: string, method: string, wire: Wire
 export async function requestBytes(path: string): Promise<Uint8Array> {
   const res = await send(path, { credentials: 'same-origin' });
   return new Uint8Array(await res.arrayBuffer());
+}
+
+/** SSE 응답 → 계약 이벤트(Iterator). 실패 응답은 send가 화면 문구로 던진다. */
+export async function* events<S extends v.GenericSchema>(schema: S, path: string, init: RequestInit) {
+  const res = await send(path, { headers: { 'content-type': 'application/json' }, ...init });
+  if (!res.body) return;
+  const decoder = createSseDecoder();
+  const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
+  const parse = (payloads: string[]) =>
+    payloads.flatMap((p) => {
+      const r = v.safeParse(schema, JSON.parse(p));
+      return r.success ? [r.output as v.InferOutput<S>] : [];
+    });
+  for (let r = await reader.read(); !r.done; r = await reader.read()) yield* parse(decoder.push(r.value));
+  yield* parse(decoder.end());
 }

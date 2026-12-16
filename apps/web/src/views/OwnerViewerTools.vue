@@ -4,7 +4,7 @@ import { BIcon, BPressButton, t } from '@bitten/ui';
 import { computed, onUnmounted } from 'vue';
 import { ACTIONS_AT, type AssetActionId, assetAction } from '../lib/asset-actions';
 import { useAssetFlow } from '../lib/asset-flow';
-import { useAssist } from '../lib/assist';
+import { useOwnerAssist } from '../lib/assist-owner';
 import { canShareFiles, shareAssets } from '../lib/share';
 import { useBitten } from '../lib/store';
 import { notify } from '../lib/toast';
@@ -22,7 +22,7 @@ const emit = defineEmits<{ select: [id: string]; close: [] }>();
 const { favorite } = useBitten();
 const flow = useAssetFlow();
 /** ASSIST-002: 켜져 있으면 이 사진을 도우미에 붙이고 채팅을 연다. 비밀 폴더 사진은 밖(LLM)으로 보내지 않는다. */
-const assist = useAssist();
+const assist = useOwnerAssist();
 const askable = computed(() => assist.enabled.value && props.photo.location === 'library');
 function askAbout() {
   assist.attachAsset(props.photo.id);

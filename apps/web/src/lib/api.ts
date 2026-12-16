@@ -22,7 +22,6 @@ import {
   type CreateEngineDto,
   type CreateWorkflowFolderDto,
   CustomDto,
-  createSseDecoder,
   DiscoveredEngineDto,
   EngineConfigDto,
   HealthDto,
@@ -62,7 +61,7 @@ import {
 } from '@bitten/contracts';
 import { t } from '@bitten/ui';
 import * as v from 'valibot';
-import { request, send, url, wireInit } from './http';
+import { events, request, send, url, wireInit } from './http';
 
 const HEALTH_TIMEOUT_MS = 4000;
 /** host가 LLM 연결을 확인하는 동안 기다림: 확인 제한 + 여유. */
@@ -94,21 +93,6 @@ const blob = async (path: string, init: RequestInit): Promise<Blob> => (await se
 
 const json = (method: string, body: unknown): RequestInit => ({ method, body: JSON.stringify(body) });
 
-/** SSE 응답 → 계약 이벤트(Iterator). 실패 응답은 send가 화면 문구로 던진다. */
-async function* events<S extends v.GenericSchema>(schema: S, path: string, init: RequestInit) {
-  const res = await send(path, { headers: { 'content-type': 'application/json' }, ...init });
-  if (!res.body) return;
-  const decoder = createSseDecoder();
-  const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
-  const parse = (payloads: string[]) =>
-    payloads.flatMap((p) => {
-      const r = v.safeParse(schema, JSON.parse(p));
-      return r.success ? [r.output as v.InferOutput<S>] : [];
-    });
-  for (let r = await reader.read(); !r.done; r = await reader.read()) yield* parse(decoder.push(r.value));
-  yield* parse(decoder.end());
-}
-
 export const api = {
   health: () => call(HealthDto, API.health, undefined, HEALTH_TIMEOUT_MS),
   engines: () => call(v.array(EngineConfigDto), API.engines),
@@ -139,9 +123,6 @@ export const api = {
   assistChat: (req: AssistChatDto, signal: AbortSignal) =>
     events(AssistEvent, API.assistChat, { ...wireInit('POST', assistChatWire, req), signal }),
   /** ASSIST-001 참여자: 켜짐·모델 이름만, 대화는 같은 SSE. */
-  memberAssist: () => call(AssistBriefDto, API.memberAssist),
-  memberAssistChat: (req: AssistChatDto, signal: AbortSignal) =>
-    events(AssistEvent, API.memberAssistChat, { ...wireInit('POST', assistChatWire, req), signal }),
   modelKinds: () => call(v.array(ModelKindDto), API.modelKinds),
   /** HOST-003: 종류·검색어로 거른 모델 파일 한 쪽. 빈 값은 보내지 않는다. */
   modelFiles: (query: Partial<ModelFileQuery>) => {

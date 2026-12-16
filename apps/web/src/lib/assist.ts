@@ -7,14 +7,11 @@ import {
   type AssistImage,
   type AssistMessage,
   type AssistSettingsDto,
-  type CreateAssistLinkDto,
-  type PatchAssistDto,
-  type PatchAssistLinkDto,
 } from '@bitten/contracts';
 import { type ChatTurn, t } from '@bitten/ui';
 import { computed, reactive } from 'vue';
-import { api } from './api';
 import { tError } from './errors';
+import { memberApi } from './share-api';
 
 /** 이벤트 하나를 답 칸에 반영한다(순수). 오류 문구는 공통 오류 표에서. 끝났으면 true. */
 export function applyEvent(turn: ChatTurn, event: AssistEvent): boolean {
@@ -94,23 +91,17 @@ const release = (shots: readonly Shot[]) => {
  * 도우미가 붙는 길(Strategy): 방장은 설정 전체를 읽고, 참여자는 켜짐·모델 이름만. 대화 규칙·화면은 같다.
  * 앱마다 한 번 고른다(참여자 앱은 시작할 때 useMemberAssist).
  */
-interface AssistPort {
+export interface AssistPort {
   brief(): Promise<AssistBriefDto>;
-  chat: typeof api.assistChat;
+  chat: typeof memberApi.assistChat;
 }
-const briefOf = (s: AssistSettingsDto): AssistBriefDto => {
-  const model = s.links.find((l) => l.id === s.activeId)?.model;
-  return { enabled: s.enabled, ...(model ? { model } : {}) };
+const memberPort: AssistPort = { brief: memberApi.assist, chat: memberApi.assistChat };
+/** 앱이 시작할 때 고른다. 고르기 전에는 도우미가 숨는다. */
+let port: AssistPort | undefined;
+/** 방장 앱(assist-owner)이 꽂는다: 참여자 묶음이 방장 api에 닿지 않게(ADR-0022). */
+export const setAssistPort = (p: AssistPort) => {
+  port = p;
 };
-const ownerPort: AssistPort = {
-  async brief() {
-    state.settings = await api.assist();
-    return briefOf(state.settings);
-  },
-  chat: api.assistChat,
-};
-const memberPort: AssistPort = { brief: api.memberAssist, chat: api.memberAssistChat };
-let port = ownerPort;
 
 const state = reactive({
   settings: undefined as AssistSettingsDto | undefined,
@@ -132,8 +123,6 @@ async function attachFiles(files: readonly File[]) {
   const shots = (await Promise.all(take.map((f) => shrink(f).catch(() => undefined)))).filter((s) => s !== undefined);
   put(shots, { skipped: files.length - take.length, failed: take.length - shots.length });
 }
-/** 갤러리 사진은 id만 보낸다(원본 줄이기는 host). */
-const attachAsset = (id: string) => put([{ src: api.fileUrl(id, 'thumb'), ref: { kind: 'asset', id } }]);
 function detach(index: number) {
   release(state.pending.splice(index, 1));
   state.notice = '';
@@ -142,27 +131,8 @@ let seq = 0;
 let controller: AbortController | undefined;
 
 async function load() {
-  state.brief = await port.brief().catch(() => undefined); // host가 모르면 도우미는 숨는다
+  state.brief = await port?.brief().catch(() => undefined); // host가 모르면 도우미는 숨는다
 }
-async function patch(body: PatchAssistDto) {
-  state.settings = await api.patchAssist(body);
-  state.brief = briefOf(state.settings);
-  if (!state.settings.enabled) state.open = false;
-}
-/** ASSIST-003 · 연결 CRUD(Template Method): 바꾼 뒤 설정 전체를 다시 읽는다 — 쓰는 연결·켜짐이 같이 바뀔 수 있다. */
-async function mutate<T>(call: () => Promise<T>): Promise<T> {
-  const out = await call();
-  await load();
-  if (!state.settings?.enabled) state.open = false;
-  return out;
-}
-const links = {
-  create: (body: CreateAssistLinkDto) => mutate(() => api.createAssistLink(body)),
-  update: (id: string, body: PatchAssistLinkDto) => mutate(() => api.patchAssistLink(id, body)),
-  remove: (id: string) => mutate(() => api.removeAssistLink(id)),
-};
-/** 쓰는 연결(채팅 머리의 모델 이름 등). */
-const activeLink = computed(() => state.settings?.links.find((l) => l.id === state.settings?.activeId));
 
 async function ask(text: string) {
   const content = text.trim();
@@ -176,6 +146,7 @@ async function ask(text: string) {
   state.streaming = true;
   controller = new AbortController();
   try {
+    if (!port) return;
     for await (const event of port.chat({ messages }, controller.signal)) if (applyEvent(answer, event)) break;
   } catch (err) {
     if ((err as Error).name !== 'AbortError') answer.error = (err as Error).message;
@@ -207,7 +178,7 @@ const canAttach = computed(() => room(state.pending) > 0);
 
 /** 참여자 앱: 도우미를 참여자 길로 붙인다. 사진은 기기 것만(갤러리 id는 방장 것이라 쓰지 않는다). */
 export function useMemberAssist() {
-  port = memberPort;
+  setAssistPort(memberPort);
   return useAssist();
 }
 
@@ -217,16 +188,12 @@ export function useAssist() {
     enabled,
     canAttach,
     load,
-    patch,
-    links,
-    activeLink,
-    probe: api.probeAssist,
+    put,
     ask,
     stop,
     reset,
     retry,
     attachFiles,
-    attachAsset,
     detach,
   };
 }
