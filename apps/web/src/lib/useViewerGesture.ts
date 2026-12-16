@@ -29,6 +29,7 @@ export function useViewerGesture(o: {
   let pinch = { d: 1, m: { x: 0, y: 0 } };
   let lastTap = { t: 0, x: 0, y: 0 };
   let tapTimer: ReturnType<typeof setTimeout> | undefined;
+  let wheelTimer: ReturnType<typeof setTimeout> | undefined;
 
   const frame = (): Frame | undefined => {
     const s = o.stage.value;
@@ -53,7 +54,10 @@ export function useViewerGesture(o: {
     pts.clear();
   };
   watch(o.key, reset);
-  onScopeDispose(() => clearTimeout(tapTimer));
+  onScopeDispose(() => {
+    clearTimeout(tapTimer);
+    clearTimeout(wheelTimer);
+  });
 
   const begin1 = (p: Pt) => {
     start = { ...p, t: Date.now() };
@@ -156,6 +160,14 @@ export function useViewerGesture(o: {
     const f = frame();
     if (!f) return;
     e.preventDefault();
+    // 트랙패드 집기는 손가락을 1:1로 따른다(전환 없이). 멈추면 전환을 돌려준다. 마우스 휠은 칸마다 부드럽게.
+    if (e.ctrlKey) {
+      live.value = true;
+      clearTimeout(wheelTimer);
+      wheelTimer = setTimeout(() => {
+        live.value = false;
+      }, 140);
+    }
     const k = Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.002));
     const p = local(e.clientX, e.clientY);
     zoom.value = zoomAt(zoom.value, k, p.x, p.y, f);

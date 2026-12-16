@@ -22,6 +22,7 @@ import { ACT_LOOK, type GalleryPhoto, useGallery, viewerActs } from '../lib/gall
 import { useListCursor } from '../lib/listCursor';
 import { type PromptView, promptViews } from '../lib/prompt-views';
 import { useViewerGesture } from '../lib/useViewerGesture';
+import { fitAbove, NO_FIT, useBoxes } from '../lib/viewer-fit';
 
 const props = defineProps<{ id: string; items: readonly T[] }>();
 const g = useGallery();
@@ -125,6 +126,17 @@ const gesture = useViewerGesture({
     chrome.value = !chrome.value;
   },
 });
+const topBar = ref<HTMLElement>();
+const sheetBox = ref<{ $el: HTMLElement }>();
+const sheetEl = computed(() => sheetBox.value?.$el);
+const { size } = useBoxes({ stage, top: topBar, sheet: sheetEl });
+/** 정보가 보이면 사진을 가림 사이로 줄여 옮기고, 접으면 화면 전체로. transform만 바뀐다. */
+const fit = computed(() => {
+  const a = asset.value;
+  if (!chrome.value || !a || sound.value || failed.value || gesture.zoomed.value) return NO_FIT;
+  return fitAbove({ ...size.value, ratio: a.width && a.height ? a.width / a.height : 1 });
+});
+const fitStyle = computed(() => ({ transform: `translate3d(0, ${fit.value.y}px, 0) scale(${fit.value.s})` }));
 // 확대하면 사진에 집중: 정보를 걷는다(사진 앱 관례)
 watch(gesture.zoomed, (z) => {
   if (z) chrome.value = false;
@@ -140,11 +152,12 @@ useModal(root, {
 <template>
   <div v-if="asset" ref="root" class="viewer" data-theme="dark" role="dialog" tabindex="-1" aria-modal="true" :aria-label="t('viewer.dialog.label')">
     <div class="bg" :style="gesture.backdrop.value" />
-    <header class="top" :class="{ off: !chrome }" :inert="!chrome">
+    <header ref="topBar" class="top" :class="{ off: !chrome }" :inert="!chrome">
       <span class="count">{{ index + 1 }} / {{ total }}</span>
       <BPressButton variant="on-glass" shape="round" :label="t('viewer.close.label')" @click="close"><BIcon name="close" :size="20" /></BPressButton>
     </header>
     <div ref="stage" class="stage" :data-zoomed="gesture.zoomed.value || undefined" data-testid="viewer-stage" v-on="gesture.on">
+      <div class="fit" :style="fitStyle">
       <div v-if="failed" class="broken" role="img" :aria-label="t('viewer.image.failed')"><BIcon name="alert" :size="28" /><span>{{ t('viewer.image.failed') }}</span></div>
       <div v-else-if="sound" :key="asset.id" class="sound" data-testid="viewer-sound">
         <img class="art" :src="g.thumb(asset.id)" alt="" />
@@ -162,9 +175,10 @@ useModal(root, {
         @shown="fly"
         @error="failed = true"
       />
+      </div>
     </div>
-    <!-- 자리 유지로 사진 크기 튐 방지 -->
-    <BSheet :label="t('viewer.info.label')" class="sheet" :class="{ off: !chrome }" :inert="!chrome || undefined" :aria-hidden="!chrome || undefined">
+    <!-- 시트는 사진 위에 뜬다: 접고 펴도 배치는 그대로, 사진은 transform으로만 맞춘다 -->
+    <BSheet ref="sheetBox" :label="t('viewer.info.label')" class="sheet" :class="{ off: !chrome }" :inert="!chrome || undefined" :aria-hidden="!chrome || undefined">
         <div class="title-row">
           <div class="prompt-wrap">
             <BSegmented v-if="views.length > 1" v-model="view" class="views" :label="t('viewer.prompt.label')" :options="viewOptions" data-testid="viewer-prompt-views" />
@@ -194,15 +208,16 @@ useModal(root, {
 .viewer:focus{outline:none}
 .viewer{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;color:var(--ink);touch-action:none}
 .bg{position:absolute;inset:0;background:var(--media-bg)}
-.top{position:relative;z-index:1;display:flex;align-items:center;justify-content:space-between;padding:calc(10px + env(safe-area-inset-top)) 12px 6px 20px;transition:opacity var(--dur-base)}
+.top{position:absolute;top:0;left:0;right:0;z-index:2;display:flex;align-items:center;justify-content:space-between;padding:calc(10px + env(safe-area-inset-top)) 12px 6px 20px;transition:opacity var(--dur-base)}
 .top.off{opacity:0}
 .count{font-size:var(--fs-footnote);color:var(--ink-muted);font-variant-numeric:tabular-nums}
-.stage{position:relative;flex:1;min-height:0;display:grid;place-items:center;overflow:hidden;cursor:grab}
+.stage{position:absolute;inset:0;display:grid;place-items:center;overflow:hidden;cursor:grab}
+.fit{display:grid;place-items:center;width:100%;height:100%;transition:transform var(--dur-base) var(--ease-out)}
 .stage{container-type:size}
 .stage[data-zoomed]{cursor:move}
 .pic{width:min(100cqw,100cqh * (var(--r)));height:min(100cqh,100cqw / (var(--r)));transition:transform var(--dur-base) var(--spring)}
 .pic[data-flying]{transition:none}
-.sheet{position:relative;margin:0 12px calc(12px + env(safe-area-inset-bottom));max-width:560px;width:calc(100% - 24px);align-self:center;box-sizing:border-box;transition:opacity var(--dur-fade) var(--ease-out),transform var(--dur-base) var(--ease-out),visibility 0s}
+.sheet{position:absolute;z-index:2;left:0;right:0;bottom:0;margin:0 auto calc(12px + env(safe-area-inset-bottom));max-width:560px;width:calc(100% - 24px);box-sizing:border-box;transition:opacity var(--dur-fade) var(--ease-out),transform var(--dur-base) var(--ease-out),visibility 0s}
 .sheet.off{opacity:0;transform:translateY(16px);visibility:hidden;pointer-events:none;transition:opacity var(--dur-fade) var(--ease-out),transform var(--dur-base) var(--ease-out),visibility 0s var(--dur-base)}
 .title-row{display:flex;flex-wrap:wrap;align-items:flex-start;gap:8px}
 .prompt-wrap{flex:1 1 0;min-width:0;margin:0 0 4px}
@@ -220,5 +235,6 @@ useModal(root, {
 /* 키가 낮으면 그림만 줄고 재생기는 폭을 지킨다(iPhone 8에서 파형이 밖으로 새던 문제) */
 .art{width:max(96px,min(100%,100cqh - 96px));aspect-ratio:1;border-radius:var(--r-photo);display:block}
 .deck{width:100%;box-sizing:border-box}
+@media (prefers-reduced-motion: reduce){.fit,.pic{transition:none}.sheet,.sheet.off{transform:none}}
 .broken{display:grid;justify-items:center;gap:8px;color:var(--ink-muted);font-size:var(--fs-footnote)}
 </style>
