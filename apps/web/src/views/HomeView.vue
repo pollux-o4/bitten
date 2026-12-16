@@ -7,6 +7,7 @@ export type HomeIntent =
 <script setup lang="ts">
 import { BAura, BBentoGrid, BIcon, BPressButton, BSplitStage, BStatTile, BTile, type Stat, t, useStageSequence } from '@bitten/ui';
 import { computed, onMounted, ref } from 'vue';
+import { useBalancedColumns } from '../lib/balanced-columns';
 import { altText, bytes, ratioOf, statusText } from '../lib/format';
 import { busyMetric, engineMetric, ramMetric } from '../lib/metrics';
 import { useGen } from '../lib/gen-port';
@@ -53,6 +54,8 @@ const stats = computed<Stat[]>(() => {
     ...(layout.value.engineOff ? [{ label: t('home.stat.engine'), value: t('home.stat.off'), tone: 'danger' as const }] : []),
   ];
 });
+const home = ref<HTMLElement>();
+const fill = useBalancedColumns(home);
 const lowSpace = ref(false);
 const lowFreeLabel = ref('');
 onMounted(async () => {
@@ -72,7 +75,7 @@ onMounted(async () => {
     <header class="head"><h1 class="b-tab-title">{{ t('home.title.default') }}</h1></header>
     <p v-if="lowSpace" data-testid="home-space-low" class="b-meta">{{ t('space.low.banner', { free: lowFreeLabel }) }}</p>
     <!-- 넓은 칸: 만들기 | 결과 2열, 최근은 그 아래 한 줄 전체. 좁은 칸은 같은 순서로 쌓인다. -->
-    <div class="home" :class="{ duo: !layout.connect }">
+    <div ref="home" class="home" :class="{ duo: !layout.connect }">
       <BBentoGrid class="compose">
         <BTile v-if="layout.connect" :span="4" class="connect">
           <p class="connect-title">{{ t('home.connect.title') }}</p>
@@ -82,7 +85,7 @@ onMounted(async () => {
         <CustomTile v-else :source-asset="sourceAsset" :prompt="seedPrompt" :focus="focusCustom" />
       </BBentoGrid>
       <BBentoGrid class="outcome">
-        <BSplitStage v-if="layout.results" :split="stage.split" :axis="stage.shape.axis" @settled="settled">
+        <BSplitStage v-if="layout.results" :split="stage.split" :axis="stage.shape.axis" :fill="fill" @settled="settled">
           <BStatTile :stats="stats" v-bind="stage.shape.status" />
           <HomeHero :cell="stage.shape.result" :now="now" :latest="latest" :gen="gen" @open="(id) => emit('open', id)" />
         </BSplitStage>

@@ -5,7 +5,7 @@ import { IDLE_RATIO, stageGeometry } from './split-geometry';
 import { useStageMeasure } from './use-stage-measure';
 import { useStageTransition } from './use-stage-transition';
 
-const props = withDefaults(defineProps<{ split: boolean; axis?: 'x' | 'y' }>(), { axis: 'x' });
+const props = withDefaults(defineProps<{ split: boolean; axis?: 'x' | 'y'; fill?: number }>(), { axis: 'x', fill: 0 });
 const emit = defineEmits<{ settled: [] }>();
 
 const stage = ref<HTMLElement>();
@@ -14,7 +14,9 @@ const veils = ref<HTMLElement[]>([]);
 const { width, tiles, live } = useStageMeasure(stage);
 const ready = computed(() => !!tiles.value && width.value > 0);
 const geometry = computed(() =>
-  tiles.value && width.value > 0 ? stageGeometry(width.value, tiles.value, props.split, 'var(--r-tile)') : undefined,
+  tiles.value && width.value > 0
+    ? stageGeometry(width.value, tiles.value, props.split, 'var(--r-tile)', props.fill)
+    : undefined,
 );
 const idleH = computed(() => geometry.value?.idleH ?? width.value * IDLE_RATIO);
 const natural = computed(() => geometry.value?.naturalH ?? 0);
@@ -29,9 +31,12 @@ const { toggling, swapping } = useStageTransition({
 });
 
 const stageStyle = computed((): StyleValue => {
-  if (!geometry.value) return {};
+  if (!geometry.value) return props.split && props.fill ? { minHeight: `${props.fill}px` } : {};
   // 높이를 직접 주면 격자 크기 계산이 흔들려 marginBottom으로 대기 높이 맞춤
-  return { marginBottom: `${geometry.value.marginBottom}px` };
+  return {
+    marginBottom: `${geometry.value.marginBottom}px`,
+    ...(props.split && props.fill ? { minHeight: `${props.fill}px` } : {}),
+  };
 });
 
 const veil = (i: 0 | 1): StyleValue => {
