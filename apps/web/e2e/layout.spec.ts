@@ -30,3 +30,27 @@ for (const width of [320, 1280]) {
     await expect(row.locator('.lr__check')).toBeInViewport({ ratio: 1 });
   });
 }
+
+// 홈은 넓은 칸에서 만들기|결과 2열(결과가 첫 화면에 보임), 좁은 칸에서는 만들기 위·결과 아래로 쌓인다.
+for (const [width, duo] of [
+  [768, false],
+  [1280, true],
+  [1920, true],
+] as const)
+  test(`ui_007_home_columns ${width}`, { tag: '@layout' }, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/#home');
+    const compose = page.locator('.home .compose');
+    const outcome = page.locator('.home .outcome');
+    await expect(outcome).toBeVisible();
+    const [a, b] = [await compose.boundingBox(), await outcome.boundingBox()];
+    if (!a || !b) throw new Error('홈 열 없음');
+    if (duo) {
+      expect(a.x + a.width).toBeLessThanOrEqual(b.x);
+      expect(Math.abs(a.y - b.y)).toBeLessThan(2);
+      expect(b.y).toBeLessThan(900);
+    } else expect(b.y).toBeGreaterThanOrEqual(a.y + a.height);
+    // 넓은 화면은 내용 폭 1440까지 쓴다(좌우 빈 여백이 내용보다 크지 않게).
+    if (width === 1920) expect(a.width + b.width).toBeGreaterThan(1300);
+    expect(await layoutFaults(page)).toEqual([]);
+  });
