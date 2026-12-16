@@ -13,8 +13,8 @@ type WorkflowsPort = Pick<
 
 const fileUrl = (path: string) => `/api/userdata/${encodeURIComponent(`workflows/${path}`)}`;
 
-/** 노드 정의를 다시 묻는 간격: 설치·삭제된 노드는 간격이 지난 뒤 첫 읽기가 뒤에서 받아 그다음 읽기부터 반영된다. */
-const INFO_MS = 30_000;
+/** 노드 정의를 다시 묻는 간격: /object_info 호출은 ComfyUI의 전체 자산(models·input·output) 스캔을 유발하므로 10분으로 제한한다. */
+const INFO_MS = 10 * 60_000;
 
 export function createWorkflows(client: ComfyClient, baseUrl: string, reader?: FrontendReader): WorkflowsPort {
   type Definitions = { info: ObjectInfo; version: string };
