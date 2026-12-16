@@ -83,6 +83,16 @@ export const Confirm = {
   },
 };
 
+/** 극한: 휴지통 가득(120장)을 모두 고른 상태 · 큰 개수 · 고르기 막대 폭. */
+export const SelectedExtreme = {
+  name: '선택 상태(극한 · 120장 모두)',
+  loaders: [scenario('trash-many', 'gallery')],
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    await new Promise((r) => setTimeout(r, 600));
+    for (const el of canvasElement.querySelectorAll<HTMLElement>('.b-tile')) el.click();
+  },
+};
+
 // 되돌리기 토스트: 앱 셸이 쓰는 실제 컴포넌트를 그대로 띄운다.
 export const UndoToastStory = {
   name: '되돌리기 토스트',

@@ -98,8 +98,8 @@ const body = computed(() =>
           <BPressButton variant="on-glass" shape="round" :label="t('common.action.cancel')" @click="picked = new Set()"><BIcon name="close" /></BPressButton>
           <span class="sel" aria-live="polite">{{ t('gallery.select.count', { count }) }}</span>
         </template>
-        <BPressButton variant="on-glass" :loading="busy" @click="back">{{ tKey(restore.label) }}</BPressButton>
-        <BPressButton variant="on-glass" class="danger" @click="ask(false)">{{ tKey(purge.label) }}</BPressButton>
+        <BPressButton variant="on-glass" class="act" :loading="busy" @click="back">{{ tKey(restore.label) }}</BPressButton>
+        <BPressButton variant="on-glass" class="act danger" @click="ask(false)">{{ tKey(purge.label) }}</BPressButton>
       </BSelectionBar>
     </template>
     <Transition name="v-sheet">
@@ -111,7 +111,9 @@ const body = computed(() =>
 .head{display:flex;align-items:center;gap:8px;margin:0 4px 12px;min-height:var(--touch)}
 .note{flex:1;min-width:0;margin:0;font-size:var(--fs-footnote);color:var(--ink-muted)}
 .empty-all{flex:none;color:var(--danger)}
-.sel{padding:0 6px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.sel{min-width:0;padding:0 6px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* 좁은 폭(320): 큰 개수에도 개수와 버튼이 겹치지 않게 버튼 안쪽 여백만 줄인다. */
+@media (max-width:360px){.act{padding-inline:12px}.sel{padding:0 2px}}
 .danger{color:var(--danger)}
 .left{font-variant-numeric:tabular-nums}
 </style>

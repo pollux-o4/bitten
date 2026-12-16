@@ -35,6 +35,12 @@ export const gpuName = (device = '') =>
 
 const duration = (s: number) => {
   if (s < 60) return t('time.duration.seconds', { s });
+  // 한 시간 이상은 큰 두 단위만(초는 잡음): 100시간 → '100시간', 1시간 5분 → '1시간 5분'
+  if (s >= 3600) {
+    const h = Math.floor(s / 3600);
+    const hm = Math.floor((s % 3600) / 60);
+    return hm ? t('time.duration.hourMin', { h, m: hm }) : t('time.duration.hours', { h });
+  }
   const m = Math.floor(s / 60);
   return s % 60 ? t('time.duration.minSec', { m, s: s % 60 }) : t('time.duration.minutes', { m });
 };

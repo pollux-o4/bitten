@@ -26,6 +26,8 @@ import { DM_PATH, dmRespond } from './fake-dm.ts';
 
 export const SCENARIOS = [
   'generating',
+  'generating-extreme',
+  'trash-many',
   'assist',
   'idle',
   'offline',
@@ -448,6 +450,36 @@ const running: JobDto = {
 };
 
 /** WF-002 실행 기록: 상세 워크플로를 돌린 끝난 작업(최근 것일수록 앞). 값은 파일 값과 다른 칸만. */
+/** GAL-002 휴지통: 기본 몇 장, 극한은 120장(30일에 걸쳐 남은 날 0~29). */
+const trashOf = (s: Scenario): AssetDto[] =>
+  s === 'trash-many'
+    ? Array.from({ length: 120 }, (_, i) => ({
+        ...(assets[i % assets.length] as AssetDto),
+        id: `trash-x${i}`,
+        location: 'trash' as const,
+        trashedAt: T0 - (i % 30) * 86_400_000,
+      }))
+    : assets.slice(4).map((a) => ({ ...a, location: 'trash' as const, trashedAt: T0 }));
+
+/** JOB-002 극한(방장): 이름 상한 무공백 워크플로 · 극단 세로 · 큰 단계 수 · 멈춤 버튼과 HUD가 한 칸에. */
+const runningExtreme: JobDto = {
+  ...running,
+  id: 'jx',
+  custom: 'cx',
+  aspect: OCCUPANCY_EXTREME.aspect,
+  width: 768,
+  height: 1344,
+  step: OCCUPANCY_EXTREME.step,
+  steps: OCCUPANCY_EXTREME.steps,
+  eta: 359_999,
+};
+const customsOf = (s: Scenario): CustomDto[] =>
+  s === 'home-form'
+    ? formCustoms()
+    : s === 'generating-extreme'
+      ? [...customs, { ...(customs[0] as CustomDto), id: 'cx', name: OCCUPANCY_EXTREME.workflow }]
+      : customs;
+
 const historyJobs: JobDto[] = assets.slice(0, 8).map((a, i) => ({
   ...running,
   id: a.jobId,
@@ -856,11 +888,11 @@ export const ROUTES = {
   [API.memberJobs]: (s: Scenario) => memberJobs(s),
   [API.memberShelf]: () => ({ favorites: [], trash: [] }),
   [API.memberEngines]: (s: Scenario) => memberEngines(s),
-  [API.health]: (s: Scenario) => health(s === 'generating' || !!BUSY[s], NO_ENGINE.includes(s), s),
+  [API.health]: (s: Scenario) => health(s === 'generating' || s === 'generating-extreme' || !!BUSY[s], NO_ENGINE.includes(s), s),
   [API.engines]: (s: Scenario) => enginesOf(s),
   [API.discover]: (s: Scenario) => (s === 'engines-found' ? [{ url: 'http://127.0.0.1:8188', version: '0.3.60' }] : []),
   [API.workflows]: (s: Scenario) => (s === 'workflows-empty' ? [] : s === 'workflows-long' ? longRows : [workflowRow]),
-  [API.customs]: (s: Scenario) => (s === 'home-form' ? formCustoms() : customs),
+  [API.customs]: (s: Scenario) => customsOf(s),
   [API.jobs]: (s: Scenario) =>
     s === 'workflow-history'
       ? historyJobs
@@ -868,12 +900,14 @@ export const ROUTES = {
         ? [{ ...running, id: 'job-wf-live', workflow: 'local:edit/head-swap.json', progress: 0.4 }, ...historyJobs]
         : s === 'generating'
           ? [running]
+          : s === 'generating-extreme'
+            ? [runningExtreme]
           : s === 'owner-waiting'
             ? [{ ...waitingJob('jw', 1), custom: 'c1', aspect: '16:9', width: 1344, height: 768 }]
             : [],
-  [API.assets]: (_s: Scenario, qs?: URLSearchParams) =>
+  [API.assets]: (s: Scenario, qs?: URLSearchParams) =>
     qs?.get('location') === 'trash'
-      ? assets.slice(4).map((a) => ({ ...a, location: 'trash' as const, trashedAt: T0 }))
+      ? trashOf(s)
       : qs?.get('location') === 'vault'
         ? assets.slice(0, 3).map((a) => ({ ...a, location: 'vault' as const }))
         : library,
