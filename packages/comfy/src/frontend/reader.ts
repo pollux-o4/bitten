@@ -15,9 +15,8 @@ export interface ReadRequest {
 export interface FrontendReader {
   read(req: ReadRequest): Promise<WorkflowReading>;
   widgetValues?(req: ReadRequest): Promise<Record<string, unknown[]>>;
-  /** WF-004: 단추를 누르고 결과 화면을 돌려준다. */
+  /** WF-004 */
   act?(req: ReadRequest, action: string): Promise<SurfaceOutcome>;
-  /** WF-004: 비춘 대화창의 손을 같은 화면에 전한다. 화면을 다시 열지 않는다. */
   interact?(req: Pick<ReadRequest, 'url' | 'version'>, event: SurfaceEvent): Promise<SurfaceOutcome>;
   close(): Promise<void>;
   readonly method?: string;
@@ -51,7 +50,7 @@ async function waitForApp(page: ChromePage, deadline: number): Promise<void> {
 }
 
 export function createFrontendReader({ launch = launchFound, idleMs = IDLE_MS }: Options = {}): FrontendReader {
-  // 비추기(surface)가 먼저 깔려야 읽기(in-page)가 쓴다. 경로는 글자 그대로 둬야 knip이 따라간다.
+  // surface가 in-page보다 먼저. 경로는 글자 그대로(knip 추적).
   const script = [new URL('./surface.js', import.meta.url), new URL('./in-page.js', import.meta.url)]
     .map((f) => readFileSync(f, 'utf8'))
     .join(';\n');

@@ -116,7 +116,7 @@ const Values = v.record(v.string(), v.unknown());
 export const WorkflowOptionsDto = v.object({ values: Values });
 export type WorkflowOptionsDto = v.InferOutput<typeof WorkflowOptionsDto>;
 
-/** WF-004: 확장 단추 누르기(action) 또는 비춘 대화창의 손(event). values = 이번 실행 값. */
+/** WF-004 */
 export const WorkflowActDto = v.union([
   v.strictObject({ values: Values, action: v.pipe(v.string(), v.maxLength(512)) }),
   v.strictObject({
@@ -130,7 +130,7 @@ export const WorkflowActDto = v.union([
 ]);
 export type WorkflowActDto = v.InferOutput<typeof WorkflowActDto>;
 
-/** 확장이 띄운 층의 요소(태그·글·입력 상태만). ADR-0033 */
+/** ADR-0033 */
 export interface SurfaceNodeDto {
   id: number;
   tag: string;

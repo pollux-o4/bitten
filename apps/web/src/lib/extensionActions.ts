@@ -1,4 +1,4 @@
-// WF-004 · ADR-0033: 확장 단추 누르기와 비춘 대화창. 결과(상세·값·층·알림)를 한 곳에서 반영한다.
+// WF-004 · ADR-0033
 import type { SurfaceNodeDto, WorkflowActDto, WorkflowActResultDto, WorkflowDetailDto } from '@bitten/contracts';
 import { t } from '@bitten/ui';
 import { readonly, ref, shallowRef } from 'vue';
@@ -42,7 +42,6 @@ export function useExtensionActions(host: ActionHost, send = api.workflowAct) {
       busy.value = undefined;
     }
   }
-  /** 손은 차례대로 보낸다(엔진 화면은 하나). */
   let tail: Promise<void> = Promise.resolve();
   const queue = (key: string, s: Step) => (tail = tail.then(() => step(key, s)));
 
