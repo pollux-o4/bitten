@@ -9,13 +9,13 @@ const feature = await loadFeature('apps/web/features/LIC-001.feature');
 const fake = vi.hoisted(() => ({ plan: undefined as PlanDto | undefined }));
 vi.mock('./lib/api', () => ({ api: { plan: async () => fake.plan, patchPlan: async () => fake.plan } }));
 
+const load = () =>
+  Promise.all([import('./views/GraceNotice.vue'), import('./views/settings/PlanSettings.vue'), import('./lib/plan')]);
+// 변환은 파일을 불러올 때 한 번(단계 제한 시간 밖에서). resetModules 뒤 다시 불러도 변환 캐시를 쓴다.
+await load();
 const render = async () => {
   vi.resetModules(); // usePlan 공유 상태를 시나리오마다 새로
-  const [{ default: GraceNotice }, { default: PlanSettings }, { usePlan }] = await Promise.all([
-    import('./views/GraceNotice.vue'),
-    import('./views/settings/PlanSettings.vue'),
-    import('./lib/plan'),
-  ]);
+  const [{ default: GraceNotice }, { default: PlanSettings }, { usePlan }] = await load();
   usePlan();
   await vi.waitFor(() => expect(usePlan().plan.value).toBeDefined());
   await nextTick();

@@ -22,6 +22,7 @@ const makeLayout = (title: string, body: string): WorkflowLayoutDto => ({
     },
   ],
   groups: [],
+  links: [],
 });
 
 describeFeature(feature, ({ Scenario, ScenarioOutline }) => {

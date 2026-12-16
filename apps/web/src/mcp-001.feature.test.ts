@@ -3,6 +3,10 @@ import type { McpStatusDto, PlanDto } from '@bitten/contracts';
 import { expect, vi } from 'vitest';
 import { createSSRApp, h, nextTick } from 'vue';
 import { renderToString } from 'vue/server-renderer';
+import { loadMcpGuide } from './lib/mcp-guide';
+import { usePlan } from './lib/plan';
+import McpGuide from './views/McpGuide.vue';
+import SettingsGroup from './views/settings/SettingsGroup.vue';
 
 // MCP-001 안내 화면 연결의 정본은 features/MCP-001.feature. 가짜 API → loadMcpGuide·usePlan → 칸 그리기.
 const feature = await loadFeature('apps/web/features/MCP-001.feature');
@@ -27,10 +31,6 @@ describeFeature(feature, ({ Scenario }) => {
       fake.status = { tokenSet: true, lastClient: { name: 'Claude Desktop', at: NOW - 180_000 } };
     });
     When('이 PC에서 설정의 MCP 칸을 열면', async () => {
-      const [{ loadMcpGuide }, { default: McpGuide }] = await Promise.all([
-        import('./lib/mcp-guide'),
-        import('./views/McpGuide.vue'),
-      ]);
       const guide = await loadMcpGuide(PAGE);
       html = await renderToString(createSSRApp({ render: () => h(McpGuide, { ...guide, now: NOW }) }));
     });
@@ -47,10 +47,6 @@ describeFeature(feature, ({ Scenario }) => {
       fake.plan = { tier: 'free', reportConsent: 'denied', locked: ['mcp'] };
     });
     When('설정의 MCP 묶음을 그리면', async () => {
-      const [{ default: SettingsGroup }, { usePlan }] = await Promise.all([
-        import('./views/settings/SettingsGroup.vue'),
-        import('./lib/plan'),
-      ]);
       await vi.waitFor(() => expect(usePlan().plan.value).toBeDefined());
       await nextTick();
       const group = { render: () => h(SettingsGroup, { title: 'MCP', order: 0, pro: 'mcp' }, () => 'http://addr') };

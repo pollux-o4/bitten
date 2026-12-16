@@ -30,6 +30,9 @@ vi.mock('./engine-prefs', () => ({
   setPrimaryEngine: () => undefined,
 }));
 
+// 변환은 파일을 불러올 때 한 번(테스트 제한 시간 밖에서). 각 테스트의 동적 import는 캐시를 쓴다.
+await import('./store');
+
 describe('WF-002 파일 동작', () => {
   it('wf_002_files_성공하든_실패하든_목록을_맞추고_사라진_상세를_버린다', async () => {
     const { useBitten } = await import('./store');
