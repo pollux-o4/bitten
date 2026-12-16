@@ -21,3 +21,13 @@ Feature: GAL-001 6 참여자 정리(즐겨찾기·휴지통)
     Then 지울 봉인본은 "a"이고 휴지통은 "b"다
     When 31일 뒤 정리 상태를 읽으면
     Then 지울 봉인본은 "b"이고 휴지통은 ""다
+
+  Scenario Outline: gal_001_media_kind 결과 종류는 확장자가 아니라 머리 바이트로 정한다
+    Given 결과 바이트 머리가 "<머리>"다
+    Then 자산 종류는 "<종류>"이고 길이는 "<길이>"다
+
+    Examples:
+      | 머리      | 종류      | 길이 |
+      | WAV 0.5초 | audio/wav | 0.5  |
+      | OggS      | audio/ogg | 없음 |
+      | 모름      | 그림      | 없음 |

@@ -25,6 +25,8 @@ export { default as BMark } from './icons/BMark.vue';
 export type { IconName } from './icons/paths';
 export { useHeight, useOverflow } from './measure/size';
 export { morphFrom, useSharedEnter } from './motion/shared';
+export { default as BAudioPlayer } from './structure/audio/BAudioPlayer.vue';
+export { clock } from './structure/audio/peaks';
 export { default as BActionRow } from './structure/BActionRow.vue';
 export { default as BAttachmentStrip } from './structure/BAttachmentStrip.vue';
 export { default as BAttachmentView } from './structure/BAttachmentView.vue';

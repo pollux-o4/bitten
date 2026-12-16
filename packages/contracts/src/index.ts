@@ -19,6 +19,8 @@ export * from './paths.ts';
 export * from './plan.ts';
 export * from './remote.ts';
 export * from './share.ts';
+export * from './sound.ts';
+export * from './sound-art.ts';
 export * from './space.ts';
 export * from './sse.ts';
 export * from './vault.ts';

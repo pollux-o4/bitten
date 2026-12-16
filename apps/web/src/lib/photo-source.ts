@@ -1,5 +1,13 @@
 // UI-012
-import type { AttachmentDto, JobDto, PublishPostDto, PublishSharedDto, SharedItemDto } from '@bitten/contracts';
+import {
+  type AttachmentDto,
+  type JobDto,
+  type PublishPostDto,
+  type PublishSharedDto,
+  type SharedItemDto,
+  type SoundInfo,
+  soundInfo,
+} from '@bitten/contracts';
 import { t } from '@bitten/ui';
 import { getCurrentInstance, onBeforeUnmount, type Ref, ref, watch } from 'vue';
 import { altText } from './format';
@@ -107,14 +115,20 @@ export function publishBody(image: Uint8Array, settings: Photo['settings'], choi
   };
 }
 // SHARE-013
-export function publishPostBody(image: Uint8Array, settings: Photo['settings'], choice: PublishChoice): PublishPostDto {
+export function publishPostBody(
+  image: Uint8Array,
+  settings: Photo['settings'],
+  choice: PublishChoice,
+  file?: { type: string; name: string },
+): PublishPostDto {
   const prompt = choice.withSettings ? settings?.prompt : undefined;
   return {
     body: '',
     attachments: [
       {
-        type: 'image/png',
+        type: file?.type ?? 'image/png',
         bytes: new Uint8Array(image),
+        ...(file ? { name: file.name } : {}),
         ...(typeof prompt === 'string' && prompt ? { settings: { prompt } } : {}),
       },
     ],
@@ -149,7 +163,17 @@ async function usedSettings(j: JobDto): Promise<Record<string, unknown>> {
     : {};
   return { prompt: j.prompt, ...got };
 }
-export const mineSource = (jobs: readonly JobDto[]): PhotoSource => ({
+/** ADR-0034: 이 기기에서 푼 결과 중 소리. 종류는 푼 바이트 머리로만 안다(host는 봉인본이라 모름). */
+export type OpenedSounds = Map<string, SoundInfo>;
+
+async function openTyped(id: string, sounds?: OpenedSounds): Promise<string> {
+  const bytes = new Uint8Array(await openMine(id));
+  const sound = soundInfo(bytes);
+  if (sound) sounds?.set(id, sound);
+  return URL.createObjectURL(new Blob([bytes], sound ? { type: sound.mime } : {}));
+}
+
+export const mineSource = (jobs: readonly JobDto[], sounds?: OpenedSounds): PhotoSource => ({
   key: `mine:${jobs.map((j) => `${j.id}${j.assetIds.length}`).join()}`,
   list: async () =>
     (
@@ -163,7 +187,7 @@ export const mineSource = (jobs: readonly JobDto[]): PhotoSource => ({
           }),
       )
     ).flat(),
-  src: async (p) => URL.createObjectURL(new Blob([new Uint8Array(await openMine(p.id))])),
+  src: (p) => openTyped(p.id, sounds),
 });
 
 export type ShelfPhase = 'loading' | 'ready' | 'failed' | 'locked' | 'closed';

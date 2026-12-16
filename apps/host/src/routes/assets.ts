@@ -3,6 +3,7 @@
 import { API, type AssetDto, AssetFileSize, AssetIdsDto, AssetLocation, PatchAssetDto } from '@bitten/contracts';
 import { parseDto, type Route, readJson, route } from '../http/route.ts';
 import { type ListFilters, listQuery, pageOf } from '../listing.ts';
+import { renditionsFor } from '../renditions.ts';
 
 /** 내 갤러리 `only=` 거르기(목록 골격은 공용 갤러리와 같다). */
 const ASSET_FILTERS: ListFilters<AssetDto, 'favorite'> = { favorite: (a) => a.favorite };
@@ -75,9 +76,10 @@ export const assetsRoutes: Route[] = [
   }),
 
   route('GET', API.assetFile, async ({ assets, renditions, params, url, req }) => {
-    const rendition = renditions[parseDto(AssetFileSize, url.searchParams.get('size') ?? 'original')];
+    const size = parseDto(AssetFileSize, url.searchParams.get('size') ?? 'original');
     // 권한(비밀 폴더 잠금)은 크기와 무관하게 같은 정문(assets.file)에서만 판정한다.
     const { etag: base, read } = await assets.open(params.id ?? '', req);
+    const rendition = renditionsFor(assets.require(params.id ?? '', req), renditions)[size];
     const etag = rendition.etag(base);
     // 바뀌지 않았으면 본문 없이(디스크도 읽지 않고) 304. no-cache라 매번 묻지만 같은 사진은 다시 받지 않는다.
     if (req.headers['if-none-match'] === etag) return { status: 304 };

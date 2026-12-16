@@ -1,11 +1,14 @@
 <script setup lang="ts" generic="T extends GalleryPhoto">
+import { assetFileName } from '@bitten/contracts';
 import {
+  BAudioPlayer,
   BClampText,
   BFoldToggle,
   BIcon,
   BPressButton,
   BProgressiveImage,
   BSheet,
+  clock,
   t,
   useModal,
   useSharedEnter,
@@ -51,6 +54,7 @@ const meta = computed(() => {
   return [
     a.model,
     a.width && a.height ? `${a.width}×${a.height}` : '',
+    a.media === 'audio' && a.duration ? clock(a.duration) : '',
     a.seed !== undefined ? `seed ${a.seed}` : '',
     ago(a.createdAt),
   ]
@@ -58,6 +62,7 @@ const meta = computed(() => {
     .join(' · ');
 });
 const close = () => emit('close');
+const sound = computed(() => asset.value?.media === 'audio');
 
 const actions = photoActions(g);
 const shown = computed(
@@ -127,6 +132,10 @@ useModal(root, {
     </header>
     <div ref="stage" class="stage" :data-zoomed="gesture.zoomed.value || undefined" data-testid="viewer-stage" v-on="gesture.on">
       <div v-if="failed" class="broken" role="img" :aria-label="t('viewer.image.failed')"><BIcon name="alert" :size="28" /><span>{{ t('viewer.image.failed') }}</span></div>
+      <div v-else-if="sound" :key="asset.id" class="sound" data-testid="viewer-sound">
+        <img class="art" :src="g.thumb(asset.id)" alt="" />
+        <BAudioPlayer class="deck" :src="g.src(asset.id)" :duration="asset.duration" @pointerdown.stop @failed="failed = true" />
+      </div>
       <BProgressiveImage
         v-else
         :key="asset.id"
@@ -160,7 +169,7 @@ useModal(root, {
           <BPressButton v-if="shown.has('favorite')" variant="on-glass" shape="round" :label="asset.favorite ? t('viewer.favorite.remove') : t('viewer.favorite.add')" :aria-pressed="asset.favorite" class="fav" :class="{ on: asset.favorite }" @click="toggleFavorite"><BIcon name="heart" :filled="asset.favorite" /></BPressButton>
           <slot name="tools" :photo="asset" :move="moveHere" />
           <BPressButton v-if="shown.has('publish')" variant="on-glass" shape="round" :label="t(ACT_LOOK.publish.label)" @click="publish"><BIcon :name="ACT_LOOK.publish.icon" /></BPressButton>
-          <BPressButton variant="on-glass" shape="round" :label="t('viewer.download.label')" :href="g.src(asset.id)" :download="`bitten-${asset.id}.png`"><BIcon name="download" /></BPressButton>
+          <BPressButton variant="on-glass" shape="round" :label="t('viewer.download.label')" :href="g.src(asset.id)" :download="assetFileName(asset)"><BIcon name="download" /></BPressButton>
           <BPressButton v-if="shown.has('trash')" variant="on-glass" shape="round" :label="t(ACT_LOOK.trash.label)" class="danger" @click="moveHere('trash')"><BIcon :name="ACT_LOOK.trash.icon" /></BPressButton>
         </div>
     </BSheet>
@@ -191,5 +200,9 @@ useModal(root, {
 @media (max-width:380px){.continue{gap:8px}.continue>.pb{padding-inline:8px}}
 .tools{display:flex;justify-content:space-between;padding-top:12px;border-top:1px solid color-mix(in srgb,var(--ink) 12%,transparent)}
 .fav.on,.danger{color:var(--danger)}
+.sound{display:grid;justify-items:center;gap:20px;width:min(100cqw - 32px,440px);cursor:default}
+/* 키가 낮으면 그림만 줄고 재생기는 폭을 지킨다(iPhone 8에서 파형이 밖으로 새던 문제) */
+.art{width:max(96px,min(100%,100cqh - 96px));aspect-ratio:1;border-radius:var(--r-photo);display:block}
+.deck{width:100%;box-sizing:border-box}
 .broken{display:grid;justify-items:center;gap:8px;color:var(--ink-muted);font-size:var(--fs-footnote)}
 </style>

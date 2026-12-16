@@ -1,4 +1,5 @@
 // GAL
+import { assetFileName } from '@bitten/contracts';
 import { api } from './api';
 
 export type ShareResult = 'shared' | 'downloaded' | 'canceled' | 'failed';
@@ -8,22 +9,19 @@ export const canShareFiles = () =>
   typeof navigator.canShare === 'function' &&
   navigator.canShare({ files: [new File([''], 'x.png', { type: 'image/png' })] });
 
-const EXT: Record<string, string> = {
-  'image/png': 'png',
-  'image/jpeg': 'jpg',
-  'image/webp': 'webp',
-  'image/gif': 'gif',
-};
-const fileName = (id: string, type = 'image/png') => `bitten-${id}.${EXT[type] ?? 'png'}`;
+const fileName = (id: string, type?: string) => assetFileName({ id, mime: type });
 
 // 브라우저가 연속 다운로드를 막지 않도록 한 장씩 간격을 둔다.
 async function download(ids: readonly string[]) {
   for (const [i, id] of ids.entries()) {
     if (i) await new Promise((r) => setTimeout(r, 250));
+    // 종류(그림·소리)는 받은 MIME으로 정한다: 이름의 확장자가 맞아야 기기 앱이 연다.
+    const file = await toFile(id);
     const a = document.createElement('a');
-    a.href = api.fileUrl(id);
-    a.download = fileName(id);
+    a.href = URL.createObjectURL(file);
+    a.download = file.name;
     a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   }
 }
 

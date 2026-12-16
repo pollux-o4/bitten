@@ -145,7 +145,7 @@ onMounted(() => {
     <Transition name="v-zoom">
       <ViewerOverlay v-if="viewing" :id="viewing" :items="state[viewList]" @close="closeViewer" @select="open" @reuse="reuse">
         <template #info="{ photo }"><AssetInfoEdit :asset="photo" /></template>
-        <template #continue="{ photo }"><ToolButton icon="photos" :label="t('gallery.input.use')" @click="editFrom(photo.id)" /></template>
+        <template #continue="{ photo }"><ToolButton v-if="photo.media !== 'audio'" icon="photos" :label="t('gallery.input.use')" @click="editFrom(photo.id)" /></template>
         <template #tools="{ photo, move }"><OwnerViewerTools :photo="photo" :move="move" @close="closeViewer" /></template>
       </ViewerOverlay>
     </Transition>

@@ -1,7 +1,9 @@
 import { describeFeature, loadFeature } from '@amiceli/vitest-cucumber';
+import { silentWav } from '@bitten/comfy';
 import type { MemberShelfAct } from '@bitten/contracts';
 import { expect } from 'vitest';
 import type { HttpError } from './errors.ts';
+import { mediaFields } from './media.ts';
 import { type MemberShelf, shelfAct, shelfDto, shelfExpire } from './member-shelf.ts';
 
 // GAL-001 6 사례의 정본은 features/GAL-001.feature.
@@ -9,7 +11,24 @@ const feature = await loadFeature('apps/host/features/GAL-001.feature');
 const list = (s: string) => (s ? s.split(',') : []);
 const DAY = 86_400_000;
 
-describeFeature(feature, ({ Scenario }) => {
+const HEADS: Record<string, Uint8Array> = {
+  'WAV 0.5초': silentWav(0.5),
+  OggS: new TextEncoder().encode('OggS\0\0\0\0'),
+  모름: Uint8Array.from([1, 2, 3]),
+};
+
+describeFeature(feature, ({ Scenario, ScenarioOutline }) => {
+  ScenarioOutline('gal_001_media_kind 결과 종류는 확장자가 아니라 머리 바이트로 정한다', ({ Given, Then }, ex) => {
+    let got: ReturnType<typeof mediaFields> = { width: 0, height: 0 };
+    Given('결과 바이트 머리가 "<머리>"다', () => {
+      got = mediaFields(HEADS[ex.머리] ?? new Uint8Array());
+    });
+    Then('자산 종류는 "<종류>"이고 길이는 "<길이>"다', () => {
+      expect(got.mime ?? '그림').toBe(ex.종류);
+      expect(got.duration ?? '없음').toBe(ex.길이 === '없음' ? '없음' : Number(ex.길이));
+    });
+  });
+
   let mine = new Set<string>();
   let shelf: MemberShelf = {};
   let purge: string[] = [];

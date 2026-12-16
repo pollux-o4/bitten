@@ -1,7 +1,7 @@
 // JOB-001
 import { randomUUID } from 'node:crypto';
 import type { JobDto } from '@bitten/contracts';
-import { isActive } from '@bitten/contracts';
+import { isActive, soundFields, soundInfo } from '@bitten/contracts';
 import { type ComfyPort, etaOf, judge, LOST_ERROR, nextStatus, type Observation, type RunState } from '@bitten/domain';
 import type { EngineSource } from '../engine-registry.ts';
 import { HttpError, messageOf } from '../errors.ts';
@@ -89,6 +89,12 @@ const release = async (engine: ComfyPort | undefined, job: JobRecord) => {
 
 type OutcomeSink = (store: Store, job: JobRecord, images: readonly Uint8Array[], at: number) => Promise<string[]>;
 
+/** 그림은 작업 설정 크기를 그대로 쓰고, 소리만 종류 칸으로 덮는다(GAL-001 7). */
+const soundOnly = (bytes: Uint8Array) => {
+  const sound = soundInfo(bytes);
+  return sound ? soundFields(sound) : {};
+};
+
 const toAssets: OutcomeSink = async (store, job, images, at) => {
   const ids: string[] = [];
   for (const bytes of images) {
@@ -107,6 +113,7 @@ const toAssets: OutcomeSink = async (store, job, images, at) => {
         location: 'library',
         ...(job.task ? { task: job.task } : {}),
         ...(job.sourceId ? { sourceId: job.sourceId } : {}),
+        ...soundOnly(bytes),
       },
       bytes,
     );

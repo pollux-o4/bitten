@@ -1,4 +1,5 @@
 // GAL-001 5 방장 쪽 GalleryPort: 평문 에셋(store가 정본)과 방장 PC 동작(즐겨찾기·공유·이동).
+import { assetFileName } from '@bitten/contracts';
 import { t } from '@bitten/ui';
 import { computed, ref } from 'vue';
 import { api } from './api';
@@ -40,7 +41,12 @@ export function ownerGallery(): GalleryPort {
     },
     async publishable(id) {
       const bytes = new Uint8Array(await (await assetBlob(id)).arrayBuffer());
-      return { bytes, settings: { prompt: byId.value.get(id)?.prompt } };
+      const a = byId.value.get(id);
+      const file =
+        a?.media === 'audio' && a.mime
+          ? { type: a.mime, name: a.sourceId?.split('/').pop() || assetFileName(a) }
+          : undefined;
+      return { bytes, settings: { prompt: a?.prompt }, file };
     },
     publishing: ref<string>(),
     bin: {

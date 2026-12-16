@@ -175,8 +175,8 @@ const publish = (choice: PublishChoice) =>
   publishTask.run(async () => {
     const id = publishing.value?.id;
     if (!id) return;
-    const { bytes, settings } = await g.publishable(id);
-    await sharedGalleryApi[g.role].publishPost(publishPostBody(bytes, settings, choice));
+    const { bytes, settings, file } = await g.publishable(id);
+    await sharedGalleryApi[g.role].publishPost(publishPostBody(bytes, settings, choice, file));
     cancelPublish();
     stopSelect();
     filter.value = 'shared';

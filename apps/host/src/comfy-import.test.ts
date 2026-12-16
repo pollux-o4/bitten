@@ -39,7 +39,7 @@ describe('gal_005 ComfyUI output import', () => {
       progress: 1,
       createdAt: 1,
       seed: 1,
-      assetIds: [],
+      assetIds: ['a-bitten'],
       prompt: '',
       model: 'z-image-turbo',
       aspect: '1:1',

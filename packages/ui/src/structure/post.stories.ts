@@ -3,6 +3,7 @@ import { ref } from 'vue';
 import {
   BAttachmentStrip,
   BAttachmentView,
+  BAudioPlayer,
   BChannelBar,
   BChannelSheet,
   BModalSheet,
@@ -17,9 +18,9 @@ import { src } from './story-photo';
 const meta: Meta = { title: 'Components/Structure/Photos/Circle/Post' };
 export default meta;
 
-/** 소리 없는 0.5초 WAV(재생 막대 확인용). */
-const silentWav = (): string => {
-  const n = 4000;
+/** 8kHz 8비트 WAV. tone이면 말소리처럼 마디진 3초 소리(파형 확인용), 아니면 0.5초 무음. */
+const silentWav = (tone = false): string => {
+  const n = tone ? 24000 : 4000;
   const b = new DataView(new ArrayBuffer(44 + n));
   const w = (o: number, s: string) => {
     for (let i = 0; i < s.length; i++) b.setUint8(o + i, s.charCodeAt(i));
@@ -36,7 +37,11 @@ const silentWav = (): string => {
   b.setUint16(34, 8, true);
   w(36, 'data');
   b.setUint32(40, n, true);
-  for (let i = 0; i < n; i++) b.setUint8(44 + i, 128);
+  for (let i = 0; i < n; i++) {
+    const u = i / n;
+    const env = tone ? Math.sin(Math.PI * u) * Math.abs(Math.sin(u * 11)) : 0;
+    b.setUint8(44 + i, Math.round(128 + 110 * env * Math.sin((i / 8000) * 2 * Math.PI * 220)));
+  }
   return URL.createObjectURL(new Blob([b.buffer], { type: 'audio/wav' }));
 };
 const LONG =
@@ -83,12 +88,12 @@ export const Card: StoryObj = {
 };
 
 export const Attachments: StoryObj = {
-  name: '첨부 10개 · 종류별(이미지 넘기기·영상·오디오·파일)·영상 실패·못 여는 소리',
+  name: '첨부 10개 · 종류별(이미지 넘기기·영상·오디오·파일)·영상 실패·못 여는 소리 · 소리 재생기(GAL-001 7)',
   render: () => ({
-    components: { BPostCard, BAttachmentView },
+    components: { BPostCard, BAttachmentView, BAudioPlayer },
     setup: () => {
       const items = mixed(silentWav());
-      return { items, rows: items.slice(6) };
+      return { items, rows: items.slice(6), tone: silentWav(true) };
     },
     template: `
       <div style="display:grid;gap:24px;max-width:470px">
@@ -96,6 +101,7 @@ export const Attachments: StoryObj = {
         <div style="display:grid;gap:8px;padding:0 12px">
           <div style="aspect-ratio:16/9"><BAttachmentView :item="items[5]" /></div>
           <BAttachmentView v-for="a in rows" :key="a.key" :item="a" />
+          <BAudioPlayer :src="tone" />
         </div>
       </div>`,
   }),

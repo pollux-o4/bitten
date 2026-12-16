@@ -1,4 +1,5 @@
-import type { AssetFileSize } from '@bitten/contracts';
+import type { AssetDto, AssetFileSize } from '@bitten/contracts';
+import { soundArt } from '@bitten/contracts';
 import sharp from 'sharp';
 
 export const THUMB_EDGE = 400;
@@ -24,6 +25,17 @@ function resized(cache: ThumbCache, edge: number): Rendition {
       const thumb = await cache.get(etag, async () => makeThumb(await read(), edge)).catch(() => undefined);
       return thumb ? { bytes: thumb, type: 'image/webp' } : { bytes: await read(), type: PNG };
     },
+  };
+}
+
+function soundRenditions(asset: Pick<AssetDto, 'id' | 'mime' | 'duration'>): Record<AssetFileSize, Rendition> {
+  const art = new TextEncoder().encode(soundArt(asset.id, asset.duration));
+  return {
+    original: {
+      etag: (tag) => tag,
+      render: async (read) => ({ bytes: await read(), type: asset.mime ?? 'application/octet-stream' }),
+    },
+    thumb: { etag: (tag) => `${tag.slice(0, -1)}-art2"`, render: async () => ({ bytes: art, type: 'image/svg+xml' }) },
   };
 }
 
@@ -85,3 +97,9 @@ export async function makeThumb(bytes: Uint8Array, edge = THUMB_EDGE): Promise<U
     .toBuffer();
   return new Uint8Array(out);
 }
+
+/** GAL-001 7 자산 종류별 내려받기(Strategy): 소리는 원본을 제 MIME으로·썸네일은 소리 그림, 그 밖은 그림 변환. */
+export const renditionsFor = (
+  asset: Pick<AssetDto, 'id' | 'media' | 'mime' | 'duration'>,
+  images: Record<AssetFileSize, Rendition>,
+): Record<AssetFileSize, Rendition> => (asset.media === 'audio' ? soundRenditions(asset) : images);

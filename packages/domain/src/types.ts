@@ -12,6 +12,7 @@ export interface EngineHealth {
   readonly instance?: string;
 }
 
+/** ComfyUI 결과 파일 참조(/view). 이름과 달리 그림·소리 모두(GAL-001 7). */
 export interface ImageRef {
   readonly filename: string;
   readonly subfolder: string;
@@ -130,7 +131,7 @@ export interface ComfyPort {
   act?(workflow: unknown, values: Readonly<Record<string, unknown>>, action: string): Promise<SurfaceOutcome>;
   interact?(event: SurfaceEvent): Promise<SurfaceOutcome>;
   history?(sinceCursor?: string): Promise<HistoryPage>;
-  hasNode?(classType: string): Promise<boolean>;
+  hasNode?(classType: string, version?: string): Promise<boolean>;
   forget?(promptId: string): Promise<void>;
 }
 
