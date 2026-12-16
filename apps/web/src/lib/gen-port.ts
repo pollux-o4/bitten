@@ -26,6 +26,8 @@ export interface GenPort {
   options: (workflow: string) => readonly WorkflowOptionDto[] | undefined;
   load: (workflow: string) => Promise<unknown>;
   run: (custom: string, req: RunDto) => Promise<unknown>;
+  /** JOB-002: 대기·생성 중 작업 멈추기. 없으면(참여자) 멈춤 버튼을 그리지 않는다. */
+  cancel?: (job: string) => Promise<unknown>;
   pickable: ComputedRef<readonly EngineDto[]>;
   engine: Ref<string>;
   error: ComputedRef<string>;

@@ -918,6 +918,7 @@ const dict = {
   'job.status.done': 'Done',
   'job.status.failed': 'Failed',
   'job.status.canceled': 'Canceled',
+  'job.cancel.action': 'Stop generating',
   'time.duration.seconds': '{s}s',
   'time.duration.minutes': '{m}m',
   'time.duration.minSec': '{m}m {s}s',

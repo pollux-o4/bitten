@@ -919,6 +919,7 @@ export const ko = {
   'job.status.done': '완료',
   'job.status.failed': '실패',
   'job.status.canceled': '취소됨',
+  'job.cancel.action': '생성 멈추기',
   'time.duration.seconds': '{s}초',
   'time.duration.minutes': '{m}분',
   'time.duration.minSec': '{m}분 {s}초',

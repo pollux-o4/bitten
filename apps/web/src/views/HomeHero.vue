@@ -28,7 +28,7 @@ const engine = computed(() =>
 );
 </script>
 <template>
-  <JobProgressTile v-if="now" :job="now" :name="name" :engine="engine" :preview-url="gen.previewUrl" :cell="cell" />
+  <JobProgressTile v-if="now" :job="now" :name="name" :engine="engine" :preview-url="gen.previewUrl" :cell="cell" :cancel="gen.cancel" />
   <BMediaTile v-else-if="latest" :src="latest.src" :placeholder="latest.thumb" :alt="altText(latest.prompt)" v-bind="{ ...cell, ...(gen.role === 'owner' ? { shareId: latest.id } : {}) }" @select="$emit('open', latest.id)" />
   <BTile v-else data-testid="home-empty" :rows="2" class="empty"><BEmpty icon="photos">{{ t('home.empty.note') }}</BEmpty></BTile>
 </template>

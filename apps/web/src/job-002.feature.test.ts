@@ -2,6 +2,7 @@ import { describeFeature, loadFeature } from '@amiceli/vitest-cucumber';
 import { createStageSequencer, stageSteps } from '@bitten/ui';
 import { expect } from 'vitest';
 import { heroJob, STAGE_ORDER, stageShape, waitingCount } from './lib/home-layout';
+import { useJobStop } from './lib/job-stop';
 
 // JOB-002 홈 무대 모양 정본은 features/JOB-002.feature, 규칙 정본은 lib/home-layout.ts stageShape.
 const feature = await loadFeature('apps/web/features/JOB-002.feature');
@@ -15,6 +16,38 @@ const parse = (s: string) => {
 const show = (s: { split: boolean; shape: string }) => `${s.split ? '실행' : '대기'}·${s.shape}`;
 
 describeFeature(feature, ({ Scenario, ScenarioOutline }) => {
+  Scenario('job_002_stop 멈춤은 누르는 즉시 멈추는 중이 되고 두 번 눌러도 한 번만 보낸다', ({ Given, When, Then }) => {
+    const sent: string[] = [];
+    let s!: ReturnType<typeof useJobStop>;
+    Given('생성 중인 작업 "a"', () => {
+      s = useJobStop(
+        () => 'a',
+        () => async (id) => void sent.push(id),
+      );
+    });
+    When('멈춤을 두 번 누르면', () => {
+      void s.stop();
+      void s.stop();
+    });
+    Then('멈추는 중이고 취소 요청은 "a" 한 번이다', () => {
+      expect(s.stopping.value).toBe(true);
+      expect(sent).toEqual(['a']);
+    });
+  });
+  Scenario('job_002_stop_retry 멈춤 요청이 실패하면 다시 누를 수 있다', ({ Given, When, Then }) => {
+    let s!: ReturnType<typeof useJobStop>;
+    Given('생성 중인 작업 "a"이고 취소 요청이 실패한다', () => {
+      s = useJobStop(
+        () => 'a',
+        () => () => Promise.reject(new Error('down')),
+      );
+    });
+    When('멈춤을 누르면', async () => {
+      await s.stop();
+    });
+    Then('멈추는 중이 풀린다', () => expect(s.stopping.value).toBe(false));
+  });
+
   let got = '';
   ScenarioOutline('칸 모양이 바뀌면 늘 대기 사각형을 거친다', ({ Given, When, Then }, ex) => {
     let from = parse('');
