@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { BChip, BError, BIcon, BPressButton, BTile, t } from '@bitten/ui';
 import { computed, ref, watch } from 'vue';
-import { softBreaks } from '../lib/format';
 import { useGen } from '../lib/gen-port';
 import CustomRun from './CustomRun.vue';
 
@@ -59,8 +58,8 @@ const created = (id: string) => {
 <template>
   <BTile :span="4">
     <div class="b-form">
-      <div class="b-chips b-scroll-x" role="group" :aria-label="t('custom.tile.group')">
-        <BChip v-for="c in gen.customs.value" :key="c.id" :pressed="mode !== 'add' && picked === c.id" @toggle="select(c.id)">{{ softBreaks(c.name) }}</BChip>
+      <div class="b-chips chips" role="group" :aria-label="t('custom.tile.group')">
+        <BChip v-for="c in gen.customs.value" :key="c.id" :pressed="mode !== 'add' && picked === c.id" @toggle="select(c.id)"><span class="name" :title="c.name">{{ c.name }}</span></BChip>
         <BChip v-if="owner" :pressed="mode === 'add'" @toggle="mode = 'add'"><BIcon name="plus" :size="14" /> {{ t('custom.tile.add') }}</BChip>
       </div>
       <component :is="editors.add" v-if="editors && mode === 'add'" @created="created" @cancel="mode = 'run'" />
@@ -78,4 +77,8 @@ const created = (id: string) => {
 </template>
 <style scoped>
 .empty{display:grid;gap:10px;justify-items:start}
+/* 커스텀 칩은 넘기지 않고 줄을 바꾼다: 추가하기가 늘 보인다. */
+.chips{flex-wrap:wrap;row-gap:8px}
+.chips>*{max-width:100%}
+.name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 </style>
