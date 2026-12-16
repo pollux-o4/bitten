@@ -28,6 +28,12 @@ const layout: WorkflowLayoutDto = {
 };
 
 describe('workflowSections', () => {
+  it('wf_002_group_hosted: 지도에 제 노드가 없는 칸은 그 칸을 그리는 노드(위젯 from) 아래에 선다', () => {
+    const host = { ...node('2', 10, 10), title: '우회기', widgets: [{ name: 'on', from: 'group:1', value: true }] };
+    const nodes = sectionsOf([opt('group:1', 'on', 'boolean')], { ...layout, nodes: [host] }).flatMap((s) => s.nodes);
+    expect(nodes.map((n) => [n.id, n.title])).toEqual([['2', '우회기']]);
+  });
+
   it('wf_002_노드는_담는_묶음으로', () => {
     expect([...groupOfNodes(layout)]).toEqual([
       ['1', 0],

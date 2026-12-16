@@ -94,7 +94,7 @@ const press = (pill = false) => emit('press', props.node.id, pill);
         <text :x="w.x + w.w / 2" :y="w.y + 14" class="widget" text-anchor="middle" :fill="NODE.text">{{ clip(String(w.value ?? w.name), w.w - 16) }}</text>
       </template>
       <template v-else-if="w.kind === 'toggle'">
-        <text :x="w.x + 2" :y="w.y + 14" class="widget" :fill="NODE.dim">{{ w.name }}</text>
+        <text :x="w.x + 2" :y="w.y + 14" class="widget" :fill="NODE.dim">{{ clip(w.name, w.w - 40) }}</text>
         <rect :x="w.x + w.w - 30" :y="w.y + 2" width="30" height="16" rx="8" :fill="w.value ? 'var(--tint)' : '#555'" class="frame" />
         <circle :cx="w.value ? w.x + w.w - 9 : w.x + w.w - 21" :cy="w.y + 10" r="6" fill="#eee" />
       </template>

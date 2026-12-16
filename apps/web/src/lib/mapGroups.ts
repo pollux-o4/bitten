@@ -19,5 +19,10 @@ export function groupOfNodes(layout: WorkflowLayoutDto): Map<string, number> {
 }
 
 /** 노드가 든 묶음. 서브그래프 안쪽 노드(18:7)는 최상위 상자(18)의 묶음을 따른다. 없으면 -1. */
-export const groupAt = (groups: ReadonlyMap<string, number>, id: string) =>
-  groups.get(id) ?? groups.get(id.split(':')[0] ?? '') ?? -1;
+// WF-002 묶음 켜기: 묶음 스위치 칸(노드 'group:<순번>')은 그 묶음 자리에 선다.
+const SWITCH = /^group:(\d+)$/;
+export const groupAt = (groups: ReadonlyMap<string, number>, id: string) => {
+  const own = SWITCH.exec(id);
+  if (own) return Number(own[1]);
+  return groups.get(id) ?? groups.get(id.split(':')[0] ?? '') ?? -1;
+};

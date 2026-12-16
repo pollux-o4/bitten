@@ -7,6 +7,7 @@ import {
   applyWidgetValues,
   arrange,
   type ComfyPort,
+  groupSwitches,
   layoutOf,
   type NodeLocale,
   optionsOf,
@@ -73,10 +74,10 @@ async function readDetail(
   live?: Live,
 ): Promise<WorkflowDetailDto> {
   const { engine, path, raw, modified } = await openWorkflowFile(deps.engines, id);
-  const [stored, locale] = await Promise.all([
+  const [{ reading: stored, switches }, locale] = await Promise.all([
     readWith(engine, raw, values).then(
-      (r) => r.reading,
-      (err: unknown): WorkflowReading => ({ ...UNREAD, blocked: messageOf(err) }),
+      (r) => ({ reading: r.reading, switches: groupSwitches(r.raw) }),
+      (err: unknown) => ({ reading: { ...UNREAD, blocked: messageOf(err) } as WorkflowReading, switches: [] }),
     ),
     deps.lang ? engine.nodeLocale(deps.lang) : Promise.resolve(NO_LOCALE),
   ]);
@@ -116,17 +117,19 @@ async function readDetail(
     groups: groupsOf(prompt),
     ...(shape.length ? { shape: [...shape] } : {}),
     ...(special.length ? { special } : {}),
-    options: optionsOf(prompt, { combos: choices, except: read.special, uploads: read.uploads }).map((o) => {
-      const list = choices[o.key];
-      const meta = labels[`${o.node}.${o.key.slice(o.node.length + 1).split('#')[0]}`];
-      return {
-        ...o,
-        type: prompt[o.node]?.class_type ?? '',
-        ...(meta?.label ? { label: meta.label } : {}),
-        ...(meta?.hint ? { hint: meta.hint } : {}),
-        ...(list ? { choices: [...list] } : {}),
-      };
-    }),
+    options: optionsOf(prompt, { combos: choices, except: read.special, uploads: read.uploads })
+      .map((o) => {
+        const list = choices[o.key];
+        const meta = labels[`${o.node}.${o.key.slice(o.node.length + 1).split('#')[0]}`];
+        return {
+          ...o,
+          type: prompt[o.node]?.class_type ?? '',
+          ...(meta?.label ? { label: meta.label } : {}),
+          ...(meta?.hint ? { hint: meta.hint } : {}),
+          ...(list ? { choices: [...list] } : {}),
+        };
+      })
+      .concat(switches),
     ...(block ? { memberBlock: block } : {}),
     graph: prompt as Record<string, unknown>,
   };

@@ -32,6 +32,20 @@ describe('ADR-0009 워크플로 읽기', () => {
     expect(dropped('1.mode')).toBe(false);
   });
 
+  it('wf_002_group_read: 묶음 스위치는 엔진이 읽기 전 원본 mode로 얹고 값으로는 넘기지 않는다', async () => {
+    const seen: unknown[] = [];
+    const engine = {
+      interpret: async (raw: unknown, values?: Readonly<Record<string, unknown>>) => {
+        seen.push([raw, values]);
+        return reading({});
+      },
+    };
+    const raw = { nodes: [{ id: 1, pos: [0, 0], size: [10, 10], mode: 0 }], groups: [{ bounding: [-5, -5, 50, 50] }] };
+    const out = await readWith(engine, raw, { 'group:0.on': false });
+    expect((out.raw as typeof raw).nodes[0]?.mode).toBe(4);
+    expect(seen).toEqual([[out.raw, undefined]]);
+  });
+
   it('wf_002_읽은 결과는 저장해 두고 읽는 방식·워크플로·노드 정의·값이 바뀔 때만 다시 읽으며 실패는 남기지 않는다', async () => {
     let reads = 0;
     let fail = false;

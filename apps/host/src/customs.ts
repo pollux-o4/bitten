@@ -17,9 +17,9 @@ interface Deps {
 }
 
 /** 키가 그래프 옵션인지 확인한다(CUS-001: 없는 키는 저장 전에 막는다). */
-function checkKeys({ options }: Loaded, keys: readonly string[]): void {
+function checkKeys({ options, skipped }: Loaded, keys: readonly string[]): void {
   const known = new Set(options.map((o) => o.key));
-  const bad = keys.filter((k) => !known.has(k));
+  const bad = keys.filter((k) => !known.has(k) && !skipped(k));
   if (bad.length) throw new HttpError(400, `unknown option: ${bad.join(', ')}`, 'request.invalid');
 }
 

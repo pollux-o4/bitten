@@ -181,8 +181,33 @@ const bittenPage = (() => {
     return at < 0 ? undefined : at;
   };
 
+  /** 묶음의 칸 노드 이름(`group:[<서브그래프 id>/]<순번>`). 최상위·서브그래프 어디에도 없으면 undefined. */
+  function groupNodeOf(group) {
+    const root = app.rootGraph ?? app.graph;
+    const graphs = [['', root], ...[...(root?.subgraphs?.values?.() ?? [])].map((g) => [g.id, g])];
+    for (const [scope, g] of graphs) {
+      const at = (g?.groups ?? []).indexOf(group);
+      if (at >= 0) return `group:${scope ? `${scope}/` : ''}${at}`;
+    }
+    return undefined;
+  }
+
+  /**
+   * WF-002 묶음 켜기: 묶음을 가리키는 켜기 위젯(rgthree 묶음 우회기·뮤터 줄 등, value.toggled + widget.group)은
+   * host의 묶음 스위치 칸(`group:[<서브그래프 id>/]<순번>.on`)을 가리키는 줄이 된다.
+   */
+  function groupSwitchRow(w) {
+    if (!w.group || typeof w.value?.toggled !== 'boolean') return undefined;
+    const from = groupNodeOf(w.group);
+    if (!from) return undefined;
+    const label = (typeof w.label === 'string' && w.label) || w.group.title;
+    return { name: 'on', from, value: w.value.toggled, kind: 'toggle', ...(label ? { label } : {}) };
+  }
+
   /** 위젯 하나를 칸(chains)·shape·special·uploads에 올리고, 보일 값이면 행을 돌려준다. */
   function visitWidget(acc, id, node, w) {
+    const toggle = id.includes(':') ? undefined : groupSwitchRow(w);
+    if (toggle) return toggle;
     if (w.hidden && !node.subgraph) {
       register(acc, `${id}.${w.name}`, node, w, id);
       return undefined;

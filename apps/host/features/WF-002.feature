@@ -109,3 +109,13 @@ Feature: 워크플로 옵션 — ComfyUI가 고칠 수 있는 값은 모두 칸�
     Given 번역은 "40.profile_id"를 "모델·프로필"과 설명 "서버 종류에 따라"로 주고 화면은 "모델"로 읽었다
     When 이름을 합치면
     Then "40.profile_id"의 이름은 "모델"이고 설명은 "서버 종류에 따라"다
+
+  Scenario Outline: wf_002_group_off 꺼진 묶음 안 노드는 실행에서 건너뛴다
+    Given 묶음 "img2" 안에 이미지 노드 2가 있다
+    When 묶음 스위치를 "<스위치>"로 두고 실행 그래프를 만들면
+    Then 노드 2의 mode는 <mode>다
+
+    Examples:
+      | 스위치 | mode |
+      | 켬     | 0    |
+      | 끔     | 4    |

@@ -63,6 +63,14 @@ function looseSections(nodes: NodeValues[], title: string): Section[] {
   });
 }
 
+/** 칸 키 → 그 칸을 위젯 줄로 그리는 노드(위젯 from이 가리키는 칸). */
+function shownAt(layout?: WorkflowLayoutDto): Map<string, string> {
+  const out = new Map<string, string>();
+  for (const n of layout?.nodes ?? [])
+    for (const w of n.widgets ?? []) if (w.from) out.set(`${w.from}.${w.name}`, n.id);
+  return out;
+}
+
 export function sectionsOf(
   options: readonly WorkflowOptionDto[],
   layout?: WorkflowLayoutDto,
@@ -74,10 +82,13 @@ export function sectionsOf(
   const groupIdx = layout ? groupOfNodes(layout) : new Map<string, number>();
 
   const isKey = (o: WorkflowOptionDto) => KEY_ROLES.includes(o.role);
+  const shown = shownAt(layout);
+  // 지도에 제 노드가 없는 칸(묶음 스위치 등)은 그 칸을 그리는 노드(예: 묶음 우회기)에 선다: 지도·인스펙터·커스텀이 같은 자리.
+  const home = (o: WorkflowOptionDto) => (at.has(o.node) ? o.node : (shown.get(o.key) ?? o.node));
   const nodes = [
     ...bucket(
       options.filter((o) => !isKey(o)),
-      (o) => o.node,
+      home,
     ),
   ]
     .map(

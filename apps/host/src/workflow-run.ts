@@ -68,7 +68,7 @@ async function execute(deps: Deps, plan: RunPlan, requirePro: RequirePro): Promi
   const engine = plan.runOn ?? source;
   if (deps.engines.list()[0]?.id !== engine.id) requirePro('multiEngine');
   // 워크플로 정본은 그 파일이 놓인 엔진(source)에서 읽고, 실행만 고른 엔진에서 한다.
-  const loaded = await loadPrompt(deps.store, source, path, plan.workflow, plan.values);
+  const loaded = await loadPrompt(deps.store, source, path, plan.workflow, plan.values, { skipEmptyImages: true });
   // SHARE-008 1: 실행할 엔진 기준으로 다시 판정, 디스크로 대신 쓰지 않는다.
   const block = plan.sealTo && (await memberBlock(engine, loaded.prompt));
   if (block) throw new HttpError(503, `member run blocked: ${block}`, 'share.nodeMissing');

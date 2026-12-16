@@ -3,7 +3,16 @@ import { runInNewContext } from 'node:vm';
 import { describeFeature, loadFeature } from '@amiceli/vitest-cucumber';
 import { createComfyHttp, nodeDesc } from '@bitten/comfy';
 import type { NodeLocale } from '@bitten/domain';
-import { type ApiGraph, applyValues, inputAt, layoutOf, optionsOf, type WorkflowLayout } from '@bitten/domain';
+import {
+  type ApiGraph,
+  applyValues,
+  inputAt,
+  layoutOf,
+  optionsOf,
+  splitGroupValues,
+  type WorkflowLayout,
+  withGroupModes,
+} from '@bitten/domain';
 import { expect, vi } from 'vitest';
 import { withLive } from '../../../packages/comfy/src/choices.ts';
 import { fakeReading } from '../../../packages/comfy/src/fake-reading.ts';
@@ -464,4 +473,20 @@ describeFeature(feature, ({ Scenario, ScenarioOutline }) => {
       });
     },
   );
+
+  ScenarioOutline('wf_002_group_off 꺼진 묶음 안 노드는 실행에서 건너뛴다', ({ Given, When, Then }, ex) => {
+    let raw: { nodes: { id: number; pos: number[]; size: number[]; mode: number }[]; groups: unknown[] };
+    let mode = -1;
+    Given('묶음 {string} 안에 이미지 노드 2가 있다', (_c, title: string) => {
+      raw = {
+        nodes: [{ id: 2, pos: [10, 10], size: [100, 50], mode: 0 }],
+        groups: [{ title, bounding: [0, 0, 200, 100] }],
+      };
+    });
+    When('묶음 스위치를 {string}로 두고 실행 그래프를 만들면', () => {
+      const { groups } = splitGroupValues({ 'group:0.on': ex['스위치'] === '켬', '2.image': 'a.png' });
+      mode = (withGroupModes(raw, groups) as typeof raw).nodes[0]?.mode ?? -1;
+    });
+    Then('노드 2의 mode는 <mode>다', () => expect(mode).toBe(Number(ex.mode)));
+  });
 });

@@ -1,7 +1,7 @@
 // ADR-0009
 import { createHash } from 'node:crypto';
 import type { FrontendReader } from '@bitten/comfy';
-import { type ComfyPort, inputAt, type WorkflowReading } from '@bitten/domain';
+import { type ComfyPort, inputAt, splitGroupValues, type WorkflowReading, withGroupModes } from '@bitten/domain';
 import type { Store } from './store.ts';
 
 type Values = Readonly<Record<string, unknown>>;
@@ -13,8 +13,11 @@ type Values = Readonly<Record<string, unknown>>;
 export async function readWith(
   engine: Pick<ComfyPort, 'interpret'>,
   raw: unknown,
-  values: Values = {},
-): Promise<{ reading: WorkflowReading; dropped: (key: string) => boolean }> {
+  all: Values = {},
+): Promise<{ reading: WorkflowReading; raw: unknown; dropped: (key: string) => boolean }> {
+  // WF-002 묶음 켜기: 묶음 스위치는 엔진 화면이 변환하기 전 원본에 얹는다(건너뛴 노드의 이어 주기는 ComfyUI가 한다).
+  const { groups, rest: values } = splitGroupValues(all);
+  raw = withGroupModes(raw, groups);
   let reading = await engine.interpret(raw);
   const applied: Record<string, unknown> = {};
   for (;;) {
@@ -28,6 +31,7 @@ export async function readWith(
   const parents = Object.keys(applied).map((k) => `${k}.`);
   return {
     reading,
+    raw,
     dropped: (key) => parents.some((p) => key.startsWith(p)) && inputAt(last.prompt, key) === undefined,
   };
 }

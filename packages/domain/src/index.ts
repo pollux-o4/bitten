@@ -19,7 +19,16 @@ export {
   type SettleInput,
   type Settlement,
 } from './fair-scheduler.ts';
-export { type ApiGraph, type ApiNode, inputAt } from './graph.ts';
+export { type ApiGraph, type ApiNode, inputAt, optionPath } from './graph.ts';
+export {
+  bypassNodes,
+  groupSwitches,
+  isGroupKey,
+  splitGroupValues,
+  topNodeIds,
+  topNodeOf,
+  withGroupModes,
+} from './group-switch.ts';
 export { pruneIdleBranches } from './idle-branch.ts';
 export {
   canTransition,

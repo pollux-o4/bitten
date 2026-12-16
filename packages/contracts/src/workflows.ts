@@ -16,6 +16,8 @@ export const WorkflowOptionDto = v.object({
   hint: v.optional(v.string()),
   choices: v.optional(v.array(v.string())),
   secret: Secret,
+  /** WF-002 묶음 켜기: 이 스위치가 꺼지면 실행에서 빠지는 칸 노드. */
+  controls: v.optional(v.array(v.string())),
 });
 export type WorkflowOptionDto = v.InferOutput<typeof WorkflowOptionDto>;
 
