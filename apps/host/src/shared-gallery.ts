@@ -2,8 +2,15 @@
 import { createHash, randomBytes } from 'node:crypto';
 import {
   ACTIVITY_MAX,
+  ATTACH_BYTES,
   type ActivityDto,
+  type AttachmentDto,
+  attachmentKind,
+  CHANNEL_MEMBER_MAX,
+  type ChannelDto,
+  type ChannelListDto,
   type CommentDto,
+  type CreateChannelDto,
   commentText,
   DM_KEYS_MAX,
   type DmKeysDto,
@@ -11,29 +18,35 @@ import {
   type LikeStateDto,
   type MessageDto,
   memberName,
+  type PinPostDto,
+  POST_ATTACH_MAX,
+  POSTER_BYTES,
   type PostTextDto,
+  postText,
   type ProfileAvatarDto,
   type ProfileDto,
-  type PublishSharedDto,
+  type PublishPostDto,
   profileBio,
+  type ReorderChannelsDto,
   type SealKeyDto,
   type SendSealedDto,
   type SharedItemDto,
   type ThreadDto,
+  type UpdateChannelDto,
   type UpdateProfileDto,
 } from '@bitten/contracts';
-import { canUnpublish, sharedCopy } from '@bitten/domain';
+import { canUnpublish } from '@bitten/domain';
 import { HttpError } from './errors.ts';
 import { imageInfo } from './image.ts';
-import { type ListFilters, type ListQuery, pageOf } from './listing.ts';
+import type { ListQuery } from './listing.ts';
 import type { PlanService } from './plan.ts';
 import type { Who } from './share-access.ts';
 import type {
   AuditRecord,
+  ChannelRecord,
   CommentRecord,
   MessageRecord,
   ProfileRecord,
-  SharedImageRecord,
   SharedItemRecord,
 } from './share-records.ts';
 import type { Store } from './store.ts';
@@ -94,16 +107,35 @@ const releaseLikes = (likes: Store['likes'], removedItems: Set<string>, owner: s
   }
 };
 
+const removeItemBlobs = (sharedImages: Store['sharedImages'], r: SharedItemRecord): void => {
+  sharedImages.remove(r.id);
+  for (const a of r.attachments ?? []) {
+    sharedImages.remove(`${r.id}:${a.index}`);
+    if (a.poster) sharedImages.remove(`${r.id}:${a.index}:p`);
+  }
+};
+
 export function releaseShared(
   store: Pick<
     Store,
-    'sharedItems' | 'sharedImages' | 'avatarImages' | 'profiles' | 'comments' | 'likes' | 'messages' | 'dmKeys'
+    | 'sharedItems'
+    | 'sharedImages'
+    | 'avatarImages'
+    | 'profiles'
+    | 'comments'
+    | 'likes'
+    | 'messages'
+    | 'dmKeys'
+    | 'channels'
   >,
   owner: string,
   mode: 'remove' | 'anonymize',
 ): void {
   store.profiles.remove(owner);
   store.avatarImages.remove(owner);
+  for (const ch of store.channels.list()) {
+    if (ch.owner === owner) store.channels.save({ ...ch, owner: HOST_ID });
+  }
   const removedItems = new Set<string>();
   for (const r of store.sharedItems.list()) {
     if (r.owner !== owner) continue;
@@ -113,7 +145,7 @@ export function releaseShared(
     } else {
       removedItems.add(r.id);
       store.sharedItems.remove(r.id);
-      store.sharedImages.remove(r.id);
+      removeItemBlobs(store.sharedImages, r);
     }
   }
   releaseComments(store.comments, removedItems, owner, mode);
@@ -167,6 +199,23 @@ const nextAvatar = (
 
 export function createSharedGallery({ store, now, plan, note }: Deps) {
   const notFound = () => new HttpError(404, 'shared item not found', 'asset.notFound');
+  const channelNotFound = () => new HttpError(404, 'channel not found', 'channel.notFound');
+  const attachmentsOf = (r: SharedItemRecord): AttachmentDto[] => {
+    if (r.attachments !== undefined) return r.attachments;
+    if (!r.type) return [];
+    const blob = store.sharedImages.get(r.id);
+    const size = blob ? Buffer.from(blob.data, 'base64url').byteLength : 0;
+    return [
+      {
+        index: 0,
+        kind: 'image',
+        type: `image/${r.type}`,
+        size,
+        poster: false,
+        ...(r.settings ? { settings: r.settings } : {}),
+      },
+    ];
+  };
   const toDto = (r: SharedItemRecord, me: Actor, comments: number, likes: number, liked: boolean): SharedItemDto => ({
     id: r.id,
     createdAt: r.createdAt,
@@ -178,8 +227,20 @@ export function createSharedGallery({ store, now, plan, note }: Deps) {
     comments,
     likes,
     liked,
+    attachments: attachmentsOf(r),
+    ...(r.body !== undefined ? { body: r.body } : {}),
+    ...(r.channel !== undefined ? { channel: r.channel } : {}),
+    ...(r.pinnedAt !== undefined ? { pinned: true } : {}),
     ...(r.settings ? { settings: r.settings } : {}),
     ...(r.sensitive ? { sensitive: true } : {}),
+  });
+  const channelDto = (c: ChannelRecord, me: Actor): ChannelDto => ({
+    id: c.id,
+    name: c.name,
+    ...(c.about ? { about: c.about } : {}),
+    owner: authorOf(c.owner),
+    mine: c.owner === me.id,
+    editable: me.host || c.owner === me.id,
   });
   /** 방에 있는 사람(방장 + 내보내지 않은 참여자). */
   const people = (): Actor[] => [
@@ -264,7 +325,7 @@ export function createSharedGallery({ store, now, plan, note }: Deps) {
 
   return {
     /** 6·10: 방 사람 모두가 본다. 방장 Pro가 끝나면 402. */
-    list(who: Who, q: ListQuery<SharedFilter>): SharedItemDto[] {
+    list(who: Who, q: ListQuery<SharedFilter>, channel?: string): SharedItemDto[] {
       const me = actorOf(who);
       plan.require('share');
       const counts = new Map<string, number>();
@@ -277,40 +338,75 @@ export function createSharedGallery({ store, now, plan, note }: Deps) {
         likeCounts.set(l.item, (likeCounts.get(l.item) ?? 0) + 1);
         if (l.owner === me.id) likedByMe.add(l.item);
       }
-      const filters: ListFilters<SharedItemRecord, SharedFilter> = { mine: (r) => r.owner === me.id };
-      return pageOf(store.sharedItems.list(), q, filters).map((r) =>
-        toDto(r, me, counts.get(r.id) ?? 0, likeCounts.get(r.id) ?? 0, likedByMe.has(r.id)),
-      );
+      const all = store.sharedItems.list().filter((r) => {
+        if (channel !== undefined && r.channel !== channel) return false;
+        if (q.only === 'mine' && r.owner !== me.id) return false;
+        return true;
+      });
+      const pinned = all.filter((r) => r.pinnedAt !== undefined).sort((a, b) => (a.pinnedAt ?? 0) - (b.pinnedAt ?? 0));
+      const unpinned = all.filter((r) => r.pinnedAt === undefined);
+      if (q.order === 'old') unpinned.reverse();
+      const ordered = [...pinned, ...unpinned];
+      const end = q.limit === undefined ? undefined : q.offset + q.limit;
+      return ordered
+        .slice(q.offset, end)
+        .map((r) => toDto(r, me, counts.get(r.id) ?? 0, likeCounts.get(r.id) ?? 0, likedByMe.has(r.id)));
     },
 
-    publish(who: Who, dto: PublishSharedDto): SharedItemDto {
+    publish(who: Who, dto: PublishPostDto): SharedItemDto {
       const me = actorOf(who);
       plan.require('share');
-      const copy = sharedCopy(
-        { image: dto.image, settings: dto.settings ?? {} },
-        { agreed: dto.agreed, withSettings: dto.settings !== undefined },
-      );
-      if ('rejected' in copy) throw new HttpError(400, 'consent required', 'request.invalid');
-      const info = imageInfo(copy.ok.image);
-      if (!info) throw new HttpError(415, 'not an image', 'upload.type');
+      if (!dto.agreed) throw new HttpError(400, 'consent required', 'request.invalid');
+      const checkedBody = postText(dto.body);
+      if ('rejected' in checkedBody) throw new HttpError(400, 'post body too long', 'request.invalid');
+      if (checkedBody.ok === '' && dto.attachments.length === 0) {
+        throw new HttpError(400, 'empty post', 'request.invalid');
+      }
+      if (dto.attachments.length > POST_ATTACH_MAX) {
+        throw new HttpError(400, 'too many attachments', 'request.invalid');
+      }
+      if (dto.channel !== undefined && !store.channels.get(dto.channel)) {
+        throw channelNotFound();
+      }
       const id = randomBytes(16).toString('base64url');
+      const createdAt = now();
+      const attachments: AttachmentDto[] = [];
+      const blobs: Array<{ id: string; data: string }> = [];
+      for (let i = 0; i < dto.attachments.length; i++) {
+        const a = dto.attachments[i]!;
+        const kind = attachmentKind(a.type);
+        if (a.bytes.byteLength > ATTACH_BYTES[kind]) {
+          throw new HttpError(400, 'attachment too large', 'request.invalid');
+        }
+        if (a.poster && a.poster.byteLength > POSTER_BYTES) {
+          throw new HttpError(400, 'poster too large', 'request.invalid');
+        }
+        attachments.push({
+          index: i,
+          kind,
+          type: a.type,
+          size: a.bytes.byteLength,
+          ...(a.name !== undefined ? { name: a.name } : {}),
+          poster: a.poster !== undefined,
+          ...(a.settings !== undefined ? { settings: a.settings } : {}),
+        });
+        blobs.push({ id: `${id}:${i}`, data: Buffer.from(a.bytes).toString('base64url') });
+        if (a.poster) {
+          blobs.push({ id: `${id}:${i}:p`, data: Buffer.from(a.poster).toString('base64url') });
+        }
+      }
       const record: SharedItemRecord = {
         id,
-        createdAt: now(),
+        createdAt,
         owner: me.id,
-        type: info.type,
         ...(me.name !== undefined ? { name: me.name } : {}),
-        ...(copy.ok.settings ? { settings: copy.ok.settings } : {}),
+        ...(checkedBody.ok !== '' ? { body: checkedBody.ok } : {}),
+        attachments,
+        ...(dto.channel !== undefined ? { channel: dto.channel } : {}),
         ...(dto.sensitive ? { sensitive: true } : {}),
       };
-      // 목록은 메타만 읽도록 그림은 따로 둔다(목록 비용이 그림 크기에 비례하지 않게).
-      const blob: SharedImageRecord = {
-        id,
-        createdAt: record.createdAt,
-        data: Buffer.from(dto.image).toString('base64url'),
-      };
       store.transaction(() => {
-        store.sharedImages.save(blob);
+        for (const b of blobs) store.sharedImages.save({ id: b.id, createdAt, data: b.data });
         store.sharedItems.save(record);
       });
       note('publish', me.host ? undefined : me.id, id);
@@ -324,7 +420,7 @@ export function createSharedGallery({ store, now, plan, note }: Deps) {
       if (!canUnpublish(me, r.owner)) throw new HttpError(403, 'only owner or host can unpublish', 'share.notAllowed');
       store.transaction(() => {
         store.sharedItems.remove(id);
-        store.sharedImages.remove(id);
+        removeItemBlobs(store.sharedImages, r);
         for (const c of store.comments.list()) {
           if (c.item === id) store.comments.remove(c.id);
         }
@@ -335,13 +431,145 @@ export function createSharedGallery({ store, now, plan, note }: Deps) {
       note('unpublish', me.host ? undefined : me.id, id);
     },
 
-    file(who: Who, id: string): { file: Uint8Array; type: string } {
+    file(who: Who, id: string, index = 0, poster = false): { file: Uint8Array; type: string } {
       actorOf(who);
       plan.require('share');
       const r = store.sharedItems.get(id);
-      const blob = r && store.sharedImages.get(id);
-      if (!r || !blob) throw notFound();
-      return { file: Buffer.from(blob.data, 'base64url'), type: `image/${r.type}` };
+      if (!r) throw notFound();
+      if (r.attachments === undefined && r.type) {
+        if (index !== 0 || poster) throw notFound();
+        const blob = store.sharedImages.get(id);
+        if (!blob) throw notFound();
+        return { file: Buffer.from(blob.data, 'base64url'), type: `image/${r.type}` };
+      }
+      const att = r.attachments?.find((a) => a.index === index);
+      if (!att) throw notFound();
+      if (poster) {
+        if (!att.poster) throw notFound();
+        const blob = store.sharedImages.get(`${id}:${index}:p`);
+        if (!blob) throw notFound();
+        const file = Buffer.from(blob.data, 'base64url');
+        const info = imageInfo(file);
+        return { file, type: info ? `image/${info.type}` : 'image/jpeg' };
+      }
+      const blob = store.sharedImages.get(`${id}:${index}`);
+      if (!blob) throw notFound();
+      return { file: Buffer.from(blob.data, 'base64url'), type: att.type || 'application/octet-stream' };
+    },
+
+    pin(who: Who, id: string, dto: PinPostDto): SharedItemDto {
+      const me = actorOf(who);
+      if (!me.host) throw new HttpError(403, 'only host can pin', 'share.ownerOnly');
+      plan.require('share');
+      const r = store.sharedItems.get(id);
+      if (!r) throw notFound();
+      const updated: SharedItemRecord = dto.pinned
+        ? { ...r, pinnedAt: r.pinnedAt ?? now() }
+        : (() => {
+            const { pinnedAt: _p, ...rest } = r;
+            return rest;
+          })();
+      store.sharedItems.save(updated);
+      const comments = store.comments.list().filter((c) => c.item === id).length;
+      const likes = store.likes.list().filter((l) => l.item === id);
+      return toDto(updated, me, comments, likes.length, likes.some((l) => l.owner === me.id));
+    },
+
+    channels(who: Who): ChannelListDto {
+      const me = actorOf(who);
+      plan.require('share');
+      const all = store.channels.list().sort((a, b) => a.order - b.order || a.createdAt - b.createdAt);
+      const owned = all.filter((c) => c.owner === me.id).length;
+      return {
+        channels: all.map((c) => channelDto(c, me)),
+        remaining: me.host ? null : Math.max(0, CHANNEL_MEMBER_MAX - owned),
+      };
+    },
+
+    createChannel(who: Who, dto: CreateChannelDto): ChannelDto {
+      const me = actorOf(who);
+      plan.require('share');
+      const all = store.channels.list();
+      if (!me.host && all.filter((c) => c.owner === me.id).length >= CHANNEL_MEMBER_MAX) {
+        throw new HttpError(409, 'channel limit reached', 'channel.limit');
+      }
+      const lower = dto.name.toLowerCase();
+      if (all.some((c) => c.name.toLowerCase() === lower)) {
+        throw new HttpError(409, 'duplicate channel name', 'channel.duplicate');
+      }
+      const order = all.reduce((m, c) => Math.max(m, c.order), -1) + 1;
+      const rec: ChannelRecord = {
+        id: randomBytes(16).toString('base64url'),
+        createdAt: now(),
+        name: dto.name,
+        ...(dto.about ? { about: dto.about } : {}),
+        owner: me.id,
+        order,
+      };
+      store.channels.save(rec);
+      note('channel.create', me.host ? undefined : me.id, rec.id);
+      return channelDto(rec, me);
+    },
+
+    updateChannel(who: Who, id: string, dto: UpdateChannelDto): ChannelDto {
+      const me = actorOf(who);
+      plan.require('share');
+      const c = store.channels.get(id);
+      if (!c) throw channelNotFound();
+      if (!me.host && c.owner !== me.id) throw new HttpError(403, 'forbidden', 'channel.forbidden');
+      if (dto.name !== undefined) {
+        const lower = dto.name.toLowerCase();
+        if (store.channels.list().some((other) => other.id !== id && other.name.toLowerCase() === lower)) {
+          throw new HttpError(409, 'duplicate channel name', 'channel.duplicate');
+        }
+      }
+      const nextAbout = dto.about === undefined ? c.about : dto.about === '' ? undefined : dto.about;
+      const { about: _oldAbout, ...base } = c;
+      const updated: ChannelRecord = {
+        ...base,
+        name: dto.name ?? c.name,
+        ...(nextAbout !== undefined ? { about: nextAbout } : {}),
+      };
+      store.channels.save(updated);
+      note('channel.update', me.host ? undefined : me.id, id);
+      return channelDto(updated, me);
+    },
+
+    deleteChannel(who: Who, id: string): void {
+      const me = actorOf(who);
+      plan.require('share');
+      const c = store.channels.get(id);
+      if (!c) throw channelNotFound();
+      if (!me.host && c.owner !== me.id) throw new HttpError(403, 'forbidden', 'channel.forbidden');
+      store.transaction(() => {
+        store.channels.remove(id);
+        for (const r of store.sharedItems.list()) {
+          if (r.channel === id) {
+            const { channel: _ch, ...rest } = r;
+            store.sharedItems.save(rest);
+          }
+        }
+      });
+      note('channel.delete', me.host ? undefined : me.id, id);
+    },
+
+    reorderChannels(who: Who, dto: ReorderChannelsDto): ChannelListDto {
+      const me = actorOf(who);
+      if (!me.host) throw new HttpError(403, 'only host can reorder channels', 'channel.forbidden');
+      plan.require('share');
+      const all = store.channels.list();
+      const set = new Set(dto.ids);
+      if (dto.ids.length !== all.length || set.size !== all.length || all.some((c) => !set.has(c.id))) {
+        throw new HttpError(400, 'invalid channel order', 'request.invalid');
+      }
+      const byId = new Map(all.map((c) => [c.id, c]));
+      store.transaction(() => {
+        for (let i = 0; i < dto.ids.length; i++) {
+          const ch = byId.get(dto.ids[i]!)!;
+          store.channels.save({ ...ch, order: i });
+        }
+      });
+      return this.channels(who);
     },
 
     profiles(who: Who): ProfileDto[] {

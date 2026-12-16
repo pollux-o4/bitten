@@ -1,4 +1,4 @@
-import type { EnvelopeDto, SealKeyDto } from '@bitten/contracts';
+import type { AttachmentDto, EnvelopeDto, SealKeyDto } from '@bitten/contracts';
 import type { SigninState } from '@bitten/domain';
 import type { MemberShelf } from './member-shelf.ts';
 
@@ -37,9 +37,22 @@ export interface SharedItemRecord {
   createdAt: number;
   owner: string;
   name?: string;
-  type: 'png' | 'jpeg' | 'webp';
+  /** 레거시(SHARE-006) 단일 그림 형식. 새 게시물은 attachments를 쓴다. */
+  type?: 'png' | 'jpeg' | 'webp';
   settings?: Record<string, unknown>;
   sensitive?: boolean;
+  body?: string;
+  attachments?: AttachmentDto[];
+  channel?: string;
+  pinnedAt?: number;
+}
+export interface ChannelRecord {
+  id: string;
+  createdAt: number;
+  name: string;
+  about?: string;
+  owner: string;
+  order: number;
 }
 export interface SharedImageRecord {
   id: string;
@@ -108,6 +121,9 @@ export interface AuditRecord {
     | 'pause'
     | 'publish'
     | 'unpublish'
+    | 'channel.create'
+    | 'channel.update'
+    | 'channel.delete'
     | 'passkey'
     | 'signin'
     | 'locked';

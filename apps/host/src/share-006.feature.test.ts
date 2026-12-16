@@ -1,5 +1,5 @@
 import { describeFeature, loadFeature } from '@amiceli/vitest-cucumber';
-import { API, apiPath, publishSharedWire, type SharedItemDto } from '@bitten/contracts';
+import { API, apiPath, publishPostWire, type SharedItemDto } from '@bitten/contracts';
 import { canUnpublish, type Outcome, type SharedCopy, sharedCopy } from '@bitten/domain';
 import { afterAll, expect } from 'vitest';
 import { HttpError } from './errors.ts';
@@ -21,7 +21,13 @@ const room = () => {
   const plan = createPlanService({ store, now: () => 1, licenseKey: '', dev: { tier: 'pro', paywall: 'on' } });
   const gallery = createSharedGallery({ store, now: () => 1, plan, note: () => {} });
   const ann: Who = { kind: 'member', member: { id: 'ann', createdAt: 1, name: 'ann', jobs: [] } };
-  return { store, plan, gallery, ann, put: () => gallery.publish(ann, { image: PNG, agreed: true }) };
+  return {
+    store,
+    plan,
+    gallery,
+    ann,
+    put: () => gallery.publish(ann, { body: '', attachments: [{ type: 'image/png', bytes: PNG }], agreed: true }),
+  };
 };
 const status = (fn: () => unknown) => {
   try {
@@ -104,7 +110,11 @@ describeFeature(feature, ({ Scenario, ScenarioOutline }) => {
     let item: SharedItemDto;
     Given('내 결과 하나', enabledHost);
     When('동의하고 protobuf 본문으로 올리면', async () => {
-      const res = await host.wire(API.sharedGallery, publishSharedWire, { image: PNG, agreed: true });
+      const res = await host.wire(API.sharedGallery, publishPostWire, {
+        body: '',
+        attachments: [{ type: 'image/png', bytes: PNG }],
+        agreed: true,
+      });
       expect(res.status).toBe(201);
       item = (await res.json()) as SharedItemDto;
     });
@@ -128,8 +138,9 @@ describeFeature(feature, ({ Scenario, ScenarioOutline }) => {
     let id = '';
     Given('내 결과 하나', enabledHost);
     When('민감한 콘텐츠를 "<민감>"으로 protobuf 본문으로 올리면', async () => {
-      const res = await host.wire(API.sharedGallery, publishSharedWire, {
-        image: PNG,
+      const res = await host.wire(API.sharedGallery, publishPostWire, {
+        body: '',
+        attachments: [{ type: 'image/png', bytes: PNG }],
         agreed: true,
         sensitive: v.민감 === '켬',
       });

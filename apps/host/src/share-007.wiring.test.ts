@@ -2,7 +2,7 @@
 import { generateKeyPairSync } from 'node:crypto';
 import type { AddressInfo } from 'node:net';
 import { createFakeComfy } from '@bitten/comfy';
-import { API, accountKeys, PROTOBUF_TYPE, publishSharedWire } from '@bitten/contracts';
+import { API, accountKeys, PROTOBUF_TYPE, publishPostWire } from '@bitten/contracts';
 import type { ComfyPort } from '@bitten/domain';
 import { afterEach, expect, it } from 'vitest';
 import { createApp } from './app.ts';
@@ -72,7 +72,9 @@ it('share_007_leave_wiring', async () => {
         await fetch(`${base}${API.memberGallery}`, {
           method: 'POST',
           headers: { 'content-type': PROTOBUF_TYPE, cookie, 'x-forwarded-for': encodeURIComponent(name) },
-          body: Buffer.from(publishSharedWire.encode({ image: png, agreed: true })),
+          body: Buffer.from(
+            publishPostWire.encode({ body: '', attachments: [{ type: 'image/png', bytes: png }], agreed: true }),
+          ),
         })
       ).status,
     ).toBe(201);

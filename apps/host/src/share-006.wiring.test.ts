@@ -1,7 +1,7 @@
 // SHARE-006: 공용 갤러리가 HTTP에서 방장·참여자 양쪽으로 이어졌는지(가짜 엔진).
 import type { AddressInfo } from 'node:net';
 import { createFakeComfy } from '@bitten/comfy';
-import { API, apiPath, PROTOBUF_TYPE, publishSharedWire, type SharedItemDto } from '@bitten/contracts';
+import { API, apiPath, PROTOBUF_TYPE, publishPostWire, type SharedItemDto } from '@bitten/contracts';
 import { afterEach, expect, it } from 'vitest';
 import { createApp } from './app.ts';
 import { createEngineRegistry } from './engine-registry.ts';
@@ -41,16 +41,30 @@ it('share_006_gallery_wiring', async () => {
   const ann = await join('ann');
   const bob = await join('bob');
   // 올리기: 동의 없으면 400, 프롬프트는 고른 때만
-  expect((await ann('POST', API.memberGallery, publishSharedWire.encode({ image: PNG, agreed: false }))).status).toBe(
-    400,
+  expect(
+    (
+      await ann(
+        'POST',
+        API.memberGallery,
+        publishPostWire.encode({ body: '', attachments: [{ type: 'image/png', bytes: PNG }], agreed: false }),
+      )
+    ).status,
+  ).toBe(400);
+  const up = await ann(
+    'POST',
+    API.memberGallery,
+    publishPostWire.encode({ body: '', attachments: [{ type: 'image/png', bytes: PNG }], agreed: true }),
   );
-  const up = await ann('POST', API.memberGallery, publishSharedWire.encode({ image: PNG, agreed: true }));
   expect(up.status).toBe(201);
   const item = (await up.json()) as SharedItemDto;
   await ann(
     'POST',
     API.memberGallery,
-    publishSharedWire.encode({ image: PNG, agreed: true, settings: { prompt: '고양이' } }),
+    publishPostWire.encode({
+      body: '',
+      attachments: [{ type: 'image/png', bytes: PNG, settings: { prompt: '고양이' } }],
+      agreed: true,
+    }),
   );
 
   // 다른 참여자·방장이 본다(최신 순, 닉네임)
@@ -73,8 +87,14 @@ it('share_006_gallery_wiring', async () => {
   await owner('PUT', API.plan, { dev: { tier: 'free' } });
   expect((await ann('GET', API.memberGallery)).status).toBe(402);
   expect((await owner('GET', API.sharedGallery)).status).toBe(402);
-  expect((await ann('POST', API.memberGallery, publishSharedWire.encode({ image: PNG, agreed: true }))).status).toBe(
-    402,
-  );
+  expect(
+    (
+      await ann(
+        'POST',
+        API.memberGallery,
+        publishPostWire.encode({ body: '', attachments: [{ type: 'image/png', bytes: PNG }], agreed: true }),
+      )
+    ).status,
+  ).toBe(402);
   expect(store.sharedItems.list()).toHaveLength(1);
 });

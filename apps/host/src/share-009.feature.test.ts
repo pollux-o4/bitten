@@ -40,8 +40,8 @@ describeFeature(feature, ({ Scenario }) => {
     let ownStatus = 0;
     let otherStatus = 0;
     Given('ann과 bob이 각각 공용 그림을 올렸다', () => {
-      annItem = gallery.publish(ann, { image: PNG, agreed: true }).id;
-      bobItem = gallery.publish(bob, { image: PNG, agreed: true }).id;
+      annItem = gallery.publish(ann, { body: '', attachments: [{ type: 'image/png', bytes: PNG }], agreed: true }).id;
+      bobItem = gallery.publish(bob, { body: '', attachments: [{ type: 'image/png', bytes: PNG }], agreed: true }).id;
     });
     When('ann이 자기 그림과 bob의 그림을 아바타로 고르면', () => {
       ownStatus = status(() => gallery.updateProfile(ann, { avatar: annItem }));
@@ -59,7 +59,7 @@ describeFeature(feature, ({ Scenario }) => {
     const { gallery, ann } = room();
     let itemId = '';
     Given('ann이 공용 그림을 아바타로 설정했다', () => {
-      itemId = gallery.publish(ann, { image: PNG, agreed: true }).id;
+      itemId = gallery.publish(ann, { body: '', attachments: [{ type: 'image/png', bytes: PNG }], agreed: true }).id;
       gallery.updateProfile(ann, { avatar: itemId });
       expect(gallery.profiles(ann).find((p) => p.mine)?.posts).toBe(1);
     });
@@ -142,8 +142,8 @@ describeFeature(feature, ({ Scenario }) => {
     let firstAuthor = '';
     let secondAuthor = '';
     Given('ann이 공용 그림 두 개를 올렸다', () => {
-      firstAuthor = gallery.publish(ann, { image: PNG, agreed: true }).author;
-      secondAuthor = gallery.publish(ann, { image: PNG, agreed: true }).author;
+      firstAuthor = gallery.publish(ann, { body: '', attachments: [{ type: 'image/png', bytes: PNG }], agreed: true }).author;
+      secondAuthor = gallery.publish(ann, { body: '', attachments: [{ type: 'image/png', bytes: PNG }], agreed: true }).author;
     });
     Then('두 항목의 author는 참여 id를 포함하지 않고 서로 같다', () => {
       expect(firstAuthor).toBe(secondAuthor);

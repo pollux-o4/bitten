@@ -33,7 +33,7 @@ describeFeature(feature, ({ Scenario }) => {
     let off = { likes: -1, liked: true };
     let listedOff: { likes: number; liked: boolean } | undefined;
     Given('ann이 공용 그림을 올렸다', () => {
-      itemId = gallery.publish(ann, { image: PNG, agreed: true }).id;
+      itemId = gallery.publish(ann, { body: '', attachments: [{ type: 'image/png', bytes: PNG }], agreed: true }).id;
     });
     When('bob이 좋아요를 두 번 켜고 다시 끄면', () => {
       first = gallery.like(bob, itemId, true);
@@ -57,7 +57,7 @@ describeFeature(feature, ({ Scenario }) => {
     const { store, gallery, ann, bob } = room();
     let itemId = '';
     Given('ann의 그림에 좋아요가 눌려 있다', () => {
-      itemId = gallery.publish(ann, { image: PNG, agreed: true }).id;
+      itemId = gallery.publish(ann, { body: '', attachments: [{ type: 'image/png', bytes: PNG }], agreed: true }).id;
       gallery.like(bob, itemId, true);
     });
     When('ann이 그림을 내리면', () => {
@@ -73,7 +73,7 @@ describeFeature(feature, ({ Scenario }) => {
     let itemId = '';
     let items: ReturnType<typeof gallery.activity> = [];
     Given('ann의 그림에 ann과 bob과 방장이 좋아요와 댓글을 남겼다', () => {
-      itemId = gallery.publish(ann, { image: PNG, agreed: true }).id;
+      itemId = gallery.publish(ann, { body: '', attachments: [{ type: 'image/png', bytes: PNG }], agreed: true }).id;
       gallery.like(ann, itemId, true);
       gallery.addComment(ann, itemId, { text: 'self' });
       gallery.like(bob, itemId, true);
@@ -97,7 +97,7 @@ describeFeature(feature, ({ Scenario }) => {
     let itemId = '';
     let commentId = '';
     Given('ann의 그림에 bob이 댓글을 달았다', () => {
-      itemId = gallery.publish(ann, { image: PNG, agreed: true }).id;
+      itemId = gallery.publish(ann, { body: '', attachments: [{ type: 'image/png', bytes: PNG }], agreed: true }).id;
       commentId = gallery.addComment(bob, itemId, { text: 'hello' }).id;
     });
     When('bob이 그 댓글을 지우면', () => {
@@ -112,7 +112,7 @@ describeFeature(feature, ({ Scenario }) => {
     const { store, gallery, ann, bob, bobMember } = room();
     let itemId = '';
     Given('ann의 그림에 bob이 좋아요를 눌렀다', () => {
-      itemId = gallery.publish(ann, { image: PNG, agreed: true }).id;
+      itemId = gallery.publish(ann, { body: '', attachments: [{ type: 'image/png', bytes: PNG }], agreed: true }).id;
       gallery.like(bob, itemId, true);
     });
     When('bob을 anonymize 모드로 내보내면', () => {

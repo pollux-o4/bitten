@@ -40,7 +40,7 @@ describeFeature(feature, ({ Scenario }) => {
     let longStatus = 0;
     let okStatus = 0;
     Given('ann이 공용 그림을 올렸다', () => {
-      itemId = gallery.publish(ann, { image: PNG, agreed: true }).id;
+      itemId = gallery.publish(ann, { body: '', attachments: [{ type: 'image/png', bytes: PNG }], agreed: true }).id;
     });
     When('공백과 301자와 300자 댓글을 각각 달면', () => {
       emptyStatus = status(() => gallery.addComment(ann, itemId, { text: '   ' }));
@@ -62,7 +62,7 @@ describeFeature(feature, ({ Scenario }) => {
     let bobStatus = 0;
     let hostStatus = 0;
     Given('ann의 그림에 ann이 댓글을 달았다', () => {
-      itemId = gallery.publish(ann, { image: PNG, agreed: true }).id;
+      itemId = gallery.publish(ann, { body: '', attachments: [{ type: 'image/png', bytes: PNG }], agreed: true }).id;
       commentId = gallery.addComment(ann, itemId, { text: 'hello' }).id;
     });
     When('bob과 방장이 각각 그 댓글을 지우려 하면', () => {
@@ -80,7 +80,7 @@ describeFeature(feature, ({ Scenario }) => {
     const { store, gallery, ann } = room();
     let itemId = '';
     Given('ann의 그림에 댓글이 달려 있다', () => {
-      itemId = gallery.publish(ann, { image: PNG, agreed: true }).id;
+      itemId = gallery.publish(ann, { body: '', attachments: [{ type: 'image/png', bytes: PNG }], agreed: true }).id;
       gallery.addComment(ann, itemId, { text: 'nice' });
     });
     When('ann이 그림을 내리면', () => {
@@ -95,7 +95,7 @@ describeFeature(feature, ({ Scenario }) => {
     const { gallery, ann } = room();
     let itemId = '';
     Given('ann이 공용 그림에 댓글을 달았다', () => {
-      itemId = gallery.publish(ann, { image: PNG, agreed: true }).id;
+      itemId = gallery.publish(ann, { body: '', attachments: [{ type: 'image/png', bytes: PNG }], agreed: true }).id;
       gallery.addComment(ann, itemId, { text: 'hi' });
     });
     Then('댓글의 author는 참여 id를 포함하지 않는다', () => {
