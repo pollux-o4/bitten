@@ -114,6 +114,8 @@ export const API = {
   sharePause: '/api/share/members/:id/suspension',
   shareEnabled: '/api/share/enabled',
   shareTag: '/api/share/tag',
+  /** SHARE-001 13: PUT ShareEnabledDto → 204. 친구도 Grub 쓰기. */
+  shareMemberAssist: '/api/share/member-assist',
   /** SHARE-012: PUT ShareDeviceLinkDto → 204, 빈 url은 지움, 잘못된 링크 400. 주인만. */
   shareDeviceLink: '/api/share/device-link',
   // SHARE-006: 공용 갤러리(방장 쪽). 참여자 쪽은 memberGallery*.

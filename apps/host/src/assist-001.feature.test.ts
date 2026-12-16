@@ -28,21 +28,31 @@ const reason = (p: () => Promise<unknown>) =>
 describeFeature(feature, ({ Background, Scenario, ScenarioOutline }) => {
   const llm: LlmFactory = () => ({ models: async () => ['m1'], chat: async function* () {} });
   let service: ReturnType<typeof createAssistService>;
+  let shared = true;
   const say = (member: string, images: AssistImage[] = []) =>
     reason(() => service.memberChat({ messages: [{ role: 'user', content: '안녕', images }] }, member));
 
-  Background(({ Given }) => {
+  Background(({ Given, And }) => {
     Given('방장이 연결 하나로 도우미를 켰다', async () => {
-      service = createAssistService({ store: createMemoryStore(), llm, now: () => 0, readAsset: async () => PNG });
+      service = createAssistService({
+        store: createMemoryStore(),
+        llm,
+        now: () => 0,
+        readAsset: async () => PNG,
+        memberAllowed: () => shared,
+      });
       await service.createLink({ url: 'http://llm', key: 'sk-secret-key', model: 'm1' });
       await service.update({ enabled: true });
+    });
+    And('방장이 친구에게 Grub을 열었다', () => {
+      shared = true;
     });
   });
 
   Scenario('참여자는 켜짐과 모델 이름만 받고 연결 주소·키 표시는 받지 않는다', ({ When, Then }) => {
     let brief: unknown;
     When('참여자가 도우미 상태를 물으면', () => {
-      brief = service.brief();
+      brief = service.memberBrief();
     });
     Then('켜짐과 모델 이름 {string}만 받는다', (_, model: string) => expect(brief).toEqual({ enabled: true, model }));
   });
@@ -65,5 +75,23 @@ describeFeature(feature, ({ Background, Scenario, ScenarioOutline }) => {
     });
     Then('결과는 {string}다', (_, code: string) => expect(got).toBe(code));
     And('{string}는 보낼 수 있다', async (_, who: string) => expect(await say(who)).toBe('ok'));
+  });
+
+  ScenarioOutline('친구에게 열지 않았거나 방장 도우미가 꺼지면 참여자에게는 없다', ({ Given, When, Then, And }, ex) => {
+    let brief: unknown;
+    const block: Record<string, () => Promise<unknown>> = {
+      '방장이 친구에게 Grub을 닫았다': async () => {
+        shared = false;
+      },
+      '방장이 도우미를 껐다': () => service.update({ enabled: false }),
+    };
+    Given('<막음>', async () => {
+      await block[ex['막음'] as string]?.();
+    });
+    When('참여자가 도우미 상태를 물으면', () => {
+      brief = service.memberBrief();
+    });
+    Then('꺼짐만 받는다', () => expect(brief).toEqual({ enabled: false }));
+    And('대화를 보내면 결과는 "assist.notShared"다', async () => expect(await say('m-a')).toBe('assist.notShared'));
   });
 });

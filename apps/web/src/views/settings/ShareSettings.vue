@@ -5,6 +5,7 @@ import { computed, onMounted, ref, watch } from 'vue';
 import { api } from '../../lib/api';
 import { copyText } from '../../lib/clipboard';
 import { warmOwnerDm } from '../../lib/dm-device';
+import { useRouteItem } from '../../lib/nav';
 import { inviteOrigin, inviteUrl, shareApi } from '../../lib/share-api';
 import { loadTrust, saveTrust, type Trust } from '../../lib/share-reach';
 import { tagSavedMessage } from '../../lib/share-tag';
@@ -15,12 +16,22 @@ import SharePanel from '../SharePanel.vue';
 const state = ref<ShareStateDto>();
 const customs = ref<CustomDto[]>([]);
 const remote = ref<RemoteDto>();
+/** 방장 도우미가 켜져 있는가(친구도 Grub 쓰기 스위치를 막는 근거). 못 읽으면 꺼짐. */
+const assistReady = ref(false);
 const invite = ref<string>();
 const trust = ref<Trust | undefined>(loadTrust());
 watch(trust, (v) => saveTrust(v));
 
 async function reload(): Promise<void> {
-  [state.value, customs.value, remote.value] = await Promise.all([shareApi.state(), api.customs(), api.remote()]);
+  [state.value, customs.value, remote.value, assistReady.value] = await Promise.all([
+    shareApi.state(),
+    api.customs(),
+    api.remote(),
+    api.assist().then(
+      (a) => a.enabled,
+      () => false,
+    ),
+  ]);
 }
 onMounted(() => void reload().catch(() => undefined));
 
@@ -73,6 +84,8 @@ const setTag = (tag: string) =>
     notify({ message: tagSavedMessage(tag) });
   });
 const setDeviceLink = (url: string) => act(() => shareApi.setDeviceLink(url));
+const settings = useRouteItem('settings');
+const setMemberAssist = (on: boolean) => act(() => shareApi.setMemberAssist(on));
 async function makeInvite(): Promise<void> {
   if (!origin.value) {
     notify({ message: t('share.panel.noServe') });
@@ -99,6 +112,8 @@ const copy = (text: string) => void copyText(text);
     :tag="state.tag"
     :port="remote?.port"
     :device-link="state.deviceLink"
+    :member-assist="state.memberAssist"
+    :assist-ready="assistReady"
     @publish="publish"
     @invite="makeInvite"
     @copy="copy"
@@ -106,5 +121,7 @@ const copy = (text: string) => void copyText(text);
     @remove="remove"
     @tag="setTag"
     @device-link="setDeviceLink"
+    @member-assist="setMemberAssist"
+    @open-assist="settings.open('assist')"
   />
 </template>

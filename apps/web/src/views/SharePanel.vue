@@ -44,6 +44,10 @@ const props = defineProps<{
   port?: number | undefined;
   /** SHARE-012: 저장된 이 PC 기기 공유 링크(host 정본). */
   deviceLink?: string | undefined;
+  /** SHARE-001 13: 친구도 Grub 쓰기(host 정본). */
+  memberAssist?: boolean;
+  /** 방장 도우미가 켜져 있는가. 꺼져 있으면 위 스위치를 막는다. */
+  assistReady?: boolean;
 }>();
 const trust = defineModel<Trust | undefined>('trust', { required: true });
 const on = defineModel<boolean>('on', { required: true });
@@ -55,6 +59,8 @@ const emit = defineEmits<{
   remove: [id: string];
   tag: [tag: string];
   deviceLink: [url: string];
+  memberAssist: [on: boolean];
+  openAssist: [];
 }>();
 /** 기기 공유 링크 칸. 판정은 contracts deviceLink 하나(host 400과 같은 함수). */
 const linkDraft = ref(props.deviceLink ?? '');
@@ -109,6 +115,14 @@ const steps = computed(() => {
     return { id, label, state: states[i] ?? 'next', ...(note ? { note } : {}) };
   });
 });
+/** 스위치 옆 글: 막힘(먼저 할 일) → 켜짐(친구에게 보이는 것) → 꺼짐(켜면 생기는 일). */
+const grubNote = computed(() =>
+  t(!props.assistReady ? 'share.grub.needAssist' : props.memberAssist ? 'share.grub.onNote' : 'share.grub.offNote'),
+);
+const grub = computed({
+  get: () => !!props.assistReady && !!props.memberAssist,
+  set: (v: boolean) => emit('memberAssist', v),
+});
 const inviteNote = computed(() => (anyShared.value ? 'share.invite.note' : 'share.workflow.none'));
 </script>
 <template>
@@ -136,6 +150,10 @@ const inviteNote = computed(() => (anyShared.value ? 'share.invite.note' : 'shar
           @select="emit('publish', w.id, !w.shared)"
         />
       </BListGroup>
+      <BActionRow class="share__grub" :title="t('share.grub.toggle')" :note="grubNote">
+        <BPressButton v-if="!assistReady" variant="secondary" @click="emit('openAssist')">{{ t('share.grub.openAssist') }}</BPressButton>
+        <BToggle v-else v-model="grub" :label="t('share.grub.toggle')" />
+      </BActionRow>
       <ShareReach v-model:trust="trust" />
       <BStepList v-if="steps.length" :title="t('share.reach.stepsTitle')" icon="check" :steps="steps">
         <template #['share.reach.shareDevice']>
@@ -197,6 +215,7 @@ const inviteNote = computed(() => (anyShared.value ? 'share.invite.note' : 'shar
 .share__note{color:var(--ink-muted);font-size:var(--fs-footnote)}
 .share__tag{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:var(--gap-tile);padding-bottom:var(--gap-tile)}
 .share__tag-note{grid-column:1/-1}
+.share__grub{padding-block:var(--gap-tile)}
 .share__linkrow{padding-block:var(--gap-tile)}
 .share__link{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:var(--gap-tile);width:100%}
 .share__tag-note--bad{color:var(--danger)}

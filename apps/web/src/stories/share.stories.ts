@@ -22,7 +22,7 @@ const live = (args: Record<string, unknown>) => () => ({
 
 export const Off = { name: '꺼짐', render: live({ on: false, workflows: flows, members: [] }) };
 export const NoTrust = {
-  name: '켜짐 · 누구와 쓸지 고르기 전',
+  name: '켜짐 · 누구와 쓸지 고르기 전 · 도우미 꺼짐',
   render: live({ on: true, workflows: flows.map((w) => ({ ...w, shared: false })), members: [] }),
 };
 export const Stranger = {
@@ -32,6 +32,8 @@ export const Stranger = {
     trust: 'stranger',
     tag: 'KKA',
     ip: '100.64.0.7',
+    assistReady: true,
+    memberAssist: false,
     workflows: flows,
     members: [],
   }),
@@ -48,6 +50,8 @@ export const Members = {
     workflows: flows,
     invite: 'https://pc.example.ts.net:41873/#join/7KqZx2mPw9LrT4vB',
     deviceLink: 'https://login.tailscale.com/admin/invite/AbCdEf123456',
+    assistReady: true,
+    memberAssist: true,
     members: [
       { id: '1', name: '민지', paused: false },
       { id: '2', name: '아주아주긴별명을가진친구입니다스무자', paused: true },

@@ -146,6 +146,7 @@ describe('assist_002', () => {
       store,
       now: () => 0,
       readAsset: async (id) => (id === 'a1' ? new Uint8Array(big) : undefined),
+      memberAllowed: () => false,
       llm: (conn) =>
         openAiCompatible(conn, async (_i, init) => {
           bodies.push(JSON.parse(String(init?.body)));
@@ -181,6 +182,7 @@ describe('assist_002', () => {
       store,
       now: () => 0,
       readAsset: async () => undefined,
+      memberAllowed: () => false,
       llm: () => ({
         models: async () => [],
         chat: () => {

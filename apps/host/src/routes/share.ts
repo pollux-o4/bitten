@@ -72,6 +72,10 @@ export const shareRoutes: Route[] = [
     share.setEnabled(parseDto(ShareEnabledDto, await readJson(req)).enabled);
     return { status: 204 };
   }),
+  route('PUT', API.shareMemberAssist, async ({ share, req }) => {
+    share.setMemberAssist(parseDto(ShareEnabledDto, await readJson(req)).enabled);
+    return { status: 204 };
+  }),
   route('PUT', API.shareTag, async ({ share, req }) => {
     share.setTag(parseDto(ShareTagDto, await readJson(req)).tag);
     return { status: 204 };
@@ -153,7 +157,7 @@ export const shareRoutes: Route[] = [
   // ASSIST-001 참여자: 켜짐·모델 이름만, 대화는 기기 사진만·사람별 한도.
   route('GET', API.memberAssist, ({ assist, who }) => {
     memberOf(who);
-    return { json: assist.brief() };
+    return { json: assist.memberBrief() };
   }),
   route('POST', API.memberAssistChat, async ({ assist, who, req }) => ({
     sse: await assist.memberChat(await readWire(req, assistChatWire, ASSIST_BODY_MAX), memberOf(who).id),

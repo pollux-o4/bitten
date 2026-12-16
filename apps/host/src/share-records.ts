@@ -111,6 +111,7 @@ export interface AuditRecord {
     | 'enable'
     | 'tag'
     | 'deviceLink'
+    | 'memberAssist'
     | 'invite'
     | 'join'
     | 'run'
@@ -133,6 +134,8 @@ export interface ShareConfig {
   tag?: string;
   /** SHARE-012: 주인이 붙여 넣은 이 PC 기기 공유 링크. */
   deviceLink?: string;
+  /** SHARE-001 13: 친구도 Grub 쓰기. 없으면 꺼짐. */
+  memberAssist?: boolean;
   published: string[];
   /** SHARE-005 4: 없는 닉네임의 가짜 솔트를 정하는 방 비밀(base64url). 처음 쓸 때 생긴다. */
   saltKey?: string;

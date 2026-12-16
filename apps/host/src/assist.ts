@@ -65,6 +65,8 @@ export interface AssistServiceDeps {
   now: () => number;
   /** 갤러리 그림 원본. 없으면 undefined. */
   readAsset: (id: string) => Promise<Uint8Array | undefined>;
+  /** SHARE-001 13: 방장이 친구에게 Grub을 열었는가(정본은 함께 쓰기 설정). */
+  memberAllowed: () => boolean;
 }
 
 export function createAssistService(deps: AssistServiceDeps) {
@@ -189,8 +191,14 @@ export function createAssistService(deps: AssistServiceDeps) {
       return { enabled: !!link, ...(link?.model ? { model: link.model } : {}) };
     },
 
-    /** 참여자 대화(Proxy): 사람별 한도 429 → 방장 갤러리 사진 403 → 방장 대화와 같은 길. 모두 스트림 전. */
+    /** 참여자 상태: 방장이 친구에게 열었고 켜져 있을 때만(SHARE-001 13). */
+    memberBrief(): AssistBriefDto {
+      return deps.memberAllowed() ? this.brief() : { enabled: false };
+    },
+
+    /** 참여자 대화(Proxy): 닫힘 403 → 사람별 한도 429 → 방장 갤러리 사진 403 → 방장 대화와 같은 길. 모두 스트림 전. */
     async memberChat(dto: AssistChatDto, member: string) {
+      if (!this.memberBrief().enabled) throw new HttpError(403, 'assist is not shared', 'assist.notShared');
       if (overMemberLimit(member)) throw new HttpError(429, 'too many assist messages', 'assist.busy');
       if (dto.messages.some((m) => m.images?.some((i) => i.kind === 'asset')))
         throw new HttpError(403, 'gallery images are owner-only', 'share.notAllowed');

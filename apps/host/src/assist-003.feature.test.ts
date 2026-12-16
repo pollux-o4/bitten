@@ -18,7 +18,17 @@ function setup(...reachable: string[]) {
     chat: async function* () {},
   });
   let n = 0;
-  return { store, up, service: createAssistService({ store, llm, now: () => ++n, readAsset: async () => undefined }) };
+  return {
+    store,
+    up,
+    service: createAssistService({
+      store,
+      llm,
+      now: () => ++n,
+      readAsset: async () => undefined,
+      memberAllowed: () => false,
+    }),
+  };
 }
 /** 거절 사유(오류 코드, 없으면 상태). */
 const reason = (p: Promise<unknown>) =>

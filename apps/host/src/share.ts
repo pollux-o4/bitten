@@ -137,13 +137,14 @@ export function createSharePolicy({ store, now, remote, cancel, ownerLogin = asy
   return {
     async state(): Promise<ShareStateDto> {
       const off = (await remote()).funnel ? ('funnel' as const) : undefined;
-      const { enabled, tag, deviceLink: link, published } = config();
+      const { enabled, tag, deviceLink: link, published, memberAssist } = config();
       return {
         ...(off ? { off } : {}),
         enabled,
         ...(tag ? { tag } : {}),
         ...(link ? { deviceLink: link } : {}),
         published,
+        memberAssist: !!memberAssist,
         members: live().map((m) => ({ id: m.id, name: m.name, joinedAt: m.createdAt, paused: !!m.paused })),
       };
     },
@@ -277,6 +278,13 @@ export function createSharePolicy({ store, now, remote, cancel, ownerLogin = asy
       store.shareConfig.save({ ...c, enabled, ...(enabled && !c.tag ? { tag: randomTag() } : {}) });
       audit('enable', { ref: String(enabled) });
     },
+
+    /** SHARE-001 13: 친구도 Grub 쓰기. */
+    setMemberAssist(on: boolean): void {
+      store.shareConfig.save({ ...config(), memberAssist: on });
+      audit('memberAssist', { ref: String(on) });
+    },
+    memberAssist: (): boolean => !!config().memberAssist,
 
     ...roomSettings(store, config, audit),
 

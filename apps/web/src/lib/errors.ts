@@ -25,6 +25,7 @@ export const errorCopy: Record<ErrorCode, CopyKey> = {
   'assist.image': 'assist.error.image',
   'assist.failed': 'assist.error.failed',
   'assist.busy': 'assist.error.busy',
+  'assist.notShared': 'assist.error.notShared',
   'vault.wrongRecovery': 'error.vault.wrongRecovery',
   'vault.tooManyAttempts': 'error.vault.tooManyAttempts',
   'space.insufficient': 'error.space.insufficient',

@@ -3,6 +3,7 @@ Feature: 함께 쓰는 사람의 AI 도우미(host)
 
   Background:
     Given 방장이 연결 하나로 도우미를 켰다
+    And 방장이 친구에게 Grub을 열었다
 
   Scenario: 참여자는 켜짐과 모델 이름만 받고 연결 주소·키 표시는 받지 않는다
     When 참여자가 도우미 상태를 물으면
@@ -23,3 +24,14 @@ Feature: 함께 쓰는 사람의 AI 도우미(host)
     When "민지"가 한 번 더 보내면
     Then 결과는 "assist.busy"다
     And "지수"는 보낼 수 있다
+
+  Scenario Outline: 친구에게 열지 않았거나 방장 도우미가 꺼지면 참여자에게는 없다
+    Given <막음>
+    When 참여자가 도우미 상태를 물으면
+    Then 꺼짐만 받는다
+    And 대화를 보내면 결과는 "assist.notShared"다
+
+    Examples:
+      | 막음                         |
+      | 방장이 친구에게 Grub을 닫았다 |
+      | 방장이 도우미를 껐다          |

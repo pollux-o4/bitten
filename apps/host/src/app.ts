@@ -57,6 +57,7 @@ export function createApp(rawDeps: HostDeps): Server {
     llm: deps.assistLlm,
     now: deps.now,
     readAsset: async (id) => (await assets.open(id)).read(),
+    memberAllowed: () => share.memberAssist(), // 호출 때 읽는다(share는 아래에서 만든다)
   });
   const plan = createPlanService({
     store: deps.store,

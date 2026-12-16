@@ -134,6 +134,8 @@ export interface ShareStateDto {
   /** SHARE-012: 주인이 붙여 넣은 이 PC 기기 공유 링크. 없으면 초대에 공유 단계가 빠진다. */
   deviceLink?: string;
   published: string[];
+  /** SHARE-001 13: 친구도 Grub 쓰기(기본 꺼짐). */
+  memberAssist: boolean;
   members: ShareMemberDto[];
 }
 export interface MemberMeDto {

@@ -25,6 +25,7 @@ export const ERROR_CODES = [
   'assist.image',
   'assist.failed',
   'assist.busy',
+  'assist.notShared',
   'license.invalid',
   'plan.proRequired',
   'engine.duplicate',
