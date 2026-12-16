@@ -20,6 +20,8 @@ export const ERROR_CODES = [
   'assist.disabled',
   'assist.linkNotFound',
   'assist.unreachable',
+  'assist.keyRejected',
+  'assist.notCompatible',
   'assist.image',
   'assist.failed',
   'assist.busy',

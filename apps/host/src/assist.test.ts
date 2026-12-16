@@ -88,6 +88,34 @@ describe('assist_001', () => {
     ).toEqual([{ type: 'thinking', text: '음' }, { type: 'delta', text: '안녕' }, { type: 'done' }]);
   });
 
+  it('assist_001_probe: 연결 확인 실패를 원인별 코드로 나눈다 — 닿지 않음·키 거절·호환 아님', async () => {
+    const cases: [typeof fetch, string][] = [
+      [
+        async () => {
+          throw new TypeError('fetch failed');
+        },
+        'assist.unreachable',
+      ],
+      [async () => new Response('no', { status: 401 }), 'assist.keyRejected'],
+      [async () => new Response('no', { status: 403 }), 'assist.keyRejected'],
+      [async () => new Response('<html>'), 'assist.notCompatible'],
+      [async () => json({ ok: true }), 'assist.notCompatible'],
+    ];
+    for (const [fetchFn, code] of cases) {
+      const call = await host(fetchFn);
+      const res = await call(API.assistLinks, 'POST', { url: 'http://llm' });
+      expect(res.status).toBe(409);
+      expect((await res.json()).code).toBe(code);
+    }
+  });
+
+  it('assist_001_stream_key: 대화 중 키가 거절되면 키 거절 오류로 끝낸다', async () => {
+    const port = openAiCompatible({ url: 'http://llm' }, async () => new Response('no', { status: 401 }));
+    expect(await collect(port.chat([], new AbortController().signal))).toEqual([
+      { type: 'error', code: 'assist.keyRejected' },
+    ]);
+  });
+
   it('assist_001_adapter: 스트림을 무시한 JSON도 받고, 끊긴 요청은 오류 없이 멈춘다', async () => {
     const port = openAiCompatible({ url: 'http://llm' }, async () =>
       json({ choices: [{ message: { content: '네' } }] }),

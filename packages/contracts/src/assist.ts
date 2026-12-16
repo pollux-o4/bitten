@@ -63,7 +63,7 @@ export const AssistProbeResultDto = v.object({
 });
 export type AssistProbeResultDto = v.InferOutput<typeof AssistProbeResultDto>;
 
-/** POST /api/assist/links → AssistLinkDto · 저장 전 연결 확인, 실패면 409 `assist.unreachable`. */
+/** POST /api/assist/links → AssistLinkDto · 저장 전 연결 확인, 실패면 409 — 닿지 않음 `assist.unreachable` · 키 거절 `assist.keyRejected` · OpenAI 호환 아님 `assist.notCompatible`. */
 export const CreateAssistLinkDto = v.object({
   name: v.optional(Name),
   url: HttpUrl,
@@ -136,7 +136,11 @@ export const AssistChatDto = v.object({
 export type AssistChatDto = v.InferOutput<typeof AssistChatDto>;
 
 /** 스트림 도중 오류 코드. 문구는 다른 오류처럼 공통 오류 표(ErrorCode)로 찾는다. */
-export const ASSIST_STREAM_ERRORS = ['assist.unreachable', 'assist.failed'] as const satisfies readonly ErrorCode[];
+export const ASSIST_STREAM_ERRORS = [
+  'assist.unreachable',
+  'assist.keyRejected',
+  'assist.failed',
+] as const satisfies readonly ErrorCode[];
 
 /** SSE 한 줄(`data: <json>`)의 본문. 끝은 done 또는 error 하나. */
 export const AssistEvent = v.variant('type', [

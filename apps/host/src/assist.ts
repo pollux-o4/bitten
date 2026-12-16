@@ -18,7 +18,7 @@ import {
   type PatchAssistLinkDto,
 } from '@bitten/contracts';
 import { badImage, toLlmImage } from './assist-image.ts';
-import type { LlmConnection, LlmFactory, LlmMessage } from './assist-llm.ts';
+import { type LlmConnection, type LlmFactory, type LlmMessage, LlmProbeError } from './assist-llm.ts';
 import { HttpError } from './errors.ts';
 import { createWindowLimit } from './share-access.ts';
 import type { AssistLinkRecord, AssistRecord, Store } from './store.ts';
@@ -108,7 +108,9 @@ export function createAssistService(deps: AssistServiceDeps) {
   async function verify(conn: LlmConnection): Promise<string[]> {
     try {
       return await deps.llm(conn).models();
-    } catch {
+    } catch (e) {
+      if (e instanceof LlmProbeError && e.failure !== 'unreachable')
+        throw new HttpError(409, `assist ${e.failure}`, `assist.${e.failure}`);
       throw unreachable();
     }
   }

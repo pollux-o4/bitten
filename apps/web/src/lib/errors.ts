@@ -20,6 +20,8 @@ export const errorCopy: Record<ErrorCode, CopyKey> = {
   'assist.disabled': 'assist.error.disabled',
   'assist.linkNotFound': 'assist.error.linkNotFound',
   'assist.unreachable': 'assist.error.unreachable',
+  'assist.keyRejected': 'assist.error.keyRejected',
+  'assist.notCompatible': 'assist.error.notCompatible',
   'assist.image': 'assist.error.image',
   'assist.failed': 'assist.error.failed',
   'assist.busy': 'assist.error.busy',

@@ -22,6 +22,20 @@ export interface LlmPort {
   /** 끝은 늘 done 또는 error 하나. 신호가 끊기면 조용히 멈춘다. */
   chat(messages: readonly LlmMessage[], signal: AbortSignal): AsyncIterable<AssistEvent>;
 }
+/** 연결 확인 실패 원인. 화면이 고칠 곳(주소·키)을 가리키게 나눈다. */
+export type LlmProbeFailure = 'unreachable' | 'keyRejected' | 'notCompatible';
+export class LlmProbeError extends Error {
+  readonly failure: LlmProbeFailure;
+  constructor(failure: LlmProbeFailure) {
+    super(`llm probe: ${failure}`);
+    this.failure = failure;
+  }
+}
+const isKeyRejected = (status: number) => status === 401 || status === 403;
+/** 대화 요청이 본문을 읽기 전에 끝나는 원인. */
+const refusalOf = (res: Response | undefined) =>
+  !res ? ('assist.unreachable' as const) : isKeyRejected(res.status) ? ('assist.keyRejected' as const) : undefined;
+
 export type LlmFactory = (conn: LlmConnection) => LlmPort;
 
 const PROBE_TIMEOUT_MS = 5_000;
@@ -76,6 +90,17 @@ async function* chunksOf(res: Response): AsyncGenerator<Chunk> {
   yield* parse(decoder.end());
 }
 
+/** 받은 응답을 답 조각으로 흘린다. 끝은 done, 끊기면 failed(신호로 멈춘 것은 조용히). */
+async function* streamOf(res: Response, signal: AbortSignal): AsyncIterable<AssistEvent> {
+  try {
+    if (!res.ok) throw new Error(`status ${res.status}`);
+    for await (const chunk of chunksOf(res)) yield* eventsOf(chunk);
+    yield { type: 'done' };
+  } catch {
+    if (!signal.aborted) yield { type: 'error', code: 'assist.failed' };
+  }
+}
+
 export function openAiCompatible(conn: LlmConnection, fetchFn: typeof fetch): LlmPort {
   const headers = { 'content-type': 'application/json', ...(conn.key ? { authorization: `Bearer ${conn.key}` } : {}) };
   // 연결 실패면 undefined(응답 상태 검사는 호출 쪽).
@@ -93,24 +118,27 @@ export function openAiCompatible(conn: LlmConnection, fetchFn: typeof fetch): Ll
     }).catch(() => undefined);
   return {
     async models() {
-      const res = await fetchFn(`${conn.url}/v1/models`, { headers, signal: AbortSignal.timeout(PROBE_TIMEOUT_MS) });
-      const data = res.ok ? ((await res.json()) as { data?: unknown }).data : undefined;
-      if (!Array.isArray(data)) throw new Error('not an OpenAI-compatible server');
+      const res = await fetchFn(`${conn.url}/v1/models`, {
+        headers,
+        signal: AbortSignal.timeout(PROBE_TIMEOUT_MS),
+      }).catch(() => {
+        throw new LlmProbeError('unreachable');
+      });
+      if (isKeyRejected(res.status)) throw new LlmProbeError('keyRejected');
+      const data = res.ok
+        ? ((await res.json().catch(() => undefined)) as { data?: unknown } | undefined)?.data
+        : undefined;
+      if (!Array.isArray(data)) throw new LlmProbeError('notCompatible');
       return data.flatMap((m) => (typeof (m as { id?: unknown })?.id === 'string' ? [(m as { id: string }).id] : []));
     },
     async *chat(messages, signal) {
       const res = await post(messages, signal);
-      if (!res) {
-        if (!signal.aborted) yield { type: 'error', code: 'assist.unreachable' };
+      const refused = refusalOf(res);
+      if (refused || !res) {
+        if (!signal.aborted) yield { type: 'error', code: refused ?? 'assist.unreachable' };
         return;
       }
-      try {
-        if (!res.ok) throw new Error(`status ${res.status}`);
-        for await (const chunk of chunksOf(res)) yield* eventsOf(chunk);
-        yield { type: 'done' };
-      } catch {
-        if (!signal.aborted) yield { type: 'error', code: 'assist.failed' };
-      }
+      yield* streamOf(res, signal);
     },
   };
 }

@@ -13,7 +13,7 @@
 | 동작        | API                                         | 규칙                                                                                                                |
 | ----------- | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
 | 목록        | `GET /api/assist`                           | `{ enabled, activeId?, links }`                                                                                     |
-| 추가        | `POST /api/assist/links`                    | 저장 전 연결 확인(실패 409 `assist.unreachable`). 첫 연결이면 쓰는 연결이 된다                                      |
+| 추가        | `POST /api/assist/links`                    | 저장 전 연결 확인(실패 409: 닿지 않음 `assist.unreachable` · 401/403 `assist.keyRejected` · 목록 형식 아님 `assist.notCompatible`). 첫 연결이면 쓰는 연결이 된다                                      |
 | 고치기      | `PATCH /api/assist/links/:id`               | 주소·키가 바뀌면 다시 확인. key: 문자열=교체 · null=삭제 · 없음=유지. 없는 id는 404 `assist.linkNotFound`           |
 | 지우기      | `DELETE /api/assist/links/:id`              | 쓰는 연결이면 `activeId`를 비우고 끈다                                                                              |
 | 고르기·켜기 | `PUT /api/assist` `{ activeId?, enabled? }` | 없는 id는 404 `assist.linkNotFound`. 켜진 채 바꾸거나 켜면 그 연결을 다시 확인(실패 409). 쓰는 연결 없이 켜기는 409 |

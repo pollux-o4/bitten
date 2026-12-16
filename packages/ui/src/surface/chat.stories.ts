@@ -50,7 +50,10 @@ export const Failed: StoryObj = {
   render: () =>
     panel({
       title: 'Grub',
-      turns: [turns[0], { id: 4, role: 'assistant', content: '', error: 'LLM 서버에 닿지 않음' }],
+      turns: [
+        turns[0],
+        { id: 4, role: 'assistant', content: '', error: 'LLM 서버에 닿지 않음 · 주소와 서버 실행 확인' },
+      ],
     }),
 };
 // 떠 있는 단추 → 같은 자리에서 패널로 자람(넓은 화면 카드 · 좁은 화면 시트).

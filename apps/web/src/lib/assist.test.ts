@@ -15,7 +15,7 @@ describe('assist_001_web', () => {
     expect(ends.map((e) => applyEvent(answer, e))).toEqual([false, false, true]);
     const failed: Turn = { id: 3, role: 'assistant', content: '' };
     expect(applyEvent(failed, { type: 'error', code: 'assist.unreachable' })).toBe(true);
-    expect(failed.error).toBe('LLM 서버에 닿지 않음');
+    expect(failed.error).toBe('LLM 서버에 닿지 않음 · 주소와 서버 실행 확인');
     expect(history([{ id: 1, role: 'user', content: '가' }, answer, failed])).toEqual([
       { role: 'user', content: '가' },
       { role: 'assistant', content: '네' },
