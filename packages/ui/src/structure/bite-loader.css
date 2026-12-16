@@ -53,11 +53,11 @@
 }
 .bl-bite,
 .bl-crumb,
-.bl-body {
+.bl-svg .mark-body {
   transform-box: fill-box;
   transform-origin: center;
 }
-.bl-body {
+.bl-svg .mark-body {
   animation: bl-chew var(--dur-loop) var(--ease-in-out) infinite;
 }
 .bl-b2 {
@@ -180,7 +180,7 @@
 }
 /* 동작 줄이기: 브랜드 마크 그대로, 숨쉬기만 */
 @media (prefers-reduced-motion: reduce) {
-  .bl-body,
+  .bl-svg .mark-body,
   .bl-bite,
   .bl-crumb {
     animation: none;

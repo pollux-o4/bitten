@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <!-- 생성 파일(scripts/app-icons.ts): 직접 고치지 않는다. -->
-  <title>bitten</title>
-  <mask id="bite"><rect width="64" height="64" fill="#fff"/><circle cx="50" cy="15" r="15"/></mask>
-  <circle cx="29" cy="35" r="27" fill="#b8325a" mask="url(#bite)"/>
-  <rect x="47" y="5" width="10" height="10" rx="2.5" fill="#b8325a"/>
+<!-- 생성 파일(scripts/app-icons.ts): 직접 고치지 않는다. -->
+<title>bitten</title>
+<mask id="bite"><rect width="64" height="64" fill="#fff"/><circle cx="50" cy="15" r="15"/></mask>
+<circle class="mark-body" cx="29" cy="35" r="27" fill="#b8325a" mask="url(#bite)"/>
+<rect x="47" y="5" width="10" height="10" rx="2.5" fill="#b8325a"/>
 </svg>

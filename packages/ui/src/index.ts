@@ -22,6 +22,7 @@ export { splitPath, wordFilter } from './control/path';
 export * from './copy';
 export { default as BIcon } from './icons/BIcon.vue';
 export { default as BMark } from './icons/BMark.vue';
+export { markSvg } from './icons/mark-svg';
 export type { IconName } from './icons/paths';
 export { useHeight, useOverflow } from './measure/size';
 export { morphFrom, useSharedEnter } from './motion/shared';

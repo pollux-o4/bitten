@@ -1,20 +1,18 @@
 // UI-010
 import { writeFileSync } from 'node:fs';
 import { brand, markShape } from '@bitten/ui/tokens';
+import { markSvg as uiMarkSvg } from '../../../packages/ui/src/icons/mark-svg.ts';
 
-const { view: VIEW, body: BODY, bite: BITE, crumb: CRUMB } = markShape;
+const { view: VIEW, body: BODY, crumb: CRUMB } = markShape;
 
-export function markSvg(fill: string = brand.mark): string {
-  const c = CRUMB;
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${VIEW} ${VIEW}">
-  <!-- 생성 파일(scripts/app-icons.ts): 직접 고치지 않는다. -->
-  <title>bitten</title>
-  <mask id="bite"><rect width="${VIEW}" height="${VIEW}" fill="#fff"/><circle cx="${BITE.cx}" cy="${BITE.cy}" r="${BITE.r}"/></mask>
-  <circle cx="${BODY.cx}" cy="${BODY.cy}" r="${BODY.r}" fill="${fill}" mask="url(#bite)"/>
-  <rect x="${c.x}" y="${c.y}" width="${c.size}" height="${c.size}" rx="${c.rx}" fill="${fill}"/>
-</svg>
-`;
-}
+/** 파비콘·설치 아이콘용 마크: 그림은 ui의 markSvg 하나(UI-010), 여기선 파일 머리만 더한다. */
+export const markSvg = (fill: string = brand.mark): string =>
+  `${uiMarkSvg({
+    id: 'bite',
+    fill,
+    attrs: 'xmlns="http://www.w3.org/2000/svg"',
+    head: '\n<!-- 생성 파일(scripts/app-icons.ts): 직접 고치지 않는다. -->\n<title>bitten</title>',
+  })}\n`;
 
 interface IconTarget {
   readonly file: string;

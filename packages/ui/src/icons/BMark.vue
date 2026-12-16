@@ -1,25 +1,31 @@
 <script setup lang="ts">
-import { brandName, markShape as m } from '../tokens/tokens';
+import { computed, useId } from 'vue';
+import { brandName } from '../tokens/tokens';
+import { markSvg } from './mark-svg';
 
 /**
- * 브랜드 마크(UI-010). 색은 글자색(currentColor)을 따른다: 기본은 강조색.
+ * 브랜드 마크(UI-010). 색은 글자색(currentColor)을 따른다: 기본은 강조색. 그림 = markSvg 하나.
  * wordmark를 주면 앱 이름을 붙인다: row = 사이드바 머리처럼 옆에, stack = 들어가기 화면처럼 아래에.
  */
-withDefaults(defineProps<{ size?: number; wordmark?: 'row' | 'stack' }>(), { size: 24 });
-const id = `bite-${Math.random().toString(36).slice(2, 8)}`;
+const props = withDefaults(defineProps<{ size?: number; wordmark?: 'row' | 'stack' }>(), { size: 24 });
+const id = useId();
+const svg = computed(() =>
+  markSvg({
+    id,
+    attrs: `class="mark" width="${props.size}" height="${props.size}" aria-hidden="true" focusable="false"`,
+  }),
+);
 </script>
 <template>
   <span class="brand" :class="wordmark ?? 'solo'">
-    <svg class="mark" :width="size" :height="size" :viewBox="`0 0 ${m.view} ${m.view}`" aria-hidden="true" focusable="false">
-      <mask :id="id"><rect :width="m.view" :height="m.view" fill="#fff" /><circle :cx="m.bite.cx" :cy="m.bite.cy" :r="m.bite.r" /></mask>
-      <circle :cx="m.body.cx" :cy="m.body.cy" :r="m.body.r" fill="currentColor" :mask="`url(#${id})`" />
-      <rect :x="m.crumb.x" :y="m.crumb.y" :width="m.crumb.size" :height="m.crumb.size" :rx="m.crumb.rx" fill="currentColor" />
-    </svg>
+    <!-- 고정 그림(사용자 글자 없음) -->
+    <span class="art" v-html="svg" />
     <span v-if="wordmark" class="name">{{ brandName }}</span>
   </span>
 </template>
 <style scoped>
-.mark{flex:none;display:block;color:var(--tint)}
+.art{display:contents}
+.art :deep(.mark){flex:none;display:block;color:var(--tint)}
 .brand{min-width:0;color:var(--ink)}
 .solo{display:contents}
 .row{display:flex;align-items:center;gap:9px}

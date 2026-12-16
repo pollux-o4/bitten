@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { useId } from 'vue';
 import { biteLoaderSvg } from './bite-loader';
 
 /**
@@ -15,7 +15,7 @@ const props = withDefaults(
     caption: true,
   },
 );
-const svg = computed(() => biteLoaderSvg(`bl-${Math.random().toString(36).slice(2, 8)}`));
+const svg = biteLoaderSvg(useId());
 </script>
 <template>
   <div class="b-loader" role="status" :aria-label="label" :data-fill="place === 'fill' ? '' : undefined" :data-screen="place === 'screen' ? '' : undefined"
