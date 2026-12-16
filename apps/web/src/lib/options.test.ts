@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { changedValues, defaultValues, initialValues, optionLabel, parseOption, visibleCount } from './options';
+import { changedValues, defaultValues, initialValues, nameOf, optionLabel, parseOption, visibleCount } from './options';
 
 describe('CUS-001 옵션 표시', () => {
   it('cus_001_이름은 입력 이름 + 노드 종류', () => {
@@ -8,6 +8,12 @@ describe('CUS-001 옵션 표시', () => {
     expect(optionLabel({ input: 'editor_state 2 text', type: 'CreateBoundingBoxes' })).toBe(
       '박스 2 프롬프트 · CreateBoundingBoxes',
     );
+  });
+  it('cus_001_원시 키 이름표는 사람이 읽는 이름으로', () => {
+    expect(nameOf({ input: 'value', label: 'positive_prompt' })).toBe('프롬프트');
+    expect(nameOf({ input: 'value', label: 'negative_prompt' })).toBe('부정 프롬프트');
+    expect(nameOf({ input: 'value', label: 'cfg' })).toBe('CFG');
+    expect(nameOf({ input: 'value', label: '내 이름' })).toBe('내 이름');
   });
   it('cus_001_5개까지는 다 펼치고 넘으면 4개만', () => {
     expect([3, 5, 6, 12].map(visibleCount)).toEqual([3, 5, 4, 4]);
