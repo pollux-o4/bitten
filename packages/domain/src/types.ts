@@ -74,6 +74,8 @@ export interface WorkflowReading {
   readonly uploads?: readonly string[];
   readonly special: readonly string[];
   readonly choices?: Readonly<Record<string, readonly string[]>>;
+  /** 실행 중 위젯의 콤보 목록(확장이 바꾼 값 포함). choices에 합쳐진다. */
+  readonly combos?: Readonly<Record<string, readonly string[]>>;
   readonly labels?: Readonly<Record<string, { readonly label?: string; readonly hint?: string }>>;
 }
 

@@ -18,6 +18,24 @@ const bittenPage = (() => {
   ]);
   const DYNAMIC = 'COMFY_DYNAMICCOMBO_V3';
 
+  // WF-002: 확장은 그래프를 편 뒤 비동기로 값을 채운다(원격 목록 조회 등). 진행 중인 요청 수를 세어 끝날 때까지 기다린다.
+  let inflight = 0;
+  const rawFetch = window.fetch?.bind(window);
+  if (rawFetch)
+    window.fetch = (...args) => {
+      inflight += 1;
+      return rawFetch(...args).finally(() => {
+        inflight -= 1;
+      });
+    };
+  const frame = () => new Promise((r) => setTimeout(r, 16));
+  /** 요청이 모두 끝날 때까지(최대 limit ms). ComfyUI 화면이 보여 줄 값을 같은 시점에 읽기 위해서다. */
+  async function settle(limit = 5000) {
+    const until = Date.now() + limit;
+    do await frame();
+    while (inflight > 0 && Date.now() < until);
+  }
+
   /** 확장까지 실렸는지 볼 노드 등록 수. 화면이 아직이면 0. */
   function registeredCount() {
     const types = window.LiteGraph?.registered_node_types ?? {};
@@ -245,6 +263,7 @@ const bittenPage = (() => {
       // 그래프를 다 편 뒤 탭을 만들다 실패하는 수가 있다(1.57 곡선 위젯). 노드가 모두 섰으면 읽을 수 있다.
       if (app.graph.nodes.length !== workflow.nodes.length) throw err;
     }
+    await settle();
     loadedSig = sig;
   }
 
@@ -284,10 +303,22 @@ const bittenPage = (() => {
   }
 
   /** 워크플로를 열어 실행 형식과 화면 값을 읽는다. values는 입력 칸 구성이 바뀌는 값(shape)만 온다. */
+  /** WF-002: 확장이 실행 중에 채운 콤보 목록(예: 원격 프로필). ComfyUI 드롭다운이 실제로 보여 주는 값이다. */
+  const liveCombos = (chains) => {
+    const out = {};
+    for (const [key, chain] of chains) {
+      const values = chain.map(({ widget }) => widget.options?.values).find(Array.isArray);
+      const list = values?.filter((v) => typeof v === 'string');
+      if (list?.length) out[key] = list;
+    }
+    return out;
+  };
+
   async function read(workflow, values) {
     await load(workflow);
     await applyShape(values);
-    const { chains: _, missing, notes, ...seen } = survey();
+    const { chains, missing, notes, ...seen } = survey();
+    seen.combos = liveCombos(chains);
     if (missing.length) return JSON.stringify({ ...seen, notes, blocked: `missing node types: ${missing.join(', ')}` });
     return JSON.stringify({ ...seen, notes, ...(await toPrompt()) });
   }

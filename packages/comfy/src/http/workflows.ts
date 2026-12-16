@@ -1,6 +1,6 @@
 // WF-002
 import { type ApiGraph, type ComfyPort, isApiGraph, type WorkflowFile, type WorkflowReading } from '@bitten/domain';
-import { choicesOf, labelsOf } from '../choices.ts';
+import { choicesOf, labelsOf, withLive } from '../choices.ts';
 import type { FrontendReader } from '../frontend/reader.ts';
 import { nodesVersion } from '../nodes-version.ts';
 import type { ObjectInfo } from '../object-info.ts';
@@ -88,7 +88,11 @@ export function createWorkflows(client: ComfyClient, baseUrl: string, reader?: F
       const reading = await reader.read({ url: baseUrl, version, workflow: wf, values });
       // 선택지(모델·입력 파일 목록)는 자주 바뀌므로 읽은 결과와 따로 늘 새로 붙인다.
       return reading.prompt
-        ? { ...reading, choices: choicesOf(reading.prompt, info), labels: labelsOf(reading.prompt, info) }
+        ? {
+            ...reading,
+            choices: withLive(choicesOf(reading.prompt, info), reading.combos),
+            labels: labelsOf(reading.prompt, info),
+          }
         : reading;
     },
 

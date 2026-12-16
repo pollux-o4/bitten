@@ -94,3 +94,8 @@ Feature: 워크플로 옵션 — ComfyUI가 고칠 수 있는 값은 모두 칸�
     Given 스위치가 꺼져 있고 켜졌을 때만 쓰는 쪽에 설치 안 된 모델 로더가 달린 그래프가 있다
     When 실행 그래프를 만들면
     Then 꺼진 쪽 로더와 그 로더만 쓰는 노드는 빠지고 다른 곳에서도 쓰는 노드는 남는다
+
+  Scenario: wf_002_live_combo 확장이 실행 중에 채운 콤보 목록도 선택지가 된다
+    Given 노드 정의의 profile_id 목록은 "krea2"뿐이고 확장이 위젯 목록에 "minimax3"를 더했다
+    When 선택지를 합치면
+    Then profile_id 선택지는 "krea2", "minimax3" 차례다

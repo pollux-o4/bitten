@@ -47,3 +47,21 @@ function labelOf(spec: unknown): { label?: string; hint?: string } | undefined {
 export function labelsOf(graph: ApiGraph, info: ObjectInfo): Record<string, { label?: string; hint?: string }> {
   return collectInputs(graph, info, labelOf);
 }
+
+/**
+ * WF-002: 정의(object_info) 목록에 실행 중 위젯 목록(확장이 채운 값)을 더한다.
+ * 정의 쪽이 순서·신선도의 기준이고, 위젯에만 있는 값은 뒤에 붙는다. O(n).
+ */
+export function withLive(
+  defined: Record<string, string[]>,
+  live: Readonly<Record<string, readonly string[]>> = {},
+): Record<string, string[]> {
+  const out = { ...defined };
+  for (const [key, values] of Object.entries(live)) {
+    const base = out[key] ?? [];
+    const seen = new Set(base);
+    const extra = values.filter((v) => !seen.has(v));
+    if (extra.length) out[key] = [...base, ...extra];
+  }
+  return out;
+}

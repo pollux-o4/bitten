@@ -3,6 +3,7 @@ import { createComfyHttp, nodeDesc } from '@bitten/comfy';
 import type { NodeLocale } from '@bitten/domain';
 import { type ApiGraph, applyValues, inputAt, layoutOf, optionsOf, type WorkflowLayout } from '@bitten/domain';
 import { expect, vi } from 'vitest';
+import { withLive } from '../../../packages/comfy/src/choices.ts';
 import { fakeReading } from '../../../packages/comfy/src/fake-reading.ts';
 import { localizeLabels, localizeLayout, termsOf } from './workflow-names.ts';
 import { runGraph, shownPrompt } from './workflow-run.ts';
@@ -368,6 +369,22 @@ describeFeature(feature, ({ Scenario, ScenarioOutline }) => {
     Then('꺼진 쪽 로더와 그 로더만 쓰는 노드는 빠지고 다른 곳에서도 쓰는 노드는 남는다', () => {
       expect(Object.keys(out).sort()).toEqual(['save', 'switch', 'text']);
       expect(out.switch?.inputs).toEqual({ switch: false, on_false: ['text', 0] });
+    });
+  });
+
+  Scenario('wf_002_live_combo 확장이 실행 중에 채운 콤보 목록도 선택지가 된다', ({ Given, When, Then }) => {
+    let defined: Record<string, string[]>;
+    let live: Record<string, string[]>;
+    let out: Record<string, string[]>;
+    Given('노드 정의의 profile_id 목록은 "krea2"뿐이고 확장이 위젯 목록에 "minimax3"를 더했다', () => {
+      defined = { '40.profile_id': ['krea2'] };
+      live = { '40.profile_id': ['krea2', 'minimax3'] };
+    });
+    When('선택지를 합치면', () => {
+      out = withLive(defined, live);
+    });
+    Then('profile_id 선택지는 "krea2", "minimax3" 차례다', () => {
+      expect(out['40.profile_id']).toEqual(['krea2', 'minimax3']);
     });
   });
 });
