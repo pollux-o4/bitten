@@ -11,6 +11,7 @@ import {
 import { type ChatTurn, t } from '@bitten/ui';
 import { computed, reactive } from 'vue';
 import { tError } from './errors';
+import { blobBytes, shrinkImage } from './image-shrink';
 import { usePersisted } from './persisted';
 import { memberApi } from './share-api';
 
@@ -64,18 +65,8 @@ export function history(turns: readonly Turn[]): AssistMessage[] {
 
 /** 올리는 양만 줄이고 최종 규칙은 host가 다시 맞춘다. */
 async function shrink(file: File): Promise<Shot> {
-  const bitmap = await createImageBitmap(file);
-  const scale = Math.min(1, ASSIST_IMAGE.edge / Math.max(bitmap.width, bitmap.height));
-  const canvas = document.createElement('canvas');
-  canvas.width = Math.round(bitmap.width * scale);
-  canvas.height = Math.round(bitmap.height * scale);
-  canvas.getContext('2d')?.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-  bitmap.close();
-  const blob = await new Promise<Blob>((ok, no) =>
-    canvas.toBlob((b) => (b ? ok(b) : no(new Error('encode failed'))), 'image/jpeg', 0.85),
-  );
-  const bytes = new Uint8Array(await blob.arrayBuffer());
-  return { src: URL.createObjectURL(blob), ref: { kind: 'data', type: 'image/jpeg', bytes } };
+  const blob = await shrinkImage(file, ASSIST_IMAGE.edge);
+  return { src: URL.createObjectURL(blob), ref: { kind: 'data', type: 'image/jpeg', bytes: await blobBytes(blob) } };
 }
 const release = (shots: readonly Shot[]) => {
   for (const s of shots) if (s.ref.kind === 'data') URL.revokeObjectURL(s.src);

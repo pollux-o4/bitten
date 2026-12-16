@@ -1,5 +1,5 @@
-// SHARE-009 2: 프로필 편집의 아바타 고르기 상태. 화면과 떼어 순수하게 잰다.
-import { AVATAR_IMAGE } from '@bitten/contracts';
+// SHARE-009 2: 프로필 편집의 아바타 고르기 상태 한 곳(SSoT). 화면(AvatarPicks·ProfileEditSheet)은 이 상태만 읽고 바꾼다.
+import { AVATAR_IMAGE, type UpdateProfileDto } from '@bitten/contracts';
 import { type Ref, ref } from 'vue';
 import type { Person } from './feed';
 import { blobBytes, shrinkImage } from './image-shrink';
@@ -9,10 +9,10 @@ import type { SharedGalleryApi } from './share-api';
  * none 기본 · post 내 게시물 · own 이미 등록한 그림 유지 · pool 생성 풀의 그림 · file 기기 파일.
  * pool·file만 새 그림을 올린다.
  */
-export type FreshAvatar = { kind: 'pool'; id: string; src: string } | { kind: 'file'; blob: Blob; src: string };
+type FreshAvatar = { kind: 'pool'; id: string; src: string } | { kind: 'file'; blob: Blob; src: string };
 export type AvatarChoice = { kind: 'none' } | { kind: 'post'; id: string } | { kind: 'own' } | FreshAvatar;
 
-export const draftOf = (p: Pick<Person, 'avatar' | 'avatarAt'>): AvatarChoice =>
+const draftOf = (p: Pick<Person, 'avatar' | 'avatarAt'>): AvatarChoice =>
   p.avatar ? { kind: 'post', id: p.avatar } : p.avatarAt !== undefined ? { kind: 'own' } : { kind: 'none' };
 
 export interface AvatarDraft {
@@ -65,24 +65,22 @@ export function useAvatarDraft(): AvatarDraft {
   return { choice, fresh, reset, release, choose, takePool, takeFile, is };
 }
 
-/** 새로 올릴 그림(pool·file)은 줄여서, 나머지는 프로필 PATCH의 avatar 값으로. */
+const isFresh = (c: AvatarChoice): c is FreshAvatar => c.kind === 'pool' || c.kind === 'file';
+
+/** 새 그림은 줄여서 올린 뒤 나머지 필드만, 아니면 avatar 값까지 PATCH 하나로. */
 export async function saveAvatarProfile(
   api: Pick<SharedGalleryApi, 'updateProfile' | 'setAvatar'>,
-  fields: string | { name?: string; bio: string },
-  draft: AvatarChoice,
+  fields: Omit<UpdateProfileDto, 'avatar'>,
+  choice: AvatarChoice,
   poolBytes: (id: string) => Promise<Uint8Array>,
 ): Promise<void> {
-  const patch =
-    typeof fields === 'string'
-      ? { bio: fields }
-      : { ...(fields.name !== undefined ? { name: fields.name } : {}), bio: fields.bio };
-  if (draft.kind === 'pool' || draft.kind === 'file') {
+  if (isFresh(choice)) {
     const source =
-      draft.kind === 'file' ? draft.blob : new Blob([(await poolBytes(draft.id)) as Uint8Array<ArrayBuffer>]);
+      choice.kind === 'file' ? choice.blob : new Blob([(await poolBytes(choice.id)) as Uint8Array<ArrayBuffer>]);
     await api.setAvatar(await blobBytes(await shrinkImage(source, AVATAR_IMAGE.edge)));
-    await api.updateProfile(patch);
+    await api.updateProfile(fields);
     return;
   }
-  const avatar = draft.kind === 'post' ? draft.id : draft.kind === 'none' ? null : undefined;
-  await api.updateProfile({ ...patch, ...(avatar !== undefined ? { avatar } : {}) });
+  const avatar = choice.kind === 'post' ? choice.id : choice.kind === 'none' ? null : undefined;
+  await api.updateProfile({ ...fields, ...(avatar !== undefined ? { avatar } : {}) });
 }

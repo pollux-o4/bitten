@@ -1,6 +1,6 @@
 import type { ProfileDto } from '@bitten/contracts';
 import { computed, type Ref, ref, watch } from 'vue';
-import { circlePeople } from './feed';
+import { circlePeople, faceOf } from './feed';
 import { useRouteItem } from './nav';
 import { author, type Photo } from './photo-source';
 import type { SharedGalleryApi } from './share-api';
@@ -43,10 +43,7 @@ export function useCircle(api: Ref<SharedGalleryApi>, items: Ref<readonly Photo[
 
   const people = computed(() => circlePeople(items.value, profiles.value));
   const byKey = computed(() => new Map(people.value.map((p) => [p.key, p])));
-  const face = (key: string | undefined) => {
-    const id = key === undefined ? undefined : byKey.value.get(key)?.avatar;
-    return id ? api.value.fileUrl(id) : undefined;
-  };
+  const face = (key: string | undefined) => faceOf(api.value, key === undefined ? undefined : byKey.value.get(key));
   const row = computed(() =>
     people.value.map((p) => ({ key: p.key, name: p.name, me: p.me, host: p.host, src: face(p.key) })),
   );

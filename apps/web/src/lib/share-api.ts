@@ -23,8 +23,10 @@ import {
   type MemberSigninResultDto,
   type MemberWorkflowDto,
   type MessageDto,
+  type ProfileAvatarDto,
   type ProfileDto,
   type PublishSharedDto,
+  profileAvatarWire,
   publishSharedWire,
   type SealKeyDto,
   type SendSealedDto,
@@ -90,6 +92,10 @@ export interface SharedGalleryApi {
   fileUrl: (id: string) => string;
   profiles: () => Promise<ProfileDto[]>;
   updateProfile: (dto: UpdateProfileDto) => Promise<ProfileDto>;
+  /** SHARE-009 2: 직접 등록 아바타(줄인 바이트, protobuf 본문). */
+  setAvatar: (image: Uint8Array) => Promise<ProfileDto>;
+  /** 프로필 얼굴 주소. 게시물 아바타가 우선 없으면 직접 등록 그림(판이 주소에 실려 바뀌면 새로 받음). */
+  faceUrl: (p: Pick<ProfileDto, 'author' | 'avatar' | 'avatarAt'>) => string | undefined;
   comments: (item: string) => Promise<CommentDto[]>;
   addComment: (item: string, text: string) => Promise<CommentDto>;
   removeComment: (item: string, comment: string) => Promise<void>;
@@ -107,6 +113,8 @@ interface SharedPaths {
   file: string;
   profiles: string;
   me: string;
+  myAvatar: string;
+  avatar: string;
   comments: string;
   comment: string;
   threads: string;
@@ -126,6 +134,13 @@ const sharedGalleryAt = (p: SharedPaths): SharedGalleryApi => ({
   fileUrl: (id) => apiPath(p.file, { id }),
   profiles: () => request<ProfileDto[]>(p.profiles),
   updateProfile: (dto) => request<ProfileDto>(p.me, 'PATCH', dto),
+  setAvatar: (image) => requestWire<ProfileDto, ProfileAvatarDto>(p.myAvatar, 'PUT', profileAvatarWire, { image }),
+  faceUrl: ({ author, avatar, avatarAt }) =>
+    avatar
+      ? apiPath(p.file, { id: avatar })
+      : avatarAt !== undefined
+        ? `${apiPath(p.avatar, { author })}?v=${avatarAt}`
+        : undefined,
   comments: (id) => request<CommentDto[]>(apiPath(p.comments, { id })),
   addComment: (id, text) => request<CommentDto>(apiPath(p.comments, { id }), 'POST', { text }),
   removeComment: (id, comment) => request<void>(apiPath(p.comment, { id, comment }), 'DELETE'),
@@ -144,6 +159,8 @@ export const sharedGalleryApi = {
     file: API.sharedItemFile,
     profiles: API.sharedProfiles,
     me: API.sharedProfileMe,
+    myAvatar: API.sharedProfileMeAvatar,
+    avatar: API.sharedProfileAvatar,
     comments: API.sharedComments,
     comment: API.sharedComment,
     threads: API.sharedThreads,
@@ -159,6 +176,8 @@ export const sharedGalleryApi = {
     file: API.memberGalleryItemFile,
     profiles: API.memberProfiles,
     me: API.memberProfileMe,
+    myAvatar: API.memberProfileMeAvatar,
+    avatar: API.memberProfileAvatar,
     comments: API.memberComments,
     comment: API.memberComment,
     threads: API.memberThreads,
