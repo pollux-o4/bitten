@@ -33,3 +33,71 @@ test('gal_001_viewer 키보드·끌기로 넘기고 Esc로 닫는다', { tag: '@
   await page.keyboard.press('Escape');
   await expect(viewer).toBeHidden();
 });
+
+// gal_001_zoom: 두 번 탭/클릭으로 그 점 확대 → 확대 중 끌면 넘기지 않고 옮김 → 두 손가락 집기 → 다시 두 번 탭으로 복귀
+test('gal_001_zoom 두 번 탭·집기로 확대하고 확대 중 끌기는 넘김이 아니다', { tag: '@layout' }, async ({
+  page,
+  request,
+}) => {
+  const tag = `zoom-${test.info().project.name}-${Date.now()}`;
+  for (const n of [1, 2]) await seedJob(request, `${tag} ${n}`);
+  await page.goto('/#gallery');
+  const thumb = page.locator(`img[alt="${tag} 1"]`).first();
+  await expect(thumb).toBeVisible({ timeout: 15_000 });
+  await thumb.click();
+  const viewer = page.getByRole('dialog', { name: '이미지 보기' });
+  const stage = viewer.getByTestId('viewer-stage');
+  const pic = viewer.getByTestId('viewer-pic');
+  const prompt = await viewer.locator('.prompt').textContent();
+  await expect(pic).not.toHaveAttribute('data-flying'); // 여는 전환이 끝난 뒤
+  const scale = () => pic.evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).a);
+  const box = await stage.boundingBox();
+  if (!box) throw new Error('stage 없음');
+  const c = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+
+  // 손가락·마우스 공통: 포인터 이벤트로 두 번 탭
+  const tap = (id: number, x: number, y: number) =>
+    stage.evaluate(
+      (el, p) => {
+        const o = { pointerId: p.id, clientX: p.x, clientY: p.y, bubbles: true, isPrimary: true, pointerType: 'touch' };
+        el.dispatchEvent(new PointerEvent('pointerdown', o));
+        el.dispatchEvent(new PointerEvent('pointerup', o));
+      },
+      { id, x, y },
+    );
+  await tap(1, c.x, c.y);
+  await tap(1, c.x, c.y);
+  await expect.poll(scale).toBeCloseTo(2.5, 1);
+  await expect(viewer.locator('.sheet')).toHaveClass(/off/); // 확대하면 정보를 걷는다
+
+  // 확대 중 옆으로 끌어도 다음 사진으로 넘어가지 않는다
+  await page.mouse.move(c.x, c.y);
+  await page.mouse.down();
+  await page.mouse.move(c.x - 220, c.y, { steps: 6 });
+  await page.mouse.up();
+  await expect(viewer.locator('.prompt')).toHaveText(prompt ?? '');
+
+  await page.waitForTimeout(300); // 앞 탭과 이어지지 않게
+  await tap(2, c.x, c.y);
+  await tap(2, c.x, c.y);
+  await expect.poll(scale).toBeCloseTo(1, 2);
+
+  // 두 손가락 집기: 간격 100 → 200이면 2배
+  await stage.evaluate((el, p) => {
+    const ev = (t: string, id: number, x: number) =>
+      el.dispatchEvent(
+        new PointerEvent(t, { pointerId: id, clientX: x, clientY: p.y, bubbles: true, pointerType: 'touch' }),
+      );
+    ev('pointerdown', 11, p.x - 50);
+    ev('pointerdown', 12, p.x + 50);
+    ev('pointermove', 11, p.x - 100);
+    ev('pointermove', 12, p.x + 100);
+    ev('pointerup', 11, p.x - 100);
+    ev('pointerup', 12, p.x + 100);
+  }, c);
+  await expect.poll(scale).toBeCloseTo(2, 1);
+
+  // 다른 사진으로 가면 확대가 풀린다
+  await page.keyboard.press('ArrowRight');
+  await expect.poll(scale).toBeCloseTo(1, 2);
+});
