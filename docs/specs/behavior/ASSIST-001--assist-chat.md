@@ -13,7 +13,7 @@
 
 ## 켜기
 
-- 주소의 연결 확인(`/v1/models` 5초 이내 성공)이 있어야만 켜진다. host는 `enabled=true` 저장 직전에 다시 확인하고, 실패하면 409로 거절하고 원인을 코드로 나눈다(`assist.unreachable` · `assist.keyRejected` · `assist.notCompatible`). 대화 중 401/403은 `assist.keyRejected`로 끝낸다.
+- 주소의 연결 확인(`/v1/models` 20초 이내 성공)이 있어야만 켜진다. host는 `enabled=true` 저장 직전에 다시 확인하고, 실패하면 409로 거절하고 원인을 코드로 나눈다(`assist.unreachable` · `assist.keyRejected` · `assist.notCompatible`). 대화 중 401/403은 `assist.keyRejected`로 끝낸다.
 - 설정 › AI 도우미: 연결 추가(주소 → `연결 확인` 성공 시 저장)로 쓰는 연결이 생기면 스위치가 살아난다. 켜기는 사용자가 스위치로 한다. 쓰는 연결을 지우면 꺼진다.
   - 점진적 공개: 키 칸은 저장된 키·입력·`API 키 추가`가 있을 때만, 스위치는 켤 수 있거나 켜져 있을 때만 보인다(`apps/web/features/ASSIST-001.feature`).
 - 꺼져 있으면 떠 있는 단추를 그리지 않고 LLM 호출도 없다. 꺼진 채 대화를 보내면 409 `assist.disabled`.

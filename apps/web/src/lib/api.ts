@@ -1,6 +1,7 @@
 // host API 클라이언트. 응답은 contracts 스키마로 검증한다(경계에서 한 번).
 import {
   API,
+  ASSIST_PROBE_TIMEOUT_MS,
   AssetDto,
   type AssetFileSize,
   type AssetIdsDto,
@@ -64,6 +65,8 @@ import * as v from 'valibot';
 import { request, send, url, wireInit } from './http';
 
 const HEALTH_TIMEOUT_MS = 4000;
+/** host가 LLM 연결을 확인하는 동안 기다림: 확인 제한 + 여유. */
+const ASSIST_WAIT_MS = ASSIST_PROBE_TIMEOUT_MS + 2000;
 
 async function call<S extends v.GenericSchema>(
   schema: S,
@@ -125,13 +128,14 @@ export const api = {
   patchPlan: (req: PatchPlanDto) => call(PlanDto, API.plan, json('PUT', req)),
   /** ASSIST-001 */
   assist: () => call(AssistSettingsDto, API.assist),
-  patchAssist: (req: PatchAssistDto) => call(AssistSettingsDto, API.assist, json('PUT', req), 6000),
+  patchAssist: (req: PatchAssistDto) => call(AssistSettingsDto, API.assist, json('PUT', req), ASSIST_WAIT_MS),
   /** ASSIST-003 */
-  createAssistLink: (req: CreateAssistLinkDto) => call(AssistLinkDto, API.assistLinks, json('POST', req), 6000),
+  createAssistLink: (req: CreateAssistLinkDto) =>
+    call(AssistLinkDto, API.assistLinks, json('POST', req), ASSIST_WAIT_MS),
   patchAssistLink: (id: string, req: PatchAssistLinkDto) =>
-    call(AssistLinkDto, apiPath(API.assistLink, { id }), json('PATCH', req), 6000),
+    call(AssistLinkDto, apiPath(API.assistLink, { id }), json('PATCH', req), ASSIST_WAIT_MS),
   removeAssistLink: (id: string) => remove(apiPath(API.assistLink, { id })),
-  probeAssist: (req: AssistProbeDto) => call(AssistProbeResultDto, API.assistProbe, json('POST', req), 6000),
+  probeAssist: (req: AssistProbeDto) => call(AssistProbeResultDto, API.assistProbe, json('POST', req), ASSIST_WAIT_MS),
   assistChat: (req: AssistChatDto, signal: AbortSignal) =>
     events(AssistEvent, API.assistChat, { ...wireInit('POST', assistChatWire, req), signal }),
   /** ASSIST-001 참여자: 켜짐·모델 이름만, 대화는 같은 SSE. */

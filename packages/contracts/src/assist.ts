@@ -92,6 +92,9 @@ export const PatchAssistDto = v.object({
 export type PatchAssistDto = v.InferOutput<typeof PatchAssistDto>;
 
 /** ASSIST-001 · 대화 한도: 한 요청에 보내는 말 개수·말 길이. web이 자를 때도 이 값을 쓴다. */
+/** ASSIST-001 연결 확인(`/v1/models`) 제한. 키 인증을 거치는 클라우드 서버는 5~7초 걸리기도 한다(실측). web은 여기에 여유를 더해 기다린다. */
+export const ASSIST_PROBE_TIMEOUT_MS = 20_000;
+
 export const ASSIST_CHAT = { messages: 40, content: 32_000 } as const;
 /** ASSIST-001 참여자 한도: 사람마다 1분에 보낼 수 있는 대화 수(방장 LLM을 혼자 차지하지 않게). 넘치면 429 `assist.busy`. */
 export const ASSIST_MEMBER_PER_MINUTE = 10;

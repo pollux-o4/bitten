@@ -1,6 +1,6 @@
 // ASSIST-001 · LLM 포트와 OpenAI 호환 어댑터(Adapter). 서버 종류는 이 파일 밖으로 새지 않는다.
 
-import { type AssistEvent, createSseDecoder } from '@bitten/contracts';
+import { ASSIST_PROBE_TIMEOUT_MS, type AssistEvent, createSseDecoder } from '@bitten/contracts';
 
 export interface LlmConnection {
   url: string;
@@ -38,7 +38,6 @@ const refusalOf = (res: Response | undefined) =>
 
 export type LlmFactory = (conn: LlmConnection) => LlmPort;
 
-const PROBE_TIMEOUT_MS = 5_000;
 const SYSTEM_PROMPT =
   '당신은 ComfyUI 조작 앱 bitten의 AI 도우미입니다. 이미지 생성 프롬프트 작성·다듬기와 사용 중 문제 해결을 돕고 간결하게 답하세요.';
 
@@ -120,7 +119,7 @@ export function openAiCompatible(conn: LlmConnection, fetchFn: typeof fetch): Ll
     async models() {
       const res = await fetchFn(`${conn.url}/v1/models`, {
         headers,
-        signal: AbortSignal.timeout(PROBE_TIMEOUT_MS),
+        signal: AbortSignal.timeout(ASSIST_PROBE_TIMEOUT_MS),
       }).catch(() => {
         throw new LlmProbeError('unreachable');
       });
