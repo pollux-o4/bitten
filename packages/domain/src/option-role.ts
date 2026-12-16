@@ -38,12 +38,24 @@ const RULES: readonly (readonly [OptionRole, (s: RoleSubject) => boolean])[] = [
 ];
 export const roleOf = (s: RoleSubject): OptionRole => RULES.find(([, matches]) => matches(s))?.[0] ?? 'etc';
 
+/**
+ * 프롬프트 입력으로 흘러드는 글의 출처 노드: 선을 거슬러 올라가 닿는, 들어오는 선이 없는 노드.
+ * 글을 잇거나 고르는 중간 노드(StringConcatenate·스위치·LLM)의 자체 글 칸은 구분자·설정이라 빠진다.
+ */
 export function promptFeeders(graph: ApiGraph): ReadonlySet<string> {
-  const out = new Set<string>();
-  for (const n of Object.values(graph))
-    for (const [input, value] of Object.entries(n.inputs))
-      if (isLink(value) && PROMPT_INPUTS.includes(input)) out.add(String(value[0]));
-  return out;
+  const links = (id: string) => Object.values(graph[id]?.inputs ?? {}).filter(isLink);
+  const stack = Object.values(graph).flatMap((n) =>
+    Object.entries(n.inputs).flatMap(([input, v]) =>
+      isLink(v) && PROMPT_INPUTS.includes(input) ? [String(v[0])] : [],
+    ),
+  );
+  const seen = new Set<string>();
+  for (let id = stack.pop(); id !== undefined; id = stack.pop()) {
+    if (seen.has(id)) continue;
+    seen.add(id);
+    stack.push(...links(id).map((v) => String(v[0])));
+  }
+  return new Set([...seen].filter((id) => !links(id).length));
 }
 
 export function negativeNodes(graph: ApiGraph): ReadonlySet<string> {

@@ -66,6 +66,12 @@ Feature: 워크플로 옵션 — ComfyUI가 고칠 수 있는 값은 모두 칸�
     When 옵션과 이름을 만들면
     Then "18:17.value"의 역할은 "prompt"이고 이름은 "positive_prompt"다
 
+  Scenario: wf_002_prompt_source 글을 잇는 노드의 구분자는 프롬프트가 아니고, 맨 위 글 상자가 프롬프트다
+    Given 사용자 요청 "18:44"와 시스템 지시 "18:14"를 구분자 "$"로 이어 LLM을 거쳐 CLIPTextEncode에 넣는 워크플로가 있다
+    When 옵션을 만들고 "18:44.value"에 "돗자리 위 여성"을 넣어 실행하면
+    Then 프롬프트 역할 칸은 "18:14.value,18:44.value"다
+    And 결과에 남는 프롬프트는 "돗자리 위 여성"이다
+
   Scenario: wf_002_definitions_stale 노드 정의를 다시 묻는 동안에도 워크플로는 기다리지 않고 열린다
     Given 엔진의 노드 정의를 한 번 받아 두었다
     And 기억 간격이 지나 엔진이 노드 정의에 답하지 않는다
