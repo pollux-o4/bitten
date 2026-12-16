@@ -155,9 +155,9 @@ const bittenPage = (() => {
     return rowOf(node, w, origin, value, kind);
   }
 
-  const socketsIn = (node) =>
+  const socketsIn = (node, emittedWidgets) =>
     (node.inputs ?? []).flatMap((i, slot) =>
-      i.widget
+      i.widget && (i.link == null || emittedWidgets.has(i.widget.name))
         ? []
         : [{ name: i.label ?? i.name, type: String(i.type), slot, ...(i.link != null ? { linked: true } : {}) }],
     );
@@ -172,7 +172,8 @@ const bittenPage = (() => {
   function visitNode(acc, id, node) {
     if (!known(node)) return noteUnknown(acc, id, node);
     const widgets = (node.widgets ?? []).map((w) => visitWidget(acc, id, node, w)).filter(Boolean);
-    const inputs = socketsIn(node);
+    const emittedWidgets = new Set(widgets.map((w) => w.name));
+    const inputs = socketsIn(node, emittedWidgets);
     const outputs = socketsOut(node);
     if (!widgets.length && !inputs.length && !outputs.length) return;
     acc.widgets[id] = {
