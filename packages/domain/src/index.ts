@@ -1,6 +1,23 @@
 // 도메인 공개 API. 외부 패키지를 import하지 않는다(depcruise 규칙 domain-no-external).
 
 export { etaOf } from './eta.ts';
+export {
+  type CostInput,
+  type CostOutcome,
+  type CostStrategy,
+  DEFAULT_FAIR_POLICY,
+  defaultCostStrategy,
+  defaultRegenStrategy,
+  type EnergySnapshot,
+  type EnqueueResult,
+  FairGpuScheduler,
+  type FairSchedulerPolicy,
+  type PickedJob,
+  type RegenStrategy,
+  type ScheduleRequest,
+  type SettleInput,
+  type Settlement,
+} from './fair-scheduler.ts';
 export { type ApiGraph, type ApiNode, inputAt } from './graph.ts';
 export {
   canTransition,
