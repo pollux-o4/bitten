@@ -1070,6 +1070,8 @@ const dict = {
   'custom.run.count': 'Count',
   'custom.run.images': 'Input images',
   'rail.dots.label': '{n} of {total}',
+  'rail.nav.prev': 'Previous',
+  'rail.nav.next': 'Next',
   'custom.run.go': 'Run',
   'fold.list.more': '{count} more {noun}',
   'image.pick.choose': 'Choose {label}',

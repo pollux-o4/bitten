@@ -1071,6 +1071,8 @@ export const ko = {
   'custom.run.count': '장수',
   'custom.run.images': '넣을 이미지',
   'rail.dots.label': '{total}개 중 {n}번째',
+  'rail.nav.prev': '이전',
+  'rail.nav.next': '다음',
   'custom.run.go': '실행',
   'fold.list.more': '{noun} {count}개 더 보기',
   'image.pick.choose': '{label} 고르기',
