@@ -5,12 +5,14 @@ import { computed, ref, watch } from 'vue';
 import { bytes } from '../lib/format';
 import {
   autoOpensAfterGet,
+  FIT_VERDICT,
   fitFor,
+  fitStateOf,
   knownBytes,
   localized,
   modelKey,
+  sheetChecks,
   sheetPlan,
-  statusOf,
   type TemplateAct,
   type TemplateLang,
   type useOfficialTemplates,
@@ -93,24 +95,13 @@ const meta = computed(() =>
   [text.value.group, props.item.api ? t('official.card.apiFact') : undefined].filter(Boolean).join(' · '),
 );
 const anyMissing = computed(() => props.item.models.some((m) => !m.present));
-// 두 질문을 나눠 답한다: "이 PC에서 돌아가나?"(판정)와 "무엇을 받아야 하나?"(모델). 둘 다 결론 한 줄로 접어 그림·설명을 먼저 보인다.
-// 받기는 아래 주 버튼이 맡으므로 목록을 펼쳐 둘 필요가 없다. 펼침은 템플릿마다 새로 시작(이전 선택을 끌고 오지 않음).
-const ready = computed(
-  () => sized.value.models.filter((m) => statusOf(m) === 'ready' || statusOf(m) === 'linked').length,
-);
-const allReady = computed(() => ready.value === props.item.models.length);
-const fitState = computed(() => fit.value?.fit ?? (sizing.value ? 'checking' : 'unknown'));
-const FIT_TONE = { roomy: 'ok', tight: 'warn', short: 'warn', checking: 'busy', unknown: 'idle' } as const;
-const VERDICT = {
-  roomy: 'official.fit.roomy',
-  tight: 'official.fit.tight',
-  short: 'official.fit.short',
-  checking: 'official.fit.checking',
-  unknown: 'official.fit.unknown',
-} as const;
+// 두 질문을 나눠 답한다: "이 PC에서 돌아가나?"(판정)와 "무엇을 받아야 하나?"(모델). 규칙은 sheetChecks 한 곳.
+// 받기는 아래 주 버튼이 맡으므로 둘 다 결론 한 줄로 접어 그림·설명을 먼저 보인다. 펼침은 템플릿마다 새로 시작.
+const checks = computed(() => sheetChecks(sized.value.models, fitStateOf(fit.value, sizing.value)));
 const modelSummary = computed(() => {
-  const count = t('official.sheet.ready', { ready: ready.value, total: props.item.models.length });
-  return !allReady.value && planBytes.value !== undefined ? `${count} · ${bytes(planBytes.value)}` : count;
+  const { ready, total, tone } = checks.value.models;
+  const count = t('official.sheet.ready', { ready, total });
+  return tone !== 'ok' && planBytes.value !== undefined ? `${count} · ${bytes(planBytes.value)}` : count;
 });
 const fitOpen = ref(false);
 const modelsOpen = ref(false);
@@ -147,17 +138,10 @@ async function act() {
 
           <BError :text="o.modelError.value" />
           <div v-if="item.models.length" class="checks">
-            <TemplateFold v-if="showFit" v-model:open="fitOpen" :tone="FIT_TONE[fitState]" :title="t(VERDICT[fitState])" :summary="t('official.fit.title')" :foldable="fit !== undefined">
-              <template #pip>
-                <svg v-if="fitState === 'roomy'" class="tick" viewBox="0 0 24 24" width="13" height="13"><path d="M5 12.5l4.5 4.5L19 7.5" pathLength="1" /></svg>
-                <BIcon v-else-if="fitState === 'tight' || fitState === 'short'" name="alert" :size="13" />
-              </template>
+            <TemplateFold v-if="showFit" v-model:open="fitOpen" :tone="checks.fit.tone" :title="t(FIT_VERDICT[checks.fit.state])" :summary="t('official.fit.title')" :foldable="fit !== undefined">
               <TemplateFit :key="String(fitOpen)" bare :fit="fit" :checking="sizing" />
             </TemplateFold>
-            <TemplateFold v-model:open="modelsOpen" :tone="allReady ? 'ok' : 'idle'" :title="t('official.sheet.models')" :summary="modelSummary" foldable>
-              <template #pip>
-                <svg v-if="allReady" class="tick" viewBox="0 0 24 24" width="13" height="13"><path d="M5 12.5l4.5 4.5L19 7.5" pathLength="1" /></svg>
-              </template>
+            <TemplateFold v-model:open="modelsOpen" :tone="checks.models.tone" :title="t('official.sheet.models')" :summary="modelSummary" foldable>
               <TemplateModels bare :models="sized.models" :official="o" @link="(m) => (linkingKey = modelKey(m))" />
             </TemplateFold>
           </div>
@@ -197,9 +181,7 @@ async function act() {
 .panel{position:relative;z-index:1;display:flex;flex-direction:column;margin:-20px -20px 0;padding:20px 20px 4px;border-radius:var(--r-sheet) var(--r-sheet) 0 0;background:var(--canvas);box-shadow:0 -8px 24px -12px color-mix(in srgb,var(--ink) 25%,transparent)}
 .checks{display:grid;gap:10px;margin-top:16px}
 .checks>:nth-child(2){--d:90ms}
-.tick path{fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1;stroke-dashoffset:1;animation:draw 380ms var(--ease-out) calc(var(--d,0ms) + 260ms) forwards}
-@keyframes draw{to{stroke-dashoffset:0}}
-@media (prefers-reduced-motion:reduce){.art{animation:none}.tick path{animation:none;stroke-dashoffset:0}}
+@media (prefers-reduced-motion:reduce){.art{animation:none}}
 .title-row{display:flex;align-items:center;gap:12px;padding-right:34px}
 .title-row .name{flex:1;min-width:0}
 .lang{flex:none;width:104px}

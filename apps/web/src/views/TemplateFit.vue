@@ -2,7 +2,8 @@
 // WF-002 구동 적절성: 가장 큰 모델↔VRAM, 모델 전체↔RAM. 결론 한 줄 + 근거 막대(넘는 만큼은 점선).
 import { BIcon, BValue, t } from '@bitten/ui';
 import { computed } from 'vue';
-import type { FitResult } from '../lib/officialTemplates';
+import { FIT_TONE, FIT_VERDICT, type FitResult, fitStateOf } from '../lib/officialTemplates';
+import StatusPip from './StatusPip.vue';
 
 const props = defineProps<{ fit: FitResult | undefined; checking: boolean; bare?: boolean }>();
 const gb = (n: number) => n.toFixed(1);
@@ -15,25 +16,15 @@ const meters = computed(() => {
   if (f.ram !== undefined) out.push({ key: 'ram', label: t('official.fit.ram'), need: f.total, have: f.ram });
   return out;
 });
-const state = computed(() => props.fit?.fit ?? (props.checking ? 'checking' : 'unknown'));
-const VERDICT = {
-  roomy: 'official.fit.roomy',
-  tight: 'official.fit.tight',
-  short: 'official.fit.short',
-  checking: 'official.fit.checking',
-  unknown: 'official.fit.unknown',
-} as const;
+const state = computed(() => fitStateOf(props.fit, props.checking));
 const HINT = { tight: 'official.fit.tightHint', short: 'official.fit.shortHint' } as const;
 const hint = computed(() => (state.value === 'tight' || state.value === 'short' ? HINT[state.value] : undefined));
 </script>
 <template>
   <section class="fit" :class="{ bare }" :data-fit="state" :aria-busy="checking || undefined" aria-live="polite">
     <header v-if="!bare" class="head">
-      <span class="pip" aria-hidden="true">
-        <svg v-if="state === 'roomy'" class="tick" viewBox="0 0 24 24" width="13" height="13"><path d="M5 12.5l4.5 4.5L19 7.5" pathLength="1" /></svg>
-        <BIcon v-else-if="state === 'tight' || state === 'short'" name="alert" :size="13" />
-      </span>
-      <span class="verdict">{{ t(VERDICT[state]) }}</span>
+      <StatusPip :tone="FIT_TONE[state]" />
+      <span class="verdict">{{ t(FIT_VERDICT[state]) }}</span>
       <span class="where">{{ t('official.fit.title') }}</span>
     </header>
     <div v-if="meters.length" class="meters">
@@ -59,10 +50,6 @@ const hint = computed(() => (state.value === 'tight' || state.value === 'short' 
 .fit[data-fit=roomy]{--c:var(--success)}
 .fit[data-fit=tight],.fit[data-fit=short]{--c:var(--warning);--glow:var(--p-amber-400)}
 .head{display:flex;align-items:center;gap:9px}
-.pip{flex:none;display:grid;place-items:center;width:22px;height:22px;border-radius:50%;color:var(--c);background:color-mix(in srgb,var(--glow,var(--c)) 22%,transparent)}
-.fit[data-fit=checking] .pip,.fit[data-fit=unknown] .pip{width:8px;height:8px;margin:0 7px;background:var(--c)}
-.fit[data-fit=checking] .pip{flex:none;display:grid;place-items:center;width:22px;height:22px;border-radius:50%;color:var(--c);background:color-mix(in srgb,var(--glow,var(--c)) 22%,transparent)}
-.fit[data-fit=checking] .pip,.fit[data-fit=unknown] .pip{width:8px;height:8px;margin:0 7px;background:var(--c)}
 .verdict{font-size:var(--fs-body);font-weight:650;letter-spacing:-.015em}
 .fit[data-fit=checking] .verdict,.fit[data-fit=unknown] .verdict{font-weight:500;color:var(--ink-muted)}
 .where{margin-left:auto;font-size:var(--fs-caption);color:var(--ink-muted);letter-spacing:.01em}
@@ -97,16 +84,10 @@ const hint = computed(() => (state.value === 'tight' || state.value === 'short' 
 .meter:nth-child(2) .bar .out{animation-delay:450ms,.87s}
 .meter:nth-child(2) .mine{animation-delay:40ms}
 .m-over{animation:pop 320ms var(--ease-out) 420ms both}
-.tick path{fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1;stroke-dashoffset:1;animation:draw 420ms var(--ease-out) 120ms forwards}
-.fit[data-fit=tight] .pip,.fit[data-fit=short] .pip{animation:ring 900ms var(--ease-out) 200ms 1 both}
 @keyframes grow{from{transform:scaleX(0)}}
 @keyframes reveal{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
 @keyframes march{to{background-position:17px 0}}
 @keyframes fade{from{opacity:0}}
 @keyframes pop{from{opacity:0;transform:translateY(3px) scale(.96);filter:blur(2px)}}
-@keyframes draw{to{stroke-dashoffset:0}}
-@keyframes ring{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--glow,var(--c)) 55%,transparent)}100%{box-shadow:0 0 0 10px transparent}}
-@keyframes pulse{50%{opacity:.35}}
-.fit[data-fit=checking] .pip{animation:pulse 1.2s ease-in-out infinite}
-@media (prefers-reduced-motion:reduce){.fit .pip,.bar i,.bar .out,.m-over{animation:none}.tick path{animation:none;stroke-dashoffset:0}}
+@media (prefers-reduced-motion:reduce){.bar i,.bar .out,.m-over{animation:none}}
 </style>

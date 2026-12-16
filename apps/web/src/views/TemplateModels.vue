@@ -8,6 +8,7 @@ import {
   modelKey,
   type OfficialModel,
   progressOf,
+  readyCount,
   statusOf,
   type useOfficialTemplates,
 } from '../lib/officialTemplates';
@@ -21,7 +22,7 @@ const emit = defineEmits<{ link: [model: OfficialModel] }>();
 const o = props.official;
 
 const rows = computed(() => props.models.map((m) => ({ m, status: statusOf(m), dl: o.downloadOf(m) })));
-const ready = computed(() => rows.value.filter((r) => r.status === 'ready' || r.status === 'linked').length);
+const ready = computed(() => readyCount(props.models));
 
 const RING_C = 2 * Math.PI * 12;
 const percentOf = (dl: ModelDownloadState) => Math.min(100, Math.max(0, Math.round(progressOf(dl) * 100)));
