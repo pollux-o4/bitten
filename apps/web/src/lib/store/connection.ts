@@ -73,7 +73,11 @@ async function syncOnce() {
 
   listen();
 
-  const [jobsRes, assetsRes] = await Promise.allSettled([live ? Promise.resolve(null) : api.jobs(), api.assets()]);
+  // SSE가 연결돼 있어도 진행·대기 중인 작업이 있으면 주기적으로 /api/jobs와 교차 동기화해 유실된 종료(failed/done) 상태를 복구한다.
+  const [jobsRes, assetsRes] = await Promise.allSettled([
+    live && !active.value.length ? Promise.resolve(null) : api.jobs(),
+    api.assets(),
+  ]);
   if (!fresh()) return;
   if (jobsRes.status === 'fulfilled' && jobsRes.value) applyJobs(jobsRes.value);
   if (assetsRes.status === 'fulfilled') state.assets = assetsRes.value;
