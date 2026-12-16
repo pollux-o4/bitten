@@ -71,7 +71,7 @@ onMounted(async () => {
     <BAura :active="!!now" />
     <header class="head"><h1 class="b-tab-title">{{ t('home.title.default') }}</h1></header>
     <p v-if="lowSpace" data-testid="home-space-low" class="b-meta">{{ t('space.low.banner', { free: lowFreeLabel }) }}</p>
-    <!-- 넓은 칸: 만들기(왼쪽, 고정) | 결과(오른쪽) 2열. 좁은 칸은 같은 순서로 쌓인다. -->
+    <!-- 넓은 칸: 만들기 | 결과 2열, 최근은 그 아래 한 줄 전체. 좁은 칸은 같은 순서로 쌓인다. -->
     <div class="home" :class="{ duo: !layout.connect }">
       <BBentoGrid class="compose">
         <BTile v-if="layout.connect" :span="4" class="connect">
@@ -91,9 +91,9 @@ onMounted(async () => {
           <BIcon name="alert" />
           <p><b>{{ statusText[failed.status] }}</b> {{ gen.failText(failed) }}</p>
         </BTile>
-        <RecentStrip v-if="layout.results" :items="recent" @select="(id) => emit('open', id)" />
         <p v-if="used" class="b-meta used" data-testid="home-used">{{ t('home.result.used', { prompt: used }) }}</p>
       </BBentoGrid>
+      <BBentoGrid v-if="layout.results" class="recent"><RecentStrip :items="recent" @select="(id) => emit('open', id)" /></BBentoGrid>
     </div>
   </section>
 </template>
@@ -105,6 +105,7 @@ onMounted(async () => {
 /* 데스크톱: 만들기 열은 읽기 좋은 폭, 남는 폭은 결과가 쓴다. */
 @container (min-width:880px){
   .home.duo{grid-template-columns:minmax(340px,5fr) 7fr;align-items:start}
+  .duo .recent{grid-column:1/-1}
   .duo .compose :deep(.pick .area){aspect-ratio:4/3}
 }
 .connect{display:grid;gap:8px;justify-items:start}
