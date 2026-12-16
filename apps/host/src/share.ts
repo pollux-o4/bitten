@@ -113,6 +113,11 @@ export function createSharePolicy({ store, now, remote, cancel, ownerLogin = asy
     for (const p of store.sharePasskeys.list()) if (p.member === id) store.sharePasskeys.remove(p.id);
   }
   const withoutLegacySession = ({ session: _legacy, ...rest }: MemberRecord): MemberRecord => rest;
+  /** 남기는 기록: 세션은 끊고, 결과를 지우면 그 정리 상태(GAL-001 6 즐겨찾기·휴지통 id)도 함께 뺀다. */
+  const retired = (m: MemberRecord, outcomesGone: boolean): MemberRecord => {
+    const { shelf: _shelf, ...rest } = withoutLegacySession(m);
+    return { ...(outcomesGone ? rest : withoutLegacySession(m)), revoked: true, sessions: [] };
+  };
 
   /** SHARE-001 9·SHARE-007 2~5: 나가기·내보내기 공통 정리. 세션 끊기·봉인본·계정·공용 사본을 한 번에, 대기 작업은 뒤에 취소. */
   async function retire(m: MemberRecord, c: LeaveCleanup, kind: 'kick' | 'leave'): Promise<void> {
@@ -120,7 +125,7 @@ export function createSharePolicy({ store, now, remote, cancel, ownerLogin = asy
     store.transaction(() => {
       if (c.outcomes) dropOutcomes(m);
       if (c.account) dropAccount(m.id);
-      else store.shareMembers.save({ ...withoutLegacySession(m), revoked: true, sessions: [] });
+      else store.shareMembers.save(retired(m, c.outcomes));
       releaseShared(store, m.id, c.shared);
     });
     audit(kind, { member: m.id, ref: c.account ? 'erased' : 'kept' }); // 7: 지운 사실만
