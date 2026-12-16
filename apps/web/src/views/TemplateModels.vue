@@ -12,7 +12,11 @@ import {
   type useOfficialTemplates,
 } from '../lib/officialTemplates';
 
-const props = defineProps<{ models: readonly OfficialModel[]; official: ReturnType<typeof useOfficialTemplates> }>();
+const props = defineProps<{
+  models: readonly OfficialModel[];
+  official: ReturnType<typeof useOfficialTemplates>;
+  bare?: boolean;
+}>();
 const emit = defineEmits<{ link: [model: OfficialModel] }>();
 const o = props.official;
 
@@ -37,8 +41,8 @@ const NOTE: Record<ModelStatus, (m: OfficialModel) => string | undefined> = {
 };
 </script>
 <template>
-  <section class="models" :aria-label="t('official.sheet.models')">
-    <h3 class="label">
+  <section class="models" :class="{ bare }" :aria-label="t('official.sheet.models')">
+    <h3 v-if="!bare" class="label">
       {{ t('official.sheet.models') }}
       <span class="count" :class="{ done: ready === rows.length }">{{ t('official.sheet.ready', { ready, total: rows.length }) }}</span>
     </h3>
@@ -107,6 +111,10 @@ const NOTE: Record<ModelStatus, (m: OfficialModel) => string | undefined> = {
 <style scoped>
 .models{margin-top:22px}
 .label{display:flex;justify-content:space-between;align-items:baseline;margin:0 4px 7px;font-size:var(--fs-footnote);font-weight:600;color:var(--ink-muted)}
+.models.bare{margin:0}
+.models.bare ul{background:none;border-radius:0}
+.models.bare .row{padding-inline:0 0}
+.models.bare .row+.row::before{left:32px}
 .count{font-weight:500;font-variant-numeric:tabular-nums;transition:color var(--dur-fast) ease}
 .count.done{color:var(--success)}
 ul{list-style:none;margin:0;padding:0;display:grid;border-radius:var(--r-control);background:color-mix(in srgb,var(--ink) 4.5%,transparent);overflow:hidden}

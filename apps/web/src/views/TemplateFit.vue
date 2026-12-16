@@ -4,7 +4,7 @@ import { BIcon, BValue, t } from '@bitten/ui';
 import { computed } from 'vue';
 import type { FitResult } from '../lib/officialTemplates';
 
-const props = defineProps<{ fit: FitResult | undefined; checking: boolean }>();
+const props = defineProps<{ fit: FitResult | undefined; checking: boolean; bare?: boolean }>();
 const gb = (n: number) => n.toFixed(1);
 /** 막대 전체 = 필요·가진 것 중 큰 쪽. 넘는 만큼은 가진 끝 밖에 빗금으로 그린다. 한도는 판정이 비교한 값 그대로(SSoT: fitOf). */
 const pct = (n: number, m: { need: number; have: number }) => `${(n / Math.max(m.need, m.have)) * 100}%`;
@@ -27,8 +27,8 @@ const HINT = { tight: 'official.fit.tightHint', short: 'official.fit.shortHint' 
 const hint = computed(() => (state.value === 'tight' || state.value === 'short' ? HINT[state.value] : undefined));
 </script>
 <template>
-  <section class="fit" :data-fit="state" :aria-busy="checking || undefined" aria-live="polite">
-    <header class="head">
+  <section class="fit" :class="{ bare }" :data-fit="state" :aria-busy="checking || undefined" aria-live="polite">
+    <header v-if="!bare" class="head">
       <span class="pip" aria-hidden="true">
         <svg v-if="state === 'roomy'" class="tick" viewBox="0 0 24 24" width="13" height="13"><path d="M5 12.5l4.5 4.5L19 7.5" pathLength="1" /></svg>
         <BIcon v-else-if="state === 'tight' || state === 'short'" name="alert" :size="13" />
@@ -84,6 +84,8 @@ const hint = computed(() => (state.value === 'tight' || state.value === 'short' 
 .sw-need{background:color-mix(in srgb,var(--ink) 78%,transparent)}
 .fit[data-fit=roomy] .sw-need{background:var(--success)}
 .sw-mine{background:color-mix(in srgb,var(--ink) 9%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ink) 22%,transparent)}
+.fit.bare{margin:0;padding:0;background:none;box-shadow:none}
+.fit.bare .meters{margin:0;padding:0;border:0}
 .hint{margin:14px 0 0;font-size:var(--fs-caption);line-height:1.5;color:var(--ink-muted);text-wrap:pretty}
 /* 등장: 바탕 → 채움(차오름) → 넘는 몫(이어서 드러남), 두 번째 칸은 조금 늦게. 한 번만. */
 .bar i{transform-origin:left center}
