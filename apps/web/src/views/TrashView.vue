@@ -1,7 +1,18 @@
 <script setup lang="ts">
 // GAL-002 GAL-001 6
 import { TRASH_RETENTION_DAYS } from '@bitten/contracts';
-import { BBentoGrid, BConfirm, BEmpty, BGlassTag, BMediaTile, BPressButton, t, tKey } from '@bitten/ui';
+import {
+  BBentoGrid,
+  BConfirm,
+  BEmpty,
+  BGlassTag,
+  BIcon,
+  BMediaTile,
+  BPressButton,
+  BSelectionBar,
+  t,
+  tKey,
+} from '@bitten/ui';
 import { computed, onMounted, ref } from 'vue';
 import { assetAction, PURGE_CONFIRM } from '../lib/asset-actions';
 import { altText } from '../lib/format';
@@ -61,7 +72,11 @@ const body = computed(() =>
 </script>
 <template>
   <div class="trash">
-    <p class="note">{{ t('gallery.trash.retention', { days: TRASH_RETENTION_DAYS }) }}</p>
+    <!-- 사진 앱 '최근 삭제' 관례: 위에는 안내와 모두 비우기, 고르면 아래 막대가 탭 바 자리를 대신한다(알림과 겹치지 않는 한 자리). -->
+    <div class="head">
+      <p class="note">{{ t('gallery.trash.retention', { days: TRASH_RETENTION_DAYS }) }}<template v-if="bin.items.value.length"> · {{ t('gallery.trash.pickHint') }}</template></p>
+      <BPressButton v-if="bin.items.value.length" variant="plain" class="empty-all" @click="ask(true)">{{ t('gallery.trash.emptyAll') }}</BPressButton>
+    </div>
     <BEmpty v-if="!bin.items.value.length" size="page" icon="trash">{{ t('gallery.trash.empty') }}</BEmpty>
     <template v-else>
       <BBentoGrid photos>
@@ -78,17 +93,14 @@ const body = computed(() =>
           <BGlassTag class="left" :aria-label="t('gallery.trash.leftLabel', { days: trashDaysLeft(a.trashedAt, now) })">{{ t('gallery.trash.left', { days: trashDaysLeft(a.trashedAt, now) }) }}</BGlassTag>
         </BMediaTile>
       </BBentoGrid>
-      <div class="bar glass" role="toolbar" :aria-label="t('gallery.trash.toolbar')">
-        <template v-if="count">
-          <span class="sel">{{ t('gallery.select.count', { count }) }}</span>
-          <BPressButton :loading="busy" @click="back">{{ tKey(restore.label) }}</BPressButton>
-          <BPressButton variant="danger" @click="ask(false)">{{ tKey(purge.label) }}</BPressButton>
+      <BSelectionBar v-if="count" :label="t('gallery.trash.toolbar')">
+        <template #lead>
+          <BPressButton variant="on-glass" shape="round" :label="t('common.action.cancel')" @click="picked = new Set()"><BIcon name="close" /></BPressButton>
+          <span class="sel" aria-live="polite">{{ t('gallery.select.count', { count }) }}</span>
         </template>
-        <template v-else>
-          <span class="sel muted">{{ t('gallery.trash.pickHint') }}</span>
-          <BPressButton variant="danger" @click="ask(true)">{{ t('gallery.trash.emptyAll') }}</BPressButton>
-        </template>
-      </div>
+        <BPressButton variant="on-glass" :loading="busy" @click="back">{{ tKey(restore.label) }}</BPressButton>
+        <BPressButton variant="on-glass" class="danger" @click="ask(false)">{{ tKey(purge.label) }}</BPressButton>
+      </BSelectionBar>
     </template>
     <Transition name="v-sheet">
       <BConfirm v-if="asking" :title="title" :body="body" :action="tKey(ask_.action)" :cancel="t('common.action.cancel')" :busy="busy" @confirm="confirm" @cancel="asking = undefined" />
@@ -96,9 +108,10 @@ const body = computed(() =>
   </div>
 </template>
 <style scoped>
-.note{margin:0 4px 12px;font-size:var(--fs-footnote);color:var(--ink-muted)}
-.bar{position:sticky;bottom:var(--dock);z-index:4;display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:8px;margin-top:16px;padding:10px;border-radius:var(--r-tile)}
-.sel{margin-right:auto;font-variant-numeric:tabular-nums}
+.head{display:flex;align-items:center;gap:8px;margin:0 4px 12px;min-height:var(--touch)}
+.note{flex:1;min-width:0;margin:0;font-size:var(--fs-footnote);color:var(--ink-muted)}
+.empty-all{flex:none;color:var(--danger)}
+.sel{padding:0 6px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.danger{color:var(--danger)}
 .left{font-variant-numeric:tabular-nums}
-.muted{color:var(--ink-muted);font-size:var(--fs-footnote)}
 </style>

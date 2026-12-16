@@ -21,5 +21,6 @@
   - `DELETE /api/assets/:id` 또는 `POST /api/assets/trash`는 즉시 지우지 않고 휴지통(`location=trash`)으로 옮긴다.
   - `POST /api/assets/:id/restoration` 또는 `POST /api/assets/restorations`로 라이브러리로 복구한다.
   - 휴지통 항목은 30일(`TRASH_RETENTION_DAYS`) 경과 시 또는 `POST /api/assets/purges`·`empty-trash` 호출 시 실제 파일까지 영구 삭제한다.
+  - 화면: 휴지통 위에 안내 + 「휴지통 비우기」, 고르면 아래 고르기 막대(탭 바 자리)에 취소·개수·복구·영구 삭제. 알림은 막대·뷰어 버튼과 겹치지 않는다(뷰어에서는 위쪽). 검증 `gal_002_toast_clear`.
   - 부모 영구 삭제 시 자식 편집본은 남고 `sourceId`만 `NULL`로 비워진다. 영구 삭제 확인 시 `POST /api/assets/children`으로 영향받는 편집본 수를 조회해 경고한다.
 - 검증: `GAL-001.feature`(web, 역할 표·참여자 칸; host, 참여자 정리), `gal_001_*`, `gal_002_*`, `gal_003_*`. 안전 이동(중단 복구·쓰기 실패 되돌리기) 사례는 `GAL-002.feature`.

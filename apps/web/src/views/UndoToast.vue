@@ -17,4 +17,6 @@ const emit = defineEmits<{ undo: []; pause: []; resume: [] }>();
 .toast{position:fixed;left:calc(16px + var(--side-w));right:16px;bottom:var(--dock);z-index:21}
 /* 휴대폰: 같은 높이의 도우미 단추와 겹치지 않게 그 폭만큼 비운다. */
 @media (max-width:767px){.toast{right:calc(16px + var(--fab-clear))}}
+/* 뷰어 위에서는 아래 정보 시트·버튼을 가리지 않게 위쪽(닫기 줄 아래)에 뜬다. */
+.toast:where(main:has(.viewer) *){top:calc(60px + env(safe-area-inset-top));bottom:auto;left:16px;right:16px}
 </style>
