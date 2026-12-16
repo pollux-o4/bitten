@@ -22,89 +22,80 @@ function loadInPage(app: unknown, registeredTypes: Record<string, unknown> = { C
 }
 
 describeFeature(feature, ({ Scenario }) => {
-  Scenario('서브그래프 상자에서 바꾼 승격 위젯 기본값은 안쪽 정의 노드에 저장된다', ({ Given, When, Then, And }) => {
-    let raw: {
-      nodes: { id: number; type: string; widgets_values: unknown[] }[];
-      definitions: { subgraphs: { id: string; nodes: { id: number; type: string; widgets_values: unknown[] }[] }[] };
-    };
-    let serialized: Record<string, unknown[]>;
-    let saved: typeof raw;
+  Scenario(
+    '서브그래프 상자에서 바꾼 승격 위젯 기본값은 상자와 안쪽 정의 노드 모두에 저장된다',
+    ({ Given, When, Then, And }) => {
+      let raw: {
+        nodes: { id: number; type: string; widgets_values: unknown[] }[];
+        definitions: { subgraphs: { id: string; nodes: { id: number; type: string; widgets_values: unknown[] }[] }[] };
+      };
+      let serialized: Record<string, unknown[]>;
+      let saved: typeof raw;
 
-    Given('상자 노드 57이 안쪽 노드 27의 clip_name 위젯을 승격해 보여 주는 워크플로가 있다', () => {
-      raw = {
-        nodes: [{ id: 57, type: 'sub-h3', widgets_values: [] }],
-        definitions: {
-          subgraphs: [
-            {
-              id: 'sub-h3',
-              nodes: [{ id: 27, type: 'CLIPLoader', widgets_values: ['old_clip.safetensors', 'sd3'] }],
-            },
-          ],
-        },
-      };
-    });
+      Given('상자 노드 57이 안쪽 노드 27의 clip_name 위젯을 승격해 보여 주는 워크플로가 있다', () => {
+        raw = {
+          nodes: [{ id: 57, type: 'sub-h3', widgets_values: ['old_clip.safetensors'] }],
+          definitions: {
+            subgraphs: [
+              {
+                id: 'sub-h3',
+                nodes: [{ id: 27, type: 'CLIPLoader', widgets_values: ['old_clip.safetensors', 'sd3'] }],
+              },
+            ],
+          },
+        };
+      });
 
-    When('{string} 값을 {string}로 바꾸어 직렬화하고 적용하면', async (_, key: string, nextVal: string) => {
-      const innerWidget = { name: 'clip_name', type: 'combo', value: 'old_clip.safetensors' };
-      const innerNode = {
-        id: 27,
-        type: 'CLIPLoader',
-        inputs: [{ name: 'clip_name', widget: { name: 'clip_name' } }],
-        widgets: [innerWidget],
-        serialize: () => ({ widgets_values: [innerWidget.value, 'sd3'] }),
-      };
-      // ComfyUI 승격 위젯은 상자의 프록시 위젯 setter가 안쪽 위젯 값을 갱신한다.
-      const boxWidget = {
-        name: 'clip_name',
-        type: 'combo',
-        get value() {
-          return innerWidget.value;
-        },
-        set value(v: string) {
-          innerWidget.value = v;
-        },
-      };
-      const subgraph = {
-        nodes: [innerNode],
-        inputs: [{ linkIds: [1] }],
-        links: new Map([[1, { target_id: 27, target_slot: 0 }]]),
-        getNodeById: (id: number) => (id === 27 ? innerNode : undefined),
-      };
-      const boxNode = {
-        id: 57,
-        type: 'sub-h3',
-        subgraph,
-        inputs: [{ name: 'clip_name', widget: { name: 'clip_name' } }],
-        widgets: [boxWidget],
-        serialize: () => ({ widgets_values: [] }),
-      };
-      const graph = { nodes: [boxNode] };
-      const app = {
-        graph,
-        rootGraph: graph,
-        loadGraphData: async () => {},
-      };
-      const page = loadInPage(app);
-      serialized = JSON.parse(await page.widgetValues(raw, { [key]: nextVal })) as Record<string, unknown[]>;
-      saved = applyWidgetValues(raw, serialized) as typeof raw;
-    });
+      When('{string} 값을 {string}로 바꾸어 직렬화하고 적용하면', async (_, key: string, nextVal: string) => {
+        const innerWidget = { name: 'clip_name', type: 'combo', value: 'old_clip.safetensors' };
+        const innerNode = {
+          id: 27,
+          type: 'CLIPLoader',
+          inputs: [{ name: 'clip_name', widget: { name: 'clip_name' } }],
+          widgets: [innerWidget],
+          serialize: () => ({ widgets_values: [innerWidget.value, 'sd3'] }),
+        };
+        // ComfyUI 상자 위젯은 자기 값을 widgets_values에 따로 저장하고, 불러올 때 안쪽 값을 덮는다.
+        const boxWidget = { name: 'clip_name', type: 'combo', value: 'old_clip.safetensors' };
+        const subgraph = {
+          nodes: [innerNode],
+          inputs: [{ linkIds: [1] }],
+          links: new Map([[1, { target_id: 27, target_slot: 0 }]]),
+          getNodeById: (id: number) => (id === 27 ? innerNode : undefined),
+        };
+        const boxNode = {
+          id: 57,
+          type: 'sub-h3',
+          subgraph,
+          inputs: [{ name: 'clip_name', widget: { name: 'clip_name' } }],
+          widgets: [boxWidget],
+          serialize: () => ({ widgets_values: [boxWidget.value] }),
+        };
+        const graph = { nodes: [boxNode] };
+        const app = {
+          graph,
+          rootGraph: graph,
+          loadGraphData: async () => {},
+        };
+        const page = loadInPage(app);
+        serialized = JSON.parse(await page.widgetValues(raw, { [key]: nextVal })) as Record<string, unknown[]>;
+        saved = applyWidgetValues(raw, serialized) as typeof raw;
+      });
 
-    Then(
-      '직렬화 결과는 상자 {string}이 아니라 안쪽 노드 {string} 경로로 나온다',
-      (_, boxId: string, innerPath: string) => {
-        expect(serialized[boxId]).toBeUndefined();
+      Then('직렬화 결과는 상자 {string}과 안쪽 노드 {string} 경로로 나온다', (_, boxId: string, innerPath: string) => {
+        expect(serialized[boxId]).toEqual(['p-h3-image_text_encoder_int8.safetensors']);
         expect(serialized[innerPath]).toEqual(['p-h3-image_text_encoder_int8.safetensors', 'sd3']);
-      },
-    );
+      });
 
-    And('저장된 JSON의 서브그래프 정의 안 노드 27의 widgets_values가 새 값으로 바뀐다', () => {
-      expect(saved.definitions.subgraphs[0]?.nodes[0]?.widgets_values).toEqual([
-        'p-h3-image_text_encoder_int8.safetensors',
-        'sd3',
-      ]);
-      expect(saved.nodes[0]?.widgets_values).toEqual([]);
-    });
-  });
+      And('저장된 JSON의 상자 노드와 서브그래프 정의 안 노드 27의 widgets_values가 새 값으로 바뀐다', () => {
+        expect(saved.definitions.subgraphs[0]?.nodes[0]?.widgets_values).toEqual([
+          'p-h3-image_text_encoder_int8.safetensors',
+          'sd3',
+        ]);
+        expect(saved.nodes[0]?.widgets_values).toEqual(['p-h3-image_text_encoder_int8.safetensors']);
+      });
+    },
+  );
 
   Scenario('배치만 바꾼 저장은 워크플로를 다시 해석하지 않고 읽기 캐시를 재사용한다', ({ Given, When, Then }) => {
     const reading: WorkflowReading = {

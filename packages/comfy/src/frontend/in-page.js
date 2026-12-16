@@ -98,6 +98,8 @@ const bittenPage = (() => {
   /** 칸 등록: 제어 대상(slots)은 먼저 나온 위젯(승격 상자 우선), 저장 대상(owners)은 실제 리프 노드(!subgraph)가 주인. */
   function register(acc, key, node, w, id) {
     if (!acc.slots.has(key)) acc.slots.set(key, w);
+    // 상자(서브그래프 노드)도 승격 값을 widgets_values에 들고 있어, 불러올 때 안쪽 값을 덮는다 → 같이 저장한다.
+    if (node.subgraph) acc.boxes.set(key, [...(acc.boxes.get(key) ?? []), { id, node, widget: w }]);
     if (!acc.owners.has(key) || !node.subgraph) acc.owners.set(key, { id, node, widget: w });
     if (isDynamic(node, w.name)) acc.shape.push(key);
   }
@@ -200,6 +202,7 @@ const bittenPage = (() => {
       widgets: {},
       slots: new Map(),
       owners: new Map(),
+      boxes: new Map(),
       shape: [],
       uploads: [],
       special: [],
@@ -207,8 +210,8 @@ const bittenPage = (() => {
       notes: [],
     };
     for (const { id, node } of walk(app.rootGraph ?? app.graph)) visitNode(acc, id, node);
-    const { widgets, slots, owners, shape, uploads, special, missing, notes } = acc;
-    return { widgets, slots, owners, shape, uploads, special, missing: [...missing].sort(), notes };
+    const { widgets, slots, owners, boxes, shape, uploads, special, missing, notes } = acc;
+    return { widgets, slots, owners, boxes, shape, uploads, special, missing: [...missing].sort(), notes };
   }
 
   let loadedSig = '';
@@ -285,7 +288,7 @@ const bittenPage = (() => {
   async function read(workflow, values) {
     await load(workflow);
     await applyShape(values);
-    const { slots: _, owners: __, missing, notes, ...seen } = survey();
+    const { slots: _, owners: __, boxes: ___, missing, notes, ...seen } = survey();
     if (missing.length) return JSON.stringify({ ...seen, notes, blocked: `missing node types: ${missing.join(', ')}` });
     return JSON.stringify({ ...seen, notes, ...(await toPrompt()) });
   }
@@ -302,7 +305,7 @@ const bittenPage = (() => {
       await applyShape(Object.fromEntries(shapeEntries));
       seen = survey();
     }
-    const { slots, owners } = seen;
+    const { slots, owners, boxes } = seen;
     const touched = new Map();
     for (const [key, value] of Object.entries(values)) {
       const w = slots.get(key);
@@ -310,6 +313,10 @@ const bittenPage = (() => {
       if (!w || !owner) continue;
       setWidget(w, value, owner);
       touched.set(owner.id, owner.node);
+      for (const box of boxes.get(key) ?? []) {
+        if (box.widget.value !== value) setWidget(box.widget, value);
+        touched.set(box.id, box.node);
+      }
     }
     const out = {};
     for (const [id, node] of touched) out[id] = plain(node.serialize?.().widgets_values ?? node.widgets_values ?? []);
