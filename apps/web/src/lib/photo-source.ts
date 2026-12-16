@@ -1,5 +1,5 @@
 // UI-012
-import type { JobDto, PublishSharedDto, SharedItemDto } from '@bitten/contracts';
+import type { AttachmentDto, JobDto, PublishPostDto, PublishSharedDto, SharedItemDto } from '@bitten/contracts';
 import { t } from '@bitten/ui';
 import { getCurrentInstance, onBeforeUnmount, type Ref, ref, watch } from 'vue';
 import { altText } from './format';
@@ -21,6 +21,10 @@ export interface Photo {
   liked?: boolean;
   settings?: Record<string, unknown>;
   sensitive?: boolean;
+  body?: string;
+  attachments?: AttachmentDto[];
+  channel?: string;
+  pinned?: boolean;
 }
 
 // SHARE-005 9
@@ -56,6 +60,10 @@ const sharedPhoto = (s: SharedItemDto): Photo => ({
   liked: s.liked ?? false,
   ...(s.settings ? { settings: s.settings } : {}),
   ...(s.sensitive ? { sensitive: true } : {}),
+  ...(s.body !== undefined ? { body: s.body } : {}),
+  ...(s.attachments ? { attachments: s.attachments } : {}),
+  ...(s.channel !== undefined ? { channel: s.channel } : {}),
+  ...(s.pinned ? { pinned: true } : {}),
 });
 
 export function author(p: Photo): { kind: 'me' | 'host' | 'member'; key: string; label: string } {
@@ -78,6 +86,22 @@ export function publishBody(image: Uint8Array, settings: Photo['settings'], choi
     agreed: true,
     ...(choice.sensitive ? { sensitive: true } : {}),
     ...(typeof prompt === 'string' && prompt ? { settings: { prompt } } : {}),
+  };
+}
+/** SHARE-013: 그림 1장 올리기도 publishPost 계약으로 보낸다. */
+export function publishPostBody(image: Uint8Array, settings: Photo['settings'], choice: PublishChoice): PublishPostDto {
+  const prompt = choice.withSettings ? settings?.prompt : undefined;
+  return {
+    body: '',
+    attachments: [
+      {
+        type: 'image/png',
+        bytes: new Uint8Array(image),
+        ...(typeof prompt === 'string' && prompt ? { settings: { prompt } } : {}),
+      },
+    ],
+    agreed: true,
+    ...(choice.sensitive ? { sensitive: true } : {}),
   };
 }
 

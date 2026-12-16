@@ -31,7 +31,7 @@ import {
 import { type Cell, galleryCells } from '../lib/galleryCells';
 import { useGalleryGestures } from '../lib/galleryGestures';
 import { useGallerySelection } from '../lib/gallerySelection';
-import { type PublishChoice, publishBody } from '../lib/photo-source';
+import { type PublishChoice, publishPostBody } from '../lib/photo-source';
 import { sharedGalleryApi } from '../lib/share-api';
 import { useStackRoute } from '../lib/stackRoute';
 import { useTask } from '../lib/task';
@@ -176,7 +176,7 @@ const publish = (choice: PublishChoice) =>
     const id = publishing.value?.id;
     if (!id) return;
     const { bytes, settings } = await g.publishable(id);
-    await sharedGalleryApi[g.role].publish(publishBody(bytes, settings, choice));
+    await sharedGalleryApi[g.role].publishPost(publishPostBody(bytes, settings, choice));
     cancelPublish();
     stopSelect();
     filter.value = 'shared';

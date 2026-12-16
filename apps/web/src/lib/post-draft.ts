@@ -31,7 +31,7 @@ export function admitFiles<F extends Picked>(files: readonly F[], have: number):
 }
 
 /** 영상 첫 장면을 JPEG로(POSTER_BYTES 이하). 못 뜨면 undefined — 보는 쪽은 포스터 없이 미리보기. */
-export async function videoPoster(file: Blob): Promise<Uint8Array | undefined> {
+export async function videoPoster(file: Blob): Promise<Uint8Array<ArrayBuffer> | undefined> {
   const url = URL.createObjectURL(file);
   try {
     const v = document.createElement('video');
@@ -60,16 +60,25 @@ export async function videoPoster(file: Blob): Promise<Uint8Array | undefined> {
 export interface PostDraft {
   body: string;
   files: readonly File[];
+  /** 첨부별 「설정값도 함께」 선택 결과(files 인덱스 대응). */
+  settings?: readonly (Record<string, unknown> | undefined)[];
   channel?: string | undefined;
   sensitive: boolean;
   agreed: boolean;
 }
-/** 고른 순서 그대로 첨부를 싣는다. 영상은 포스터를 함께. */
+/** 고른 순서 그대로 첨부를 싣는다. 영상은 포스터를 함께, 내 생성 결과는 선택한 설정값을 함께. */
 export async function draftToDto(d: PostDraft, poster = videoPoster): Promise<PublishPostDto> {
   const attachments = await Promise.all(
-    d.files.map(async (f) => {
+    d.files.map(async (f, i) => {
       const p = attachmentKind(f.type) === 'video' ? await poster(f) : undefined;
-      return { type: f.type, bytes: await blobBytes(f), name: f.name, ...(p ? { poster: p } : {}) };
+      const s = d.settings?.[i];
+      return {
+        type: f.type,
+        bytes: await blobBytes(f),
+        name: f.name,
+        ...(p ? { poster: p } : {}),
+        ...(s ? { settings: s } : {}),
+      };
     }),
   );
   return {
@@ -109,6 +118,6 @@ const CHANNEL_ERROR: Readonly<Record<ChannelError, () => string>> = {
   'channel.limit': () => t('feed.channel.limit', { max: CHANNEL_MEMBER_MAX }),
   'channel.duplicate': () => t('feed.channel.duplicate'),
   'channel.forbidden': () => t('feed.channel.forbidden'),
-  'channel.notFound': () => t('feed.channel.none'),
+  'channel.notFound': () => t('feed.channel.notFound'),
 };
 export const channelErrorCopy = (code: ChannelError): string => CHANNEL_ERROR[code]();

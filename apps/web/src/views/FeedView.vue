@@ -1,16 +1,30 @@
 <script setup lang="ts">
 import {
+  attachmentKind,
+  CHANNEL_ABOUT_MAX,
+  CHANNEL_MEMBER_MAX,
+  CHANNEL_NAME_MAX,
+  type ChannelDto,
+  type ChannelError,
+  POST_ATTACH_MAX,
+  POST_TEXT_MAX,
+} from '@bitten/contracts';
+import {
+  type AttachItem,
+  BChannelBar,
+  BChannelSheet,
   BCircleRow,
   BEmpty,
-  BFeedPost,
   BGlassBar,
   BModalSheet,
   BPageBar,
+  BPostCard,
+  BPostComposer,
   BPostDetail,
   BPressButton,
   t,
 } from '@bitten/ui';
-import { computed, ref } from 'vue';
+import { computed, onBeforeUnmount, ref } from 'vue';
 import { useActivity } from '../lib/activity';
 import { useCircle } from '../lib/circle';
 import { dmDevice } from '../lib/dm-device';
@@ -18,9 +32,11 @@ import { useDockClaim } from '../lib/dock';
 import { deviceSaves, hostLikes } from '../lib/feed';
 import { useFeedNav } from '../lib/feed-nav';
 import { ago, chatStamp } from '../lib/format';
+import { ApiError } from '../lib/http';
 import { SCREEN, useMedia } from '../lib/media';
 import { author, type Photo, photoPrompt, sharedSource, usePhotoList } from '../lib/photo-source';
-import { sharedGalleryApi } from '../lib/share-api';
+import { admitFiles, attachItems, channelErrorCopy, draftToDto, feedPosts } from '../lib/post-draft';
+import { hostFeedApi, sharedGalleryApi } from '../lib/share-api';
 import { useComments, useMessages } from '../lib/social';
 import ActivityView from './ActivityView.vue';
 import MessagesView from './MessagesView.vue';
@@ -119,6 +135,158 @@ const leaveActivity = () => {
 const dmPeople = computed(() => circle.row.value.filter((p) => !p.me).sort((a, b) => Number(b.host) - Number(a.host)));
 const narrow = useMedia(`not ${SCREEN.desktop}`);
 const myKey = computed(() => circle.row.value.find((p) => p.me)?.key);
+const channels = ref<ChannelDto[]>([]);
+const remaining = ref<number | null>(null);
+const currentChannel = ref<string | undefined>();
+const channelSheet = ref(false);
+const channelBusy = ref(false);
+const channelError = ref<string>();
+
+const CHANNEL_CODES = new Set<string>(['channel.limit', 'channel.duplicate', 'channel.forbidden', 'channel.notFound']);
+const toChannelError = (err: unknown): string =>
+  err instanceof ApiError && err.code !== undefined && CHANNEL_CODES.has(err.code)
+    ? channelErrorCopy(err.code as ChannelError)
+    : t('gallery.shelf.failed');
+
+async function loadChannels(): Promise<void> {
+  try {
+    const res = await api.value.channels();
+    channels.value = res.channels;
+    remaining.value = res.remaining;
+    if (currentChannel.value && !res.channels.some((c) => c.id === currentChannel.value)) {
+      currentChannel.value = undefined;
+    }
+  } catch {
+    // 채널 목록이 아직 없거나 닫힌 상태면 빈 목록 유지.
+  }
+}
+
+async function runChannel(fn: () => Promise<void>): Promise<void> {
+  channelBusy.value = true;
+  channelError.value = undefined;
+  try {
+    await fn();
+    await loadChannels();
+  } catch (err) {
+    channelError.value = toChannelError(err);
+  } finally {
+    channelBusy.value = false;
+  }
+}
+const onCreateChannel = (dto: { name: string; about?: string }) =>
+  runChannel(async () => {
+    await api.value.createChannel(dto);
+  });
+const onUpdateChannel = (id: string, dto: { name: string; about?: string }) =>
+  runChannel(async () => {
+    await api.value.updateChannel(id, dto);
+  });
+const onRemoveChannel = (id: string) =>
+  runChannel(async () => {
+    await api.value.removeChannel(id);
+    if (currentChannel.value === id) currentChannel.value = undefined;
+    await reload();
+  });
+const onReorderChannels = (ids: string[]) =>
+  runChannel(async () => {
+    await hostFeedApi.reorderChannels(ids);
+  });
+
+const channelName = (id?: string) => (id ? channels.value.find((c) => c.id === id)?.name : undefined);
+const visibleItems = computed(() => feedPosts(items.value, currentChannel.value));
+const postAttachments = (p: Photo): AttachItem[] => {
+  if (p.attachments?.length) return attachItems({ id: p.id, attachments: p.attachments }, api.value.attachmentUrl);
+  const src = srcs.value[p.id];
+  return src ? [{ key: `${p.id}:0`, kind: 'image', src }] : [];
+};
+
+// 게시물 쓰기(SHARE-013)
+const composerOpen = ref(false);
+const draftBody = ref('');
+const draftFiles = ref<File[]>([]);
+const draftAttachments = ref<AttachItem[]>([]);
+const draftChannel = ref<string | undefined>();
+const draftSensitive = ref(false);
+const draftAgreed = ref(false);
+const draftNotice = ref<string>();
+const draftBusy = ref(false);
+const draftUrls = new Map<string, string>();
+const draftFileByKey = new Map<string, File>();
+let draftSeq = 0;
+
+function clearDraft(): void {
+  for (const u of draftUrls.values()) URL.revokeObjectURL(u);
+  draftUrls.clear();
+  draftFileByKey.clear();
+  draftBody.value = '';
+  draftFiles.value = [];
+  draftAttachments.value = [];
+  draftChannel.value = currentChannel.value;
+  draftSensitive.value = false;
+  draftAgreed.value = false;
+  draftNotice.value = undefined;
+}
+function openComposer(): void {
+  draftChannel.value = currentChannel.value;
+  draftNotice.value = undefined;
+  composerOpen.value = true;
+}
+function closeComposer(): void {
+  composerOpen.value = false;
+  clearDraft();
+}
+function onAddFiles(picked: File[]): void {
+  const { accepted, notice } = admitFiles(picked, draftAttachments.value.length);
+  draftNotice.value = notice;
+  for (const f of accepted) {
+    const key = `draft:${++draftSeq}`;
+    const url = URL.createObjectURL(f);
+    draftUrls.set(key, url);
+    draftFileByKey.set(key, f);
+    draftAttachments.value = [
+      ...draftAttachments.value,
+      { key, kind: attachmentKind(f.type), src: url, name: f.name, size: f.size },
+    ];
+  }
+  draftFiles.value = draftAttachments.value
+    .map((a) => draftFileByKey.get(a.key))
+    .filter((f): f is File => f !== undefined);
+}
+function onAttachmentsUpdate(next: AttachItem[]): void {
+  const keep = new Set(next.map((a) => a.key));
+  for (const [k, u] of [...draftUrls.entries()]) {
+    if (!keep.has(k)) {
+      URL.revokeObjectURL(u);
+      draftUrls.delete(k);
+      draftFileByKey.delete(k);
+    }
+  }
+  draftAttachments.value = next;
+  draftFiles.value = next.map((a) => draftFileByKey.get(a.key)).filter((f): f is File => f !== undefined);
+}
+async function onPublishPost(): Promise<void> {
+  if (draftBusy.value) return;
+  draftBusy.value = true;
+  draftNotice.value = undefined;
+  try {
+    const dto = await draftToDto({
+      body: draftBody.value,
+      files: draftFiles.value,
+      channel: draftChannel.value,
+      sensitive: draftSensitive.value,
+      agreed: draftAgreed.value,
+    });
+    await api.value.publishPost(dto);
+    closeComposer();
+    await reload();
+  } catch (err) {
+    draftNotice.value = toChannelError(err);
+  } finally {
+    draftBusy.value = false;
+  }
+}
+onBeforeUnmount(clearDraft);
+
 const nav = useFeedNav({
   place: circle.place,
   myKey,
@@ -128,7 +296,7 @@ const nav = useFeedNav({
   go: circle.go,
   visit: circle.visit,
   exit: () => emit('exit'),
-  compose: () => emit('compose'),
+  compose: openComposer,
   top: () => scrollTo({ top: 0, behavior: 'smooth' }),
 });
 useDockClaim(() => nav.showDock.value);
@@ -138,9 +306,10 @@ const remove = (p: Photo) => {
   emit('remove', p);
 };
 const reloadAll = async () => {
-  await Promise.all([reload(), circle.load(), dm.loadThreads(), act.load()]);
+  await Promise.all([reload(), circle.load(), dm.loadThreads(), act.load(), loadChannels()]);
 };
 void act.load();
+void loadChannels();
 defineExpose({ reload: reloadAll, items });
 </script>
 <template>
@@ -181,15 +350,16 @@ defineExpose({ reload: reloadAll, items });
     />
     <template v-else>
       <BPageBar sticky quiet :title="t('feed.dock.feed')" :actions="nav.head.value" @select="nav.run" />
+      <BChannelBar v-if="phase === 'ready'" v-model="currentChannel" :channels="channels" @manage="channelSheet = true" />
       <BEmpty v-if="phase === 'loading'" icon="photos">{{ t('gallery.shelf.loading') }}</BEmpty>
       <BEmpty v-else-if="phase === 'closed'" icon="lock" :title="t('gallery.shelf.closed')">{{ t('gallery.shelf.closedNote') }}</BEmpty>
       <BEmpty v-else-if="phase === 'failed'" icon="cloud" :title="t('gallery.shelf.failed')">
         <template #action><BPressButton variant="secondary" @click="reload">{{ t('share.join.retry') }}</BPressButton></template>
       </BEmpty>
-      <BEmpty v-else-if="!items.length" icon="photos">{{ t('gallery.shared.empty') }}</BEmpty>
+      <BEmpty v-else-if="!visibleItems.length" icon="photos">{{ t('gallery.shared.empty') }}</BEmpty>
       <BCircleRow v-else :people="row" @select="circle.visit" />
-      <BFeedPost
-        v-for="p in items"
+      <BPostCard
+        v-for="p in visibleItems"
         :key="p.id"
         :liked="!!p.liked"
         :likes="likes.others(p)"
@@ -198,16 +368,53 @@ defineExpose({ reload: reloadAll, items });
         :name="author(p).label"
         :avatar="circle.faceOf(p)"
         :when="ago(p.createdAt)"
-        :src="srcs[p.id] ?? undefined"
-        :alt="p.alt"
+        :channel="channelName(p.channel)"
+        :pinned="p.pinned"
+        :body="p.body ?? photoPrompt(p)"
+        :attachments="postAttachments(p)"
         :sensitive="p.sensitive"
-        :caption="photoPrompt(p)"
         :comments="countOf(p)"
-        @remix="emit('remix', photoPrompt(p) ?? '')"
         @open="openId = p.id"
         @profile="circle.visit(author(p).key)"
       />
     </template>
+    <Transition name="v-sheet">
+      <BModalSheet v-if="composerOpen" wide :title="t('feed.post.compose')" :close-label="t('viewer.close.label')" @close="closeComposer">
+        <BPostComposer
+          v-model:body="draftBody"
+          :attachments="draftAttachments"
+          @update:attachments="onAttachmentsUpdate"
+          v-model:channel="draftChannel"
+          v-model:sensitive="draftSensitive"
+          v-model:agreed="draftAgreed"
+          :channels="channels"
+          :text-max="POST_TEXT_MAX"
+          :attach-max="POST_ATTACH_MAX"
+          :busy="draftBusy"
+          :notice="draftNotice"
+          @add="onAddFiles"
+          @publish="onPublishPost"
+        />
+      </BModalSheet>
+    </Transition>
+    <Transition name="v-sheet">
+      <BModalSheet v-if="channelSheet" :title="t('feed.channel.manage')" :close-label="t('viewer.close.label')" @close="channelSheet = false">
+        <BChannelSheet
+          :channels="channels"
+          :remaining="remaining"
+          :limit="CHANNEL_MEMBER_MAX"
+          :name-max="CHANNEL_NAME_MAX"
+          :about-max="CHANNEL_ABOUT_MAX"
+          :reorder="side === 'owner'"
+          :busy="channelBusy"
+          :error="channelError"
+          @create="onCreateChannel"
+          @update="onUpdateChannel"
+          @remove="onRemoveChannel"
+          @reorder="onReorderChannels"
+        />
+      </BModalSheet>
+    </Transition>
     <Transition name="v-sheet">
       <BModalSheet v-if="opened" wide :title="t('feed.post.comment')" :close-label="t('viewer.close.label')" @close="closeDetail">
         <BPostDetail

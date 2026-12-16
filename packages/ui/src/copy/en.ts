@@ -1131,6 +1131,7 @@ const dict = {
   'feed.channel.limit': 'Up to {max} channels per person · Delete one to make another',
   'feed.channel.duplicate': 'A channel with this name exists · Try another name',
   'feed.channel.forbidden': 'Only the creator and the host can change this · Ask the host',
+  'feed.channel.notFound': 'Channel not found · Pick another channel or refresh',
   'feed.channel.moveUp': 'Move {name} up',
   'feed.channel.moveDown': 'Move {name} down',
   'feed.channel.edit': 'Edit {name}',

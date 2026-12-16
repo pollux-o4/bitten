@@ -56,6 +56,10 @@ export const errorCopy: Record<ErrorCode, CopyKey> = {
   'share.signinFailed': 'error.share.signinFailed',
   'share.signinLocked': 'error.share.signinLocked',
   'share.nameTaken': 'error.share.nameTaken',
+  'channel.limit': 'feed.channel.limit',
+  'channel.duplicate': 'feed.channel.duplicate',
+  'channel.forbidden': 'feed.channel.forbidden',
+  'channel.notFound': 'feed.channel.notFound',
   internal: 'error.internal.default',
 };
 

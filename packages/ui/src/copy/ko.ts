@@ -1131,6 +1131,7 @@ export const ko = {
   'feed.channel.limit': '채널은 한 사람당 {max}개까지 · 하나를 지우면 다시 만들 수 있음',
   'feed.channel.duplicate': '같은 이름의 채널이 있음 · 다른 이름으로',
   'feed.channel.forbidden': '만든 사람과 방장만 바꿀 수 있음 · 방장에게 부탁',
+  'feed.channel.notFound': '없는 채널임 · 다른 채널을 고르거나 새로고침',
   'feed.channel.moveUp': '{name} 위로',
   'feed.channel.moveDown': '{name} 아래로',
   'feed.channel.edit': '{name} 바꾸기',
