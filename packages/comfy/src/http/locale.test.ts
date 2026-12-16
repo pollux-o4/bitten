@@ -118,4 +118,18 @@ describe('locale', () => {
     const load = createNodeLocale(client);
     await expect(load('ko')).resolves.toEqual({ nodes: {}, types: {} });
   });
+
+  it('wf_002_locale_createNodeLocale reloads when the engine screen generation changes', async () => {
+    let name = '하나';
+    let gen = 'g1';
+    const client = fakeClient({ '/i18n': () => Response.json({ ko: { nodeDefs: { N: { display_name: name } } } }) });
+    const load = createNodeLocale(client, async () => gen);
+    expect((await load('ko')).nodes.N?.name).toBe('하나');
+    // Given 번역 파일을 고쳤지만 판이 같음 Then 기억한 것을 쓴다
+    name = '둘';
+    expect((await load('ko')).nodes.N?.name).toBe('하나');
+    // Given 판이 바뀜(엔진 재시작·확장 수정) Then 다시 읽는다
+    gen = 'g2';
+    expect((await load('ko')).nodes.N?.name).toBe('둘');
+  });
 });
