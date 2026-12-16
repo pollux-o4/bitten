@@ -23,16 +23,33 @@ test('share_009_e2e_visit 서클에서 사람을 누르면 프로필, 그림은 
   await expect(profile).toHaveCount(0);
 });
 
-test('share_009_e2e_edit 내 프로필에서 소개를 고쳐 저장하고, 책갈피한 그림은 저장 탭에 모인다', async ({ page }) => {
+test('share_009_e2e_edit 내 프로필에서 소개를 고쳐 저장하고, 책갈피한 그림은 저장 탭에 모인다 @layout', async ({
+  page,
+}) => {
   await story(page, 'app-공통-피드--circle');
   await page.getByRole('button', { name: '저장' }).first().click();
-  await page.getByRole('list', { name: '서클' }).getByRole('button', { name: '나' }).click();
-  const me = page.getByRole('region', { name: '나' });
+  await page.getByRole('list', { name: '서클' }).getByRole('button', { name: '민지' }).click();
+  const me = page.getByRole('region', { name: '민지' });
   await me.getByRole('radio', { name: '저장' }).click();
   await expect(me.locator('.cell')).toHaveCount(1);
 
   await me.getByRole('button', { name: '프로필 편집' }).click();
   const sheet = page.getByRole('dialog');
+  // 시트는 피드 하단 바보다 위: 저장 버튼 가운데를 누르면 버튼 자신이 받는다.
+  const save = sheet.getByRole('button', { name: '저장' });
+  // 올라오는 동안은 위치가 바뀌므로 자리 잡을 때까지 다시 잰다.
+  await expect
+    .poll(() =>
+      save.evaluate((el) => {
+        const r = el.getBoundingClientRect();
+        const top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+        return el.contains(top);
+      }),
+    )
+    .toBe(true);
+  await expect(sheet.getByRole('button', { name: '갤러리에서' })).toBeVisible();
+  await sheet.getByRole('button', { name: '갤러리에서' }).click();
+  await sheet.getByRole('button', { name: '프로필 편집으로' }).click();
   const bio = sheet.getByRole('textbox', { name: '소개' });
   await bio.fill('가'.repeat(81));
   await expect(sheet.getByRole('button', { name: '저장' })).toBeDisabled();

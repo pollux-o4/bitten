@@ -1,5 +1,7 @@
 // 스토리 → 가짜 host 시나리오와 첫 탭을 고른다(fake-host.ts가 쿠키를 읽는다).
+import { provideGallery } from '../lib/gallery-port';
 import { deviceKey } from '../lib/member-keys';
+import { ownerGallery } from '../lib/owner-gallery';
 import { routeHash, type View } from '../lib/views';
 import { DM_FIXTURE, dmPrivate } from './dm-fixture';
 import type { SCENARIOS } from './fake-host';
@@ -22,3 +24,6 @@ export const joined =
     localStorage.setItem('bitten-member', '1');
     await scenario(s, view)();
   };
+
+/** 피드 묶음(FeedView)의 프로필 편집이 생성 풀(GalleryPort)을 읽는다. 앱에서는 App·MemberApp이 꽂는다. */
+export const withGallery = () => ({ setup: () => provideGallery(ownerGallery()), template: '<story />' });
