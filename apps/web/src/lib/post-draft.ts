@@ -1,4 +1,4 @@
-// SHARE-013: 게시물 보내는 쪽 처리(첨부 사전 차단·영상 포스터·DTO 만들기)와 보는 쪽 변환(첨부 주소·고정 순서·채널 거르기).
+// SHARE-013
 
 import {
   ATTACH_BYTES,
@@ -62,13 +62,11 @@ async function videoPoster(file: Blob): Promise<Uint8Array<ArrayBuffer> | undefi
 export interface PostDraft {
   body: string;
   files: readonly File[];
-  /** 첨부별 「설정값도 함께」 선택 결과(files 인덱스 대응). */
   settings?: readonly (Record<string, unknown> | undefined)[];
   channel?: string | undefined;
   sensitive: boolean;
   agreed: boolean;
 }
-/** 고른 순서 그대로 첨부를 싣는다. 영상은 포스터를 함께, 내 생성 결과는 선택한 설정값을 함께. */
 export async function draftToDto(d: PostDraft, poster = videoPoster): Promise<PublishPostDto> {
   const attachments = await Promise.all(
     d.files.map(async (f, i) => {
@@ -92,7 +90,6 @@ export async function draftToDto(d: PostDraft, poster = videoPoster): Promise<Pu
   };
 }
 
-/** 보는 쪽 첨부 → 화면 모델. */
 export const attachItems = (
   p: Pick<SharedItemDto, 'id' | 'attachments'>,
   url: (id: string, index: number, poster?: boolean) => string,
@@ -119,7 +116,6 @@ const CHANNEL_ERROR: Readonly<Record<ChannelError, () => string>> = {
   'channel.notFound': () => t('feed.channel.notFound'),
 };
 const channelErrorCopy = (code: ChannelError): string => CHANNEL_ERROR[code]();
-/** 실패 → 안내 문구. 채널 오류 코드면 그 문구, 아니면 일반 실패. */
 export const feedErrorCopy = (err: unknown): string =>
   err instanceof ApiError && err.code !== undefined && err.code in CHANNEL_ERROR
     ? channelErrorCopy(err.code as ChannelError)

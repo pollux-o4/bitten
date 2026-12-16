@@ -7,7 +7,6 @@ export type AttachmentKind = 'image' | 'video' | 'audio' | 'file';
 const MB = 1024 * 1024;
 export const POST_TEXT_MAX = 1000;
 export const POST_ATTACH_MAX = 10;
-/** 종류별 한 개 상한(바이트). */
 export const ATTACH_BYTES: Readonly<Record<AttachmentKind, number>> = {
   image: 20 * MB,
   video: 100 * MB,
@@ -15,7 +14,6 @@ export const ATTACH_BYTES: Readonly<Record<AttachmentKind, number>> = {
   file: 20 * MB,
 };
 export const POSTER_BYTES = 512 * 1024;
-/** 요청 본문 전체 상한. */
 export const POST_BODY_MAX = 150 * MB;
 
 const KIND_PREFIX: ReadonlyArray<readonly [string, AttachmentKind]> = [
@@ -73,7 +71,6 @@ export interface AttachmentDto {
   settings?: Record<string, unknown>;
 }
 
-/** 게시물 = SharedItemDto + 본문·첨부·채널·고정. */
 export interface PostFields {
   body?: string;
   attachments: AttachmentDto[];
@@ -81,7 +78,7 @@ export interface PostFields {
   pinned?: boolean;
 }
 
-// 채널(SHARE-013 3~5)
+// SHARE-013 3~5
 export const CHANNEL_MEMBER_MAX = 2;
 export const CHANNEL_NAME_MAX = 24;
 export const CHANNEL_ABOUT_MAX = 80;
@@ -90,10 +87,8 @@ export interface ChannelDto {
   id: string;
   name: string;
   about?: string;
-  /** 만든 사람(author). 방장이면 host. */
   owner: string;
   mine: boolean;
-  /** 나에게 이름 바꾸기·지우기 권한이 있나(만든 사람·방장). */
   editable: boolean;
 }
 
@@ -109,14 +104,11 @@ export const CreateChannelDto = v.strictObject({ name: ChannelName, about: v.opt
 export type CreateChannelDto = v.InferOutput<typeof CreateChannelDto>;
 export const UpdateChannelDto = v.strictObject({ name: v.optional(ChannelName), about: v.optional(ChannelAbout) });
 export type UpdateChannelDto = v.InferOutput<typeof UpdateChannelDto>;
-/** 방장만: 채널 순서. 모든 id를 한 번씩. */
 export const ReorderChannelsDto = v.strictObject({
   ids: v.pipe(v.array(v.pipe(v.string(), v.maxLength(64))), v.maxLength(500)),
 });
 export type ReorderChannelsDto = v.InferOutput<typeof ReorderChannelsDto>;
-/** 방장만: 게시물 고정. */
 export const PinPostDto = v.strictObject({ pinned: v.boolean() });
 export type PinPostDto = v.InferOutput<typeof PinPostDto>;
 
-/** 채널 오류 코드(ApiError.code). */
 export type ChannelError = 'channel.limit' | 'channel.duplicate' | 'channel.forbidden' | 'channel.notFound';

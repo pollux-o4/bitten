@@ -140,7 +140,6 @@ export const PublishSharedDto = v.strictObject({
   sensitive: v.optional(v.boolean()),
 });
 export type PublishSharedDto = v.InferOutput<typeof PublishSharedDto>;
-/** SHARE-006·013: 공용 피드 항목(게시물). */
 export interface SharedItemDto extends PostFields {
   id: string;
   createdAt: number;
@@ -189,13 +188,10 @@ export interface ProfileDto {
   host: boolean;
   mine: boolean;
   bio?: string;
-  /** 내 게시물 id를 아바타로 쓸 때. */
   avatar?: string;
-  /** 직접 등록한 아바타 그림의 판(바뀌면 새 주소). avatar와 함께 오지 않는다. */
   avatarAt?: number;
   posts: number;
 }
-/** SHARE-009 2: 직접 등록 아바타. 보내는 쪽이 edge로 줄이고 host는 bytes 상한과 그림 형식만 잰다. */
 export const AVATAR_IMAGE = { edge: 512, bytes: 512 * 1024 } as const;
 export const AVATAR_BODY_MAX = AVATAR_IMAGE.bytes + 1024;
 export const ProfileAvatarDto = v.strictObject({ image: Bytes(AVATAR_IMAGE.bytes) });
@@ -236,7 +232,6 @@ export const EnvelopeDto = v.strictObject({
 });
 export type EnvelopeDto = v.InferOutput<typeof EnvelopeDto>;
 export const SendSealedDto = v.strictObject({
-  // 본문에도 포함해 재전송·교체 검증
   nonce: v.pipe(v.string(), v.regex(B64), v.length(22)),
   envelopes: v.pipe(v.array(EnvelopeDto), v.minLength(1), v.maxLength(DM_KEYS_MAX * 2)),
 });

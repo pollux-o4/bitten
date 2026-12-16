@@ -43,10 +43,8 @@ const downloadable = (models: readonly OfficialModel[]) => models.filter((m) => 
 
 export type TemplateAct = 'update' | 'open' | 'openNow' | 'openAnyway';
 export interface SheetPlan {
-  /** 주 버튼으로 받을 빠진 모델(받을 주소가 있는 것만). */
   readonly models: OfficialModel[];
   readonly template: TemplateAct;
-  /** 열기 전에 템플릿 파일부터 받아야 하는지. */
   readonly needsGet: boolean;
 }
 export function sheetPlan(item: OfficialWorkflowDto): SheetPlan {
@@ -111,26 +109,22 @@ export const indexDownloads = (list: readonly ModelDownloadState[]) =>
   new Map(list.map((d) => [modelKey(d), d] as const));
 export const progressOf = (d: ModelDownloadState) => (d.total > 0 ? d.received / d.total : 0);
 
-/** 크기를 모델에 붙인다(이미 아는 크기는 그대로). */
 export function withSizes(models: readonly OfficialModel[], sizes: readonly OfficialModelSize[]): OfficialModel[] {
   const by = new Map(sizes.map((s) => [modelKey(s), s.size] as const));
   return models.map((m) => (m.size === undefined && by.has(modelKey(m)) ? { ...m, size: by.get(modelKey(m)) } : m));
 }
 export type { FitResult };
-/** WF-002 구동 적절성: 엔진 GPU의 VRAM 전체·host RAM 전체 기준. */
+// WF-002
 export const fitFor = (models: readonly OfficialModel[], hw: { vram?: number | undefined; ram?: number | undefined }) =>
   fitOf(
     models.map((m) => m.size),
     hw,
   );
 
-/** 시트가 보이는 판정 상태: 판정 결과 + 크기를 재는 중·잴 수 없음. */
 export type FitState = FitResult['fit'] | 'checking' | 'unknown';
-/** 판정 톤은 표식 부품(BStatusPip)의 톤 그대로. */
 export type Tone = StatusTone;
 export const fitStateOf = (fit: FitResult | undefined, sizing: boolean): FitState =>
   fit?.fit ?? (sizing ? 'checking' : 'unknown');
-/** 판정 문구 키 — 시트 머리·근거 카드가 같은 표를 본다(SSoT). */
 export const FIT_VERDICT = {
   roomy: 'official.fit.roomy',
   tight: 'official.fit.tight',
@@ -145,7 +139,6 @@ export const FIT_TONE = {
   checking: 'busy',
   unknown: 'idle',
 } as const satisfies Record<FitState, Tone>;
-/** 쓸 수 있는 모델 수(받음·내 파일 연결). 한 번 훑기(O(n)). */
 export function readyCount(models: readonly OfficialModel[]) {
   let n = 0;
   for (const m of models) {
@@ -154,7 +147,7 @@ export function readyCount(models: readonly OfficialModel[]) {
   }
   return n;
 }
-/** WF-002 시트 요약: "돌아가나?"와 "무엇이 있나?"는 서로의 색을 빌리지 않는다. */
+// WF-002
 export function sheetChecks(models: readonly OfficialModel[], fit: FitState) {
   const ready = readyCount(models);
   const total = models.length;
@@ -202,10 +195,7 @@ export function useOfficialTemplates(engineId: Ref<string>, onSynced: () => Prom
     clearInterval(poll);
     poll = undefined;
   }
-  /**
-   * 받기 상태의 단일 동기화 지점: host 목록을 반영하고, 받는 중이면 따라가고, 끝나면 멈춘 뒤 목록을 다시 읽는다.
-   * 화면을 새로 열어도 host가 받는 중인 것을 이어 보인다(다시 받기로 중복 받기를 부르지 않게).
-   */
+  /** 화면을 새로 열어도 host가 받는 중인 것을 이어 보인다(다시 받기로 중복 받기를 부르지 않게). */
   async function sync(reloadWhenIdle = true) {
     const all = await api.modelDownloads();
     downloads.value = indexDownloads(all);

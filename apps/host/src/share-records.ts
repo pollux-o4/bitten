@@ -15,7 +15,6 @@ export interface MemberRecord {
   createdAt: number;
   name: string;
   sessions?: string[];
-  /** 옛 기록(SHARE-004 이전)의 단일 세션. 쓰지 않고 읽기만 한다. */
   session?: string;
   revoked?: boolean;
   paused?: boolean;
@@ -37,7 +36,6 @@ export interface SharedItemRecord {
   createdAt: number;
   owner: string;
   name?: string;
-  /** 레거시(SHARE-006) 단일 그림 형식. 새 게시물은 attachments를 쓴다. */
   type?: 'png' | 'jpeg' | 'webp';
   settings?: Record<string, unknown>;
   sensitive?: boolean;
@@ -64,9 +62,7 @@ export interface ProfileRecord {
   createdAt: number;
   name?: string;
   bio?: string;
-  /** 내 게시물 id. avatarAt과 함께 두지 않는다. */
   avatar?: string;
-  /** avatarImages에 둔 직접 등록 그림의 판. */
   avatarAt?: number;
 }
 export interface CommentRecord {
@@ -148,6 +144,5 @@ export interface PasskeyRecord {
   member: string;
   publicKey: string;
   counter: number;
-  /** 등록한 주소의 호스트 이름. 다른 주소에서 쓰면 401(5). */
   rpID: string;
 }

@@ -27,7 +27,6 @@ function collectInputs<T>(
   return out;
 }
 
-/** 키 `<노드>.<입력>` → 선택지. 링크 입력과 콤보가 아닌 입력은 빠진다. */
 export function choicesOf(graph: ApiGraph, info: ObjectInfo): Record<string, string[]> {
   return collectInputs(graph, info, (spec) => {
     const list = listOf(spec);
@@ -43,15 +42,11 @@ function labelOf(spec: unknown): { label?: string; hint?: string } | undefined {
   return label || hint ? { ...(label ? { label } : {}), ...(hint ? { hint } : {}) } : undefined;
 }
 
-/** 키 `<노드>.<입력>` → ComfyUI 입력 이름·설명(object_info display_name·tooltip). */
 export function labelsOf(graph: ApiGraph, info: ObjectInfo): Record<string, { label?: string; hint?: string }> {
   return collectInputs(graph, info, labelOf);
 }
 
-/**
- * WF-002: 정의(object_info) 목록에 실행 중 위젯 목록(확장이 채운 값)을 더한다.
- * 정의 쪽이 순서·신선도의 기준이고, 위젯에만 있는 값은 뒤에 붙는다. O(n).
- */
+/** 정의 쪽이 순서·신선도의 기준이고, 위젯에만 있는 값은 뒤에 붙는다. */
 export function withLive(
   defined: Record<string, string[]>,
   live: Readonly<Record<string, readonly string[]>> = {},

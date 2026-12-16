@@ -30,14 +30,12 @@ export interface Photo {
 // SHARE-005 9
 class NeedsKey extends Error {}
 
-/** 다음 쪽 위치: 마지막으로 받은 id(커서)와 받은 수(커서가 지워졌을 때의 offset). */
 interface PageAt {
   after: string;
   offset: number;
 }
 export interface PhotoSource {
   readonly key: string;
-  /** 있으면 한 쪽 크기. 없으면 list가 한 번에 전부 준다. */
   readonly page?: number;
   list(at?: PageAt): Promise<Photo[]>;
   src(p: Photo): Promise<string> | string;
@@ -49,7 +47,6 @@ export const heldSource = (name: string, items: readonly Photo[], src: (id: stri
   src: (p) => src(p.id),
 });
 
-/** 피드 한 쪽: 첫 화면을 채우고 남는 정도(서버는 쪽만 훑고 쪽만 센다). */
 const FEED_PAGE = 12;
 /** 피드 한 쪽. 채널을 고르면 서버가 거른다(받은 쪽 안에서 거르면 아직 안 온 옛 글이 빠진다). */
 export const sharedSource = (api: SharedGalleryApi, channel?: string): PhotoSource => ({
@@ -61,7 +58,6 @@ export const sharedSource = (api: SharedGalleryApi, channel?: string): PhotoSour
     ),
   src: (p) => api.fileUrl(p.id),
 });
-/** 한 사람 글만(프로필 격자 3칸 × 4줄 한 쪽). 피드에 아직 안 온 옛 글도 그 사람 것은 다 닿는다. */
 const PROFILE_PAGE = 12;
 export const authorSource = (api: SharedGalleryApi, author: string): PhotoSource => ({
   key: `shared:${author}`,
@@ -110,7 +106,7 @@ export function publishBody(image: Uint8Array, settings: Photo['settings'], choi
     ...(typeof prompt === 'string' && prompt ? { settings: { prompt } } : {}),
   };
 }
-/** SHARE-013: 그림 1장 올리기도 publishPost 계약으로 보낸다. */
+// SHARE-013
 export function publishPostBody(image: Uint8Array, settings: Photo['settings'], choice: PublishChoice): PublishPostDto {
   const prompt = choice.withSettings ? settings?.prompt : undefined;
   return {
@@ -172,7 +168,6 @@ export const mineSource = (jobs: readonly JobDto[]): PhotoSource => ({
 
 export type ShelfPhase = 'loading' | 'ready' | 'failed' | 'locked' | 'closed';
 
-/** 다음 쪽 상태: 더 있음 · 부르는 중 · 끝 · 실패(다시 시도). */
 export type MorePhase = 'idle' | 'loading' | 'done' | 'failed';
 
 export function usePhotoList(source: Ref<PhotoSource>) {
@@ -183,13 +178,11 @@ export function usePhotoList(source: Ref<PhotoSource>) {
   let made: string[] = [];
   // 늦게 온 응답이 새로 고친 목록에 섞이지 않게 부를 때마다 판을 올린다.
   let gen = 0;
-  // 받은 id 모음: 쪽을 붙일 때 겹침 검사가 쪽 크기만큼만 든다.
   let ids = new Set<string>();
   const release = () => {
     for (const u of made) URL.revokeObjectURL(u);
     made = [];
   };
-  /** 새로 받은 것만 주소를 만든다: 쪽마다 O(쪽), 앞서 받은 칸은 다시 열지 않는다. */
   async function resolve(s: PhotoSource, fresh: readonly Photo[]): Promise<boolean> {
     const results = await Promise.allSettled(fresh.map(async (p) => s.src(p)));
     if (results.some((r) => r.status === 'rejected' && r.reason instanceof NeedsKey)) return false;

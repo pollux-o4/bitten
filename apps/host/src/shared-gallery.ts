@@ -182,7 +182,6 @@ export function createSharedGallery({ store, now, plan, note }: Deps) {
     ...(r.settings ? { settings: r.settings } : {}),
     ...(r.sensitive ? { sensitive: true } : {}),
   });
-  /** 방에 있는 사람(방장 + 내보내지 않은 참여자). */
   const people = (): Actor[] => [
     { id: HOST_ID, host: true },
     ...store.shareMembers
@@ -263,7 +262,6 @@ export function createSharedGallery({ store, now, plan, note }: Deps) {
     return profileDto(me, me, posts);
   };
 
-  /** 수는 이 쪽 항목만 센다: 집계 Map이 방 전체가 아니라 쪽 크기에 비례(공간 O(쪽)). */
   const engagement = (page: readonly SharedItemRecord[], me: Actor) => {
     const comments = new Map(page.map((r) => [r.id, 0]));
     for (const c of store.comments.list()) {
@@ -285,8 +283,6 @@ export function createSharedGallery({ store, now, plan, note }: Deps) {
 
   return {
     ...channels,
-    /** 6·10: 방 사람 모두가 본다. 방장 Pro가 끝나면 402. */
-    /** author(프로필 격자)·channel(SHARE-013 14)로 거른다. 첫 쪽은 고정 게시물이 먼저(SHARE-013 5). */
     list(
       who: Who,
       q: ListQuery<SharedFilter>,
@@ -309,7 +305,6 @@ export function createSharedGallery({ store, now, plan, note }: Deps) {
       return rows.map(engagement(rows, me));
     },
 
-    /** SHARE-013 1~4: 크기·개수·빈 게시물은 PublishPostDto가 쟀다. 여기선 글자 수·동의·채널만. */
     publish(who: Who, dto: PublishPostDto): SharedItemDto {
       const me = actorOf(who);
       plan.require('share');
@@ -406,7 +401,6 @@ export function createSharedGallery({ store, now, plan, note }: Deps) {
       return myProfile(me);
     },
 
-    /** SHARE-009 2: 생성 풀·기기에서 고른 그림을 아바타로. 한 사람 한 장이라 덮어써 쌓이지 않는다. */
     setAvatar(who: Who, dto: ProfileAvatarDto): ProfileDto {
       const me = actorOf(who);
       plan.require('share');

@@ -80,7 +80,6 @@ export type OfficialModelSize = v.InferOutput<typeof OfficialModelSize>;
 export type Fit = 'roomy' | 'tight' | 'short';
 export interface FitResult {
   readonly fit: Fit;
-  /** 가장 큰 모델·전체 합계(GB, 2^30). */
   readonly largest: number;
   readonly total: number;
   /** 비교한 한도(GB): 가장 큰 모델↔GPU(없으면 RAM이 대신), 전체↔RAM(모르면 없음). */
@@ -88,12 +87,8 @@ export interface FitResult {
   readonly ram: number | undefined;
 }
 const GIB = 2 ** 30;
-/** 여유분: 실행 중 활성값·다른 프로그램 몫. */
 export const FIT_MARGIN = 1.2;
-/**
- * WF-002 구동 적절성: ComfyUI는 단계마다 모델을 올리고 내리므로 VRAM은 가장 큰 모델, RAM은 전체 합계를 본다.
- * 크기를 하나라도 모르거나 메모리를 모르면 판정하지 않는다. VRAM이 없으면(통합 메모리·CPU) RAM이 대신한다.
- */
+/** ComfyUI는 단계마다 모델을 올리고 내리므로 VRAM은 가장 큰 모델, RAM은 전체 합계를 본다. */
 export function fitOf(
   sizes: readonly (number | undefined)[],
   hw: { readonly vram?: number | undefined; readonly ram?: number | undefined },

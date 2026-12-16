@@ -1,4 +1,4 @@
-// SHARE-006: 좋아요는 host가 원본(SHARE-012), 저장은 이 기기 저장소.
+// SHARE-006 · SHARE-012
 
 import type { ProfileDto } from '@bitten/contracts';
 import { t } from '@bitten/ui';
@@ -53,7 +53,6 @@ export function circlePeople(items: readonly Photo[], profiles: readonly Profile
   return [...out.values()];
 }
 
-/** 사람 얼굴 주소 한 곳(SSoT): 피드 줄·프로필 머리가 같이 쓴다. */
 export const faceOf = (api: SharedGalleryApi, p: Person | undefined): string | undefined =>
   p &&
   api.faceUrl({
@@ -70,7 +69,7 @@ const shelf = (): SaveShelf | undefined => {
     return undefined;
   }
 };
-/** 저장 때 남기는 글 요약: 다시 그리고 열 만큼만. 좋아요·댓글 수는 낡으니 두지 않는다. */
+// 좋아요·댓글 수는 낡으니 저장 요약에 두지 않는다.
 const snapshot = (p: Photo): Photo => ({
   id: p.id,
   createdAt: p.createdAt,
@@ -90,10 +89,7 @@ const readSaves = (store: SaveShelf | undefined, key: string): Photo[] => {
   }
 };
 
-/**
- * SHARE-012 4: 저장은 이 기기에만. 누를 때 글 요약을 함께 둬서 피드를 덜 내려도·앱을 다시 열어도 저장 탭에 남는다.
- * 최근 저장이 앞. 같은 칸(side)은 한 목록을 같이 쓴다.
- */
+// SHARE-012 4
 export function deviceSaves(side: string, store: SaveShelf | undefined = shelf()) {
   const key = `bitten-saves:${side}`;
   const list = ref<Photo[]>(readSaves(store, key));

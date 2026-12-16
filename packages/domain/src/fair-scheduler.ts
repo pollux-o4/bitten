@@ -1,11 +1,10 @@
 // JOB-004 · ADR-0031: 방치형 에너지 게이지 + 2-Tier CFS 공정 GPU 스케줄러.
-// 외부 의존 없음(domain-no-external). 시간·감쇠 계산은 O(1) 지연 평가(lazy evaluation).
 
 export interface FairSchedulerPolicy {
   readonly energyCapSec: number;
   readonly initialEnergySec: number;
   readonly maxQueuedPerUser: number;
-  readonly modelLocalityDiscount: number; // 0..1 (예: 0.2 = 20% 할인)
+  readonly modelLocalityDiscount: number; // 0..1
   readonly vruntimeHalfLifeSec: number; // 지수 감쇠 반감기(초), 0이면 감쇠 없음
 }
 
@@ -31,7 +30,6 @@ export interface CostOutcome {
   readonly discounted: boolean;
 }
 
-// GoF Strategy: 비용·할인·페이백 계산 전략
 export type CostStrategy = (input: CostInput) => CostOutcome;
 
 export const defaultCostStrategy: CostStrategy = ({ actualSec, estimatedSec, modelId, lastModelId, policy }) => {
@@ -43,7 +41,6 @@ export const defaultCostStrategy: CostStrategy = ({ actualSec, estimatedSec, mod
   return { billedSec, paybackSec, discounted };
 };
 
-// GoF Strategy: 동적 에너지 충전 속도 전략 (1 / max(1, 활성 사용자 수))
 export type RegenStrategy = (activeUsers: number) => number;
 
 export const defaultRegenStrategy: RegenStrategy = (activeUsers) => 1 / Math.max(1, activeUsers);
@@ -124,7 +121,6 @@ export class FairGpuScheduler {
   setActiveUsers(count: number, nowMs: number): void {
     const next = Math.max(1, Math.floor(count));
     if (next === this.activeUsers) return;
-    // 충전 속도 변경 전 기존 사용자 잔액을 현재 시각으로 확정
     for (const account of this.users.values()) this.syncAccount(account, nowMs);
     this.activeUsers = next;
   }

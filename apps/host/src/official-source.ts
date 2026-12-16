@@ -27,7 +27,6 @@ export const thumbType = (file: string) => THUMB_TYPES[file.split('.').pop()?.to
 export interface TemplateSource {
   list(): Promise<TemplateEntry[]>;
   fetch(path: string): Promise<Uint8Array>;
-  /** 모델 파일 크기(바이트). 받지 않고 머리만 읽는다. 모르면 undefined. */
   sizeOf?(url: string): Promise<number | undefined>;
 }
 
@@ -156,7 +155,6 @@ export function createHttpTemplateSource(baseUrl: string, fetchFn: typeof fetch 
       const res = await fetchFn(`${base}/templates/index.json`);
       if (!res.ok) throw new HttpError(502, `template index fetch failed: ${res.status}`, 'internal');
       const raw = (await res.json()) as unknown;
-      // 번역은 덤: 없거나 실패해도 원문 목록은 그대로 낸다.
       const ko = await fetchFn(`${base}/templates/index.ko.json`)
         .then((r) => (r.ok ? (r.json() as Promise<unknown>) : undefined))
         .catch(() => undefined);

@@ -4,7 +4,6 @@ import { HttpError } from './errors.ts';
 type ListOrder = 'new' | 'old';
 export interface ListQuery<F extends string> {
   readonly offset: number;
-  /** 없으면 끝까지(기존 전체 목록 호출과 같다). */
   readonly limit?: number;
   readonly order: ListOrder;
   readonly only?: F;
@@ -17,7 +16,6 @@ const LIST_LIMIT_MAX = 200;
 const LIST_CURSOR_MAX = 128;
 const bad = (what: string) => new HttpError(400, `invalid list query: ${what}`, 'request.invalid');
 
-/** 열쇠 하나(커서·올린 사람). 비었거나 너무 길면 400. */
 export function listKey(params: URLSearchParams, key: string): string | undefined {
   const v = params.get(key) ?? undefined;
   if (v !== undefined && (!v || v.length > LIST_CURSOR_MAX)) throw bad(key);
@@ -48,7 +46,6 @@ export function listQuery<F extends string>(params: URLSearchParams, filters: re
   };
 }
 
-/** 순서·거르기를 적용해 하나씩 내준다(멈추면 더 훑지 않는다). */
 function* ordered<T>(newestFirst: readonly T[], order: ListOrder, keep: ((item: T) => boolean) | undefined) {
   const n = newestFirst.length;
   for (let k = 0; k < n; k++) {
@@ -63,10 +60,7 @@ function take<T>(items: Iterator<T>, skip: number, limit = Number.POSITIVE_INFIN
   return out;
 }
 
-/**
- * 최신 순 목록에서 한 쪽. 쪽이 차면 멈춘다: 시간 O(커서·offset+limit 까지의 원소), 공간 O(쪽).
- * 커서(after)는 keyOf가 있을 때만 쓴다. 커서를 못 찾으면(그새 지워짐) offset으로 한 번 더 훑는다.
- */
+/** 커서를 못 찾으면(그새 지워짐) offset으로 한 번 더 훑는다. */
 export function pageOf<T, F extends string>(
   newestFirst: readonly T[],
   q: ListQuery<F>,

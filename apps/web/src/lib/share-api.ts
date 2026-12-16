@@ -59,7 +59,6 @@ export const shareApi = {
   kick: (id: string) => request<void>(apiPath(API.shareKick, { id }), 'POST'),
 };
 
-/** HttpOnly 쿠키 세션이라 화면은 진입 여부만 기억. */
 export const memberApi = {
   join: (code: string, name: string, body?: { account: AccountDto; sealKey: SealKeyDto }) =>
     request<MemberMeDto>(API.shareJoin, 'POST', { code, name, ...body }),
@@ -82,7 +81,7 @@ export const memberApi = {
   // SHARE-008
   sealed: (id: string) => requestBytes(apiPath(API.memberAssetFile, { id })),
   settings: (jobId: string) => requestBytes(apiPath(API.memberJobSettings, { id: jobId })),
-  /** GAL-001 6: 조회 시 보관 기간 지난 휴지통은 host가 정리. */
+  // GAL-001 6
   shelf: () => request<MemberShelfDto>(API.memberShelf),
   shelfAct: (act: MemberShelfAct, ids: readonly string[]) =>
     request<MemberShelfDto>(API.memberShelfActs, 'POST', { act, ids }),
@@ -105,9 +104,9 @@ export interface SharedGalleryApi {
   fileUrl: (id: string) => string;
   profiles: () => Promise<ProfileDto[]>;
   updateProfile: (dto: UpdateProfileDto) => Promise<ProfileDto>;
-  /** SHARE-009 2: 직접 등록 아바타(줄인 바이트, protobuf 본문). */
+  // SHARE-009 2
   setAvatar: (image: Uint8Array) => Promise<ProfileDto>;
-  /** 프로필 얼굴 주소. 게시물 아바타가 우선 없으면 직접 등록 그림(판이 주소에 실려 바뀌면 새로 받음). */
+  /** 판이 주소에 실려 바뀌면 새로 받는다. */
   faceUrl: (p: Pick<ProfileDto, 'author' | 'avatar' | 'avatarAt'>) => string | undefined;
   comments: (item: string) => Promise<CommentDto[]>;
   addComment: (item: string, text: string) => Promise<CommentDto>;
@@ -119,9 +118,9 @@ export interface SharedGalleryApi {
   registerDmKey: (key: SealKeyDto) => Promise<void>;
   like: (item: string, on: boolean) => Promise<LikeStateDto>;
   activity: () => Promise<ActivityDto[]>;
-  /** SHARE-013 1: 글 + 첨부 여러 개. */
+  // SHARE-013 1
   publishPost: (dto: PublishPostDto) => Promise<SharedItemDto>;
-  /** SHARE-013 6: 첨부 바이트(poster면 영상 첫 장면). */
+  // SHARE-013 6
   attachmentUrl: (id: string, index: number, poster?: boolean) => string;
   channels: () => Promise<ChannelListDto>;
   createChannel: (dto: CreateChannelDto) => Promise<ChannelDto>;
@@ -222,7 +221,7 @@ export const sharedGalleryApi = {
   }),
 };
 
-/** SHARE-013 10·5: 방장만 — 채널 순서, 게시물 고정. */
+// SHARE-013 10·5
 export const hostFeedApi = {
   reorderChannels: (ids: string[]) => request<void>(API.sharedChannelOrder, 'PUT', { ids }),
   pin: (id: string, pinned: boolean) => request<void>(apiPath(API.sharedPin, { id }), 'PUT', { pinned }),

@@ -18,14 +18,12 @@ const search = ref<HTMLInputElement>();
 const list = ref<HTMLUListElement>();
 const trigger = ref<HTMLButtonElement>();
 const panel = ref<HTMLElement>();
-/** 목록은 칸 아래(모자라면 위)에 떠서 열린다: 담고 있는 시트·아래 내용은 움직이지 않는다. */
 const spot = useAnchored(open, trigger, panel, (r, view) => dropSpot(r, 360, view));
 function show(el: Element) {
   // 최상위 층(top layer)에 띄워 시트의 overflow에 잘리지 않게.
   (el as HTMLElement).showPopover?.();
 }
 
-/** 선택지가 바뀔 때만 다시 만드는 것: 이름·폴더 나눔, 소문자 색인, 소속 집합. 입력마다는 거르기만 한다. */
 const items = computed(() => props.options.map((value) => ({ value, ...splitPath(value) })));
 const filter = computed(() => wordFilter(items.value, (o) => o.value));
 const known = computed(() => new Set(props.options));
@@ -118,7 +116,7 @@ function key(e: KeyboardEvent) {
 .combo__chev{flex:none;color:var(--ink-muted);transform:rotate(90deg);transition:transform var(--dur-fast) var(--ease-out)}
 .combo__value.open .combo__chev{transform:rotate(-90deg)}
 .combo__warn{display:flex;align-items:center;gap:6px;margin:0;font-size:var(--fs-footnote);color:var(--warning)}
-/* 떠 있는 목록: 전환은 공용 v-pop(UI-006). 시트는 그대로. */
+/* UI-006 */
 .combo__panel{--top:auto;--bottom:auto;--left:0;--width:auto;--max-h:360px;--origin:top center;position:fixed;inset:var(--top) auto var(--bottom) var(--left);width:var(--width);margin:0;box-sizing:border-box;display:flow-root;padding:8px;border-radius:var(--r-control);background:var(--canvas);box-shadow:var(--glass-shadow);transform-origin:var(--origin);overflow:visible}
 .combo__search{margin-bottom:4px;display:flex;align-items:center;gap:8px;min-height:var(--touch);padding:0 8px;color:var(--ink-muted)}
 .combo__search input{flex:1;min-width:0;border:0;background:none;outline:0;font:var(--fs-body)/1.4 var(--font-sans);color:var(--ink)}

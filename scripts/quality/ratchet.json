@@ -12,9 +12,15 @@
     "verbSegments": 0
   },
   "comments": {
-    "apps/host/src/share-records.ts": 6,
     "apps/web/src/lib/assist.ts": 8,
-    "apps/web/src/lib/share-api.ts": 6,
     "apps/web/src/views/settings/ShareSettings.vue": 6
+  },
+  "file-size": {
+    "apps/host/src/shared-gallery.ts": 612,
+    "apps/host/src/store.ts": 304,
+    "apps/web/src/lib/noteTranslations/ko.ts": 1617,
+    "apps/web/src/views/FeedView.vue": 335,
+    "apps/web/src/views/GalleryView.vue": 352,
+    "packages/domain/src/workflow-arrange.ts": 349
   }
 }

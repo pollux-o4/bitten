@@ -73,14 +73,13 @@ async function readCurrent(engine: ComfyPort, relPath: string): Promise<{ raw: u
 }
 
 const READ_LIMIT = 8;
-// 원격 템플릿은 버전 해시가 같으면 내용도 같다: 엔진·경로·해시로 한 번만 읽는다.
+// 원격 템플릿은 버전 해시가 같으면 내용도 같다: 엔진·경로·해시로 한 번만 읽는다. 실패는 기억하지 않는다.
 const REMOTE_MEMO_MAX = 4096;
 const remoteMemo = new Map<string, Promise<ModelRef[]>>();
 function remoteModels(engineId: string, source: TemplateSource, entry: { path: string; hash: string }) {
   const key = `${engineId}|${entry.path}|${entry.hash}`;
   let hit = remoteMemo.get(key);
   if (!hit) {
-    // 실패는 기억하지 않는다: 다음 목록 요청에서 다시 읽는다.
     hit = source
       .fetch(entry.path)
       .then((bytes) => workflowModels(JSON.parse(new TextDecoder().decode(bytes))))
@@ -156,7 +155,6 @@ export function createOfficialService(deps: {
     const manifest = loadManifest(deps.store, engineId);
     const links = linksOf(deps.store, engineId);
     const out: OfficialWorkflowDto[] = [];
-    // 폴더 종류별로 한 번만 묻는다: 템플릿 수와 무관하게 엔진 조회는 O(폴더 종류 수).
     const filesBy = new Map<string, Promise<ModelFiles>>();
     const filesIn = (dir: string) => {
       let f = filesBy.get(dir);
@@ -169,13 +167,11 @@ export function createOfficialService(deps: {
       }
       return f;
     };
-    // 받아 둔 파일만 읽는다: 템플릿 수만큼이 아니라 목록 1번 + 받은 파일 수만큼 요청한다.
     for (const entry of entries) assertSafeTemplatePath(entry.path);
     const saved = new Set((await engine.workflowFiles().catch(() => [])).map((f) => f.path));
     const currents = await mapLimit(entries, READ_LIMIT, (e) =>
       saved.has(`${OFFICIAL_DIR}/${e.path}`) ? readCurrent(engine, e.path) : Promise.resolve(undefined),
     );
-    // 모델의 정본은 워크플로 파일: 받아 둔 사본, 없으면 그 원격 버전.
     const modelsOf = await mapLimit(entries, READ_LIMIT, (e, i) => {
       const c = currents[i];
       return c ? Promise.resolve(workflowModels(c.raw)) : remoteModels(engineId, source, e);
