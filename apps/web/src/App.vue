@@ -159,8 +159,8 @@ onMounted(() => {
 </template>
 <style scoped>
 .shell{--shell-fab:0px;--shell-content:1056px}
-/* 도우미 단추가 내용을 덮지 않게: 휴대폰은 아래, 넓은 화면은 오른쪽 여백 확보. 홈(2열)은 내용 폭을 넓힌다. */
-.shell.wide:has(.home.duo){--shell-content:1440px}
+/* 도우미 단추가 내용을 덮지 않게: 휴대폰은 아래, 넓은 화면은 오른쪽 여백 확보. 넓은 내용을 청한 화면(data-wide-content)은 폭을 넓힌다. */
+.shell.wide:has([data-wide-content]){--shell-content:1440px}
 .shell.wide:has(.fd){--shell-gutter-r:calc(var(--fab-size) + 32px)}
 @media (max-width:767px){.shell{--shell-fab:var(--fab-clear)}}
 .shell{min-height:100dvh;padding:calc(var(--shell-top) + var(--notice-h)) var(--pad-screen) calc(var(--shell-bottom) + var(--shell-fab));max-width:1120px;margin:0 auto;box-sizing:border-box}

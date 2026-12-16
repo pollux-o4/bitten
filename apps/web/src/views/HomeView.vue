@@ -54,8 +54,13 @@ const stats = computed<Stat[]>(() => {
     ...(layout.value.engineOff ? [{ label: t('home.stat.engine'), value: t('home.stat.off'), tone: 'danger' as const }] : []),
   ];
 });
-const home = ref<HTMLElement>();
-const fill = useBalancedColumns(home);
+const compose = ref<{ $el: HTMLElement }>();
+const outcome = ref<{ $el: HTMLElement }>();
+const fill = useBalancedColumns(() => ({
+  lead: compose.value?.$el,
+  column: outcome.value?.$el,
+  slot: outcome.value?.$el.firstElementChild,
+}));
 const lowSpace = ref(false);
 const lowFreeLabel = ref('');
 onMounted(async () => {
@@ -70,13 +75,13 @@ onMounted(async () => {
 });
 </script>
 <template>
-  <section class="view">
+  <section class="view" :data-wide-content="!layout.connect || undefined">
     <BAura :active="!!now" />
     <header class="head"><h1 class="b-tab-title">{{ t('home.title.default') }}</h1></header>
     <p v-if="lowSpace" data-testid="home-space-low" class="b-meta">{{ t('space.low.banner', { free: lowFreeLabel }) }}</p>
     <!-- 넓은 칸: 만들기 | 결과 2열, 최근은 그 아래 한 줄 전체. 좁은 칸은 같은 순서로 쌓인다. -->
-    <div ref="home" class="home" :class="{ duo: !layout.connect }">
-      <BBentoGrid class="compose">
+    <div class="home" :class="{ duo: !layout.connect }">
+      <BBentoGrid ref="compose" class="compose">
         <BTile v-if="layout.connect" :span="4" class="connect">
           <p class="connect-title">{{ t('home.connect.title') }}</p>
           <p class="connect-note">{{ t('home.connect.note') }}</p>
@@ -84,7 +89,7 @@ onMounted(async () => {
         </BTile>
         <CustomTile v-else :source-asset="sourceAsset" :prompt="seedPrompt" :focus="focusCustom" />
       </BBentoGrid>
-      <BBentoGrid class="outcome">
+      <BBentoGrid ref="outcome" class="outcome">
         <BSplitStage v-if="layout.results" :split="stage.split" :axis="stage.shape.axis" :fill="fill" @settled="settled">
           <BStatTile :stats="stats" v-bind="stage.shape.status" />
           <HomeHero :cell="stage.shape.result" :now="now" :latest="latest" :gen="gen" @open="(id) => emit('open', id)" />

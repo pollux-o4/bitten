@@ -1,33 +1,34 @@
-import { onScopeDispose, type Ref, ref, watch } from 'vue';
+import { onScopeDispose, ref, watch } from 'vue';
 
-/** 결과 열에서 무대(첫 자식)를 뺀 나머지 높이: 실패 알림 등. 무대의 대기 여백(marginBottom)도 무대 몫. */
-const restOf = (out: HTMLElement, stage: HTMLElement) =>
-  out.offsetHeight - stage.offsetHeight - Number.parseFloat(getComputedStyle(stage).marginBottom || '0');
+/** 나란히 선 두 열에서 늘일 칸(slot)이 채울 높이. 한 열로 쌓이면 0(칸 본래 비율). */
+export function columnFill(lead: HTMLElement, column: HTMLElement, slot: HTMLElement): number {
+  const side = lead.offsetTop === column.offsetTop && lead.offsetLeft !== column.offsetLeft;
+  if (!side) return 0;
+  // 열에서 칸을 뺀 나머지(알림 등). 칸의 대기 여백(marginBottom)은 칸 몫.
+  const rest = column.offsetHeight - slot.offsetHeight - Number.parseFloat(getComputedStyle(slot).marginBottom || '0');
+  return Math.max(0, Math.round(lead.offsetHeight - rest));
+}
 
-/**
- * 홈 2열: 만들기 열(첫 자식)과 결과 열(둘째 자식)이 나란히 서면 결과 무대가 채울 높이(px)를 준다.
- * 한 열로 쌓이면 0(무대 본래 비율).
- */
-export function useBalancedColumns(root: Ref<HTMLElement | undefined>) {
+/** 두 열 바닥 맞추기: 앞 열(lead) 높이에 맞춰 옆 열의 칸이 늘 높이(px). 크기가 바뀔 때만 다시 잰다. */
+export function useBalancedColumns(
+  els: () => { lead: HTMLElement | undefined; column: HTMLElement | undefined; slot: Element | null | undefined },
+) {
   const fill = ref(0);
   let ro: ResizeObserver | undefined;
   const measure = () => {
-    const [form, out] = root.value ? [...root.value.children] : [];
-    if (!(form instanceof HTMLElement && out instanceof HTMLElement)) return;
-    const stage = out.firstElementChild;
-    const side = form.offsetTop === out.offsetTop && form.offsetLeft !== out.offsetLeft;
-    const next =
-      side && stage instanceof HTMLElement ? Math.max(0, Math.round(form.offsetHeight - restOf(out, stage))) : 0;
+    const { lead, column, slot } = els();
+    if (!(lead && column && slot instanceof HTMLElement)) return;
+    const next = columnFill(lead, column, slot);
     if (Math.abs(next - fill.value) > 1) fill.value = next;
   };
   watch(
-    root,
-    (el) => {
+    () => [els().lead, els().column] as const,
+    ([lead, column]) => {
       ro?.disconnect();
-      if (!el || typeof ResizeObserver === 'undefined') return;
+      if (!(lead && column) || typeof ResizeObserver === 'undefined') return;
       ro = new ResizeObserver(measure);
-      ro.observe(el);
-      for (const c of el.children) ro.observe(c);
+      ro.observe(lead);
+      ro.observe(column);
       measure();
     },
     { flush: 'post' },
