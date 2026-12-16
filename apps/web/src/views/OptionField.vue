@@ -22,7 +22,7 @@ const selected = computed({ get: () => String(value.value ?? ''), set: (v: strin
 const on = computed({ get: () => value.value === true, set: (b: boolean) => (value.value = b) });
 </script>
 <template>
-  <div class="field" :class="{ inline: option.kind === 'boolean' && !option.choices?.length }">
+  <div class="field" :class="{ inline: option.kind === 'boolean' && !option.choices?.length, wide: option.kind === 'text' || option.kind === 'image' }">
     <component :is="imageField" v-if="option.kind === 'image' && imageField" v-model="value" :option="option" :label="label" />
     <template v-else-if="option.choices?.length">
       <span class="b-label">{{ label }}</span>

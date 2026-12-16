@@ -56,11 +56,13 @@ async function submit() {
 </script>
 <template>
   <form class="b-form" @submit.prevent="submit">
-    <FoldList v-slot="{ item }" :items="exposed" :noun="t('custom.option.noun')">
-      <OptionField :model-value="values[item.key]" :option="item" @update:model-value="(v: unknown) => edit(item.key, v)" :label="labels[item.key]" :shut="3" />
-    </FoldList>
+    <!-- 글·이미지 칸은 한 줄 전체, 짧은 칸과 엔진·장수는 폭이 되는 만큼 나란히. -->
+    <div class="fields">
+      <FoldList v-slot="{ item }" :items="exposed" :noun="t('custom.option.noun')">
+        <OptionField :model-value="values[item.key]" :option="item" @update:model-value="(v: unknown) => edit(item.key, v)" :label="labels[item.key]" :shut="3" />
+      </FoldList>
+    </div>
     <p v-if="!exposed.length" class="b-meta">{{ t('custom.run.none') }}</p>
-    <!-- 고르는 줄은 폭을 다 쓰고, 넓으면 엔진·장수가 한 줄에 나란히 선다. -->
     <div class="picks">
       <EnginePicker v-model="gen.engine.value" :engines="gen.pickable.value" />
       <PickRow :label="t('custom.run.count')"><BSegmented v-model="count" :label="t('custom.run.count')" :options="counts" even /></PickRow>
@@ -74,6 +76,10 @@ async function submit() {
 <style scoped>
 /* 주 동작은 남은 폭을 다 쓰는 캡슐: 칸의 끝에서 가장 먼저 보인다. */
 .actions{display:flex;gap:10px;align-items:center;justify-content:space-between}
+.fields{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px}
+.fields:empty{display:none}
+.fields>:deep(.field.wide),.fields>:deep(.chip){grid-column:1/-1}
+.fields>:deep(.chip){justify-self:start}
 .picks{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
 .actions{margin-top:4px}
 .go{flex:1;margin-left:auto}
