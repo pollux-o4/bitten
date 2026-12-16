@@ -22,8 +22,7 @@ const emit = defineEmits<{ manage: [] }>();
 </template>
 <style scoped>
 .bar{display:flex;align-items:center;gap:2px;min-width:0}
-.scroll{flex:1;min-width:0;display:flex;gap:8px;overflow-x:auto;padding:6px 12px;scrollbar-width:none;scroll-padding-inline:12px;mask-image:linear-gradient(90deg,#000 calc(100% - 24px),transparent)}
-.scroll::-webkit-scrollbar{display:none}
+.scroll{flex:1;min-width:0;display:flex;gap:8px;overflow-x:auto;padding:6px 12px;scroll-padding-inline:12px;mask-image:linear-gradient(90deg,#000 calc(100% - 24px),transparent)}
 .scroll > *{flex:none}
 .c{max-width:14em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:inline-block;line-height:calc(var(--touch) - 12px)}
 .manage{flex:none}

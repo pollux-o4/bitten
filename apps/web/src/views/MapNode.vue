@@ -157,7 +157,7 @@ const press = (pill = false) => emit('press', props.node.id, pill);
 .area{font:11px/1 var(--font-mono, ui-monospace, monospace)}
 .mark{fill:none;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
 .num{font-variant-numeric:tabular-nums}
-.note-body{mask-image:linear-gradient(currentColor calc(100% - var(--fade)),transparent);font:13px/1.5 var(--font-sans);overflow:hidden auto;overscroll-behavior:contain;height:100%;scrollbar-width:thin;word-break:keep-all;overflow-wrap:anywhere}
+.note-body{mask-image:linear-gradient(currentColor calc(100% - var(--fade)),transparent);font:13px/1.5 var(--font-sans);overflow:hidden auto;overscroll-behavior:contain;height:100%;word-break:keep-all;overflow-wrap:anywhere}
 .enter rect{fill:var(--tint);fill-opacity:.9}
 .enter rect.foot{fill:transparent}
 .enter .foot-label{fill:var(--tint-ink);font:600 11px/1 var(--font-sans)}

@@ -33,7 +33,7 @@ const drop = (i: number) => {
   </ol>
 </template>
 <style scoped>
-.strip{list-style:none;margin:0;padding:2px 0 6px;display:flex;gap:10px;overflow-x:auto;scrollbar-width:thin}
+.strip{list-style:none;margin:0;padding:2px 0 6px;display:flex;gap:10px;overflow-x:auto}
 .cell{flex:none;width:96px;display:grid;gap:2px}
 .thumb{position:relative;width:96px;aspect-ratio:1;border-radius:var(--r-control);overflow:hidden;background:var(--tile);display:grid;place-items:center}
 .thumb img{width:100%;height:100%;object-fit:cover}

@@ -1,10 +1,19 @@
 /* 문서 기본값. 토큰만 참조한다. */
-/* 세로 스크롤바 자리를 항상 비워 둔다: 내용 길이·스크롤 잠금이 바뀌어도 폭이 흔들리지 않는다. */
+/*
+ * 스크롤 막대는 어디에도 그리지 않는다(앱 관례): 막대 자리(오른쪽 빈 띠)도, 내용 길이·스크롤 잠금에 따라
+ * 막대가 생겼다 사라지며 폭이 흔들리는 일도 없다. 남은 양은 가장자리 흐림·다음 칸 일부 보임으로 알린다.
+ * 유일한 원본: 컴포넌트는 막대 모양·자리를 따로 정하지 않는다(base.test 검사).
+ */
+*,
+*::before,
+*::after {
+  scrollbar-width: none;
+}
+*::-webkit-scrollbar {
+  display: none;
+}
 html {
-  scrollbar-gutter: stable;
-  /* 브라우저 기본 표면도 시스템 색을 따른다: 스크롤바 · 선택 · 캐럿. */
-  scrollbar-width: thin;
-  scrollbar-color: color-mix(in srgb, var(--ink) 22%, transparent) transparent;
+  /* 브라우저 기본 표면도 시스템 색을 따른다: 선택 · 캐럿. */
   caret-color: var(--tint);
   /* 기다림 바닥의 유일한 원본: 대기 그림 배경과 생성 중 칸이 같은 색으로 이어진다(UI-006). */
   --idle-in: color-mix(in oklab, var(--tint) 14%, var(--canvas));
@@ -24,17 +33,12 @@ html {
 .b-scroll-x {
   overflow-x: auto;
   overscroll-behavior-x: contain;
-  scrollbar-width: none;
-}
-.b-scroll-x::-webkit-scrollbar {
-  display: none;
 }
 
-/* 세로로 내리는 칸(시트 본문 등)의 유일한 원본. 끝에서 페이지까지 밀리지 않게, 막대는 얇게 보인다(남은 양을 알린다). */
+/* 세로로 내리는 칸(시트 본문 등)의 유일한 원본. 끝에서 페이지까지 밀리지 않게. */
 .b-scroll-y {
   overflow: hidden auto;
   overscroll-behavior-y: contain;
-  scrollbar-width: thin;
 }
 /* 스크롤 사슬(UI-003): 막는 건 가장 바깥 칸뿐. 안쪽 칸은 끝에서 바깥 칸으로 넘겨 포인터 자리와 무관하게 내려간다. */
 .b-scroll-y .b-scroll-y {

@@ -81,8 +81,6 @@ const { down, move, up } = useSheetDrag(root, () => emit('close'));
 .body{flex:1;min-height:0;padding:8px 18px 24px}
 .scrim.wide .body{padding:0}
 /* 스크롤바가 본문 폭을 깎아 하단 고정 줄과 어긋나는 것 방지. */
-.body{scrollbar-width:none}
-.body::-webkit-scrollbar{display:none}
 .foot :slotted(.primary){box-shadow:none}
 .foot{flex:none;display:grid;gap:8px;padding:14px 18px calc(16px + env(safe-area-inset-bottom));border-top:1px solid color-mix(in srgb,var(--ink) 8%,transparent)}
 @media (min-width:720px){

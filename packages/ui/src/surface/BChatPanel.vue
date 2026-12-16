@@ -173,7 +173,7 @@ watch(
 @media (hover:hover) and (pointer:fine){.icon:hover{background:color-mix(in srgb,var(--ink) 7%,transparent);color:var(--ink)}}
 .icon:focus-visible,.go:focus-visible,.starters button:focus-visible,.err button:focus-visible,.thought summary:focus-visible{outline:2px solid var(--tint);outline-offset:2px}
 
-.feed{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:4px var(--gutter) 12px;scrollbar-width:thin;
+.feed{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:4px var(--gutter) 12px;
   mask-image:linear-gradient(transparent,var(--ink) 14px,var(--ink) calc(100% - 14px),transparent)}
 
 .hello{min-height:100%;box-sizing:border-box;display:flex;flex-direction:column;justify-content:flex-end;padding:24px 0 4px}

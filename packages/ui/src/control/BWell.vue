@@ -94,7 +94,7 @@ function key(e: KeyboardEvent) {
 .well{display:block;width:100%;box-sizing:border-box;resize:none;border-radius:var(--r-control);padding:14px;font:var(--fs-body)/1.4 var(--font-sans)}
 .well::placeholder{color:var(--ink-muted)}
 .multi .well:not(.b-scroll-y){overflow:hidden}
-.multi .well{scrollbar-gutter:stable;transition:height var(--dur-slow) var(--ease-in-out)}
+.multi .well{transition:height var(--dur-slow) var(--ease-in-out)}
 .toggle .field::after{content:'';opacity:0;position:absolute;inset:auto 1px 1px;height:40px;border-bottom-left-radius:var(--r-control);border-bottom-right-radius:var(--r-control);background:linear-gradient(transparent,var(--field));pointer-events:none;transition:opacity var(--dur-fade) var(--ease-out)}
 .toggle:not(.open) .field::after{opacity:1}
 .toggle:not(.open) .field:focus-within::after{opacity:0}

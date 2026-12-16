@@ -170,7 +170,7 @@ async function act() {
 .grab{position:absolute;top:7px;left:50%;translate:-50% 0;z-index:3;width:36px;height:5px;border-radius:var(--r-pill);background:var(--on-tint);opacity:.6}
 .sheet:focus{outline:none}
 .close{position:absolute;top:6px;right:6px;z-index:3}
-.body{display:flex;flex-direction:column;min-height:0;padding:0 20px 8px;scrollbar-gutter:stable}
+.body{display:flex;flex-direction:column;min-height:0;padding:0 20px 8px}
 .body.linking{padding-top:20px}
 .sheet.linking{height:min(90dvh,880px)}
 .sheet.linking .body{flex:1}
@@ -190,7 +190,7 @@ async function act() {
 .rescan{min-height:28px;padding:0 4px;font-size:var(--fs-caption);font-weight:600;color:var(--tint-ink)}
 .b-err{display:flex;align-items:center;gap:6px;margin:8px 20px 0}
 /* 본문 스크롤 막대 자리를 바닥 버튼 줄도 같이 비워, 막대가 보이는 기기에서도 카드와 버튼 끝이 맞는다. */
-.acts{overflow:hidden;scrollbar-width:thin;scrollbar-gutter:stable;display:grid;gap:2px;padding:12px 20px calc(14px + env(safe-area-inset-bottom));border-top:.5px solid color-mix(in srgb,var(--ink) 8%,transparent)}
+.acts{overflow:hidden;display:grid;gap:2px;padding:12px 20px calc(14px + env(safe-area-inset-bottom));border-top:.5px solid color-mix(in srgb,var(--ink) 8%,transparent)}
 .act{width:100%;min-height:50px;font-size:var(--fs-title);letter-spacing:-.01em}
 .act.quiet{min-height:40px;font-size:var(--fs-body);font-weight:600;color:var(--tint-ink)}
 .act-size{margin-left:6px;font-weight:500;opacity:.75;font-variant-numeric:tabular-nums}

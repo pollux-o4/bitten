@@ -81,7 +81,7 @@ const cls = computed(() => (props.floating ? 'float' : `dock d${detent.value}${p
   </aside>
 </template>
 <style scoped>
-.dsheet{display:flex;flex-direction:column;min-height:0;border-radius:var(--r-sheet);overflow:hidden}
+.dsheet{box-sizing:border-box;display:flex;flex-direction:column;min-height:0;border-radius:var(--r-sheet);overflow:hidden}
 .float{height:100%}
 .dock{position:fixed;left:8px;right:8px;bottom:var(--sheet-floor);z-index:20;max-width:640px;margin:0 auto;
   transition:height var(--dur-slow) var(--ease-out);contain:layout paint}

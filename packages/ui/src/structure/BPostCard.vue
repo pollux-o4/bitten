@@ -101,8 +101,7 @@ const hearts = computed(() => (props.likes ?? 0) + (liked.value ? 1 : 0));
 .lead{margin:2px 12px 6px;padding:0;font-size:var(--fs-body);line-height:1.5;white-space:pre-line;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:8;line-clamp:8;overflow:hidden}
 .media{display:flex;flex-direction:column;gap:8px}
 .stage{position:relative;aspect-ratio:4/5;background:var(--media-bg);overflow:hidden}
-.track{display:flex;width:100%;height:100%;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}
-.track::-webkit-scrollbar{display:none}
+.track{display:flex;width:100%;height:100%;overflow-x:auto;scroll-snap-type:x mandatory;overscroll-behavior-x:contain}
 .slide{flex:0 0 100%;height:100%;scroll-snap-align:center;display:grid}
 .count{position:absolute;top:10px;right:10px;padding:2px 8px;border-radius:var(--r-pill);background:color-mix(in srgb,var(--media-bg) 60%,transparent);color:#fff;font-size:var(--fs-footnote);font-variant-numeric:tabular-nums}
 .nav{position:absolute;top:50%;translate:0 -50%;display:none}
