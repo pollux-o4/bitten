@@ -9,7 +9,13 @@ import { type Here, type Role, useInstallSignals } from './browser';
 import { createGuide } from './guide';
 import { type InstallAct, statusOf, worthGuiding } from './status';
 import { type StepId, stepsFor } from './steps';
+import { busyIn, createUpdateNotice } from './update-notice';
 import { useUpdates } from './updates';
+
+const CHECK_COPY = {
+  latest: 'settings.install.checkLatest',
+  offline: 'settings.install.checkOffline',
+} as const;
 
 export function createInstall(opts?: { fetchRemote?: () => Promise<RemoteDto | undefined>; role?: Role }) {
   const signals = useInstallSignals();
@@ -26,6 +32,16 @@ export function createInstall(opts?: { fetchRemote?: () => Promise<RemoteDto | u
   });
   const here = computed<Here>(() => ({ role: role.value, device: signals.device.value }));
   const update = updates.apply;
+  /** 「업데이트 확인」: 결과를 알림 하나로. 서비스 워커가 없으면 화면을 새로 받는다. */
+  async function checkUpdate() {
+    const out = await updates.check();
+    if (out === 'none') return location.reload();
+    if (out !== 'found') notify({ message: t(CHECK_COPY[out]) }); // 찾으면 상단 알림과 설정 칸이 맡는다
+  }
+  const updateNotice = createUpdateNotice({
+    ready: computed(() => Boolean(updates.waiting.value)),
+    busy: () => busyIn(document),
+  });
 
   const confirmedRaw = usePersisted('bitten-install-steps', '');
   const confirmed = computed(() => new Set(confirmedRaw.value.split(',').filter(Boolean) as StepId[]));
@@ -98,7 +114,20 @@ export function createInstall(opts?: { fetchRemote?: () => Promise<RemoteDto | u
     void updates.start();
   }
 
-  return { installStatus, guide, here, steps, install, run, copyText, startInstall };
+  return {
+    installStatus,
+    guide,
+    here,
+    steps,
+    install,
+    run,
+    copyText,
+    startInstall,
+    checkUpdate,
+    updateChecking: updates.checking,
+    updateNotice,
+    update,
+  };
 }
 
 export const guestInstall = createInstall({ role: 'remote' });

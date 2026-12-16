@@ -13,8 +13,12 @@ const props = defineProps<{
   progress: Progress;
   folded: boolean;
   single?: boolean;
+  /** 「업데이트 확인」 중. */
+  updating?: boolean;
 }>();
-const emit = defineEmits<{ act: [act: InstallAct]; fold: [folded: boolean]; check: [] }>();
+const emit = defineEmits<{ act: [act: InstallAct]; fold: [folded: boolean]; check: []; checkUpdate: [] }>();
+/** 새 버전이 이미 대기 중이면 「업데이트」가 그 자리를 맡는다. */
+const canCheck = computed(() => props.status !== 'update');
 onMounted(() => emit('check'));
 const cards = computed(() => {
   const all = deviceCards(props.here, props.status, props.progress);
@@ -45,6 +49,7 @@ const manualHints = computed<string[]>(() => {
         <p class="title">{{ t('settings.install.settled') }}</p>
         <p class="note">{{ cards.map((c) => c.name).join(' · ') }}</p>
       </div>
+      <BPressButton variant="plain" :loading="updating" @click="emit('checkUpdate')">{{ t('settings.install.check') }}</BPressButton>
       <BPressButton variant="plain" :aria-expanded="false" @click="emit('fold', false)">{{ t('settings.install.unfold') }}<BIcon name="chevron" :size="16" class="down" /></BPressButton>
     </div>
   </BTile>
@@ -59,8 +64,9 @@ const manualHints = computed<string[]>(() => {
           <li v-for="h in manualHints" :key="h">{{ h }}</li>
         </ol>
         <BSegmentMeter v-if="c.progress" class="meter" :done="c.progress.done" :total="c.progress.total" />
-        <div v-if="showAct(c.act) || (done && c.here)" class="acts">
+        <div v-if="showAct(c.act) || c.here" class="acts">
           <BPressButton v-if="showAct(c.act)" :variant="c.act === 'steps' ? 'secondary' : 'primary'" @click="emit('act', c.act!)">{{ t(ACT_LABEL[c.act!]) }}</BPressButton>
+          <BPressButton v-if="c.here && canCheck" variant="plain" :loading="updating" @click="emit('checkUpdate')">{{ t('settings.install.check') }}</BPressButton>
           <BPressButton v-if="done && c.here" variant="plain" :aria-expanded="true" @click="emit('fold', true)">{{ t('settings.install.fold') }}</BPressButton>
         </div>
       </div>

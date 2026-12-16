@@ -2,7 +2,7 @@
 import { BIcon, BListGroup, BListRow, BPressButton, BSearch, locale, t } from '@bitten/ui';
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { useOwnerAssist } from '../lib/assist-owner';
-import { here, installStatus, run, steps } from '../lib/install';
+import { checkUpdate, here, installStatus, run, steps, updateChecking } from '../lib/install';
 import { useRouteItem } from '../lib/nav';
 import { planView, usePlan } from '../lib/plan';
 import { groupTitle, pageTitle, type SettingsPage, searchItems, settingsPage, visibleMap } from '../lib/settings-pages';
@@ -103,7 +103,7 @@ watch(() => state.offline, loadAll);
         <LookSettings />
       </SettingsGroup>
       <SettingsGroup v-else-if="page === 'device'" :order="0">
-        <InstallPanel :status="installStatus" :here="here" :progress="steps.progress.value" :folded="steps.folded.value" @act="run" @fold="steps.fold" @check="steps.recheck" />
+        <InstallPanel :status="installStatus" :here="here" :progress="steps.progress.value" :folded="steps.folded.value" @act="run" @fold="steps.fold" @check="steps.recheck" :updating="updateChecking" @check-update="checkUpdate" />
         <HostSettings @connected="loadAll" />
       </SettingsGroup>
       <SettingsGroup v-else-if="page === 'assist'" :order="0"><AssistSettings /></SettingsGroup>

@@ -2,6 +2,19 @@
 import { api } from '../api';
 import { createInstall } from './core';
 
-export const { installStatus, guide, here, steps, install, run, copyText, startInstall } = createInstall({
+export const {
+  installStatus,
+  guide,
+  here,
+  steps,
+  install,
+  run,
+  copyText,
+  startInstall,
+  checkUpdate,
+  updateChecking,
+  updateNotice,
+  update,
+} = createInstall({
   fetchRemote: () => api.remote().catch(() => undefined),
 });

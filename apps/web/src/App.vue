@@ -10,7 +10,7 @@ import { photoActions } from './lib/gallery-acts';
 import { provideGallery } from './lib/gallery-port';
 import { provideGen } from './lib/gen-port';
 import { keepIntent } from './lib/home-intent';
-import { copyText, guide, here, install, installStatus, run, steps } from './lib/install';
+import { copyText, guide, here, install, installStatus, run, steps, update, updateNotice } from './lib/install';
 import { guideFits } from './lib/install/guide';
 import { SCREEN, useMedia } from './lib/media';
 import { drillInto } from './lib/nav';
@@ -35,6 +35,7 @@ import OwnerViewerTools from './views/OwnerViewerTools.vue';
 import SettingsView from './views/SettingsView.vue';
 import ToolButton from './views/ToolButton.vue';
 import UndoToast from './views/UndoToast.vue';
+import UpdateNotice from './views/UpdateNotice.vue';
 import VaultView from './views/VaultView.vue';
 import ViewerOverlay from './views/ViewerOverlay.vue';
 import WorkflowView from './views/WorkflowView.vue';
@@ -149,7 +150,8 @@ onMounted(() => {
       </ViewerOverlay>
     </Transition>
     <Transition name="v-drop">
-      <InstallGuide v-if="guide.shown.value && guideFits(cur) && !!state.health?.engines.length" :status="installStatus" :role="here.role" @act="run" @close="guide.dismiss" />
+      <UpdateNotice v-if="updateNotice.shown.value && guideFits(cur)" @reopen="update" @later="updateNotice.dismiss" />
+      <InstallGuide v-else-if="guide.shown.value && guideFits(cur) && !!state.health?.engines.length" :status="installStatus" :role="here.role" @act="run" @close="guide.dismiss" />
     </Transition>
     <AssistDock v-if="!state.offline && !viewing" @use="reuse" />
     <BTooltip />

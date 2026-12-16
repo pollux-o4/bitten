@@ -52,3 +52,15 @@ test('ui_008_steps_flow: 서버 PC에서 다른 기기 준비를 사람이 확�
   await page.reload();
   await expect(notice).toHaveCount(0);
 });
+
+test('ui_002_update_check: 설정에서 업데이트 확인을 찾아 누를 수 있다', async ({ page }) => {
+  await page.goto('/#settings/device');
+  const notice = page.getByRole('region', { name: NOTICE });
+  await notice.getByRole('button', { name: '닫기' }).click();
+  const check = page.getByRole('button', { name: '업데이트 확인' }).first();
+  await expect(check).toBeVisible();
+  // 개발 서버에는 서비스 워커가 없어 화면을 새로 받는다(같은 자리로 돌아온다).
+  await Promise.all([page.waitForEvent('load'), check.click()]);
+  await expect(page).toHaveURL(/#settings\/device$/);
+  await expect(check).toBeVisible();
+});

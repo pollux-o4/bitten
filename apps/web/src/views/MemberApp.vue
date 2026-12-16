@@ -28,6 +28,7 @@ import LeavePanel from './LeavePanel.vue';
 import LookSettings from './LookSettings.vue';
 import MemberGrubSettings from './MemberGrubSettings.vue';
 import UndoToast from './UndoToast.vue';
+import UpdateNotice from './UpdateNotice.vue';
 import ViewerOverlay from './ViewerOverlay.vue';
 import WelcomePanel from './WelcomePanel.vue';
 
@@ -76,7 +77,8 @@ const wide = useMedia(SCREEN.desktop);
 const sideCollapsed = ref(false);
 watchEffect(() => (document.documentElement.dataset.nav = navMode(wide.value, sideCollapsed.value)));
 const toaster = useToast();
-const { installStatus, guide, here, steps, run, startInstall } = guestInstall;
+const { installStatus, guide, here, steps, run, startInstall, checkUpdate, updateChecking, updateNotice, update } =
+  guestInstall;
 onMounted(startInstall);
 const installAnchor = ref<HTMLElement>();
 const actInstall = (act: InstallAct) => {
@@ -127,7 +129,8 @@ const use = () => {
       </BBentoGrid>
     </section>
     <template v-else-if="screen === 'app'">
-      <InstallGuide v-if="guide.shown.value" :status="installStatus" :role="here.role" @act="actInstall" @close="guide.dismiss" />
+      <UpdateNotice v-if="updateNotice.shown.value" @reopen="update" @later="updateNotice.dismiss" />
+      <InstallGuide v-else-if="guide.shown.value" :status="installStatus" :role="here.role" @act="actInstall" @close="guide.dismiss" />
       <UndoToast v-if="toaster.toast.value" :message="toaster.toast.value.message" :undoable="!!toaster.toast.value.undo" @undo="toaster.undo" @pause="toaster.pause" @resume="toaster.arm" />
       <HomeView v-if="tab === 'home' && has('personal')" :intent="intent" @open="tab = 'gallery'" />
       <GalleryView v-else-if="tab === 'gallery' && has('personal')" @open="(id) => (viewing = id)" @go="go" />
@@ -149,7 +152,7 @@ const use = () => {
           <LookSettings v-if="shows('look')" />
           <MemberGrubSettings v-if="shows('grub')" />
           <div v-if="shows('install')" ref="installAnchor" class="install-anchor">
-            <InstallPanel single :status="installStatus" :here="here" :progress="steps.progress.value" :folded="steps.folded.value" @act="actInstall" @fold="steps.fold" @check="steps.recheck" />
+            <InstallPanel single :status="installStatus" :here="here" :progress="steps.progress.value" :folded="steps.folded.value" @act="actInstall" @fold="steps.fold" @check="steps.recheck" :updating="updateChecking" @check-update="checkUpdate" />
           </div>
           <BTile v-if="shows('giveBack')" :span="4" :label="t('share.giveBack.label')">
             <p class="b-meta">{{ t('share.giveBack.note') }}</p>
