@@ -1,9 +1,10 @@
 // 정적 품질 검사 단일 진입점. 상한은 ratchet.json 한 곳(SSoT).
 //   node scripts/quality/check.ts [규칙…]           모든(또는 지정) 규칙 검사
 //   node scripts/quality/check.ts [규칙…] --update  줄어든 상한만 낮춘다(올리지 않는다)
+//   node scripts/quality/check.ts 규칙 --update --baseline  새 규칙의 기존 위반을 현재 값으로 처음 기록
 import { readFileSync, writeFileSync } from 'node:fs';
 import { type Caps, judge, type Rule } from './rule.ts';
-import { fileSize, shortcuts } from './rules/basic.ts';
+import { comments, fileSize, shortcuts } from './rules/basic.ts';
 import { copy } from './rules/copy.ts';
 import { deviceNeutral } from './rules/device-neutral.ts';
 import { docIds } from './rules/doc-ids.ts';
@@ -20,6 +21,7 @@ import { trace } from './rules/trace.ts';
 const base: Rule[] = [
   fileSize,
   shortcuts,
+  comments,
   copy,
   motion,
   deviceNeutral,
@@ -37,7 +39,8 @@ const rules = [...base, specCoverage(new Set(base.map((r) => r.spec)))];
 const RATCHET = new URL('./ratchet.json', import.meta.url);
 const caps = JSON.parse(readFileSync(RATCHET, 'utf8')) as Caps;
 const args = process.argv.slice(2);
-const update = args.includes('--update');
+const baseline = args.includes('--baseline');
+const update = baseline || args.includes('--update');
 const picked = args.filter((a) => !a.startsWith('--'));
 const unknown = picked.filter((n) => !rules.some((r) => r.name === n));
 if (unknown.length) {
@@ -48,7 +51,7 @@ if (unknown.length) {
 const failures: string[] = [];
 for (const rule of rules.filter((r) => !picked.length || picked.includes(r.name))) {
   const result = rule.measure();
-  const outcome = judge(rule, caps[rule.name] ?? {}, result);
+  const outcome = judge(rule, caps[rule.name] ?? {}, result, { baseline });
   if (update) {
     // 낮추기만: 기존 상한보다 큰 값은 judge가 이미 상한으로 자른다.
     if (Object.keys(outcome.lowered).length) caps[rule.name] = outcome.lowered;
@@ -59,6 +62,7 @@ for (const rule of rules.filter((r) => !picked.length || picked.includes(r.name)
   }
   const counts = Object.entries(result.counts ?? {}).map(([k, n]) => `${k}=${n}`);
   process.stdout.write(`${outcome.failures.length ? '✗' : '✓'} ${rule.name} ${counts.slice(0, 6).join(' ')}\n`);
+  for (const w of outcome.warnings) process.stdout.write(`  ⚠ ${w}\n`);
   if (outcome.failures.length) for (const note of result.notes ?? []) process.stdout.write(`  ${note}\n`);
 }
 

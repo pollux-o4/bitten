@@ -21,6 +21,18 @@ describe('test_001 래칫 판정', () => {
     expect(judge(rule(300), { f: 320 }, { counts: { f: 310 } }).lowered).toEqual({ f: 310 });
     expect(judge(rule(300), { f: 320 }, { counts: { f: 330 } }).lowered).toEqual({ f: 320 });
   });
+
+  it('test_001_ratchet_baseline: 상한이 없는 키는 baseline일 때만 현재 값을 그대로 기록, 있는 키는 올리지 않음', () => {
+    expect(judge(rule(16), {}, { counts: { f: 40 } }).lowered).toEqual({ f: 16 });
+    expect(judge(rule(16), {}, { counts: { f: 40 } }, { baseline: true }).lowered).toEqual({ f: 40 });
+    expect(judge(rule(16), { f: 30 }, { counts: { f: 40 } }, { baseline: true }).lowered).toEqual({ f: 30 });
+  });
+
+  it('test_001_ratchet_warn: 경고는 실패로 세지 않고 따로 돌려준다', () => {
+    const out = judge(rule(16), {}, { counts: {}, warnings: ['f: 9 > 8'] });
+    expect(out.failures).toEqual([]);
+    expect(out.warnings).toEqual(['[r·TEST-001] f: 9 > 8']);
+  });
 });
 
 describe('glossary 피할 말 파싱', () => {
@@ -33,5 +45,20 @@ describe('glossary 피할 말 파싱', () => {
     const { avoidTerms } = await import('./rules/glossary.ts');
     const md = '| 용어 | 뜻 | 피할 말 |\n| --- | --- | --- |\n| 엔진 | 서버 하나 | 서버, 백엔드 |\n본문';
     expect(avoidTerms(md)).toEqual(['서버', '백엔드']);
+  });
+});
+
+describe('test_001 설명 주석', () => {
+  it('test_001_comments: 설명만 세고 도구 지시·ID만 있는 참조·문자열 속 //는 세지 않는다', async () => {
+    const { explanatoryComments } = await import('./rules/basic.ts');
+    const src = [
+      '// 이유를 적은 설명',
+      '/** 문서 주석 */',
+      'const a = 1; // 끝 설명',
+      '// GAL-001',
+      '// biome-ignore lint/x: y',
+      "const url = 'https://x.y';",
+    ].join('\n');
+    expect(explanatoryComments(src)).toBe(3);
   });
 });

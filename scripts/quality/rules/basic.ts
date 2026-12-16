@@ -27,3 +27,45 @@ export const shortcuts: Rule = {
     return { counts: { shortcuts: hits.length }, notes: hits };
   },
 };
+
+const COMMENT_WARN = 8;
+const COMMENT_LIMIT = 16;
+/** 세지 않는 주석: 도구 지시·미룬 작업(별도 래칫)·명세 ID만 있는 참조. */
+const DIRECTIVE = /biome-ignore|@ts-|shortcut:|<reference/;
+const ID_ONLY = /^[\s(]*(?:[A-Z]+-\d+[\s·,/0-9]*)+[)\s]*$/;
+const TRAILING = /[;,)\]}]\s+\/\/\s(.*)$/;
+/** 설명 주석 줄 수(줄 전체 주석 + 문장 끝 `// …`). 이름·구조로 못 말한 것만 주석으로 남긴다. */
+export function explanatoryComments(source: string): number {
+  let n = 0;
+  for (const line of source.split('\n')) {
+    const s = line.trim();
+    const body = /^(\/\/|\/\*|\*(?!\/)|<!--)/.test(s)
+      ? s
+          .replace(/^(\/\/+|\/\*+|\*|<!--)/, '')
+          .replace(/(\*\/|-->)$/, '')
+          .trim()
+      : TRAILING.exec(line)?.[1];
+    if (body && !DIRECTIVE.test(body) && !ID_ONLY.test(body)) n++;
+  }
+  return n;
+}
+/** 파일당 설명 주석: 8 초과 경고, 16 초과 실패. 기존 초과 파일만 파일별 상한(줄기만 한다). */
+export const comments: Rule = {
+  name: 'comments',
+  spec: 'TEST-001',
+  defaultCap: COMMENT_LIMIT,
+  measure() {
+    const counts: Record<string, number> = {};
+    const warnings: string[] = [];
+    for (const f of sources({
+      under: ['apps/', 'packages/'],
+      ext: /\.(ts|vue)$/,
+      skip: /\/copy\/[a-z]{2}\.ts$|\/gen\//,
+    })) {
+      const n = explanatoryComments(read(f));
+      if (n > COMMENT_LIMIT) counts[f] = n;
+      else if (n > COMMENT_WARN) warnings.push(`${f}: ${n} > 경고 ${COMMENT_WARN}`);
+    }
+    return { counts, warnings };
+  },
+};

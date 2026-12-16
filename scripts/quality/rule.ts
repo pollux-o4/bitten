@@ -3,7 +3,7 @@
 
 /** 래칫 측정값: 이름 → 개수. 개수마다 상한이 ratchet.json에 있다. */
 export type Counts = Record<string, number>;
-export type Result = { errors?: string[]; counts?: Counts; notes?: string[] };
+export type Result = { errors?: string[]; counts?: Counts; notes?: string[]; warnings?: string[] };
 export type Rule = {
   /** 명령 이름 = ratchet.json 키 */
   name: string;
@@ -15,15 +15,22 @@ export type Rule = {
 };
 
 export type Caps = Record<string, Counts>;
-export type Outcome = { failures: string[]; lowered: Counts };
+export type Outcome = { failures: string[]; warnings: string[]; lowered: Counts };
+/** baseline: 상한이 없는 키를 현재 값으로 처음 기록(새 규칙 도입 때만). */
+export type JudgeOptions = { baseline?: boolean };
+
+const capOf = (rule: Rule, caps: Counts, key: string, n: number, opts: JudgeOptions): number => {
+  if (key in caps) return caps[key] ?? 0;
+  return opts.baseline ? n : (rule.defaultCap ?? 0);
+};
 
 /** 측정값을 상한과 비교한다. 넘으면 실패, 줄었는데 상한이 그대로면 낮추라고 실패(래칫이 풀리지 않게). */
-export const judge = (rule: Rule, caps: Counts, result: Result): Outcome => {
+export const judge = (rule: Rule, caps: Counts, result: Result, opts: JudgeOptions = {}): Outcome => {
   const failures = [...(result.errors ?? [])];
   const counts = result.counts ?? {};
   const lowered: Counts = {};
   for (const [key, n] of Object.entries(counts)) {
-    const cap = caps[key] ?? rule.defaultCap ?? 0;
+    const cap = capOf(rule, caps, key, n, opts);
     if (n > cap) failures.push(`${key}: ${n} > 상한 ${cap}`);
     if (n > (rule.defaultCap ?? 0)) lowered[key] = Math.min(n, cap);
   }
@@ -31,5 +38,6 @@ export const judge = (rule: Rule, caps: Counts, result: Result): Outcome => {
     const n = counts[key] ?? 0;
     if (n < cap) failures.push(`${key}: 상한 ${cap}을 ${n}으로 낮출 수 있다 (--update)`);
   }
-  return { failures: failures.map((f) => `[${rule.name}·${rule.spec}] ${f}`), lowered };
+  const tag = (f: string) => `[${rule.name}·${rule.spec}] ${f}`;
+  return { failures: failures.map(tag), warnings: (result.warnings ?? []).map(tag), lowered };
 };
