@@ -4,7 +4,7 @@ import BPressButton from '../control/BPressButton.vue';
 import { t } from '../copy';
 import BIcon from '../icons/BIcon.vue';
 import BAvatarRing from './BAvatarRing.vue';
-import BComposer from './BComposer.vue';
+import BComposer from '../control/BComposer.vue';
 import BReactionBar from './BReactionBar.vue';
 import BSensitiveVeil from './BSensitiveVeil.vue';
 

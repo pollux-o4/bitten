@@ -32,7 +32,7 @@ export { default as BChat } from './structure/BChat.vue';
 export { default as BChatReply } from './structure/BChatReply.vue';
 export { default as BCircleRow } from './structure/BCircleRow.vue';
 export { default as BClampText } from './structure/BClampText.vue';
-export { default as BComposer } from './structure/BComposer.vue';
+export { default as BComposer } from './control/BComposer.vue';
 export { default as BCountBadge } from './structure/BCountBadge.vue';
 export { type DeviceTone, default as BDeviceMark } from './structure/BDeviceMark.vue';
 export { default as BDisclosure } from './structure/BDisclosure.vue';

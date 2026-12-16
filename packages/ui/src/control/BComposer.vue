@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import '../control/neu.css';
+import './neu.css';
 import { computed, nextTick, ref, watch } from 'vue';
 import BIcon from '../icons/BIcon.vue';
 
