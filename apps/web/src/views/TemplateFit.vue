@@ -88,13 +88,13 @@ const hint = computed(() => (state.value === 'tight' || state.value === 'short' 
 /* 등장: 바탕 → 채움(차오름) → 넘는 몫(이어서 드러남), 두 번째 칸은 조금 늦게. 한 번만. */
 .bar i{transform-origin:left center}
 .mine{animation:fade 260ms var(--ease-out) both}
-.in{animation:grow 720ms var(--ease-out) both}
-.bar .out{animation:reveal 420ms var(--ease-out) 560ms both,march 1.4s linear 1s infinite;background-size:8.5px 8.5px}
-.edge{left:var(--have);width:2px;margin-left:-1px;background:var(--canvas);animation:fade 200ms ease 560ms both}
+.in{animation:grow var(--dur-slow) var(--spring) both}
+.bar .out{animation:reveal 420ms var(--ease-out) 380ms both,march 1.4s linear .8s infinite;background-size:8.5px 8.5px}
+.edge{left:var(--have);width:2px;margin-left:-1px;background:var(--canvas);animation:fade 200ms ease 380ms both}
 .meter:nth-child(2) .in{animation-delay:70ms}
-.meter:nth-child(2) .bar .out{animation-delay:630ms,1.07s}
+.meter:nth-child(2) .bar .out{animation-delay:450ms,.87s}
 .meter:nth-child(2) .mine{animation-delay:40ms}
-.m-over{animation:pop 320ms var(--ease-out) 640ms both}
+.m-over{animation:pop 320ms var(--ease-out) 420ms both}
 .tick path{fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1;stroke-dashoffset:1;animation:draw 420ms var(--ease-out) 120ms forwards}
 .fit[data-fit=tight] .pip,.fit[data-fit=short] .pip{animation:ring 900ms var(--ease-out) 200ms 1 both}
 @keyframes grow{from{transform:scaleX(0)}}
