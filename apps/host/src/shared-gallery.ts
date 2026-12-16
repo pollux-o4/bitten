@@ -52,8 +52,17 @@ const actorOf = (who: Who): Actor => {
 
 const GONE_ID = 'gone';
 
-const authorOf = (owner: string): string =>
-  owner === HOST_ID || owner === GONE_ID ? owner : createHash('sha256').update(owner).digest('base64url').slice(0, 16);
+// 열쇠는 사람 수만큼만 계산해 둔다(목록 거르기가 항목마다 해시하지 않게): 공간 O(사람).
+const authorKeys = new Map<string, string>();
+const authorOf = (owner: string): string => {
+  if (owner === HOST_ID || owner === GONE_ID) return owner;
+  let key = authorKeys.get(owner);
+  if (key === undefined) {
+    key = createHash('sha256').update(owner).digest('base64url').slice(0, 16);
+    authorKeys.set(owner, key);
+  }
+  return key;
+};
 
 const summarizeThreads = (
   messages: MessageRecord[],
@@ -264,11 +273,13 @@ export function createSharedGallery({ store, now, plan, note }: Deps) {
 
   return {
     /** 6·10: 방 사람 모두가 본다. 방장 Pro가 끝나면 402. */
-    list(who: Who, q: ListQuery<SharedFilter>): SharedItemDto[] {
+    /** author가 있으면 그 사람 글만(프로필 격자). 모르는 author는 빈 목록. */
+    list(who: Who, q: ListQuery<SharedFilter>, author?: string): SharedItemDto[] {
       const me = actorOf(who);
       plan.require('share');
       const filters: ListFilters<SharedItemRecord, SharedFilter> = { mine: (r) => r.owner === me.id };
-      const page = pageOf(store.sharedItems.list(), q, filters, (r) => r.id);
+      const where = author === undefined ? undefined : (r: SharedItemRecord) => authorOf(r.owner) === author;
+      const page = pageOf(store.sharedItems.list(), q, filters, { keyOf: (r) => r.id, ...(where ? { where } : {}) });
       // 수는 이 쪽 항목만 센다: 집계 Map이 방 전체가 아니라 쪽 크기에 비례(공간 O(쪽)).
       const counts = new Map(page.map((r) => [r.id, 0]));
       for (const c of store.comments.list()) {

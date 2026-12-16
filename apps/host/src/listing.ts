@@ -17,6 +17,13 @@ const LIST_LIMIT_MAX = 200;
 const LIST_CURSOR_MAX = 128;
 const bad = (what: string) => new HttpError(400, `invalid list query: ${what}`, 'request.invalid');
 
+/** 열쇠 하나(커서·올린 사람). 비었거나 너무 길면 400. */
+export function listKey(params: URLSearchParams, key: string): string | undefined {
+  const v = params.get(key) ?? undefined;
+  if (v !== undefined && (!v || v.length > LIST_CURSOR_MAX)) throw bad(key);
+  return v;
+}
+
 /** 쿼리 문자열 → 질의. 모르는 값은 400(조용히 다른 목록을 주지 않는다). */
 export function listQuery<F extends string>(params: URLSearchParams, filters: readonly F[]): ListQuery<F> {
   const int = (key: string, min: number, max = Number.MAX_SAFE_INTEGER) => {
@@ -31,8 +38,7 @@ export function listQuery<F extends string>(params: URLSearchParams, filters: re
   const only = params.get('only') ?? undefined;
   if (only !== undefined && !filters.includes(only as F)) throw bad('only');
   const limit = int('limit', 1, LIST_LIMIT_MAX);
-  const after = params.get('after') ?? undefined;
-  if (after !== undefined && (!after || after.length > LIST_CURSOR_MAX)) throw bad('after');
+  const after = listKey(params, 'after');
   return {
     offset: int('offset', 0) ?? 0,
     order,
@@ -65,9 +71,10 @@ export function pageOf<T, F extends string>(
   newestFirst: readonly T[],
   q: ListQuery<F>,
   filters: ListFilters<T, F>,
-  keyOf?: (item: T) => string,
+  { keyOf, where }: { keyOf?: (item: T) => string; where?: (item: T) => boolean } = {},
 ): T[] {
-  const keep = q.only === undefined ? undefined : filters[q.only];
+  const only = q.only === undefined ? undefined : filters[q.only];
+  const keep = only && where ? (item: T) => only(item) && where(item) : (only ?? where);
   if (keyOf && q.after !== undefined) {
     const items = ordered(newestFirst, q.order, keep);
     for (let next = items.next(); !next.done; next = items.next())

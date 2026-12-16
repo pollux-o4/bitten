@@ -11,12 +11,12 @@ import {
   UpdateProfileDto,
 } from '@bitten/contracts';
 import { parseDto, type Route, readJson, readWire, route } from '../http/route.ts';
-import { listQuery } from '../listing.ts';
+import { listKey, listQuery } from '../listing.ts';
 import { SHARED_FILTERS } from '../shared-gallery.ts';
 
 const galleryRoutes = (list: string, item: string, file: string): Route[] => [
   route('GET', list, ({ gallery, who, url }) => ({
-    json: gallery.list(who, listQuery(url.searchParams, SHARED_FILTERS)),
+    json: gallery.list(who, listQuery(url.searchParams, SHARED_FILTERS), listKey(url.searchParams, 'author')),
   })),
   route('POST', list, async ({ gallery, who, req }) => ({
     status: 201,

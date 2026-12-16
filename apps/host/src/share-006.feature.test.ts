@@ -141,4 +141,28 @@ describeFeature(feature, ({ Scenario, ScenarioOutline }) => {
       expect(list.find((x) => x.id === id)?.sensitive === true).toBe(v.표시 === '있다');
     });
   });
+
+  Scenario('share_006_author_page 프로필 격자는 그 사람 글만 한 쪽씩 받는다', ({ Given, When, Then, And }) => {
+    const r = room();
+    const host: Who = { kind: 'owner' } as Who;
+    let got: SharedItemDto[] = [];
+    let key = '';
+    Given('"ann"이 공용 항목 3개를 올리고 방장도 하나 올린 방', () => {
+      for (let i = 0; i < 3; i++) r.put();
+      r.gallery.publish(host, { image: PNG, agreed: true });
+      key = r.gallery.list(r.ann, { offset: 0, order: 'new', only: 'mine' })[0]?.author ?? '';
+    });
+    When('"ann"의 열쇠로 2개짜리 쪽을 두 번 이어 받으면', () => {
+      const first = r.gallery.list(r.ann, { offset: 0, limit: 2, order: 'new' }, key);
+      const after = first.at(-1)?.id ?? '';
+      got = [...first, ...r.gallery.list(r.ann, { offset: 2, limit: 2, order: 'new', after }, key)];
+    });
+    Then('받은 것은 모두 "ann"의 글 3개이고 겹침이 없다', () => {
+      expect(new Set(got.map((g) => g.id)).size).toBe(3);
+      expect(got.every((g) => g.author === key)).toBe(true);
+    });
+    And('모르는 열쇠로 받으면 빈 목록이다', () => {
+      expect(r.gallery.list(r.ann, { offset: 0, order: 'new' }, 'nobody')).toEqual([]);
+    });
+  });
 });
