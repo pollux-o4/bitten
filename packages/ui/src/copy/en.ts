@@ -1103,6 +1103,7 @@ const dict = {
   'feed.attach.position': '{at}/{n}',
   'feed.attach.prev': 'Previous attachment',
   'feed.attach.next': 'Next attachment',
+  'feed.compose.fromMine': 'Pick from my photos',
   'feed.compose.body': 'Text',
   'feed.compose.placeholder': 'What do you want to share?',
   'feed.compose.count': '{n}/{max}',

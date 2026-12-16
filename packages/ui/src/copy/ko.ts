@@ -1103,6 +1103,7 @@ export const ko = {
   'feed.attach.position': '{at}/{n}',
   'feed.attach.prev': '이전 첨부',
   'feed.attach.next': '다음 첨부',
+  'feed.compose.fromMine': '내 그림에서 고르기',
   'feed.compose.body': '본문',
   'feed.compose.placeholder': '무슨 이야기를 나눌까',
   'feed.compose.count': '{n}/{max}',

@@ -149,6 +149,11 @@ const postAttachments = (p: Photo): AttachItem[] => {
 
 // 게시물 쓰기(SHARE-013)
 const draft = usePostDraft(api, currentChannel, () => reload());
+/** 3: 내 생성 결과는 갤러리에서 골라 올린다(설정값 함께 고르기 포함, SHARE-006 1~2). */
+const pickMine = () => {
+  draft.close();
+  emit('compose');
+};
 
 const nav = useFeedNav({
   place: circle.place,
@@ -258,6 +263,7 @@ defineExpose({ reload: reloadAll, items });
           @add="draft.add"
           @publish="draft.publish"
         />
+        <BPressButton variant="secondary" @click="pickMine">{{ t('feed.compose.fromMine') }}</BPressButton>
       </BModalSheet>
     </Transition>
     <Transition name="v-sheet">
