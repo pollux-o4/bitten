@@ -1,7 +1,8 @@
 import type { JobStatus, RunState } from './types.ts';
 
 const TRANSITIONS: Record<JobStatus, ReadonlySet<JobStatus>> = {
-  queued: new Set(['running', 'canceled']),
+  // 엔진이 정본: 관측 사이에 running을 건너뛰고 끝난 작업도 그 결과를 따른다.
+  queued: new Set(['running', 'done', 'failed', 'canceled']),
   running: new Set(['done', 'failed', 'canceled']),
   done: new Set(),
   failed: new Set(),

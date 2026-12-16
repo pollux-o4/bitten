@@ -9,14 +9,15 @@ describe('JOB-001 job lifecycle', () => {
   it('job_001_allowed_transitions', () => {
     expect(canTransition('queued', 'running')).toBe(true);
     expect(canTransition('queued', 'canceled')).toBe(true);
+    // 관측 사이에 running을 건너뛰고 끝난 작업(빠른 실패·짧은 실행)도 엔진 결과를 따른다.
+    expect(canTransition('queued', 'done')).toBe(true);
+    expect(canTransition('queued', 'failed')).toBe(true);
     expect(canTransition('running', 'done')).toBe(true);
     expect(canTransition('running', 'failed')).toBe(true);
     expect(canTransition('running', 'canceled')).toBe(true);
   });
 
   it('job_001_disallowed_transitions', () => {
-    expect(canTransition('queued', 'done')).toBe(false);
-    expect(canTransition('queued', 'failed')).toBe(false);
     expect(canTransition('running', 'queued')).toBe(false);
     expect(canTransition('queued', 'queued')).toBe(false);
     expect(canTransition('running', 'running')).toBe(false);
@@ -33,7 +34,8 @@ describe('JOB-001 job lifecycle', () => {
     expect(nextStatus('queued', 'canceled')).toBe('canceled');
     expect(nextStatus('running', 'done')).toBe('done');
     expect(nextStatus('running', 'failed')).toBe('failed');
-    expect(nextStatus('queued', 'done')).toBe('queued');
+    expect(nextStatus('queued', 'failed')).toBe('failed');
+    expect(nextStatus('running', 'queued')).toBe('running');
     for (const term of TERMINAL) {
       for (const eng of ALL_STATUSES) {
         expect(nextStatus(term, eng)).toBe(term);

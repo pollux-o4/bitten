@@ -1,13 +1,14 @@
 # JOB-001 · 작업 상태 전이
 
 - 범위: 생성 작업 하나의 상태. 출처 Lumen JOB-001·002.
-- 상태: `queued → running → done | failed`, `queued|running → canceled`. 끝 상태(done·failed·canceled)에서는 바뀌지 않는다.
+- 상태: `queued → running → done | failed`, `queued|running → canceled`. 관측 사이에 running을 건너뛰고 끝난 작업은 `queued → done | failed`로 바로 간다(엔진이 정본). 끝 상태(done·failed·canceled)에서는 바뀌지 않는다.
 - 사전 조건: 요청이 `CreateJobDto`를 통과하고 모델·엔진이 존재한다. 아니면 400, 작업을 만들지 않는다.
 - 사후 조건
   - 제출 응답에 담긴 작업은 즉시 `GET /api/jobs`에 보인다(JOB-002: 제출한 것 = 보이는 것).
   - `progress`는 단조 증가, done이면 1이고 `assetIds`가 비어 있지 않다.
   - 엔진이 정본이다. host는 엔진마다 한 번 관측해 기록을 맞춘다(조정 루프).
   - 엔진이 작업을 보여 주지 않으면(연결 끊김·엔진이 잊음·host 구성에서 엔진이 빠짐) `SILENCE_LIMIT_MS` 동안 기다린 뒤 `failed` + `error`로 바꾸고, 엔진에서도 취소한다. 다른 작업에 번지지 않는다.
+  - 실패 까닭(`error`)은 엔진 실행 오류의 "노드: 메시지" 한 줄이다. 예전 원문 기록도 내보낼 때 같은 한 줄로 바꾼다.
   - 결과 내려받기에 실패하면 에셋을 일부만 저장하지 않고 다음 회차에 다시 받는다(같은 유예).
   - `count`장 제출은 모두 되거나 하나도 남지 않는다. 중간에 실패하면 이미 넣은 장을 엔진에서 취소하고 오류로 응답한다.
   - 취소는 엔진이 확인해야 `canceled`가 된다. 확인하지 못하면 502이고 상태는 그대로다. 끊기(interrupt)는 그 작업만 대상으로 한다.
