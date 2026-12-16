@@ -1,5 +1,5 @@
 import { describeFeature, loadFeature } from '@amiceli/vitest-cucumber';
-import { API, apiPath, publishSharedWire, type SharedItemDto } from '@bitten/contracts';
+import { API, apiPath, publishPostWire, type SharedItemDto } from '@bitten/contracts';
 import { canUnpublish, type Outcome, type SharedCopy, sharedCopy } from '@bitten/domain';
 import { afterAll, expect } from 'vitest';
 import { HttpError } from './errors.ts';
@@ -21,7 +21,13 @@ const room = () => {
   const plan = createPlanService({ store, now: () => 1, licenseKey: '', dev: { tier: 'pro', paywall: 'on' } });
   const gallery = createSharedGallery({ store, now: () => 1, plan, note: () => {} });
   const ann: Who = { kind: 'member', member: { id: 'ann', createdAt: 1, name: 'ann', jobs: [] } };
-  return { store, plan, gallery, ann, put: () => gallery.publish(ann, { image: PNG, agreed: true }) };
+  return {
+    store,
+    plan,
+    gallery,
+    ann,
+    put: () => gallery.publish(ann, { body: '', attachments: [{ type: 'image/png', bytes: PNG }], agreed: true }),
+  };
 };
 const status = (fn: () => unknown) => {
   try {
@@ -104,7 +110,11 @@ describeFeature(feature, ({ Scenario, ScenarioOutline }) => {
     let item: SharedItemDto;
     Given('내 결과 하나', enabledHost);
     When('동의하고 protobuf 본문으로 올리면', async () => {
-      const res = await host.wire(API.sharedGallery, publishSharedWire, { image: PNG, agreed: true });
+      const res = await host.wire(API.sharedGallery, publishPostWire, {
+        body: '',
+        attachments: [{ type: 'image/png', bytes: PNG }],
+        agreed: true,
+      });
       expect(res.status).toBe(201);
       item = (await res.json()) as SharedItemDto;
     });
@@ -128,8 +138,9 @@ describeFeature(feature, ({ Scenario, ScenarioOutline }) => {
     let id = '';
     Given('내 결과 하나', enabledHost);
     When('민감한 콘텐츠를 "<민감>"으로 protobuf 본문으로 올리면', async () => {
-      const res = await host.wire(API.sharedGallery, publishSharedWire, {
-        image: PNG,
+      const res = await host.wire(API.sharedGallery, publishPostWire, {
+        body: '',
+        attachments: [{ type: 'image/png', bytes: PNG }],
         agreed: true,
         sensitive: v.민감 === '켬',
       });
@@ -149,20 +160,20 @@ describeFeature(feature, ({ Scenario, ScenarioOutline }) => {
     let key = '';
     Given('"ann"이 공용 항목 3개를 올리고 방장도 하나 올린 방', () => {
       for (let i = 0; i < 3; i++) r.put();
-      r.gallery.publish(host, { image: PNG, agreed: true });
+      r.gallery.publish(host, { body: '', attachments: [{ type: 'image/png', bytes: PNG }], agreed: true });
       key = r.gallery.list(r.ann, { offset: 0, order: 'new', only: 'mine' })[0]?.author ?? '';
     });
     When('"ann"의 열쇠로 2개짜리 쪽을 두 번 이어 받으면', () => {
-      const first = r.gallery.list(r.ann, { offset: 0, limit: 2, order: 'new' }, key);
+      const first = r.gallery.list(r.ann, { offset: 0, limit: 2, order: 'new' }, { author: key });
       const after = first.at(-1)?.id ?? '';
-      got = [...first, ...r.gallery.list(r.ann, { offset: 2, limit: 2, order: 'new', after }, key)];
+      got = [...first, ...r.gallery.list(r.ann, { offset: 2, limit: 2, order: 'new', after }, { author: key })];
     });
     Then('받은 것은 모두 "ann"의 글 3개이고 겹침이 없다', () => {
       expect(new Set(got.map((g) => g.id)).size).toBe(3);
       expect(got.every((g) => g.author === key)).toBe(true);
     });
     And('모르는 열쇠로 받으면 빈 목록이다', () => {
-      expect(r.gallery.list(r.ann, { offset: 0, order: 'new' }, 'nobody')).toEqual([]);
+      expect(r.gallery.list(r.ann, { offset: 0, order: 'new' }, { author: 'nobody' })).toEqual([]);
     });
   });
 });

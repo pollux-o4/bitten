@@ -1,4 +1,5 @@
 import * as v from 'valibot';
+import type { PostFields } from './feed.ts';
 import type { WorkflowOptionDto } from './workflows.ts';
 
 export const MEMBER_NAME_MAX = 20;
@@ -139,7 +140,8 @@ export const PublishSharedDto = v.strictObject({
   sensitive: v.optional(v.boolean()),
 });
 export type PublishSharedDto = v.InferOutput<typeof PublishSharedDto>;
-export interface SharedItemDto {
+/** SHARE-006·013: 공용 피드 항목(게시물). */
+export interface SharedItemDto extends PostFields {
   id: string;
   createdAt: number;
   name?: string;

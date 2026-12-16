@@ -1,5 +1,5 @@
 // SHARE-006 · SHARE-008
-import { createHash, randomBytes } from 'node:crypto';
+import { randomBytes } from 'node:crypto';
 import {
   ACTIVITY_MAX,
   type ActivityDto,
@@ -11,10 +11,12 @@ import {
   type LikeStateDto,
   type MessageDto,
   memberName,
+  type PinPostDto,
   type PostTextDto,
   type ProfileAvatarDto,
   type ProfileDto,
-  type PublishSharedDto,
+  type PublishPostDto,
+  postText,
   profileBio,
   type SealKeyDto,
   type SendSealedDto,
@@ -22,47 +24,17 @@ import {
   type ThreadDto,
   type UpdateProfileDto,
 } from '@bitten/contracts';
-import { canUnpublish, sharedCopy } from '@bitten/domain';
+import { canUnpublish } from '@bitten/domain';
 import { HttpError } from './errors.ts';
 import { imageInfo } from './image.ts';
 import { type ListFilters, type ListQuery, pageOf } from './listing.ts';
 import type { PlanService } from './plan.ts';
+import { attachmentsOf, packAttachments, readAttachment, removeAttachmentBlobs } from './post-attachments.ts';
 import type { Who } from './share-access.ts';
-import type {
-  AuditRecord,
-  CommentRecord,
-  MessageRecord,
-  ProfileRecord,
-  SharedImageRecord,
-  SharedItemRecord,
-} from './share-records.ts';
+import { type Actor, actorOf, auditMember, authorOf, GONE_ID, HOST_ID } from './share-actor.ts';
+import type { AuditRecord, CommentRecord, MessageRecord, ProfileRecord, SharedItemRecord } from './share-records.ts';
+import { channelNotFound, createSharedChannels } from './shared-channels.ts';
 import type { Store } from './store.ts';
-
-const HOST_ID = 'host';
-interface Actor {
-  readonly id: string;
-  readonly host: boolean;
-  readonly name?: string;
-}
-const actorOf = (who: Who): Actor => {
-  if (who.kind === 'member') return { id: who.member.id, host: false, name: who.member.name };
-  if (who.kind === 'owner') return { id: HOST_ID, host: true };
-  throw new HttpError(401, 'owner or member session required', 'share.ownerOnly');
-};
-
-const GONE_ID = 'gone';
-
-// 열쇠는 사람 수만큼만 계산해 둔다(목록 거르기가 항목마다 해시하지 않게): 공간 O(사람).
-const authorKeys = new Map<string, string>();
-const authorOf = (owner: string): string => {
-  if (owner === HOST_ID || owner === GONE_ID) return owner;
-  let key = authorKeys.get(owner);
-  if (key === undefined) {
-    key = createHash('sha256').update(owner).digest('base64url').slice(0, 16);
-    authorKeys.set(owner, key);
-  }
-  return key;
-};
 
 const summarizeThreads = (
   messages: MessageRecord[],
@@ -103,16 +75,32 @@ const releaseLikes = (likes: Store['likes'], removedItems: Set<string>, owner: s
   }
 };
 
+/** SHARE-013 12: 나간 사람의 채널은 방장 소유. */
+const handOverChannels = (channels: Store['channels'], owner: string): void => {
+  for (const ch of channels.list()) {
+    if (ch.owner === owner) channels.save({ ...ch, owner: HOST_ID });
+  }
+};
+
 export function releaseShared(
   store: Pick<
     Store,
-    'sharedItems' | 'sharedImages' | 'avatarImages' | 'profiles' | 'comments' | 'likes' | 'messages' | 'dmKeys'
+    | 'sharedItems'
+    | 'sharedImages'
+    | 'avatarImages'
+    | 'profiles'
+    | 'comments'
+    | 'likes'
+    | 'messages'
+    | 'dmKeys'
+    | 'channels'
   >,
   owner: string,
   mode: 'remove' | 'anonymize',
 ): void {
   store.profiles.remove(owner);
   store.avatarImages.remove(owner);
+  handOverChannels(store.channels, owner);
   const removedItems = new Set<string>();
   for (const r of store.sharedItems.list()) {
     if (r.owner !== owner) continue;
@@ -122,7 +110,7 @@ export function releaseShared(
     } else {
       removedItems.add(r.id);
       store.sharedItems.remove(r.id);
-      store.sharedImages.remove(r.id);
+      removeAttachmentBlobs(store.sharedImages, r);
     }
   }
   releaseComments(store.comments, removedItems, owner, mode);
@@ -187,6 +175,10 @@ export function createSharedGallery({ store, now, plan, note }: Deps) {
     comments,
     likes,
     liked,
+    attachments: attachmentsOf(store.sharedImages, r),
+    ...(r.body !== undefined ? { body: r.body } : {}),
+    ...(r.channel !== undefined ? { channel: r.channel } : {}),
+    ...(r.pinnedAt !== undefined ? { pinned: true } : {}),
     ...(r.settings ? { settings: r.settings } : {}),
     ...(r.sensitive ? { sensitive: true } : {}),
   });
@@ -272,67 +264,73 @@ export function createSharedGallery({ store, now, plan, note }: Deps) {
   };
 
   /** 수는 이 쪽 항목만 센다: 집계 Map이 방 전체가 아니라 쪽 크기에 비례(공간 O(쪽)). */
-  const tally = (page: readonly SharedItemRecord[], me: Actor) => {
-    const counts = new Map(page.map((r) => [r.id, 0]));
+  const engagement = (page: readonly SharedItemRecord[], me: Actor) => {
+    const comments = new Map(page.map((r) => [r.id, 0]));
     for (const c of store.comments.list()) {
-      const n = counts.get(c.item);
-      if (n !== undefined) counts.set(c.item, n + 1);
+      const n = comments.get(c.item);
+      if (n !== undefined) comments.set(c.item, n + 1);
     }
-    const likeCounts = new Map(page.map((r) => [r.id, 0]));
-    const likedByMe = new Set<string>();
+    const likes = new Map(page.map((r) => [r.id, 0]));
+    const liked = new Set<string>();
     for (const l of store.likes.list()) {
-      const n = likeCounts.get(l.item);
+      const n = likes.get(l.item);
       if (n === undefined) continue;
-      likeCounts.set(l.item, n + 1);
-      if (l.owner === me.id) likedByMe.add(l.item);
+      likes.set(l.item, n + 1);
+      if (l.owner === me.id) liked.add(l.item);
     }
-    return { counts, likeCounts, likedByMe };
+    return (r: SharedItemRecord): SharedItemDto =>
+      toDto(r, me, comments.get(r.id) ?? 0, likes.get(r.id) ?? 0, liked.has(r.id));
   };
+  const channels = createSharedChannels({ store, now, plan, note });
 
   return {
+    ...channels,
     /** 6·10: 방 사람 모두가 본다. 방장 Pro가 끝나면 402. */
-    /** author가 있으면 그 사람 글만(프로필 격자). 모르는 author는 빈 목록. */
-    list(who: Who, q: ListQuery<SharedFilter>, author?: string): SharedItemDto[] {
+    /** author(프로필 격자)·channel(SHARE-013 14)로 거른다. 첫 쪽은 고정 게시물이 먼저(SHARE-013 5). */
+    list(who: Who, q: ListQuery<SharedFilter>, by: { author?: string | undefined; channel?: string | undefined } = {}): SharedItemDto[] {
       const me = actorOf(who);
       plan.require('share');
       const filters: ListFilters<SharedItemRecord, SharedFilter> = { mine: (r) => r.owner === me.id };
-      const where = author === undefined ? undefined : (r: SharedItemRecord) => authorOf(r.owner) === author;
-      const page = pageOf(store.sharedItems.list(), q, filters, { keyOf: (r) => r.id, ...(where ? { where } : {}) });
-      const { counts, likeCounts, likedByMe } = tally(page, me);
-      return page.map((r) => toDto(r, me, counts.get(r.id) ?? 0, likeCounts.get(r.id) ?? 0, likedByMe.has(r.id)));
+      const where = (r: SharedItemRecord) =>
+        (by.author === undefined || authorOf(r.owner) === by.author) &&
+        (by.channel === undefined || r.channel === by.channel);
+      const all = store.sharedItems.list();
+      const page = pageOf(all, q, filters, { keyOf: (r) => r.id, where });
+      const first = q.after === undefined && q.offset === 0;
+      const pinned = first
+        ? all.filter((r) => r.pinnedAt !== undefined && where(r)).sort((a, b) => (a.pinnedAt ?? 0) - (b.pinnedAt ?? 0))
+        : [];
+      const pinnedIds = new Set(pinned.map((r) => r.id));
+      const rows = [...pinned, ...page.filter((r) => !pinnedIds.has(r.id))];
+      return rows.map(engagement(rows, me));
     },
 
-    publish(who: Who, dto: PublishSharedDto): SharedItemDto {
+    /** SHARE-013 1~4: 크기·개수·빈 게시물은 PublishPostDto가 쟀다. 여기선 글자 수·동의·채널만. */
+    publish(who: Who, dto: PublishPostDto): SharedItemDto {
       const me = actorOf(who);
       plan.require('share');
-      const copy = sharedCopy(
-        { image: dto.image, settings: dto.settings ?? {} },
-        { agreed: dto.agreed, withSettings: dto.settings !== undefined },
-      );
-      if ('rejected' in copy) throw new HttpError(400, 'consent required', 'request.invalid');
-      const info = imageInfo(copy.ok.image);
-      if (!info) throw new HttpError(415, 'not an image', 'upload.type');
+      if (!dto.agreed) throw new HttpError(400, 'consent required', 'request.invalid');
+      const body = postText(dto.body);
+      if ('rejected' in body) throw new HttpError(400, 'post body too long', 'request.invalid');
+      if (dto.channel !== undefined && !store.channels.get(dto.channel)) throw channelNotFound();
       const id = randomBytes(16).toString('base64url');
+      const createdAt = now();
+      const { attachments, blobs } = packAttachments(id, dto.attachments);
       const record: SharedItemRecord = {
         id,
-        createdAt: now(),
+        createdAt,
         owner: me.id,
-        type: info.type,
         ...(me.name !== undefined ? { name: me.name } : {}),
-        ...(copy.ok.settings ? { settings: copy.ok.settings } : {}),
+        ...(body.ok ? { body: body.ok } : {}),
+        attachments,
+        ...(dto.channel !== undefined ? { channel: dto.channel } : {}),
         ...(dto.sensitive ? { sensitive: true } : {}),
       };
-      // 목록은 메타만 읽도록 그림은 따로 둔다(목록 비용이 그림 크기에 비례하지 않게).
-      const blob: SharedImageRecord = {
-        id,
-        createdAt: record.createdAt,
-        data: Buffer.from(dto.image).toString('base64url'),
-      };
       store.transaction(() => {
-        store.sharedImages.save(blob);
+        for (const b of blobs) store.sharedImages.save({ ...b, createdAt });
         store.sharedItems.save(record);
       });
-      note('publish', me.host ? undefined : me.id, id);
+      note('publish', auditMember(me), id);
       return toDto(record, me, 0, 0, false);
     },
 
@@ -343,7 +341,7 @@ export function createSharedGallery({ store, now, plan, note }: Deps) {
       if (!canUnpublish(me, r.owner)) throw new HttpError(403, 'only owner or host can unpublish', 'share.notAllowed');
       store.transaction(() => {
         store.sharedItems.remove(id);
-        store.sharedImages.remove(id);
+        removeAttachmentBlobs(store.sharedImages, r);
         for (const c of store.comments.list()) {
           if (c.item === id) store.comments.remove(c.id);
         }
@@ -351,16 +349,32 @@ export function createSharedGallery({ store, now, plan, note }: Deps) {
           if (l.item === id) store.likes.remove(l.id);
         }
       });
-      note('unpublish', me.host ? undefined : me.id, id);
+      note('unpublish', auditMember(me), id);
     },
 
-    file(who: Who, id: string): { file: Uint8Array; type: string } {
+    file(who: Who, id: string, index = 0, poster = false): { file: Uint8Array; type: string } {
       actorOf(who);
       plan.require('share');
       const r = store.sharedItems.get(id);
-      const blob = r && store.sharedImages.get(id);
-      if (!r || !blob) throw notFound();
-      return { file: Buffer.from(blob.data, 'base64url'), type: `image/${r.type}` };
+      const out = r && readAttachment(store.sharedImages, r, index, poster);
+      if (!out) throw notFound();
+      return out;
+    },
+
+    pin(who: Who, id: string, dto: PinPostDto): SharedItemDto {
+      const me = actorOf(who);
+      if (!me.host) throw new HttpError(403, 'only host can pin', 'share.ownerOnly');
+      plan.require('share');
+      const r = store.sharedItems.get(id);
+      if (!r) throw notFound();
+      const updated: SharedItemRecord = dto.pinned
+        ? { ...r, pinnedAt: r.pinnedAt ?? now() }
+        : (() => {
+            const { pinnedAt: _p, ...rest } = r;
+            return rest;
+          })();
+      store.sharedItems.save(updated);
+      return engagement([updated], me)(updated);
     },
 
     profiles(who: Who): ProfileDto[] {

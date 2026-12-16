@@ -1,11 +1,25 @@
 <script setup lang="ts">
 import {
+  attachmentKind,
+  CHANNEL_ABOUT_MAX,
+  CHANNEL_MEMBER_MAX,
+  CHANNEL_NAME_MAX,
+  type ChannelDto,
+  type ChannelError,
+  POST_ATTACH_MAX,
+  POST_TEXT_MAX,
+} from '@bitten/contracts';
+import {
+  type AttachItem,
+  BChannelBar,
+  BChannelSheet,
   BCircleRow,
   BEmpty,
-  BFeedPost,
   BGlassBar,
   BModalSheet,
   BPageBar,
+  BPostCard,
+  BPostComposer,
   BPostDetail,
   BPressButton,
   BSkeleton,
@@ -21,8 +35,11 @@ import { useFeedNav } from '../lib/feed-nav';
 import { ago, chatStamp } from '../lib/format';
 import { SCREEN, useMedia } from '../lib/media';
 import { author, type Photo, photoPrompt, sharedSource, usePhotoList } from '../lib/photo-source';
+import { attachItems, feedPosts } from '../lib/post-draft';
 import { sharedGalleryApi } from '../lib/share-api';
 import { useComments, useMessages } from '../lib/social';
+import { useChannels } from '../lib/use-channels';
+import { usePostDraft } from '../lib/use-post-draft';
 import ActivityView from './ActivityView.vue';
 import ListEnd from './ListEnd.vue';
 import MessagesView from './MessagesView.vue';
@@ -131,6 +148,25 @@ const leaveActivity = () => {
 const dmPeople = computed(() => circle.row.value.filter((p) => !p.me).sort((a, b) => Number(b.host) - Number(a.host)));
 const narrow = useMedia(`not ${SCREEN.desktop}`);
 const myKey = computed(() => circle.row.value.find((p) => p.me)?.key);
+const ch = useChannels(api, () => reload());
+const { channels, remaining, current: currentChannel } = ch;
+const channelSheet = ref(false);
+const channelName = ch.nameOf;
+const visibleItems = computed(() => feedPosts(items.value, currentChannel.value));
+const postAttachments = (p: Photo): AttachItem[] => {
+  if (p.attachments?.length) return attachItems({ id: p.id, attachments: p.attachments }, api.value.attachmentUrl);
+  const src = srcs.value[p.id];
+  return src ? [{ key: `${p.id}:0`, kind: 'image', src }] : [];
+};
+
+// 게시물 쓰기(SHARE-013)
+const draft = usePostDraft(api, currentChannel, () => reload());
+/** 3: 내 생성 결과는 갤러리에서 골라 올린다(설정값 함께 고르기 포함, SHARE-006 1~2). */
+const pickMine = () => {
+  draft.close();
+  emit('compose');
+};
+
 const nav = useFeedNav({
   place: circle.place,
   myKey,
@@ -140,7 +176,7 @@ const nav = useFeedNav({
   go: circle.go,
   visit: circle.visit,
   exit: () => emit('exit'),
-  compose: () => emit('compose'),
+  compose: draft.show,
   top: () => scrollTo({ top: 0, behavior: 'smooth' }),
 });
 useDockClaim(() => nav.showDock.value);
@@ -150,9 +186,10 @@ const remove = (p: Photo) => {
   emit('remove', p);
 };
 const reloadAll = async () => {
-  await Promise.all([reload(), circle.load(), dm.loadThreads(), act.load()]);
+  await Promise.all([reload(), circle.load(), dm.loadThreads(), act.load(), ch.load()]);
 };
 void act.load();
+void ch.load();
 defineExpose({ reload: reloadAll, items });
 </script>
 <template>
@@ -193,15 +230,16 @@ defineExpose({ reload: reloadAll, items });
     />
     <template v-else>
       <BPageBar sticky quiet :title="t('feed.dock.feed')" :actions="nav.head.value" @select="nav.run" />
+      <BChannelBar v-if="phase === 'ready'" v-model="currentChannel" :channels="channels" @manage="channelSheet = true" />
       <BSkeleton v-if="phase === 'loading'" kind="post" :rows="2" :label="t('gallery.shelf.loading')" />
       <BEmpty v-else-if="phase === 'closed'" icon="lock" :title="t('gallery.shelf.closed')">{{ t('gallery.shelf.closedNote') }}</BEmpty>
       <BEmpty v-else-if="phase === 'failed'" icon="cloud" :title="t('gallery.shelf.failed')">
         <template #action><BPressButton variant="secondary" @click="reload">{{ t('share.join.retry') }}</BPressButton></template>
       </BEmpty>
-      <BEmpty v-else-if="!items.length" icon="photos">{{ t('gallery.shared.empty') }}</BEmpty>
+      <BEmpty v-else-if="!visibleItems.length" icon="photos">{{ t('gallery.shared.empty') }}</BEmpty>
       <BCircleRow v-else :people="row" @select="circle.visit" />
-      <BFeedPost
-        v-for="p in items"
+      <BPostCard
+        v-for="p in visibleItems"
         :key="p.id"
         :liked="!!p.liked"
         :likes="likes.others(p)"
@@ -211,17 +249,55 @@ defineExpose({ reload: reloadAll, items });
         :name="author(p).label"
         :avatar="circle.faceOf(p)"
         :when="ago(p.createdAt)"
-        :src="srcs[p.id] ?? undefined"
-        :alt="p.alt"
+        :channel="channelName(p.channel)"
+        :pinned="p.pinned"
+        :body="p.body ?? photoPrompt(p)"
+        :attachments="postAttachments(p)"
         :sensitive="p.sensitive"
-        :caption="photoPrompt(p)"
         :comments="countOf(p)"
-        @remix="emit('remix', photoPrompt(p) ?? '')"
         @open="openId = p.id"
         @profile="circle.visit(author(p).key)"
       />
       <ListEnd v-if="phase === 'ready'" :state="more" @more="loadMore" />
     </template>
+    <Transition name="v-sheet">
+      <BModalSheet v-if="draft.open.value" wide :title="t('feed.post.compose')" :close-label="t('viewer.close.label')" @close="draft.close">
+        <BPostComposer
+          v-model:body="draft.body.value"
+          :attachments="draft.attachments.value"
+          @update:attachments="draft.setAttachments"
+          v-model:channel="draft.channel.value"
+          v-model:sensitive="draft.sensitive.value"
+          v-model:agreed="draft.agreed.value"
+          :channels="channels"
+          :text-max="POST_TEXT_MAX"
+          :attach-max="POST_ATTACH_MAX"
+          :busy="draft.busy.value"
+          :notice="draft.notice.value"
+          @add="draft.add"
+          @publish="draft.publish"
+        />
+        <BPressButton variant="secondary" @click="pickMine">{{ t('feed.compose.fromMine') }}</BPressButton>
+      </BModalSheet>
+    </Transition>
+    <Transition name="v-sheet">
+      <BModalSheet v-if="channelSheet" :title="t('feed.channel.manage')" :close-label="t('viewer.close.label')" @close="channelSheet = false">
+        <BChannelSheet
+          :channels="channels"
+          :remaining="remaining"
+          :limit="CHANNEL_MEMBER_MAX"
+          :name-max="CHANNEL_NAME_MAX"
+          :about-max="CHANNEL_ABOUT_MAX"
+          :reorder="side === 'owner'"
+          :busy="ch.busy.value"
+          :error="ch.error.value"
+          @create="ch.create"
+          @update="ch.update"
+          @remove="ch.remove"
+          @reorder="ch.reorder"
+        />
+      </BModalSheet>
+    </Transition>
     <Transition name="v-sheet">
       <BModalSheet v-if="opened" wide :title="t('feed.post.comment')" :close-label="t('viewer.close.label')" @close="closeDetail">
         <BPostDetail

@@ -9,6 +9,7 @@ export * from './device-link.ts';
 export * from './disk-usage.ts';
 export * from './engines.ts';
 export * from './errors.ts';
+export * from './feed.ts';
 export * from './jobs.ts';
 export * from './mcp.ts';
 export * from './model-cleanup.ts';

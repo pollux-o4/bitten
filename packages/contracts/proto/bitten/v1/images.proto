@@ -49,3 +49,27 @@ message AssistMessage {
 message AssistChat {
   repeated AssistMessage messages = 1;
 }
+
+// SHARE-013 1: 게시물 올리기(글 + 첨부 0~N). POST API.sharedGallery. PublishShared를 대신한다.
+message PublishPost {
+  // 본문. POST_TEXT_MAX자.
+  string body = 1;
+  // 0~POST_ATTACH_MAX개. 본문과 첨부가 모두 비면 400.
+  repeated PostAttachment attachments = 2;
+  bool agreed = 3;
+  bool sensitive = 4;
+  // SHARE-013 5: 채널 id. 없으면 「전체」에만.
+  optional string channel = 5;
+}
+
+message PostAttachment {
+  // MIME. attachmentKind()가 종류를 정한다.
+  string type = 1;
+  bytes bytes = 2;
+  // 파일 이름(기타 파일에서 보인다).
+  optional string name = 3;
+  // 영상 미리보기 jpeg(보내는 쪽이 첫 장면을 뜬다).
+  optional bytes poster = 4;
+  // 내 생성 결과일 때 「설정값도 함께」. JSON 객체 문자열.
+  optional string settings_json = 5;
+}

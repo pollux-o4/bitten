@@ -2,34 +2,69 @@
 import {
   API,
   AVATAR_BODY_MAX,
+  CreateChannelDto,
+  PinPostDto,
+  POST_BODY_MAX,
   PostTextDto,
   profileAvatarWire,
-  publishSharedWire,
+  publishPostWire,
+  ReorderChannelsDto,
   SealKeyDto,
   SendSealedDto,
-  SHARED_BODY_MAX,
+  UpdateChannelDto,
   UpdateProfileDto,
 } from '@bitten/contracts';
+import { HttpError } from '../errors.ts';
 import { parseDto, type Route, readJson, readWire, route } from '../http/route.ts';
 import { listKey, listQuery } from '../listing.ts';
 import { SHARED_FILTERS } from '../shared-gallery.ts';
 
+const parseIndex = (raw: string | null): number => {
+  if (raw === null) return 0;
+  const n = Number(raw);
+  if (!Number.isInteger(n) || n < 0) throw new HttpError(400, 'invalid attachment index', 'request.invalid');
+  return n;
+};
+
 const galleryRoutes = (list: string, item: string, file: string): Route[] => [
   route('GET', list, ({ gallery, who, url }) => ({
-    json: gallery.list(who, listQuery(url.searchParams, SHARED_FILTERS), listKey(url.searchParams, 'author')),
+    json: gallery.list(who, listQuery(url.searchParams, SHARED_FILTERS), {
+      author: listKey(url.searchParams, 'author'),
+      channel: listKey(url.searchParams, 'channel'),
+    }),
   })),
   route('POST', list, async ({ gallery, who, req }) => ({
     status: 201,
-    json: gallery.publish(who, await readWire(req, publishSharedWire, SHARED_BODY_MAX)),
+    json: gallery.publish(who, await readWire(req, publishPostWire, POST_BODY_MAX)),
   })),
   route('DELETE', item, ({ gallery, who, params }) => {
     gallery.unpublish(who, params.id ?? '');
     return { status: 204 };
   }),
-  route('GET', file, ({ gallery, who, params }) => ({
-    ...gallery.file(who, params.id ?? ''),
+  route('GET', file, ({ gallery, who, params, url }) => ({
+    ...gallery.file(
+      who,
+      params.id ?? '',
+      parseIndex(url.searchParams.get('i')),
+      url.searchParams.get('poster') === '1',
+    ),
     cache: 'private, no-store',
   })),
+];
+
+const channelRoutes = (list: string, item: string): Route[] => [
+  route('GET', list, ({ gallery, who }) => ({ json: gallery.channels(who) })),
+  route('POST', list, async ({ gallery, who, req }) => ({
+    status: 201,
+    json: gallery.createChannel(who, parseDto(CreateChannelDto, await readJson(req))),
+  })),
+  route('PATCH', item, async ({ gallery, who, params, req }) => ({
+    json: gallery.updateChannel(who, params.id ?? '', parseDto(UpdateChannelDto, await readJson(req))),
+  })),
+  route('DELETE', item, ({ gallery, who, params }) => {
+    gallery.deleteChannel(who, params.id ?? '');
+    return { status: 204 };
+  }),
 ];
 
 const profileRoutes = (list: string, me: string, myAvatar: string, avatar: string): Route[] => [
@@ -102,4 +137,12 @@ export const sharedGalleryRoutes: Route[] = [
   ...messageRoutes(API.memberThreads, API.memberThread, API.memberDmKeys, API.memberDmKeysOf),
   ...likeRoutes(API.sharedLike, API.sharedActivity),
   ...likeRoutes(API.memberLike, API.memberActivity),
+  ...channelRoutes(API.sharedChannels, API.sharedChannel),
+  ...channelRoutes(API.memberChannels, API.memberChannel),
+  route('PUT', API.sharedChannelOrder, async ({ gallery, who, req }) => ({
+    json: gallery.reorderChannels(who, parseDto(ReorderChannelsDto, await readJson(req))),
+  })),
+  route('PUT', API.sharedPin, async ({ gallery, who, params, req }) => ({
+    json: gallery.pin(who, params.id ?? '', parseDto(PinPostDto, await readJson(req))),
+  })),
 ];
