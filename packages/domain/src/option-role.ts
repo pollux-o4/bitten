@@ -19,7 +19,7 @@ const named =
   (...names: string[]) =>
   (s: RoleSubject) =>
     names.includes(s.input);
-export const PROMPT_INPUTS = ['text', 'prompt', 'positive'];
+const PROMPT_INPUTS = ['text', 'prompt', 'positive'];
 const isPrompt = named(...PROMPT_INPUTS);
 const isSampling = named('steps', 'cfg', 'guidance', 'sampler_name', 'scheduler', 'denoise', 'sigmas');
 const isSize = named('width', 'height', 'megapixels', 'aspect_ratio', 'resolution');
@@ -38,24 +38,31 @@ const RULES: readonly (readonly [OptionRole, (s: RoleSubject) => boolean])[] = [
 ];
 export const roleOf = (s: RoleSubject): OptionRole => RULES.find(([, matches]) => matches(s))?.[0] ?? 'etc';
 
+/** 노드로 들어오는 선. */
+export const linksInto = (graph: ApiGraph, id: string) => Object.values(graph[id]?.inputs ?? {}).filter(isLink);
+/** 들어오는 선이 없는 노드(글 상자 등 값의 출처). */
+export const isSource = (graph: ApiGraph, id: string) => linksInto(graph, id).length === 0;
+
+/** 프롬프트 입력(`text`·`prompt`·`positive`)에 꽂힌 선: 받는 노드와 보내는 [노드, 출력]. */
+export function* promptLinks(graph: ApiGraph): Generator<{ to: string; from: readonly [string, number] }> {
+  for (const [to, n] of Object.entries(graph))
+    for (const [input, v] of Object.entries(n.inputs))
+      if (isLink(v) && PROMPT_INPUTS.includes(input)) yield { to, from: [String(v[0]), Number(v[1])] };
+}
+
 /**
- * 프롬프트 입력으로 흘러드는 글의 출처 노드: 선을 거슬러 올라가 닿는, 들어오는 선이 없는 노드.
+ * 프롬프트 입력으로 흘러드는 글의 출처 노드: 선을 거슬러 올라가 닿는 출처. O(V+E).
  * 글을 잇거나 고르는 중간 노드(StringConcatenate·스위치·LLM)의 자체 글 칸은 구분자·설정이라 빠진다.
  */
 export function promptFeeders(graph: ApiGraph): ReadonlySet<string> {
-  const links = (id: string) => Object.values(graph[id]?.inputs ?? {}).filter(isLink);
-  const stack = Object.values(graph).flatMap((n) =>
-    Object.entries(n.inputs).flatMap(([input, v]) =>
-      isLink(v) && PROMPT_INPUTS.includes(input) ? [String(v[0])] : [],
-    ),
-  );
+  const stack = [...promptLinks(graph)].map((l) => l.from[0]);
   const seen = new Set<string>();
   for (let id = stack.pop(); id !== undefined; id = stack.pop()) {
     if (seen.has(id)) continue;
     seen.add(id);
-    stack.push(...links(id).map((v) => String(v[0])));
+    for (const v of linksInto(graph, id)) stack.push(String(v[0]));
   }
-  return new Set([...seen].filter((id) => !links(id).length));
+  return new Set([...seen].filter((id) => isSource(graph, id)));
 }
 
 export function negativeNodes(graph: ApiGraph): ReadonlySet<string> {

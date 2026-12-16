@@ -1,5 +1,5 @@
-import { type ApiGraph, isLink } from './graph.ts';
-import { negativeNodes, PROMPT_INPUTS } from './option-role.ts';
+import type { ApiGraph } from './graph.ts';
+import { isSource, negativeNodes, promptLinks } from './option-role.ts';
 
 /**
  * GEN-001 실제 프롬프트: 긍정 프롬프트 입력이 계산된 글(잇기·스위치·LLM 다듬기)을 받으면
@@ -9,23 +9,17 @@ import { negativeNodes, PROMPT_INPUTS } from './option-role.ts';
 export const PROBE_NODE = 'PreviewAny';
 export const PROBE_PREFIX = 'bitten_prompt_';
 
-const isSource = (g: ApiGraph, id: string) => !Object.values(g[id]?.inputs ?? {}).some(isLink);
-
 export function withPromptProbes(graph: ApiGraph): ApiGraph {
   const negatives = negativeNodes(graph);
-  const seen = new Set<string>();
   const probes: Record<string, ApiGraph[string]> = {};
-  for (const [id, n] of Object.entries(graph)) {
-    if (negatives.has(id)) continue;
-    for (const [input, v] of Object.entries(n.inputs)) {
-      if (!isLink(v) || !PROMPT_INPUTS.includes(input) || isSource(graph, String(v[0]))) continue;
-      const sig = `${v[0]}:${v[1]}`;
-      if (seen.has(sig)) continue;
-      seen.add(sig);
-      probes[`${PROBE_PREFIX}${seen.size - 1}`] = { class_type: PROBE_NODE, inputs: { source: [v[0], v[1]] } };
-    }
+  const seen = new Set<string>();
+  for (const { to, from } of promptLinks(graph)) {
+    const sig = from.join(':');
+    if (negatives.has(to) || isSource(graph, from[0]) || seen.has(sig)) continue;
+    seen.add(sig);
+    probes[`${PROBE_PREFIX}${seen.size - 1}`] = { class_type: PROBE_NODE, inputs: { source: [...from] } };
   }
-  return Object.keys(probes).length ? { ...graph, ...probes } : graph;
+  return seen.size ? { ...graph, ...probes } : graph;
 }
 
 /** 실제 들어간 글: 겹치지 않는 비어 있지 않은 글들. 보낸 요청과 같으면 없음(차이가 없으면 하나만 보인다). */
