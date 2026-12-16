@@ -88,7 +88,7 @@ const hearts = computed(() => (props.likes ?? 0) + (liked.value ? 1 : 0));
   </article>
 </template>
 <style scoped>
-.post{display:flex;flex-direction:column;padding-bottom:16px;container-type:inline-size}
+.post{display:flex;flex-direction:column;min-width:0;padding-bottom:16px;container-type:inline-size}
 .head{display:flex;align-items:center;gap:4px;padding:8px 2px 8px 12px;min-width:0}
 .who{flex:1;min-width:0;min-height:0;padding:0;border:0;justify-content:flex-start;gap:10px;font-weight:400;text-align:left}
 .txt{min-width:0;display:flex;flex-direction:column;gap:1px;line-height:var(--lh-tight)}

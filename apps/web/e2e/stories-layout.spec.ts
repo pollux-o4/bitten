@@ -1,4 +1,4 @@
-import { expect, type Page, test } from '@playwright/test';
+import { expect, type Page, type Request, test } from '@playwright/test';
 import { layoutFaults } from './support/layout-probe';
 
 // UI-007: Storybook의 모든 화면·부품을 실제 폭에서, 보통 값과 가장 긴 값으로 띄워 깨짐을 잡는다.
@@ -17,15 +17,17 @@ const stories = async (page: Page) => {
 
 async function open(page: Page, id: string) {
   // networkidle은 요청이 끝난 뒤에도 500ms를 더 기다려 스토리마다 고정 비용이 된다. 남은 요청 수가 0이 되는 순간을 직접 잰다.
-  let pending = 0;
-  const up = () => pending++;
-  const down = () => pending--;
+  // 요청 단위로 센다: 끝남·실패가 같은 요청에 둘 다 와도, 듣기 전에 시작한 요청이 끝나도 음수가 되지 않는다.
+  const pending = new Set<Request>();
+  const up = (r: Request) => pending.add(r);
+  const down = (r: Request) => pending.delete(r);
   page.on('request', up);
   page.on('requestfinished', down);
   page.on('requestfailed', down);
   await page.goto(`${STORYBOOK}/iframe.html?id=${encodeURIComponent(id)}&viewMode=story`);
-  await page.locator('#storybook-root > *').first().waitFor({ state: 'attached' });
-  await expect.poll(() => pending, { intervals: [20] }).toBe(0);
+  // body로 옮겨 그리는(Teleport) 시트는 root 밖에 붙는다.
+  await page.locator('#storybook-root > *, [role=dialog]').first().waitFor({ state: 'attached' });
+  await expect.poll(() => pending.size, { intervals: [20] }).toBe(0);
   page.off('request', up);
   page.off('requestfinished', down);
   page.off('requestfailed', down);

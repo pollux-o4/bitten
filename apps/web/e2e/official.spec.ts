@@ -181,6 +181,8 @@ test('core_m2_missing_model_download_in_app_with_space_check', async ({ page }) 
   // 카드에는 파일 이름을 늘어놓지 않는다: 빠진 모델은 자세히 시트에서 파일마다 받는다
   await expect(page.getByText('flux1-dev.safetensors')).toHaveCount(0);
   await page.getByRole('button', { name: 'Flux Dev' }).click();
+  // 필요한 모델 카드는 접혀서 열린다(WF-002): 펼쳐야 파일별 동작이 보인다.
+  await page.getByRole('button', { name: /필요한 모델/ }).click();
   const get = page.getByRole('button', { name: '받기', exact: true });
   await expect(get).toBeVisible();
 
@@ -278,6 +280,8 @@ test('wf_002_model_download_cancel', async ({ page }) => {
   await page.getByRole('button', { name: '워크플로' }).click();
   await page.getByRole('button', { name: /공식 템플릿 찾기/ }).click();
   await page.getByRole('button', { name: 'Flux Dev' }).click();
+  // 필요한 모델 카드는 접혀서 열린다(WF-002): 펼쳐야 파일별 동작이 보인다.
+  await page.getByRole('button', { name: /필요한 모델/ }).click();
   await page.getByRole('button', { name: '받기', exact: true }).first().click();
 
   await expect(page.getByRole('progressbar', { name: '모델 받는 중' })).toBeVisible();

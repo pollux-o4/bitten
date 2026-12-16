@@ -61,5 +61,5 @@ const on = (c: AvatarChoice) => props.draft.is(c.kind, 'id' in c ? c.id : undefi
 .picks>li{flex:none}
 .pick{padding:0;min-height:0;border-radius:50%;aspect-ratio:1;outline:2px solid transparent;outline-offset:2px;transition:outline-color var(--dur-fast) var(--ease-out)}
 .pick.on{outline-color:var(--tint)}
-.sources{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.sources{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,10em),1fr));gap:8px}
 </style>

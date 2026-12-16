@@ -106,7 +106,8 @@ test('share_002_settings_wired 설정에서 켜고 만든 초대 링크로 들�
   const sent = member.waitForRequest((r) => r.method() === 'POST' && r.url().includes('/gallery'));
   await member.getByRole('button', { name: '피드에 올리기' }).last().click();
   expect((await sent).headers()['content-type']).toBe('application/x-protobuf');
-  const shared = member.getByRole('img', { name: '민지' }).first();
+  // SHARE-013: 피드 글은 작성자 이름(내 글은 「나」)으로 묶인 글 카드, 그림은 그 안의 첨부.
+  const shared = member.getByRole('article', { name: '나' }).locator('img').first();
   await expect(shared).toBeVisible({ timeout: 10_000 });
   // 올린 바이트가 그대로 돌아와 그림으로 풀린다(깨진 그림이면 0).
   await expect.poll(() => shared.evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth)).toBeGreaterThan(0);

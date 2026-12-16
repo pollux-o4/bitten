@@ -47,6 +47,8 @@ test('ui_006_link_picker_push', async ({ page }) => {
   await page.getByRole('button', { name: '워크플로' }).click();
   await page.getByRole('button', { name: /공식 템플릿 찾기/ }).click();
   await page.getByRole('button', { name: 'Z Image' }).click();
+  // 필요한 모델 카드는 접혀서 열린다(WF-002): 펼쳐야 파일별 동작이 보인다.
+  await page.getByRole('button', { name: /필요한 모델/ }).click();
   await page.getByRole('button', { name: '내 파일 연결' }).click();
 
   const sheet = page.getByRole('dialog');
