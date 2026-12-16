@@ -17,9 +17,11 @@ defineProps<{ label: string }>();
   </Transition>
 </template>
 <style scoped>
-.sbar{position:fixed;z-index:7;left:calc(50% + var(--side-w) / 2);bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(480px,calc(100% - 32px));min-height:64px;box-sizing:border-box;display:flex;align-items:center;gap:8px;padding:6px;border-radius:var(--r-pill)}
-.sbar__lead{display:flex;align-items:center;gap:4px;min-width:0;flex:1}
+.sbar{position:fixed;z-index:7;left:calc(50% + var(--side-w) / 2);bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(480px,calc(100% - 24px));min-height:64px;box-sizing:border-box;display:flex;align-items:center;gap:8px;padding:6px;border-radius:var(--r-pill)}
+.sbar__lead{display:flex;align-items:center;gap:6px;min-width:0;flex:1}
+.sbar__lead>:first-child{flex-shrink:0}
 .sbar__acts{display:flex;gap:2px;flex-shrink:0}
+.sbar__acts:empty{display:none}
 .sbar-enter-active{transition:opacity var(--dur-fade) var(--ease-out),transform var(--dur-slow) var(--ease-out)}
 .sbar-leave-active{transition:opacity var(--dur-fade) var(--ease-out),transform var(--dur-base) var(--ease-out)}
 .sbar-enter-from,.sbar-leave-to{opacity:0;transform:translate(-50%,16px)}

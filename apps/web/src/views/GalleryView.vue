@@ -94,7 +94,9 @@ function openPeek(c: Cell) {
 const peekPick = (i: number) => {
   const id = peek.value?.cell.ids[i];
   peek.value = null;
-  if (id) emit('open', id);
+  if (!id) return;
+  if (composing.value) g.publishing.value = id;
+  else emit('open', id);
 };
 const route = useStackRoute();
 watch(
@@ -115,6 +117,11 @@ const peekAll = () => {
 
 function press(c: Cell) {
   if (gestures.swallowClick()) return;
+  if (composing.value) {
+    if (c.kind === 'stack') openPeek(c);
+    else if (c.ids[0]) g.publishing.value = c.ids[0];
+    return;
+  }
   if (selecting.value) sel.toggle(c.i);
   else if (c.kind === 'stack') openPeek(c);
   else if (c.ids[0]) emit('open', c.ids[0]);
@@ -181,6 +188,11 @@ async function compose() {
   if (!items.value.length) return;
   selecting.value = true;
   composing.value = true;
+}
+function cancelBar() {
+  const backToFeed = composing.value;
+  stopSelect();
+  if (backToFeed) filter.value = 'shared';
 }
 watch(selecting, (on) => {
   if (!on) composing.value = false;
@@ -286,22 +298,24 @@ onBeforeUnmount(() => {
     </div>
     <BSelectionBar v-if="selecting && !publishing" :label="t('gallery.select.toolbar')">
       <template #lead>
-        <BPressButton variant="on-glass" shape="round" :label="t('common.action.cancel')" @click="stopSelect"><BIcon name="close" /></BPressButton>
-        <!-- 피드 「+」 진입 시 모두 선택은 올리기와 맞지 않아 숨김 -->
-        <span v-if="composing && !count" class="sel hint" role="status">{{ selLabel }}</span>
+        <BPressButton variant="on-glass" shape="round" :label="t('common.action.cancel')" @click="cancelBar"><BIcon name="close" /></BPressButton>
+        <!-- 피드 「+」 진입 시 한 장만 고르면 바로 올리기로 넘어가므로 안내만 둔다 -->
+        <span v-if="composing" class="sel hint" role="status">{{ t('gallery.shared.pick') }}</span>
         <BPressButton v-else variant="on-glass" class="sel" :aria-pressed="allPicked" @click="sel.toggleAll"><span aria-live="polite">{{ selLabel }}</span></BPressButton>
       </template>
-      <BPressButton
-        v-for="act in acts"
-        :key="act"
-        variant="on-glass"
-        shape="round"
-        :class="{ danger: ACT_LOOK[act].danger }"
-        :disabled="!usable.has(act) || busy"
-        :label="actLabel(act)"
-        :aria-pressed="act === 'favorite' ? allFav : undefined"
-        @click="runAct(act)"
-      ><BIcon :name="ACT_LOOK[act].icon" :filled="act === 'favorite' && allFav" /></BPressButton>
+      <template v-if="!composing">
+        <BPressButton
+          v-for="act in acts"
+          :key="act"
+          variant="on-glass"
+          shape="round"
+          :class="{ danger: ACT_LOOK[act].danger }"
+          :disabled="!usable.has(act) || busy"
+          :label="actLabel(act)"
+          :aria-pressed="act === 'favorite' ? allFav : undefined"
+          @click="runAct(act)"
+        ><BIcon :name="ACT_LOOK[act].icon" :filled="act === 'favorite' && allFav" /></BPressButton>
+      </template>
     </BSelectionBar>
     <BStackPeek v-if="peek" :key="peek.cell.key" :anchor="peek.anchor" :items="peekItems" :caption="peek.cell.stack.items[0]?.prompt" :seed="peek.cell.key" :label="t('gallery.stack.open', { count: peek.cell.ids.length })" :all-label="t('gallery.stack.all', { count: peek.cell.ids.length })" @pick="peekPick" @all="peekAll" @close="peek = null" />
   </section>
