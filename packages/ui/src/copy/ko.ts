@@ -1070,6 +1070,7 @@ export const ko = {
   'custom.discard.action': '버리기',
   'custom.run.count': '장수',
   'custom.run.images': '넣을 이미지',
+  'rail.dots.label': '{total}개 중 {n}번째',
   'custom.run.go': '실행',
   'fold.list.more': '{noun} {count}개 더 보기',
   'image.pick.choose': '{label} 고르기',

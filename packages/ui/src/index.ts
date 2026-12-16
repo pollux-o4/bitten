@@ -97,7 +97,7 @@ export {
   moved,
   splitAttachments,
 } from './structure/post';
-export { RAIL, type RailFit, railFit } from './structure/rail';
+export { RAIL, RAIL_DOTS_MAX, type RailFit, railAt, railFit, railStops } from './structure/rail';
 export { createStageSequencer, type Stage, stageSteps, useStageSequence } from './structure/stage-sequence';
 export type { Stat, StatTone } from './structure/stat';
 export { type ChatTurn, default as BChatPanel } from './surface/BChatPanel.vue';

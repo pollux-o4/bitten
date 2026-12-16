@@ -24,3 +24,16 @@ export function railFit(count: number, width: number, rule: RailRule = RAIL): Ra
   const per = Math.max(1, Math.floor((width + gap - peek * min) / (min + gap)));
   return { card: Math.min(max, (width - per * gap) / (per + peek)), per, scrolls: true };
 }
+
+/** 점 개수 = 멈출 수 있는 자리 수(마지막 자리는 끝 카드들이 한 화면에 들어온 때). 넘치지 않으면 점 없음. */
+export const railStops = (count: number, fit: RailFit) => (fit.scrolls ? count - fit.per + 1 : 0);
+
+/** 지금 자리: 스크롤 양을 카드 한 칸(폭+간격)으로 나눠 가장 가까운 멈춤 자리. O(1). */
+export function railAt(scrollLeft: number, count: number, fit: RailFit, gap = RAIL.gap): number {
+  const stops = railStops(count, fit);
+  if (!stops) return 0;
+  return Math.min(stops - 1, Math.max(0, Math.round(scrollLeft / (fit.card + gap))));
+}
+
+/** 점이 이보다 많으면 점 대신 "3 / 40" 숫자로 알린다(점 줄이 폭을 넘지 않게). */
+export const RAIL_DOTS_MAX = 8;

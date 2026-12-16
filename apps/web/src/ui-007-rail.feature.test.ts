@@ -1,5 +1,5 @@
 import { describeFeature, loadFeature } from '@amiceli/vitest-cucumber';
-import { RAIL, type RailFit, railFit } from '@bitten/ui';
+import { RAIL, type RailFit, railAt, railFit, railStops } from '@bitten/ui';
 import { expect } from 'vitest';
 
 // UI-007 넘기는 카드 줄 폭 규칙의 정본은 features/UI-007-rail.feature.
@@ -32,4 +32,18 @@ describeFeature(feature, ({ ScenarioOutline }) => {
       });
     },
   );
+  ScenarioOutline('넘칠 때만 멈춤 자리마다 점이 있고, 지금 자리 점이 켜진다', ({ Given, When, Then }, ex) => {
+    const count = Number(ex.장수);
+    const fit = railFit(count, Number(ex.폭));
+    let at = 0;
+    Given('폭 <폭>px 줄에 카드 <장수>장', () => {});
+    When('줄을 <넘긴 칸>칸만큼 넘기면', () => {
+      at = railAt(Number(ex['넘긴 칸']) * (fit.card + RAIL.gap), count, fit);
+    });
+    Then('점은 <점>개이고 <켜진 점>번째 점이 켜진다', () => {
+      const stops = railStops(count, fit);
+      expect(stops).toBe(Number(ex.점));
+      expect(stops ? at + 1 : 0).toBe(Number(ex['켜진 점']));
+    });
+  });
 });
