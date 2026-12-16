@@ -33,6 +33,16 @@ export const EmptyAndError: StoryObj = {
 export const Skeleton: StoryObj = {
   render: () => ({ components: { BSkeleton }, template: '<BSkeleton label="불러오는 중" style="max-width:520px" />' }),
 };
+// 피드 글·3칸 격자 자리: 올 글·칸과 같은 크기(4:5)라 붙을 때 화면이 튀지 않는다.
+export const SkeletonFeed: StoryObj = {
+  render: () => ({
+    components: { BSkeleton },
+    template: `<div style="display:grid;gap:24px;width:min(360px,100%)">
+      <BSkeleton kind="post" :rows="1" label="불러오는 중" />
+      <BSkeleton kind="grid" :rows="2" label="불러오는 중" />
+    </div>`,
+  }),
+};
 // 사진 칸 상태: 고르기 전·골라짐·못 불러옴(아이콘)·생성 중(무드 빛). 결과와 자리표시가 헷갈리지 않게.
 export const MediaTileStates: StoryObj = {
   render: () => ({
