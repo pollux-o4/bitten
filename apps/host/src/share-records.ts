@@ -1,5 +1,6 @@
 import type { EnvelopeDto, SealKeyDto } from '@bitten/contracts';
 import type { SigninState } from '@bitten/domain';
+import type { MemberShelf } from './member-shelf.ts';
 
 // SHARE-001: 함께 쓰기 저장 기록 모양. 정책(share.ts)과 저장소(store.ts)가 함께 쓰며 어느 쪽도 import하지 않는다.
 export interface InviteRecord {
@@ -27,6 +28,8 @@ export interface MemberRecord {
   signin?: SigninState;
   /** SHARE-008 5: 결과 봉인 공개키. */
   sealKey?: SealKeyDto;
+  /** GAL-001 6: 정리 상태(즐겨찾기·휴지통). */
+  shelf?: MemberShelf;
 }
 /** SHARE-008 3: 참여자 결과 봉인본(base64url). id = 결과 id, 작업 설정은 작업 id. host는 풀 수 없다. */
 export interface SealedRecord {

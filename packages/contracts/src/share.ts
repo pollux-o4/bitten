@@ -314,3 +314,18 @@ export interface ThreadDto {
   last: MessageDto;
   unread: number;
 }
+
+/** GAL-001 6: 참여자 정리 동작. purge는 휴지통 항목만 봉인본까지 지운다. */
+export const MEMBER_SHELF_ACTS = ['favorite', 'unfavorite', 'trash', 'restore', 'purge'] as const;
+export type MemberShelfAct = (typeof MEMBER_SHELF_ACTS)[number];
+export const MemberShelfActDto = v.strictObject({
+  act: v.picklist(MEMBER_SHELF_ACTS),
+  ids: v.pipe(v.array(v.pipe(v.string(), v.maxLength(64))), v.minLength(1), v.maxLength(500)),
+});
+export type MemberShelfActDto = v.InferOutput<typeof MemberShelfActDto>;
+/** 참여자 정리 상태. trash는 옮긴 때(ms) 순서 없음. */
+export const MemberShelfDto = v.object({
+  favorites: v.array(v.string()),
+  trash: v.array(v.object({ id: v.string(), at: v.number() })),
+});
+export type MemberShelfDto = v.InferOutput<typeof MemberShelfDto>;

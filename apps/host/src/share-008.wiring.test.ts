@@ -128,6 +128,17 @@ it('share_008_member_run_wiring', async () => {
   // JOB-002: 미리보기도 자기 작업만. 남의 작업은 없는 것처럼 404.
   expect((await other('GET', `/api/member/jobs/${job?.id}/preview`)).status).toBe(404);
 
+  // GAL-001 6: 정리는 자기 결과만(남의 것 404). 영구 삭제는 봉인본과 작업 결과 목록까지.
+  const shelf = (who: typeof as, act: string) => who('POST', '/api/member/shelf/acts', { act, ids: [outcome] });
+  expect((await shelf(other, 'favorite')).status).toBe(404);
+  expect(await (await shelf(as, 'trash')).json()).toMatchObject({ trash: [{ id: outcome }] });
+  expect((await shelf(as, 'purge')).status).toBe(200);
+  expect(h.store.sealed.get(outcome)).toBeUndefined();
+  expect(((await (await as('GET', '/api/member/jobs')).json()) as Array<{ assetIds: string[] }>)[0]?.assetIds).toEqual(
+    [],
+  );
+  expect(await (await as('GET', '/api/member/shelf')).json()).toEqual({ favorites: [], trash: [] });
+
   // SHARE-001: 방 이름은 홈 화면 이름과 같은 값. 로그인 전에는 공개 manifest의 name.
   const { room } = (await (await as('GET', '/api/member/me')).json()) as { room: string };
   expect(room).toMatch(/^bitten-/);

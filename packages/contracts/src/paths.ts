@@ -36,6 +36,7 @@
  * POST /api/share/dm-keys (SealKeyDto) → 204 이 기기 열쇠 등록   GET /api/share/dm-keys/:author → DmKeysDto (SHARE-011 5·6)
  * GET  /api/share/profiles → ProfileDto[]   PATCH /api/share/profiles/me (UpdateProfileDto) → ProfileDto   (참여자: /api/member/profiles)
  *   DELETE /api/share/gallery/:id → 204   GET /api/share/gallery/:id/file → image (참여자는 /api/member/gallery…, SHARE-006)
+ * GET  /api/member/shelf → MemberShelfDto   POST /api/member/shelf/acts (MemberShelfActDto) → MemberShelfDto (GAL-001 6)
  * GET  /api/mcp-status → McpStatusDto (MCP-001 4)
  * GET  /api/plan → PlanDto   PUT /api/plan (PatchPlanDto) → PlanDto (LIC-001·REP-001)
  */
@@ -147,6 +148,9 @@ export const API = {
   /** HOST-001 엔진 상태(EngineDto[], 주소·경로 없음)를 참여자에게. 방장 /api/health의 engines와 같은 값. */
   memberEngines: '/api/member/engines',
   memberAssetFile: '/api/member/assets/:id/file',
+  /** GAL-001 6: 참여자 정리 상태(즐겨찾기·휴지통). 그림은 봉인본 그대로. */
+  memberShelf: '/api/member/shelf',
+  memberShelfActs: '/api/member/shelf/acts',
   memberGallery: '/api/member/gallery',
   memberGalleryItem: '/api/member/gallery/:id',
   memberGalleryItemFile: '/api/member/gallery/:id/file',

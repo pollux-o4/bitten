@@ -10,6 +10,7 @@ import {
   type MemberMeDto,
   MemberRunDto,
   MemberSaltsDto,
+  MemberShelfActDto,
   type MemberSigninResultDto,
   type MemberWorkflowDto,
   PASSKEY_BODY_MAX,
@@ -22,9 +23,11 @@ import {
   SharePublishedDto,
   ShareTagDto,
 } from '@bitten/contracts';
+import type { HostDeps } from '../deps.ts';
 import { HttpError } from '../errors.ts';
 import { parseDto, type Route, readJson, readWire, route } from '../http/route.ts';
 import { enginesFor, jobsFor } from '../jobs/view.ts';
+import { type ShelfChange, shelfAct, shelfDto, shelfExpire } from '../member-shelf.ts';
 import { MEMBER_COOKIE, memberTokenOf, originOf, type Who } from '../share-access.ts';
 import type { MemberRecord } from '../share-records.ts';
 import { memberRun } from '../share-run.ts';
@@ -34,6 +37,24 @@ import { engineStatuses } from './system.ts';
 
 const memberCookie = (session: string, extra = '') =>
   `${MEMBER_COOKIE}=${session}; HttpOnly; Secure; SameSite=Strict; Path=/${extra}`;
+
+/** 내 결과 id(작업마다 낸 그림). */
+const ownedBy = (deps: Required<HostDeps>, m: MemberRecord) =>
+  new Set(m.jobs.flatMap((j) => deps.store.getJob(j)?.assetIds ?? []));
+/** GAL-001 6: 정리 상태를 저장하고, 영구 삭제는 봉인본을 지우고 작업 결과 목록에서도 뺀다. */
+function commitShelf(deps: Required<HostDeps>, m: MemberRecord, { shelf, purge }: ShelfChange) {
+  if (purge.length) {
+    const gone = new Set(purge);
+    for (const id of purge) deps.store.sealed.remove(id);
+    for (const jobId of m.jobs) {
+      const job = deps.store.getJob(jobId);
+      if (job?.assetIds.some((a) => gone.has(a)))
+        deps.store.saveJob({ ...job, assetIds: job.assetIds.filter((a) => !gone.has(a)) });
+    }
+  }
+  deps.store.shareMembers.save({ ...m, shelf });
+  return { json: shelfDto(shelf) };
+}
 
 const memberOf = (who: Who): MemberRecord => {
   if (who.kind !== 'member') throw new HttpError(401, 'member session required', 'share.memberOnly');
@@ -182,6 +203,20 @@ export const shareRoutes: Route[] = [
       type: 'application/octet-stream',
       cache: 'private, no-store',
     };
+  }),
+  route('GET', API.memberShelf, ({ deps, who }) => {
+    const m = memberOf(who);
+    return commitShelf(deps, m, shelfExpire(m.shelf ?? {}, deps.now()));
+  }),
+  route('POST', API.memberShelfActs, async ({ deps, who, req }) => {
+    const m = memberOf(who);
+    const dto = parseDto(MemberShelfActDto, await readJson(req, MEMBER_BODY_MAX));
+    const owned = ownedBy(deps, m);
+    return commitShelf(
+      deps,
+      m,
+      shelfAct(m.shelf ?? {}, dto, (id) => owned.has(id), deps.now()),
+    );
   }),
   // SHARE-008 3·7: 참여자 결과는 봉인본 그대로 준다. 여는 것은 참여자 기기(host는 못 푼다).
   route('GET', API.memberAssetFile, ({ deps, who, params }) => {
