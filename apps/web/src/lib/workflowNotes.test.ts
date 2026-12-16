@@ -50,7 +50,7 @@ describe('wf_002 워크플로 안내', () => {
     };
     expect(workflowNotes(layout).map((n) => [n.id, n.title])).toEqual([
       ['1', '안내'],
-      ['2', 'Model link'],
+      ['2', '모델 링크'],
     ]);
   });
 });
