@@ -68,6 +68,7 @@ export { default as BPostDetail } from './structure/BPostDetail.vue';
 export { default as BProfileGrid } from './structure/BProfileGrid.vue';
 export { default as BProfileHead } from './structure/BProfileHead.vue';
 export { default as BProgressiveImage } from './structure/BProgressiveImage.vue';
+export { default as BRail } from './structure/BRail.vue';
 export { default as BReactionBar } from './structure/BReactionBar.vue';
 export { default as BSegmentMeter } from './structure/BSegmentMeter.vue';
 export { default as BSensitiveVeil } from './structure/BSensitiveVeil.vue';
@@ -96,6 +97,7 @@ export {
   moved,
   splitAttachments,
 } from './structure/post';
+export { RAIL, type RailFit, railFit } from './structure/rail';
 export { createStageSequencer, type Stage, stageSteps, useStageSequence } from './structure/stage-sequence';
 export type { Stat, StatTone } from './structure/stat';
 export { type ChatTurn, default as BChatPanel } from './surface/BChatPanel.vue';
