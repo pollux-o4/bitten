@@ -51,10 +51,14 @@ export const heldSource = (name: string, items: readonly Photo[], src: (id: stri
 
 /** 피드 한 쪽: 첫 화면을 채우고 남는 정도(서버는 쪽만 훑고 쪽만 센다). */
 const FEED_PAGE = 12;
-export const sharedSource = (api: SharedGalleryApi): PhotoSource => ({
-  key: 'shared',
+/** 피드 한 쪽. 채널을 고르면 서버가 거른다(받은 쪽 안에서 거르면 아직 안 온 옛 글이 빠진다). */
+export const sharedSource = (api: SharedGalleryApi, channel?: string): PhotoSource => ({
+  key: channel === undefined ? 'shared' : `shared#${channel}`,
   page: FEED_PAGE,
-  list: async (at) => (await api.list({ order: 'new', limit: FEED_PAGE, ...at })).map(sharedPhoto),
+  list: async (at) =>
+    (await api.list({ order: 'new', limit: FEED_PAGE, ...(channel === undefined ? {} : { channel }), ...at })).map(
+      sharedPhoto,
+    ),
   src: (p) => api.fileUrl(p.id),
 });
 /** 한 사람 글만(프로필 격자 3칸 × 4줄 한 쪽). 피드에 아직 안 온 옛 글도 그 사람 것은 다 닿는다. */

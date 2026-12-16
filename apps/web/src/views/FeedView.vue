@@ -47,9 +47,12 @@ import ProfileView from './ProfileView.vue';
 
 const props = defineProps<{ side: keyof typeof sharedGalleryApi }>();
 const emit = defineEmits<{ remix: [prompt: string]; remove: [photo: Photo]; compose: []; exit: [] }>();
-const source = computed(() => sharedSource(sharedGalleryApi[props.side]));
-const { phase, items, srcs, more, loadMore, reload } = usePhotoList(source);
 const api = computed(() => sharedGalleryApi[props.side]);
+const ch = useChannels(api, () => reload());
+const { channels, remaining, current: currentChannel } = ch;
+// 채널을 바꾸면 그 채널 첫 쪽부터 서버에서 다시 받는다(SHARE-013 8).
+const source = computed(() => sharedSource(api.value, currentChannel.value));
+const { phase, items, srcs, more, loadMore, reload } = usePhotoList(source);
 const saves = savesOf(props.side);
 const likes = hostLikes(() => api.value);
 
@@ -148,11 +151,9 @@ const leaveActivity = () => {
 const dmPeople = computed(() => circle.row.value.filter((p) => !p.me).sort((a, b) => Number(b.host) - Number(a.host)));
 const narrow = useMedia(`not ${SCREEN.desktop}`);
 const myKey = computed(() => circle.row.value.find((p) => p.me)?.key);
-const ch = useChannels(api, () => reload());
-const { channels, remaining, current: currentChannel } = ch;
 const channelSheet = ref(false);
 const channelName = ch.nameOf;
-const visibleItems = computed(() => feedPosts(items.value, currentChannel.value));
+const visibleItems = computed(() => feedPosts(items.value));
 const postAttachments = (p: Photo): AttachItem[] => {
   if (p.attachments?.length) return attachItems({ id: p.id, attachments: p.attachments }, api.value.attachmentUrl);
   const src = srcs.value[p.id];

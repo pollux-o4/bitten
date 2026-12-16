@@ -2,7 +2,9 @@ import { describeFeature, loadFeature } from '@amiceli/vitest-cucumber';
 import { CHANNEL_MEMBER_MAX, type SharedItemDto } from '@bitten/contracts';
 import { channelQuota, t } from '@bitten/ui';
 import { expect } from 'vitest';
+import { sharedSource } from './lib/photo-source';
 import { admitFiles, draftToDto, feedPosts } from './lib/post-draft';
+import type { SharedGalleryApi } from './lib/share-api';
 
 // SHARE-013 화면 연결의 정본은 features/SHARE-013.feature. 판정은 lib/post-draft와 ui channelQuota 한 곳씩.
 const feature = await loadFeature('apps/web/features/SHARE-013.feature');
@@ -43,7 +45,7 @@ describeFeature(feature, ({ Scenario }) => {
   );
 
   Scenario(
-    'share_013_channel_filter 채널 칩으로 거르면 그 채널 게시물만, 고정 게시물이 먼저 나온다',
+    'share_013_channel_filter 채널 칩으로 거르면 서버에서 그 채널 게시물만 받고, 고정 게시물이 먼저 나온다',
     ({ Given, Then, And }) => {
       let items: (Pick<SharedItemDto, 'createdAt' | 'pinned' | 'channel'> & { id: string })[] = [];
       Given(
@@ -64,13 +66,27 @@ describeFeature(feature, ({ Scenario }) => {
             .join(),
         ).toBe(order);
       });
-      And('{string} 칩은 {string}만 보인다', (_, ch: string, order: string) => {
-        expect(
-          feedPosts(items, ch)
-            .map((p) => p.id)
-            .join(),
-        ).toBe(order);
-      });
+      And(
+        '{string} 칩은 서버에 채널 {string}을 넘겨 {string}만 받는다',
+        async (_, ch: string, sent: string, order: string) => {
+          const asked: (string | undefined)[] = [];
+          // 가짜 host: 채널 거르기는 서버 몫(이미 받은 쪽 안에서 거르면 옛 글이 빠진다).
+          const api = {
+            list: async (q: { channel?: string } = {}) => {
+              asked.push(q.channel);
+              return items.filter((p) => q.channel === undefined || p.channel === q.channel) as SharedItemDto[];
+            },
+            fileUrl: (id: string) => id,
+          } as unknown as SharedGalleryApi;
+          const got = await sharedSource(api, ch).list();
+          expect(asked).toEqual([sent]);
+          expect(
+            feedPosts(got.map((p) => items.find((i) => i.id === p.id) ?? { id: p.id, createdAt: 0 }))
+              .map((p) => p.id)
+              .join(),
+          ).toBe(order);
+        },
+      );
     },
   );
 

@@ -33,7 +33,7 @@ export function admitFiles<F extends Picked>(files: readonly F[], have: number):
 }
 
 /** 영상 첫 장면을 JPEG로(POSTER_BYTES 이하). 못 뜨면 undefined — 보는 쪽은 포스터 없이 미리보기. */
-export async function videoPoster(file: Blob): Promise<Uint8Array<ArrayBuffer> | undefined> {
+async function videoPoster(file: Blob): Promise<Uint8Array<ArrayBuffer> | undefined> {
   const url = URL.createObjectURL(file);
   try {
     const v = document.createElement('video');
@@ -106,14 +106,10 @@ export const attachItems = (
     size: a.size,
   }));
 
-/** 피드 순서(SHARE-013 5·7·14): 채널로 거르고, 고정 먼저(받은 순서 유지), 나머지는 새것부터. */
-export function feedPosts<T extends Pick<SharedItemDto, 'createdAt' | 'pinned' | 'channel'>>(
-  items: readonly T[],
-  channel?: string,
-): T[] {
-  const shown = channel === undefined ? [...items] : items.filter((p) => p.channel === channel);
-  const pinned = shown.filter((p) => p.pinned);
-  return [...pinned, ...shown.filter((p) => !p.pinned).sort((a, b) => b.createdAt - a.createdAt)];
+/** 피드 순서(SHARE-013 5·7·14): 고정 먼저(받은 순서 유지), 나머지는 새것부터. 채널 거르기는 서버(sharedSource). */
+export function feedPosts<T extends Pick<SharedItemDto, 'createdAt' | 'pinned'>>(items: readonly T[]): T[] {
+  const pinned = items.filter((p) => p.pinned);
+  return [...pinned, ...items.filter((p) => !p.pinned).sort((a, b) => b.createdAt - a.createdAt)];
 }
 
 const CHANNEL_ERROR: Readonly<Record<ChannelError, () => string>> = {
@@ -122,7 +118,7 @@ const CHANNEL_ERROR: Readonly<Record<ChannelError, () => string>> = {
   'channel.forbidden': () => t('feed.channel.forbidden'),
   'channel.notFound': () => t('feed.channel.notFound'),
 };
-export const channelErrorCopy = (code: ChannelError): string => CHANNEL_ERROR[code]();
+const channelErrorCopy = (code: ChannelError): string => CHANNEL_ERROR[code]();
 /** 실패 → 안내 문구. 채널 오류 코드면 그 문구, 아니면 일반 실패. */
 export const feedErrorCopy = (err: unknown): string =>
   err instanceof ApiError && err.code !== undefined && err.code in CHANNEL_ERROR

@@ -98,6 +98,7 @@ export interface SharedGalleryApi {
     order?: 'new' | 'old';
     after?: string;
     author?: string;
+    channel?: string;
   }) => Promise<SharedItemDto[]>;
   publish: (dto: PublishSharedDto) => Promise<SharedItemDto>;
   remove: (id: string) => Promise<void>;
