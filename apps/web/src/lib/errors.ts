@@ -15,6 +15,7 @@ export const errorCopy: Record<ErrorCode, CopyKey> = {
   'engine.duplicateInstance': 'error.engine.duplicateInstance',
   'engine.unreachable': 'error.engine.unreachable',
   'engine.gone': 'error.engine.gone',
+  'share.nodeMissing': 'error.share.nodeMissing',
   'upload.type': 'error.upload.type',
   'plan.devOnly': 'error.plan.devOnly',
   'assist.disabled': 'assist.error.disabled',

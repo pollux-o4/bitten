@@ -34,6 +34,16 @@ class FakeSocket {
     buf.set(bytes, 8);
     this.onmessage?.({ data: buf.buffer });
   }
+  bitten(head: object, bytes: number[]) {
+    const meta = new TextEncoder().encode(JSON.stringify(head));
+    const buf = new Uint8Array(8 + meta.length + bytes.length);
+    const dv = new DataView(buf.buffer);
+    dv.setUint32(0, 0x42540001);
+    dv.setUint32(4, meta.length);
+    buf.set(meta, 8);
+    buf.set(bytes, 8 + meta.length);
+    this.onmessage?.({ data: buf.buffer });
+  }
 }
 
 type MockRoute = (url: string, init?: RequestInit) => Response | Promise<Response>;
@@ -121,6 +131,28 @@ describe('createComfyHttp', () => {
     expect(pid).toBe('pid-123');
     expect(postedBody?.client_id).toMatch(/^bitten-amd-/);
     expect(postedBody?.prompt).toEqual(graph); // WF-002: 사용자 그래프를 그대로 넣는다
+  });
+
+  it('gal_001_audio_saveaudio_output_is_result_preview_is_not', async () => {
+    const engine = createComfyHttp({
+      id: 'amd',
+      label: 'AMD',
+      baseUrl: 'http://127.0.0.1:18188',
+      fetch: makeFetch(() =>
+        jsonRes({
+          'p-a': {
+            status: { status_str: 'success', messages: [] },
+            outputs: {
+              '7': { audio: [{ filename: 'VoxCPM2_00001.flac', subfolder: 'audio', type: 'output' }] },
+              '8': { audio: [{ filename: 'preview.flac', subfolder: '', type: 'temp' }] },
+            },
+          },
+        }),
+      ),
+    });
+    expect((await runOf(engine, 'p-a'))?.images).toEqual([
+      { filename: 'VoxCPM2_00001.flac', subfolder: 'audio', type: 'output' },
+    ]);
   });
 
   it('gen_001_run_done_and_failed_from_history', async () => {
@@ -275,7 +307,45 @@ describe('createComfyHttp', () => {
     expect(engine.preview('p-1')).toBeUndefined();
     expect(await engine.hasNode?.('SaveImageWebsocket')).toBe(true);
     await engine.forget?.('p-1');
-    expect(calls).toContain('POST http://127.0.0.1:18188/history');
+    expect(calls.filter((c) => c.startsWith('POST'))).toEqual([
+      'POST http://127.0.0.1:18188/prompt',
+      'POST http://127.0.0.1:18188/bitten/purge',
+      'POST http://127.0.0.1:18188/history',
+    ]);
+  });
+});
+
+describe('SHARE-008 소리 스트림(ADR-0034)', () => {
+  it('share_008_audio_bitten_frame_is_result_and_node_version_is_checked', async () => {
+    let done = false;
+    const engine = createComfyHttp({
+      id: 'ws',
+      label: 'WS',
+      baseUrl: 'http://127.0.0.1:18188',
+      socket: (url) => new FakeSocket(url),
+      fetch: routeFetch(
+        [],
+        [
+          ['POST', '/prompt', () => jsonRes({ prompt_id: 'p-1', node_errors: {} })],
+          ['GET', '/queue', () => jsonRes(done ? {} : { queue_running: [[0, 'p-1']] })],
+          ['GET', '/history/p-1', () => jsonRes({ 'p-1': { status: { status_str: 'success' }, outputs: {} } })],
+          [
+            'GET',
+            '/object_info/BittenStreamOutput',
+            () => jsonRes({ BittenStreamOutput: { description: 'x bitten/2' } }),
+          ],
+        ],
+      ),
+    });
+    await engine.submitGraph({ '9': { class_type: 'BittenStreamOutput', inputs: { audio: ['3', 0] } } });
+    const ws = FakeSocket.last ?? never();
+    ws.bitten({ prompt_id: 'p-1', node: '7', mime: 'audio/wav' }, [1]);
+    ws.bitten({ prompt_id: 'p-1', node: '9', mime: 'audio/wav' }, [82, 73]);
+    ws.text('executing', { node: null, prompt_id: 'p-1' });
+    done = true;
+    expect((await runOf(engine, 'p-1')).streamed).toEqual([new Uint8Array([82, 73])]);
+    expect(await engine.hasNode?.('BittenStreamOutput', '2')).toBe(true);
+    expect(await engine.hasNode?.('BittenStreamOutput', '1')).toBe(false);
   });
 });
 

@@ -99,6 +99,9 @@ export const WorkflowLayoutDto = v.object({
 });
 export type WorkflowLayoutDto = v.InferOutput<typeof WorkflowLayoutDto>;
 
+export const MemberBlock = v.picklist(['noResult', 'unsupported', 'nodeMissing']);
+export type MemberBlock = v.InferOutput<typeof MemberBlock>;
+
 export const WorkflowDetailDto = v.object({
   blocked: v.optional(v.string()),
   ...WorkflowDto.entries,
@@ -109,7 +112,7 @@ export const WorkflowDetailDto = v.object({
   shape: v.optional(v.array(v.string())),
   special: v.optional(v.array(v.object({ key: v.string(), node: v.string(), input: v.string(), type: v.string() }))),
   editor: v.optional(v.string()),
-  picture: v.optional(v.boolean()),
+  memberBlock: v.optional(MemberBlock),
   graph: v.record(v.string(), v.unknown()),
 });
 export type WorkflowDetailDto = v.InferOutput<typeof WorkflowDetailDto>;

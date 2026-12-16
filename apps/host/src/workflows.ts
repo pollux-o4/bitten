@@ -8,7 +8,6 @@ import {
   arrange,
   type ComfyPort,
   layoutOf,
-  makesPicture,
   type NodeLocale,
   optionsOf,
   readWorkflowFile,
@@ -19,6 +18,7 @@ import {
 } from '@bitten/domain';
 import type { EngineSource } from './engine-registry.ts';
 import { HttpError, messageOf } from './errors.ts';
+import { memberBlock } from './member-output.ts';
 import { linksOf } from './model-links.ts';
 import type { Store } from './store.ts';
 import {
@@ -108,6 +108,7 @@ async function readDetail(
   const labels = promotedLabels(read.widgets, localizeLabels(read.labels ?? {}, read.prompt, locale));
   const prompt = relinkGraph(read.prompt, deps.store ? linksOf(deps.store, engine.id) : {}, choices);
   const special = specialsOf(prompt, read.special);
+  const block = await memberBlock(engine, prompt);
   return {
     ...base,
     nodes: Object.keys(prompt).length,
@@ -126,7 +127,7 @@ async function readDetail(
         ...(list ? { choices: [...list] } : {}),
       };
     }),
-    picture: makesPicture(prompt),
+    ...(block ? { memberBlock: block } : {}),
     graph: prompt as Record<string, unknown>,
   };
 }

@@ -14,7 +14,6 @@ import {
   type ComfyPort,
   inputAt,
   mainPromptKeys,
-  makesPicture,
   memberEditable,
   nearestAspect,
   type ProFeature,
@@ -29,6 +28,7 @@ import { HttpError, messageOf } from './errors.ts';
 import { createInputUploader } from './input-upload.ts';
 import { candidates, enqueue } from './jobs/dispatch.ts';
 import { loadInput } from './jobs/input.ts';
+import { memberBlock } from './member-output.ts';
 import { saveSealed } from './seal.ts';
 import type { Store } from './store.ts';
 import { parseWorkflowId } from './workflow-files.ts';
@@ -63,17 +63,15 @@ interface RunPlan {
   sealTo?: SealKeyDto;
 }
 
-const STREAMED_OUTPUT = 'SaveImageWebsocket';
-
 async function execute(deps: Deps, plan: RunPlan, requirePro: RequirePro): Promise<JobDto[]> {
   const { engine: source, path } = parseWorkflowId(deps.engines, plan.workflow);
   const engine = plan.runOn ?? source;
   if (deps.engines.list()[0]?.id !== engine.id) requirePro('multiEngine');
-  // SHARE-008 1: 디스크로 대신 쓰지 않는다.
-  if (plan.sealTo && !(await engine.hasNode?.(STREAMED_OUTPUT).catch(() => false)))
-    throw new HttpError(503, `engine lacks ${STREAMED_OUTPUT}`, 'engine.unreachable');
   // 워크플로 정본은 그 파일이 놓인 엔진(source)에서 읽고, 실행만 고른 엔진에서 한다.
   const loaded = await loadPrompt(deps.store, source, path, plan.workflow, plan.values);
+  // SHARE-008 1: 실행할 엔진 기준으로 다시 판정, 디스크로 대신 쓰지 않는다.
+  const block = plan.sealTo && (await memberBlock(engine, loaded.prompt));
+  if (block) throw new HttpError(503, `member run blocked: ${block}`, 'share.nodeMissing');
   return run(deps, engine, loaded, { ...plan, label: plan.label ?? basename(path, extname(path)) });
 }
 
@@ -99,7 +97,7 @@ export const runCustom = (deps: Deps, id: string, dto: RunDto, requirePro: Requi
 export async function memberOptions(deps: Deps, id: string): Promise<WorkflowOptionDto[]> {
   const c = getCustom(deps.store, id);
   const detail = await getWorkflowDetail(deps, c.workflow, c.values);
-  if (!makesPicture(detail.graph as ApiGraph)) throw new HttpError(404, 'workflow makes no picture', 'request.invalid');
+  if (detail.memberBlock) throw new HttpError(404, `member run blocked: ${detail.memberBlock}`, 'request.invalid');
   return memberEditable(detail.options, memberKeysOf(c));
 }
 

@@ -48,6 +48,7 @@ export const ERROR_CODES = [
   'share.ownerOnly',
   'share.notAllowed',
   'share.paused',
+  'share.nodeMissing',
   'share.notPublished',
   'share.queueFull',
   'share.memberNotFound',

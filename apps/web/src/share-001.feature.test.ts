@@ -1,5 +1,5 @@
 import { describeFeature, loadFeature } from '@amiceli/vitest-cucumber';
-import { API, type EngineDto, type ErrorCode } from '@bitten/contracts';
+import { API, type EngineDto, type ErrorCode, type MemberBlock } from '@bitten/contracts';
 import { expect, vi } from 'vitest';
 import { type ShareResult, shareOrCopy } from './lib/clipboard';
 import { keepOrPick, needsPicker } from './lib/engine-choice';
@@ -177,12 +177,12 @@ describeFeature(feature, ({ Scenario, ScenarioOutline }) => {
   });
 
   ScenarioOutline(
-    '그림을 만들지 않는 워크플로는 공개 목록에서 까닭을 보이고 새로 공개할 수 없다',
+    '친구가 실행할 수 없는 워크플로는 공개 목록에서 까닭을 보이고 새로 공개할 수 없다',
     ({ Given, Then }, ex) => {
       let got: ReturnType<typeof rowState>;
-      Given('워크플로가 그림을 {string} 지금 {string} 상태다', () => {
-        const picture = ex['그림'] === '모른다' ? undefined : ex['그림'] === '만든다';
-        got = rowState({ id: 'a', name: 'a', shared: ex['공개'] === '공개', picture });
+      Given('친구 실행 판정이 {string}이고 지금 {string} 상태다', () => {
+        const block = ex['판정'] === '가능' ? undefined : (ex['판정'] as MemberBlock);
+        got = rowState({ id: 'a', name: 'a', shared: ex['공개'] === '공개', block });
       });
       Then('줄 설명은 {string}이고 누를 수 {string}', () =>
         expect(got).toEqual({ meta: ex['설명'], disabled: ex['누름'] === '없다' }),

@@ -22,20 +22,54 @@ export function memberValues(pub: Published, sent: Readonly<Record<string, unkno
   return rejected.length ? { rejected } : { ok: { ...pub.values, ...sent } };
 }
 
-const DISK_OUTPUTS = new Set(['SaveImage', 'PreviewImage']);
-const STREAMED = 'SaveImageWebsocket';
+// ADR-0034: 참여자 실행의 결과 출력 → 디스크 없이 보내는 노드. 표에 없는 디스크 출력은 친구 실행 불가.
+export const BITTEN_STREAM = 'BittenStreamOutput';
+export const BITTEN_NODE_VERSION = '2';
+/** 스트림 출력 노드 하나: 이름 · 이어받는 입력 · 엔진에 있어야 할 판(없으면 판 무관). */
+export interface StreamNode {
+  readonly node: string;
+  readonly input: string;
+  readonly version?: string;
+}
+const IMAGE: StreamNode = { node: 'SaveImageWebsocket', input: 'images' };
+const AUDIO: StreamNode = { node: BITTEN_STREAM, input: 'audio', version: BITTEN_NODE_VERSION };
+const STREAM_FOR: Readonly<Record<string, StreamNode>> = {
+  SaveImage: IMAGE,
+  PreviewImage: IMAGE,
+  SaveImageWebsocket: IMAGE,
+  SaveAudio: AUDIO,
+  SaveAudioMP3: AUDIO,
+  SaveAudioOpus: AUDIO,
+  PreviewAudio: AUDIO,
+  [BITTEN_STREAM]: AUDIO,
+};
+const UNSUPPORTED = new Set([
+  'SaveVideo',
+  'SaveWEBM',
+  'SaveAnimatedWEBP',
+  'SaveAnimatedPNG',
+  'SaveGLB',
+  'SaveLatent',
+  'VHS_VideoCombine',
+]);
 
-export const makesPicture = (graph: ApiGraph): boolean =>
-  Object.values(graph).some((n) => DISK_OUTPUTS.has(n.class_type) || n.class_type === STREAMED);
+export type MemberOutputs = { ok: readonly StreamNode[] } | { blocked: 'noResult' | 'unsupported' };
+
+/** 필요한 스트림 노드 목록, 아니면 막는 이유. 방장 목록·친구 목록·실행이 모두 이것만 쓴다. */
+export function memberOutputs(graph: ApiGraph): MemberOutputs {
+  const types = Object.values(graph).map((n) => n.class_type);
+  if (types.some((t) => UNSUPPORTED.has(t))) return { blocked: 'unsupported' };
+  const needs = [...new Set(types.flatMap((t) => STREAM_FOR[t] ?? []))];
+  return needs.length ? { ok: needs } : { blocked: 'noResult' };
+}
 
 // SHARE-008 1: 참여자 실행은 디스크에 쓰지 않고 웹소켓으로만 출력
 export function withoutDiskOutputs(graph: ApiGraph): ApiGraph {
   return Object.fromEntries(
-    Object.entries(graph).map(([id, node]) =>
-      DISK_OUTPUTS.has(node.class_type)
-        ? [id, { class_type: STREAMED, inputs: { images: node.inputs.images } }]
-        : [id, node],
-    ),
+    Object.entries(graph).map(([id, node]) => {
+      const to = STREAM_FOR[node.class_type];
+      return to ? [id, { class_type: to.node, inputs: { [to.input]: node.inputs[to.input] } }] : [id, node];
+    }),
   );
 }
 

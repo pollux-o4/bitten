@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { CustomDto, RemoteDto, ShareStateDto } from '@bitten/contracts';
+import type { CustomDto, MemberBlock, RemoteDto, ShareStateDto } from '@bitten/contracts';
 import { t } from '@bitten/ui';
 import { computed, onMounted, ref, watch } from 'vue';
 import { api } from '../../lib/api';
@@ -54,22 +54,22 @@ const on = computed({
       if (v) await warmOwnerDm();
     }),
 });
-/** 워크플로마다 그림을 만드는지(host 판정). 못 읽은 워크플로는 모른다로 두어 막지 않는다. */
-const pictures = ref<Record<string, boolean | undefined>>({});
+/** 워크플로마다 친구 실행을 막는 까닭(host 판정, ADR-0034). 못 읽은 워크플로는 모른다로 두어 막지 않는다. */
+const blocks = ref<Record<string, MemberBlock | undefined>>({});
 watch(customs, async (list) => {
   const read = await Promise.all(
     [...new Set(list.map((c) => c.workflow))].map(
-      async (w) => [w, (await api.workflow(w).catch(() => undefined))?.picture] as const,
+      async (w) => [w, (await api.workflow(w).catch(() => undefined))?.memberBlock] as const,
     ),
   );
-  pictures.value = Object.fromEntries(read);
+  blocks.value = Object.fromEntries(read);
 });
 const workflows = computed(() =>
   customs.value.map((c) => ({
     id: c.id,
     name: c.name,
     shared: !!state.value?.published.includes(c.id),
-    picture: pictures.value[c.workflow],
+    block: blocks.value[c.workflow],
   })),
 );
 const members = computed(() => state.value?.members ?? []);

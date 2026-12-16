@@ -4,11 +4,13 @@
 
 ## 디스크 없는 실행
 
-1. 참여자 실행의 서버 사본에서 출력 노드(`SaveImage`·`PreviewImage`)를 `SaveImageWebsocket`으로 바꾼다. 원래 노드의 입력 연결은 그대로 잇는다. ComfyUI 출력·임시 폴더에 파일이 생기지 않는다. 엔진에 `SaveImageWebsocket`이 없으면 참여자 실행은 `503`(디스크로 대신 쓰지 않음).
+1. 참여자 실행의 서버 사본에서 출력 노드를 웹소켓 출력으로 바꾼다(`ADR-0034`). 원래 노드의 입력 연결은 그대로 잇는다. ComfyUI 출력·임시 폴더에 파일이 생기지 않는다.
+   - 그림(`SaveImage`·`PreviewImage`) → `SaveImageWebsocket`. 소리(`SaveAudio`·`SaveAudioMP3`·`SaveAudioOpus`·`PreviewAudio`) → `BittenStreamOutput`(WAV, bitten 프레임).
+   - 바꿔야 할 노드가 그 엔진에 없거나 `BittenStreamOutput` 판이 `BITTEN_NODE_VERSION`과 다르면 참여자 실행은 `503`(`member.nodeMissing`, 디스크로 대신 쓰지 않음). 표에 없는 출력(영상 등)만 있는 워크플로는 친구 실행 대상이 아니다.
    - 웹소켓 결과는 연결 전에 보내면 사라진다. 그래프를 넣기 전에 연결이 열릴 때까지 기다리고, 한도(기본 5초) 안에 못 열면 실행하지 않는다. clientId는 인스턴스마다 다르다(ComfyUI는 clientId당 소켓 하나라 같은 이름이면 결과를 빼앗긴다). 기록이 먼저 보여도 실행 끝 메시지(결과 프레임 뒤)를 받을 때까지(한도 15초) 완료로 보지 않는다.
    - 완료인데 받은 결과가 없으면 `failed`(`job.noOutput`). 빈 결과를 `done`으로 두지 않는다.
    - 참여자는 엔진을 고를 수 있다(`MemberRunDto.engine`, 목록은 `GET /api/member/engines` = `HOST-001` 엔진 상태, 주소·경로 없음). 등록되지 않은 엔진은 `400`. 같은 경로 워크플로가 그 엔진에 없으면 `404`.
-2. 실행이 끝나면(완료·실패·취소) 그 작업의 ComfyUI 기록(`/history`)을 지운다.
+2. 실행이 끝나면(완료·실패·취소) 중간 노드가 미리보기로 남긴 파일(기록의 ui 결과, 예: TTS 노드의 temp 소리)을 bitten 노드의 `/bitten/purge`로 먼저 지우고, 그 작업의 ComfyUI 기록(`/history`)을 지운다. purge는 bitten 클라이언트의 스트림 출력 실행에만 듣는다.
 
 ## 봉인
 
@@ -20,7 +22,8 @@
 
 ## 화면(검수: `App/홈/참여자`)
 
-- 참여자 갤러리 안내: "{host}님의 PC를 거쳐 만들고, PC에는 그림이 남지 않음".
+- 참여자 갤러리 안내: "{host}님의 PC를 거쳐 만들고, PC에는 결과가 남지 않음".
+- 푼 결과가 소리면(머리 바이트, `GAL-001` 7과 같은 판별) 방장 쪽과 같은 소리 그림·재생기로 보인다. 피드에 올릴 때 종류·파일 이름을 지킨다.
 - 열 수 없는 결과: "이 기기에서 열려면 복구 비밀번호가 필요해요".
 
 ## 범위 밖
@@ -29,5 +32,5 @@
 
 ## 검증
 
-- `SHARE-008.feature`(host Gherkin): 출력 노드 바꾸기, 봉인·열기 왕복과 다른 키로 못 엶.
+- `SHARE-008.feature`(host Gherkin): 출력 노드 바꾸기·친구 실행 판정, `share_008_audio_*`(bitten 프레임·소리 봉인·친구 기기 표시), 봉인·열기 왕복과 다른 키로 못 엶.
 - 실행 값(프롬프트·바꾼 값)도 그 작업 id로 봉인해 두고, 참여자 기기만 `GET /api/member/jobs/:id/settings`로 받아 푼다. 친구 홈 결과 아래 「쓴 프롬프트」로 보인다.

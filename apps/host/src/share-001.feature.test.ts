@@ -1,10 +1,9 @@
 import type { IncomingMessage } from 'node:http';
 import { describeFeature, loadFeature } from '@amiceli/vitest-cucumber';
 import { API, appManifest, memberKeysOf, memberName, roomTag } from '@bitten/contracts';
-import { type MemberValues, makesPicture, memberEditable, memberValues } from '@bitten/domain';
+import { type MemberValues, memberEditable, memberOutputs, memberValues } from '@bitten/domain';
 import { expect } from 'vitest';
 import { HttpError } from './errors.ts';
-import { routes } from './routes/index.ts';
 import { callerOf, createSharePolicy, MEMBER_COOKIE } from './share.ts';
 import { admit } from './share-access.ts';
 import { createMemoryStore } from './store.ts';
@@ -182,13 +181,15 @@ describeFeature(feature, ({ Scenario, ScenarioOutline }) => {
     Then('홈 화면 이름은 "<이름>"이다', () => expect(name).toBe(ex.이름));
   });
 
-  ScenarioOutline('그림을 만들지 않는 워크플로는 친구에게 보이지 않는다', ({ Given, Then }, ex) => {
+  ScenarioOutline('결과를 만들지 않는 워크플로는 친구에게 보이지 않는다', ({ Given, Then }, ex) => {
     let shown = false;
     Given('공개한 워크플로의 결과 노드가 {string}이다', (_, type: string) => {
-      shown = makesPicture({
-        '1': { class_type: 'X', inputs: {} },
-        '2': { class_type: type, inputs: { images: ['1', 0] } },
-      });
+      shown =
+        'ok' in
+        memberOutputs({
+          '1': { class_type: 'X', inputs: {} },
+          '2': { class_type: type, inputs: { images: ['1', 0] } },
+        });
     });
     Then('친구 목록에 {string}', (_, v: string) => expect(shown).toBe(v === '보인다'));
   });

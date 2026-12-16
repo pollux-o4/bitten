@@ -19,6 +19,8 @@ interface Live {
 
 const PREVIEW_IMAGE = 1;
 const PREVIEW_WITH_METADATA = 4;
+// ADR-0034 bitten 출력 노드(packages/comfy/nodes/bitten_output)
+const BITTEN_FRAME = 0x42540001;
 const MAX_BACKOFF = 30_000;
 
 const defaultSocket: SocketFactory = (url) => new WebSocket(url) as unknown as SocketLike;
@@ -70,20 +72,33 @@ export function createLiveFeed(url: string, make: SocketFactory = defaultSocket)
     if (msg.type && Object.hasOwn(textHandlers, msg.type)) textHandlers[msg.type]?.({ pid, d });
   }
 
+  function onRawPreview(buf: ArrayBuffer) {
+    if (!executing) return;
+    const e = entry(executing);
+    const image = new Uint8Array(buf.slice(8));
+    if (node && e.outputs?.has(node)) e.streamed = [...(e.streamed ?? []), image];
+    else e.preview = image;
+  }
+
+  /** 머리 길이 + JSON 머리 + 본문 프레임(미리보기 메타데이터 · bitten 결과). */
+  function onFramed(buf: ArrayBuffer, result: boolean) {
+    const len = new DataView(buf).getUint32(4);
+    const meta = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 8, len))) as {
+      prompt_id?: string;
+      node?: string;
+    };
+    const pid = meta.prompt_id ?? executing;
+    if (!pid) return;
+    const e = entry(pid);
+    const body = new Uint8Array(buf.slice(8 + len));
+    if (!result) e.preview = body;
+    else if (meta.node && e.outputs?.has(meta.node)) e.streamed = [...(e.streamed ?? []), body];
+  }
+
   function onBinary(buf: ArrayBuffer) {
-    const dv = new DataView(buf);
-    const kind = dv.getUint32(0);
-    if (kind === PREVIEW_IMAGE && executing) {
-      const e = entry(executing);
-      const image = new Uint8Array(buf.slice(8));
-      if (node && e.outputs?.has(node)) e.streamed = [...(e.streamed ?? []), image];
-      else e.preview = image;
-    } else if (kind === PREVIEW_WITH_METADATA) {
-      const len = dv.getUint32(4);
-      const meta = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 8, len))) as { prompt_id?: string };
-      const pid = meta.prompt_id ?? executing;
-      if (pid) entry(pid).preview = new Uint8Array(buf.slice(8 + len));
-    }
+    const kind = new DataView(buf).getUint32(0);
+    if (kind === PREVIEW_IMAGE) onRawPreview(buf);
+    else if (kind === PREVIEW_WITH_METADATA || kind === BITTEN_FRAME) onFramed(buf, kind === BITTEN_FRAME);
   }
 
   function connect() {

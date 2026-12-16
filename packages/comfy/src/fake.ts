@@ -1,8 +1,32 @@
-import type { ComfyPort, HistoryItem, NodeLocale, RunState } from '@bitten/domain';
+import { BITTEN_STREAM, type ComfyPort, type HistoryItem, type NodeLocale, type RunState } from '@bitten/domain';
 import { fakeReading, fakeWidgetValues } from './fake-reading.ts';
 
 const FAKE_PNG =
   'iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAAZUlEQVR42u3QQREAAAQAMIm9BdOPHM4eK7Co7PksBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAgPsWp9+SaAph28kAAAAASUVORK5CYII=';
+
+/** 무음 8kHz 16bit 모노 WAV(ADR-0034 소리 결과). 가짜 엔진·테스트가 함께 쓴다. */
+export function silentWav(seconds = 1, rate = 8000): Uint8Array {
+  const data = Math.round(rate * seconds) * 2;
+  const b = new Uint8Array(44 + data);
+  const v = new DataView(b.buffer);
+  const tag = (at: number, s: string) => {
+    for (let i = 0; i < s.length; i++) v.setUint8(at + i, s.charCodeAt(i));
+  };
+  tag(0, 'RIFF');
+  v.setUint32(4, 36 + data, true);
+  tag(8, 'WAVEfmt ');
+  v.setUint32(16, 16, true);
+  v.setUint16(20, 1, true);
+  v.setUint16(22, 1, true);
+  v.setUint32(24, rate, true);
+  v.setUint32(28, rate * 2, true);
+  v.setUint16(32, 2, true);
+  v.setUint16(34, 16, true);
+  tag(36, 'data');
+  v.setUint32(40, data, true);
+  return b;
+}
+const FAKE_WAV = silentWav();
 
 export function createFakeComfy(
   id = 'fake',
@@ -15,11 +39,13 @@ export function createFakeComfy(
     inputs?: readonly string[];
     history?: readonly HistoryItem[];
     missingNodes?: readonly string[];
+    /** bitten 출력 노드 판(ADR-0034). 기본은 지금 판. */
+    nodeVersion?: string;
     locale?: NodeLocale;
   } = {},
 ): ComfyPort {
   const runs = new Map<string, number>();
-  const streams = new Set<string>();
+  const streams = new Map<string, Uint8Array>();
   const files = new Map<string, unknown>(Object.entries(opts.workflows ?? {}));
   const inputFiles = new Set<string>(opts.inputs ?? []);
   const mtimes = new Map<string, number>();
@@ -40,7 +66,8 @@ export function createFakeComfy(
       const step = (pid: string, t: number): RunState => {
         runs.set(pid, t);
         if (opts.fail) return { status: 'failed', progress: 0, images: [], error: 'fake failure' };
-        if (t >= 3 && streams.has(pid)) return { status: 'done', progress: 1, images: [], streamed: [png] };
+        const sent = streams.get(pid);
+        if (t >= 3 && sent) return { status: 'done', progress: 1, images: [], streamed: [sent] };
         if (t >= 3)
           return { status: 'done', progress: 1, images: [{ filename: `${pid}.png`, subfolder: '', type: 'output' }] };
         return { status: 'running', progress: t / 3, step: t, steps: 3, images: [] };
@@ -64,7 +91,9 @@ export function createFakeComfy(
     submitGraph: async (graph) => {
       const pid = `${id}-p${++n}`;
       runs.set(pid, 0);
-      if (Object.values(graph).some((node) => node.class_type === 'SaveImageWebsocket')) streams.add(pid);
+      const kinds = new Set(Object.values(graph).map((node) => node.class_type));
+      if (kinds.has(BITTEN_STREAM)) streams.set(pid, FAKE_WAV);
+      else if (kinds.has('SaveImageWebsocket')) streams.set(pid, png);
       return pid;
     },
     workflowFiles: async () =>
@@ -96,7 +125,8 @@ export function createFakeComfy(
     },
     interpret: async (wf) => fakeReading(wf),
     widgetValues: async (wf, values) => fakeWidgetValues(wf, values),
-    hasNode: async (classType) => !opts.missingNodes?.includes(classType),
+    hasNode: async (classType, version) =>
+      !opts.missingNodes?.includes(classType) && (version === undefined || version === (opts.nodeVersion ?? version)),
     forget: async (pid) => {
       runs.delete(pid);
       streams.delete(pid);

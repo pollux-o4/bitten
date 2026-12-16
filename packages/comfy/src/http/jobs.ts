@@ -1,5 +1,6 @@
 import {
   type ApiGraph,
+  BITTEN_STREAM,
   type ComfyPort,
   executionErrorText,
   type ImageRef,
@@ -27,7 +28,10 @@ interface HistoryEntry {
     readonly status_str?: string;
     readonly messages?: ReadonlyArray<unknown>;
   };
-  readonly outputs?: Record<string, { readonly images?: ReadonlyArray<ImageRef> }>;
+  readonly outputs?: Record<
+    string,
+    { readonly images?: ReadonlyArray<ImageRef>; readonly audio?: ReadonlyArray<ImageRef> }
+  >;
 }
 
 function extractError(messages: ReadonlyArray<unknown> | undefined): string {
@@ -41,7 +45,12 @@ function idsOf(items: ReadonlyArray<readonly unknown[]> | undefined): ReadonlySe
   return new Set((items ?? []).map((item) => item[1]));
 }
 
-const imagesOf = (entry: HistoryEntry) => Object.values(entry.outputs ?? {}).flatMap((out) => out.images ?? []);
+/** 결과 파일 참조: 그림과 소리(GAL-001 7, SaveAudio 계열은 `audio`). 미리보기(temp)는 결과가 아니다. */
+const imagesOf = (entry: HistoryEntry) =>
+  Object.values(entry.outputs ?? {}).flatMap((out) => [
+    ...(out.images ?? []),
+    ...(out.audio ?? []).filter((a) => a.type !== 'temp'),
+  ]);
 
 function rejectOnErrors(data: PromptResponse): void {
   const hasNodeErrors = data.node_errors !== undefined && Object.keys(data.node_errors).length > 0;
@@ -54,9 +63,10 @@ function rejectOnErrors(data: PromptResponse): void {
 }
 
 type JobsPort = Pick<ComfyPort, 'submitGraph' | 'observe' | 'cancel' | 'preview' | 'history' | 'hasNode' | 'forget'>;
-const STREAMED_OUTPUT = 'SaveImageWebsocket';
-
-const streamedNodes = (graph: ApiGraph) => Object.keys(graph).filter((k) => graph[k]?.class_type === STREAMED_OUTPUT);
+// SHARE-008 · ADR-0034
+const STREAMED_OUTPUTS = new Set(['SaveImageWebsocket', BITTEN_STREAM]);
+const streamedNodes = (graph: ApiGraph) =>
+  Object.keys(graph).filter((k) => STREAMED_OUTPUTS.has(graph[k]?.class_type ?? ''));
 
 export function createJobs(client: ComfyClient, id: string, socket?: SocketFactory, openTimeoutMs = 5_000): JobsPort {
   // ComfyUI는 clientId당 소켓 하나만 유지하므로 인스턴스별 고유 ID 필요
@@ -142,12 +152,17 @@ export function createJobs(client: ComfyClient, id: string, socket?: SocketFacto
 
     preview: (promptId) => live.preview(promptId),
 
-    async hasNode(classType) {
-      const info = await client.json<Record<string, unknown>>(`/object_info/${encodeURIComponent(classType)}`);
-      return Object.hasOwn(info, classType);
+    async hasNode(classType, version) {
+      const info = await client.json<Record<string, { description?: string }>>(
+        `/object_info/${encodeURIComponent(classType)}`,
+      );
+      if (!Object.hasOwn(info, classType)) return false;
+      return version === undefined || (info[classType]?.description ?? '').endsWith(`bitten/${version}`);
     },
 
     async forget(promptId) {
+      // ADR-0034: 중간 노드 미리보기(ui 파일)를 먼저 지운다. 기록을 지우면 어떤 파일이었는지 잃는다.
+      await client.post('/bitten/purge', { prompt_id: promptId }).catch(() => undefined);
       await client.post('/history', { delete: [promptId] });
     },
 

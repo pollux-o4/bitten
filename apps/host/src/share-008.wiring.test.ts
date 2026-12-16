@@ -20,20 +20,24 @@ afterEach(() => {
   while (servers.length) servers.pop()?.close();
 });
 
-async function startHost(ids: readonly string[] = ['a']) {
+async function startHost(
+  ids: readonly string[] = ['a'],
+  graph: object = GRAPH,
+  missing: Record<string, string[]> = {},
+) {
   const submitted: ApiGraph[] = [];
   const forgotten: string[] = [];
   const ran: string[] = [];
   /** 읽기를 끊은 워크플로 파일(엔진이 나중에 못 읽게 된 경우). */
   const unreadable = new Set<string>();
   const make = (id: string): ComfyPort => {
-    const fake = createFakeComfy(id);
+    const fake = createFakeComfy(id, { missingNodes: missing[id] ?? [] });
     return {
       ...fake,
       // 워크플로 파일은 첫 엔진에만 있다(실기기: amd에만 있고 nvidia에는 없음).
       readWorkflow: async (file) => {
         if (id !== ids[0] || unreadable.has(file)) throw new Error('ENOENT');
-        return GRAPH;
+        return graph;
       },
       interpret: async (wf) => ({ notes: [], widgets: {}, shape: [], special: [], prompt: wf as never }),
       submitGraph: (g) => {
@@ -215,4 +219,43 @@ it('share_008_member_list_skips_workflow_engine_cannot_read', async () => {
   });
   expect(list.status).toBe(200);
   expect(((await list.json()) as Array<{ id: string }>).map((w) => w.id)).toEqual([ok]);
+});
+
+// ADR-0034: 소리 결과도 디스크 없이(bitten 노드) 봉인된다. 판정은 방장 목록·친구 목록·실행이 같다.
+it('share_008_audio_member_run_streams_and_seals_wav', async () => {
+  const VOICE = {
+    '6': { class_type: 'CLIPTextEncode', inputs: { text: '안녕' } },
+    '9': { class_type: 'SaveAudio', inputs: { audio: ['6', 0], filename_prefix: 'audio/x' } },
+  };
+  const h = await startHost(['a', 'b'], VOICE, { b: ['BittenStreamOutput'] });
+  await h.call('PUT', '/api/share/enabled', { enabled: true });
+  const detail = (await (await h.call('GET', '/api/workflows/a%3Ap.json')).json()) as { memberBlock?: string };
+  expect(detail.memberBlock).toBeUndefined();
+  const { id } = (await (await h.call('POST', '/api/customs', { workflow: 'a:p.json', name: '목소리' })).json()) as {
+    id: string;
+  };
+  await h.call('PUT', '/api/share/published', { customIds: [id] });
+  const { code } = (await (await h.call('POST', '/api/share/invites')).json()) as { code: string };
+  const minji = generateKeyPairSync('ec', { namedCurve: 'P-256' });
+  const sealKey = minji.publicKey.export({ format: 'jwk' });
+  const res = await h.call('POST', '/api/share/memberships', { code, name: '민지', sealKey });
+  const cookie = (res.headers.get('set-cookie') ?? '').split(';')[0] ?? '';
+  const as = (method: string, path: string, body?: unknown) =>
+    h.call(method, path, body, { cookie, 'x-forwarded-for': 'm' });
+
+  const list = (await (await as('GET', '/api/member/workflows')).json()) as unknown[];
+  expect(list).toHaveLength(1);
+  const blocked = await as('POST', '/api/member/runs', { workflowId: id, values: {}, engine: 'b' });
+  expect(blocked.status).toBe(503);
+  expect(await blocked.json()).toMatchObject({ code: 'share.nodeMissing' });
+  expect(h.submitted).toEqual([]);
+
+  expect((await as('POST', '/api/member/runs', { workflowId: id, values: {} })).status).toBe(200);
+  expect(h.submitted[0]?.['9']).toEqual({ class_type: 'BittenStreamOutput', inputs: { audio: ['6', 0] } });
+  for (let i = 0; i < 3; i++) await h.reconciler.tick();
+  const [done] = (await (await as('GET', '/api/member/jobs')).json()) as Array<{ status: string; assetIds: string[] }>;
+  expect(done?.status).toBe('done');
+  expect(h.store.assets.list()).toEqual([]);
+  const file = new Uint8Array(await (await as('GET', `/api/member/assets/${done?.assetIds[0]}/file`)).arrayBuffer());
+  expect(Buffer.from(open(minji.privateKey, file)).subarray(0, 4).toString()).toBe('RIFF');
 });
