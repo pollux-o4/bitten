@@ -21,7 +21,7 @@ import {
   type WorkflowDetailDto,
 } from '@bitten/contracts';
 import type { Connect, Plugin } from 'vite';
-import { OCCUPANCY_EXTREME } from './extremes.ts';
+import { FEED_EXTREME, OCCUPANCY_EXTREME } from './extremes.ts';
 import { DM_PATH, dmRespond } from './fake-dm.ts';
 
 export const SCENARIOS = [
@@ -51,6 +51,7 @@ export const SCENARIOS = [
   'plan-grace',
   'shared-empty',
   'shared-circle',
+  'shared-extreme',
   'shared-closed',
   'member-running',
   'member-waiting-extreme',
@@ -827,6 +828,8 @@ const sharedItems = (s: Scenario) =>
     ? []
     : s === 'shared-circle'
       ? circleItems()
+      : s === 'shared-extreme'
+        ? feedExtremeItems()
       : [
           {
             id: 's1',
@@ -978,8 +981,28 @@ function pageOfFake<T extends { id: string }>(items: readonly T[], qs: URLSearch
   return items.slice(from, limit ? from + Number(limit) : undefined);
 }
 
+/** 피드 극한: 서클 그대로에 본문 상한·무공백 본문·채널 지정. */
+const feedExtremeItems = () =>
+  circleItems().map((i, n) => ({
+    ...i,
+    body: n % 2 ? FEED_EXTREME.unbroken : FEED_EXTREME.body,
+    channel: `ch${n % FEED_EXTREME.channels.length}`,
+  }));
+const feedChannels = (s: Scenario) =>
+  s === 'shared-extreme'
+    ? FEED_EXTREME.channels.map((name, i) => ({
+        id: `ch${i}`,
+        name,
+        owner: 'host',
+        mine: i % 2 === 0,
+        editable: i % 2 === 0,
+      }))
+    : [];
+
 /** SHARE-006·009 공용 갤러리·프로필(스키마 없는 응답이라 표 밖). */
 function sharedRespond(s: Scenario, path: string, qs: URLSearchParams): { type: string; body: string } | undefined {
+  if (path === API.memberChannels || path === API.sharedChannels)
+    return { type: 'application/json', body: JSON.stringify({ channels: feedChannels(s), remaining: 3 }) };
   if (path === API.memberGallery || path === API.sharedGallery)
     return {
       type: 'application/json',

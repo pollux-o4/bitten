@@ -19,9 +19,10 @@ export const Circle = {
   loaders: [scenario('shared-circle', 'gallery')],
 };
 export const Owner = {
-  name: '방장 · 채널 관리',
+  // 극한 시드: 채널 많음·이름 상한 무공백·본문 상한(FEED_EXTREME). 머리 한 줄·채널 시트가 버티는지 본다.
+  name: '방장 · 채널 관리(극한)',
   args: { side: 'owner' },
-  loaders: [scenario('idle', 'gallery')],
+  loaders: [scenario('shared-extreme', 'gallery')],
   play: openChannels,
 };
 export const Empty = { name: '빈 · 아직 올라온 게시물 없음', loaders: [scenario('shared-empty', 'gallery')] };

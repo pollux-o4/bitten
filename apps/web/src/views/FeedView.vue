@@ -16,6 +16,7 @@ import {
   BCircleRow,
   BEmpty,
   BGlassBar,
+  BIcon,
   BModalSheet,
   BPageBar,
   BPostCard,
@@ -230,8 +231,13 @@ defineExpose({ reload: reloadAll, items });
       @message="circle.go({ kind: 'chat', key: $event })"
     />
     <template v-else>
-      <BPageBar sticky quiet :title="t('feed.dock.feed')" :actions="nav.head.value" @select="nav.run" />
-      <BChannelBar v-if="phase === 'ready'" v-model="currentChannel" :channels="channels" @manage="channelSheet = true" />
+      <!-- 머리 한 줄: 채널 칩 · 채널 관리 · 화면 동작(글쓰기·활동·메시지). 줄을 쌓지 않아 아이콘이 한 기준선에 선다. -->
+      <BPageBar sticky quiet class="head" :title="t('feed.dock.feed')" :actions="nav.head.value" @select="nav.run">
+        <template v-if="phase === 'ready'" #title>
+          <h2 class="b-tab-title">{{ t('feed.dock.feed') }}</h2>
+          <BChannelBar v-model="currentChannel" class="chans" :channels="channels" @manage="channelSheet = true" />
+        </template>
+      </BPageBar>
       <BSkeleton v-if="phase === 'loading'" kind="post" :rows="2" :label="t('gallery.shelf.loading')" />
       <BEmpty v-else-if="phase === 'closed'" icon="lock" :title="t('gallery.shelf.closed')">{{ t('gallery.shelf.closedNote') }}</BEmpty>
       <BEmpty v-else-if="phase === 'failed'" icon="cloud" :title="t('gallery.shelf.failed')">
@@ -262,7 +268,7 @@ defineExpose({ reload: reloadAll, items });
       <ListEnd v-if="phase === 'ready'" :state="more" @more="loadMore" />
     </template>
     <Transition name="v-sheet">
-      <BModalSheet v-if="draft.open.value" wide :title="t('feed.post.compose')" :close-label="t('viewer.close.label')" @close="draft.close">
+      <BModalSheet v-if="draft.open.value" dialog fit :title="t('feed.post.compose')" :close-label="t('viewer.close.label')" @close="draft.close">
         <BPostComposer
           v-model:body="draft.body.value"
           :attachments="draft.attachments.value"
@@ -277,8 +283,9 @@ defineExpose({ reload: reloadAll, items });
           :notice="draft.notice.value"
           @add="draft.add"
           @publish="draft.publish"
-        />
-        <BPressButton variant="secondary" @click="pickMine">{{ t('feed.compose.fromMine') }}</BPressButton>
+        >
+          <template #sources><BPressButton variant="secondary" @click="pickMine"><BIcon name="photos" :size="18" />{{ t('feed.compose.fromMine') }}</BPressButton></template>
+        </BPostComposer>
       </BModalSheet>
     </Transition>
     <Transition name="v-sheet">
@@ -330,6 +337,8 @@ defineExpose({ reload: reloadAll, items });
   </div>
 </template>
 <style scoped>
+.head.head{padding-left:8px}
+.chans{flex:1;min-width:0}
 .feed{max-width:470px;width:100%;margin:0 auto;display:flex;flex-direction:column}
 .dock{position:fixed;left:16px;right:16px;bottom:calc(14px + env(safe-area-inset-bottom));max-width:480px;margin:0 auto;z-index:25}
 </style>

@@ -12,6 +12,8 @@ const props = defineProps<{
   anchor?: HTMLElement | undefined;
   fit?: boolean;
   wide?: boolean;
+  /** 글쓰기 같은 양식: 좁은 화면은 아래 시트, 넓은 화면은 가운데 대화 상자(제목·여백 유지, X·Threads 작성 창 관례). */
+  dialog?: boolean;
 }>();
 const emit = defineEmits<{ close: [] }>();
 const root = ref<HTMLElement>();
@@ -49,7 +51,7 @@ onUnmounted(() => {
 const { down, move, up } = useSheetDrag(root, () => emit('close'));
 </script>
 <template>
-  <div class="scrim" :class="{ wide }" @click.self="emit('close')">
+  <div class="scrim" :class="{ wide, dialog }" @click.self="emit('close')">
     <section ref="root" class="b-modal-sheet sheet" :class="{ fit }" role="dialog" tabindex="-1" aria-modal="true" :aria-label="title" :style="spot">
       <header class="head" @pointerdown="down" @pointermove="move" @pointerup="up" @pointercancel="up">
         <div class="grab" aria-hidden="true" />
@@ -93,5 +95,11 @@ const { down, move, up } = useSheetDrag(root, () => emit('close'));
   .scrim.wide .head{position:absolute;top:0;right:0;z-index:1;display:block;padding:10px 12px}
   .scrim.wide .title{display:none}
   .scrim.wide .close{margin:0}
+  .scrim.dialog{align-items:center;justify-content:center;padding:48px 24px;box-sizing:border-box;background:color-mix(in srgb,var(--media-bg) 56%,transparent)}
+  .scrim.dialog .sheet{position:relative;inset:auto;width:min(600px,100%);max-height:min(760px,100%);transform-origin:center}
+  .scrim.dialog .head{grid-template-columns:44px 1fr 44px;padding:10px 12px 6px;border-bottom:1px solid color-mix(in srgb,var(--ink) 8%,transparent)}
+  .scrim.dialog .title{grid-column:2;justify-self:center}
+  .scrim.dialog .close{grid-column:3;grid-row:1;margin:0}
+  .scrim.dialog .body{padding:16px 20px 20px}
 }
 </style>

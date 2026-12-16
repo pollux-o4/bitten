@@ -37,3 +37,19 @@ export const VIEWER_EXTREMES = [
   { prompt: UNBROKEN_PROMPT, ...PANORAMA },
   { ...TOWER },
 ] as const;
+
+/** 피드 극한(SHARE-013): 채널 이름 상한(CHANNEL_NAME_MAX=24) 무공백 · 채널 많음 · 본문 상한(POST_TEXT_MAX=1000). */
+export const FEED_EXTREME = {
+  channels: [
+    'Wolfeschlegelsteinhausen',
+    '주말에올린그림모아보는채널이름스물넷',
+    'cyberpunk',
+    '풍경',
+    '인물',
+    'SDXL_FaceDetailer_Tests',
+    '밈',
+    'night-city-neon-rain-35mm',
+  ],
+  body: `${'비 오는 골목의 네온 간판이 젖은 아스팔트에 번지는 장면. '.repeat(30)}`.slice(0, 1000),
+  unbroken: 'x'.repeat(400),
+} as const;

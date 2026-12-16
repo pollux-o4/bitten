@@ -17,6 +17,7 @@ const emit = defineEmits<{ manage: [] }>();
       <BChip v-for="c in channels" :key="c.id" class="c" :pressed="current === c.id" :title="c.name" @toggle="current = c.id">#{{ c.name }}</BChip>
     </div>
     <BPressButton variant="plain" shape="round" class="manage" :label="t('feed.channel.manage')" @click="emit('manage')"><BIcon name="settings" :size="18" /></BPressButton>
+    <slot name="end" />
   </div>
 </template>
 <style scoped>
