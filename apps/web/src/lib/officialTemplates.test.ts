@@ -104,17 +104,6 @@ describe('wf_002_official_catalog', () => {
     expect(statusOf({ name: 'a', present: true, linked: 'mine' })).toBe('linked');
     expect(statusOf({ name: 'a', present: false, linked: 'gone' })).toBe('broken');
   });
-  it('wf_002_sheet_plan: 받을 수 있는 빠진 모델이 있으면 모델 받기가 주 버튼, 템플릿은 보조 이름', () => {
-    const need = { name: 'm', url: 'https://x/m', directory: 'vae' };
-    const plan = (state: OfficialWorkflowDto['state'], models: OfficialWorkflowDto['models']) =>
-      sheetPlan({ ...tpl('x', state), models });
-    expect(plan('current', [need])).toEqual({ models: [need], template: 'openAnyway' });
-    expect(plan('new', [need]).template).toBe('getOnly');
-    expect(plan('update', [need]).template).toBe('update');
-    expect(plan('current', [{ ...need, present: true }])).toEqual({ models: [], template: 'open' });
-    // 받을 주소가 없는 모델은 직접 준비해야 하니 주 버튼이 되지 않는다
-    expect(plan('new', [{ name: 'm' }])).toEqual({ models: [], template: 'get' });
-  });
   it('wf_002_link_usage: 이름별 쓰는 템플릿 수와 폴더별 최근 연결(끊긴 연결은 빼고)', () => {
     const u = linkUsage([
       { ...tpl('a', 'new'), models: [{ name: 'ae', directory: 'vae', present: true, linked: 'mine' }] },

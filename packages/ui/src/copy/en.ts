@@ -278,7 +278,6 @@ const dict = {
   'official.sheet.hint': 'Models you download yourself are found once placed in the ComfyUI models folder',
   'official.sheet.rescan': 'Scan again',
   'official.sheet.openAnyway': 'Open without models',
-  'official.sheet.getOnly': 'Get template only',
   'official.model.ready': 'Ready',
   'official.model.mine': 'My file',
   'official.model.gone': 'Link broken',

@@ -4,6 +4,7 @@ import { BError, BIcon, BMediaTile, BPressButton, BSegmented, locale, t, useModa
 import { computed, ref, watch } from 'vue';
 import { bytes } from '../lib/format';
 import {
+  autoOpensAfterGet,
   knownBytes,
   localized,
   modelKey,
@@ -56,22 +57,20 @@ const text = computed(() => localized(props.item, hasKo.value ? lang.value : 'en
 const plan = computed(() => sheetPlan(props.item));
 const planBytes = computed(() => knownBytes(plan.value.models));
 const ACT: Record<TemplateAct, string> = {
-  get: t('official.sheet.openNow'),
+  openNow: t('official.sheet.openNow'),
   update: t('official.item.update'),
   open: t('official.sheet.open'),
   openAnyway: t('official.sheet.openAnyway'),
-  getOnly: t('official.sheet.getOnly'),
 };
 const meta = computed(() =>
   [text.value.group, props.item.api ? t('official.card.apiFact') : undefined].filter(Boolean).join(' · '),
 );
-const opens = computed(() => plan.value.template === 'open' || plan.value.template === 'openAnyway');
 const anyMissing = computed(() => props.item.models.some((m) => !m.present));
 async function act() {
-  if (opens.value) return emit('open');
-  const autoOpen = plan.value.template === 'get';
+  const { template, needsGet } = plan.value;
+  if (!needsGet) return emit('open');
   await o.get([props.item.path]);
-  if (autoOpen && !o.error.value) emit('open');
+  if (template !== 'update' && autoOpensAfterGet(!o.error.value, linkTarget.value !== undefined)) emit('open');
 }
 </script>
 <template>

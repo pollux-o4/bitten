@@ -33,13 +33,24 @@ export function statusOf(m: OfficialModel): ModelStatus {
 
 const downloadable = (models: readonly OfficialModel[]) => models.filter((m) => m.url && m.directory);
 
-export type TemplateAct = 'get' | 'update' | 'open' | 'openAnyway' | 'getOnly';
-export function sheetPlan(item: OfficialWorkflowDto): { models: OfficialModel[]; template: TemplateAct } {
-  const base: TemplateAct = item.state === 'update' ? 'update' : item.state === 'current' ? 'open' : 'get';
-  const models = downloadable(item.models.filter((m) => !m.present));
-  if (!models.length) return { models, template: base };
-  return { models, template: base === 'open' ? 'openAnyway' : base === 'get' ? 'getOnly' : base };
+export type TemplateAct = 'update' | 'open' | 'openNow' | 'openAnyway';
+export interface SheetPlan {
+  /** 주 버튼으로 받을 빠진 모델(받을 주소가 있는 것만). */
+  readonly models: OfficialModel[];
+  readonly template: TemplateAct;
+  /** 열기 전에 템플릿 파일부터 받아야 하는지. */
+  readonly needsGet: boolean;
 }
+export function sheetPlan(item: OfficialWorkflowDto): SheetPlan {
+  const missing = item.models.filter((m) => !m.present);
+  const models = downloadable(missing);
+  const needsGet = item.state !== 'current';
+  if (item.state === 'update') return { models, template: 'update', needsGet };
+  const template = missing.length ? 'openAnyway' : needsGet ? 'openNow' : 'open';
+  return { models, template, needsGet };
+}
+/** 받기가 끝난 뒤 자동으로 여는 건 사용자가 그 사이 다른 일(연결)을 시작하지 않았을 때만. */
+export const autoOpensAfterGet = (ok: boolean, linking: boolean) => ok && !linking;
 
 export interface LinkUsage {
   readonly uses: ReadonlyMap<string, number>;

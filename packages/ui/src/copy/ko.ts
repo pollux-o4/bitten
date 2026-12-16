@@ -278,7 +278,6 @@ export const ko = {
   'official.sheet.hint': '직접 받은 모델은 ComfyUI models 폴더에 넣으면 자동 인식',
   'official.sheet.rescan': '다시 찾기',
   'official.sheet.openAnyway': '모델 없이 열기',
-  'official.sheet.getOnly': '템플릿만 받기',
   'official.model.ready': '있음',
   'official.model.mine': '내 파일',
   'official.model.gone': '연결 끊김',
