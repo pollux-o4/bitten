@@ -8,7 +8,6 @@ export interface TemplateEntry {
   path: string;
   title: string;
   hash: string;
-  models: OfficialWorkflowDto['models'];
   card?: TemplateCard;
 }
 
@@ -32,12 +31,6 @@ export interface TemplateSource {
 
 export type ModelRef = OfficialWorkflowDto['models'][number];
 
-function toModel(m: unknown): ModelRef | undefined {
-  if (typeof m === 'string') return { name: m };
-  if (m && typeof m === 'object' && typeof (m as ModelRef).name === 'string') return m as ModelRef;
-  return undefined;
-}
-
 /** 원격 버전을 이름·날짜·크기의 해시로 둔다(내용 해시가 없음). */
 function parseTemplateIndex(raw: unknown, ko?: unknown): TemplateEntry[] {
   const kos = koIndex(ko);
@@ -57,12 +50,10 @@ function parseTemplateIndex(raw: unknown, ko?: unknown): TemplateEntry[] {
       : createHash('sha256')
           .update(`${name}|${item.date ?? ''}|${item.size ?? ''}`)
           .digest('hex');
-    const models = Array.isArray(item.models) ? item.models.map(toModel).filter((m) => m !== undefined) : [];
     return {
       path,
       title: String(item.title ?? name ?? path),
       hash,
-      models,
       card: withKo(cardOf(item, name, section), kos.get(name)),
     };
   });
@@ -136,8 +127,8 @@ export function workflowModels(raw: unknown): ModelRef[] {
       const models = (n as { properties?: { models?: unknown } })?.properties?.models;
       if (!Array.isArray(models)) continue;
       for (const m of models) {
-        const r = toModel(m);
-        if (r?.url && r.directory)
+        const r = m as Partial<ModelRef> | null;
+        if (typeof r?.name === 'string' && r.url && r.directory)
           out.set(`${r.directory}/${r.name}`, { name: r.name, url: r.url, directory: r.directory });
       }
     }

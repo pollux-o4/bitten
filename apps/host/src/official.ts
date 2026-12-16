@@ -73,13 +73,38 @@ async function readCurrent(engine: ComfyPort, relPath: string): Promise<{ raw: u
 }
 
 const READ_LIMIT = 8;
-async function mapLimit<T, R>(items: readonly T[], limit: number, fn: (item: T) => Promise<R>): Promise<R[]> {
+// 원격 템플릿은 버전 해시가 같으면 내용도 같다: 엔진·경로·해시로 한 번만 읽는다.
+const REMOTE_MEMO_MAX = 4096;
+const remoteMemo = new Map<string, Promise<ModelRef[]>>();
+function remoteModels(engineId: string, source: TemplateSource, entry: { path: string; hash: string }) {
+  const key = `${engineId}|${entry.path}|${entry.hash}`;
+  let hit = remoteMemo.get(key);
+  if (!hit) {
+    // 실패는 기억하지 않는다: 다음 목록 요청에서 다시 읽는다.
+    hit = source
+      .fetch(entry.path)
+      .then((bytes) => workflowModels(JSON.parse(new TextDecoder().decode(bytes))))
+      .catch(() => {
+        remoteMemo.delete(key);
+        return [];
+      });
+    if (remoteMemo.size >= REMOTE_MEMO_MAX) remoteMemo.delete(remoteMemo.keys().next().value as string);
+    remoteMemo.set(key, hit);
+  }
+  return hit;
+}
+
+async function mapLimit<T, R>(
+  items: readonly T[],
+  limit: number,
+  fn: (item: T, i: number) => Promise<R>,
+): Promise<R[]> {
   const out = new Array<R>(items.length);
   let next = 0;
   const worker = async () => {
     while (next < items.length) {
       const i = next++;
-      out[i] = await fn(items[i] as T);
+      out[i] = await fn(items[i] as T, i);
     }
   };
   await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
@@ -134,13 +159,16 @@ export function createOfficialService(deps: {
     const currents = await mapLimit(entries, READ_LIMIT, (e) =>
       saved.has(`${OFFICIAL_DIR}/${e.path}`) ? readCurrent(engine, e.path) : Promise.resolve(undefined),
     );
+    // 모델의 정본은 워크플로 파일: 받아 둔 사본, 없으면 그 원격 버전.
+    const modelsOf = await mapLimit(entries, READ_LIMIT, (e, i) => {
+      const c = currents[i];
+      return c ? Promise.resolve(workflowModels(c.raw)) : remoteModels(engineId, source, e);
+    });
     for (const [i, entry] of entries.entries()) {
       const hashB = manifest[entry.path];
       const current = currents[i];
       const hashC = current?.hash;
-      // 받아 둔 워크플로가 있으면 그 안의 받을 주소·폴더가 정본이다(index에는 이름만 있다).
-      const inFile = current ? workflowModels(current.raw) : [];
-      const models = inFile.length > 0 ? inFile : entry.models;
+      const models = modelsOf[i] ?? [];
       out.push({
         path: entry.path,
         title: entry.title,

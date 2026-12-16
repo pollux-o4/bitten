@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { createApp } from './app.ts';
 import { createEngineRegistry } from './engine-registry.ts';
 import { createOfficialService, hashWorkflowData, OFFICIAL_DIR } from './official.ts';
-import { createHttpTemplateSource, type TemplateEntry, type TemplateSource } from './official-source.ts';
+import { createHttpTemplateSource, type TemplateSource } from './official-source.ts';
 import { createFileStore } from './store.ts';
 import { listWorkflows } from './workflow-files.ts';
 
@@ -39,26 +39,35 @@ const VALID_WORKFLOW_USER = {
   version: 0.4,
 };
 
+type FixtureModel = { name: string; url: string; directory: string };
+// 실제 템플릿처럼 받을 모델은 워크플로 노드 properties.models에 담는다.
+const withModels = (data: unknown, models?: FixtureModel[]) => {
+  if (!models) return data;
+  const w = data as { nodes: object[] };
+  return { ...w, nodes: w.nodes.map((n, i) => (i === 0 ? { ...n, properties: { models } } : n)) };
+};
+
 function makeFixtureSource(
-  items: Record<string, { title: string; data: unknown; models?: TemplateEntry['models']; failFetch?: boolean }>,
+  items: Record<string, { title: string; data: unknown; models?: FixtureModel[]; failFetch?: boolean }>,
 ): TemplateSource {
+  const dataOf = (item: { data: unknown; models?: FixtureModel[] }) => withModels(item.data, item.models);
   return {
     async list() {
       return Object.entries(items).map(([path, item]) => ({
         path,
         title: item.title,
-        hash: hashWorkflowData(item.data),
-        models: item.models ?? [],
+        hash: hashWorkflowData(dataOf(item)),
       }));
     },
     async fetch(path: string) {
       const item = items[path];
       if (!item || item.failFetch) throw new Error(`fetch failed: ${path}`);
-      return new TextEncoder().encode(JSON.stringify(item.data));
+      return new TextEncoder().encode(JSON.stringify(dataOf(item)));
     },
   };
 }
 
+const U = 'https://x.test/ae.safetensors';
 const cleanups: (() => void)[] = [];
 afterEach(() => {
   while (cleanups.length) cleanups.pop()?.();
@@ -89,7 +98,7 @@ describe('wf_002_official', () => {
   });
   it('wf_002_official_states: judges all 5 states (new, deleted, update, modified, current)', async () => {
     const { store, comfy, engines } = setupEnv();
-    const fixture: Record<string, { title: string; data: unknown; models?: TemplateEntry['models'] }> = {
+    const fixture: Record<string, { title: string; data: unknown }> = {
       'image/new.json': { title: 'New', data: VALID_WORKFLOW_A },
       'image/deleted.json': { title: 'Deleted', data: VALID_WORKFLOW_A },
       'image/update.json': { title: 'Update', data: VALID_WORKFLOW_A },
@@ -237,7 +246,7 @@ describe('wf_002_official', () => {
           'image/flux.json': {
             title: 'Flux',
             data: VALID_WORKFLOW_A,
-            models: [{ name: 'flux.safetensors', size: 1024, license: 'Apache-2.0' }],
+            models: [{ name: 'flux.safetensors', url: 'https://x.test/flux.safetensors', directory: 'checkpoints' }],
           },
         }),
     });
@@ -372,7 +381,6 @@ describe('wf_002_official', () => {
     expect(entries[0]).toMatchObject({
       path: 'image_z_image_turbo.json',
       title: 'Z-Image-Turbo: Text to Image',
-      models: [{ name: 'Z-Image-Turbo' }],
     });
     expect(entries[0]?.hash).not.toBe('');
   });
@@ -415,6 +423,9 @@ describe('wf_002_official', () => {
       store,
       sourceFor: () => createHttpTemplateSource('http://engine.test', realFetch),
     });
+    // 받기 전에도 원격 워크플로의 모델이 보인다
+    const [before] = await svc.list(comfy.id);
+    expect(before?.models.map((m) => m.name)).toEqual(['ae.safetensors', 'zi.safetensors']);
     await svc.sync(comfy.id, ['image_z_image_turbo.json']);
     const [item] = await svc.list(comfy.id);
     // 받은 뒤 다시 열어도 '업데이트 있음'에 머물지 않는다
@@ -444,7 +455,11 @@ describe('wf_002_official', () => {
       store,
       templateSourceFor: () =>
         makeFixtureSource({
-          'a.json': { title: 'A', data: VALID_WORKFLOW_A, models: [{ name: 'ae.safetensors', directory: 'vae' }] },
+          'a.json': {
+            title: 'A',
+            data: VALID_WORKFLOW_A,
+            models: [{ name: 'ae.safetensors', url: U, directory: 'vae' }],
+          },
         }),
     });
     await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
@@ -453,7 +468,7 @@ describe('wf_002_official', () => {
     const base = `http://127.0.0.1:${typeof addr === 'object' && addr ? addr.port : 0}`;
     const list = (await (await fetch(`${base}/api/engines/${comfy.id}/official`)).json()) as { models: unknown[] }[];
     expect(list[0]?.models).toEqual([
-      { name: 'ae.safetensors', directory: 'vae', present: true, found: 'flux2/ae.safetensors' },
+      { name: 'ae.safetensors', url: U, directory: 'vae', present: true, found: 'flux2/ae.safetensors' },
     ]);
   });
 
@@ -470,7 +485,11 @@ describe('wf_002_official', () => {
       store,
       templateSourceFor: () =>
         makeFixtureSource({
-          'a.json': { title: 'A', data: VALID_WORKFLOW_A, models: [{ name: 'ae.safetensors', directory: 'vae' }] },
+          'a.json': {
+            title: 'A',
+            data: VALID_WORKFLOW_A,
+            models: [{ name: 'ae.safetensors', url: U, directory: 'vae' }],
+          },
         }),
     });
     await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
@@ -486,23 +505,23 @@ describe('wf_002_official', () => {
     const models = async () =>
       ((await (await fetch(`${base}/api/engines/${comfy.id}/official`)).json()) as { models: unknown[] }[])[0]?.models;
 
-    expect(await models()).toEqual([{ name: 'ae.safetensors', directory: 'vae', present: false }]);
+    expect(await models()).toEqual([{ name: 'ae.safetensors', url: U, directory: 'vae', present: false }]);
     expect((await link('moss-몰라.safetensors')).status).toBe(204);
     expect(await models()).toEqual([
-      { name: 'ae.safetensors', directory: 'vae', present: true, linked: 'moss-몰라.safetensors' },
+      { name: 'ae.safetensors', url: U, directory: 'vae', present: true, linked: 'moss-몰라.safetensors' },
     ]);
     await link('gone.safetensors');
     expect(await models()).toEqual([
-      { name: 'ae.safetensors', directory: 'vae', present: false, linked: 'gone.safetensors' },
+      { name: 'ae.safetensors', url: U, directory: 'vae', present: false, linked: 'gone.safetensors' },
     ]);
     await link(null);
-    expect(await models()).toEqual([{ name: 'ae.safetensors', directory: 'vae', present: false }]);
+    expect(await models()).toEqual([{ name: 'ae.safetensors', url: U, directory: 'vae', present: false }]);
     expect((await fetch(`${base}/api/engines/nope/model-links`, { method: 'PUT', body: '{}' })).status).toBe(404);
   });
 });
 
 describe('WF-002 공식 템플릿 조회 비용', () => {
-  it('wf_002_official_list_reads_only_saved_files', async () => {
+  it('wf_002_official_list_reads_saved_files_and_remote_once_per_version', async () => {
     const { engines, store } = setupEnv();
     const comfy = engines.list()[0] as ReturnType<typeof createFakeComfy>;
     await comfy.writeWorkflow('comfyui_official/t3.json', VALID_WORKFLOW_A, true);
@@ -515,9 +534,17 @@ describe('WF-002 공식 템플릿 조회 비용', () => {
     const items = Object.fromEntries(
       Array.from({ length: 20 }, (_, i) => [`t${i}.json`, { title: `t${i}`, data: VALID_WORKFLOW_A }]),
     );
-    const service = createOfficialService({ engines, store, sourceFor: () => makeFixtureSource(items) });
+    const fetched: string[] = [];
+    const sourceFor = () => {
+      const src = makeFixtureSource(items);
+      return { ...src, fetch: (p: string) => (fetched.push(p), src.fetch(p)) };
+    };
+    const service = createOfficialService({ engines, store, sourceFor });
     const list = await service.list('local');
-    expect(read).toEqual(['comfyui_official/t3.json']);
+    await service.list('local');
+    expect(read).toEqual(['comfyui_official/t3.json', 'comfyui_official/t3.json']);
+    // 받지 않은 템플릿의 원격 워크플로는 버전마다 한 번만 읽는다
+    expect(fetched).toHaveLength(19);
     expect(list.map((x) => x.path)).toEqual(Object.keys(items)); // 동시에 읽어도 순서는 그대로
     expect(list[3]?.state).toBe('current');
   });
