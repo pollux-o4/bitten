@@ -167,6 +167,8 @@ describe('createComfyHttp', () => {
               status: { status_str: 'success', messages: [] },
               outputs: {
                 '10': { images: [{ filename: 'out.png', subfolder: 'bitten', type: 'output' }] },
+                '13': { text: ['워크플로 자체 미리보기'] },
+                bitten_prompt_0: { text: ['A woman reading on a mat'] },
               },
             },
           });
@@ -193,6 +195,7 @@ describe('createComfyHttp', () => {
       status: 'done',
       progress: 1,
       images: [{ filename: 'out.png', subfolder: 'bitten', type: 'output' }],
+      texts: ['A woman reading on a mat'],
     });
 
     const failed = await runOf(engine, 'p-err');

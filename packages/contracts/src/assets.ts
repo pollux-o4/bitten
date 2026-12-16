@@ -13,6 +13,8 @@ export const AssetDto = v.object({
   id: v.string(),
   jobId: v.string(),
   prompt: v.string(),
+  /** GEN-001 실제 프롬프트: 인핸서 등을 거쳐 실제 들어간 프롬프트. 요청과 같거나 모르면 없음. */
+  usedPrompt: v.optional(v.string()),
   model: v.string(),
   width: v.number(),
   height: v.number(),

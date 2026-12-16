@@ -26,6 +26,8 @@ export interface RunState {
   readonly steps?: number;
   readonly images: readonly ImageRef[];
   readonly streamed?: readonly Uint8Array[];
+  /** GEN-001 실제 프롬프트: 프롬프트 탐침(PreviewAny)이 받은 실제 글. */
+  readonly texts?: readonly string[];
   readonly error?: string;
 }
 

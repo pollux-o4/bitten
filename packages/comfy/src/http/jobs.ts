@@ -4,6 +4,7 @@ import {
   type ComfyPort,
   executionErrorText,
   type ImageRef,
+  PROBE_PREFIX,
   PromptRejected,
   progressOf,
   type RunState,
@@ -30,7 +31,11 @@ interface HistoryEntry {
   };
   readonly outputs?: Record<
     string,
-    { readonly images?: ReadonlyArray<ImageRef>; readonly audio?: ReadonlyArray<ImageRef> }
+    {
+      readonly images?: ReadonlyArray<ImageRef>;
+      readonly audio?: ReadonlyArray<ImageRef>;
+      readonly text?: ReadonlyArray<unknown>;
+    }
   >;
 }
 
@@ -51,6 +56,12 @@ const imagesOf = (entry: HistoryEntry) =>
     ...(out.images ?? []),
     ...(out.audio ?? []).filter((a) => a.type !== 'temp'),
   ]);
+
+/** GEN-001 실제 프롬프트: 탐침 노드가 받은 글(PreviewAny ui.text). */
+const textsOf = (entry: HistoryEntry) =>
+  Object.entries(entry.outputs ?? {}).flatMap(([id, out]) =>
+    id.startsWith(PROBE_PREFIX) ? (out.text ?? []).filter((t): t is string => typeof t === 'string') : [],
+  );
 
 function rejectOnErrors(data: PromptResponse): void {
   const hasNodeErrors = data.node_errors !== undefined && Object.keys(data.node_errors).length > 0;
@@ -120,7 +131,14 @@ export function createJobs(client: ComfyClient, id: string, socket?: SocketFacto
     live.forget(id);
     if (entry.status?.status_str === 'error')
       return { status: 'failed', progress: 0, images: [], error: extractError(entry.status.messages) };
-    return { status: 'done', progress: 1, images: imagesOf(entry), ...(streamed ? { streamed } : {}) };
+    const texts = textsOf(entry);
+    return {
+      status: 'done',
+      progress: 1,
+      images: imagesOf(entry),
+      ...(streamed ? { streamed } : {}),
+      ...(texts.length ? { texts } : {}),
+    };
   }
 
   return {

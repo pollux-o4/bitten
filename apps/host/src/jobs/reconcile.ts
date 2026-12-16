@@ -2,7 +2,16 @@
 import { randomUUID } from 'node:crypto';
 import type { JobDto } from '@bitten/contracts';
 import { isActive, soundFields, soundInfo } from '@bitten/contracts';
-import { type ComfyPort, etaOf, judge, LOST_ERROR, nextStatus, type Observation, type RunState } from '@bitten/domain';
+import {
+  type ComfyPort,
+  etaOf,
+  judge,
+  LOST_ERROR,
+  nextStatus,
+  type Observation,
+  type RunState,
+  usedPromptOf,
+} from '@bitten/domain';
 import type { EngineSource } from '../engine-registry.ts';
 import { HttpError, messageOf } from '../errors.ts';
 import { saveSealed } from '../seal.ts';
@@ -87,7 +96,13 @@ const release = async (engine: ComfyPort | undefined, job: JobRecord) => {
   if (job.sealTo) await engine?.forget?.(job.promptId).catch(() => {});
 };
 
-type OutcomeSink = (store: Store, job: JobRecord, images: readonly Uint8Array[], at: number) => Promise<string[]>;
+type OutcomeSink = (
+  store: Store,
+  job: JobRecord,
+  images: readonly Uint8Array[],
+  at: number,
+  texts?: readonly string[],
+) => Promise<string[]>;
 
 /** 그림은 작업 설정 크기를 그대로 쓰고, 소리만 종류 칸으로 덮는다(GAL-001 7). */
 const soundOnly = (bytes: Uint8Array) => {
@@ -95,8 +110,9 @@ const soundOnly = (bytes: Uint8Array) => {
   return sound ? soundFields(sound) : {};
 };
 
-const toAssets: OutcomeSink = async (store, job, images, at) => {
+const toAssets: OutcomeSink = async (store, job, images, at, texts = []) => {
   const ids: string[] = [];
+  const usedPrompt = usedPromptOf(texts, job.prompt);
   for (const bytes of images) {
     const id = randomUUID();
     await store.assets.put(
@@ -104,6 +120,7 @@ const toAssets: OutcomeSink = async (store, job, images, at) => {
         id,
         jobId: job.id,
         prompt: job.prompt,
+        ...(usedPrompt ? { usedPrompt } : {}),
         model: job.model,
         width: job.width,
         height: job.height,
@@ -139,7 +156,7 @@ async function saveDone(store: Store, engine: ComfyPort, job: JobRecord, state: 
     store.saveJob({ ...idle(job), status: 'failed', error: NO_OUTPUT_ERROR });
     return release(engine, job);
   }
-  const assetIds = await (job.sealTo ? toSealed(job.sealTo) : toAssets)(store, job, images, at);
+  const assetIds = await (job.sealTo ? toSealed(job.sealTo) : toAssets)(store, job, images, at, state.texts);
   store.saveJob({ ...idle(job), status: 'done', progress: 1, assetIds });
   await release(engine, job);
 }

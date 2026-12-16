@@ -16,10 +16,12 @@ import {
   mainPromptKeys,
   memberEditable,
   nearestAspect,
+  PROBE_NODE,
   type ProFeature,
   pruneIdleBranches,
   type WorkflowOption,
   withoutDiskOutputs,
+  withPromptProbes,
 } from '@bitten/domain';
 import * as v from 'valibot';
 import { getCustom } from './customs.ts';
@@ -177,7 +179,10 @@ async function run(
         per[key] = img.engineInput ?? (await ensureInput(img.bytes, img.name));
       }
       const graph = runGraph(base, per);
-      return e.submitGraph(sealTo ? withoutDiskOutputs(graph) : graph);
+      if (sealTo) return e.submitGraph(withoutDiskOutputs(graph));
+      // GEN-001 실제 프롬프트: 엔진에 PreviewAny가 있을 때만 실제 프롬프트 탐침을 단다.
+      const probe = await e.hasNode?.(PROBE_NODE).catch(() => false);
+      return e.submitGraph(probe ? withPromptProbes(graph) : graph);
     },
   });
   if (sealTo) {

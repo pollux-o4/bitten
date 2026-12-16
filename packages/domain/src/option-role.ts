@@ -19,7 +19,7 @@ const named =
   (...names: string[]) =>
   (s: RoleSubject) =>
     names.includes(s.input);
-const PROMPT_INPUTS = ['text', 'prompt', 'positive'];
+export const PROMPT_INPUTS = ['text', 'prompt', 'positive'];
 const isPrompt = named(...PROMPT_INPUTS);
 const isSampling = named('steps', 'cfg', 'guidance', 'sampler_name', 'scheduler', 'denoise', 'sigmas');
 const isSize = named('width', 'height', 'megapixels', 'aspect_ratio', 'resolution');

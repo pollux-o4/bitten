@@ -51,6 +51,7 @@ export {
 } from './model-link.ts';
 export { MODEL_FILE } from './option-role.ts';
 export { progressOf } from './progress.ts';
+export { PROBE_NODE, PROBE_PREFIX, usedPromptOf, withPromptProbes } from './prompt-probe.ts';
 export { PromptRejected } from './rejection.ts';
 export { isSafeRelativePath } from './rel-path.ts';
 export { isSecretInput, isSecretKey, type SecretState, secretState } from './secret.ts';
