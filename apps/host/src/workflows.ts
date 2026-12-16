@@ -33,6 +33,7 @@ import {
 } from './workflow-files.ts';
 import { localizeLabels, localizeLayout, termsOf } from './workflow-names.ts';
 import { readWith } from './workflow-reading.ts';
+import { redactDetail } from './workflow-secret.ts';
 
 interface Deps {
   engines: EngineSource;
@@ -55,10 +56,20 @@ function withSurface(read: WorkflowReading, live: Live): WorkflowReading {
   };
 }
 
-export async function getWorkflowDetail(
-  deps: Pick<Deps, 'engines'> & Partial<Pick<Deps, 'store'>> & Pick<Deps, 'lang'>,
+type DetailDeps = Pick<Deps, 'engines'> & Partial<Pick<Deps, 'store'>> & Pick<Deps, 'lang'>;
+
+/** SEC-001: 밖으로 나가는 상세는 모두 이 문을 지나 비밀 칸이 가려진다. */
+export const getWorkflowDetail = async (
+  deps: DetailDeps,
   id: string,
   values: Readonly<Record<string, unknown>> = {},
+  live?: Live,
+): Promise<WorkflowDetailDto> => redactDetail(await readDetail(deps, id, values, live));
+
+async function readDetail(
+  deps: DetailDeps,
+  id: string,
+  values: Readonly<Record<string, unknown>>,
   live?: Live,
 ): Promise<WorkflowDetailDto> {
   const { engine, path, raw, modified } = await openWorkflowFile(deps.engines, id);

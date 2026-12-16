@@ -3,6 +3,7 @@ import { Name } from './common.ts';
 
 export const OPTION_KINDS = ['text', 'number', 'boolean', 'image'] as const;
 export const OPTION_ROLES = ['image', 'prompt', 'seed', 'negative', 'model', 'sampling', 'size', 'etc'] as const;
+const Secret = v.optional(v.picklist(['set', 'empty']));
 export const WorkflowOptionDto = v.object({
   key: v.string(),
   node: v.string(),
@@ -14,6 +15,7 @@ export const WorkflowOptionDto = v.object({
   label: v.optional(v.string()),
   hint: v.optional(v.string()),
   choices: v.optional(v.array(v.string())),
+  secret: Secret,
 });
 export type WorkflowOptionDto = v.InferOutput<typeof WorkflowOptionDto>;
 
@@ -69,6 +71,7 @@ const LayoutParts = {
             linked: v.optional(v.literal(true)),
             slot: v.optional(v.number()),
             action: v.optional(v.string()),
+            secret: Secret,
           }),
         ),
       ),

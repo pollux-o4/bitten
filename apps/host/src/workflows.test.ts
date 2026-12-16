@@ -399,3 +399,23 @@ describe('CUS-001 커스텀', () => {
     expect((await call('POST', `/api/customs/${c.id}/runs`, {})).status).toBe(404);
   });
 });
+
+describe('SEC-001 비밀 칸', () => {
+  it('sec_001_wiring 상세 응답과 실행 기록에 키가 없고 실행에는 파일 키가 그대로 쓰인다', async () => {
+    const graph = {
+      '3': { class_type: 'Api', inputs: { api_key: 'sk-file', text: 'cat' } },
+      '9': { class_type: 'SaveImage', inputs: { images: ['3', 0], filename_prefix: 'x' } },
+    };
+    const { engine, graphs } = spy('a', { 'x.json': graph });
+    const { call, store } = await start([engine]);
+    const id = encodeURIComponent('a:x.json');
+    const body = await (await call('GET', `/api/workflows/${id}`)).text();
+    expect(body).not.toContain('sk-file');
+    expect(v.parse(WorkflowDetailDto, JSON.parse(body)).options.find((o) => o.key === '3.api_key')?.secret).toBe('set');
+    await call('POST', `/api/workflows/${id}/runs`, { values: { '3.text': 'dog' } });
+    expect(graphs[0]?.['3']?.inputs.api_key).toBe('sk-file');
+    await call('POST', `/api/workflows/${id}/runs`, { values: { '3.api_key': 'sk-new' } });
+    expect(graphs[1]?.['3']?.inputs.api_key).toBe('sk-new');
+    expect(JSON.stringify(store.listJobs())).not.toContain('sk-');
+  });
+});

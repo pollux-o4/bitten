@@ -33,6 +33,7 @@ import { saveSealed } from './seal.ts';
 import type { Store } from './store.ts';
 import { parseWorkflowId } from './workflow-files.ts';
 import { type Loaded, loadPrompt } from './workflow-prompt.ts';
+import { withoutSecrets } from './workflow-secret.ts';
 import { getWorkflowDetail } from './workflows.ts';
 
 interface Deps {
@@ -168,7 +169,7 @@ async function run(
       workflow: plan.workflow,
       ...(plan.custom ? { custom: plan.custom } : {}),
       // WF-002 실행 기록: 워크플로 탭에서 보낸 값만 남긴다(커스텀은 커스텀이, 참여자 값은 봉인본이 가진다).
-      ...(!plan.custom && !sealTo && Object.keys(plan.values).length ? { values: plan.values } : {}),
+      ...(!plan.custom && !sealTo && Object.keys(plan.values).length ? { values: withoutSecrets(plan.values) } : {}),
       ...(first ? { sourceId: first.id } : {}),
       ...(sealTo ? { sealTo } : {}),
     },
@@ -182,7 +183,7 @@ async function run(
     },
   });
   if (sealTo) {
-    const settings = new TextEncoder().encode(JSON.stringify({ prompt: shown, values }));
+    const settings = new TextEncoder().encode(JSON.stringify({ prompt: shown, values: withoutSecrets(values) }));
     for (const job of jobs) saveSealed(deps.store, sealTo, job.id, deps.now(), settings);
   }
   return jobs;

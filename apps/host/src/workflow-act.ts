@@ -3,6 +3,7 @@ import type { WorkflowActDto, WorkflowActResultDto } from '@bitten/contracts';
 import type { SurfaceOutcome } from '@bitten/domain';
 import { HttpError } from './errors.ts';
 import { openWorkflowFile } from './workflow-files.ts';
+import { withoutSecrets } from './workflow-secret.ts';
 import { getWorkflowDetail } from './workflows.ts';
 
 type Deps = Parameters<typeof getWorkflowDetail>[0];
@@ -16,7 +17,7 @@ export async function actOnWorkflow(deps: Deps, id: string, dto: WorkflowActDto)
   const detail = await getWorkflowDetail(deps, id, values, out);
   return {
     detail,
-    values: { ...out.values },
+    values: withoutSecrets(out.values),
     layers: out.layers as WorkflowActResultDto['layers'],
     notices: [...out.notices],
     ...(out.error ? { error: out.error } : {}),
