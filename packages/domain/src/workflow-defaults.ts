@@ -13,12 +13,16 @@ function subgraphsOf(root: Json): Json[] {
 }
 
 /** 경로를 따라 내려가 마지막 노드가 든 그래프(최상위 또는 정의)와 노드 id. 없으면 undefined. */
-function locate(root: Json, path: string): { graph: Json; id: string } | undefined {
+function locate(
+  root: Json,
+  subgraphsById: ReadonlyMap<string, Json>,
+  path: string,
+): { graph: Json; id: string } | undefined {
   const ids = path.split(':');
   let graph: Json = root;
   for (const id of ids.slice(0, -1)) {
     const box = (Array.isArray(graph.nodes) ? graph.nodes.map(rec) : []).find((n) => sameId(n, id));
-    const def = box && subgraphsOf(root).find((s) => s.id === box.type);
+    const def = typeof box?.type === 'string' ? subgraphsById.get(box.type) : undefined;
     if (!def) return undefined;
     graph = def;
   }
@@ -30,10 +34,13 @@ function locate(root: Json, path: string): { graph: Json; id: string } | undefin
 export function applyWidgetValues(raw: unknown, values: WidgetValuesByPath): unknown {
   const root = rec(raw);
   if (!root) return raw;
+  const subs = subgraphsOf(root);
+  const subgraphsById = new Map<string, Json>();
+  for (const s of subs) if (typeof s.id === 'string') subgraphsById.set(s.id, s);
   // 그래프(최상위·정의)마다 바꿀 노드 id → 값을 모은다.
   const edits = new Map<Json, Map<string, readonly unknown[]>>();
   for (const [path, list] of Object.entries(values)) {
-    const at = locate(root, path);
+    const at = locate(root, subgraphsById, path);
     if (!at) continue;
     const m = edits.get(at.graph) ?? new Map<string, readonly unknown[]>();
     m.set(at.id, list);
@@ -54,7 +61,6 @@ export function applyWidgetValues(raw: unknown, values: WidgetValuesByPath): unk
   };
   const top = patch(root);
   const defs = rec(root.definitions);
-  const subs = subgraphsOf(root);
   const nextSubs = subs.map(patch);
   if (!defs || nextSubs.every((s, i) => s === subs[i])) return top;
   return { ...top, definitions: { ...defs, subgraphs: nextSubs } };

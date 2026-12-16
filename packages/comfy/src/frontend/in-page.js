@@ -95,12 +95,10 @@ const bittenPage = (() => {
     else acc.notes.push(`${node.type} #${node.id}`);
   }
 
-  /** 칸 등록: 먼저 나온 위젯이 주인. 입력 구성이 바뀌는 칸은 shape에도. */
+  /** 칸 등록: 제어 대상(slots)은 먼저 나온 위젯(승격 상자 우선), 저장 대상(owners)은 실제 리프 노드(!subgraph)가 주인. */
   function register(acc, key, node, w, id) {
-    if (!acc.slots.has(key)) {
-      acc.slots.set(key, w);
-      acc.owners.set(key, { id, node });
-    }
+    if (!acc.slots.has(key)) acc.slots.set(key, w);
+    if (!acc.owners.has(key) || !node.subgraph) acc.owners.set(key, { id, node });
     if (isDynamic(node, w.name)) acc.shape.push(key);
   }
 
@@ -260,9 +258,14 @@ const bittenPage = (() => {
    */
   async function widgetValues(workflow, values) {
     await load(workflow);
-    const shapeKeys = new Set(survey().shape);
-    await applyShape(Object.fromEntries(Object.entries(values).filter(([k]) => shapeKeys.has(k))));
-    const { slots, owners } = survey();
+    let seen = survey();
+    const shapeKeys = new Set(seen.shape);
+    const shapeEntries = Object.entries(values).filter(([k]) => shapeKeys.has(k));
+    if (shapeEntries.length) {
+      await applyShape(Object.fromEntries(shapeEntries));
+      seen = survey();
+    }
+    const { slots, owners } = seen;
     const touched = new Map();
     for (const [key, value] of Object.entries(values)) {
       const w = slots.get(key);
