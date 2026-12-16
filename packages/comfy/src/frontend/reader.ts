@@ -51,8 +51,9 @@ async function waitForApp(page: ChromePage, deadline: number): Promise<void> {
 }
 
 export function createFrontendReader({ launch = launchFound, idleMs = IDLE_MS }: Options = {}): FrontendReader {
-  const script = ['./surface.js', './in-page.js']
-    .map((f) => readFileSync(new URL(f, import.meta.url), 'utf8'))
+  // 비추기(surface)가 먼저 깔려야 읽기(in-page)가 쓴다. 경로는 글자 그대로 둬야 knip이 따라간다.
+  const script = [new URL('./surface.js', import.meta.url), new URL('./in-page.js', import.meta.url)]
+    .map((f) => readFileSync(f, 'utf8'))
     .join(';\n');
   let chrome: Chrome | undefined;
   const pages = new Map<string, { page: ChromePage; version: string; reads: number }>();
