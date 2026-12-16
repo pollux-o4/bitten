@@ -270,6 +270,8 @@ const dict = {
   'official.card.needCount': 'Needs {count} models',
   'official.card.apiFact': 'Runs on a paid API',
   'official.sheet.models': 'Required models',
+  'workflow.note.showOriginal': 'Show original',
+  'workflow.note.showTranslated': 'Show translation',
   'official.sheet.open': 'Open',
   'official.sheet.openNow': 'Open now',
   'official.sheet.close': 'Close',

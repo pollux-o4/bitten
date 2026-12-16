@@ -1,9 +1,8 @@
 <script setup lang="ts">
 // WF-002 구동 적절성: 가장 큰 모델↔VRAM, 모델 전체↔RAM. 결론 한 줄 + 근거 막대(넘는 만큼은 점선).
-import { BIcon, BValue, t } from '@bitten/ui';
+import { BIcon, BStatusPip, BValue, t } from '@bitten/ui';
 import { computed } from 'vue';
 import { FIT_TONE, FIT_VERDICT, type FitResult, fitStateOf } from '../lib/officialTemplates';
-import StatusPip from './StatusPip.vue';
 
 const props = defineProps<{ fit: FitResult | undefined; checking: boolean; bare?: boolean }>();
 const gb = (n: number) => n.toFixed(1);
@@ -23,7 +22,7 @@ const hint = computed(() => (state.value === 'tight' || state.value === 'short' 
 <template>
   <section class="fit" :class="{ bare }" :data-fit="state" :aria-busy="checking || undefined" aria-live="polite">
     <header v-if="!bare" class="head">
-      <StatusPip :tone="FIT_TONE[state]" />
+      <BStatusPip :tone="FIT_TONE[state]" />
       <span class="verdict">{{ t(FIT_VERDICT[state]) }}</span>
       <span class="where">{{ t('official.fit.title') }}</span>
     </header>

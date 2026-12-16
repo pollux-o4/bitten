@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { OfficialModelSize, OfficialWorkflowDto } from '@bitten/contracts';
-import { BError, BIcon, BMediaTile, BPressButton, BSegmented, locale, t, useModal } from '@bitten/ui';
+import { BError, BFoldCard, BIcon, BMediaTile, BPressButton, BSegmented, locale, t, useModal } from '@bitten/ui';
 import { computed, ref, watch } from 'vue';
 import { bytes } from '../lib/format';
 import {
@@ -20,7 +20,6 @@ import {
 } from '../lib/officialTemplates';
 import ModelLinkPicker from './ModelLinkPicker.vue';
 import TemplateFit from './TemplateFit.vue';
-import TemplateFold from './TemplateFold.vue';
 import TemplateModels from './TemplateModels.vue';
 
 const props = defineProps<{
@@ -138,12 +137,12 @@ async function act() {
 
           <BError :text="o.modelError.value" />
           <div v-if="item.models.length" class="checks">
-            <TemplateFold v-if="showFit" v-model:open="fitOpen" :tone="checks.fit.tone" :title="t(FIT_VERDICT[checks.fit.state])" :summary="t('official.fit.title')" :foldable="fit !== undefined">
+            <BFoldCard v-if="showFit" v-model:open="fitOpen" :tone="checks.fit.tone" :title="t(FIT_VERDICT[checks.fit.state])" :summary="t('official.fit.title')" :foldable="fit !== undefined">
               <TemplateFit :key="String(fitOpen)" bare :fit="fit" :checking="sizing" />
-            </TemplateFold>
-            <TemplateFold v-model:open="modelsOpen" :tone="checks.models.tone" :title="t('official.sheet.models')" :summary="modelSummary" foldable>
+            </BFoldCard>
+            <BFoldCard v-model:open="modelsOpen" :delay="showFit ? 90 : 0" :tone="checks.models.tone" :title="t('official.sheet.models')" :summary="modelSummary" foldable>
               <TemplateModels bare :models="sized.models" :official="o" @link="(m) => (linkingKey = modelKey(m))" />
-            </TemplateFold>
+            </BFoldCard>
           </div>
           <p v-if="anyMissing" class="hint">
             {{ t('official.sheet.hint') }}
@@ -171,7 +170,7 @@ async function act() {
 .grab{position:absolute;top:7px;left:50%;translate:-50% 0;z-index:3;width:36px;height:5px;border-radius:var(--r-pill);background:var(--on-tint);opacity:.6}
 .sheet:focus{outline:none}
 .close{position:absolute;top:6px;right:6px;z-index:3}
-.body{display:flex;flex-direction:column;min-height:0;padding:0 20px 8px}
+.body{display:flex;flex-direction:column;min-height:0;padding:0 20px 8px;scrollbar-gutter:stable}
 .body.linking{padding-top:20px}
 .sheet.linking{height:min(90dvh,880px)}
 .sheet.linking .body{flex:1}
@@ -180,7 +179,6 @@ async function act() {
 @keyframes recede{to{transform:scale(.94);opacity:.55;filter:saturate(.8)}}
 .panel{position:relative;z-index:1;display:flex;flex-direction:column;margin:-20px -20px 0;padding:20px 20px 4px;border-radius:var(--r-sheet) var(--r-sheet) 0 0;background:var(--canvas);box-shadow:0 -8px 24px -12px color-mix(in srgb,var(--ink) 25%,transparent)}
 .checks{display:grid;gap:10px;margin-top:16px}
-.checks>:nth-child(2){--d:90ms}
 @media (prefers-reduced-motion:reduce){.art{animation:none}}
 .title-row{display:flex;align-items:center;gap:12px;padding-right:34px}
 .title-row .name{flex:1;min-width:0}
@@ -191,7 +189,8 @@ async function act() {
 .hint{margin:10px 2px 0;font-size:var(--fs-caption);line-height:1.5;color:var(--ink-muted)}
 .rescan{min-height:28px;padding:0 4px;font-size:var(--fs-caption);font-weight:600;color:var(--tint-ink)}
 .b-err{display:flex;align-items:center;gap:6px;margin:8px 20px 0}
-.acts{display:grid;gap:2px;padding:12px 20px calc(14px + env(safe-area-inset-bottom));border-top:.5px solid color-mix(in srgb,var(--ink) 8%,transparent)}
+/* 본문 스크롤 막대 자리를 바닥 버튼 줄도 같이 비워, 막대가 보이는 기기에서도 카드와 버튼 끝이 맞는다. */
+.acts{overflow:hidden;scrollbar-width:thin;scrollbar-gutter:stable;display:grid;gap:2px;padding:12px 20px calc(14px + env(safe-area-inset-bottom));border-top:.5px solid color-mix(in srgb,var(--ink) 8%,transparent)}
 .act{width:100%;min-height:50px;font-size:var(--fs-title);letter-spacing:-.01em}
 .act.quiet{min-height:40px;font-size:var(--fs-body);font-weight:600;color:var(--tint-ink)}
 .act-size{margin-left:6px;font-weight:500;opacity:.75;font-variant-numeric:tabular-nums}

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { BIcon } from '@bitten/ui';
+import { BIcon, BPressButton, t } from '@bitten/ui';
 import { ref } from 'vue';
 import { type NoteBlock, noteBlocks, type WorkflowNote } from '../lib/workflowNotes';
 import NoteBlocks from './NoteBlocks.vue';
@@ -32,9 +32,9 @@ const toggleOriginal = (id: string) => {
       <h3 class="note__title">
         <BIcon name="quill" :size="15" />
         <span>{{ showOriginal[n.id] && n.originalTitle ? n.originalTitle : n.title }}</span>
-        <button v-if="isTranslated(n)" type="button" class="note__toggle" @click="toggleOriginal(n.id)">
-          {{ showOriginal[n.id] ? '번역 보기' : '원문 보기' }}
-        </button>
+        <BPressButton v-if="isTranslated(n)" variant="plain" class="note__toggle" @click="toggleOriginal(n.id)">
+          {{ t(showOriginal[n.id] ? 'workflow.note.showTranslated' : 'workflow.note.showOriginal') }}
+        </BPressButton>
       </h3>
       <NoteBlocks :blocks="blocksOf(n)" />
     </article>
@@ -45,6 +45,5 @@ const toggleOriginal = (id: string) => {
 .note{display:grid;gap:8px;padding:4px 0 16px}
 .note+.note{padding-top:16px;border-top:1px solid color-mix(in srgb,var(--ink) 8%,transparent)}
 .note__title{display:flex;align-items:center;gap:6px;margin:0 0 2px;font-size:var(--fs-footnote);font-weight:600;letter-spacing:.02em;color:var(--ink-muted)}
-.note__toggle{margin-left:auto;padding:2px 6px;border:none;border-radius:4px;background:transparent;font-size:var(--fs-caption,11px);color:var(--ink-muted);cursor:pointer}
-.note__toggle:hover{background:color-mix(in srgb,var(--ink) 6%,transparent);color:var(--ink)}
+.note__toggle{margin-left:auto}
 </style>

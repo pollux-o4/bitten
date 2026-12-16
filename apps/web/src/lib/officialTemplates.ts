@@ -6,7 +6,7 @@ import {
   type OfficialState,
   type OfficialWorkflowDto,
 } from '@bitten/contracts';
-import { locale } from '@bitten/ui';
+import { locale, type StatusTone } from '@bitten/ui';
 import { computed, onUnmounted, type Ref, ref, watch } from 'vue';
 import { api } from './api';
 import { useBusy } from './busy';
@@ -126,7 +126,8 @@ export const fitFor = (models: readonly OfficialModel[], hw: { vram?: number | u
 
 /** 시트가 보이는 판정 상태: 판정 결과 + 크기를 재는 중·잴 수 없음. */
 export type FitState = FitResult['fit'] | 'checking' | 'unknown';
-export type Tone = 'ok' | 'warn' | 'busy' | 'idle';
+/** 판정 톤은 표식 부품(BStatusPip)의 톤 그대로. */
+export type Tone = StatusTone;
 export const fitStateOf = (fit: FitResult | undefined, sizing: boolean): FitState =>
   fit?.fit ?? (sizing ? 'checking' : 'unknown');
 /** 판정 문구 키 — 시트 머리·근거 카드가 같은 표를 본다(SSoT). */

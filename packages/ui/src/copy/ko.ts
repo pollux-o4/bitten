@@ -270,6 +270,8 @@ export const ko = {
   'official.card.needCount': '모델 {count}개 필요',
   'official.card.apiFact': '유료 API로 실행',
   'official.sheet.models': '필요한 모델',
+  'workflow.note.showOriginal': '원문 보기',
+  'workflow.note.showTranslated': '번역 보기',
   'official.sheet.open': '열기',
   'official.sheet.openNow': '바로 열기',
   'official.sheet.close': '닫기',

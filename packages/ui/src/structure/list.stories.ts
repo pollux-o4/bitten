@@ -4,6 +4,7 @@ import {
   BActionRow,
   BClampText,
   BDisclosure,
+  BFoldCard,
   BFolderShelf,
   BFoldToggle,
   BIcon,
@@ -46,11 +47,16 @@ export const ActionRow: StoryObj = {
 };
 export const Disclosure: StoryObj = {
   render: () => ({
-    components: { BDisclosure },
-    setup: () => ({ a: ref(true), b: ref(false) }),
+    components: { BDisclosure, BFoldCard },
+    setup: () => ({ a: ref(true), b: ref(false), c: ref(true) }),
     template: `<div style="display:grid;gap:12px;max-width:520px;padding:12px">
       <BDisclosure v-model:open="a" title="모델" color="#335" :count="3"><p>본문</p></BDisclosure>
       <BDisclosure v-model:open="b" title="접힌 구획" :count="5"><p>본문</p></BDisclosure>
+      <!-- 접는 카드: 결론 한 줄(표식+요약)과 근거. tone별 표식 -->
+      <BFoldCard v-model:open="c" tone="ok" title="이 PC에서 돌아감" summary="VRAM 12GB" foldable><p>근거</p></BFoldCard>
+      <BFoldCard tone="warn" title="모델 2개 없음" summary="3.4GB" />
+      <BFoldCard tone="busy" title="확인 중" />
+      <BFoldCard tone="idle" title="아직 모름" />
     </div>`,
   }),
 };
