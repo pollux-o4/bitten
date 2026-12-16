@@ -32,5 +32,5 @@
 
 - `ui_012_confirm_irreversible_only`: 문구 사전의 확인 본문(`*confirm*Body`)은 모두 "되돌릴 수 없음"을 담는다.
 - `ui_012_error_has_next_step`: 모든 `error.*` 문구가 " · 할 일"을 담는다(상한 0).
-- `ui_012_loader_bites_on_rim` · `ui_012_loader_starts_as_mark` · `ui_012_loader_reduced_motion` · `ui_012_loader_unique_mask`: 기다림 그림(§2-2).
+- 기다림 그림(§2-2) 사례: `.feature` `UI-012-loader`(`ui_012_loader_*`).
 - 1·2·4는 화면 검수(Storybook 스토리)와 e2e가 확인한다. 같은 지적이 두 번 나오면 검사로 옮긴다.
