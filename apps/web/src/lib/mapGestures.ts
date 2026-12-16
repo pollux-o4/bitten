@@ -28,12 +28,19 @@ export function mapGestures(
     const [a, b] = [...pointers.values()];
     return a && b ? Math.hypot(a.x - b.x, a.y - b.y) : 0;
   };
+  /** 지도 안의 긴 글(노트)은 끝에 닿기 전까지 휠을 제 스크롤로 쓴다(ComfyUI 노트처럼). */
+  const ownScroll = (e: WheelEvent) => {
+    const el = (e.target as Element | null)?.closest?.<HTMLElement>('[data-wheel-scroll]');
+    if (!el || e.deltaY === 0) return false;
+    return e.deltaY < 0 ? el.scrollTop > 0 : el.scrollTop + el.clientHeight < el.scrollHeight - 1;
+  };
   const release = () => {
     grabbed?.end();
     grabbed = undefined;
   };
 
   function wheel(e: WheelEvent) {
+    if (!(e.ctrlKey || e.metaKey) && ownScroll(e)) return;
     const notch = isWheelNotch(e);
     if (e.ctrlKey || e.metaKey) {
       // 트랙패드 핀치도 Ctrl+휠로 오므로 notch 여부로 보간을 가른다.

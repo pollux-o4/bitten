@@ -2,8 +2,11 @@ import type { WorkflowLayoutDto } from '@bitten/contracts';
 import { t } from '@bitten/ui';
 
 // WF-002: v-html 없이 조각으로 그려 스크립트 차단
-type NotePart = { text: string; href?: string; strong?: boolean };
-export type NoteBlock = { kind: 'h' | 'p' | 'li' | 'code'; parts: NotePart[] };
+export type NotePart = { text: string; href?: string; strong?: boolean; code?: boolean };
+type TextBlock = { kind: 'h' | 'p' | 'li' | 'code'; parts: NotePart[] };
+/** head: 첫 줄 아래 `| --- |` 구분선이 있으면 머리행 */
+type TableBlock = { kind: 'table'; head: boolean; rows: NotePart[][][] };
+export type NoteBlock = TextBlock | TableBlock;
 export type WorkflowNote = { id: string; title: string; blocks: NoteBlock[] };
 
 const NOTE_TYPES = new Set(['Note', 'MarkdownNote']);
@@ -21,50 +24,72 @@ function inline(line: string): NotePart[] {
       const href = safeHref(m[2] ?? '');
       parts.push(href ? { text: m[1], href } : { text: m[1] });
     } else if (m[3] !== undefined) parts.push({ text: m[3], strong: true });
-    else parts.push({ text: m[4] ?? '' });
+    else parts.push({ text: m[4] ?? '', code: true });
     at = m.index + m[0].length;
   }
   if (at < line.length) parts.push({ text: line.slice(at) });
   return parts;
 }
 
+const ROW = /^\|.*\|$/;
+const RULE = /^\|(?:\s*:?-{3,}:?\s*\|)+$/;
+const cells = (line: string) =>
+  line
+    .slice(1, -1)
+    .split('|')
+    .map((c) => inline(c.trim()));
+
+/** GFM 표: 구분선은 머리행 표시로만 쓰고 행에서 뺀다. */
+function tableOf(lines: readonly string[]): TableBlock {
+  const head = RULE.test(lines[1] ?? '');
+  return { kind: 'table', head, rows: lines.filter((l) => !RULE.test(l)).map(cells) };
+}
+
+type Run = { kind: 'p' | 'table'; lines: string[] };
+const HEAD = /^#{1,6}\s+(.*)$/;
+const ITEM = /^(?:[-*+]|\d+[.)])\s+(.*)$/;
+const BREAK = /^(?:-{3,}|\*{3,})$/;
+const codeBlock = (lines: readonly string[]): NoteBlock => ({ kind: 'code', parts: [{ text: lines.join('\n') }] });
+const closeRun = (run: Run | undefined): NoteBlock[] =>
+  !run ? [] : run.kind === 'table' ? [tableOf(run.lines)] : [{ kind: 'p', parts: inline(run.lines.join(' ')) }];
+
+/** 제목·목록은 한 줄 블록, 문단·표는 같은 종류 줄을 이어 붙이는 run, 빈 줄·구분선은 끊김(undefined). */
+function lineKind(line: string): NoteBlock | Run['kind'] | undefined {
+  if (!line || BREAK.test(line)) return undefined;
+  if (ROW.test(line)) return 'table';
+  const h = HEAD.exec(line);
+  if (h) return { kind: 'h', parts: inline(h[1] ?? '') };
+  const li = ITEM.exec(line);
+  return li ? { kind: 'li', parts: inline(li[1] ?? '') } : 'p';
+}
+
 export function noteBlocks(src: string): NoteBlock[] {
   const blocks: NoteBlock[] = [];
-  let para: string[] = [];
-  const flush = () => {
-    if (para.length) blocks.push({ kind: 'p', parts: inline(para.join(' ')) });
-    para = [];
-  };
-  const textLine = (line: string) => {
-    if (!line || /^(?:-{3,}|\*{3,})$/.test(line)) return flush();
-    const h = /^#{1,6}\s+(.*)$/.exec(line);
-    const li = h ? null : /^(?:[-*+]|\d+[.)])\s+(.*)$/.exec(line);
-    const m = h ?? li;
-    if (!m) return void para.push(line);
-    flush();
-    blocks.push({ kind: h ? 'h' : 'li', parts: inline(m[1] ?? '') });
-  };
+  let run: Run | undefined;
   let code: string[] | undefined;
+  const close = () => {
+    blocks.push(...closeRun(run));
+    run = undefined;
+  };
   for (const raw of src.replace(/\r\n?/g, '\n').split('\n')) {
     const line = raw.trim();
     if (line.startsWith('```')) {
-      if (code) {
-        blocks.push({ kind: 'code', parts: [{ text: code.join('\n') }] });
-        code = undefined;
-      } else {
-        flush();
-        code = [];
+      if (code) blocks.push(codeBlock(code));
+      else close();
+      code = code ? undefined : [];
+    } else if (code) code.push(raw.trimEnd());
+    else {
+      const k = lineKind(line);
+      if (typeof k === 'string' && run?.kind === k) run.lines.push(line);
+      else {
+        close();
+        if (typeof k === 'string') run = { kind: k, lines: [line] };
+        else if (k) blocks.push(k);
       }
-      continue;
     }
-    if (code) {
-      code.push(raw.trimEnd());
-      continue;
-    }
-    textLine(line);
   }
-  if (code?.length) blocks.push({ kind: 'code', parts: [{ text: code.join('\n') }] });
-  flush();
+  if (code?.length) blocks.push(codeBlock(code));
+  close();
   return blocks;
 }
 
@@ -81,10 +106,3 @@ export function workflowNotes(layout: WorkflowLayoutDto | undefined): WorkflowNo
         : [];
     });
 }
-
-export const plainLines = (blocks: readonly NoteBlock[]) =>
-  blocks.flatMap((b) =>
-    b.kind === 'code'
-      ? b.parts.flatMap((p) => p.text.split('\n'))
-      : [(b.kind === 'li' ? '• ' : '') + b.parts.map((p) => p.text).join('')],
-  );

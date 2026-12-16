@@ -6,13 +6,15 @@ import { svgRect } from '../lib/box';
 import { linkColor, NODE, nodeBox, TITLE_H } from '../lib/comfyLook';
 import { fitTitle, type MapDetail, type NodeAccess } from '../lib/mapLook';
 import { FOOT_H, type NodeFace } from '../lib/nodeFace';
+import type { NoteBlock } from '../lib/workflowNotes';
+import NoteBlocks from './NoteBlocks.vue';
 
 const props = defineProps<{
   node: WorkflowLayoutDto['nodes'][number];
   label: string;
   desc?: string | undefined;
   face?: NodeFace | undefined;
-  note?: readonly string[] | undefined;
+  note?: readonly NoteBlock[] | undefined;
   detail: MapDetail;
   access: NodeAccess;
   editing: boolean;
@@ -104,7 +106,7 @@ const press = (pill = false) => emit('press', props.node.id, pill);
       </template>
     </g>
     <foreignObject v-if="note" :x="node.x + 10" :y="node.y + 8" :width="node.w - 20" :height="node.h - 16">
-      <div class="note-body" :style="{ color: NODE.text }"><p v-for="(l, i) in note" :key="i">{{ l }}</p></div>
+      <NoteBlocks class="note-body" data-wheel-scroll :style="{ '--ink': NODE.text }" :blocks="note" />
     </foreignObject>
     <g v-if="access.enter" class="enter" role="button" tabindex="0" :aria-label="t('workflow.node.enter', { name: label })"
       @keydown.enter.stop.prevent="press(true)" @keydown.space.stop.prevent="press(true)">
@@ -149,8 +151,7 @@ const press = (pill = false) => emit('press', props.node.id, pill);
 .area{font:11px/1 var(--font-mono, ui-monospace, monospace)}
 .mark{fill:none;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
 .num{font-variant-numeric:tabular-nums}
-.note-body{font:13px/1.5 var(--font-sans);overflow:hidden;height:100%;word-break:keep-all;overflow-wrap:anywhere}
-.note-body p{margin:0 0 6px;white-space:pre-wrap}
+.note-body{font:13px/1.5 var(--font-sans);overflow:hidden auto;overscroll-behavior:contain;height:100%;scrollbar-width:thin;word-break:keep-all;overflow-wrap:anywhere}
 .enter rect{fill:var(--tint);fill-opacity:.9}
 .enter rect.foot{fill:transparent}
 .enter .foot-label{fill:var(--tint-ink);font:600 11px/1 var(--font-sans)}

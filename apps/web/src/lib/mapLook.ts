@@ -3,7 +3,7 @@ import type { WorkflowLayoutDto } from '@bitten/contracts';
 import { boundsOf, clamp } from './box';
 import { linkColor, nodeBox } from './comfyLook';
 import { type NodeFace, socketAt } from './nodeFace';
-import { isNoteType, noteBlocks, plainLines } from './workflowNotes';
+import { isNoteType, type NoteBlock, noteBlocks } from './workflowNotes';
 
 type MapNode = WorkflowLayoutDto['nodes'][number];
 
@@ -38,11 +38,11 @@ export function wiresOf(
   });
 }
 
-export function notesOf(nodes: readonly MapNode[]): Map<string, string[]> {
-  const out = new Map<string, string[]>();
+export function notesOf(nodes: readonly MapNode[]): Map<string, NoteBlock[]> {
+  const out = new Map<string, NoteBlock[]>();
   for (const n of nodes) {
     const v = isNoteType(n.type) ? n.widgets?.find((w) => typeof w.value === 'string')?.value : undefined;
-    if (typeof v === 'string') out.set(n.id, plainLines(noteBlocks(v)));
+    if (typeof v === 'string') out.set(n.id, noteBlocks(v));
   }
   return out;
 }
