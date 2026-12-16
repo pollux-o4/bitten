@@ -37,7 +37,7 @@ test('share_013_e2e_post 채널을 만들고 글과 첨부 여럿을 그 채널�
       .getByRole('group', { name: '채널' })
       .getByRole('button', { name: `#${channel}` })
       .click();
-    await composer.getByRole('checkbox', { name: /동의/ }).check();
+    await composer.getByRole('switch', { name: /동의/ }).click();
     const sent = page.waitForResponse((r) => r.request().method() === 'POST' && /\/api\/share\/gallery$/.test(r.url()));
     await composer.getByRole('button', { name: '올리기' }).click();
     expect((await sent).status()).toBe(201);

@@ -69,7 +69,7 @@ const confirmRemove = () => {
     <p v-if="!channels.length" class="b-meta empty">{{ t('feed.channel.empty') }}</p>
     <ol v-else class="list">
       <li v-for="(c, i) in channels" :key="c.id" class="item" :class="{ on: editing === c.id }">
-        <span class="txt"><span class="name">#{{ c.name }}</span><span v-if="c.about" class="about">{{ c.about }}</span></span>
+        <span class="txt"><span class="name" :title="`#${c.name}`">#{{ c.name }}</span><span v-if="c.about" class="about">{{ c.about }}</span></span>
         <span class="acts">
           <template v-if="reorder">
             <BPressButton variant="plain" shape="round" :disabled="i === 0" :label="t('feed.channel.moveUp', { name: c.name })" @click="move(i, -1)"><BIcon name="arrowUp" :size="16" /></BPressButton>
@@ -79,6 +79,8 @@ const confirmRemove = () => {
             <BPressButton variant="plain" shape="round" :label="t('feed.channel.edit', { name: c.name })" @click="startEdit(c)"><BIcon name="edit" :size="18" /></BPressButton>
             <BPressButton variant="plain" shape="round" class="del" :label="t('feed.channel.remove', { name: c.name })" @click="asking = c"><BIcon name="trash" :size="18" /></BPressButton>
           </template>
+          <!-- 고칠 수 없는 줄도 칸 자리를 지켜 위·아래 버튼 열이 줄마다 같은 자리에 선다 -->
+          <template v-else><span class="slot" aria-hidden="true" /><span class="slot" aria-hidden="true" /></template>
         </span>
       </li>
     </ol>
@@ -103,12 +105,13 @@ const confirmRemove = () => {
 .sheet{display:flex;flex-direction:column;gap:16px;min-width:0}
 .empty{margin:0}
 .list{list-style:none;margin:0;padding:0;display:grid;gap:2px}
-.item{display:flex;align-items:center;gap:8px;min-height:var(--touch);padding:4px 0 4px 4px;border-radius:var(--r-control)}
+.item{display:flex;align-items:center;gap:8px;min-width:0;min-height:var(--touch);padding:4px 0 4px 4px;border-radius:var(--r-control)}
 .item.on{background:var(--tile)}
 .txt{flex:1;min-width:0;display:flex;flex-direction:column;line-height:var(--lh-tight)}
-.name{font-weight:600;overflow-wrap:anywhere}
+.name{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .about{font-size:var(--fs-footnote);color:var(--ink-muted);overflow-wrap:anywhere}
 .acts{flex:none;display:flex}
+.slot{width:var(--touch)}
 .down :deep(svg){rotate:180deg}
 .del{color:var(--danger)}
 .form{display:grid;gap:8px}

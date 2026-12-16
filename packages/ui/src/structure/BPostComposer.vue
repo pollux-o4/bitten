@@ -4,6 +4,7 @@ import BChip from '../control/BChip.vue';
 import BFileButton from '../control/BFileButton.vue';
 import BPressButton from '../control/BPressButton.vue';
 import BToggle from '../control/BToggle.vue';
+import BWell from '../control/BWell.vue';
 import { t } from '../copy';
 import BIcon from '../icons/BIcon.vue';
 import BAttachmentStrip from './BAttachmentStrip.vue';
@@ -35,9 +36,10 @@ const ready = computed(() => !empty.value && !tooLong.value && agreed.value && !
 </script>
 <template>
   <form class="compose" @submit.prevent="ready && emit('publish')">
-    <div class="field">
-      <textarea v-model="body" rows="4" :aria-label="t('feed.compose.body')" :placeholder="t('feed.compose.placeholder')" :aria-invalid="tooLong || undefined" />
-      <span class="count" :class="{ over: tooLong }">{{ t('feed.compose.count', { n: length, max: textMax }) }}</span>
+    <!-- 시스템 글칸(BWell): 기본 크기 조절 손잡이 없이 내용만큼 자란다 -->
+    <div class="field" :class="{ over: tooLong }">
+      <BWell v-model="body" :rows="4" :label="t('feed.compose.body')" :placeholder="t('feed.compose.placeholder')" />
+      <span class="count" aria-live="polite">{{ t('feed.compose.count', { n: length, max: textMax }) }}</span>
     </div>
     <BAttachmentStrip v-if="attachments.length" v-model="attachments" />
     <div class="row">
@@ -60,27 +62,24 @@ const ready = computed(() => !empty.value && !tooLong.value && agreed.value && !
       </div>
     </fieldset>
     <div class="opt"><span>{{ t('gallery.shared.sensitive') }}</span><BToggle v-model="sensitive" :label="t('gallery.shared.sensitive')" /></div>
-    <label class="opt agree"><input v-model="agreed" type="checkbox" /><span>{{ t('gallery.shared.agree') }}</span></label>
+    <div class="opt agree"><span>{{ t('gallery.shared.agree') }}</span><BToggle v-model="agreed" :label="t('gallery.shared.agree')" /></div>
     <BPressButton variant="primary" class="send" :disabled="!ready" :loading="busy" @click="emit('publish')">{{ t('feed.post.compose') }}</BPressButton>
   </form>
 </template>
 <style scoped>
 .compose{display:flex;flex-direction:column;gap:12px;min-width:0}
-.field{position:relative;display:block}
-textarea{width:100%;box-sizing:border-box;resize:vertical;min-height:112px;padding:12px 12px 28px;border-radius:var(--r-control);border:1px solid var(--control-edge);background:var(--field);color:var(--ink);font:inherit;font-size:var(--fs-body);line-height:1.5}
-.count{position:absolute;right:12px;bottom:8px;font-size:var(--fs-footnote);color:var(--ink-muted);font-variant-numeric:tabular-nums}
-.count.over{color:var(--danger);font-weight:600}
+.field{display:grid;gap:4px}
+.count{justify-self:end;padding-right:4px;font-size:var(--fs-footnote);color:var(--ink-muted);font-variant-numeric:tabular-nums}
+.over .count{color:var(--danger);font-weight:600}
 .row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
 .adds{display:flex;flex-wrap:wrap;gap:8px;min-width:0}
 .tally{font-variant-numeric:tabular-nums;white-space:nowrap}
 .note{margin:0;display:flex;align-items:center;gap:6px;font-size:var(--fs-footnote);color:var(--ink-muted)}
 .note.warn{color:var(--warning)}
 .chans{border:0;margin:0;padding:0;min-width:0;display:grid;gap:6px}
-.scroll{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:2px}
+.scroll{display:flex;gap:8px;overflow-x:auto;padding:2px}
 .scroll > *{flex:none}
 .c{max-width:14em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:inline-block;line-height:calc(var(--touch) - 12px)}
 .opt{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:var(--touch);font-size:var(--fs-body)}
-.agree{justify-content:flex-start;font-size:var(--fs-footnote)}
-.agree input{width:20px;height:20px;flex:none;accent-color:var(--tint)}
 .send{width:100%;position:sticky;bottom:0;z-index:1;box-shadow:0 -12px 16px var(--canvas)}
 </style>
