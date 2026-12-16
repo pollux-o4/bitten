@@ -31,7 +31,11 @@ function placed<T extends { nodes: Node[]; groups: Group[] }>(
     ...scope,
     nodes: scope.nodes.map((n) => {
       const at = p.nodes[n.id];
-      return at && (at[0] !== n.x || at[1] !== n.y) ? { ...n, x: at[0], y: at[1] } : n;
+      const size = p.sizes?.[n.id];
+      const moved = at && (at[0] !== n.x || at[1] !== n.y);
+      const sized = size && (size[0] !== n.w || size[1] !== n.h);
+      if (!moved && !sized) return n;
+      return { ...n, ...(moved ? { x: at[0], y: at[1] } : {}), ...(sized ? { w: size[0], h: size[1] } : {}) };
     }),
     groups: scope.groups.map((g, k): Group => {
       const b = boxes?.[k];
@@ -62,12 +66,29 @@ export function membersOf(layout: WorkflowLayoutDto, g: Box): string[] {
 
 export interface Move {
   nodes?: Iterable<readonly [string, number, number]>;
+  /** 크기를 바꾼 노드만 [id, w, h] */
+  sizes?: Iterable<readonly [string, number, number]>;
   groups?: Iterable<readonly [number, number, number]>;
 }
 
 type Scoped = Pick<WorkflowLayoutDto, 'nodes' | 'links' | 'groups'>;
 
 /** scope: 지금 보는 상자 경로(''는 최상위). 화면·옮기기·묶음 칸 번호가 모두 이 범위를 따른다. */
+type Pairs = Record<string, [number, number]>;
+function withPairs(base: Pairs | undefined, items: Iterable<readonly [string, number, number]> = []): Pairs {
+  const out = { ...base };
+  for (const [id, a, b] of items) out[id] = [a, b];
+  return out;
+}
+function withGroupMoves(base: readonly Bounds[] | undefined, items: Iterable<readonly [number, number, number]> = []) {
+  const out = [...(base ?? [])];
+  for (const [k, x, y] of items) {
+    const g = out[k];
+    if (g) out[k] = [x, y, g[2], g[3]];
+  }
+  return out;
+}
+
 export function useLayoutDraft(source: Ref<WorkflowLayoutDto | undefined>, scope: Ref<string> = ref('')) {
   const base = computed(() => (source.value ? placementOf(source.value) : { nodes: {}, groups: [] }));
   const current = shallowRef<PlacementDto>(base.value);
@@ -94,14 +115,12 @@ export function useLayoutDraft(source: Ref<WorkflowLayoutDto | undefined>, scope
   function move(m: Move) {
     const p = current.value;
     const at = scope.value;
-    const nodes = { ...p.nodes };
-    for (const [id, x, y] of m.nodes ?? []) nodes[id] = [x, y];
-    const groups = [...((at ? p.subgroups?.[at] : p.groups) ?? [])];
-    for (const [k, x, y] of m.groups ?? []) {
-      const g = groups[k];
-      if (g) groups[k] = [x, y, g[2], g[3]];
-    }
-    current.value = at ? { ...p, nodes, subgroups: { ...p.subgroups, [at]: groups } } : { ...p, nodes, groups };
+    const nodes = withPairs(p.nodes, m.nodes);
+    const sizes = m.sizes ? { sizes: withPairs(p.sizes, m.sizes) } : {};
+    const groups = withGroupMoves(at ? p.subgroups?.[at] : p.groups, m.groups);
+    current.value = at
+      ? { ...p, nodes, ...sizes, subgroups: { ...p.subgroups, [at]: groups } }
+      : { ...p, nodes, ...sizes, groups };
   }
   /** 자동 정리는 최상위만 낸다: 상자 안 배치는 그대로 둔다. */
   function replace(p: PlacementDto) {

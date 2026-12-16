@@ -577,6 +577,7 @@ export const ko = {
   'workflow.sub.root': '워크플로',
   'workflow.sub.enter': '안으로 →',
   'workflow.node.enter': '{name} 안으로 들어가기',
+  'workflow.node.resize': '{name} 크기 조절',
   'workflow.node.values': '{name} 값 보기',
   'workflow.skipped.title': '설치 안 된 노드 {count}개 · 연결이 없어 실행 시 제외',
   'workflow.blocked.body': '이 엔진에서 실행 불가: {reason} · ComfyUI에서 노드를 설치하거나 고친 뒤 다시 열기',

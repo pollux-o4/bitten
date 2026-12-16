@@ -124,6 +124,8 @@ const press = (pill = false) => emit('press', props.node.id, pill);
       <rect v-bind="svgRect(box)" rx="8" fill="none" :stroke="NODE.missing" stroke-width="4" />
       <text :x="node.x + node.w / 2" :y="node.y + node.h / 2" text-anchor="middle" class="missing" :font-size="detail.title" :fill="NODE.missing">{{ t('map.node.missing') }}</text>
     </g>
+    <path v-if="editing" class="resize" :data-resize="node.id" :d="`M${node.x + node.w - 18} ${node.y + node.h}L${node.x + node.w} ${node.y + node.h - 18}V${node.y + node.h}Z`"
+      role="separator" :aria-label="t('workflow.node.resize', { name: label })" />
     <rect v-if="mark" class="ring" :class="{ soft: mark === 'hover' }" v-bind="svgRect(box)" rx="8" fill="none" />
     <text v-if="named" :x="node.x + 28" :y="node.y - TITLE_H / 2 + detail.title * 0.35" class="title" :class="{ halo: detail.far }" :font-size="detail.title" :fill="NODE.text" :stroke="NODE.canvas" :stroke-width="detail.halo">{{ title }}</text>
   </g>
@@ -151,7 +153,7 @@ const press = (pill = false) => emit('press', props.node.id, pill);
 .area{font:11px/1 var(--font-mono, ui-monospace, monospace)}
 .mark{fill:none;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
 .num{font-variant-numeric:tabular-nums}
-.note-body{mask-image:linear-gradient(#000 calc(100% - var(--fade)),transparent);font:13px/1.5 var(--font-sans);overflow:hidden auto;overscroll-behavior:contain;height:100%;scrollbar-width:thin;word-break:keep-all;overflow-wrap:anywhere}
+.note-body{mask-image:linear-gradient(currentColor calc(100% - var(--fade)),transparent);font:13px/1.5 var(--font-sans);overflow:hidden auto;overscroll-behavior:contain;height:100%;scrollbar-width:thin;word-break:keep-all;overflow-wrap:anywhere}
 .enter rect{fill:var(--tint);fill-opacity:.9}
 .enter rect.foot{fill:transparent}
 .enter .foot-label{fill:var(--tint-ink);font:600 11px/1 var(--font-sans)}
@@ -166,4 +168,6 @@ const press = (pill = false) => emit('press', props.node.id, pill);
 @supports not (animation-timeline: scroll()){.note-body{mask-image:none}}
 @keyframes note-end{0%,90%{--fade:28px}to{--fade:0px}}
 @property --fade{syntax:'<length>';inherits:false;initial-value:0px}
+.resize{fill:var(--tint);fill-opacity:.55;cursor:nwse-resize;touch-action:none}
+@media (hover: hover){.resize:hover{fill-opacity:.95}}
 </style>

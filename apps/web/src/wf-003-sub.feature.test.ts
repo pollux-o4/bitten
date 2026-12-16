@@ -3,6 +3,7 @@ import type { WorkflowLayoutDto } from '@bitten/contracts';
 import { expect } from 'vitest';
 import { ref } from 'vue';
 import { useLayoutDraft } from './lib/layoutDraft';
+import { resized } from './lib/layoutGrab';
 import { entersOnPress, nodeAccess } from './lib/mapLook';
 
 const feature = await loadFeature('apps/web/features/WF-003-sub.feature');
@@ -58,6 +59,29 @@ describeFeature(feature, ({ Scenario }) => {
       );
       And('최상위 묶음 칸은 그대로다', () => {
         expect(d.placement().groups[0]).toEqual([0, 0, 300, 300]);
+      });
+    },
+  );
+
+  Scenario(
+    'wf_003_node_resize 편집 중 노드 오른쪽 아래 모서리를 끌면 크기가 바뀌고 저장된다',
+    ({ Given, When, Then, And }) => {
+      const scope = ref('');
+      const d = useLayoutDraft(ref(layout()), scope);
+      Given('상자 {string} 안을 보고 있다', (_, id: string) => {
+        scope.value = id;
+      });
+      When('안쪽 노드 {string}의 모서리를 (300, 250)만큼 끌면', (_, id: string) => {
+        d.move({ sizes: [[id, ...resized([100, 50], 300, 250)]] });
+      });
+      Then('화면의 {string}는 400×300이다', (_, id: string) => {
+        expect(d.view.value?.nodes.find((n) => n.id === id)).toMatchObject({ w: 400, h: 300 });
+      });
+      And('저장할 배치에 {string} 크기 400×300이 담긴다', (_, id: string) => {
+        expect(d.placement().sizes?.[id]).toEqual([400, 300]);
+      });
+      And('너무 작게 줄여도 120×40 아래로는 줄지 않는다', () => {
+        expect(resized([100, 50], -500, -500)).toEqual([120, 40]);
       });
     },
   );

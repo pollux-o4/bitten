@@ -573,6 +573,7 @@ const dict = {
   'workflow.sub.root': 'Workflow',
   'workflow.sub.enter': 'Go inside →',
   'workflow.node.enter': 'Go inside {name}',
+  'workflow.node.resize': 'Resize {name}',
   'workflow.node.values': 'See {name} values',
   'workflow.skipped.title': '{count} nodes not installed · Unconnected, so skipped when running',
   'workflow.blocked.body': 'Cannot run on this engine: {reason} · Install or fix the nodes in ComfyUI, then reopen',

@@ -8,6 +8,13 @@ import type { Grab } from './mapGestures';
 import { type Guide, snapBox } from './snap';
 
 const SNAP_PX = 6;
+/** ComfyUI 노드 최소 크기와 같은 감각: 제목·한 줄은 남는다 */
+export const MIN_NODE: readonly [number, number] = [120, 40];
+
+/** 모서리 손잡이 끌기: 왼쪽·위는 그대로, 오른쪽 아래만 따라간다. */
+export function resized(start: readonly [number, number], dx: number, dy: number): [number, number] {
+  return [Math.max(MIN_NODE[0], Math.round(start[0] + dx)), Math.max(MIN_NODE[1], Math.round(start[1] + dy))];
+}
 
 function lockAxis(dx: number, dy: number, on: boolean): [number, number] {
   if (!on) return [dx, dy];
@@ -21,7 +28,26 @@ export function useLayoutGrab(
 ) {
   const guides = ref<Guide[]>([]);
 
+  function resize(id: string, from: Pt): Grab | undefined {
+    const n = layout.value.nodes.find((x) => x.id === id);
+    if (!n) return undefined;
+    const start = [n.w, n.h] as const;
+    let started = false;
+    return {
+      move(p) {
+        if (!started) {
+          started = true;
+          on.start();
+        }
+        on.move({ sizes: [[id, ...resized(start, p.x - from.x, p.y - from.y)]] });
+      },
+      end() {},
+    };
+  }
+
   function grab(target: Element, from: Pt): Grab | undefined {
+    const sizing = target.closest<SVGElement>('[data-resize]')?.dataset.resize;
+    if (sizing) return resize(sizing, from);
     const l = layout.value;
     const nodeId = target.closest<SVGElement>('[data-node]')?.dataset.node;
     const gAttr = nodeId ? undefined : target.closest<SVGElement>('[data-group]')?.dataset.group;

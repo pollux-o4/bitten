@@ -11,6 +11,7 @@ type Bounds = [number, number, number, number];
 /** WF-003: 노드 키는 경로(`29:5` = 상자 29 안의 5). subgroups는 상자 경로별 묶음 칸. */
 export interface Placement {
   nodes: Record<string, [number, number]>;
+  sizes?: Record<string, [number, number]> | undefined;
   groups: Bounds[];
   subgroups?: Record<string, Bounds[]> | undefined;
 }
@@ -245,14 +246,17 @@ export function arrange(layout: WorkflowLayout): Placement {
 }
 
 type Json = Record<string, unknown>;
-type Scope = { nodes: Record<string, [number, number]>; groups?: Bounds[] };
+type Scope = { nodes: Record<string, [number, number]>; sizes: Record<string, [number, number]>; groups?: Bounds[] };
 
-function placeNodes(items: unknown, at: Scope['nodes']): unknown {
+function placeNodes(items: unknown, s: Scope): unknown {
   if (!Array.isArray(items)) return items;
   return items.map((item) => {
     const n = rec(item);
-    const pos = n && n.id !== undefined ? at[String(n.id)] : undefined;
-    return n && pos ? { ...n, pos: [...pos] } : item;
+    const id = n && n.id !== undefined ? String(n.id) : undefined;
+    const pos = id ? s.nodes[id] : undefined;
+    const size = id ? s.sizes[id] : undefined;
+    if (!n || (!pos && !size)) return item;
+    return { ...n, ...(pos ? { pos: [...pos] } : {}), ...(size ? { size: [...size] } : {}) };
   });
 }
 
@@ -283,17 +287,27 @@ function defResolver(root: Json, defs: ReadonlyMap<string, Json>) {
 
 function scopesOf(root: Json, defs: ReadonlyMap<string, Json>, p: Placement): Map<string, Scope> {
   const resolve = defResolver(root, defs);
-  const scopes = new Map<string, Scope>([['', { nodes: {}, groups: p.groups }]]);
+  const scopes = new Map<string, Scope>([['', { nodes: {}, sizes: {}, groups: p.groups }]]);
   const scope = (def: string): Scope => {
-    const s = scopes.get(def) ?? { nodes: {} };
+    const s = scopes.get(def) ?? { nodes: {}, sizes: {} };
     scopes.set(def, s);
     return s;
   };
-  for (const [key, pos] of Object.entries(p.nodes)) {
+  const put = (key: string, write: (s: Scope, id: string) => void) => {
     const parts = key.split(':');
     const id = parts.pop();
     const def = resolve(parts);
-    if (def !== undefined && id) scope(def).nodes[id] = pos;
+    if (def !== undefined && id) write(scope(def), id);
+  };
+  for (const [key, pos] of Object.entries(p.nodes)) {
+    put(key, (s, id) => {
+      s.nodes[id] = pos;
+    });
+  }
+  for (const [key, size] of Object.entries(p.sizes ?? {})) {
+    put(key, (s, id) => {
+      s.sizes[id] = size;
+    });
   }
   for (const [path, boxes] of Object.entries(p.subgroups ?? {})) {
     const def = resolve(path.split(':'));
@@ -313,7 +327,7 @@ export function applyPlacement(raw: unknown, p: Placement): unknown {
     if (r && typeof r.id === 'string') defs.set(r.id, r);
   }
   const scopes = scopesOf(root, defs, p);
-  const out: Json = { ...root, nodes: placeNodes(root.nodes, scopes.get('')?.nodes ?? {}) };
+  const out: Json = { ...root, nodes: placeNodes(root.nodes, scopes.get('') ?? { nodes: {}, sizes: {} }) };
   if (Array.isArray(root.groups)) out.groups = placeGroups(root.groups, p.groups);
   if (definitions && scopes.size > 1) {
     out.definitions = {
@@ -324,7 +338,7 @@ export function applyPlacement(raw: unknown, p: Placement): unknown {
         return r && s
           ? {
               ...r,
-              nodes: placeNodes(r.nodes, s.nodes),
+              nodes: placeNodes(r.nodes, s),
               ...(s.groups ? { groups: placeGroups(r.groups, s.groups) } : {}),
             }
           : d;
