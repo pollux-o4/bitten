@@ -23,6 +23,17 @@ Feature: GAL-001 갤러리는 역할과 무관하게 한 화면
       | member | 1    | favorite,publish,trash              |
       | member | 2    | favorite,trash                      |
 
+  Scenario Outline: gal_001_viewer_acts 뷰어 아이콘은 고르기 막대와 같은 역할 표이고 격자 밖 사진은 즐겨찾기만
+    Given 역할이 "<역할>"이고 함께 쓰기가 "켜짐"이다
+    When 뷰어로 "<자리>" 사진을 연다
+    Then 뷰어 동작은 "<동작>"이다
+
+    Examples:
+      | 역할   | 자리     | 동작                    |
+      | owner  | 갤러리   | favorite,publish,trash  |
+      | owner  | 비밀폴더 | favorite                |
+      | member | 갤러리   | favorite,publish,trash  |
+
   Scenario: gal_001_member_cells 참여자 봉인본도 방장과 같은 날짜·더미 칸이 된다
     Given 참여자 작업 "노을"이 그림 2장을 냈다
     When 이 기기에서 두 장을 풀었다

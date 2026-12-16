@@ -2,15 +2,18 @@
 // GAL-002 휴지통(GAL-001 6 참여자도 같은 화면): 눌러 고르고 → 복구(되돌릴 수 있어 바로) 또는 영구 삭제(되돌릴 수 없어 확인 시트).
 // 문구·확인 여부는 ASSET_ACTIONS 표, 목록과 동작은 역할 포트(TrashBin)가 정한다. 이 화면은 고르기와 확인 시트만 맡는다.
 import { TRASH_RETENTION_DAYS } from '@bitten/contracts';
-import { BBentoGrid, BConfirm, BEmpty, BMediaTile, BPressButton, t, tKey } from '@bitten/ui';
+import { BBentoGrid, BConfirm, BEmpty, BGlassTag, BMediaTile, BPressButton, t, tKey } from '@bitten/ui';
 import { computed, onMounted, ref } from 'vue';
 import { assetAction, PURGE_CONFIRM } from '../lib/asset-actions';
 import { altText } from '../lib/format';
-import { useGallery } from '../lib/gallery-port';
+import { photoActions } from '../lib/gallery-acts';
+import { trashDaysLeft, useGallery } from '../lib/gallery-port';
 import { useTask } from '../lib/task';
 
 const g = useGallery();
 const bin = g.bin;
+const acts = photoActions(g);
+const now = Date.now();
 const { busy, run } = useTask();
 const picked = ref(new Set<string>());
 /** 확인을 기다리는 영구 삭제 대상(고른 것 또는 전체). */
@@ -32,7 +35,7 @@ const toggle = (id: string) => {
 };
 const back = () =>
   run(async () => {
-    if (await bin.restore(chosen.value)) picked.value = new Set();
+    if (await acts.move('restore', chosen.value)) picked.value = new Set();
   });
 async function ask(everything: boolean) {
   const ids = everything ? bin.items.value.map((a) => a.id) : chosen.value;
@@ -46,7 +49,7 @@ const confirm = () =>
     const ids = asking.value ?? [];
     let ok = true;
     if (all.value) await bin.empty();
-    else ok = await bin.purge(ids);
+    else ok = await acts.move('purge', ids);
     if (ok) {
       asking.value = undefined;
       picked.value = new Set();
@@ -74,7 +77,9 @@ const body = computed(() =>
           :alt="altText(a.prompt)"
           :selection="picked.has(a.id) ? 'on' : 'off'"
           @select="toggle(a.id)"
-        />
+        >
+          <BGlassTag class="left" :aria-label="t('gallery.trash.leftLabel', { days: trashDaysLeft(a.trashedAt, now) })">{{ t('gallery.trash.left', { days: trashDaysLeft(a.trashedAt, now) }) }}</BGlassTag>
+        </BMediaTile>
       </BBentoGrid>
       <!-- 화면 아래 바: 탭 바 위(--dock)에 붙는다. 고른 게 있으면 그 장수에 대한 동작, 없으면 전체 비우기. -->
       <div class="bar glass" role="toolbar" :aria-label="t('gallery.trash.toolbar')">
@@ -98,5 +103,6 @@ const body = computed(() =>
 .note{margin:0 4px 12px;font-size:var(--fs-footnote);color:var(--ink-muted)}
 .bar{position:sticky;bottom:var(--dock);z-index:4;display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:8px;margin-top:16px;padding:10px;border-radius:var(--r-tile)}
 .sel{margin-right:auto;font-variant-numeric:tabular-nums}
+.left{font-variant-numeric:tabular-nums}
 .muted{color:var(--ink-muted);font-size:var(--fs-footnote)}
 </style>

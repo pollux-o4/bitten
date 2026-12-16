@@ -1,5 +1,5 @@
 import type { AssetDto } from '@bitten/contracts';
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { api } from '../lib/api';
 import { type GalleryPhoto, type GalleryPort, provideGallery } from '../lib/gallery-port';
 import { ownerGallery } from '../lib/owner-gallery';
@@ -50,7 +50,11 @@ export const Owner = {
 };
 
 /** 참여자 포트(스토리용): 그림 주소만 fake host에서 빌리고, 동작은 역할 표 그대로. */
-const memberPort = (phase: ShelfPhase, photos: readonly GalleryPhoto[]): GalleryPort => ({
+const memberPort = (
+  phase: ShelfPhase,
+  photos: readonly GalleryPhoto[],
+  binned: readonly GalleryPhoto[] = [],
+): GalleryPort => ({
   role: 'member',
   photos: computed(() => photos),
   phase: computed(() => phase),
@@ -59,20 +63,20 @@ const memberPort = (phase: ShelfPhase, photos: readonly GalleryPhoto[]): Gallery
   thumb: (id) => api.fileUrl(id, 'thumb'),
   src: (id) => api.fileUrl(id),
   reload: async () => undefined,
-  act: async () => false,
+  favorite: async () => true,
+  move: async () => true,
+  publishing: ref<string>(),
   publishable: async () => ({ bytes: new Uint8Array() }),
   bin: {
-    items: computed(() => []),
+    items: computed(() => binned),
     load: async () => undefined,
-    restore: async () => true,
-    purge: async () => true,
     empty: async () => undefined,
     dependents: async () => 0,
   },
 });
-const memberView = (phase: ShelfPhase, photos: readonly GalleryPhoto[] = []) => ({
+const memberView = (phase: ShelfPhase, photos: readonly GalleryPhoto[] = [], binned: readonly GalleryPhoto[] = []) => ({
   components: { GalleryView },
-  setup: () => provideGallery(memberPort(phase, photos)),
+  setup: () => provideGallery(memberPort(phase, photos, binned)),
   template: '<GalleryView />',
 });
 const MINE: GalleryPhoto[] = LIBRARY.map(({ id, prompt, model, width, height, createdAt }) => ({
@@ -91,4 +95,22 @@ export const Member = {
 };
 export const MemberLocked = { name: '참여자 · 잠김(복구 비밀번호)', render: () => memberView('locked') };
 export const MemberLoading = { name: '참여자 · 푸는 중', render: () => memberView('loading') };
-export const MemberEmpty = { name: '참여자 · 아직 없음', render: () => memberView('ready') };
+/** 참여자 휴지통: 방장과 같은 화면, 칸마다 남은 날(29일·3일·옮긴 때 모름 = 30일). */
+export const MemberTrash = {
+  name: '참여자 · 휴지통(남은 날)',
+  render: () =>
+    memberView(
+      'ready',
+      MINE.slice(3),
+      MINE.slice(0, 3).map((p, i) => ({
+        ...p,
+        ...(i < 2 ? { trashedAt: Date.now() - (i === 0 ? 1 : 27) * 86_400_000 } : {}),
+      })),
+    ),
+  loaders: [scenario('idle', 'gallery')],
+  play: ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    [...canvasElement.querySelectorAll<HTMLButtonElement>('[role=radio]')]
+      .find((b) => b.textContent?.includes('휴지통'))
+      ?.click();
+  },
+};

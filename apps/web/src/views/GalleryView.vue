@@ -17,6 +17,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { placeOf } from '../lib/circle';
 import { useDensity } from '../lib/density';
 import { altText } from '../lib/format';
+import { photoActions } from '../lib/gallery-acts';
 import {
   ACT_LOOK,
   actsOf,
@@ -70,7 +71,7 @@ const stopSelect = sel.stop;
 watch(filter, () => {
   stopSelect();
   peek.value = null;
-  publishing.value = undefined;
+  if (filter.value !== 'all') g.publishing.value = undefined;
 });
 
 const flowEl = ref<HTMLElement>();
@@ -127,13 +128,24 @@ const selection = (c: Cell) => sel.stateOf(c.ids);
 const acts = actsOf(g.role);
 const usable = computed(() => new Set(galleryActs(g.role, count.value, g.sharing.value)));
 const busy = ref(false);
+const actions = photoActions(g);
 /** 공유는 누른 순간(사용자 활성화)에 포트를 부른다: 여기서 먼저 await하지 않는다. */
 async function runAct(act: GalleryAct) {
   if (busy.value || !usable.value.has(act)) return;
-  if (act === 'publish') return startPublish(sel.ids()[0]);
+  if (act === 'publish') {
+    g.publishing.value = sel.ids()[0];
+    return;
+  }
   busy.value = true;
   try {
-    if (await g.act(act, sel.ids())) stopSelect();
+    const picked = new Set(sel.ids());
+    if (
+      await actions.run(
+        act,
+        items.value.filter((p) => picked.has(p.id)),
+      )
+    )
+      stopSelect();
   } finally {
     busy.value = false;
   }
@@ -141,20 +153,30 @@ async function runAct(act: GalleryAct) {
 const actLabel = (act: GalleryAct) =>
   act === 'favorite' && allFav.value ? t('asset.action.unfavorite') : t(ACT_LOOK[act].label);
 
-// SHARE-006 올리기: 입구는 고르기 한 장 하나. 피드 「+」는 전체 보기 고르기로 들어온다.
-const publishing = ref<{ id: string; src: string; alt: string; canSettings: boolean }>();
+// SHARE-006 올리기: 입구는 고르기 한 장(격자)과 뷰어. 둘 다 포트의 publishing 하나에 적고 카드는 여기 하나.
+const publishing = computed(() => {
+  const p = g.publishing.value ? g.photos.value.find((a) => a.id === g.publishing.value) : undefined;
+  return p && { id: p.id, src: g.src(p.id), alt: altText(p.prompt), canSettings: !!p.prompt.trim() };
+});
+// 뷰어에서 시작하면 전체 보기에서 카드를 연다.
+watch(
+  () => g.publishing.value,
+  (id) => {
+    if (id) filter.value = 'all';
+  },
+  { immediate: true },
+);
 const publishTask = useTask();
-function startPublish(id: string | undefined) {
-  const p = id ? g.photos.value.find((a) => a.id === id) : undefined;
-  if (p) publishing.value = { id: p.id, src: g.src(p.id), alt: altText(p.prompt), canSettings: !!p.prompt.trim() };
-}
+const cancelPublish = () => {
+  g.publishing.value = undefined;
+};
 const publish = (choice: PublishChoice) =>
   publishTask.run(async () => {
     const id = publishing.value?.id;
     if (!id) return;
     const { bytes, settings } = await g.publishable(id);
     await sharedGalleryApi[g.role].publish(publishBody(bytes, settings, choice));
-    publishing.value = undefined;
+    cancelPublish();
     stopSelect();
     filter.value = 'shared';
   });
@@ -198,6 +220,10 @@ function ignoresKey(e: KeyboardEvent) {
 // 키 → 명령. 처리했으면 true
 function keyCommand(key: string, mod: boolean, alt: boolean): boolean {
   if (key === 'escape') {
+    if (publishing.value) {
+      cancelPublish();
+      return true;
+    }
     if (!selecting.value) return false;
     stopSelect();
     return true;
@@ -215,11 +241,15 @@ function onKey(e: KeyboardEvent) {
   if (ignoresKey(e)) return;
   if (keyCommand(e.key.toLowerCase(), e.ctrlKey || e.metaKey, e.altKey)) e.preventDefault();
 }
+// 다른 기기에서 정리한 것(즐겨찾기·휴지통·함께 쓰기)을 돌아올 때 맞춘다(방장은 SSE도 있지만 같은 길로).
+const refresh = () => document.visibilityState === 'visible' && void g.reload();
 onMounted(() => {
   addEventListener('keydown', onKey);
+  document.addEventListener('visibilitychange', refresh);
 });
 onBeforeUnmount(() => {
   removeEventListener('keydown', onKey);
+  document.removeEventListener('visibilitychange', refresh);
 });
 </script>
 <template>
@@ -242,7 +272,7 @@ onBeforeUnmount(() => {
       </div>
     </header>
     <p v-if="g.note.value && own" class="b-meta note">{{ g.note.value }}</p>
-    <PublishCard v-if="publishing" class="publish" :src="publishing.src" :alt="publishing.alt" :can-settings="publishing.canSettings" :busy="publishTask.busy.value" :error="publishTask.error.value" @cancel="publishing = undefined" @publish="publish" />
+    <PublishCard v-if="publishing" class="publish" :src="publishing.src" :alt="publishing.alt" :can-settings="publishing.canSettings" :busy="publishTask.busy.value" :error="publishTask.error.value" @cancel="cancelPublish" @publish="publish" />
     <TrashView v-if="filter === 'trash'" />
     <SharedGallery v-else-if="filter === 'shared'" :side="g.role" @compose="compose" @exit="filter = 'all'" />
     <ShelfPhase v-else-if="g.phase.value !== 'ready'" :phase="g.phase.value" @retry="g.reload">

@@ -38,7 +38,7 @@ export const Viewer = {
     template: `<ViewerOverlay v-if="state.assets[0]" :id="state.assets[0].id" :items="state.assets">
       <template #info="{ photo }"><AssetInfoEdit :asset="photo" /></template>
       <template #continue><ToolButton icon="photos" label="입력으로 쓰기" /></template>
-      <template #tools="{ photo, hold }"><OwnerViewerTools :photo="photo" :hold="hold" /></template>
+      <template #tools="{ photo, move }"><OwnerViewerTools :photo="photo" :move="move" /></template>
     </ViewerOverlay>`,
   }),
 };

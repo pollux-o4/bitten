@@ -6,6 +6,7 @@ import { useOwnerAssist } from './lib/assist-owner';
 import { useHostRecovery } from './lib/desktop';
 import { warmOwnerDm } from './lib/dm-device';
 import { dockTaken } from './lib/dock';
+import { photoActions } from './lib/gallery-acts';
 import { provideGallery } from './lib/gallery-port';
 import { provideGen } from './lib/gen-port';
 import { keepIntent } from './lib/home-intent';
@@ -39,7 +40,8 @@ import ViewerOverlay from './views/ViewerOverlay.vue';
 import WorkflowView from './views/WorkflowView.vue';
 
 provideGen(ownerGen());
-provideGallery(ownerGallery());
+const gallery = ownerGallery();
+provideGallery(gallery);
 useOwnerAssist(); // AssistDock(공용)이 방장 길로 붙는다.
 
 const views = VIEWS;
@@ -109,6 +111,8 @@ const toTop = () => scrollTo({ top: 0, behavior: 'instant' });
 
 // 토스트·되돌리기·비밀 폴더 열기는 사진 동작 흐름 하나가 맡는다(포인터·포커스가 머무는 동안 멈춤, IX-06).
 const flow = useAssetFlow();
+/** 잠긴 비밀 폴더를 연 뒤 기다리던 이동을 같은 흐름(알림·되돌리기)으로 마저 한다. */
+const resumeMove = () => flow.resume(photoActions(gallery).move);
 const toaster = useToast();
 onMounted(() => {
   // SHARE-011 6: 방장 기기 메시지 열쇠를 미리 등록(함께 쓰기가 꺼져 있으면 host가 거절, 무시).
@@ -138,7 +142,7 @@ onMounted(() => {
     <Transition name="v-view" mode="out-in" @before-enter="toTop">
       <HomeView v-if="cur === 'home'" :key="JSON.stringify(intent ?? {})" :intent="intent" @open="open" />
       <GalleryView v-else-if="cur === 'gallery'" @open="open" @go="go" />
-      <VaultView v-else-if="cur === 'vault'" @back="go('gallery')" @open="(a) => open(a.id, 'vault')" @unlocked="flow.resume" />
+      <VaultView v-else-if="cur === 'vault'" @back="go('gallery')" @open="(a) => open(a.id, 'vault')" @unlocked="resumeMove" />
       <WorkflowView v-else-if="cur === 'workflow'" @promoted="promoted" @open="open($event)" />
       <ModelsView v-else-if="cur === 'models'" />
       <InstallView v-else-if="cur === 'install'" :steps="steps.list.value" :here="here" :checking="steps.checking.value" @vue:mounted="steps.recheck" @back="steps.back" @install="install" @recheck="steps.recheck" @confirm="steps.confirm" @copy="copyText" />
@@ -154,7 +158,7 @@ onMounted(() => {
       <ViewerOverlay v-if="viewing" :id="viewing" :items="state[viewList]" @close="closeViewer" @select="open" @reuse="reuse">
         <template #info="{ photo }"><AssetInfoEdit :asset="photo" /></template>
         <template #continue="{ photo }"><ToolButton icon="photos" :label="t('gallery.input.use')" @click="editFrom(photo.id)" /></template>
-        <template #tools="{ photo, hold }"><OwnerViewerTools :photo="photo" :hold="hold" @select="open" @close="closeViewer" /></template>
+        <template #tools="{ photo, move }"><OwnerViewerTools :photo="photo" :move="move" @close="closeViewer" /></template>
       </ViewerOverlay>
     </Transition>
     <Transition name="v-drop">

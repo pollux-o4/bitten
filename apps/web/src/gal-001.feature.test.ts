@@ -1,7 +1,7 @@
 import { describeFeature, loadFeature } from '@amiceli/vitest-cucumber';
 import type { JobDto } from '@bitten/contracts';
 import { expect } from 'vitest';
-import { type GalleryRole, galleryActs, galleryViews } from './lib/gallery-port';
+import { type GalleryRole, galleryActs, galleryViews, viewerActs } from './lib/gallery-port';
 import { galleryCells } from './lib/galleryCells';
 import { memberPhoto } from './lib/member-gallery';
 
@@ -32,6 +32,20 @@ describeFeature(feature, ({ Scenario, ScenarioOutline }) => {
       });
       Then('쓸 수 있는 동작은 "<동작>"이다', () => {
         expect(galleryActs(role, count, sharing).join()).toBe(ex['동작'] ?? '');
+      });
+    },
+  );
+
+  ScenarioOutline(
+    'gal_001_viewer_acts 뷰어 아이콘은 고르기 막대와 같은 역할 표이고 격자 밖 사진은 즐겨찾기만',
+    ({ Given, When, Then }, ex) => {
+      let inGallery = true;
+      Given('역할이 "<역할>"이고 함께 쓰기가 "켜짐"이다', () => given(ex));
+      When('뷰어로 "<자리>" 사진을 연다', () => {
+        inGallery = ex['자리'] === '갤러리';
+      });
+      Then('뷰어 동작은 "<동작>"이다', () => {
+        expect(viewerActs(role, { inGallery, sharing }).join()).toBe(ex['동작']);
       });
     },
   );

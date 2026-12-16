@@ -111,6 +111,27 @@ test('share_002_settings_wired 설정에서 켜고 만든 초대 링크로 들�
   await member.waitForTimeout(600); // 나타나기 전환이 끝난 화면을 남긴다
   await member.screenshot({ path: 'test-results/share-006-published.png' });
 
+  // GAL-001 6 실제 host: 참여자도 방장과 같은 뷰어로 즐겨찾기·휴지통, 휴지통 화면에서 복구.
+  await member.getByRole('radio', { name: '전체' }).click();
+  await member
+    .getByRole('img', { name: `참여자 그림 ${tag}` })
+    .first()
+    .click();
+  const viewer = member.getByRole('dialog');
+  await viewer.getByRole('button', { name: '즐겨찾기', exact: true }).click();
+  await expect(viewer.getByRole('button', { name: '즐겨찾기 해제' })).toBeVisible();
+  await viewer.getByRole('button', { name: '휴지통으로' }).click();
+  await expect(member.getByText('1장 휴지통으로 옮김')).toBeVisible();
+  await member.getByRole('radio', { name: '휴지통' }).click();
+  await member
+    .getByRole('img', { name: `참여자 그림 ${tag}` })
+    .first()
+    .click();
+  await member.getByRole('button', { name: '복구', exact: true }).click();
+  await expect(member.getByText('1장 복구함')).toBeVisible();
+  await member.getByRole('radio', { name: '즐겨찾기' }).click();
+  await expect(member.getByRole('img', { name: `참여자 그림 ${tag}` }).first()).toBeVisible();
+
   // SHARE-011 실제 host: 방장이 메시지를 한 번도 열지 않았어도 참여자가 방장에게 보내고, 방장은 풀어 읽고 답한다.
   await member.goto(`/#gallery/dm%2Fhost`);
   const box = member.getByRole('textbox', { name: '메시지 보내기…' });

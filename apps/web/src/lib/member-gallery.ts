@@ -2,6 +2,7 @@
 import type { JobDto, MemberShelfAct, MemberShelfDto } from '@bitten/contracts';
 import { t } from '@bitten/ui';
 import { computed, type Ref, ref, shallowRef, watch } from 'vue';
+import type { AssetActionId } from './asset-actions';
 import type { GalleryPhoto, GalleryPort } from './gallery-port';
 import { mineSource, openMine, type Photo, photoPrompt, usePhotoList } from './photo-source';
 import { memberApi } from './share-api';
@@ -36,7 +37,7 @@ export function memberGallery(s: { jobs: Ref<readonly JobDto[]>; room: Ref<strin
   // GAL-001 6: 정리 상태는 host가 정본, 화면은 받은 값만 비춘다.
   const shelf = ref<MemberShelfDto>({ favorites: [], trash: [] });
   const favs = computed(() => new Set(shelf.value.favorites));
-  const binned = computed(() => new Set(shelf.value.trash.map((t) => t.id)));
+  const binned = computed(() => new Map(shelf.value.trash.map((t) => [t.id, t.at])));
   /** 풀린 장만 칸이 된다(못 푼 장은 잠김 상태가 알린다). */
   const opened = computed(() =>
     items.value.filter((p) => srcs.value[p.id]).map((p) => memberPhoto(p, jobOf.value.get(p.id), favs.value.has(p.id))),
@@ -50,11 +51,28 @@ export function memberGallery(s: { jobs: Ref<readonly JobDto[]>; room: Ref<strin
       (v) => (shelf.value = v),
       () => undefined,
     );
-  const purge = async (ids: readonly string[]) => {
-    await send('purge', ids);
-    await reload(); // 지운 봉인본은 목록에서도 빠진다.
+  /** 낙관적 즐겨찾기: 먼저 비추고, 실패하면 되돌리고 던진다(알림은 gallery-acts). */
+  async function favorite(ids: readonly string[], on: boolean) {
+    const before = shelf.value;
+    const next = new Set(before.favorites);
+    for (const id of ids) on ? next.add(id) : next.delete(id);
+    shelf.value = { ...before, favorites: [...next] };
+    try {
+      return await send(on ? 'favorite' : 'unfavorite', ids);
+    } catch (e) {
+      shelf.value = before;
+      throw e;
+    }
+  }
+  /** 참여자 이동은 정리 API 셋만(비밀 폴더는 방장 PC 일). */
+  const MOVES: Partial<Record<AssetActionId, MemberShelfAct>> = { trash: 'trash', restore: 'restore', purge: 'purge' };
+  async function move(id: AssetActionId, ids: readonly string[]) {
+    const act = MOVES[id];
+    if (!act) return false;
+    await send(act, ids);
+    if (act === 'purge') await reload(); // 지운 봉인본은 목록에서도 빠진다.
     return true;
-  };
+  }
   return {
     role: 'member',
     photos: computed(() => opened.value.filter((p) => !binned.value.has(p.id))),
@@ -64,22 +82,25 @@ export function memberGallery(s: { jobs: Ref<readonly JobDto[]>; room: Ref<strin
     thumb: src,
     src,
     reload: () => Promise.all([reload(), load()]),
-    async act(act, ids) {
-      if (act === 'favorite') {
-        await send(ids.every((id) => favs.value.has(id)) ? 'unfavorite' : 'favorite', ids);
-        return false;
-      }
-      return act === 'trash' ? send('trash', ids) : false;
-    },
+    favorite,
+    move,
     async publishable(id) {
       return { bytes: await openMine(id), settings: items.value.find((p) => p.id === id)?.settings };
     },
+    publishing: ref<string>(),
     bin: {
-      items: computed(() => opened.value.filter((p) => binned.value.has(p.id))),
+      items: computed(() =>
+        opened.value.flatMap((p) => {
+          const at = binned.value.get(p.id);
+          return at === undefined ? [] : [{ ...p, trashedAt: at }];
+        }),
+      ),
       load,
-      restore: (ids) => send('restore', ids),
-      purge,
-      empty: () => purge(shelf.value.trash.map((t) => t.id)),
+      empty: () =>
+        move(
+          'purge',
+          shelf.value.trash.map((t) => t.id),
+        ),
       dependents: async () => 0,
     },
   };

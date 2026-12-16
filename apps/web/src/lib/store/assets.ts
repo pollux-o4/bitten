@@ -46,11 +46,11 @@ const mark = (targets: readonly AssetDto[], value: boolean) =>
 export const assets = {
   loadVault,
   favorite: (a: AssetDto) => mark([a], !a.favorite),
-  /** 여러 장을 한 값으로(고르기 일괄 처리). */
+  /** 여러 장을 한 값으로(고르기 일괄 처리·뷰어). 비밀 폴더 사진도 같은 길. */
   setFavorite: (ids: readonly string[], value: boolean) => {
     const picked = new Set(ids);
     return mark(
-      state.assets.filter((a) => picked.has(a.id)),
+      [...state.assets, ...state.vault].filter((a) => picked.has(a.id)),
       value,
     );
   },

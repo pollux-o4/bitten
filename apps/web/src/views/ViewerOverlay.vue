@@ -10,9 +10,11 @@ import {
   useModal,
   useSharedEnter,
 } from '@bitten/ui';
-import { computed, ref, watch } from 'vue';
+import { computed, onUnmounted, ref, watch } from 'vue';
+import type { AssetActionId } from '../lib/asset-actions';
 import { ago, altText, looksStructured } from '../lib/format';
-import { type GalleryPhoto, useGallery } from '../lib/gallery-port';
+import { photoActions } from '../lib/gallery-acts';
+import { ACT_LOOK, type GalleryPhoto, useGallery, viewerActs } from '../lib/gallery-port';
 import { useListCursor } from '../lib/listCursor';
 import { swipeIntent } from '../lib/swipe';
 
@@ -28,11 +30,11 @@ const emit = defineEmits<{
   select: [id: string];
   reuse: [prompt: string];
 }>();
-type Hold = <R>(task: (item: T, after: T | undefined) => Promise<R>) => Promise<R | undefined>;
 defineSlots<{
   info?: (p: { photo: T }) => unknown;
   continue?: (p: { photo: T }) => unknown;
-  tools?: (p: { photo: T; hold: Hold }) => unknown;
+  /** 역할에만 있는 아이콘(방장: 공유·도우미·비밀 폴더). move는 옮긴 뒤 다음 장으로 넘어간다. */
+  tools?: (p: { photo: T; move: (id: AssetActionId) => Promise<void> }) => unknown;
 }>();
 const failed = ref(false);
 /** 긴 프롬프트(워크플로 JSON 등)는 BClampText가 접고 넘침을 알린다. 펼침 상태만 여기서 갖고, 넘기면 다시 접는다. */
@@ -64,6 +66,39 @@ const meta = computed(() => {
     .join(' · ');
 });
 const close = () => emit('close');
+
+// 사진 다루기(GAL-001 5): 고르기 막대와 같은 역할 표·같은 흐름(gallery-acts). 격자 목록 밖(비밀 폴더)의 사진은 즐겨찾기만.
+const actions = photoActions(g);
+const shown = computed(
+  () =>
+    new Set(
+      viewerActs(g.role, {
+        inGallery: g.photos.value.some((p) => p.id === asset.value?.id),
+        sharing: g.sharing.value,
+      }),
+    ),
+);
+const can = (act: 'favorite' | 'publish' | 'trash') => shown.value.has(act);
+/** 닫은 뒤 끝난 작업이 뷰어를 다시 열지 않게. */
+let gone = false;
+onUnmounted(() => {
+  gone = true;
+});
+/** 옮기고 나면 사진 앱처럼 다음 사진으로(없으면 이전, 그것도 없으면 닫기). 손을 다시 뻗지 않게. */
+const moveHere = (id: AssetActionId) =>
+  cursor
+    .hold(async (item, after) => {
+      if (!(await actions.move(id, [item.id])) || gone) return;
+      if (after) emit('select', after.id);
+      else close();
+    })
+    .then(() => undefined);
+const toggleFavorite = () => asset.value && void actions.favorite([asset.value]);
+/** 올리기 카드는 격자에 하나: 적어 두고 닫는다(GalleryView가 연다). */
+const publish = () => {
+  g.publishing.value = asset.value?.id;
+  close();
+};
 const root = ref<HTMLElement>();
 const chrome = ref(true);
 // 연 썸네일 자리에서 이미지가 날아와 커진다(공유 요소 전환, 첫 한 번만).
@@ -160,8 +195,11 @@ useModal(root, {
         </div>
         <!-- 사진 다루기: 같은 무게의 아이콘 줄, 위험 동작은 끝. -->
         <div class="tools" role="toolbar" :aria-label="t('viewer.tools.label')">
+          <BPressButton v-if="can('favorite')" variant="on-glass" shape="round" :label="asset.favorite ? t('viewer.favorite.remove') : t('viewer.favorite.add')" :aria-pressed="asset.favorite" class="fav" :class="{ on: asset.favorite }" @click="toggleFavorite"><BIcon name="heart" :filled="asset.favorite" /></BPressButton>
+          <slot name="tools" :photo="asset" :move="moveHere" />
+          <BPressButton v-if="can('publish')" variant="on-glass" shape="round" :label="t(ACT_LOOK.publish.label)" @click="publish"><BIcon :name="ACT_LOOK.publish.icon" /></BPressButton>
           <BPressButton variant="on-glass" shape="round" :label="t('viewer.download.label')" :href="g.src(asset.id)" :download="`bitten-${asset.id}.png`"><BIcon name="download" /></BPressButton>
-          <slot name="tools" :photo="asset" :hold="cursor.hold" />
+          <BPressButton v-if="can('trash')" variant="on-glass" shape="round" :label="t(ACT_LOOK.trash.label)" class="danger" @click="moveHere('trash')"><BIcon :name="ACT_LOOK.trash.icon" /></BPressButton>
         </div>
     </BSheet>
   </div>
@@ -192,5 +230,6 @@ useModal(root, {
 .continue>*,.continue>:slotted(*){flex:1 1 auto;white-space:nowrap}
 @media (max-width:380px){.continue{gap:8px}.continue>.pb{padding-inline:8px}}
 .tools{display:flex;justify-content:space-between;padding-top:12px;border-top:1px solid color-mix(in srgb,var(--ink) 12%,transparent)}
+.fav.on,.danger{color:var(--danger)}
 .broken{display:grid;justify-items:center;gap:8px;color:var(--ink-muted);font-size:var(--fs-footnote)}
 </style>
