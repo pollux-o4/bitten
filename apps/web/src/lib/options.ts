@@ -136,13 +136,34 @@ export const currentOf = (o: Pick<WorkflowOptionDto, 'key' | 'value'>, values: R
 /** WF-002 묶음 켜기 칸: 거느린 칸 노드(controls)가 있는 스위치. */
 export const isGroupSwitch = (o: Pick<WorkflowOptionDto, 'controls'>) => o.controls !== undefined;
 
-/**
- * WF-002 묶음 켜기: 꺼진 묶음이 거느린 칸은 실행에 안 들어가므로 뺀다(ComfyUI 건너뛰기와 같은 뜻).
- */
-export function liveOptions<T extends Pick<WorkflowOptionDto, 'key' | 'node' | 'value' | 'controls'>>(
+type RunOption = Pick<WorkflowOptionDto, 'key' | 'node' | 'kind' | 'value' | 'controls'>;
+export interface ImageCard<T> {
+  readonly option: T;
+  /** 이 이미지를 거느린 묶음 스위치(카드에 붙는다). */
+  readonly toggle?: T;
+}
+export interface RunFields<T> {
+  /** 이미지가 둘 이상이면 캐러셀 카드, 아니면 비어 있고 이미지는 rest에 남는다. */
+  readonly images: readonly ImageCard<T>[];
+  readonly rest: readonly T[];
+  /** 꺼진 묶음 안 칸(실행에 안 들어감). 빼지 않고 흐리게 둬 화면이 흔들리지 않는다. */
+  readonly off: ReadonlySet<string>;
+}
+
+/** CUS-001 실행 칸 배치: 이미지 여러 개는 캐러셀 카드로 모으고 그 이미지를 거느린 묶음 스위치를 카드에 붙인다. */
+export function runFields<T extends RunOption>(
   options: readonly T[],
   values: Readonly<Record<string, unknown>>,
-): T[] {
-  const off = new Set(options.filter((o) => currentOf(o, values) === false).flatMap((o) => o.controls ?? []));
-  return off.size ? options.filter((o) => !off.has(o.node)) : [...options];
+): RunFields<T> {
+  const offNodes = new Set(options.filter((o) => currentOf(o, values) === false).flatMap((o) => o.controls ?? []));
+  const off = new Set(options.filter((o) => offNodes.has(o.node)).map((o) => o.key));
+  const pictures = options.filter((o) => o.kind === 'image');
+  if (pictures.length < 2) return { images: [], rest: options, off };
+  const switches = options.filter(isGroupSwitch);
+  const images = pictures.map((option) => {
+    const toggle = switches.find((s) => s.controls?.includes(option.node));
+    return toggle ? { option, toggle } : { option };
+  });
+  const taken = new Set(images.flatMap((c) => [c.option.key, c.toggle?.key ?? '']));
+  return { images, rest: options.filter((o) => !taken.has(o.key)), off };
 }

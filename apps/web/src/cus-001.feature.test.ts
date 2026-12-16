@@ -5,7 +5,7 @@ import { draftOf, isDirty, type Reach, savedFields, withReach, withValue } from 
 import { filterSections, reachChoices, rowPreview, rowsReach, type SheetRow, sheetSections } from './lib/custom-sheet';
 import { keepIntent } from './lib/home-intent';
 import { groupsOf, withGroupReach } from './lib/option-groups';
-import { homeLabels, keepTouched, liveOptions, nameOf, setupLabels } from './lib/options';
+import { homeLabels, keepTouched, nameOf, runFields, setupLabels } from './lib/options';
 
 // CUS-001 편집 시트 규칙의 정본은 features/CUS-001.feature.
 const feature = await loadFeature('apps/web/features/CUS-001.feature');
@@ -241,18 +241,25 @@ describeFeature(feature, ({ Scenario, ScenarioOutline }) => {
     },
   );
 
-  ScenarioOutline('꺼진 묶음 안 칸은 홈에서 숨는다', ({ Given, When, Then }, ex) => {
-    let options: Pick<WorkflowOptionDto, 'key' | 'node' | 'value' | 'controls'>[] = [];
-    let shown: string[] = [];
-    Given('홈 칸이 이미지 {string}와 그 칸을 거느린 묶음 스위치 {string}이다', () => {
-      options = [
-        { key: 'group:1.on', node: 'group:1', value: true, controls: ['61'] },
-        { key: '61.image', node: '61', value: '' },
+  ScenarioOutline(
+    '이미지가 여럿이면 캐러셀 카드에 제 묶음 스위치가 붙고, 꺼지면 자리를 지킨 채 흐려진다',
+    ({ Given, When, Then, And }, ex) => {
+      const options: Pick<WorkflowOptionDto, 'key' | 'node' | 'kind' | 'value' | 'controls'>[] = [
+        { key: '51.image', node: '51', kind: 'image', value: '' },
+        { key: '61.image', node: '61', kind: 'image', value: '' },
+        { key: 'group:4.on', node: 'group:4', kind: 'boolean', value: true, controls: ['61'] },
       ];
-    });
-    When('묶음 스위치를 {string}로 둔다', () => {
-      shown = liveOptions(options, { 'group:1.on': ex['스위치'] === '켬' }).map((o) => o.key);
-    });
-    Then('보이는 칸은 {string}이다', () => expect(shown).toEqual(list(ex['보이는 칸'])));
-  });
+      let got = runFields(options, {});
+      Given('홈 칸이 이미지 {string}·{string}와 {string}을 거느린 묶음 스위치 {string}이다', () => {});
+      When('묶음 스위치를 {string}로 둔다', () => {
+        got = runFields(options, { 'group:4.on': ex['스위치'] === '켬' });
+      });
+      Then('카드는 {string}이고 {string} 카드에 스위치가 붙는다', (_c, cards: string, withSwitch: string) => {
+        expect(got.images.map((c) => c.option.key)).toEqual(list(cards));
+        expect(got.images.find((c) => c.toggle)?.option.key).toBe(withSwitch);
+        expect(got.rest).toEqual([]);
+      });
+      And('흐린 칸은 {string}이다', () => expect([...got.off]).toEqual(list(ex['흐린 칸'] ?? '')));
+    },
+  );
 });

@@ -1068,6 +1068,7 @@ const dict = {
   'custom.discard.body': 'Unsaved name and option choices will be lost',
   'custom.discard.action': 'Discard',
   'custom.run.count': 'Count',
+  'custom.run.images': 'Input images',
   'custom.run.go': 'Run',
   'fold.list.more': '{count} more {noun}',
   'image.pick.choose': 'Choose {label}',

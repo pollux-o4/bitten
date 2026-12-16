@@ -3,10 +3,11 @@ import type { CustomDto } from '@bitten/contracts';
 import { BPressButton, BSegmented, t } from '@bitten/ui';
 import { computed, ref, watch, watchEffect } from 'vue';
 import { useGen } from '../lib/gen-port';
-import { homeLabels, initialValues, keepTouched, liveOptions } from '../lib/options';
+import { homeLabels, initialValues, keepTouched, runFields } from '../lib/options';
 import { useTask } from '../lib/task';
 import EnginePicker from './EnginePicker.vue';
 import FoldList from './FoldList.vue';
+import ImageCarousel from './ImageCarousel.vue';
 import OptionField from './OptionField.vue';
 import PickRow from './PickRow.vue';
 
@@ -23,8 +24,8 @@ const opts = computed(() => gen.options(props.custom.workflow) ?? []);
 const keys = computed(() => props.custom.exposed);
 const exposed = computed(() => keys.value.flatMap((k) => opts.value.find((o) => o.key === k) ?? []));
 const labels = computed(() => homeLabels(exposed.value));
-/** 꺼진 묶음 안 칸은 숨긴다: 실행에 안 들어가는 값을 받지 않는다. */
-const shown = computed(() => liveOptions(exposed.value, values.value));
+/** 이미지 여러 개는 캐러셀, 꺼진 묶음 안 칸은 자리를 지킨 채 흐리게. */
+const fields = computed(() => runFields(exposed.value, values.value));
 watchEffect(() => void gen.load(props.custom.workflow));
 /** 사람이 고친 칸. 목록·옵션이 새로 와서 다시 채워도 이 칸의 값은 지키고, 홈 진입 이유가 바뀌면 그 칸만 놓아준다. */
 const touched = new Set<string>();
@@ -60,9 +61,10 @@ async function submit() {
   <form class="b-form" @submit.prevent="submit">
     <!-- 글·이미지 칸은 한 줄 전체, 짧은 칸과 엔진·장수는 폭이 되는 만큼 나란히. -->
     <div class="fields">
-      <FoldList v-slot="{ item }" :items="shown" :noun="t('custom.option.noun')">
-        <OptionField :model-value="values[item.key]" :option="item" @update:model-value="(v: unknown) => edit(item.key, v)" :label="labels[item.key]" :shut="3" />
+      <FoldList v-slot="{ item }" :items="fields.rest" :noun="t('custom.option.noun')">
+        <OptionField :model-value="values[item.key]" :option="item" :class="{ off: fields.off.has(item.key) }" :inert="fields.off.has(item.key)" @update:model-value="(v: unknown) => edit(item.key, v)" :label="labels[item.key]" :shut="3" />
       </FoldList>
+      <ImageCarousel v-if="fields.images.length" :cards="fields.images" :values="values" :labels="labels" :off="fields.off" @edit="edit" />
     </div>
     <p v-if="!exposed.length" class="b-meta">{{ t('custom.run.none') }}</p>
     <div class="picks">
@@ -85,4 +87,5 @@ async function submit() {
 .picks{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
 .actions{margin-top:4px}
 .go{flex:1;margin-left:auto}
+.fields>.off{opacity:.4;filter:grayscale(1);transition:opacity var(--dur-fast) ease}
 </style>
