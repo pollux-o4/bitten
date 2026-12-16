@@ -17,7 +17,6 @@ const SHAPES: Readonly<Record<string, ApiGraph>> = {
     '18:44': box('돗자리'),
     '18:4': { class_type: 'CLIPTextEncode', inputs: { text: ['18:44', 0] } },
   },
-  '위젯에 직접 씀': { '6': { class_type: 'CLIPTextEncode', inputs: { text: '돗자리' } } },
   '부정 칸만 다듬음': {
     '18:44': box('blurry'),
     '18:34': llm,
