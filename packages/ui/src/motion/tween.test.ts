@@ -56,8 +56,17 @@ describe('UI-004 수치 전환', () => {
     tick(400);
     expect(shown.value).toBe(20);
   });
-  it('ui_004_reduced: 길이 토큰이 0이면 즉시 바뀐다', async () => {
-    fakeFrames('0ms');
+  it('ui_004_enter: enter면 처음에도 0에서 목표까지 차오른다', () => {
+    const tick = fakeFrames('420ms');
+    const r = effectScope().run(() => useTween(() => 8, { enter: true }));
+    expect(r?.value).toBe(0);
+    tick(0);
+    tick(500);
+    expect(r?.value).toBe(8);
+  });
+  it('ui_004_reduced: 움직임 줄이기면 길이가 있어도 즉시 바뀐다', async () => {
+    fakeFrames('420ms');
+    vi.stubGlobal('matchMedia', () => ({ matches: true }));
     const src = ref(1);
     const shown = tweenOf(() => src.value);
     src.value = 5;

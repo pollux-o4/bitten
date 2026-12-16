@@ -4,9 +4,15 @@ import { splitNumber, useTween } from '../motion/tween';
 import type { StatTone } from './stat';
 
 /** Structure 부품: 값 + 단위. 숫자면 바뀔 때 부드럽게 잇는다(UI-004). 크기는 부모가 font-size로 정한다. */
-const props = defineProps<{ value: string | number; unit?: string | undefined; tone?: StatTone | undefined }>();
+const props = defineProps<{
+  value: string | number;
+  unit?: string | undefined;
+  tone?: StatTone | undefined;
+  /** 처음 보일 때 0에서 차오른다(UI-004). */
+  enter?: boolean | undefined;
+}>();
 const num = computed(() => splitNumber(props.value));
-const tweened = useTween(() => num.value?.n ?? 0);
+const tweened = useTween(() => num.value?.n ?? 0, { enter: props.enter });
 const shown = computed(() =>
   num.value ? `${tweened.value.toFixed(num.value.decimals)}${num.value.rest}` : props.value,
 );

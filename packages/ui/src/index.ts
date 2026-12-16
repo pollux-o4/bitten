@@ -69,6 +69,7 @@ export { default as BStepList } from './structure/BStepList.vue';
 export { default as BStepper, type Step } from './structure/BStepper.vue';
 export { default as BThreadList } from './structure/BThreadList.vue';
 export { default as BTile } from './structure/BTile.vue';
+export { default as BValue } from './structure/BValue.vue';
 export { blocks as chatBlocks } from './structure/chat-text';
 export { type ChatMoodTurn, chatMood, linkMood } from './structure/grub/mood';
 export { grubPixelCount, grubShapes } from './structure/grub/sprite';

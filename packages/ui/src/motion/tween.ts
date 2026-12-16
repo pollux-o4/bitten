@@ -27,30 +27,37 @@ export function splitNumber(value: string | number): { n: number; decimals: numb
 }
 
 const duration = () =>
-  typeof document === 'undefined'
+  typeof document === 'undefined' || globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches
     ? 0
     : Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--dur-slow')) || 0;
 
-/** 첫 값은 바로 보이고(탭을 옮길 때마다 0부터 세지 않는다), 이후 변화만 잇는다. 도중에 바뀌면 지금 위치에서 다시 출발. */
-export function useTween(source: () => number): Ref<number> {
-  const shown = ref(source());
+/**
+ * 첫 값은 바로 보이고(탭을 옮길 때마다 0부터 세지 않는다), 이후 변화만 잇는다. 도중에 바뀌면 지금 위치에서 다시 출발.
+ * `enter`: 처음 한 번 결과를 드러내는 자리(판정 등)는 0에서 차오른다.
+ */
+export function useTween(source: () => number, opts: { enter?: boolean | undefined } = {}): Ref<number> {
+  const shown = ref(opts.enter ? 0 : source());
   let frame = 0;
-  watch(source, (to) => {
-    cancelAnimationFrame(frame);
-    const from = shown.value;
-    const ms = duration();
-    if (!ms || from === to) {
-      shown.value = to;
-      return;
-    }
-    const t0 = performance.now();
-    const step = (now: number) => {
-      const k = spring(Math.min(1, (now - t0) / ms));
-      shown.value = from + (to - from) * k;
-      if (k < 1) frame = requestAnimationFrame(step);
-    };
-    frame = requestAnimationFrame(step);
-  });
+  watch(
+    source,
+    (to) => {
+      cancelAnimationFrame(frame);
+      const from = shown.value;
+      const ms = duration();
+      if (!ms || from === to) {
+        shown.value = to;
+        return;
+      }
+      const t0 = performance.now();
+      const step = (now: number) => {
+        const k = spring(Math.min(1, (now - t0) / ms));
+        shown.value = from + (to - from) * k;
+        if (k < 1) frame = requestAnimationFrame(step);
+      };
+      frame = requestAnimationFrame(step);
+    },
+    { immediate: !!opts.enter },
+  );
   onScopeDispose(() => cancelAnimationFrame(frame));
   return shown;
 }

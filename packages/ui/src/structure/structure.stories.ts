@@ -9,6 +9,7 @@ import {
   BSplitStage,
   BStatTile,
   BTile,
+  BValue,
   useStageSequence,
 } from '../index';
 
@@ -16,7 +17,7 @@ const meta: Meta = { title: 'Components/Structure/Tiles' };
 export default meta;
 export const Metrics: StoryObj = {
   render: () => ({
-    components: { BBentoGrid, BMetricTile, BStatTile },
+    components: { BBentoGrid, BMetricTile, BStatTile, BValue },
     // BStatTile: 색은 신호. 평소 무채색 · 작업 중 강조색 · 주의 · 위험.
     setup: () => ({
       stats: [
@@ -27,7 +28,7 @@ export const Metrics: StoryObj = {
         { label: 'RAM', value: '28.1', unit: '/30.3GB', progress: 0.93, tone: 'danger' },
       ],
     }),
-    template: `<BBentoGrid style="max-width:360px"><BMetricTile label="대기열" :value="3" /><BMetricTile label="VRAM" value="14.2" unit="/24GB" :progress="0.58" /><BMetricTile label="원격" value="연결됨" tone="success" :span="4" /><BStatTile :stats="stats" :span="4" /></BBentoGrid>`,
+    template: `<BBentoGrid style="max-width:360px"><BMetricTile label="대기열" :value="3" /><BMetricTile label="VRAM" value="14.2" unit="/24GB" :progress="0.58" /><BMetricTile label="원격" value="연결됨" tone="success" :span="4" /><BStatTile :stats="stats" :span="4" /></BBentoGrid><p style="font-size:var(--fs-headline)">처음 보일 때 차오르는 값 <BValue value="19.5" unit="GB" enter /></p>`,
   }),
 };
 export const Media: StoryObj = {
