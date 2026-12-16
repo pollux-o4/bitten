@@ -9,7 +9,7 @@ import { chromium } from '@playwright/test';
 
 /** 관심사 → 스토리 id 접두. 없는 이름은 id 일부로 그대로 찾는다. */
 const CONCERNS: Record<string, string[]> = {
-  home: ['app-방장-홈-생성--'],
+  home: ['app-방장-홈-생성--', 'app-방장-홈-만들기-폼--'],
 };
 const VIEWPORTS: Record<string, { width: number; height: number }> = {
   mobile: { width: 390, height: 844 },
