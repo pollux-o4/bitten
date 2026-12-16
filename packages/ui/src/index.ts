@@ -54,6 +54,7 @@ export { default as BLinkMap, type LinkMapParts, type LinkState } from './struct
 export { default as BLinkState, type LinkPhase } from './structure/BLinkState.vue';
 export { default as BListGroup } from './structure/BListGroup.vue';
 export { default as BListRow } from './structure/BListRow.vue';
+export { default as BLoader } from './structure/BLoader.vue';
 export { default as BMediaTile } from './structure/BMediaTile.vue';
 export { default as BMeter } from './structure/BMeter.vue';
 export { default as BMetricTile } from './structure/BMetricTile.vue';
@@ -80,6 +81,7 @@ export { default as BStepper, type Step } from './structure/BStepper.vue';
 export { default as BThreadList } from './structure/BThreadList.vue';
 export { default as BTile } from './structure/BTile.vue';
 export { default as BValue } from './structure/BValue.vue';
+export { biteLoaderSvg } from './structure/bite-loader';
 export { blocks as chatBlocks } from './structure/chat-text';
 export { type ChatMoodTurn, chatMood, linkMood } from './structure/grub/mood';
 export { grubPixelCount, grubShapes } from './structure/grub/sprite';

@@ -1,6 +1,16 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite';
 import { ref } from 'vue';
-import { BBentoGrid, BEmpty, BError, BMediaTile, BMeter, BProgressiveImage, BSkeleton, BStackedMeter } from '../index';
+import {
+  BBentoGrid,
+  BEmpty,
+  BError,
+  BLoader,
+  BMediaTile,
+  BMeter,
+  BProgressiveImage,
+  BSkeleton,
+  BStackedMeter,
+} from '../index';
 
 const meta: Meta = { title: 'Components/Structure/States' };
 export default meta;
@@ -38,6 +48,13 @@ export const Skeleton: StoryObj = {
       <BSkeleton kind="post" :rows="1" label="불러오는 중" style="max-width:360px" />
       <BSkeleton kind="grid" :rows="2" label="불러오는 중" style="max-width:360px" />
     </div>`,
+  }),
+};
+// 모양을 모르는 기다림: 브랜드 마크를 한 입씩. 늦게 나타나 빠른 기다림엔 안 보인다.
+export const Loader: StoryObj = {
+  render: () => ({
+    components: { BLoader },
+    template: `<div style="display:flex;gap:48px;align-items:center"><BLoader label="워크플로 불러오는 중" /><BLoader label="불러오는 중" :size="28" place="inline" :caption="false" /></div>`,
   }),
 };
 // 사진 칸 상태: 고르기 전·골라짐·못 불러옴(아이콘)·생성 중(무드 빛). 결과와 자리표시가 헷갈리지 않게.

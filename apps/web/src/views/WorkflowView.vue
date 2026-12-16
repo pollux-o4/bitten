@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { WorkflowDetailDto } from '@bitten/contracts';
-import { BSkeleton, t } from '@bitten/ui';
+import { BLoader, t } from '@bitten/ui';
 import { computed, ref, shallowRef, watch } from 'vue';
 import { useReturn } from '../lib/comfySync';
 import { useRouteItem } from '../lib/nav';
@@ -37,8 +37,9 @@ watch(
   },
   { immediate: true },
 );
-async function show(id: string) {
-  if (id === route.item.value || !(await detail(id))) return;
+// 받기를 기다리지 않고 바로 들어간다: 캐시가 없으면 상세 자리에서 BLoader가 기다림을 보여 준다(위 watch가 받고, 실패면 닫음).
+function show(id: string) {
+  if (id === route.item.value) return;
   const was = route.item.value;
   if (was && was !== CATALOG_ITEM) {
     route.replace(id);
@@ -64,14 +65,17 @@ useReturn(() => {
       <!-- 뼈대부터 셸 폭 제한을 풀어 다 불러온 뒤 밀림 방지 -->
       <div :key="place" :data-full-bleed="place === 'item' ? '' : undefined">
         <OfficialTemplates v-if="place === 'catalog'" :official="official" :engine="engine" v-model:find="find"
-          @back="route.close" @open="void show($event)" />
+          @back="route.close" @open="show($event)" />
         <template v-else-if="place === 'item'">
-          <WorkflowDetail v-if="current" :workflow="current"
-            @back="route.close" @opened="void show($event)" @removed="route.close" @promoted="emit('promoted', $event)" @open="emit('open', $event)" />
-          <BSkeleton v-else :label="t('workflow.list.loading')" />
+          <!-- 캐시 없이 들어옴: 마크를 베어 먹으며 기다리다 상세가 떠오른다 -->
+          <Transition name="v-view" mode="out-in">
+            <WorkflowDetail v-if="current" :workflow="current"
+              @back="route.close" @opened="show($event)" @removed="route.close" @promoted="emit('promoted', $event)" @open="emit('open', $event)" />
+            <BLoader v-else :label="t('workflow.list.loading')" />
+          </Transition>
         </template>
         <template v-else>
-          <WorkflowList @open="void show($event)" />
+          <WorkflowList @open="show($event)" />
           <OfficialEntry :official="official" @browse="route.open(CATALOG_ITEM)" />
         </template>
       </div>

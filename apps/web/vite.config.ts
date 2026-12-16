@@ -1,9 +1,10 @@
 import vue from '@vitejs/plugin-vue';
 import { defineConfig } from 'vite';
+import { bootLoader } from './pwa/boot-loader.ts';
 import { serviceWorker } from './pwa/plugin.ts';
 
 export default defineConfig({
-  plugins: [vue(), serviceWorker()],
+  plugins: [vue(), bootLoader(), serviceWorker()],
   optimizeDeps: {
     exclude: ['@bitten/ui', '@bitten/contracts', '@bitten/domain'],
   },

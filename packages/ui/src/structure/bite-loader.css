@@ -1,0 +1,200 @@
+/* 기다림 그림(bite-loader.ts)의 움직임. 한 바퀴 = --dur-loop.
+   0~20% 브랜드 마크의 부스러기가 떨어짐 → 두 번째 입 → 세 번째 입 → 80~96% 다시 차오르며 마크로 돌아옴.
+   나타남은 --dur-base 늦춰 빨리 끝나는 기다림에선 깜빡이지 않는다. */
+.b-loader {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 14px;
+  color: var(--tint);
+  animation: bl-in var(--dur-slow) var(--ease-out) var(--dur-base) both;
+}
+.b-loader[data-fill] {
+  min-block-size: min(56vh, 480px);
+}
+.b-loader[data-screen] {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: var(--canvas);
+}
+.b-loader .bl-label {
+  font: 500 var(--fs-footnote) var(--font-sans);
+  color: var(--ink-muted);
+}
+.b-loader {
+  /* 모바일: 엄지 아래 화면이라 작게 · 본문은 가운데보다 조금 위(주소창·아래 막대 몫) */
+  --bl-size: 44px;
+}
+.b-loader[data-screen] {
+  --bl-size: 56px;
+}
+.b-loader[data-fill] {
+  min-block-size: min(52dvh, 420px);
+}
+@media (min-width: 768px) {
+  /* 태블릿·데스크톱: 화면이 넓어 한 단계 크게, 본문 칸 한가운데 */
+  /* 큰 모니터에서 점처럼 작아지지 않게 화면 짧은 변에 비례(상한 있음) */
+  .b-loader {
+    --bl-size: clamp(56px, 7vmin, 80px);
+  }
+  .b-loader[data-screen] {
+    --bl-size: clamp(72px, 10vmin, 112px);
+  }
+  .b-loader[data-fill] {
+    min-block-size: min(60vh, 560px);
+  }
+}
+.bl-svg {
+  width: var(--bl-size);
+  height: var(--bl-size);
+  display: block;
+  overflow: visible;
+}
+.bl-bite,
+.bl-crumb,
+.bl-body {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.bl-body {
+  animation: bl-chew var(--dur-loop) var(--ease-in-out) infinite;
+}
+.bl-b2 {
+  animation: bl-b2 var(--dur-loop) var(--ease-out) infinite;
+}
+.bl-b3 {
+  animation: bl-b3 var(--dur-loop) var(--ease-out) infinite;
+}
+.bl-c1 {
+  animation: bl-c1 var(--dur-loop) var(--ease-out) infinite;
+}
+.bl-c2 {
+  animation: bl-c2 var(--dur-loop) var(--ease-out) infinite;
+}
+.bl-c3 {
+  animation: bl-c3 var(--dur-loop) var(--ease-out) infinite;
+}
+
+@keyframes bl-in {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+}
+/* 베어 무는 순간 몸통이 살짝 눌린다 */
+@keyframes bl-chew {
+  0%,
+  22%,
+  32%,
+  50%,
+  60%,
+  100% {
+    transform: scale(1);
+  }
+  26%,
+  54% {
+    transform: scale(0.96);
+  }
+}
+@keyframes bl-b2 {
+  0%,
+  22% {
+    transform: scale(0);
+  }
+  32%,
+  80% {
+    transform: scale(1);
+  }
+  96%,
+  100% {
+    transform: scale(0);
+  }
+}
+@keyframes bl-b3 {
+  0%,
+  50% {
+    transform: scale(0);
+  }
+  60%,
+  80% {
+    transform: scale(1);
+  }
+  96%,
+  100% {
+    transform: scale(0);
+  }
+}
+/* 부스러기: 떨어지며 돌고 사라진다. 첫 부스러기는 차오를 때 제자리로 돌아온다. */
+@keyframes bl-c1 {
+  0%,
+  4% {
+    transform: none;
+    opacity: 1;
+  }
+  22% {
+    transform: translate(5px, 16px) rotate(80deg);
+    opacity: 0;
+  }
+  84% {
+    transform: translate(0, -4px) scale(0.4);
+    opacity: 0;
+  }
+  96%,
+  100% {
+    transform: none;
+    opacity: 1;
+  }
+}
+@keyframes bl-c2 {
+  0%,
+  26% {
+    transform: scale(0);
+    opacity: 0;
+  }
+  32% {
+    transform: translate(3px, 0) scale(1);
+    opacity: 1;
+  }
+  50%,
+  100% {
+    transform: translate(6px, 16px) rotate(120deg);
+    opacity: 0;
+  }
+}
+@keyframes bl-c3 {
+  0%,
+  54% {
+    transform: scale(0);
+    opacity: 0;
+  }
+  60% {
+    transform: translate(-3px, 0) scale(1);
+    opacity: 1;
+  }
+  78%,
+  100% {
+    transform: translate(-6px, 14px) rotate(-110deg);
+    opacity: 0;
+  }
+}
+/* 동작 줄이기: 브랜드 마크 그대로, 숨쉬기만 */
+@media (prefers-reduced-motion: reduce) {
+  .bl-body,
+  .bl-bite,
+  .bl-crumb {
+    animation: none;
+  }
+  .bl-b2,
+  .bl-b3 {
+    transform: scale(0);
+  }
+  .bl-svg {
+    animation: bl-breathe var(--dur-loop) linear infinite;
+  }
+}
+@keyframes bl-breathe {
+  50% {
+    opacity: 0.55;
+  }
+}
