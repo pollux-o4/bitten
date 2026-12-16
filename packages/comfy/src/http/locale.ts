@@ -135,12 +135,12 @@ async function fetchCustomLocale(client: ComfyClient, lang: string): Promise<Nod
 /** ComfyUI 프론트엔드 번역과 `/i18n` 커스텀 노드 번역을 합쳐 돌려주는 로더를 만든다. */
 export function createNodeLocale(
   client: ComfyClient,
-  generation: () => Promise<string> = async () => '',
+  screen: () => Promise<string> = async () => '',
 ): (lang: string) => Promise<NodeLocale> {
   // 엔진 화면 판(확장·번역)이 바뀌면 번역을 다시 읽는다.
   const cache = new Map<string, NodeLocale>();
   return async (lang: string): Promise<NodeLocale> => {
-    const key = `${lang}\0${await generation().catch(() => '')}`;
+    const key = `${lang}\0${await screen().catch(() => '')}`;
     const cached = cache.get(key);
     if (cached) return cached;
 

@@ -2,8 +2,8 @@
 import type { ComfyPort } from '@bitten/domain';
 import type { FrontendReader } from './frontend/reader.ts';
 import { createClient } from './http/client.ts';
+import { createEngineVersion } from './http/engine-version.ts';
 import { createFiles } from './http/files.ts';
-import { createGeneration } from './http/generation.ts';
 import { createJobs } from './http/jobs.ts';
 import { createNodeLocale } from './http/locale.ts';
 import { createModels } from './http/models.ts';
@@ -29,7 +29,7 @@ export interface ComfyHttpOptions {
 export function createComfyHttp(opts: ComfyHttpOptions): ComfyPort {
   const client = createClient(opts.baseUrl, opts.fetch);
   // 읽기 결과와 번역이 같은 판을 보도록 하나를 함께 쓴다.
-  const generation = createGeneration(client);
+  const engine = createEngineVersion(client);
   return {
     id: opts.id,
     label: opts.label,
@@ -38,7 +38,7 @@ export function createComfyHttp(opts: ComfyHttpOptions): ComfyPort {
     ...createJobs(client, opts.id, opts.socket, opts.liveOpenTimeoutMs),
     ...createFiles(client),
     ...createModels(client),
-    ...createWorkflows(client, opts.baseUrl.replace(/\/+$/, ''), opts.reader, generation),
-    nodeLocale: createNodeLocale(client, generation),
+    ...createWorkflows(client, opts.baseUrl.replace(/\/+$/, ''), opts.reader, engine),
+    nodeLocale: createNodeLocale(client, engine.screen),
   };
 }

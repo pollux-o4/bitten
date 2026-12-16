@@ -1,6 +1,18 @@
 import { describe, expect, it } from 'vitest';
+import type { ObjectInfo } from '../object-info.ts';
 import type { ComfyClient } from './client.ts';
-import { createGeneration } from './generation.ts';
+import { createEngineVersion, nodesVersion } from './engine-version.ts';
+
+const info = (files: string[], type = 'INT'): ObjectInfo => ({
+  A: { input: { required: { file: [files, {}], n: [type, {}] } }, output: [], output_name: [] },
+});
+
+it('wf_002_노드 정의의 판은 파일 목록이 늘어도 그대로고 입력 종류·확장이 바뀌면 달라진다', async () => {
+  const base = await nodesVersion(info(['a.png']), []);
+  expect(await nodesVersion(info(['a.png', 'b.png']), [])).toBe(base);
+  expect(await nodesVersion(info(['a.png'], 'FLOAT'), [])).not.toBe(base);
+  expect(await nodesVersion(info(['a.png']), [['ext.js']])).not.toBe(base);
+});
 
 /** 확장 파일 하나(etag)와 /i18n을 가진 가짜 엔진. 값을 바꿔 "파일을 고쳤다"를 흉내 낸다. */
 function engine() {
@@ -26,7 +38,7 @@ describe('generation', () => {
   it('wf_002_generation_changes_when_extension_file_or_locale_changes', async () => {
     const { client, state } = engine();
     let now = 0;
-    const gen = createGeneration(client, { throttleMs: 1000, now: () => now });
+    const gen = createEngineVersion(client, { screenMs: 1000, now: () => now }).screen;
     const first = await gen();
     // Given 아무것도 안 바뀜 Then 같은 판
     now = 5000;
@@ -45,7 +57,7 @@ describe('generation', () => {
   it('wf_002_generation_is_throttled_so_opening_workflows_stays_cheap', async () => {
     const { client, state } = engine();
     let now = 0;
-    const gen = createGeneration(client, { throttleMs: 1000, now: () => now });
+    const gen = createEngineVersion(client, { screenMs: 1000, now: () => now }).screen;
     await Promise.all([gen(), gen()]);
     now = 500;
     await gen();
