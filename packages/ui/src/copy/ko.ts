@@ -442,6 +442,7 @@ export const ko = {
   'settings.assist.linkError': '닿지 않음',
   'control.secret.show': '키 보기',
   'control.secret.hide': '키 가리기',
+  'control.secret.saved': '저장됨 · 바꾸려면 입력',
   'settings.title.default': '설정',
   'settings.help.open': '도움말',
   'help.title.default': '도움말',

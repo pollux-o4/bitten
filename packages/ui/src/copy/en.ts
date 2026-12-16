@@ -440,6 +440,7 @@ const dict = {
   'settings.assist.linkError': 'Unreachable',
   'control.secret.show': 'Show key',
   'control.secret.hide': 'Hide key',
+  'control.secret.saved': 'Saved · type to replace',
   'settings.title.default': 'Settings',
   'settings.help.open': 'Help',
   'help.title.default': 'Help',

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { WorkflowOptionDto } from '@bitten/contracts';
-import { BCombo, BToggle, BWell } from '@bitten/ui';
+import { BCombo, BToggle, BWell, t } from '@bitten/ui';
 import { computed, ref } from 'vue';
 import { useGen } from '../lib/gen-port';
 import { optionLabel, parseOption } from '../lib/options';
@@ -33,7 +33,8 @@ const on = computed({ get: () => value.value === true, set: (b: boolean) => (val
     </template>
     <template v-else>
       <span class="b-label">{{ label }}</span>
-      <BWell v-model="text" :label="label" :rows="option.kind === 'text' ? 2 : 1" v-bind="shut ? { shut } : {}" />
+      <BWell v-if="option.secret" v-model="text" :label="label" secret :placeholder="option.secret === 'set' ? t('control.secret.saved') : ''" />
+      <BWell v-else v-model="text" :label="label" :rows="option.kind === 'text' ? 2 : 1" v-bind="shut ? { shut } : {}" />
     </template>
   </div>
 </template>
