@@ -48,3 +48,12 @@ export function waitingCount(
   for (const k of per.values()) n += k; // 꺼진 엔진에 걸린 내 작업
   return n;
 }
+
+// JOB-002: 정렬 없이 한 번 훑기 O(n). 도는 작업 > 대기, 같으면 먼저 건 것.
+export function heroJob<J extends { status: string; createdAt: number }>(active: readonly J[]): J | undefined {
+  const before = (a: J, b: J) =>
+    (a.status === 'running') !== (b.status === 'running') ? a.status === 'running' : a.createdAt < b.createdAt;
+  let pick: J | undefined;
+  for (const j of active) if (!pick || before(j, pick)) pick = j;
+  return pick;
+}

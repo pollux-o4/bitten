@@ -10,7 +10,7 @@ import { computed, onMounted, ref } from 'vue';
 import { altText, bytes, ratioOf, statusText } from '../lib/format';
 import { busyMetric, engineMetric, ramMetric } from '../lib/metrics';
 import { useGen } from '../lib/gen-port';
-import { homeLayout, lastFailure, sharePictures, stageShape, waitingCount } from '../lib/home-layout';
+import { heroJob, homeLayout, lastFailure, sharePictures, stageShape, waitingCount } from '../lib/home-layout';
 import CustomTile from './CustomTile.vue';
 import HomeHero from './HomeHero.vue';
 import RecentStrip from './RecentStrip.vue';
@@ -26,7 +26,7 @@ const engines = computed(() => gen.engines.value.filter((e) => e.state === 'up')
 const layout = computed(() =>
   homeLayout(gen.role, { loaded: gen.loaded.value, registered: gen.engines.value.length, up: engines.value.length }),
 );
-const now = computed(() => active.value[0]);
+const now = computed(() => heroJob(active.value));
 const idle = computed(() => layout.value.results && !now.value && !layout.value.engineOff);
 const shelf = computed(() => sharePictures(gen.pictures.value, !!now.value || idle.value));
 const latest = computed(() => shelf.value.latest);

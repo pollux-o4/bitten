@@ -1,7 +1,7 @@
 import { describeFeature, loadFeature } from '@amiceli/vitest-cucumber';
 import { createStageSequencer, stageSteps } from '@bitten/ui';
 import { expect } from 'vitest';
-import { STAGE_ORDER, stageShape, waitingCount } from './lib/home-layout';
+import { heroJob, STAGE_ORDER, stageShape, waitingCount } from './lib/home-layout';
 
 // JOB-002 홈 무대 모양 정본은 features/JOB-002.feature, 규칙 정본은 lib/home-layout.ts stageShape.
 const feature = await loadFeature('apps/web/features/JOB-002.feature');
@@ -61,5 +61,19 @@ describeFeature(feature, ({ Scenario, ScenarioOutline }) => {
       n = waitingCount([{ id: 'a', queue: Number(ex['엔진']) }], mine);
     });
     Then('홈 대기열 수는 <수>다', () => expect(n).toBe(Number(ex['수'])));
+  });
+
+  ScenarioOutline('결과 칸은 내 작업 중 도는 것을 먼저, 그다음 먼저 건 것을 띄운다', ({ Given, Then }, ex) => {
+    Given('내 작업이 "<작업>"이다', () => {
+      const jobs: { id: string; status: string; createdAt: number }[] = (ex.작업 ?? '')
+        .split(',')
+        .filter((x: string) => x.trim())
+        .map((x: string) => {
+          const [id, st, at] = x.trim().split(':');
+          return { id: id ?? '', status: st === '실행' ? 'running' : 'queued', createdAt: Number(at) };
+        });
+      got = heroJob(jobs)?.id ?? '없음';
+    });
+    Then('결과 칸 작업은 "<띄움>"이다', () => expect(got).toBe(ex.띄움));
   });
 });
