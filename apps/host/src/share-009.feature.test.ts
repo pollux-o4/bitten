@@ -142,8 +142,16 @@ describeFeature(feature, ({ Scenario }) => {
     let firstAuthor = '';
     let secondAuthor = '';
     Given('ann이 공용 그림 두 개를 올렸다', () => {
-      firstAuthor = gallery.publish(ann, { body: '', attachments: [{ type: 'image/png', bytes: PNG }], agreed: true }).author;
-      secondAuthor = gallery.publish(ann, { body: '', attachments: [{ type: 'image/png', bytes: PNG }], agreed: true }).author;
+      firstAuthor = gallery.publish(ann, {
+        body: '',
+        attachments: [{ type: 'image/png', bytes: PNG }],
+        agreed: true,
+      }).author;
+      secondAuthor = gallery.publish(ann, {
+        body: '',
+        attachments: [{ type: 'image/png', bytes: PNG }],
+        agreed: true,
+      }).author;
     });
     Then('두 항목의 author는 참여 id를 포함하지 않고 서로 같다', () => {
       expect(firstAuthor).toBe(secondAuthor);

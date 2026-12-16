@@ -5,11 +5,13 @@ import {
   type ChannelDto,
   type ChannelListDto,
   POST_ATTACH_MAX,
+  PublishPostDto,
   publishPostWire,
   type SharedItemDto,
 } from '@bitten/contracts';
 import { afterAll, expect } from 'vitest';
 import { HttpError } from './errors.ts';
+import { parseDto } from './http/route.ts';
 import { createPlanService } from './plan.ts';
 import type { Who } from './share-access.ts';
 import type { AuditRecord } from './share-records.ts';
@@ -157,9 +159,13 @@ describeFeature(feature, ({ Scenario }) => {
       r = room();
     });
     When('본문과 첨부가 모두 비었거나 첨부가 10개를 넘으면', () => {
-      emptyRes = catchHttp(() => r.gallery.publish(r.ann, { body: '   ', attachments: [], agreed: true }));
+      emptyRes = catchHttp(() =>
+        r.gallery.publish(r.ann, parseDto(PublishPostDto, { body: '   ', attachments: [], agreed: true })),
+      );
       const tooMany = Array.from({ length: POST_ATTACH_MAX + 1 }, () => ({ type: 'image/png', bytes: PNG }));
-      overRes = catchHttp(() => r.gallery.publish(r.ann, { body: '', attachments: tooMany, agreed: true }));
+      overRes = catchHttp(() =>
+        r.gallery.publish(r.ann, parseDto(PublishPostDto, { body: '', attachments: tooMany, agreed: true })),
+      );
     });
     Then('400으로 거절된다', () => {
       expect(emptyRes.status).toBe(400);

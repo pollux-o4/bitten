@@ -3,8 +3,8 @@ import {
   API,
   AVATAR_BODY_MAX,
   CreateChannelDto,
-  POST_BODY_MAX,
   PinPostDto,
+  POST_BODY_MAX,
   PostTextDto,
   profileAvatarWire,
   publishPostWire,
@@ -39,7 +39,12 @@ const galleryRoutes = (list: string, item: string, file: string): Route[] => [
     return { status: 204 };
   }),
   route('GET', file, ({ gallery, who, params, url }) => ({
-    ...gallery.file(who, params.id ?? '', parseIndex(url.searchParams.get('i')), url.searchParams.get('poster') === '1'),
+    ...gallery.file(
+      who,
+      params.id ?? '',
+      parseIndex(url.searchParams.get('i')),
+      url.searchParams.get('poster') === '1',
+    ),
     cache: 'private, no-store',
   })),
 ];
