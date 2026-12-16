@@ -30,14 +30,13 @@ const { toggling, swapping } = useStageTransition({
   onSettled: () => emit('settled'),
 });
 
-const stageStyle = computed((): StyleValue => {
-  if (!geometry.value) return props.split && props.fill ? { minHeight: `${props.fill}px` } : {};
-  // 높이를 직접 주면 격자 크기 계산이 흔들려 marginBottom으로 대기 높이 맞춤
-  return {
-    marginBottom: `${geometry.value.marginBottom}px`,
+// 대기는 기하(idleH)가 fill을 품고, 실행은 칸 높이가 자연값이라 최소 높이로만 맞춘다.
+const stageStyle = computed(
+  (): StyleValue => ({
+    ...(geometry.value ? { marginBottom: `${geometry.value.marginBottom}px` } : {}),
     ...(props.split && props.fill ? { minHeight: `${props.fill}px` } : {}),
-  };
-});
+  }),
+);
 
 const veil = (i: 0 | 1): StyleValue => {
   const g = geometry.value;
