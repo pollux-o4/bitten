@@ -828,6 +828,7 @@ const dict = {
   'profile.tab.saved': 'Saved',
   'profile.empty.posts': 'No posts yet',
   'profile.empty.saved': 'Nothing saved yet',
+  'profile.saved.gone': 'No longer available · tap to unsave',
   'profile.nav.back': 'Back to feed',
   'feed.comment.gone': 'Former member',
   'feed.comment.remove': 'Delete',

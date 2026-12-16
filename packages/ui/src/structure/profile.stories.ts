@@ -21,13 +21,14 @@ export const Head: StoryObj = {
   }),
 };
 export const Grid: StoryObj = {
-  name: '격자 · 3칸 4:5 · 빈',
+  name: '격자 · 3칸 4:5 · 사라진 칸 · 빈',
   render: () => ({
     components: { BProfileGrid },
     setup: () => ({ items: [1, 2, 3, 4, 5].map((n) => ({ id: String(n), src: src(n), alt: `그림 ${n}` })) }),
     template: `
       <div style="max-width:470px;display:grid;gap:24px">
         <BProfileGrid :items="items" />
+        <BProfileGrid :items="[...items.slice(0, 2), { id: 'gone', src: 'data:image/png;base64,AA', alt: '지워진 그림' }]" gone-label="볼 수 없는 글 · 눌러서 저장 해제" />
         <BProfileGrid :items="[]"><template #empty><p>아직 올린 그림 없음</p></template></BProfileGrid>
       </div>`,
   }),

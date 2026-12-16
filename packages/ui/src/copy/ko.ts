@@ -832,6 +832,7 @@ export const ko = {
   'profile.tab.saved': '저장',
   'profile.empty.posts': '아직 올린 그림 없음',
   'profile.empty.saved': '책갈피한 그림 없음',
+  'profile.saved.gone': '볼 수 없는 글 · 눌러서 저장 해제',
   'profile.nav.back': '피드로',
   'feed.comment.gone': '나간 사람',
   'feed.comment.remove': '삭제',
