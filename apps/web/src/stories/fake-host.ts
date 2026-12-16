@@ -885,20 +885,29 @@ const FILE = new RegExp(
   `^(${API.assets}/[\\w-]+/file|${API.memberAssetFile.replace(':id', '[\\w-]+')}|${API.memberGalleryItemFile.replace(':id', '[\\w-]+')}|${API.sharedItemFile.replace(':id', '[\\w-]+')}|${API.jobs}/[\\w-]+/preview|${API.memberJobPreview.replace(':id', '[\\w-]+')}|${OFFICIAL_PATH}/thumb/[\\w.-]+)`,
 );
 
+/** host pageOf와 같은 쪽 규칙(after 다음부터 limit장, 못 찾으면 offset). */
+function pageOfFake<T extends { id: string }>(items: readonly T[], qs: URLSearchParams): T[] {
+  const at = items.findIndex((i) => i.id === qs.get('after'));
+  const from = at >= 0 ? at + 1 : Number(qs.get('offset') ?? 0);
+  const limit = qs.get('limit');
+  return items.slice(from, limit ? from + Number(limit) : undefined);
+}
+
 /** SHARE-006·009 공용 갤러리·프로필(스키마 없는 응답이라 표 밖). */
 function sharedRespond(s: Scenario, path: string, qs: URLSearchParams): { type: string; body: string } | undefined {
   if (path === API.memberGallery || path === API.sharedGallery)
     return {
       type: 'application/json',
       body: JSON.stringify(
-        sharedItems(s)
-          .filter((i) => qs.get('only') !== 'mine' || i.mine)
-          .map((i) => ({
-            ...i,
-            author: authorKey(i),
-            comments: talk.commentsOn(s, i.id).length,
-            ...likes.state(s, i.id),
-          })),
+        pageOfFake(
+          sharedItems(s).filter((i) => qs.get('only') !== 'mine' || i.mine),
+          qs,
+        ).map((i) => ({
+          ...i,
+          author: authorKey(i),
+          comments: talk.commentsOn(s, i.id).length,
+          ...likes.state(s, i.id),
+        })),
       ),
     };
   // SHARE-009 프로필: 방장 + 올린 사람마다 하나. 서클 시나리오는 아바타·소개가 있다.

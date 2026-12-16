@@ -63,7 +63,7 @@ describeFeature(feature, ({ Scenario }) => {
         [API.memberPasswordSessions]: () => Response.json({ name: '민지', ...account }),
         [apiPath(API.memberAssetFile, { id: 'a1' })]: () => new Response(new Uint8Array(sealed)),
         [API.memberGallery]: () => Response.json({ id: 's1', createdAt: 2, host: false, mine: true, removable: true }),
-        [`${API.memberGallery}?order=new`]: () =>
+        [`${API.memberGallery}?order=new&limit=12`]: () =>
           Response.json({ code: 'plan.proRequired', message: 'pro' }, { status: 402 }),
       };
       vi.stubGlobal('fetch', async (path: string) => {
@@ -134,6 +134,48 @@ describeFeature(feature, ({ Scenario }) => {
       });
       Then('본문에 민감 표시가 있다', () => {
         expect(body.sensitive).toBe(true);
+      });
+    },
+  );
+
+  Scenario(
+    'share_006_feed_pages 피드는 한 쪽씩 부르고, 그새 올라온 새 글이 있어도 이어 받은 쪽에 겹침이 없다',
+    ({ Given, When, Then, And }) => {
+      // host pageOf와 같은 규칙의 가짜: 최신 순, after 다음부터 limit장.
+      const room = Array.from({ length: 13 }, (_, i) => ({ id: `s${13 - i}`, createdAt: 13 - i, author: 'a' }));
+      const asked: Record<string, unknown>[] = [];
+      const api = {
+        list: async (q: { limit?: number; after?: string } = {}) => {
+          asked.push(q);
+          const from = q.after ? room.findIndex((r) => r.id === q.after) + 1 : 0;
+          return room.slice(from, from + (q.limit ?? room.length));
+        },
+        fileUrl: (id: string) => `/f/${id}`,
+      };
+      let list!: ReturnType<typeof usePhotoList>;
+      Given('공용 그림 13장이 올라온 방에서 피드를 연다', async () => {
+        list = usePhotoList(ref(sharedSource(api as never)));
+        await vi.waitFor(() => expect(list.phase.value).toBe('ready'));
+      });
+      Then('첫 쪽은 12장이고 더 받을 것이 있다', () => {
+        expect(list.items.value).toHaveLength(12);
+        expect(list.more.value).toBe('idle');
+      });
+      When('새 그림 하나가 맨 앞에 올라온 뒤 끝까지 내려 다음 쪽을 두 번 부른다', async () => {
+        room.unshift({ id: 's14', createdAt: 14, author: 'a' });
+        await Promise.all([list.loadMore(), list.loadMore()]);
+      });
+      Then('다음 쪽은 마지막으로 받은 그림 다음부터라 13장 모두 한 번씩만 있고 끝이다', () => {
+        const ids = list.items.value.map((p) => p.id);
+        expect(new Set(ids).size).toBe(13);
+        expect(ids.at(-1)).toBe('s1');
+        expect(list.more.value).toBe('done');
+      });
+      And('요청은 모두 쪽 크기와 커서를 달고 나갔다', () => {
+        expect(asked).toEqual([
+          { order: 'new', limit: 12 },
+          { order: 'new', limit: 12, after: 's2', offset: 12 },
+        ]);
       });
     },
   );
