@@ -1,18 +1,26 @@
 /* 문서 기본값. 토큰만 참조한다. */
 /*
- * 스크롤 막대는 어디에도 그리지 않는다(앱 관례): 막대 자리(오른쪽 빈 띠)도, 내용 길이·스크롤 잠금에 따라
- * 막대가 생겼다 사라지며 폭이 흔들리는 일도 없다. 남은 양은 가장자리 흐림·다음 칸 일부 보임으로 알린다.
- * 유일한 원본: 컴포넌트는 막대 모양·자리를 따로 정하지 않는다(base.test 검사).
+ * 스크롤 막대: 유일한 원본(base.test 검사).
+ * 페이지 막대는 얇은 손잡이만 보이고 트랙은 투명. 막대 자리를 양쪽에 같이 잡아(both-edges)
+ * 막대가 생겼다 사라져도 폭·가운데 정렬이 그대로다.
+ * 안쪽 칸(시트 본문·목록)은 막대를 그리지 않는다: 막대가 칸 폭을 먹으면 머리·바닥과 좌우 끝이 어긋난다.
  */
-*,
-*::before,
-*::after {
+:where(body *) {
   scrollbar-width: none;
 }
-*::-webkit-scrollbar {
+/* 가운데 정렬 화면(넓은 폭)만 양쪽 자리: 좁은 폭에서 양쪽을 잡으면 막대 두 개만큼 글칸이 줄어 줄바꿈이 생긴다(휴대폰은 막대가 겹쳐 떠 자리가 0). */
+@media (min-width: 720px) {
+  html:root {
+    scrollbar-gutter: stable both-edges;
+  }
+}
+:where(body *)::-webkit-scrollbar {
   display: none;
 }
 html {
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--ink) 24%, transparent) transparent;
   /* 브라우저 기본 표면도 시스템 색을 따른다: 선택 · 캐럿. */
   caret-color: var(--tint);
   /* 기다림 바닥의 유일한 원본: 대기 그림 배경과 생성 중 칸이 같은 색으로 이어진다(UI-006). */

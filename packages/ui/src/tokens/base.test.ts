@@ -16,11 +16,11 @@ const files = (dir: string): string[] =>
           : [],
   );
 
-describe('UI-003 스크롤 막대 없음', () => {
-  it('ui_003_no_scrollbar: 모든 요소의 막대를 숨기고 막대 자리를 두지 않는다', () => {
-    expect(css).toMatch(/\*,\s*\*::before,\s*\*::after\s*{[^}]*scrollbar-width:\s*none/);
-    expect(css).toMatch(/\*::-webkit-scrollbar\s*{[^}]*display:\s*none/);
-    expect(css).not.toMatch(/scrollbar-gutter/);
+describe('UI-003 스크롤 막대', () => {
+  it('ui_003_scrollbar: 페이지 막대는 얇게·트랙 투명·자리는 양쪽 같이(흔들림·비대칭 없음), 안쪽 칸은 막대 없음', () => {
+    expect(css).toMatch(/html\s*{[^}]*scrollbar-gutter:\s*stable;[^}]*scrollbar-width:\s*thin[^}]*scrollbar-color:[^;]*transparent;/);
+    expect(css).toMatch(/@media \(min-width: 720px\)\s*{\s*html:root\s*{\s*scrollbar-gutter:\s*stable both-edges/);
+    expect(css).toMatch(/:where\(body \*\)\s*{[^}]*scrollbar-width:\s*none/);
   });
   it('ui_003_scrollbar_ssot: 컴포넌트는 막대 모양·자리를 따로 정하지 않는다', () => {
     const base = new URL('./base.css', import.meta.url).pathname;
