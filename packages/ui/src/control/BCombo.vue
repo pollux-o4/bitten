@@ -2,8 +2,8 @@
 import { computed, nextTick, ref, useId, watch } from 'vue';
 import { t } from '../copy';
 import BIcon from '../icons/BIcon.vue';
-import { useAnchored } from '../surface/anchored';
-import { dropSpot } from '../surface/popover-spot';
+import { useAnchored } from '../measure/anchored';
+import { dropSpot } from '../measure/popover-spot';
 import './neu.css';
 import { splitPath, wordFilter } from './path';
 

@@ -2,8 +2,8 @@
 import { onMounted, onUnmounted, ref } from 'vue';
 import BPressButton from '../control/BPressButton.vue';
 import BIcon from '../icons/BIcon.vue';
+import { popoverSpot } from '../measure/popover-spot';
 import { useModal } from './modal';
-import { popoverSpot } from './popover-spot';
 import { useSheetDrag } from './sheet-drag';
 
 const props = defineProps<{

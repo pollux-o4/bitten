@@ -1,6 +1,6 @@
 import { describeFeature, loadFeature } from '@amiceli/vitest-cucumber';
 import { expect } from 'vitest';
-import { dropSpot, popoverSpot, sideOf } from './popover-spot';
+import { dropSpot, popoverSpot, sideOf } from '../measure/popover-spot';
 
 // ui_006_popover — 사례의 정본은 apps/web/features/UI-006-pop.feature.
 const feature = await loadFeature('apps/web/features/UI-006-pop.feature');
