@@ -1,8 +1,10 @@
 // WF-002
 import type { WorkflowLayoutDto } from '@bitten/contracts';
+import { type Locale, locale } from '@bitten/ui';
 import { boundsOf, clamp } from './box';
 import { linkColor, nodeBox } from './comfyLook';
 import { type NodeFace, socketAt } from './nodeFace';
+import { defaultNoteTranslator, type NoteTranslator } from './noteTranslations';
 import { isNoteType, type NoteBlock, noteBlocks } from './workflowNotes';
 
 type MapNode = WorkflowLayoutDto['nodes'][number];
@@ -38,13 +40,27 @@ export function wiresOf(
   });
 }
 
-export function notesOf(nodes: readonly MapNode[]): Map<string, NoteBlock[]> {
+export function notesOf(
+  nodes: readonly MapNode[],
+  translator: NoteTranslator = defaultNoteTranslator,
+  lang: Locale = locale(),
+): Map<string, NoteBlock[]> {
   const out = new Map<string, NoteBlock[]>();
   for (const n of nodes) {
     const v = isNoteType(n.type) ? n.widgets?.find((w) => typeof w.value === 'string')?.value : undefined;
-    if (typeof v === 'string') out.set(n.id, noteBlocks(v));
+    if (typeof v === 'string') out.set(n.id, noteBlocks(translator.translate(v, lang)));
   }
   return out;
+}
+
+export function noteLabelOf(
+  node: Pick<MapNode, 'type' | 'title'>,
+  fallback: string,
+  translator: NoteTranslator = defaultNoteTranslator,
+  lang: Locale = locale(),
+): string {
+  if (!isNoteType(node.type) || node.title === node.type) return fallback;
+  return translator.translate(node.title, lang);
 }
 
 const PAD = 60;
