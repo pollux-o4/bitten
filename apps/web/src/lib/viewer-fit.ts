@@ -1,4 +1,4 @@
-import { onScopeDispose, type Ref, ref, watch } from 'vue';
+import { computed, onScopeDispose, type Ref, ref, watch } from 'vue';
 
 /**
  * GAL-001 뷰어 맞춤: 사진은 늘 화면 전체 크기로 놓이고, 정보가 보이는 동안만 위·아래 가림 사이로
@@ -37,7 +37,7 @@ export function fitAbove({ w, h, top, bottom, ratio }: FitInput): Fit {
 }
 
 /** 무대·머리줄·시트 크기를 지켜보며 잰다. */
-export function useBoxes(els: Readonly<Record<'stage' | 'top' | 'sheet', Ref<HTMLElement | undefined>>>) {
+function useBoxes(els: Readonly<Record<'stage' | 'top' | 'sheet', Ref<HTMLElement | undefined>>>) {
   const size = ref({ w: 0, h: 0, top: 0, bottom: 0 });
   const measure = () => {
     const s = els.stage.value?.getBoundingClientRect();
@@ -62,5 +62,18 @@ export function useBoxes(els: Readonly<Record<'stage' | 'top' | 'sheet', Ref<HTM
     { immediate: true, flush: 'post' },
   );
   onScopeDispose(() => ro?.disconnect());
-  return { size, measure };
+  return { size };
+}
+
+/** 맞춤 transform. ratio가 없으면(정보 접힘·확대·소리) 화면 전체 그대로. */
+export function useViewerFit(
+  els: Readonly<Record<'stage' | 'top' | 'sheet', Ref<HTMLElement | undefined>>>,
+  ratio: () => number | undefined,
+) {
+  const { size } = useBoxes(els);
+  return computed(() => {
+    const r = ratio();
+    const f = r === undefined ? NO_FIT : fitAbove({ ...size.value, ratio: r });
+    return { transform: `translate3d(0, ${f.y}px, 0) scale(${f.s})` };
+  });
 }

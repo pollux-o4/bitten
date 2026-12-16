@@ -22,7 +22,7 @@ import { ACT_LOOK, type GalleryPhoto, useGallery, viewerActs } from '../lib/gall
 import { useListCursor } from '../lib/listCursor';
 import { type PromptView, promptViews } from '../lib/prompt-views';
 import { useViewerGesture } from '../lib/useViewerGesture';
-import { fitAbove, NO_FIT, useBoxes } from '../lib/viewer-fit';
+import { useViewerFit } from '../lib/viewer-fit';
 
 const props = defineProps<{ id: string; items: readonly T[] }>();
 const g = useGallery();
@@ -129,14 +129,12 @@ const gesture = useViewerGesture({
 const topBar = ref<HTMLElement>();
 const sheetBox = ref<{ $el: HTMLElement }>();
 const sheetEl = computed(() => sheetBox.value?.$el);
-const { size } = useBoxes({ stage, top: topBar, sheet: sheetEl });
 /** 정보가 보이면 사진을 가림 사이로 줄여 옮기고, 접으면 화면 전체로. transform만 바뀐다. */
-const fit = computed(() => {
+const fitStyle = useViewerFit({ stage, top: topBar, sheet: sheetEl }, () => {
   const a = asset.value;
-  if (!chrome.value || !a || sound.value || failed.value || gesture.zoomed.value) return NO_FIT;
-  return fitAbove({ ...size.value, ratio: a.width && a.height ? a.width / a.height : 1 });
+  const on = chrome.value && a && !sound.value && !failed.value && !gesture.zoomed.value;
+  return on ? (a.width && a.height ? a.width / a.height : 1) : undefined;
 });
-const fitStyle = computed(() => ({ transform: `translate3d(0, ${fit.value.y}px, 0) scale(${fit.value.s})` }));
 // 확대하면 사진에 집중: 정보를 걷는다(사진 앱 관례)
 watch(gesture.zoomed, (z) => {
   if (z) chrome.value = false;
