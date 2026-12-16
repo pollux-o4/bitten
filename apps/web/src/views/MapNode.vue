@@ -151,7 +151,7 @@ const press = (pill = false) => emit('press', props.node.id, pill);
 .area{font:11px/1 var(--font-mono, ui-monospace, monospace)}
 .mark{fill:none;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
 .num{font-variant-numeric:tabular-nums}
-.note-body{font:13px/1.5 var(--font-sans);overflow:hidden auto;overscroll-behavior:contain;height:100%;scrollbar-width:thin;word-break:keep-all;overflow-wrap:anywhere}
+.note-body{mask-image:linear-gradient(#000 calc(100% - var(--fade)),transparent);font:13px/1.5 var(--font-sans);overflow:hidden auto;overscroll-behavior:contain;height:100%;scrollbar-width:thin;word-break:keep-all;overflow-wrap:anywhere}
 .enter rect{fill:var(--tint);fill-opacity:.9}
 .enter rect.foot{fill:transparent}
 .enter .foot-label{fill:var(--tint-ink);font:600 11px/1 var(--font-sans)}
@@ -161,4 +161,9 @@ const press = (pill = false) => emit('press', props.node.id, pill);
 .enter:focus-visible rect{stroke:var(--ink);stroke-width:3px;vector-effect:non-scaling-stroke}
 .edge{fill:color-mix(in srgb,var(--tint) 45%,var(--edge-base))}
 .missing{font-weight:700;font-family:var(--font-sans)}
+/* 더 읽을 글이 아래에 있으면 흐려 알린다: 끝까지 넘기면 흐림이 사라진다(지원 안 하면 흐림만 없음) */
+@supports (animation-timeline: scroll()){.note-body{animation:note-end linear both;animation-timeline:scroll(self)}}
+@supports not (animation-timeline: scroll()){.note-body{mask-image:none}}
+@keyframes note-end{0%,90%{--fade:28px}to{--fade:0px}}
+@property --fade{syntax:'<length>';inherits:false;initial-value:0px}
 </style>
