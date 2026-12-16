@@ -78,6 +78,13 @@ export function noteBlocks(src: string): NoteBlock[] {
     blocks.push(...closeRun(run));
     run = undefined;
   };
+  const textLine = (line: string) => {
+    const k = lineKind(line);
+    if (typeof k === 'string' && run?.kind === k) return void run.lines.push(line);
+    close();
+    if (typeof k === 'string') run = { kind: k, lines: [line] };
+    else if (k) blocks.push(k);
+  };
   for (const raw of src.replace(/\r\n?/g, '\n').split('\n')) {
     const line = raw.trim();
     if (line.startsWith('```')) {
@@ -85,15 +92,7 @@ export function noteBlocks(src: string): NoteBlock[] {
       else close();
       code = code ? undefined : [];
     } else if (code) code.push(raw.trimEnd());
-    else {
-      const k = lineKind(line);
-      if (typeof k === 'string' && run?.kind === k) run.lines.push(line);
-      else {
-        close();
-        if (typeof k === 'string') run = { kind: k, lines: [line] };
-        else if (k) blocks.push(k);
-      }
-    }
+    else textLine(line);
   }
   if (code?.length) blocks.push(codeBlock(code));
   close();

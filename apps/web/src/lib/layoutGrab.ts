@@ -9,7 +9,7 @@ import { type Guide, snapBox } from './snap';
 
 const SNAP_PX = 6;
 /** ComfyUI 노드 최소 크기와 같은 감각: 제목·한 줄은 남는다 */
-export const MIN_NODE: readonly [number, number] = [120, 40];
+const MIN_NODE: readonly [number, number] = [120, 40];
 
 /** 모서리 손잡이 끌기: 왼쪽·위는 그대로, 오른쪽 아래만 따라간다. */
 export function resized(start: readonly [number, number], dx: number, dy: number): [number, number] {

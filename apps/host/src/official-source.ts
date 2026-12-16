@@ -4,7 +4,7 @@ import type { OfficialWorkflowDto } from '@bitten/contracts';
 import { isSafeRelativePath } from '@bitten/domain';
 import { HttpError } from './errors.ts';
 
-export interface TemplateEntry {
+interface TemplateEntry {
   path: string;
   title: string;
   hash: string;

@@ -7,7 +7,7 @@ type Blobs = Store['sharedImages'];
 
 /** 레거시 항목(attachments 없음)의 0번 첨부는 항목 id 그대로 저장돼 있다. */
 const isLegacy = (r: SharedItemRecord): boolean => r.attachments === undefined;
-export const blobKey = (r: SharedItemRecord, index: number, poster = false): string =>
+const blobKey = (r: SharedItemRecord, index: number, poster = false): string =>
   isLegacy(r) ? r.id : `${r.id}:${index}${poster ? ':p' : ''}`;
 
 const bytesOf = (blobs: Blobs, key: string): Buffer | undefined => {

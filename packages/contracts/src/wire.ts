@@ -3,6 +3,7 @@ import { create, fromBinary, type Message, type MessageInitShape, toBinary } fro
 import type { GenMessage } from '@bufbuild/protobuf/codegenv2';
 import type * as v from 'valibot';
 import { AssistChatDto, type AssistImage } from './assist.ts';
+import { PublishPostDto } from './feed.ts';
 import {
   type AssistChat,
   AssistChatSchema,
@@ -15,7 +16,6 @@ import {
   type PublishShared,
   PublishSharedSchema,
 } from './gen/bitten/v1/images_pb.ts';
-import { PublishPostDto } from './feed.ts';
 import { ProfileAvatarDto, PublishSharedDto } from './share.ts';
 
 export const PROTOBUF_TYPE = 'application/x-protobuf';

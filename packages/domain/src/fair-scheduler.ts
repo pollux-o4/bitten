@@ -55,7 +55,7 @@ export interface ScheduleRequest {
   readonly modelId?: string | undefined;
 }
 
-export type QueueTier = 'normal' | 'idle';
+type QueueTier = 'normal' | 'idle';
 
 export type EnqueueResult =
   | { readonly ok: true; readonly jobId: string; readonly tier: QueueTier }

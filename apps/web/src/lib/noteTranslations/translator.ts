@@ -2,7 +2,7 @@ import type { Locale } from '@bitten/ui';
 import { hashNoteText, type NoteTranslator } from './types';
 
 /** Null Object: 번역 없이 원문을 그대로 반환한다. */
-export class IdentityNoteTranslator implements NoteTranslator {
+class IdentityNoteTranslator implements NoteTranslator {
   translate(raw: string, _lang: Locale): string {
     return raw;
   }

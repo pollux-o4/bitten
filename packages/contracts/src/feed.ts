@@ -32,7 +32,11 @@ export const postText = (raw: string): { ok: string } | { rejected: 'long' } => 
   return [...t].length > POST_TEXT_MAX ? { rejected: 'long' } : { ok: t };
 };
 
-const Bytes = (max: number) => v.pipe(v.instance(Uint8Array), v.check((b) => b.byteLength <= max, 'too large'));
+const Bytes = (max: number) =>
+  v.pipe(
+    v.instance(Uint8Array),
+    v.check((b) => b.byteLength <= max, 'too large'),
+  );
 
 export const PostAttachmentDto = v.pipe(
   v.strictObject({
@@ -106,7 +110,9 @@ export type CreateChannelDto = v.InferOutput<typeof CreateChannelDto>;
 export const UpdateChannelDto = v.strictObject({ name: v.optional(ChannelName), about: v.optional(ChannelAbout) });
 export type UpdateChannelDto = v.InferOutput<typeof UpdateChannelDto>;
 /** 방장만: 채널 순서. 모든 id를 한 번씩. */
-export const ReorderChannelsDto = v.strictObject({ ids: v.pipe(v.array(v.pipe(v.string(), v.maxLength(64))), v.maxLength(500)) });
+export const ReorderChannelsDto = v.strictObject({
+  ids: v.pipe(v.array(v.pipe(v.string(), v.maxLength(64))), v.maxLength(500)),
+});
 export type ReorderChannelsDto = v.InferOutput<typeof ReorderChannelsDto>;
 /** 방장만: 게시물 고정. */
 export const PinPostDto = v.strictObject({ pinned: v.boolean() });

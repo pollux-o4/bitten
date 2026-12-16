@@ -33,7 +33,10 @@ test('share_013_e2e_post 채널을 만들고 글과 첨부 여럿을 그 채널�
       { name: 'notes.txt', mimeType: 'text/plain', buffer: Buffer.from('hello') },
     ]);
     await expect(composer.getByText('첨부 2/10개')).toBeVisible();
-    await composer.getByRole('group', { name: '채널' }).getByRole('button', { name: `#${channel}` }).click();
+    await composer
+      .getByRole('group', { name: '채널' })
+      .getByRole('button', { name: `#${channel}` })
+      .click();
     await composer.getByRole('checkbox', { name: /동의/ }).check();
     const sent = page.waitForResponse((r) => r.request().method() === 'POST' && /\/api\/share\/gallery$/.test(r.url()));
     await composer.getByRole('button', { name: '올리기' }).click();
@@ -44,7 +47,10 @@ test('share_013_e2e_post 채널을 만들고 글과 첨부 여럿을 그 채널�
     await expect(post.getByText('notes.txt')).toBeVisible();
     await expect(post.getByText(`#${channel}`)).toBeVisible();
 
-    await page.getByRole('group', { name: '채널로 거르기' }).getByRole('button', { name: `#${channel}` }).click();
+    await page
+      .getByRole('group', { name: '채널로 거르기' })
+      .getByRole('button', { name: `#${channel}` })
+      .click();
     await expect(post).toBeVisible();
   } finally {
     await request.put('/api/share/enabled', { data: { enabled: false } });

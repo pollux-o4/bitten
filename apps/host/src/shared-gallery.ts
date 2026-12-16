@@ -287,7 +287,11 @@ export function createSharedGallery({ store, now, plan, note }: Deps) {
     ...channels,
     /** 6·10: 방 사람 모두가 본다. 방장 Pro가 끝나면 402. */
     /** author(프로필 격자)·channel(SHARE-013 14)로 거른다. 첫 쪽은 고정 게시물이 먼저(SHARE-013 5). */
-    list(who: Who, q: ListQuery<SharedFilter>, by: { author?: string | undefined; channel?: string | undefined } = {}): SharedItemDto[] {
+    list(
+      who: Who,
+      q: ListQuery<SharedFilter>,
+      by: { author?: string | undefined; channel?: string | undefined } = {},
+    ): SharedItemDto[] {
       const me = actorOf(who);
       plan.require('share');
       const filters: ListFilters<SharedItemRecord, SharedFilter> = { mine: (r) => r.owner === me.id };
