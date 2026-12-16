@@ -1,4 +1,5 @@
 // SHARE-013: 게시물 보내는 쪽 처리(첨부 사전 차단·영상 포스터·DTO 만들기)와 보는 쪽 변환(첨부 주소·고정 순서·채널 거르기).
+
 import {
   ATTACH_BYTES,
   attachmentKind,
@@ -10,6 +11,7 @@ import {
   type SharedItemDto,
 } from '@bitten/contracts';
 import { type AttachItem, bytesLabel, t } from '@bitten/ui';
+import { ApiError } from './http';
 import { blobBytes, shrinkImage } from './image-shrink';
 
 type Picked = Pick<File, 'name' | 'size' | 'type'>;
@@ -121,3 +123,8 @@ const CHANNEL_ERROR: Readonly<Record<ChannelError, () => string>> = {
   'channel.notFound': () => t('feed.channel.notFound'),
 };
 export const channelErrorCopy = (code: ChannelError): string => CHANNEL_ERROR[code]();
+/** 실패 → 안내 문구. 채널 오류 코드면 그 문구, 아니면 일반 실패. */
+export const feedErrorCopy = (err: unknown): string =>
+  err instanceof ApiError && err.code !== undefined && err.code in CHANNEL_ERROR
+    ? channelErrorCopy(err.code as ChannelError)
+    : t('gallery.shelf.failed');

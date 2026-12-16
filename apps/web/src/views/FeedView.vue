@@ -24,7 +24,7 @@ import {
   BPressButton,
   t,
 } from '@bitten/ui';
-import { computed, onBeforeUnmount, ref } from 'vue';
+import { computed, ref } from 'vue';
 import { useActivity } from '../lib/activity';
 import { useCircle } from '../lib/circle';
 import { dmDevice } from '../lib/dm-device';
@@ -32,12 +32,13 @@ import { useDockClaim } from '../lib/dock';
 import { deviceSaves, hostLikes } from '../lib/feed';
 import { useFeedNav } from '../lib/feed-nav';
 import { ago, chatStamp } from '../lib/format';
-import { ApiError } from '../lib/http';
 import { SCREEN, useMedia } from '../lib/media';
 import { author, type Photo, photoPrompt, sharedSource, usePhotoList } from '../lib/photo-source';
-import { admitFiles, attachItems, channelErrorCopy, draftToDto, feedPosts } from '../lib/post-draft';
-import { hostFeedApi, sharedGalleryApi } from '../lib/share-api';
+import { attachItems, feedPosts } from '../lib/post-draft';
+import { sharedGalleryApi } from '../lib/share-api';
 import { useComments, useMessages } from '../lib/social';
+import { useChannels } from '../lib/use-channels';
+import { usePostDraft } from '../lib/use-post-draft';
 import ActivityView from './ActivityView.vue';
 import MessagesView from './MessagesView.vue';
 import ProfileView from './ProfileView.vue';
@@ -135,64 +136,10 @@ const leaveActivity = () => {
 const dmPeople = computed(() => circle.row.value.filter((p) => !p.me).sort((a, b) => Number(b.host) - Number(a.host)));
 const narrow = useMedia(`not ${SCREEN.desktop}`);
 const myKey = computed(() => circle.row.value.find((p) => p.me)?.key);
-const channels = ref<ChannelDto[]>([]);
-const remaining = ref<number | null>(null);
-const currentChannel = ref<string | undefined>();
+const ch = useChannels(api, () => reload());
+const { channels, remaining, current: currentChannel } = ch;
 const channelSheet = ref(false);
-const channelBusy = ref(false);
-const channelError = ref<string>();
-
-const CHANNEL_CODES = new Set<string>(['channel.limit', 'channel.duplicate', 'channel.forbidden', 'channel.notFound']);
-const toChannelError = (err: unknown): string =>
-  err instanceof ApiError && err.code !== undefined && CHANNEL_CODES.has(err.code)
-    ? channelErrorCopy(err.code as ChannelError)
-    : t('gallery.shelf.failed');
-
-async function loadChannels(): Promise<void> {
-  try {
-    const res = await api.value.channels();
-    channels.value = res.channels;
-    remaining.value = res.remaining;
-    if (currentChannel.value && !res.channels.some((c) => c.id === currentChannel.value)) {
-      currentChannel.value = undefined;
-    }
-  } catch {
-    // 채널 목록이 아직 없거나 닫힌 상태면 빈 목록 유지.
-  }
-}
-
-async function runChannel(fn: () => Promise<void>): Promise<void> {
-  channelBusy.value = true;
-  channelError.value = undefined;
-  try {
-    await fn();
-    await loadChannels();
-  } catch (err) {
-    channelError.value = toChannelError(err);
-  } finally {
-    channelBusy.value = false;
-  }
-}
-const onCreateChannel = (dto: { name: string; about?: string }) =>
-  runChannel(async () => {
-    await api.value.createChannel(dto);
-  });
-const onUpdateChannel = (id: string, dto: { name: string; about?: string }) =>
-  runChannel(async () => {
-    await api.value.updateChannel(id, dto);
-  });
-const onRemoveChannel = (id: string) =>
-  runChannel(async () => {
-    await api.value.removeChannel(id);
-    if (currentChannel.value === id) currentChannel.value = undefined;
-    await reload();
-  });
-const onReorderChannels = (ids: string[]) =>
-  runChannel(async () => {
-    await hostFeedApi.reorderChannels(ids);
-  });
-
-const channelName = (id?: string) => (id ? channels.value.find((c) => c.id === id)?.name : undefined);
+const channelName = ch.nameOf;
 const visibleItems = computed(() => feedPosts(items.value, currentChannel.value));
 const postAttachments = (p: Photo): AttachItem[] => {
   if (p.attachments?.length) return attachItems({ id: p.id, attachments: p.attachments }, api.value.attachmentUrl);
@@ -201,91 +148,7 @@ const postAttachments = (p: Photo): AttachItem[] => {
 };
 
 // 게시물 쓰기(SHARE-013)
-const composerOpen = ref(false);
-const draftBody = ref('');
-const draftFiles = ref<File[]>([]);
-const draftAttachments = ref<AttachItem[]>([]);
-const draftChannel = ref<string | undefined>();
-const draftSensitive = ref(false);
-const draftAgreed = ref(false);
-const draftNotice = ref<string>();
-const draftBusy = ref(false);
-const draftUrls = new Map<string, string>();
-const draftFileByKey = new Map<string, File>();
-let draftSeq = 0;
-
-function clearDraft(): void {
-  for (const u of draftUrls.values()) URL.revokeObjectURL(u);
-  draftUrls.clear();
-  draftFileByKey.clear();
-  draftBody.value = '';
-  draftFiles.value = [];
-  draftAttachments.value = [];
-  draftChannel.value = currentChannel.value;
-  draftSensitive.value = false;
-  draftAgreed.value = false;
-  draftNotice.value = undefined;
-}
-function openComposer(): void {
-  draftChannel.value = currentChannel.value;
-  draftNotice.value = undefined;
-  composerOpen.value = true;
-}
-function closeComposer(): void {
-  composerOpen.value = false;
-  clearDraft();
-}
-function onAddFiles(picked: File[]): void {
-  const { accepted, notice } = admitFiles(picked, draftAttachments.value.length);
-  draftNotice.value = notice;
-  for (const f of accepted) {
-    const key = `draft:${++draftSeq}`;
-    const url = URL.createObjectURL(f);
-    draftUrls.set(key, url);
-    draftFileByKey.set(key, f);
-    draftAttachments.value = [
-      ...draftAttachments.value,
-      { key, kind: attachmentKind(f.type), src: url, name: f.name, size: f.size },
-    ];
-  }
-  draftFiles.value = draftAttachments.value
-    .map((a) => draftFileByKey.get(a.key))
-    .filter((f): f is File => f !== undefined);
-}
-function onAttachmentsUpdate(next: AttachItem[]): void {
-  const keep = new Set(next.map((a) => a.key));
-  for (const [k, u] of [...draftUrls.entries()]) {
-    if (!keep.has(k)) {
-      URL.revokeObjectURL(u);
-      draftUrls.delete(k);
-      draftFileByKey.delete(k);
-    }
-  }
-  draftAttachments.value = next;
-  draftFiles.value = next.map((a) => draftFileByKey.get(a.key)).filter((f): f is File => f !== undefined);
-}
-async function onPublishPost(): Promise<void> {
-  if (draftBusy.value) return;
-  draftBusy.value = true;
-  draftNotice.value = undefined;
-  try {
-    const dto = await draftToDto({
-      body: draftBody.value,
-      files: draftFiles.value,
-      channel: draftChannel.value,
-      sensitive: draftSensitive.value,
-      agreed: draftAgreed.value,
-    });
-    await api.value.publishPost(dto);
-    closeComposer();
-    await reload();
-  } catch (err) {
-    draftNotice.value = toChannelError(err);
-  } finally {
-    draftBusy.value = false;
-  }
-}
-onBeforeUnmount(clearDraft);
+const draft = usePostDraft(api, currentChannel, () => reload());
 
 const nav = useFeedNav({
   place: circle.place,
@@ -296,7 +159,7 @@ const nav = useFeedNav({
   go: circle.go,
   visit: circle.visit,
   exit: () => emit('exit'),
-  compose: openComposer,
+  compose: draft.show,
   top: () => scrollTo({ top: 0, behavior: 'smooth' }),
 });
 useDockClaim(() => nav.showDock.value);
@@ -306,10 +169,10 @@ const remove = (p: Photo) => {
   emit('remove', p);
 };
 const reloadAll = async () => {
-  await Promise.all([reload(), circle.load(), dm.loadThreads(), act.load(), loadChannels()]);
+  await Promise.all([reload(), circle.load(), dm.loadThreads(), act.load(), ch.load()]);
 };
 void act.load();
-void loadChannels();
+void ch.load();
 defineExpose({ reload: reloadAll, items });
 </script>
 <template>
@@ -379,21 +242,21 @@ defineExpose({ reload: reloadAll, items });
       />
     </template>
     <Transition name="v-sheet">
-      <BModalSheet v-if="composerOpen" wide :title="t('feed.post.compose')" :close-label="t('viewer.close.label')" @close="closeComposer">
+      <BModalSheet v-if="draft.open.value" wide :title="t('feed.post.compose')" :close-label="t('viewer.close.label')" @close="draft.close">
         <BPostComposer
-          v-model:body="draftBody"
-          :attachments="draftAttachments"
-          @update:attachments="onAttachmentsUpdate"
-          v-model:channel="draftChannel"
-          v-model:sensitive="draftSensitive"
-          v-model:agreed="draftAgreed"
+          v-model:body="draft.body.value"
+          :attachments="draft.attachments.value"
+          @update:attachments="draft.setAttachments"
+          v-model:channel="draft.channel.value"
+          v-model:sensitive="draft.sensitive.value"
+          v-model:agreed="draft.agreed.value"
           :channels="channels"
           :text-max="POST_TEXT_MAX"
           :attach-max="POST_ATTACH_MAX"
-          :busy="draftBusy"
-          :notice="draftNotice"
-          @add="onAddFiles"
-          @publish="onPublishPost"
+          :busy="draft.busy.value"
+          :notice="draft.notice.value"
+          @add="draft.add"
+          @publish="draft.publish"
         />
       </BModalSheet>
     </Transition>
@@ -406,12 +269,12 @@ defineExpose({ reload: reloadAll, items });
           :name-max="CHANNEL_NAME_MAX"
           :about-max="CHANNEL_ABOUT_MAX"
           :reorder="side === 'owner'"
-          :busy="channelBusy"
-          :error="channelError"
-          @create="onCreateChannel"
-          @update="onUpdateChannel"
-          @remove="onRemoveChannel"
-          @reorder="onReorderChannels"
+          :busy="ch.busy.value"
+          :error="ch.error.value"
+          @create="ch.create"
+          @update="ch.update"
+          @remove="ch.remove"
+          @reorder="ch.reorder"
         />
       </BModalSheet>
     </Transition>
