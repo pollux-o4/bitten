@@ -49,6 +49,8 @@ for (const [width, duo] of [
       expect(a.x + a.width).toBeLessThanOrEqual(b.x);
       expect(Math.abs(a.y - b.y)).toBeLessThan(2);
       expect(b.y).toBeLessThan(900);
+      // 결과 열 아래 빈 칸 없음: 만들기 열이 더 길면 결과 무대가 그 높이까지 는다.
+      expect(b.y + b.height).toBeGreaterThanOrEqual(a.y + a.height - 4);
     } else expect(b.y).toBeGreaterThanOrEqual(a.y + a.height);
     // 넓은 화면은 내용 폭 1440까지 쓴다(좌우 빈 여백이 내용보다 크지 않게).
     if (width === 1920) expect(a.width + b.width).toBeGreaterThan(1300);
@@ -62,6 +64,11 @@ for (const width of [1280, 1440, 1920])
     await page.goto('/#home');
     await expect(page.locator('.home .compose')).toBeVisible();
     await expect(page.getByRole('button', { name: '추가하기' })).toBeInViewport({ ratio: 1 });
+    // 줄바꿈 칩은 폭 상한(11rem) 안: 긴 이름 하나가 줄을 독차지하지 않는다.
+    for (const w of await page
+      .locator('.home .b-chips > *')
+      .evaluateAll((els) => els.map((e) => e.getBoundingClientRect().width)))
+      expect(w).toBeLessThanOrEqual(177);
     const fab = page.locator('.fd .launch');
     if (await fab.isVisible()) {
       const [f, h] = [await fab.boundingBox(), await page.locator('.home').boundingBox()];
