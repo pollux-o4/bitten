@@ -88,7 +88,7 @@ onBeforeUnmount(() => {
 .plus{position:absolute;right:0;bottom:0;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:var(--tint);color:var(--on-tint);border:2px solid var(--canvas);box-sizing:border-box}
 .me{color:var(--ink-muted)}
 .name{max-width:100%;font-size:var(--fs-caption);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.nav{display:none;position:absolute;top:37px;transform:translateY(-50%);z-index:1}
+.nav{display:none;position:absolute;top:37px;translate:0 -50%;z-index:1}
 .prev{left:8px}
 .next{right:8px}
 .flip{transform:scaleX(-1)}
