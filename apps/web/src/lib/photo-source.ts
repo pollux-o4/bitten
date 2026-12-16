@@ -53,6 +53,14 @@ export const sharedSource = (api: SharedGalleryApi): PhotoSource => ({
   list: async (at) => (await api.list({ order: 'new', limit: FEED_PAGE, ...at })).map(sharedPhoto),
   src: (p) => api.fileUrl(p.id),
 });
+/** 한 사람 글만(프로필 격자 3칸 × 4줄 한 쪽). 피드에 아직 안 온 옛 글도 그 사람 것은 다 닿는다. */
+const PROFILE_PAGE = 12;
+export const authorSource = (api: SharedGalleryApi, author: string): PhotoSource => ({
+  key: `shared:${author}`,
+  page: PROFILE_PAGE,
+  list: async (at) => (await api.list({ order: 'new', limit: PROFILE_PAGE, author, ...at })).map(sharedPhoto),
+  src: (p) => api.fileUrl(p.id),
+});
 const sharedPhoto = (s: SharedItemDto): Photo => ({
   id: s.id,
   createdAt: s.createdAt,

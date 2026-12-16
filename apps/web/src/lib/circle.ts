@@ -60,7 +60,6 @@ export function useCircle(api: Ref<SharedGalleryApi>, items: Ref<readonly Photo[
     return key ? byKey.value.get(key) : undefined;
   });
   const chatWith = computed(() => keyOf('chat'));
-  const postsOf = computed(() => items.value.filter((p) => author(p).key === keyOf('profile')));
 
   return {
     load,
@@ -72,7 +71,6 @@ export function useCircle(api: Ref<SharedGalleryApi>, items: Ref<readonly Photo[
     place,
     person,
     chatWith,
-    postsOf,
     go: (p: Place) => route.open(placeItem(p)),
     visit: (key: string) => route.open(placeItem({ kind: 'profile', key })),
     leave: route.close,

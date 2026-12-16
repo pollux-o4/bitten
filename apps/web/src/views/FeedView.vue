@@ -8,6 +8,7 @@ import {
   BPageBar,
   BPostDetail,
   BPressButton,
+  BSkeleton,
   t,
 } from '@bitten/ui';
 import { computed, ref } from 'vue';
@@ -36,11 +37,20 @@ const saves = deviceSaves;
 const likes = hostLikes(() => api.value);
 
 const circle = useCircle(api, items);
-const { row, person: shownPerson, postsOf } = circle;
+const { row, person: shownPerson } = circle;
 const savedItems = computed(() => items.value.filter((p) => saves.of(p.id).saved));
 
 const openId = ref<string>();
-const opened = computed(() => items.value.find((p) => p.id === openId.value));
+// 프로필 격자는 피드에 아직 안 온 글도 연다: 그 글은 고른 것을 그대로 쓴다.
+const picked = ref<Photo>();
+const opened = computed(
+  () =>
+    items.value.find((p) => p.id === openId.value) ?? (picked.value?.id === openId.value ? picked.value : undefined),
+);
+const pick = (p: Photo) => {
+  picked.value = p;
+  openId.value = p.id;
+};
 const talk = useComments(api, openId);
 const nameOfKey = (key: string) => circle.people.value.get(key)?.name ?? t('feed.comment.gone');
 const comments = computed(() =>
@@ -172,17 +182,16 @@ defineExpose({ reload: reloadAll, items });
       v-else-if="shownPerson"
       :side="side"
       :person="shownPerson"
-      :posts="postsOf"
       :saved="savedItems"
       :srcs="srcs"
       @back="circle.leave"
-      @select="openId = $event"
+      @select="pick"
       @changed="circle.load"
       @message="circle.go({ kind: 'chat', key: $event })"
     />
     <template v-else>
       <BPageBar sticky quiet :title="t('feed.dock.feed')" :actions="nav.head.value" @select="nav.run" />
-      <BEmpty v-if="phase === 'loading'" icon="photos">{{ t('gallery.shelf.loading') }}</BEmpty>
+      <BSkeleton v-if="phase === 'loading'" kind="post" :rows="2" :label="t('gallery.shelf.loading')" />
       <BEmpty v-else-if="phase === 'closed'" icon="lock" :title="t('gallery.shelf.closed')">{{ t('gallery.shelf.closedNote') }}</BEmpty>
       <BEmpty v-else-if="phase === 'failed'" icon="cloud" :title="t('gallery.shelf.failed')">
         <template #action><BPressButton variant="secondary" @click="reload">{{ t('share.join.retry') }}</BPressButton></template>

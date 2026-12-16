@@ -1,33 +1,41 @@
 <script setup lang="ts">
-import { BEmpty, BPressButton, BProfileGrid, BProfileHead, BSegmented, t } from '@bitten/ui';
+import { BEmpty, BPressButton, BProfileGrid, BProfileHead, BSegmented, BSkeleton, t } from '@bitten/ui';
 import { computed, ref } from 'vue';
 import { faceOf, type Person } from '../lib/feed';
-import type { Photo } from '../lib/photo-source';
+import { authorSource, type Photo, usePhotoList } from '../lib/photo-source';
 import { sharedGalleryApi } from '../lib/share-api';
 import FeedPage from './FeedPage.vue';
+import ListEnd from './ListEnd.vue';
 import ProfileEditSheet from './ProfileEditSheet.vue';
 
 /**
  * SHARE-009 프로필: 피드 안의 한 사람 공간. 머리(BProfileHead) → 게시물·저장 탭 → 3칸 격자.
- * 데이터는 FeedView가 한 번 불러 넘긴다(목록·프로필 중복 요청 없음). 편집은 내 프로필만.
+ * 게시물은 그 사람 글만 한 쪽씩 따로 받는다(피드를 덜 내려도 격자가 다 찬다). 저장 탭은 피드에서 받은 것. 편집은 내 프로필만.
  */
 const props = defineProps<{
   side: keyof typeof sharedGalleryApi;
   person: Person;
-  posts: readonly Photo[];
   saved: readonly Photo[];
   srcs: Readonly<Record<string, string | null | undefined>>;
 }>();
-const emit = defineEmits<{ select: [id: string]; back: []; changed: []; message: [key: string] }>();
+const emit = defineEmits<{ select: [photo: Photo]; back: []; changed: []; message: [key: string] }>();
 const api = computed(() => sharedGalleryApi[props.side]);
 const tab = ref<'posts' | 'saved'>('posts');
 const tabs = [
   { value: 'posts' as const, label: t('profile.tab.posts'), icon: 'grid' as const },
   { value: 'saved' as const, label: t('profile.tab.saved'), icon: 'bookmark' as const },
 ];
-const cells = (list: readonly Photo[]) =>
-  list.map((p) => ({ id: p.id, src: props.srcs[p.id] ?? undefined, alt: p.alt, sensitive: p.sensitive }));
-const shown = computed(() => cells(tab.value === 'saved' && props.person.me ? props.saved : props.posts));
+const own = usePhotoList(computed(() => authorSource(api.value, props.person.key)));
+const posts = own.items;
+type Srcs = Readonly<Record<string, string | null | undefined>>;
+const cells = (list: readonly Photo[], srcs: Srcs) =>
+  list.map((p) => ({ id: p.id, src: srcs[p.id] ?? undefined, alt: p.alt, sensitive: p.sensitive }));
+const savedTab = computed(() => tab.value === 'saved' && props.person.me);
+const shown = computed(() => (savedTab.value ? cells(props.saved, props.srcs) : cells(posts.value, own.srcs.value)));
+const select = (id: string) => {
+  const p = (savedTab.value ? props.saved : posts.value).find((x) => x.id === id);
+  if (p) emit('select', p);
+};
 const face = computed(() => faceOf(api.value, props.person));
 const hostBadge = computed(() =>
   props.person.host && props.person.name !== t('gallery.shelf.host') ? t('gallery.shelf.host') : undefined,
@@ -43,12 +51,17 @@ const editing = ref(false);
       </template>
     </BProfileHead>
     <BSegmented v-if="person.me" v-model="tab" look="ink" class="tabs" :label="t('profile.tab.label')" :options="tabs" />
-    <BProfileGrid class="posts" :items="shown" @select="emit('select', $event)">
+    <BSkeleton v-if="!savedTab && own.phase.value === 'loading'" class="posts" kind="grid" :rows="3" :label="t('gallery.shelf.loading')" />
+    <BProfileGrid v-else class="posts" :items="shown" @select="select">
       <template #empty>
-        <BEmpty icon="photos">{{ tab === 'saved' ? t('profile.empty.saved') : t('profile.empty.posts') }}</BEmpty>
+        <BEmpty v-if="!savedTab && own.phase.value === 'failed'" icon="cloud" :title="t('gallery.shelf.failed')">
+          <template #action><BPressButton variant="secondary" @click="own.reload">{{ t('list.more.retry') }}</BPressButton></template>
+        </BEmpty>
+        <BEmpty v-else icon="photos">{{ savedTab ? t('profile.empty.saved') : t('profile.empty.posts') }}</BEmpty>
       </template>
     </BProfileGrid>
-    <ProfileEditSheet :open="editing" :api="api" :person="person" :face="face" :posts="cells(posts)" @close="editing = false" @saved="emit('changed')" />
+    <ListEnd v-if="!savedTab && own.phase.value === 'ready'" class="posts" kind="grid" :state="own.more.value" @more="own.loadMore" />
+    <ProfileEditSheet :open="editing" :api="api" :person="person" :face="face" :posts="cells(posts, own.srcs.value)" @close="editing = false" @saved="emit('changed')" />
   </FeedPage>
 </template>
 <style scoped>

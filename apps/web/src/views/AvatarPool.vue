@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { BBentoGrid, BMediaTile, t } from '@bitten/ui';
+import { BBentoGrid, BMediaTile, BSkeleton, t } from '@bitten/ui';
 import { computed, ref } from 'vue';
 import { altText } from '../lib/format';
 import ListEnd from './ListEnd.vue';
@@ -17,11 +17,12 @@ const limit = ref(PAGE);
 const shown = computed(() => props.photos.slice(0, limit.value));
 </script>
 <template>
-  <p v-if="!photos.length" class="b-meta empty" role="status">{{ loading ? t('profile.edit.galleryLoading') : t('profile.edit.galleryEmpty') }}</p>
+  <BSkeleton v-if="!photos.length && loading" kind="grid" ratio="1" :rows="3" :label="t('profile.edit.galleryLoading')" />
+  <p v-else-if="!photos.length" class="b-meta empty">{{ t('profile.edit.galleryEmpty') }}</p>
   <BBentoGrid v-else photos class="pool">
     <BMediaTile v-for="p in shown" :key="p.id" :span="1" :ratio="1" :src="thumb(p.id)" :alt="altText(p.prompt)" @select="emit('pick', p.id)" />
   </BBentoGrid>
-  <ListEnd v-if="photos.length" :state="photos.length > limit ? 'idle' : 'done'" @more="limit += PAGE" />
+  <ListEnd v-if="photos.length" kind="grid" ratio="1" :state="photos.length > limit ? 'idle' : 'done'" @more="limit += PAGE" />
 </template>
 <style scoped>
 .empty{margin:0;padding:24px 14px;text-align:center}
