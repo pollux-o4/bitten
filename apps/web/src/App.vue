@@ -158,10 +158,10 @@ onMounted(() => {
   </main>
 </template>
 <style scoped>
-/* 휴대폰: 탭 바 위 도우미 단추에 스크롤 끝이 가려지지 않게 여백 확보. */
 .shell{--shell-fab:0px;--shell-content:1056px}
-/* 홈은 만들기|결과 2열이라 넓은 화면에서 더 넓게 쓴다. */
+/* 도우미 단추가 내용을 덮지 않게: 휴대폰은 아래, 넓은 화면은 오른쪽 여백 확보. 홈(2열)은 내용 폭을 넓힌다. */
 .shell.wide:has(.home.duo){--shell-content:1440px}
+.shell.wide:has(.fd){--shell-gutter-r:calc(var(--fab-size) + 32px)}
 @media (max-width:767px){.shell{--shell-fab:var(--fab-clear)}}
 .shell{min-height:100dvh;padding:calc(var(--shell-top) + var(--notice-h)) var(--pad-screen) calc(var(--shell-bottom) + var(--shell-fab));max-width:1120px;margin:0 auto;box-sizing:border-box}
 .tab{position:fixed;left:16px;right:16px;bottom:calc(14px + env(safe-area-inset-bottom));max-width:480px;margin:0 auto;z-index:5}
@@ -170,10 +170,11 @@ main:has([data-covers-dock]) .tab,main:has([data-covers-dock]) :deep(.fd .launch
 .offline{display:flex;flex-wrap:wrap;gap:10px;align-items:center;color:var(--danger);margin:0 0 12px}
 .offline p{margin:0;flex:1;min-width:160px;font-size:var(--fs-footnote)}
 .offline-actions{display:flex;gap:8px}
-:deep(.view > .head){display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin:8px 4px 16px;min-height:var(--touch)}
+/* 감춘 탭 제목뿐인 머리는 자리를 비운다(base.css b-tab-title 규칙이 이 여백에 밀리지 않게). */
+:deep(.view > .head:not(:has(> .b-tab-title:only-child))){display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin:8px 4px 16px;min-height:var(--touch)}
 :deep(.view h1){font-size:var(--fs-display);font-weight:800;letter-spacing:var(--track-display);line-height:1.05;margin:0}
 @media (min-width:768px){.shell{padding-left:32px;padding-right:32px}}
 .shell:has([data-full-bleed]){max-width:none;padding-bottom:0}
-.shell.wide{max-width:none;margin:0;padding-left:calc(var(--side-w) + max(32px,calc((100% - var(--side-w) - var(--shell-content)) / 2)));padding-right:max(32px,calc((100% - var(--side-w) - var(--shell-content)) / 2))}
+.shell.wide{max-width:none;margin:0;padding-left:calc(var(--side-w) + max(32px,calc((100% - var(--side-w) - var(--shell-content)) / 2)));padding-right:max(var(--shell-gutter-r,32px),calc((100% - var(--side-w) - var(--shell-content)) / 2))}
 .shell.wide:has([data-full-bleed]){padding-left:calc(var(--side-w) + 32px);padding-right:32px;padding-bottom:0}
 </style>
