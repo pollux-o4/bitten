@@ -135,6 +135,13 @@ export const API = {
   memberPasswordSessions: '/api/member/sessions/passwords',
   memberSessionCurrent: '/api/member/sessions/current',
   memberLeave: '/api/member/departures',
+  // NOTI-002: 방장·참여자가 같은 처리기, 구독은 부른 사람(owner·member)에 묶인다.
+  pushKey: '/api/push/key',
+  pushSubscriptions: '/api/push/subscriptions',
+  pushSubscription: '/api/push/subscriptions/:id',
+  memberPushKey: '/api/member/push/key',
+  memberPushSubscriptions: '/api/member/push/subscriptions',
+  memberPushSubscription: '/api/member/push/subscriptions/:id',
 } as const;
 
 type ParamsOf<P extends string> = P extends `${string}:${infer N}/${infer Rest}`

@@ -14,6 +14,7 @@ export * from './jobs.ts';
 export * from './mcp.ts';
 export * from './model-cleanup.ts';
 export * from './model-files.ts';
+export * from './notify.ts';
 export * from './official.ts';
 export * from './paths.ts';
 export * from './plan.ts';
