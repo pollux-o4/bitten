@@ -15,7 +15,7 @@ const drop = (i: number) => {
 };
 </script>
 <template>
-  <ol class="strip" :aria-label="t('feed.compose.attachments')">
+  <ol class="strip b-scroll-x" :aria-label="t('feed.compose.attachments')">
     <li v-for="(a, i) in list" :key="a.key" class="cell">
       <div class="thumb">
         <img v-if="a.kind === 'image' && a.src" :src="a.src" alt="" />

@@ -68,7 +68,7 @@ const hearts = computed(() => (props.likes ?? 0) + (liked.value ? 1 : 0));
     </template>
     <BSensitiveVeil v-if="attachments.length" :on="sensitive" class="media">
       <div v-if="parts.slides.length" class="stage">
-        <div ref="track" class="track" @scroll.passive="onScroll">
+        <div ref="track" class="track b-scroll-x" @scroll.passive="onScroll">
           <div v-for="a in parts.slides" :key="a.key" class="slide"><BAttachmentView :item="a" /></div>
         </div>
         <template v-if="parts.slides.length > 1">

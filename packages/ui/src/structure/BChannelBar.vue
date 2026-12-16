@@ -12,7 +12,7 @@ const emit = defineEmits<{ manage: [] }>();
 </script>
 <template>
   <div class="bar" role="group" :aria-label="t('feed.channel.label')">
-    <div class="scroll">
+    <div class="scroll b-scroll-x">
       <BChip :pressed="current === undefined" @toggle="current = undefined">{{ t('feed.channel.all') }}</BChip>
       <BChip v-for="c in channels" :key="c.id" class="c" :pressed="current === c.id" :title="c.name" @toggle="current = c.id">#{{ c.name }}</BChip>
     </div>

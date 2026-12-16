@@ -50,7 +50,7 @@ const ready = computed(() => !empty.value && !tooLong.value && agreed.value && !
     <p v-if="notice" class="note warn" role="status"><BIcon name="alert" :size="16" />{{ notice }}</p>
     <fieldset v-if="channels.length" class="chans">
       <legend class="b-meta">{{ t('feed.compose.channel') }}</legend>
-      <div class="scroll">
+      <div class="scroll b-scroll-x">
         <BChip :pressed="channel === undefined" @toggle="channel = undefined">{{ t('feed.channel.none') }}</BChip>
         <BChip v-for="c in channels" :key="c.id" class="c" :pressed="channel === c.id" :title="c.name" @toggle="channel = c.id">#{{ c.name }}</BChip>
       </div>
