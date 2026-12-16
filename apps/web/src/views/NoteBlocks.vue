@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { NoteBlock, NotePart } from '../lib/workflowNotes';
+import NoteInline from './NoteInline.vue';
 
 /**
  * WF-002 노트 본문 한 곳: 안내 패널과 지도 노트 노드가 같은 글로 보인다(ComfyUI MarkdownNote처럼).
@@ -16,12 +17,7 @@ const cellKey = (row: readonly NotePart[][], j: number) => `${j}:${row[j]?.[0]?.
           <tbody>
             <tr v-for="(row, r) in b.rows" :key="r">
               <component :is="b.head && r === 0 ? 'th' : 'td'" v-for="(cell, j) in row" :key="cellKey(row, j)">
-                <template v-for="(p, k) in cell" :key="k">
-                  <a v-if="p.href" :href="p.href" target="_blank" rel="noopener noreferrer">{{ p.text }}</a>
-                  <strong v-else-if="p.strong">{{ p.text }}</strong>
-                  <code v-else-if="p.code">{{ p.text }}</code>
-                  <template v-else>{{ p.text }}</template>
-                </template>
+                <NoteInline :parts="cell" />
               </component>
             </tr>
           </tbody>
@@ -29,12 +25,7 @@ const cellKey = (row: readonly NotePart[][], j: number) => `${j}:${row[j]?.[0]?.
       </div>
       <pre v-else-if="b.kind === 'code'" class="code b-scroll-x">{{ b.parts[0]?.text }}</pre>
       <component :is="b.kind === 'h' ? 'h4' : 'p'" v-else :class="b.kind">
-        <template v-for="(p, k) in b.parts" :key="k">
-          <a v-if="p.href" :href="p.href" target="_blank" rel="noopener noreferrer">{{ p.text }}</a>
-          <strong v-else-if="p.strong">{{ p.text }}</strong>
-          <code v-else-if="p.code">{{ p.text }}</code>
-          <template v-else>{{ p.text }}</template>
-        </template>
+        <NoteInline :parts="b.parts" />
       </component>
     </template>
   </div>
@@ -47,11 +38,11 @@ const cellKey = (row: readonly NotePart[][], j: number) => `${j}:${row[j]?.[0]?.
 .li{position:relative;padding-left:16px}
 .li::before{content:'';position:absolute;left:4px;top:.72em;width:5px;height:5px;border-radius:50%;background:var(--tint)}
 .code{margin:0;padding:10px 12px;border-radius:var(--r-control);background:color-mix(in srgb,var(--ink) 7%,transparent);font:.92em/1.55 var(--font-mono);color:var(--ink);white-space:pre}
-code{padding:1px 5px;border-radius:var(--r-control);background:color-mix(in srgb,var(--ink) 9%,transparent);font:.9em var(--font-mono)}
+.note-blocks :deep(code){padding:1px 5px;border-radius:var(--r-control);background:color-mix(in srgb,var(--ink) 9%,transparent);font:.9em var(--font-mono)}
 .table{min-width:0}
 table{border-collapse:collapse;font-size:var(--fs-footnote);font-variant-numeric:tabular-nums;color:var(--ink)}
 th,td{padding:5px 10px;border:1px solid color-mix(in srgb,var(--ink) 14%,transparent);text-align:left;white-space:nowrap;vertical-align:top}
 th{font-weight:600;background:color-mix(in srgb,var(--ink) 6%,transparent)}
 tbody tr:nth-child(even) td{background:color-mix(in srgb,var(--ink) 3%,transparent)}
-a{color:var(--tint);text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}
+.note-blocks :deep(a){color:var(--tint);text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}
 </style>
