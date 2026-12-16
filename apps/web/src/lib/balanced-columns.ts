@@ -1,7 +1,7 @@
 import { onScopeDispose, ref, watch } from 'vue';
 
 /** 나란히 선 두 열에서 늘일 칸(slot)이 채울 높이. 한 열로 쌓이면 0(칸 본래 비율). */
-export function columnFill(lead: HTMLElement, column: HTMLElement, slot: HTMLElement): number {
+function columnFill(lead: HTMLElement, column: HTMLElement, slot: HTMLElement): number {
   const side = lead.offsetTop === column.offsetTop && lead.offsetLeft !== column.offsetLeft;
   if (!side) return 0;
   // 열에서 칸을 뺀 나머지(알림 등). 칸의 대기 여백(marginBottom)은 칸 몫.
