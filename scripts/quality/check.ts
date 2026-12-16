@@ -1,7 +1,9 @@
 // 정적 품질 검사 단일 진입점. 상한은 ratchet.json 한 곳(SSoT).
 //   node scripts/quality/check.ts [규칙…]           모든(또는 지정) 규칙 검사
+//   node scripts/quality/check.ts --changed         커밋 전 변경 파일(HEAD 대비·새 파일)의 위반만
 //   node scripts/quality/check.ts [규칙…] --update  줄어든 상한만 낮춘다(올리지 않는다)
 //   node scripts/quality/check.ts 규칙 --update --baseline  새 규칙의 기존 위반을 현재 값으로 처음 기록
+import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { type Caps, judge, type Rule } from './rule.ts';
 import { comments, fileSize, shortcuts } from './rules/basic.ts';
@@ -41,6 +43,11 @@ const caps = JSON.parse(readFileSync(RATCHET, 'utf8')) as Caps;
 const args = process.argv.slice(2);
 const baseline = args.includes('--baseline');
 const update = baseline || args.includes('--update');
+const git = (...a: string[]) => execFileSync('git', a, { encoding: 'utf8' }).split('\n').filter(Boolean);
+const touched = args.includes('--changed')
+  ? [...git('diff', '--name-only', 'HEAD'), ...git('ls-files', '--others', '--exclude-standard')]
+  : undefined;
+const mine = (f: string) => !touched || touched.some((t) => f.includes(t));
 const picked = args.filter((a) => !a.startsWith('--'));
 const unknown = picked.filter((n) => !rules.some((r) => r.name === n));
 if (unknown.length) {
@@ -58,7 +65,7 @@ for (const rule of rules.filter((r) => !picked.length || picked.includes(r.name)
     else delete caps[rule.name];
     failures.push(...outcome.failures.filter((f) => !f.includes('낮출 수 있다')));
   } else {
-    failures.push(...outcome.failures);
+    failures.push(...outcome.failures.filter(mine));
   }
   const counts = Object.entries(result.counts ?? {}).map(([k, n]) => `${k}=${n}`);
   process.stdout.write(`${outcome.failures.length ? '✗' : '✓'} ${rule.name} ${counts.slice(0, 6).join(' ')}\n`);
