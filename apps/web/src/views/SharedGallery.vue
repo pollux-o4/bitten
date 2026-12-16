@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { BError } from '@bitten/ui';
-import { computed, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
+import { useNotify } from '../lib/notify/app';
 import type { Photo } from '../lib/photo-source';
 import { type SharedGalleryApi, sharedGalleryApi } from '../lib/share-api';
 import { useTask } from '../lib/task';
@@ -21,6 +22,8 @@ const remove = (p: Photo) =>
     await feed.value?.reload();
   });
 defineExpose({ reload: () => feed.value?.reload() });
+// NOTI-002 2: 피드에 처음 들어온 순간에 반응 알림을 묻는다.
+onMounted(() => void useNotify().ask('feed'));
 </script>
 <template>
   <div class="shared">

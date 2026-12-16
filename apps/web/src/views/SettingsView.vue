@@ -4,6 +4,7 @@ import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { useOwnerAssist } from '../lib/assist-owner';
 import { checkUpdate, here, installStatus, run, steps, updateChecking } from '../lib/install';
 import { useRouteItem } from '../lib/nav';
+import { useNotify } from '../lib/notify/app';
 import { planView, usePlan } from '../lib/plan';
 import { groupTitle, pageTitle, type SettingsPage, searchItems, settingsPage, visibleMap } from '../lib/settings-pages';
 import { useSettingsSearch } from '../lib/settings-search';
@@ -17,6 +18,7 @@ import AssistSettings from './settings/AssistSettings.vue';
 import EngineSettings from './settings/EngineSettings.vue';
 import HostSettings from './settings/HostSettings.vue';
 import McpSettings from './settings/McpSettings.vue';
+import NotifySettings from './settings/NotifySettings.vue';
 import PlanSettings from './settings/PlanSettings.vue';
 import PrivacySettings from './settings/PrivacySettings.vue';
 import SettingsGroup from './settings/SettingsGroup.vue';
@@ -28,6 +30,7 @@ const page = computed(() => settingsPage(route.item.value, state.offline));
 const groups = computed(() => visibleMap(state.offline));
 const { enabled: assistOn, activeLink } = useOwnerAssist();
 const { plan } = usePlan();
+const notifyState = useNotify().state;
 const onOff = (on: boolean) => t(on ? 'settings.meta.on' : 'settings.meta.off');
 const meta = computed<Record<SettingsPage, string>>(() => ({
   engine: state.engines.length ? t('settings.meta.engines', { n: state.engines.length }) : t('settings.meta.noEngine'),
@@ -35,6 +38,7 @@ const meta = computed<Record<SettingsPage, string>>(() => ({
   share: t('settings.meta.share'),
   mcp: t('settings.meta.mcp'),
   device: t('settings.meta.device'),
+  notify: onOff(notifyState.value === 'on'),
   look: `${t(`settings.theme.${loadTheme()}`)} · ${t(`settings.locale.${locale()}`)}`,
   plan: plan.value ? planView(plan.value).title : '',
   privacy: t('settings.meta.report', { state: onOff(plan.value?.reportConsent === 'granted') }),
@@ -110,6 +114,7 @@ watch(() => state.offline, loadAll);
       <SettingsGroup v-else-if="page === 'share'" :order="0"><ShareSettings /></SettingsGroup>
       <SettingsGroup v-else-if="page === 'mcp'" :order="0" pro="mcp"><McpSettings /></SettingsGroup>
       <SettingsGroup v-else-if="page === 'plan'" :order="0"><PlanSettings /></SettingsGroup>
+      <SettingsGroup v-else-if="page === 'notify'" :order="0"><NotifySettings /></SettingsGroup>
       <SettingsGroup v-else-if="page === 'privacy'" :order="0"><PrivacySettings /></SettingsGroup>
     </template>
   </section>
