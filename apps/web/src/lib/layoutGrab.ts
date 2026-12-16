@@ -28,21 +28,28 @@ export function useLayoutGrab(
 ) {
   const guides = ref<Guide[]>([]);
 
-  function resize(id: string, from: Pt): Grab | undefined {
-    const n = layout.value.nodes.find((x) => x.id === id);
-    if (!n) return undefined;
-    const start = [n.w, n.h] as const;
+  /** 끌기 한 번 = 되돌리기 한 칸: 첫 움직임에서만 start, 매 움직임은 step이 낸 Move를 보낸다. */
+  function session(from: Pt, step: (dx: number, dy: number, e: PointerEvent) => Move): Grab {
     let started = false;
     return {
-      move(p) {
+      move(p, e) {
         if (!started) {
           started = true;
           on.start();
         }
-        on.move({ sizes: [[id, ...resized(start, p.x - from.x, p.y - from.y)]] });
+        on.move(step(p.x - from.x, p.y - from.y, e));
       },
-      end() {},
+      end() {
+        guides.value = [];
+      },
     };
+  }
+
+  function resize(id: string, from: Pt): Grab | undefined {
+    const n = layout.value.nodes.find((x) => x.id === id);
+    if (!n) return undefined;
+    const start = [n.w, n.h] as const;
+    return session(from, (dx, dy) => ({ sizes: [[id, ...resized(start, dx, dy)]] }));
   }
 
   function grab(target: Element, from: Pt): Grab | undefined {
@@ -59,29 +66,19 @@ export function useLayoutGrab(
     const ids = new Set(node ? [node.id] : membersOf(l, lead));
     const starts = l.nodes.filter((n) => ids.has(n.id)).map((n) => [n.id, n.x, n.y] as const);
     const others = [...l.nodes.filter((n) => !ids.has(n.id)).map(nodeBox), ...l.groups.filter((_, k) => k !== gi)];
-    let started = false;
-    return {
-      move(p, e) {
-        const [rx, ry] = lockAxis(p.x - from.x, p.y - from.y, e.shiftKey);
-        if (!started) {
-          started = true;
-          on.start();
-        }
-        const s = e.altKey
-          ? { dx: 0, dy: 0, guides: [] }
-          : snapBox({ ...lead, x: lead.x + rx, y: lead.y + ry }, others, SNAP_PX * unit());
-        guides.value = s.guides;
-        const dx = Math.round(rx + s.dx);
-        const dy = Math.round(ry + s.dy);
-        on.move({
-          nodes: starts.map(([id, x, y]) => [id, x + dx, y + dy] as const),
-          ...(group && !node ? { groups: [[gi, group.x + dx, group.y + dy] as const] } : {}),
-        });
-      },
-      end() {
-        guides.value = [];
-      },
-    };
+    return session(from, (mx, my, e) => {
+      const [rx, ry] = lockAxis(mx, my, e.shiftKey);
+      const s = e.altKey
+        ? { dx: 0, dy: 0, guides: [] }
+        : snapBox({ ...lead, x: lead.x + rx, y: lead.y + ry }, others, SNAP_PX * unit());
+      guides.value = s.guides;
+      const dx = Math.round(rx + s.dx);
+      const dy = Math.round(ry + s.dy);
+      return {
+        nodes: starts.map(([id, x, y]) => [id, x + dx, y + dy] as const),
+        ...(group && !node ? { groups: [[gi, group.x + dx, group.y + dy] as const] } : {}),
+      };
+    });
   }
   return { grab, guides };
 }
