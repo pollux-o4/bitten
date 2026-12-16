@@ -28,8 +28,8 @@ export const shortcuts: Rule = {
   },
 };
 
-const COMMENT_WARN = 8;
-const COMMENT_LIMIT = 16;
+const COMMENT_WARN = 4;
+const COMMENT_LIMIT = 5;
 /** 세지 않는 주석: 도구 지시·미룬 작업(별도 래칫)·명세 ID만 있는 참조. */
 const DIRECTIVE = /biome-ignore|@ts-|shortcut:|<reference/;
 const ID_ONLY = /^[\s(]*(?:[A-Z]+-\d+[\s·,/0-9]*)+[)\s]*$/;
@@ -49,7 +49,7 @@ export function explanatoryComments(source: string): number {
   }
   return n;
 }
-/** 파일당 설명 주석: 8 초과 경고, 16 초과 실패. 기존 초과 파일만 파일별 상한(줄기만 한다). */
+/** 파일당 설명 주석: 4 초과 경고, 5 초과 실패(Cowan 4±1). 기존 초과 파일만 파일별 상한(줄기만 한다). */
 export const comments: Rule = {
   name: 'comments',
   spec: 'TEST-001',
