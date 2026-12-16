@@ -245,14 +245,24 @@ const bittenPage = (() => {
     loadedSig = sig;
   }
 
+  /** 제어 위젯과 리프 저장 위젯(승격 위젯 포함)을 한 경로로 동기화한다(SSoT). */
+  function setWidget(w, value, owner) {
+    w.value = value;
+    w.callback?.(value);
+    if (owner?.widget && owner.widget !== w && owner.widget.value !== value) {
+      owner.widget.value = value;
+      owner.widget.callback?.(value);
+    }
+  }
+
   async function applyShape(values) {
     if (!Object.keys(values).length) return;
     loadedSig = '';
     for (const [key, value] of Object.entries(values)) {
-      const w = survey().slots.get(key);
+      const { slots, owners } = survey();
+      const w = slots.get(key);
       if (!w) continue;
-      w.value = value;
-      w.callback?.(value);
+      setWidget(w, value, owners.get(key));
       await new Promise((r) => setTimeout(r, 0));
     }
   }
@@ -298,12 +308,7 @@ const bittenPage = (() => {
       const w = slots.get(key);
       const owner = owners.get(key);
       if (!w || !owner) continue;
-      w.value = value;
-      w.callback?.(value);
-      if (owner.widget && owner.widget !== w && owner.widget.value !== value) {
-        owner.widget.value = value;
-        owner.widget.callback?.(value);
-      }
+      setWidget(w, value, owner);
       touched.set(owner.id, owner.node);
     }
     const out = {};

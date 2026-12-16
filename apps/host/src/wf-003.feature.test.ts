@@ -3,7 +3,7 @@ import { runInNewContext } from 'node:vm';
 import { describeFeature, loadFeature } from '@amiceli/vitest-cucumber';
 import type { FrontendReader } from '@bitten/comfy';
 import { applyWidgetValues, type WorkflowReading } from '@bitten/domain';
-import { expect, vi } from 'vitest';
+import { expect } from 'vitest';
 import { createMemoryStore } from './store.ts';
 import { cachedReader } from './workflow-reading.ts';
 
@@ -11,6 +11,7 @@ const feature = await loadFeature('apps/host/features/WF-003.feature');
 const IN_PAGE = readFileSync(new URL('../../../packages/comfy/src/frontend/in-page.js', import.meta.url), 'utf8');
 
 interface BittenPageApi {
+  read(workflow: unknown, values: Record<string, unknown>): Promise<string>;
   widgetValues(workflow: unknown, values: Record<string, unknown>): Promise<string>;
 }
 
@@ -81,7 +82,7 @@ describeFeature(feature, ({ Scenario }) => {
       const app = {
         graph,
         rootGraph: graph,
-        loadGraphData: vi.fn(async () => {}),
+        loadGraphData: async () => {},
       };
       const page = loadInPage(app);
       serialized = JSON.parse(await page.widgetValues(raw, { [key]: nextVal })) as Record<string, unknown[]>;
@@ -189,11 +190,11 @@ describeFeature(feature, ({ Scenario }) => {
         loadGraphData: async () => {
           loads++;
         },
+        graphToPrompt: async () => ({ output: { '3': { class_type: 'KSampler', inputs: { steps: steps.value } } } }),
       });
-      serialized = JSON.parse(await page.widgetValues({ nodes: [{ id: 3 }] }, { '3.steps': 30 })) as Record<
-        string,
-        unknown[]
-      >;
+      const base = { nodes: [{ id: 3, type: 'KSampler', widgets_values: [20] }], links: [] };
+      serialized = JSON.parse(await page.widgetValues(base, { '3.steps': 30 })) as Record<string, unknown[]>;
+      await page.read(applyWidgetValues(base, serialized), {});
     });
 
     Then('그래프 적재는 한 번만 일어나고 바뀐 노드의 widgets_values만 돌려준다', () => {
