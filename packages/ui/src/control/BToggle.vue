@@ -10,7 +10,7 @@ const on = defineModel<boolean>({ required: true });
 </template>
 <style scoped>
 .tog{min-width:var(--touch);min-height:var(--touch);display:inline-grid;place-items:center;padding:0;border:0;background:none;cursor:pointer;flex:none}
-.track{display:block;width:52px;height:30px;border-radius:15px;position:relative;background:color-mix(in srgb,var(--ink-muted) 38%,transparent)}
+.track{display:block;box-sizing:border-box;width:52px;height:30px;border-radius:15px;position:relative;background:color-mix(in srgb,var(--ink-muted) 38%,transparent)}
 .track::after{content:"";position:absolute;top:2px;left:2px;width:24px;height:24px;border-radius:50%;background:var(--on-tint);box-shadow:var(--raise-sm);transition:transform var(--dur-base) var(--ease-out)}
 .tog[aria-checked=true] .track{background:var(--success)}
 .tog[aria-checked=true] .track::after{transform:translateX(22px)}

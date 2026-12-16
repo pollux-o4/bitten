@@ -47,6 +47,6 @@ button.lg__title:focus-visible{outline:2px solid var(--tint);outline-offset:-2px
 .lg__name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .lg__chev{transition:transform var(--dur-fast) var(--ease-out)}
 .lg__title[aria-expanded='true'] .lg__chev{transform:rotate(90deg)}
-.lg__count{margin-left:auto;font-variant-numeric:tabular-nums;font-weight:500}
+.lg__count{flex:none;white-space:nowrap;margin-left:auto;font-variant-numeric:tabular-nums;font-weight:500}
 .lg__rows{position:relative;--glyph:36px;--glyph-gap:14px;list-style:none;margin:0;padding:0 0 6px;border-top:1px solid var(--tile-edge)}
 </style>
