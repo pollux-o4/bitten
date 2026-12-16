@@ -33,8 +33,15 @@ export async function readWith(
 }
 
 const KEEP = 300;
+const GEOMETRY_KEYS = new Set(['pos', 'size', 'bounding']);
 
-/** 읽은 결과를 저장한다(Decorator). 읽는 방식·워크플로·엔진·노드 정의·값 중 하나라도 바뀌면 다시 읽는다. */
+/** 배치 좌표(pos·size·bounding)는 화면 해석(WorkflowReading)에 영향이 없으므로 캐시 키에서 제외한다. */
+function stripGeometry(workflow: unknown): unknown {
+  if (!workflow || typeof workflow !== 'object') return workflow;
+  return JSON.stringify(workflow, (key, value) => (GEOMETRY_KEYS.has(key) ? undefined : value));
+}
+
+/** 읽은 결과를 저장한다(Decorator). 읽는 방식·워크플로(배치 제외)·엔진·노드 정의·값 중 하나라도 바뀌면 다시 읽는다. */
 export function cachedReader(inner: FrontendReader, store: Pick<Store, 'readings'>, now = Date.now): FrontendReader {
   const running = new Map<string, Promise<WorkflowReading>>();
   return {
@@ -44,7 +51,7 @@ export function cachedReader(inner: FrontendReader, store: Pick<Store, 'readings
     read(req) {
       // 읽는 방식이 바뀌면(bitten 업데이트) 같은 워크플로도 다시 읽는다.
       const id = createHash('sha256')
-        .update(JSON.stringify([inner.method ?? '', req]))
+        .update(JSON.stringify([inner.method ?? '', req.url, req.version, stripGeometry(req.workflow), req.values]))
         .digest('hex');
       const hit = store.readings.get(id);
       if (hit) return Promise.resolve(hit.reading);
