@@ -10,7 +10,7 @@ import ProfileEditSheet from './ProfileEditSheet.vue';
 
 /**
  * SHARE-009 프로필: 피드 안의 한 사람 공간. 머리(BProfileHead) → 게시물·저장 탭 → 3칸 격자.
- * 게시물은 그 사람 글만 한 쪽씩 따로 받는다(피드를 덜 내려도 격자가 다 찬다). 저장 탭은 피드에서 받은 것. 편집은 내 프로필만.
+ * 게시물은 그 사람 글만 한 쪽씩 따로 받는다(피드를 덜 내려도 격자가 다 찬다). 저장 탭은 이 기기에 남긴 요약. 편집은 내 프로필만.
  */
 const props = defineProps<{
   side: keyof typeof sharedGalleryApi;
@@ -18,7 +18,13 @@ const props = defineProps<{
   saved: readonly Photo[];
   srcs: Readonly<Record<string, string | null | undefined>>;
 }>();
-const emit = defineEmits<{ select: [photo: Photo]; back: []; changed: []; message: [key: string] }>();
+const emit = defineEmits<{
+  select: [photo: Photo];
+  unsave: [photo: Photo];
+  back: [];
+  changed: [];
+  message: [key: string];
+}>();
 const api = computed(() => sharedGalleryApi[props.side]);
 const tab = ref<'posts' | 'saved'>('posts');
 const tabs = [
@@ -31,10 +37,20 @@ type Srcs = Readonly<Record<string, string | null | undefined>>;
 const cells = (list: readonly Photo[], srcs: Srcs) =>
   list.map((p) => ({ id: p.id, src: srcs[p.id] ?? undefined, alt: p.alt, sensitive: p.sensitive }));
 const savedTab = computed(() => tab.value === 'saved' && props.person.me);
-const shown = computed(() => (savedTab.value ? cells(props.saved, props.srcs) : cells(posts.value, own.srcs.value)));
+// 저장 탭은 피드에 아직 안 온 글도 그림 주소를 바로 만든다(공용 그림 주소는 id만으로 정해진다).
+const savedSrcs = computed<Srcs>(() =>
+  Object.fromEntries(props.saved.map((p) => [p.id, props.srcs[p.id] ?? api.value.fileUrl(p.id)])),
+);
+const shown = computed(() =>
+  savedTab.value ? cells(props.saved, savedSrcs.value) : cells(posts.value, own.srcs.value),
+);
+// 그림을 못 받은 저장 칸(지워졌거나 공유가 끊긴 글)은 열지 않고 누르면 저장 해제.
+const gone = ref(new Set<string>());
 const select = (id: string) => {
   const p = (savedTab.value ? props.saved : posts.value).find((x) => x.id === id);
-  if (p) emit('select', p);
+  if (!p) return;
+  if (savedTab.value && gone.value.has(id)) emit('unsave', p);
+  else emit('select', p);
 };
 const face = computed(() => faceOf(api.value, props.person));
 const hostBadge = computed(() =>
@@ -52,7 +68,7 @@ const editing = ref(false);
     </BProfileHead>
     <BSegmented v-if="person.me" v-model="tab" look="ink" class="tabs" :label="t('profile.tab.label')" :options="tabs" />
     <BSkeleton v-if="!savedTab && own.phase.value === 'loading'" class="posts" kind="grid" :rows="3" :label="t('gallery.shelf.loading')" />
-    <BProfileGrid v-else class="posts" :items="shown" @select="select">
+    <BProfileGrid v-else :key="tab" class="posts" :items="shown" :gone-label="savedTab ? t('profile.saved.gone') : undefined" @select="select" @gone="gone.add($event)">
       <template #empty>
         <BEmpty v-if="!savedTab && own.phase.value === 'failed'" icon="cloud" :title="t('gallery.shelf.failed')">
           <template #action><BPressButton variant="secondary" @click="own.reload">{{ t('list.more.retry') }}</BPressButton></template>

@@ -16,7 +16,7 @@ import { useActivity } from '../lib/activity';
 import { useCircle } from '../lib/circle';
 import { dmDevice } from '../lib/dm-device';
 import { useDockClaim } from '../lib/dock';
-import { deviceSaves, hostLikes } from '../lib/feed';
+import { hostLikes, savesOf } from '../lib/feed';
 import { useFeedNav } from '../lib/feed-nav';
 import { ago, chatStamp } from '../lib/format';
 import { SCREEN, useMedia } from '../lib/media';
@@ -33,12 +33,13 @@ const emit = defineEmits<{ remix: [prompt: string]; remove: [photo: Photo]; comp
 const source = computed(() => sharedSource(sharedGalleryApi[props.side]));
 const { phase, items, srcs, more, loadMore, reload } = usePhotoList(source);
 const api = computed(() => sharedGalleryApi[props.side]);
-const saves = deviceSaves;
+const saves = savesOf(props.side);
 const likes = hostLikes(() => api.value);
 
 const circle = useCircle(api, items);
 const { row, person: shownPerson } = circle;
-const savedItems = computed(() => items.value.filter((p) => saves.of(p.id).saved));
+// 저장 탭: 피드에 온 글은 새 값(좋아요 수 등)으로, 아직 안 온 글은 저장 때 남긴 요약으로.
+const savedItems = computed(() => saves.list.value.map((s) => items.value.find((p) => p.id === s.id) ?? (s as Photo)));
 
 const openId = ref<string>();
 // 프로필 격자는 피드에 아직 안 온 글도 연다: 그 글은 고른 것을 그대로 쓴다.
@@ -186,6 +187,7 @@ defineExpose({ reload: reloadAll, items });
       :srcs="srcs"
       @back="circle.leave"
       @select="pick"
+      @unsave="saves.set($event, false)"
       @changed="circle.load"
       @message="circle.go({ kind: 'chat', key: $event })"
     />
@@ -204,7 +206,8 @@ defineExpose({ reload: reloadAll, items });
         :liked="!!p.liked"
         :likes="likes.others(p)"
         @update:liked="likes.set(p, $event)"
-        v-model:saved="saves.of(p.id).saved"
+        :saved="saves.has(p.id)"
+        @update:saved="saves.set(p, $event)"
         :name="author(p).label"
         :avatar="circle.faceOf(p)"
         :when="ago(p.createdAt)"
@@ -225,11 +228,12 @@ defineExpose({ reload: reloadAll, items });
           :liked="!!opened.liked"
         :likes="likes.others(opened)"
         @update:liked="likes.set(opened, $event)"
-          v-model:saved="saves.of(opened.id).saved"
+          :saved="saves.has(opened.id)"
+          @update:saved="saves.set(opened, $event)"
           :name="author(opened).label"
           :avatar="circle.faceOf(opened)"
           :when="ago(opened.createdAt)"
-          :src="srcs[opened.id] ?? undefined"
+          :src="srcs[opened.id] ?? api.fileUrl(opened.id)"
           :alt="opened.alt"
           :sensitive="opened.sensitive"
           :caption="photoPrompt(opened)"

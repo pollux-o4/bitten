@@ -3,10 +3,10 @@ import type { ActivityDto, LikeStateDto } from '@bitten/contracts';
 import { expect } from 'vitest';
 import { ref } from 'vue';
 import { useActivity } from './lib/activity';
-import { hostLikes } from './lib/feed';
+import { deviceSaves, hostLikes } from './lib/feed';
 import type { Photo } from './lib/photo-source';
 
-// SHARE-012 1·2·5·7 기기 쪽: 좋아요 낙관적 반영과 되돌리기, 「새 활동」은 기기 로컬 시각.
+// SHARE-012 1·2·4·5·7 기기 쪽: 좋아요 낙관적 반영과 되돌리기, 저장 요약은 기기에 남음, 「새 활동」은 기기 로컬 시각.
 const feature = await loadFeature('apps/web/features/SHARE-012.feature');
 
 const memory = () => {
@@ -62,6 +62,30 @@ describeFeature(feature, ({ Scenario }) => {
       const again = useActivity(api, 'member', seen);
       await again.load();
       expect(again.fresh.value).toBe(0);
+    });
+  });
+
+  Scenario('share_012_saves_kept', ({ Given, When, Then }) => {
+    const shelf = memory();
+    const a: Photo = { id: 'c1', createdAt: 1, alt: '노을', by: '지수', author: 'a-지수', likes: 7, liked: true };
+    const b: Photo = { id: 'c2', createdAt: 2, alt: '고양이', sensitive: true };
+    Given('이 기기에서 그림 두 장을 차례로 저장했다', () => {
+      const saves = deviceSaves('member', shelf);
+      saves.set(a, true);
+      saves.set(b, true);
+    });
+    let saves = deviceSaves('member', shelf);
+    When('앱을 다시 열면', () => {
+      saves = deviceSaves('member', shelf);
+    });
+    Then('저장 탭에 최근 저장 순으로 두 장이 있고 좋아요 수는 남기지 않았다', () => {
+      expect(saves.list.value.map((p) => p.id)).toEqual(['c2', 'c1']);
+      expect(saves.list.value[1]).toEqual({ id: 'c1', createdAt: 1, alt: '노을', by: '지수', author: 'a-지수' });
+      expect(saves.has('c2')).toBe(true);
+    });
+    When('한 장의 저장을 풀면', () => saves.set(b, false));
+    Then('다시 열어도 한 장만 남는다', () => {
+      expect(deviceSaves('member', shelf).list.value.map((p) => p.id)).toEqual(['c1']);
     });
   });
 });
