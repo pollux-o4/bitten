@@ -21,5 +21,5 @@ const options = computed(() =>
 );
 </script>
 <template>
-  <PickRow v-if="needsPicker(engines)" :label="t('job.engine.pick')"><BSegmented v-model="model" :label="t('job.engine.pick')" :options="options" /></PickRow>
+  <PickRow v-if="needsPicker(engines)" :label="t('job.engine.pick')"><BSegmented v-model="model" :label="t('job.engine.pick')" :options="options" even /></PickRow>
 </template>

@@ -9,5 +9,5 @@ defineProps<{ label: string }>();
   </div>
 </template>
 <style scoped>
-.pick{display:grid;grid-template-columns:minmax(0,420px);gap:6px}
+.pick{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;min-width:0}
 </style>

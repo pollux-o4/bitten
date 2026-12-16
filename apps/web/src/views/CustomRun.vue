@@ -60,8 +60,11 @@ async function submit() {
       <OptionField :model-value="values[item.key]" :option="item" @update:model-value="(v: unknown) => edit(item.key, v)" :label="labels[item.key]" :shut="3" />
     </FoldList>
     <p v-if="!exposed.length" class="b-meta">{{ t('custom.run.none') }}</p>
-    <EnginePicker v-model="gen.engine.value" :engines="gen.pickable.value" />
-    <PickRow :label="t('custom.run.count')"><BSegmented v-model="count" :label="t('custom.run.count')" :options="counts" even /></PickRow>
+    <!-- 고르는 줄은 폭을 다 쓰고, 넓으면 엔진·장수가 한 줄에 나란히 선다. -->
+    <div class="picks">
+      <EnginePicker v-model="gen.engine.value" :engines="gen.pickable.value" />
+      <PickRow :label="t('custom.run.count')"><BSegmented v-model="count" :label="t('custom.run.count')" :options="counts" even /></PickRow>
+    </div>
     <div class="actions">
       <BPressButton v-if="gen.role === 'owner'" variant="secondary" type="button" @click="emit('setup')">{{ t('custom.run.options') }}</BPressButton>
       <BPressButton variant="primary" type="submit" class="go" :loading="busy">{{ t('custom.run.go') }}</BPressButton>
@@ -71,5 +74,7 @@ async function submit() {
 <style scoped>
 /* 주 동작은 남은 폭을 다 쓰는 캡슐: 칸의 끝에서 가장 먼저 보인다. */
 .actions{display:flex;gap:10px;align-items:center;justify-content:space-between}
-.go{flex:1;max-width:320px;margin-left:auto}
+.picks{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.actions{margin-top:4px}
+.go{flex:1;margin-left:auto}
 </style>
