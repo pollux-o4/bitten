@@ -28,6 +28,7 @@
     "test:coverage": "vitest run --coverage",
     "mutation": "stryker run",
     "duplication": "node scripts/quality/check.ts duplication",
+    "shot": "node scripts/shot.ts",
     "plan": "node scripts/quality/plan-status.ts",
     "screens": "node scripts/quality/screens-status.ts",
     "desktop:release": "node --env-file-if-exists=.env scripts/ops/desktop-release.mjs"
