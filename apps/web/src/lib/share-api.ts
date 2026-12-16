@@ -86,7 +86,7 @@ export const memberApi = {
 
 // SHARE-006
 export interface SharedGalleryApi {
-  list: (q?: { offset?: number; limit?: number; order?: 'new' | 'old' }) => Promise<SharedItemDto[]>;
+  list: (q?: { offset?: number; limit?: number; order?: 'new' | 'old'; after?: string }) => Promise<SharedItemDto[]>;
   publish: (dto: PublishSharedDto) => Promise<SharedItemDto>;
   remove: (id: string) => Promise<void>;
   fileUrl: (id: string) => string;

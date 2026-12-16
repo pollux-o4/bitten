@@ -26,9 +26,16 @@ export interface Photo {
 // SHARE-005 9
 class NeedsKey extends Error {}
 
+/** 다음 쪽 위치: 마지막으로 받은 id(커서)와 받은 수(커서가 지워졌을 때의 offset). */
+interface PageAt {
+  after: string;
+  offset: number;
+}
 export interface PhotoSource {
   readonly key: string;
-  list(): Promise<Photo[]>;
+  /** 있으면 한 쪽 크기. 없으면 list가 한 번에 전부 준다. */
+  readonly page?: number;
+  list(at?: PageAt): Promise<Photo[]>;
   src(p: Photo): Promise<string> | string;
 }
 
@@ -38,9 +45,12 @@ export const heldSource = (name: string, items: readonly Photo[], src: (id: stri
   src: (p) => src(p.id),
 });
 
+/** 피드 한 쪽: 첫 화면을 채우고 남는 정도(서버는 쪽만 훑고 쪽만 센다). */
+const FEED_PAGE = 12;
 export const sharedSource = (api: SharedGalleryApi): PhotoSource => ({
   key: 'shared',
-  list: async () => (await api.list({ order: 'new' })).map(sharedPhoto),
+  page: FEED_PAGE,
+  list: async (at) => (await api.list({ order: 'new', limit: FEED_PAGE, ...at })).map(sharedPhoto),
   src: (p) => api.fileUrl(p.id),
 });
 const sharedPhoto = (s: SharedItemDto): Photo => ({
@@ -126,36 +136,80 @@ export const mineSource = (jobs: readonly JobDto[]): PhotoSource => ({
 
 export type ShelfPhase = 'loading' | 'ready' | 'failed' | 'locked' | 'closed';
 
+/** 다음 쪽 상태: 더 있음 · 부르는 중 · 끝 · 실패(다시 시도). */
+export type MorePhase = 'idle' | 'loading' | 'done' | 'failed';
+
 export function usePhotoList(source: Ref<PhotoSource>) {
   const phase = ref<ShelfPhase>('loading');
+  const more = ref<MorePhase>('done');
   const items = ref<Photo[]>([]);
   const srcs = ref<Record<string, string | null>>({});
   let made: string[] = [];
+  // 늦게 온 응답이 새로 고친 목록에 섞이지 않게 부를 때마다 판을 올린다.
+  let gen = 0;
+  // 받은 id 모음: 쪽을 붙일 때 겹침 검사가 쪽 크기만큼만 든다.
+  let ids = new Set<string>();
   const release = () => {
     for (const u of made) URL.revokeObjectURL(u);
     made = [];
   };
-  async function load(s: PhotoSource): Promise<void> {
-    phase.value = 'loading';
-    try {
-      items.value = await s.list();
-    } catch (err) {
-      phase.value = err instanceof ApiError && err.code === 'plan.proRequired' ? 'closed' : 'failed';
-      return;
-    }
-    release();
-    srcs.value = {};
-    const results = await Promise.allSettled(items.value.map(async (p) => s.src(p)));
-    if (results.some((r) => r.status === 'rejected' && r.reason instanceof NeedsKey)) {
-      phase.value = 'locked';
-      return;
-    }
+  /** 새로 받은 것만 주소를 만든다: 쪽마다 O(쪽), 앞서 받은 칸은 다시 열지 않는다. */
+  async function resolve(s: PhotoSource, fresh: readonly Photo[]): Promise<boolean> {
+    const results = await Promise.allSettled(fresh.map(async (p) => s.src(p)));
+    if (results.some((r) => r.status === 'rejected' && r.reason instanceof NeedsKey)) return false;
     results.forEach((r, i) => {
-      const id = items.value[i]?.id ?? '';
+      const id = fresh[i]?.id ?? '';
       srcs.value[id] = r.status === 'fulfilled' ? r.value : null;
       if (r.status === 'fulfilled' && r.value.startsWith('blob:')) made.push(r.value);
     });
+    return true;
+  }
+  const rest = (s: PhotoSource, got: number): MorePhase => (s.page && got >= s.page ? 'idle' : 'done');
+  async function load(s: PhotoSource): Promise<void> {
+    const my = ++gen;
+    phase.value = 'loading';
+    let got: Photo[];
+    try {
+      got = await s.list();
+    } catch (err) {
+      if (my !== gen) return;
+      phase.value = err instanceof ApiError && err.code === 'plan.proRequired' ? 'closed' : 'failed';
+      return;
+    }
+    if (my !== gen) return;
+    release();
+    srcs.value = {};
+    items.value = got;
+    ids = new Set(got.map((p) => p.id));
+    if (!(await resolve(s, got))) {
+      phase.value = 'locked';
+      return;
+    }
+    more.value = rest(s, got.length);
     phase.value = 'ready';
+  }
+  const canMore = () => phase.value === 'ready' && (more.value === 'idle' || more.value === 'failed');
+  /** 다음 쪽. 이미 부르는 중·끝이면 아무것도 안 한다(스크롤 이벤트가 몰려도 요청 하나). */
+  async function loadMore(): Promise<void> {
+    const s = source.value;
+    const last = items.value.at(-1);
+    if (!canMore() || !last) return;
+    const my = gen;
+    more.value = 'loading';
+    let got: Photo[];
+    try {
+      got = await s.list({ after: last.id, offset: items.value.length });
+    } catch {
+      if (my === gen) more.value = 'failed';
+      return;
+    }
+    if (my !== gen) return;
+    // 커서를 못 찾아 offset으로 온 쪽에는 이미 받은 것이 섞일 수 있다.
+    const fresh = got.filter((p) => !ids.has(p.id));
+    for (const p of fresh) ids.add(p.id);
+    items.value.push(...fresh);
+    await resolve(s, fresh);
+    if (my === gen) more.value = rest(s, got.length);
   }
   watch(
     () => source.value.key,
@@ -163,5 +217,5 @@ export function usePhotoList(source: Ref<PhotoSource>) {
     { immediate: true },
   );
   if (getCurrentInstance()) onBeforeUnmount(release);
-  return { phase, items, srcs, reload: () => load(source.value) };
+  return { phase, items, srcs, more, loadMore, reload: () => load(source.value) };
 }

@@ -23,13 +23,14 @@ import { author, type Photo, photoPrompt, sharedSource, usePhotoList } from '../
 import { sharedGalleryApi } from '../lib/share-api';
 import { useComments, useMessages } from '../lib/social';
 import ActivityView from './ActivityView.vue';
+import ListEnd from './ListEnd.vue';
 import MessagesView from './MessagesView.vue';
 import ProfileView from './ProfileView.vue';
 
 const props = defineProps<{ side: keyof typeof sharedGalleryApi }>();
 const emit = defineEmits<{ remix: [prompt: string]; remove: [photo: Photo]; compose: []; exit: [] }>();
 const source = computed(() => sharedSource(sharedGalleryApi[props.side]));
-const { phase, items, srcs, reload } = usePhotoList(source);
+const { phase, items, srcs, more, loadMore, reload } = usePhotoList(source);
 const api = computed(() => sharedGalleryApi[props.side]);
 const saves = deviceSaves;
 const likes = hostLikes(() => api.value);
@@ -207,6 +208,7 @@ defineExpose({ reload: reloadAll, items });
         @open="openId = p.id"
         @profile="circle.visit(author(p).key)"
       />
+      <ListEnd v-if="phase === 'ready'" :state="more" @more="loadMore" />
     </template>
     <Transition name="v-sheet">
       <BModalSheet v-if="opened" wide :title="t('feed.post.comment')" :close-label="t('viewer.close.label')" @close="closeDetail">
