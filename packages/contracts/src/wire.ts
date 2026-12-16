@@ -10,9 +10,12 @@ import {
   type AssistImageSchema,
   type ProfileAvatar,
   ProfileAvatarSchema,
+  type PublishPost,
+  PublishPostSchema,
   type PublishShared,
   PublishSharedSchema,
 } from './gen/bitten/v1/images_pb.ts';
+import { PublishPostDto } from './feed.ts';
 import { ProfileAvatarDto, PublishSharedDto } from './share.ts';
 
 export const PROTOBUF_TYPE = 'application/x-protobuf';
@@ -51,6 +54,40 @@ export const publishSharedWire = wire<PublishSharedDto, PublishShared>(
     agreed: m.agreed,
     ...(m.settingsJson !== undefined ? { settings: JSON.parse(m.settingsJson) as unknown } : {}),
     ...(m.sensitive ? { sensitive: true } : {}),
+  }),
+);
+
+const json = (s: string | undefined) => (s === undefined ? {} : { settings: JSON.parse(s) as unknown });
+
+/** SHARE-013 1: 게시물 올리기. */
+export const publishPostWire = wire<PublishPostDto, PublishPost>(
+  PublishPostDto,
+  PublishPostSchema,
+  (d) => ({
+    body: d.body,
+    agreed: d.agreed,
+    sensitive: d.sensitive === true,
+    ...(d.channel ? { channel: d.channel } : {}),
+    attachments: d.attachments.map((a) => ({
+      type: a.type,
+      bytes: a.bytes,
+      ...(a.name !== undefined ? { name: a.name } : {}),
+      ...(a.poster ? { poster: a.poster } : {}),
+      ...(a.settings ? { settingsJson: JSON.stringify(a.settings) } : {}),
+    })),
+  }),
+  (m) => ({
+    body: m.body,
+    agreed: m.agreed,
+    ...(m.sensitive ? { sensitive: true } : {}),
+    ...(m.channel !== undefined ? { channel: m.channel } : {}),
+    attachments: m.attachments.map((a) => ({
+      type: a.type,
+      bytes: a.bytes,
+      ...(a.name !== undefined ? { name: a.name } : {}),
+      ...(a.poster !== undefined ? { poster: a.poster } : {}),
+      ...json(a.settingsJson),
+    })),
   }),
 );
 

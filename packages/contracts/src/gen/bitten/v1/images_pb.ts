@@ -12,7 +12,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file bitten/v1/images.proto.
  */
 export const file_bitten_v1_images: GenFile = /*@__PURE__*/
-  fileDesc("ChZiaXR0ZW4vdjEvaW1hZ2VzLnByb3RvEgliaXR0ZW4udjEibwoNUHVibGlzaFNoYXJlZBINCgVpbWFnZRgBIAEoDBIOCgZhZ3JlZWQYAiABKAgSGgoNc2V0dGluZ3NfanNvbhgDIAEoCUgAiAEBEhEKCXNlbnNpdGl2ZRgEIAEoCEIQCg5fc2V0dGluZ3NfanNvbiIeCg1Qcm9maWxlQXZhdGFyEg0KBWltYWdlGAEgASgMIlMKC0Fzc2lzdEltYWdlEhIKCGFzc2V0X2lkGAEgASgJSAASJgoEZGF0YRgCIAEoCzIWLmJpdHRlbi52MS5EZXZpY2VJbWFnZUgAQggKBnNvdXJjZSIqCgtEZXZpY2VJbWFnZRIMCgR0eXBlGAEgASgJEg0KBWJ5dGVzGAIgASgMIlYKDUFzc2lzdE1lc3NhZ2USDAoEcm9sZRgBIAEoCRIPCgdjb250ZW50GAIgASgJEiYKBmltYWdlcxgDIAMoCzIWLmJpdHRlbi52MS5Bc3Npc3RJbWFnZSI4CgpBc3Npc3RDaGF0EioKCG1lc3NhZ2VzGAEgAygLMhguYml0dGVuLnYxLkFzc2lzdE1lc3NhZ2ViBnByb3RvMw");
+  fileDesc("ChZiaXR0ZW4vdjEvaW1hZ2VzLnByb3RvEgliaXR0ZW4udjEibwoNUHVibGlzaFNoYXJlZBINCgVpbWFnZRgBIAEoDBIOCgZhZ3JlZWQYAiABKAgSGgoNc2V0dGluZ3NfanNvbhgDIAEoCUgAiAEBEhEKCXNlbnNpdGl2ZRgEIAEoCEIQCg5fc2V0dGluZ3NfanNvbiIeCg1Qcm9maWxlQXZhdGFyEg0KBWltYWdlGAEgASgMIlMKC0Fzc2lzdEltYWdlEhIKCGFzc2V0X2lkGAEgASgJSAASJgoEZGF0YRgCIAEoCzIWLmJpdHRlbi52MS5EZXZpY2VJbWFnZUgAQggKBnNvdXJjZSIqCgtEZXZpY2VJbWFnZRIMCgR0eXBlGAEgASgJEg0KBWJ5dGVzGAIgASgMIlYKDUFzc2lzdE1lc3NhZ2USDAoEcm9sZRgBIAEoCRIPCgdjb250ZW50GAIgASgJEiYKBmltYWdlcxgDIAMoCzIWLmJpdHRlbi52MS5Bc3Npc3RJbWFnZSI4CgpBc3Npc3RDaGF0EioKCG1lc3NhZ2VzGAEgAygLMhguYml0dGVuLnYxLkFzc2lzdE1lc3NhZ2UikAEKC1B1Ymxpc2hQb3N0EgwKBGJvZHkYASABKAkSLgoLYXR0YWNobWVudHMYAiADKAsyGS5iaXR0ZW4udjEuUG9zdEF0dGFjaG1lbnQSDgoGYWdyZWVkGAMgASgIEhEKCXNlbnNpdGl2ZRgEIAEoCBIUCgdjaGFubmVsGAUgASgJSACIAQFCCgoIX2NoYW5uZWwilwEKDlBvc3RBdHRhY2htZW50EgwKBHR5cGUYASABKAkSDQoFYnl0ZXMYAiABKAwSEQoEbmFtZRgDIAEoCUgAiAEBEhMKBnBvc3RlchgEIAEoDEgBiAEBEhoKDXNldHRpbmdzX2pzb24YBSABKAlIAogBAUIHCgVfbmFtZUIJCgdfcG9zdGVyQhAKDl9zZXR0aW5nc19qc29uYgZwcm90bzM");
 
 /**
  * SHARE-006 1~3: 공용 갤러리 올리기. POST API.sharedGallery, content-type application/x-protobuf.
@@ -185,4 +185,94 @@ export type AssistChat = Message<"bitten.v1.AssistChat"> & {
  */
 export const AssistChatSchema: GenMessage<AssistChat> = /*@__PURE__*/
   messageDesc(file_bitten_v1_images, 5);
+
+/**
+ * SHARE-013 1: 게시물 올리기(글 + 첨부 0~N). POST API.sharedGallery. PublishShared를 대신한다.
+ *
+ * @generated from message bitten.v1.PublishPost
+ */
+export type PublishPost = Message<"bitten.v1.PublishPost"> & {
+  /**
+   * 본문. POST_TEXT_MAX자.
+   *
+   * @generated from field: string body = 1;
+   */
+  body: string;
+
+  /**
+   * 0~POST_ATTACH_MAX개. 본문과 첨부가 모두 비면 400.
+   *
+   * @generated from field: repeated bitten.v1.PostAttachment attachments = 2;
+   */
+  attachments: PostAttachment[];
+
+  /**
+   * @generated from field: bool agreed = 3;
+   */
+  agreed: boolean;
+
+  /**
+   * @generated from field: bool sensitive = 4;
+   */
+  sensitive: boolean;
+
+  /**
+   * SHARE-013 5: 채널 id. 없으면 「전체」에만.
+   *
+   * @generated from field: optional string channel = 5;
+   */
+  channel?: string | undefined;
+};
+
+/**
+ * Describes the message bitten.v1.PublishPost.
+ * Use `create(PublishPostSchema)` to create a new message.
+ */
+export const PublishPostSchema: GenMessage<PublishPost> = /*@__PURE__*/
+  messageDesc(file_bitten_v1_images, 6);
+
+/**
+ * @generated from message bitten.v1.PostAttachment
+ */
+export type PostAttachment = Message<"bitten.v1.PostAttachment"> & {
+  /**
+   * MIME. attachmentKind()가 종류를 정한다.
+   *
+   * @generated from field: string type = 1;
+   */
+  type: string;
+
+  /**
+   * @generated from field: bytes bytes = 2;
+   */
+  bytes: Uint8Array;
+
+  /**
+   * 파일 이름(기타 파일에서 보인다).
+   *
+   * @generated from field: optional string name = 3;
+   */
+  name?: string | undefined;
+
+  /**
+   * 영상 미리보기 jpeg(보내는 쪽이 첫 장면을 뜬다).
+   *
+   * @generated from field: optional bytes poster = 4;
+   */
+  poster?: Uint8Array | undefined;
+
+  /**
+   * 내 생성 결과일 때 「설정값도 함께」. JSON 객체 문자열.
+   *
+   * @generated from field: optional string settings_json = 5;
+   */
+  settingsJson?: string | undefined;
+};
+
+/**
+ * Describes the message bitten.v1.PostAttachment.
+ * Use `create(PostAttachmentSchema)` to create a new message.
+ */
+export const PostAttachmentSchema: GenMessage<PostAttachment> = /*@__PURE__*/
+  messageDesc(file_bitten_v1_images, 7);
 
