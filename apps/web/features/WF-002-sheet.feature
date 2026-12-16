@@ -24,3 +24,8 @@ Feature: 공식 템플릿 시트 — 받기 전에도 필요한 모델을 알고
       | 성공 | 닫힘   | 예     |
       | 성공 | 열림   | 아니오 |
       | 실패 | 닫힘   | 아니오 |
+
+  Scenario: wf_002_download_resume_after_reload 화면을 새로 열어도 host가 받는 중인 모델은 진행 중으로 보인다
+    Given host가 모델 하나를 받는 중이다
+    When 템플릿 화면을 새로 열면
+    Then 그 모델은 받는 중으로 보인다

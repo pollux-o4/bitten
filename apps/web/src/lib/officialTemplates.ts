@@ -162,22 +162,19 @@ export function useOfficialTemplates(engineId: Ref<string>, onSynced: () => Prom
     clearInterval(poll);
     poll = undefined;
   }
-  async function refresh() {
+  /**
+   * 받기 상태의 단일 동기화 지점: host 목록을 반영하고, 받는 중이면 따라가고, 끝나면 멈춘 뒤 목록을 다시 읽는다.
+   * 화면을 새로 열어도 host가 받는 중인 것을 이어 보인다(다시 받기로 중복 받기를 부르지 않게).
+   */
+  async function sync(reloadWhenIdle = true) {
     const all = await api.modelDownloads();
     downloads.value = indexDownloads(all);
-    if (!all.some((d) => d.status === 'running')) {
-      stop();
-      await load();
+    if (all.some((d) => d.status === 'running')) {
+      poll ??= setInterval(() => void sync().catch(stop), POLL_MS);
+      return;
     }
-  }
-  const follow = () => {
-    poll ??= setInterval(() => void refresh().catch(stop), POLL_MS);
-  };
-  /** 화면을 새로 열어도 host가 받는 중인 것을 이어서 보여 준다: 다시 받기로 중복 받기를 부르지 않게. */
-  async function resume() {
-    const all = await api.modelDownloads();
-    downloads.value = indexDownloads(all);
-    if (all.some((d) => d.status === 'running')) follow();
+    stop();
+    if (reloadWhenIdle) await load();
   }
   async function download(m: OfficialModel) {
     const id = engineId.value;
@@ -185,8 +182,7 @@ export function useOfficialTemplates(engineId: Ref<string>, onSynced: () => Prom
     const { name, url, directory } = m;
     await models.run(async () => {
       await api.modelDownload(id, { name, url, directory });
-      await refresh();
-      follow();
+      await sync();
     });
   }
   async function cancelDownload(m: OfficialModel) {
@@ -195,7 +191,7 @@ export function useOfficialTemplates(engineId: Ref<string>, onSynced: () => Prom
     const { name, directory } = m;
     await models.run(async () => {
       await api.modelDownloadCancel(id, { name, directory });
-      await refresh();
+      await sync();
     });
   }
   const downloadOf = (m: OfficialModel) => downloads.value.get(modelKey(m));
@@ -222,7 +218,7 @@ export function useOfficialTemplates(engineId: Ref<string>, onSynced: () => Prom
     engineId,
     () => {
       void load();
-      void resume().catch(() => undefined);
+      void sync(false).catch(() => undefined);
     },
     { immediate: true },
   );

@@ -1,7 +1,14 @@
 import { describeFeature, loadFeature } from '@amiceli/vitest-cucumber';
 import type { OfficialWorkflowDto } from '@bitten/contracts';
-import { expect } from 'vitest';
-import { autoOpensAfterGet, type SheetPlan, sheetPlan } from './lib/officialTemplates';
+import { expect, vi } from 'vitest';
+import { effectScope, ref } from 'vue';
+import { autoOpensAfterGet, type SheetPlan, sheetPlan, useOfficialTemplates } from './lib/officialTemplates';
+
+const TE = { name: 'te.safetensors', directory: 'text_encoders' };
+const host = vi.hoisted(() => ({ downloads: [] as unknown[] }));
+vi.mock('./lib/api', () => ({
+  api: { officialList: async () => [], modelDownloads: async () => host.downloads },
+}));
 
 const feature = await loadFeature('apps/web/features/WF-002-sheet.feature');
 
@@ -12,7 +19,7 @@ const MODELS: Record<string, OfficialWorkflowDto['models']> = {
   주소없음: [{ name: 'm' }],
 };
 
-describeFeature(feature, ({ ScenarioOutline }) => {
+describeFeature(feature, ({ Scenario, ScenarioOutline }) => {
   ScenarioOutline(
     'wf_002_sheet_plan 빠진 모델이 있으면 모델 받기가 주 버튼, 여는 단추는 그 사실을 말한다',
     ({ Given, When, Then }, ex) => {
@@ -41,6 +48,24 @@ describeFeature(feature, ({ ScenarioOutline }) => {
       });
       Then('워크플로로 넘어가는지는 {string}이다', () => {
         expect(opens).toBe(ex['넘어감'] === '예');
+      });
+    },
+  );
+
+  Scenario(
+    'wf_002_download_resume_after_reload 화면을 새로 열어도 host가 받는 중인 모델은 진행 중으로 보인다',
+    ({ Given, When, Then }) => {
+      const scope = effectScope();
+      let t: ReturnType<typeof useOfficialTemplates> | undefined;
+      Given('host가 모델 하나를 받는 중이다', () => {
+        host.downloads = [{ engine: 'e', ...TE, received: 5, total: 10, status: 'running' }];
+      });
+      When('템플릿 화면을 새로 열면', () => {
+        t = scope.run(() => useOfficialTemplates(ref('e'), async () => undefined));
+      });
+      Then('그 모델은 받는 중으로 보인다', async () => {
+        await vi.waitFor(() => expect(t?.downloadOf(TE)?.status).toBe('running'));
+        scope.stop();
       });
     },
   );
