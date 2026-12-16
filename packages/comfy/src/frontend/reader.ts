@@ -23,7 +23,8 @@ const READY_MS = 45_000;
 const READ_MS = 30_000;
 // 열린 워크플로 탭 누적을 막기 위해 일정 횟수마다 페이지 재생성
 const MAX_READS = 30;
-const IDLE_MS = 120_000;
+// 편집·생성 중 잦은 Chrome 콜드스타트를 막기 위해 10분간 유지
+const IDLE_MS = 600_000;
 
 interface Options {
   readonly launch?: () => Promise<Chrome>;

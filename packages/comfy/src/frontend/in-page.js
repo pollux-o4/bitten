@@ -29,7 +29,7 @@ const bittenPage = (() => {
     for (const e of window.app.extensions ?? []) if (e.name === 'Comfy.DynamicPrompts') e.nodeCreated = undefined;
   }
 
-  /** 노드 등록이 1초 동안 늘지 않으면 확장까지 다 실린 것으로 본다. */
+  /** 노드 등록이 400ms 동안 늘지 않으면 확장까지 다 실린 것으로 본다. */
   async function ready(deadline) {
     let count = 0;
     let since = Date.now();
@@ -38,11 +38,11 @@ const bittenPage = (() => {
       if (n !== count) {
         count = n;
         since = Date.now();
-      } else if (window.LiteGraph?.registered_node_types?.KSampler && Date.now() - since > 1000) {
+      } else if (window.LiteGraph?.registered_node_types?.KSampler && Date.now() - since > 400) {
         freezeDynamicPrompts();
         return true;
       }
-      await new Promise((r) => setTimeout(r, 100));
+      await new Promise((r) => setTimeout(r, 50));
     }
     return false;
   }
