@@ -1,4 +1,4 @@
-// WF-002: 엔진 workflows/ 폴더의 파일과 워크플로 읽기.
+// WF-002
 import { type ApiGraph, type ComfyPort, isApiGraph, type WorkflowFile, type WorkflowReading } from '@bitten/domain';
 import { choicesOf, labelsOf } from '../choices.ts';
 import type { FrontendReader } from '../frontend/reader.ts';
@@ -44,16 +44,12 @@ export function createWorkflows(client: ComfyClient, baseUrl: string, reader?: F
       });
     return loading;
   }
-  /**
-   * 엔진의 노드 정의와 그 판(stale-while-revalidate). 받아 둔 것이 있으면 늘 바로 돌려주고,
-   * 간격이 지났으면 뒤에서 다시 묻는다: 수 MB인 /object_info를 기다리느라 워크플로 열기가 멈추지 않게.
-   */
+  /** stale-while-revalidate: 수 MB인 /object_info를 기다리느라 워크플로 열기가 멈추지 않게. */
   function definitions(): Promise<Definitions> {
     if (!known) return refresh();
     if (Date.now() - known.at >= INFO_MS) refresh().catch(() => undefined);
     return Promise.resolve(known.value);
   }
-  /** 같은 이름이 있으면 'exists'로 알린다. */
   async function write(path: string, init: RequestInit): Promise<void> {
     const res = await client.request(path, init);
     if (res.status === 409) throw new Error('exists');

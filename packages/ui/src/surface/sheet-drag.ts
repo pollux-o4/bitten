@@ -1,15 +1,12 @@
 import type { Ref } from 'vue';
 
-/** 시트 끌기의 순수 규칙. 아래로는 1:1, 위로는 점점 무거워진다. */
 export const dragOffset = (dy: number) => (dy >= 0 ? dy : -Math.sqrt(-dy) * 1.5);
 
 /** px/ms. 이보다 빠르게 내리면 거리와 무관하게 닫는다. */
 const FLICK = 0.5;
-/** 놓았을 때 닫을지: 빠르게 내렸거나, 시트 높이의 40%를 넘겼고 다시 올리는 중이 아니면. */
 export const shouldClose = (dy: number, velocity: number, height: number) =>
   dy > 0 && (velocity > FLICK || (dy > height * 0.4 && velocity > -FLICK));
 
-/** 머리글을 끌어내려 닫기. 좁은 화면(아래에서 올라온 시트)에서만, 손가락 하나만 따른다. */
 export function useSheetDrag(sheet: Ref<HTMLElement | undefined>, close: () => void) {
   let drag: { id: number; from: number; y: number; t: number; v: number } | undefined;
 

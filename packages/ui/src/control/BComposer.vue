@@ -3,13 +3,6 @@ import './neu.css';
 import { computed, nextTick, ref, watch } from 'vue';
 import BIcon from '../icons/BIcon.vue';
 
-/**
- * 글 보내기(댓글·메시지 공통). 메신저 관례를 따른다:
- * - 칸은 글만큼 자라고 5줄에서 멈춘다(그 위는 칸 안 스크롤).
- * - Enter: 키보드·마우스 기기는 보내기(Shift+Enter 줄바꿈), 터치 기기는 줄바꿈(보내기는 단추). 한글 조합 중 Enter는 무시.
- * - round면 둥근 보내기 단추(메시지), 아니면 글자 단추(댓글 「게시」). 길이가 90%를 넘으면 남은 글자 수.
- * - 보내면 바로 비운다. 실패 처리는 부르는 쪽(보내는 중·다시 보내기 말풍선)이 맡는다.
- */
 const props = defineProps<{ label: string; send: string; max: number; busy?: boolean; round?: boolean }>();
 const emit = defineEmits<{ send: [text: string] }>();
 const MAX_LINES = 5;

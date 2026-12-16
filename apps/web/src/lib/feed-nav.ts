@@ -1,5 +1,4 @@
-// SHARE-012 피드 안 이동(SSoT): 머리 동작과 아래 막대가 같은 동작 표(Command)를 나눠 쓴다.
-// 어느 자리에서 무엇이 보이고 켜지는지는 이 한 곳에서 정한다. 화면(FeedView)은 결과만 그린다.
+// SHARE-012
 
 import { type NavItem, t } from '@bitten/ui';
 import { computed, type Ref } from 'vue';
@@ -12,7 +11,6 @@ interface FeedNavDeps {
   place: Ref<Place>;
   myKey: Ref<string | undefined>;
   unread: Ref<number>;
-  /** 새 활동 있음(하트의 점). */
   fresh: Ref<boolean>;
   narrow: Ref<boolean>;
   go: (p: Place) => void;
@@ -22,7 +20,6 @@ interface FeedNavDeps {
   top: () => void;
 }
 
-/** 좁은 화면: 아래 막대 5칸 + 머리에는 활동만. 넓은 화면: 막대 없이 머리에 올리기·활동·메시지. */
 const DOCK: readonly FeedAction[] = ['exit', 'feed', 'compose', 'inbox', 'me'];
 const HEAD_NARROW: readonly FeedAction[] = ['activity'];
 const HEAD_WIDE: readonly FeedAction[] = ['compose', 'activity', 'inbox'];
@@ -51,7 +48,6 @@ export function useFeedNav(d: FeedNavDeps) {
     showDock: computed(() => d.narrow.value && kind.value !== 'chat'),
     dock: computed(() => pick(DOCK)),
     head: computed(() => pick(d.narrow.value ? HEAD_NARROW : HEAD_WIDE)),
-    /** 켜진 칸: 내 프로필 → 나, 메시지 목록 → 메시지, 나머지는 피드. */
     current: computed<FeedAction>(() => {
       const p = d.place.value;
       if (p.kind === 'inbox') return 'inbox';

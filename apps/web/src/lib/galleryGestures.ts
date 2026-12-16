@@ -16,14 +16,13 @@ function idxAt(x: number, y: number): number | null {
 }
 
 const EDGE = 72;
-// 아래 작업 바 높이.
-const DOCK = 120;
+const BOTTOM_DOCK_HEIGHT = 120;
 const WHEEL_STEP = 60;
 const WHEEL_IDLE_MS = 200;
 
 function edgeSpeed(y: number) {
   if (y < EDGE) return -(EDGE - y) / 4;
-  const bottom = innerHeight - DOCK;
+  const bottom = innerHeight - BOTTOM_DOCK_HEIGHT;
   return y > bottom ? (y - bottom) / 4 : 0;
 }
 

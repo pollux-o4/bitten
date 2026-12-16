@@ -1,4 +1,4 @@
-// GAL-003 · ADR-0008: 비밀 폴더. scrypt로 PIN·복구 비밀번호에서 키를 유도해 같은 데이터 키(AES-256-GCM)를 감싼다.
+// GAL-003 · ADR-0008
 import { createCipheriv, createDecipheriv, randomBytes, scryptSync } from 'node:crypto';
 import type { IncomingMessage } from 'node:http';
 import type { VaultStatusDto } from '@bitten/contracts';
@@ -21,7 +21,6 @@ function encrypt(bytes: Uint8Array, key: Uint8Array): Uint8Array {
   return new Uint8Array(Buffer.concat([iv, tag, encrypted]));
 }
 
-/** AES-256-GCM 복호화. 키가 틀리거나 변조되면 예외를 던진다. */
 function decrypt(payload: Uint8Array, key: Uint8Array): Uint8Array {
   const buf = Buffer.from(payload);
   const iv = buf.subarray(0, 12);

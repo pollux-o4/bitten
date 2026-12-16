@@ -1,5 +1,4 @@
-// SHARE-005 · ADR-0026: 방 계정(닉네임·비밀번호). 인증값 해시·솔트·로그인을 이 한 곳에서만 한다.
-// 잠금 대기 규칙은 domain(signin.ts), 출발지 한도·세션은 참여자 정책(share.ts)에 맡긴다.
+// SHARE-005 · ADR-0026
 
 import { createHmac, randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
 import type { AccountDto, MemberSaltsResultDto, PasswordSigninDto } from '@bitten/contracts';
@@ -18,7 +17,6 @@ const DECOY: AccountRecord = {
   wrappedKey: '',
 };
 
-/** 5: 인증값을 계정별 솔트로 다시 해시한 저장 기록. 인증값 평문은 남기지 않는다. */
 export function accountRecord({ auth, authSalt, wrapSalt, wrappedKey }: AccountDto): AccountRecord {
   const hashSalt = randomBytes(16).toString('base64url');
   return { authHash: hashAuth(auth, hashSalt).toString('base64url'), hashSalt, authSalt, wrapSalt, wrappedKey };
@@ -53,13 +51,12 @@ export type MemberAccounts = ReturnType<typeof createMemberAccounts>;
 
 export function createMemberAccounts({ now, share }: Deps) {
   return {
-    /** SHARE-007 1: 나가기 전 비밀번호 재확인. 계정 없는 옛 참여자는 확인할 것이 없다. 틀리면 401. */
+    // SHARE-007 1
     confirm(member: MemberRecord, auth: string | undefined): void {
       if (!member.account) return;
       if (auth === undefined || !matches(member.account, auth)) throw failed();
     },
 
-    /** 4: 닉네임 → 솔트. 없는 닉네임은 방 비밀로 정해지는 가짜 솔트(같은 닉네임이면 늘 같다). */
     async salts(name: string, from: string): Promise<MemberSaltsResultDto> {
       await share.gate(from);
       const found = share.accountOf(name);
@@ -69,7 +66,6 @@ export function createMemberAccounts({ now, share }: Deps) {
       return { authSalt: fake('auth'), wrapSalt: fake('wrap') };
     },
 
-    /** 7·8: 맞으면 이 기기 세션. 틀림은 이유 없이 401, 계정 대기 중이면 429 + retryAt(재시작해도 유지). */
     async signin(dto: PasswordSigninDto, from: string): Promise<{ member: MemberRecord; session: string }> {
       await share.gate(from);
       const found = share.accountOf(dto.name);

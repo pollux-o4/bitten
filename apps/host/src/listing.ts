@@ -1,4 +1,4 @@
-// 목록 조회 한 골격(GAL 내 갤러리 · SHARE-006 공용 갤러리): 최신 순 원본 → 거르기(Strategy 표) → 순서 → 쪽.
+// GAL · SHARE-006
 import { HttpError } from './errors.ts';
 
 type ListOrder = 'new' | 'old';
@@ -9,7 +9,6 @@ export interface ListQuery<F extends string> {
   readonly order: ListOrder;
   readonly only?: F;
 }
-/** 자원마다 `only=<이름>`으로 고를 거르기 전략. */
 export type ListFilters<T, F extends string> = Readonly<Record<F, (item: T) => boolean>>;
 
 const LIST_LIMIT_MAX = 200;

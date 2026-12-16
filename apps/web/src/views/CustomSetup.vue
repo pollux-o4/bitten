@@ -17,10 +17,7 @@ import { withGroupReach } from '../lib/option-groups';
 import { useBitten } from '../lib/store';
 import OptionField from './OptionField.vue';
 
-/**
- * CUS-001 설정: 이름과 칸마다 누가 바꾸는가(고정·나·친구)와 커스텀 값. 목록은 「홈에 보이는 칸」 → 값 배치 묶음, 찾기로 거른다.
- * 줄을 누르면 그 칸 시트(값 + 범위), 묶음 머리 「모두 바꾸기」는 묶음 전체 범위. 편집본(draft)에만 쓰고 저장할 때 반영.
- */
+/** CUS-001 */
 const props = defineProps<{ custom: CustomDto }>();
 const emit = defineEmits<{ done: [] }>();
 const { details, detail, saveCustom, removeCustom } = useBitten();
@@ -32,14 +29,12 @@ const sections = computed(() => sheetSections(options.value, props.custom.expose
 const query = ref('');
 const shown = computed(() => filterSections(sections.value, query.value, draft.value.values));
 const rowCount = computed(() => sections.value.reduce((n, s) => n + s.rows.length, 0));
-/** 찾기는 한 화면(4±1 묶음)을 넘을 때만. */
 const searchable = computed(() => rowCount.value > 8);
 
 function setReach(rows: readonly SheetRow[], reach: Reach) {
   draft.value = rows.reduce((d, r) => withGroupReach(d, r.group, reach), draft.value);
 }
 
-/** 열린 칸 시트: 줄 하나(값 + 범위) 또는 묶음 전체(범위만). */
 const target = ref<{ title: string; rows: readonly SheetRow[] }>();
 const single = computed(() => (target.value?.rows.length === 1 ? target.value.rows[0] : undefined));
 const setValue = (key: string, v: unknown) => {
@@ -69,7 +64,6 @@ async function remove() {
 }
 </script>
 <template>
-  <!-- 앱 시트 규칙: 제목 + 닫기(=취소, 편집본 버림) + 아래 고정 저장. 삭제는 본문 맨 아래 빨간 글자로 떨어뜨린다. -->
   <BModalSheet :title="t('custom.setup.title')" :close-label="t('common.action.cancel')" @close="close">
     <form id="custom-setup" class="b-form setup" @submit.prevent="save">
       <BWell v-model="draft.name" :label="t('custom.setup.nameLabel')" :rows="1" />

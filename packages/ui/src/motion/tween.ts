@@ -1,9 +1,6 @@
-// 수치 전환(Count tween). 값이 바뀌면 지금 보이는 값에서 새 값까지 토큰 곡선(--spring)·길이(--dur-slow)로 잇는다.
-// 길이는 CSS 변수(길이 토큰)에서 읽는다.
 import { onScopeDispose, type Ref, ref, watch } from 'vue';
 import { scale } from '../tokens/tokens';
 
-/** cubic-bezier(x1,y1,x2,y2) → t(0~1) ↦ 진행도. x에 대해 뉴턴법 몇 번이면 충분하다. */
 export function bezier(x1: number, y1: number, x2: number, y2: number): (t: number) => number {
   const at = (a: number, b: number, s: number) => 3 * a * s * (1 - s) ** 2 + 3 * b * s * s * (1 - s) + s ** 3;
   const slope = (a: number, b: number, s: number) =>
@@ -24,7 +21,6 @@ export function bezier(x1: number, y1: number, x2: number, y2: number): (t: numb
 const [x1 = 0, y1 = 0, x2 = 1, y2 = 1] = (scale.spring.match(/[\d.]+/g) ?? []).map(Number);
 const spring = bezier(x1, y1, x2, y2);
 
-/** 앞쪽 숫자와 뒤 글자로 나눈다. 숫자가 아니면 null(그대로 보여 준다). */
 export function splitNumber(value: string | number): { n: number; decimals: number; rest: string } | null {
   const m = String(value).match(/^(-?\d+(?:\.(\d+))?)(.*)$/);
   return m ? { n: Number(m[1]), decimals: m[2]?.length ?? 0, rest: m[3] ?? '' } : null;

@@ -4,13 +4,10 @@ import BIcon from '../icons/BIcon.vue';
 import type { IconName } from '../icons/paths';
 import './neu.css';
 
-/** Control: 여러 값 중 하나를 고르는 세그먼트. well은 움푹한 홈 안에서 선택 항목만 돌출하고, ink는 종이 위 낱말처럼 놓고 고른 낱말에 붓으로 밑줄을 긋는다(Surface 위). ←/→로 이동. */
 const props = defineProps<{
   label: string;
-  /** disabled: 보이되 고를 수 없는 칸(예: 꺼진 엔진). 화살표 이동도 건너뛴다. */
   options: readonly { value: T; label: string; icon?: IconName; disabled?: boolean }[];
   look?: 'well' | 'ink';
-  /** 칸을 같은 폭으로 나눈다(좁은 자리에 나란히 둘 때: 글 길이로 칸이 들쭉날쭉하지 않게). */
   even?: boolean;
   /** 값이 없으면(섞인 묶음 등) 아무 항목도 고르지 않은 상태. 그때 키보드 진입점은 첫 항목. */
   modelValue: T | undefined;
@@ -35,7 +32,7 @@ onMounted(() => {
   if (root.value) ro.observe(root.value);
 });
 onBeforeUnmount(() => ro?.disconnect());
-// 선택 항목이 잘리면 보이도록 스크롤한다(VD-02).
+// VD-02
 watch(model, async () => {
   await nextTick();
   place();

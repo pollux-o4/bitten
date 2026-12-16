@@ -5,10 +5,6 @@ import BIcon from '../icons/BIcon.vue';
 import { useObserved } from '../measure/size';
 import './glass.css';
 
-/**
- * Surface: 화면 위 알림. 뒤 화면을 잠그지 않고, 떠 있는 동안 화면 내용을 제 키만큼 내려(--notice-h) 아무것도 가리지 않는다.
- * 그림은 #icon, 할 일은 기본 슬롯, 덜 중요한 선택은 #more(좁은 화면은 아랫줄, 넓은 화면은 같은 줄). 손가락으로 위로 밀어 닫는다.
- */
 defineProps<{ title: string; note?: string; closeLabel: string }>();
 const emit = defineEmits<{ close: [] }>();
 const root = ref<HTMLElement>();

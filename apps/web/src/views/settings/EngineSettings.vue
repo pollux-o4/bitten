@@ -7,11 +7,10 @@ import ConnectionForm from './ConnectionForm.vue';
 import ConnectionRow from './ConnectionRow.vue';
 import RowActions from './RowActions.vue';
 
-/** HOST-004: ComfyUI 연결 목록 · 첫 연결 · 추가와 편집. */
+/** HOST-004 */
 const emit = defineEmits<{ reload: [] }>();
 const { state, createEngine, patchEngine, removeEngine, setPrimaryEngine } = useBitten();
 
-/** 동작은 한 번에 하나. 진행과 실패를 동작 자리(폼 · 찾은 주소 · 지우는 줄)의 열쇠로 구분하고, 실패 문구는 host가 준 것을 그대로 보인다. */
 const FORM = 'form';
 const pending = ref('');
 const failure = ref<{ at: string; text: string }>();
@@ -47,7 +46,6 @@ function hostOf(url: string): string {
     return url;
   }
 }
-/** 찾은 서버는 주소의 host:port 이름으로 등록한다(이름은 나중에 편집). */
 const connectFound = (url: string) => act(url, () => createEngine({ label: hostOf(url), url }));
 function remove(id: string) {
   if (form.value?.id === id) form.value = undefined;
@@ -61,7 +59,6 @@ const found = computed(() =>
     return { url: d.url, name, error, action: error ? t('settings.action.reconnect') : t('settings.action.connect') };
   }),
 );
-/** 목록 점 색: health가 알려 준 상태(모르면 흐리게). */
 function engineState(id: string): 'up' | 'down' | 'unknown' {
   const h = state.health?.engines.find((e) => e.id === id);
   return h ? (h.state === 'up' ? 'up' : 'down') : 'unknown';
@@ -82,7 +79,6 @@ const texts = {
   urlPlaceholder: 'http://127.0.0.1:8188',
   urlInvalid: t('settings.engine.urlInvalid'),
 };
-/** 엔진이 없을 때 안내하는 공식 설치 페이지. */
 const COMFY_INSTALL_URL = 'https://www.comfy.org/download';
 </script>
 <template>

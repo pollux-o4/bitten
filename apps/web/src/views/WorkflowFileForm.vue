@@ -7,10 +7,7 @@ import { useBitten } from '../lib/store';
 import { notify, undoWith } from '../lib/toast';
 import { dirOf, foldersOf } from '../lib/workflowLibrary';
 
-/**
- * WF-002 파일 관리 폼(상세는 타일, 목록은 시트에 담는다): 이름·폴더 바꾸기, 복제, 삭제(확인 후). 결과는 토스트로 알리고(이름·폴더는 되돌리기 포함), 결과 워크플로는 opened, 지우면 removed로 알린다.
- * 폴더는 타이핑 대신 있는 폴더에서 고른다(인식 > 회상, 오타로 폴더가 갈라지지 않게). 없으면 "새 폴더"로 이름을 적는다.
- */
+/** WF-002 */
 const props = defineProps<{ workflow: Pick<WorkflowDto, 'id' | 'name' | 'path'> }>();
 const emit = defineEmits<{ opened: [id: string]; removed: [] }>();
 const bitten = useBitten();
@@ -19,7 +16,6 @@ const action = useAction<'save' | 'copy' | 'delete'>();
 const name = ref('');
 const folder = ref('');
 const confirming = ref(false);
-/** 새 폴더 이름을 적는 중인지. 고르기와 만들기를 한 칸에 섞지 않는다. */
 const creating = ref(false);
 /** BCombo는 빈 값을 보일 수 없고 /를 폴더 구분으로 읽어서 최상위를 이 이름으로 보인다(화면 전용, 저장할 때 ''로 바꾼다). */
 const TOP = t('workflow.file.top');
@@ -104,7 +100,6 @@ async function remove() {
       </div>
       <BError :text="action.error.value" />
     </form>
-  <!-- 되돌릴 수 없는 동작은 앱 어디서나 같은 확인 시트(휴지통 비우기와 같은 BConfirm). -->
   <Transition name="v-sheet">
     <BConfirm v-if="confirming" :title="t('workflow.file.confirm', { name: workflow.name })" :body="t('workflow.file.confirmBody')"
       :action="t('workflow.file.confirmAction')" :cancel="t('common.action.cancel')" :busy="action.is('delete')" @confirm="remove" @cancel="confirming = false" />

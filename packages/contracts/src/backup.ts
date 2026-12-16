@@ -1,4 +1,4 @@
-// BAK-001: 백업·되살리기. 사용자는 파일 하나와 요약만 본다.
+// BAK-001
 import * as v from 'valibot';
 
 /** POST /api/backup?vault=0|1 → application/octet-stream(.bitten, 내부 zip). vault=1은 잠금 해제 세션만. */
@@ -8,7 +8,6 @@ export const BackupPreviewDto = v.object({
   photos: v.number(),
   customs: v.number(),
   vaultPhotos: v.number(),
-  /** 기록만 된 모델(되살릴 때 다시 받기). */
   models: v.array(v.string()),
 });
 export type BackupPreviewDto = v.InferOutput<typeof BackupPreviewDto>;

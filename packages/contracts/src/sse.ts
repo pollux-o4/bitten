@@ -1,6 +1,3 @@
-// Server-Sent Events 틀 한 곳: host(LLM 스트림 읽기·web으로 쓰기)와 web(host 스트림 읽기)이 같은 규칙을 쓴다.
-
-/** 한 이벤트를 SSE 한 덩어리로. */
 export const sseFrame = (data: unknown): string => `data: ${JSON.stringify(data)}\n\n`;
 
 /**

@@ -1,4 +1,4 @@
-// UI-008: 이 PC의 Tailscale 상태를 읽는다. 설정은 바꾸지 않는다(읽기 전용 명령만).
+// UI-008
 import { execFile } from 'node:child_process';
 import { type RemoteDto, SERVE_PORT_DEFAULT } from '@bitten/contracts';
 
@@ -9,14 +9,14 @@ interface Status {
   Self?: { TailscaleIPs?: string[]; UserID?: number };
   User?: Record<string, { LoginName?: string }>;
 }
-/** SHARE-001 13: 이 PC의 tailnet 로그인. 주인 판정에 쓴다. */
+// SHARE-001 13
 export type OwnerProbe = () => Promise<string | undefined>;
 interface Serve {
   Web?: Record<string, unknown>;
   AllowFunnel?: Record<string, boolean>;
 }
 
-/** SHARE-012: BITTEN_SERVE_PORT가 정수 1~65535면 그 값, 아니면 기본값(순수). */
+// SHARE-012
 export function servePortFromEnv(env: Record<string, string | undefined>): number {
   const raw = env.BITTEN_SERVE_PORT?.trim();
   if (!raw || !/^\d+$/.test(raw)) return SERVE_PORT_DEFAULT;
@@ -24,7 +24,6 @@ export function servePortFromEnv(env: Record<string, string | undefined>): numbe
   return port >= 1 && port <= 65535 ? port : SERVE_PORT_DEFAULT;
 }
 
-/** 두 명령의 결과 → 상태(순수). status가 없으면 설치 안 됨, Running이 아니면 꺼짐, 연 HTTPS 주소는 serve 설정의 첫 :<port>, ip는 첫 IPv4. */
 export function remoteFrom(status: Status | undefined, serve: Serve | undefined, port = SERVE_PORT_DEFAULT): RemoteDto {
   if (!status) return { tailscale: 'missing' };
   if (status.BackendState !== 'Running') return { tailscale: 'stopped' };

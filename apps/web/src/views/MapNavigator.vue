@@ -7,11 +7,7 @@ import { SCREEN, useMedia } from '../lib/media';
 import MapMinimap from './MapMinimap.vue';
 import MapZoomBar from './MapZoomBar.vue';
 
-/**
- * WF-003 지도 길잡이: 미니맵(어디를) + 확대 줄(얼마나)을 오른쪽 아래 유리 카드 하나에 모은다.
- * 무엇을 보일지는 navParts가 정하고, 자리는 떠 있는 면을 비켜 선 tools 좌표 하나다.
- * 확대 줄이 바닥에 고정되고 미니맵은 그 위에 얹힌다: 미니맵이 나타나거나 사라져도 확대 줄은 움직이지 않는다(화면 밀림 0).
- */
+/** WF-003 */
 const props = defineProps<{
   layout: WorkflowLayoutDto;
   bounds: Box;
@@ -23,7 +19,6 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{ center: [p: Pt]; zoomIn: []; zoomOut: []; actual: []; fit: [] }>();
 const compact = useMedia(SCREEN.compact);
-/** 높이가 낮은 화면(휴대폰 가로): 세로로 쌓으면 지도 절반을 가리니 옆으로. */
 const short = useMedia(SCREEN.short);
 const parts = computed(() =>
   navParts({ compact: compact.value, roomy: props.roomy, whole: seesWhole(props.seen, props.bounds) }),
@@ -36,10 +31,8 @@ const parts = computed(() =>
   </div>
 </template>
 <style scoped>
-/* 받침은 내용을 그대로 감싼다: 맞춤 단추 하나면 그 원 그대로, 확대 줄일 때만 안쪽 여백. */
 .nav{position:absolute;border-radius:var(--r-pill)}
 .nav.group{padding:4px}
 .above{position:absolute;right:0;bottom:calc(100% + 6px)}
-/* 휴대폰(맞춤 단추 하나)·가로 휴대폰: 미니맵은 줄 왼쪽에 바닥을 맞춰 선다(세로로 쌓으면 지도를 더 가린다). */
 .beside .above{right:calc(100% + 6px);bottom:0}
 </style>

@@ -1,4 +1,4 @@
-// HOST-003: 엔진의 모델 폴더·파일과 입력 이미지 목록.
+// HOST-003
 import type { ComfyPort } from '@bitten/domain';
 import type { ComfyClient } from './client.ts';
 
@@ -11,7 +11,7 @@ const normPath = (p: string) => p.replaceAll('\\', '/');
 
 const FOLDER_KINDS_MAX = 64;
 const FOLDER_PATHS_MAX = 128;
-/** HOST-003: 종류 하나에서 받는 파일 이름 상한. */
+// HOST-003
 const MODEL_FILES_MAX = 2000;
 
 /** 종류 폴더 기준 상대 경로만(절대 경로·`..`·NUL 없음), 1024자 이하. host가 폴더와 이어 붙여 읽으므로 밖으로 나가지 못하게. */
@@ -21,7 +21,6 @@ function isRelativeModelName(item: unknown): item is string {
   return !item.split(/[\\/]/).some((seg) => seg === '..' || seg === '');
 }
 
-/** POSIX(`/x`)·Windows(`C:\\x`, `C:/x`) 절대 경로만, 1024자 이하, NUL 없음. */
 function isAbsoluteModelPath(item: unknown): item is string {
   return (
     typeof item === 'string' &&

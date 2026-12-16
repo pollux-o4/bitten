@@ -2,12 +2,6 @@
 import { computed, nextTick, ref, watch } from 'vue';
 import { useOverflow } from '../measure/size';
 
-/**
- * Structure: 긴 글을 lines줄로 접고, 펼치면 상한 높이 안에서만 스크롤한다.
- * 높이는 접힘·펼침 모두 같은 상자에서 max-height로만 바뀌어 부드럽게 전환된다(글꼴·표시 방식 교체 없음 → 덜컹임 없음).
- * 접힘 상태는 부모가 v-model:open으로 갖고, 넘침 여부는 v-model:overflow로 알린다(토글을 어디에 둘지는 부모가 정한다).
- * code: 문장이 아닌 데이터(JSON 등)를 고정폭으로.
- */
 const props = withDefaults(defineProps<{ text: string; lines?: number; code?: boolean }>(), { lines: 2, code: false });
 const open = defineModel<boolean>('open', { default: false });
 const overflow = defineModel<boolean>('overflow', { default: false });

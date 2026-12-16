@@ -5,10 +5,6 @@ import { afterPaint } from '../motion/flip';
 import { useModal } from './modal';
 import { type Box, peekLayout } from './stack-peek';
 
-/**
- * Surface: 묶음 칸을 누르면 그 자리에서 뒤의 사진 몇 장이 떠올라 부채처럼 펼쳐진다(살짝 보기).
- * 한 장을 누르면 pick, '모두 보기'는 all, 바깥·Esc는 close. 닫힐 때 칸으로 되돌아간 뒤 close를 보낸다.
- */
 const props = defineProps<{
   anchor: Box;
   items: readonly { src: string; alt: string }[];

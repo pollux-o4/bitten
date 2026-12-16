@@ -1,4 +1,4 @@
-// WF-003 배치 편집 초안: 원본 배치 위에 옮긴 위치만 얹고, 되돌리기·다시 하기와 저장할 배치(Placement)를 낸다.
+// WF-003
 import type { PlacementDto, WorkflowLayoutDto } from '@bitten/contracts';
 import { computed, type Ref, ref, shallowRef, watch } from 'vue';
 import type { Box } from './box';
@@ -6,7 +6,6 @@ import type { Box } from './box';
 type Group = WorkflowLayoutDto['groups'][number];
 const HISTORY = 50;
 
-/** 원본 배치 → 저장 형식. */
 function placementOf(layout: WorkflowLayoutDto): PlacementDto {
   return {
     nodes: Object.fromEntries(layout.nodes.map((n) => [n.id, [n.x, n.y] as [number, number]])),
@@ -14,7 +13,7 @@ function placementOf(layout: WorkflowLayoutDto): PlacementDto {
   };
 }
 
-/** 배치를 얹은 지도용 배치. 배치에 없는 노드·묶음은 원래 자리. 안 옮긴 노드는 같은 객체라 지도가 다시 그리지 않는다. */
+/** 안 옮긴 노드는 같은 객체 참조를 유지해 지도가 다시 그리지 않게 한다. */
 function withPlacement(layout: WorkflowLayoutDto, p: PlacementDto): WorkflowLayoutDto {
   return {
     ...layout,
@@ -29,7 +28,6 @@ function withPlacement(layout: WorkflowLayoutDto, p: PlacementDto): WorkflowLayo
   };
 }
 
-/** 묶음에 든 노드(가운데가 상자 안). 묶음을 끌면 함께 옮긴다(ComfyUI와 같다). */
 export function membersOf(layout: WorkflowLayoutDto, g: Box): string[] {
   return layout.nodes
     .filter((n) => {
@@ -40,16 +38,11 @@ export function membersOf(layout: WorkflowLayoutDto, g: Box): string[] {
     .map((n) => n.id);
 }
 
-/** 옮기기 한 번: 노드 id → 새 위치 · 묶음 순번 → 새 왼쪽 위. */
 export interface Move {
   nodes?: Iterable<readonly [string, number, number]>;
   groups?: Iterable<readonly [number, number, number]>;
 }
 
-/**
- * 원본(source)이 바뀌면(저장·다시 열기) 초안을 비운다. 끌기 한 번 = begin() 한 번 + move() 여러 번이 되돌리기 한 칸.
- * 기록은 배치 스냅숏(O(노드)) 최대 50칸.
- */
 export function useLayoutDraft(source: Ref<WorkflowLayoutDto | undefined>) {
   const base = computed(() => (source.value ? placementOf(source.value) : { nodes: {}, groups: [] }));
   const current = shallowRef<PlacementDto>(base.value);
@@ -78,7 +71,6 @@ export function useLayoutDraft(source: Ref<WorkflowLayoutDto | undefined>) {
     }
     current.value = { nodes, groups };
   }
-  /** 통째로 바꾸기(자동 정리 제안). 되돌리기 한 칸. */
   function replace(p: PlacementDto) {
     begin();
     current.value = p;

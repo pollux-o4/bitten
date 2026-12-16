@@ -1,4 +1,4 @@
-// ADR-0009: 워크플로 읽기 — 입력 칸 구성을 바꾸는 값 반영, 읽은 결과 저장.
+// ADR-0009
 import { createHash } from 'node:crypto';
 import type { FrontendReader } from '@bitten/comfy';
 import { type ComfyPort, inputAt, type WorkflowReading } from '@bitten/domain';
@@ -32,7 +32,6 @@ export async function readWith(
   };
 }
 
-/** 저장해 두는 읽기 결과 수(워크플로 수백 개를 덮고 DB가 끝없이 커지지 않을 만큼). */
 const KEEP = 300;
 
 /** 읽은 결과를 저장한다(Decorator). 읽는 방식·워크플로·엔진·노드 정의·값 중 하나라도 바뀌면 다시 읽는다. */
@@ -41,7 +40,6 @@ export function cachedReader(inner: FrontendReader, store: Pick<Store, 'readings
   return {
     close: inner.close,
     ...(inner.method ? { method: inner.method } : {}),
-    // 기본값 직렬화는 저장할 때 한 번 쓰므로 담아 두지 않는다.
     ...(inner.widgetValues ? { widgetValues: inner.widgetValues } : {}),
     read(req) {
       // 읽는 방식이 바뀌면(bitten 업데이트) 같은 워크플로도 다시 읽는다.

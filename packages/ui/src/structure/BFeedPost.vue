@@ -9,11 +9,6 @@ import BHeartBurst from './BHeartBurst.vue';
 import BReactionBar from './BReactionBar.vue';
 import BSensitiveVeil from './BSensitiveVeil.vue';
 
-/**
- * Structure: 피드 게시물 한 장(인스타 문법). 머리(사람 · 때, 배지/리믹스 출처, 옵션) → 4:5 그림(더블탭 하트)
- * → 반응 줄(수 옆) → 캡션(굵은 이름 + 글, 두 줄 넘치면 「더 보기」) → 「댓글 N개 모두 보기」.
- * likes = 나 말고 누른 사람 수. 하트·저장 켜짐은 부모 v-model. 좁으면 그림이 가장자리까지, 넓으면 둥근 카드.
- */
 const props = defineProps<{
   name: string;
   when: string;
@@ -24,9 +19,8 @@ const props = defineProps<{
   likes?: number;
   comments?: number;
   remixOf?: string | undefined;
-  /** 그 사람이 고른 아바타 그림 주소. */
   avatar?: string | undefined;
-  /** SHARE-006 5a: 민감한 콘텐츠(흐리게 가림). */
+  /** SHARE-006 5a */
   sensitive?: boolean | undefined;
 }>();
 const liked = defineModel<boolean>('liked', { default: false });

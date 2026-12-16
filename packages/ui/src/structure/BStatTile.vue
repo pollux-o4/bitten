@@ -6,7 +6,6 @@ import BTile from './BTile.vue';
 import BValue from './BValue.vue';
 import type { Stat } from './stat';
 
-/** Structure: 여러 수치를 한 타일에 줄로 쌓는다(Composite: BTile + n × (라벨 + BValue + BMeter)). 대시보드 숫자가 화면을 차지하지 않게 묶는다. */
 withDefaults(defineProps<{ label?: string; stats: readonly Stat[]; span?: 1 | 2 | 3 | 4; rows?: 1 | 2 }>(), {
   span: 2,
   rows: 1,

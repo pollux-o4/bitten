@@ -4,13 +4,7 @@ import BComposer from '../control/BComposer.vue';
 import { t } from '../copy';
 import BIcon from '../icons/BIcon.vue';
 
-/**
- * 1:1 대화(SHARE-011). 메신저 관례:
- * - 내 글 오른쪽·상대 왼쪽. 같은 사람이 같은 분에 잇달아 쓴 글은 붙여 묶고, 시각은 묶음 끝에만.
- * - 날이 바뀌면 가운데 날짜 줄(day). 보내는 중은 흐리게, 실패는 빨간 표시와 「다시 보내기·지우기」.
- * - 맨 아래에 있을 때만 새 글을 따라 내려간다(위 글을 읽는 중이면 그대로, 내가 보낸 글은 항상 따라감).
- * 머리(상대 아바타·이름)는 #head, 안내 한 줄은 #note 자리에 부르는 쪽이 둔다.
- */
+/** SHARE-011 */
 type Line = {
   id: string;
   text: string;

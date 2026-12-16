@@ -44,7 +44,6 @@ export function createReconciler(store: Store, engines: EngineSource, now: () =>
       await apply(store, engine, job, verdict.state, at);
       lastSeen.set(job.id, at);
     } catch (err) {
-      // 결과 내려받기 실패도 유예 안에서는 다음 회차에 재시도한다.
       await settle(engine, job, err instanceof Error ? err : new Error(messageOf(err)), at);
     }
   }
@@ -83,7 +82,7 @@ function groupBy<T, K>(items: readonly T[], key: (item: T) => K): Map<K, T[]> {
   return groups;
 }
 
-/** SHARE-008: 참여자 작업은 종료 시 엔진 기록을 지운다(실패해도 결과 저장은 유지). */
+// SHARE-008
 const release = async (engine: ComfyPort | undefined, job: JobRecord) => {
   if (job.sealTo) await engine?.forget?.(job.promptId).catch(() => {});
 };

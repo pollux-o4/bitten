@@ -36,7 +36,6 @@ export const layoutFaults = (page: Page) =>
     const checkControl = (e: HTMLElement) => {
       if (!e.matches('button, input, textarea, select, [role=checkbox], [role=switch], [role=radio]')) return;
       const b = e.getBoundingClientRect();
-      // 숨긴 입력(파일·스크린리더용) 제외.
       if (b.width > 2 && b.height > 2 && (b.left < -PX || b.right > width + PX)) add('화면 밖 조작 칸', e);
     };
 

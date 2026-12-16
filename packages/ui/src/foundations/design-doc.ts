@@ -1,10 +1,7 @@
-// DESIGN.md(같은 폴더)를 절 단위로 나눠 HTML로 바꾼다. 문서 문장은 DESIGN.md에만 있고, 스토리는 렌더 + 시연만 붙인다.
-
-/** 시연을 붙이는 절 번호. 코드·문서가 `DESIGN.md §N`으로 부르는 번호가 고정 ID라 제목 문구는 자유롭게 바꿔도 된다. */
+/** 시연을 붙이는 절 번호. 코드·문서가 `DESIGN.md §N`으로 부르는 고정 ID. */
 export const DEMO_IDS = ['1', '2', '5'] as const;
 export type DemoId = (typeof DEMO_IDS)[number];
 
-/** id = 제목 앞 번호(`## 2. …` → '2'). 번호 없는 절은 undefined. */
 export type Section = { id: string | undefined; heading: string; html: string };
 
 export const isDemoId = (id: string | undefined): id is DemoId => DEMO_IDS.includes(id as DemoId);
@@ -37,7 +34,6 @@ const listHtml = (lines: string[]): string => {
   return out + '</li></ul>'.repeat(depth);
 };
 
-// DESIGN.md가 쓰는 문법(머리말·제목·표·목록·문단)만 다룬다. 새 문법을 쓰면 여기에 추가한다.
 const blockHtml = (block: string): string => {
   const lines = block.trim().split('\n');
   const first = lines[0] ?? '';

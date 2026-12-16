@@ -1,4 +1,4 @@
-// MCP-001 HTTP 전송: POST /mcp 한 곳. 인증·헤더 검사 → JSON-RPC 처리기. 도구는 같은 host 라우트를 HTTP로 부른다.
+// MCP-001
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { McpStatusDto } from '@bitten/contracts';
 import { HttpError } from '../errors.ts';
@@ -37,7 +37,6 @@ function mcpAuthInput(req: IncomingMessage, token: string) {
   };
 }
 
-/** 본문을 JSON으로 읽는다. 실패는 응답할 상태·본문으로 돌려준다. */
 async function readMessage(req: IncomingMessage): Promise<{ message: unknown } | { status: number; body?: unknown }> {
   try {
     return { message: await readJson(req) };

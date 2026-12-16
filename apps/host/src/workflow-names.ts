@@ -1,4 +1,4 @@
-// WF-002 이름: 노드·입력·출력의 보이는 이름은 엔진이 서빙한 ComfyUI 번역이 정본이다. bitten 용어집은 빈 설명만 채운다.
+// WF-002
 import { nodeDesc } from '@bitten/comfy';
 import type { LayoutNode, NodeLocale, WorkflowLayout, WorkflowReading } from '@bitten/domain';
 
@@ -8,7 +8,6 @@ export type Terms = Record<string, { name?: string; desc?: string }>;
 const allNodes = (layout: WorkflowLayout) =>
   [layout.nodes, ...Object.values(layout.subgraphs ?? {}).map((x) => x.nodes)].flat();
 
-/** 지도(서브그래프 안쪽 포함)에 나오는 노드 type → 이름·설명. 이름은 번역, 설명은 번역 → 용어집. 하나도 없으면 undefined. O(노드). */
 export function termsOf(layout: WorkflowLayout | undefined, locale: NodeLocale): Terms | undefined {
   if (!layout) return undefined;
   const out: Terms = {};
@@ -38,7 +37,6 @@ function localizeNode(n: LayoutNode, locale: NodeLocale): LayoutNode {
   };
 }
 
-/** 지도의 소켓·위젯 이름을 화면 언어로(서브그래프 안쪽 포함). O(노드 + 소켓 + 위젯). */
 export function localizeLayout(layout: WorkflowLayout, locale: NodeLocale): WorkflowLayout {
   const nodes = (list: LayoutNode[]) => list.map((n) => localizeNode(n, locale));
   return {
@@ -54,7 +52,6 @@ export function localizeLayout(layout: WorkflowLayout, locale: NodeLocale): Work
   };
 }
 
-/** 번역 하나 → 값 칸 이름·설명(빈 것은 뺀다). */
 const shown = ({ name, hint }: { name?: string; hint?: string }) => ({
   ...(name ? { label: name } : {}),
   ...(hint ? { hint } : {}),

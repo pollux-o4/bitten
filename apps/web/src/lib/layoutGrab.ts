@@ -1,4 +1,4 @@
-// WF-003 배치 편집의 끌기: 누른 요소 → 옮길 노드·묶음을 정하고, 앞장선 상자를 스마트 가이드에 붙인 이동(Move)을 낸다.
+// WF-003
 import type { WorkflowLayoutDto } from '@bitten/contracts';
 import { type Ref, ref } from 'vue';
 import type { Pt } from './box';
@@ -7,22 +7,15 @@ import { type Move, membersOf } from './layoutDraft';
 import type { Grab } from './mapGestures';
 import { type Guide, snapBox } from './snap';
 
-/** 가이드에 붙는 거리(화면 px). */
 const SNAP_PX = 6;
 
-/** Shift = 한 축만(더 많이 움직인 축). */
 function lockAxis(dx: number, dy: number, on: boolean): [number, number] {
   if (!on) return [dx, dy];
   return Math.abs(dx) > Math.abs(dy) ? [dx, 0] : [0, dy];
 }
 
-/**
- * 누른 요소가 노드면 그 노드, 묶음 머리([data-group])면 묶음 + 든 노드를 옮긴다.
- * 처음 움직일 때 start()(되돌리기 한 칸), 움직일 때마다 move(이동). 가이드 계산은 움직일 때마다 O(n).
- */
 export function useLayoutGrab(
   layout: Ref<WorkflowLayoutDto>,
-  /** 화면 1px당 그래프 단위(호출할 때 읽는다). */
   unit: () => number,
   on: { start(): void; move(m: Move): void },
 ) {

@@ -5,15 +5,11 @@ import { changedValues, initialValues } from './options';
 type Values = Record<string, unknown>;
 type Options = readonly WorkflowOptionDto[];
 
-/** 옵션이 바뀌어도 사람이 고친 값은 지키고, 손대지 않은 값은 새 저장값을 따른다. 사라진 칸의 값은 버린다. */
 export function carryValues(values: Readonly<Values>, before: Options, after: Options): Values {
   return initialValues(after, undefined, changedValues(values, before));
 }
 
-/**
- * WF-002 이번 실행 값. 입력 칸 구성이 바뀌는 값(동적 콤보)을 고르면 그 모양을 다시 받아 잇고,
- * ComfyUI에서 저장한 내용이 들어오면 손대지 않은 값만 새 값으로 바꾼다.
- */
+// WF-002
 export function useRunValues(
   workflow: Ref<WorkflowDetailDto>,
   load: (id: string, values: Values) => Promise<WorkflowDetailDto | undefined>,
@@ -21,7 +17,6 @@ export function useRunValues(
 ) {
   const values = ref<Values>(initialValues(workflow.value.options));
   const reshaped = shallowRef<WorkflowDetailDto>();
-  /** 지금 모양의 워크플로. 지도·값 목록은 이것을 그린다. */
   const view = computed(() => reshaped.value ?? workflow.value);
 
   watch(workflow, (next, prev) => {
@@ -50,7 +45,6 @@ export function useRunValues(
     },
   );
 
-  /** 파일에 저장된 값과 다른 값(실행할 때 보낸다). 새로 생긴 칸은 그 칸의 처음 값과 견준다. */
   const changes = () => changedValues(values.value, [...view.value.options, ...workflow.value.options]);
   return { values, view, changes };
 }

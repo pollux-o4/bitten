@@ -41,11 +41,9 @@ export interface AssetTable {
   sumSizeByLocation(): Record<AssetLocation, number>;
   /** 파일 바이트에서 정하는 칸(size·sha256)이 빈 옛 행을 채운다. 행마다 파일을 한 번만 읽는다. 비밀 폴더는 잠겨 있어 제외. */
   backfill(): Promise<void>;
-  /** 나중에 계산한 해시를 기록한다(비어 있을 때만: 기록된 값이 정본). */
   setSha256(id: string, sha256: string): void;
 }
 
-/** 자산 바이트 해시의 정본 계산. */
 export const sha256Hex = (bytes: Uint8Array): string => createHash('sha256').update(bytes).digest('hex');
 
 function parseAsset(row: unknown): AssetRecord {
@@ -55,7 +53,6 @@ function parseAsset(row: unknown): AssetRecord {
   return asset;
 }
 
-// 옛 스키마에 빠진 열을 추가한다(열 이름 → ALTER 문).
 const ADDED_COLUMNS: ReadonlyArray<readonly [string, string]> = [
   ['location', "ALTER TABLE assets ADD COLUMN location TEXT NOT NULL DEFAULT 'library'"],
   ['trashed_at', 'ALTER TABLE assets ADD COLUMN trashed_at INTEGER'],
@@ -71,7 +68,6 @@ function migrateAssetColumns(db: DatabaseSync): void {
   if (cols.has('hidden')) migrateHiddenColumn(db);
 }
 
-// hidden 행 하나를 location·trashedAt으로 옮긴다.
 function migrateHiddenRow(row: { hidden: number; trashed_at: number | null; data: string }, now: number) {
   const parsed = JSON.parse(row.data) as Record<string, unknown>;
   const isTrash = row.hidden === 1 || parsed.hidden === true || parsed.location === 'trash';
@@ -106,7 +102,6 @@ function migrateHiddenColumn(db: DatabaseSync): void {
   db.exec('ALTER TABLE assets DROP COLUMN hidden');
 }
 
-// 지정된 키만 덮어쓰고, 값이 undefined로 명시된 선택 키는 지운다.
 function setOrDelete<K extends 'trashedAt' | 'sourceId'>(target: AssetRecord, fields: AssetPatch, key: K): void {
   if (!(key in fields)) return;
   if (fields[key] === undefined) delete target[key];

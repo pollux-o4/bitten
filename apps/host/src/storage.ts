@@ -1,4 +1,4 @@
-// HOST-003: 저장소 현황 파사드 — 모델 폴더 해석, 디스크 여유, 모델 목록(model-inventory)을 한 응답으로 묶는다.
+// HOST-003
 import { join } from 'node:path';
 import type { DiskDto, ModelFileDto, ModelRootDto } from '@bitten/contracts';
 import type { ComfyPort } from '@bitten/domain';
@@ -14,7 +14,6 @@ function foldersFromRoot(root: string): ModelFolders {
   return out;
 }
 
-/** override가 있으면 표준 하위폴더로 구성하고, 없으면 엔진에서 폴더 목록을 받는다. */
 export async function resolveModelFolders(
   engines: readonly ComfyPort[],
   override: Record<string, string>,
@@ -33,7 +32,6 @@ export async function resolveModelFolders(
   return Object.fromEntries(entries.filter((e): e is readonly [string, ModelFolders] => e !== undefined));
 }
 
-/** `a=/x,b=/y` → { a: '/x', b: '/y' } */
 export function parseDirs(spec: string | undefined): Record<string, string> {
   const out: Record<string, string> = {};
   for (const entry of (spec ?? '').split(',')) {

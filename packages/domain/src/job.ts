@@ -8,12 +8,12 @@ const TRANSITIONS: Record<JobStatus, ReadonlySet<JobStatus>> = {
   canceled: new Set(),
 };
 
-/** 작업 상태 전이 가능 여부를 반환한다(JOB-001). */
+// JOB-001
 export function canTransition(from: JobStatus, to: JobStatus): boolean {
   return TRANSITIONS[from].has(to);
 }
 
-/** 엔진 RunState 상태를 반영한 다음 상태. 끝 상태는 유지(JOB-001). */
+// JOB-001
 export function nextStatus(current: JobStatus, engine: JobStatus): JobStatus {
   return canTransition(current, engine) ? engine : current;
 }
@@ -28,7 +28,7 @@ export type Observation = RunState | undefined | Error;
 /** seen = 상태 반영, wait = 유예 중이라 그대로, abandon = 실패 처리하고 엔진에서도 치운다. */
 export type Verdict = { kind: 'seen'; state: RunState } | { kind: 'wait' } | { kind: 'abandon'; error: string };
 
-/** 조정 루프의 판정(JOB-001). lastSeen = 엔진이 마지막으로 작업을 보여 준 시각. */
+// JOB-001
 export function judge(obs: Observation, lastSeen: number, now: number): Verdict {
   if (obs !== undefined && !(obs instanceof Error)) return { kind: 'seen', state: obs };
   if (now - lastSeen < SILENCE_LIMIT_MS) return { kind: 'wait' };

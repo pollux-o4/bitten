@@ -4,12 +4,6 @@ import BIcon from '../icons/BIcon.vue';
 import type { NavItem } from '../surface/nav';
 import BCountBadge from './BCountBadge.vue';
 
-/**
- * Structure: 한 쪽의 머리 막대(인스타·스레드 문법). [뒤로] 제목 ··· 오른쪽 동작 아이콘.
- * back(뒤로 단추 이름)이 없으면 맨 위 쪽: 제목이 크고 왼쪽 여백에 붙는다. 동작은 NavItem(아래 막대와 같은 모양),
- * badge = 안 읽음 수, dot = 새 소식 점. 이름(label)에 수를 넣는 것은 부르는 쪽.
- * sticky면 쪽이 스크롤될 때 위에 붙는다(바탕은 화면색, 유리는 surface 몫).
- */
 defineProps<{
   title?: string | undefined;
   back?: string | undefined;

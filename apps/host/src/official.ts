@@ -164,7 +164,6 @@ export function createOfficialService(deps: {
     const manifest = loadManifest(deps.store, engineId);
     const nextManifest = { ...manifest };
 
-    // 쓰기 전에 모두 검증한다: 하나라도 잘못됐으면 아무것도 쓰지 않는다.
     const writes: { target: string; data: unknown; path: string; record: string | undefined }[] = [];
     for (const path of paths) {
       const entry = byPath.get(path);

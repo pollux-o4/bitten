@@ -46,7 +46,7 @@ function onResize() {
 
 function onDown(e: PointerEvent) {
   if (e.button !== 0) return;
-  suppressClick = false; // 새 누름: 지난 끌기의 click 막기는 여기서 끝
+  suppressClick = false;
   start = { px: e.clientX, py: e.clientY, moved: false };
   launcher.value?.setPointerCapture(e.pointerId);
 }
@@ -73,12 +73,10 @@ function onUp(e: PointerEvent) {
   spot.value = next;
   localStorage.setItem(SPOT_KEY, JSON.stringify(next));
   void settle(rect);
-  // 끌기 끝의 click은 열기가 아니다.
   e.preventDefault();
   suppressClick = true;
 }
 let suppressClick = false;
-/** FLIP: 레이아웃 속성 대신 transform만 이동. */
 async function settle(from: DOMRect) {
   await nextTick();
   const el = launcher.value;
@@ -141,7 +139,6 @@ function onKey(e: KeyboardEvent) {
 .fd{position:fixed;inset:auto 0 0 auto;z-index:20;pointer-events:none}
 .fd > *{pointer-events:auto}
 
-/* 단추: 탭 바와 같은 유리, 위에 빛 한 겹. 대답 중이면 안쪽 빛이 천천히 숨 쉰다. */
 .launch{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:var(--dock);
   width:var(--fab-size);height:var(--fab-size);border-radius:50%;display:grid;place-items:center;padding:0;cursor:pointer;color:var(--tint-ink);overflow:hidden;
   touch-action:none;-webkit-user-select:none;user-select:none;

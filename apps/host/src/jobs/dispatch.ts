@@ -1,4 +1,4 @@
-// 엔진 고르기와 넣기(HOST-002): 워크플로·커스텀 실행이 쓴다.
+// HOST-002
 import { randomUUID } from 'node:crypto';
 import type { JobDto } from '@bitten/contracts';
 import { type ComfyPort, PromptRejected } from '@bitten/domain';
@@ -63,12 +63,7 @@ type JobFields = Omit<
   'id' | 'engine' | 'status' | 'progress' | 'assetIds' | 'createdAt' | 'promptId' | 'seed'
 >;
 
-/**
- * 워크플로·커스텀 실행의 공통 골격(Template Method): 장마다 시드를 정하고, 한가한 엔진에 넣고(HOST-002), 기록한다.
- * seed를 주면 장마다 +1, 없으면 장마다 새로 뽑는다.
- * 모두 넣거나 하나도 남기지 않는다: 중간에 실패하면 이미 넣은 장을 엔진에서 취소하고(보상) 던진다.
- * 기록은 모두 넣은 뒤에 한 번에 한다. 응답이 실패인데 보이지 않는 작업이 GPU에 남지 않게.
- */
+// HOST-002: 실패 시 이미 넣은 장을 취소한 뒤 모두 성공했을 때만 일괄 기록(GPU 고아 작업 방지).
 export async function enqueue(
   deps: JobDeps,
   job: {

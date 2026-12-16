@@ -4,11 +4,6 @@ import BIcon from '../icons/BIcon.vue';
 import type { IconName } from '../icons/paths';
 import type { Step } from './BStepper.vue';
 
-/**
- * Structure: 단계 체크리스트 카드(설정 안내). 머리에 제목·진행(끝난 수/전체, 칸 막대), 몸에 세로 단계.
- * 상태 낱말은 BStepper와 같다(done·current·next). 지금 단계는 줄 전체를 강조하고 설명·동작(슬롯 `step.id`)을 편다.
- * 끝난 단계는 체크로 접고(keep에 든 단계는 되돌릴 동작을 남김), 뒤 단계는 흐리게 둔다. #footer는 카드 바닥 한 줄 안내.
- */
 const props = defineProps<{
   steps: readonly Step[];
   title: string;

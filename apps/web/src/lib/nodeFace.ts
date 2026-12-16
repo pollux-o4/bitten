@@ -1,4 +1,4 @@
-// WF-002 · ADR-0001: ComfyUI(LiteGraph)와 같은 노드 본문 배치.
+// WF-002 · ADR-0001
 import type { WorkflowLayoutDto } from '@bitten/contracts';
 
 type LayoutNode = WorkflowLayoutDto['nodes'][number];
@@ -9,7 +9,6 @@ const SLOT_H = 20;
 const WIDGET_H = 20;
 const GAP = 4;
 const INSET = 15;
-/** ComfyUI 기본 글 상자가 접혀도 남는 최소 높이. */
 const MIN_AREA = 48;
 
 export interface FaceSocket {
@@ -51,7 +50,6 @@ function kindOf(w: Pick<Widget, 'kind' | 'value'>): FaceKind {
   return typeof w.value === 'string' ? 'text' : 'special';
 }
 
-/** ComfyUI '서브그래프 진입' 줄 높이. */
 export const FOOT_H = 24;
 
 function topSockets(node: LayoutNode) {

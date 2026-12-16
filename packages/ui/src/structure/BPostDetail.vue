@@ -8,11 +8,6 @@ import BAvatarRing from './BAvatarRing.vue';
 import BReactionBar from './BReactionBar.vue';
 import BSensitiveVeil from './BSensitiveVeil.vue';
 
-/**
- * Structure: 게시물 상세(인스타 상세 문법). 넓으면 그림 왼쪽 · 대화 오른쪽, 좁으면 그림은 피드에 두고 대화만(댓글 시트).
- * 오른쪽: 머리(사람·옵션) → 캡션을 첫 댓글처럼 → 댓글 목록(넘치면 이 칸만 스크롤) → 반응 줄 · 하트 수 · 때 → 댓글 쓰기.
- * 댓글은 부모가 갖고, 여기는 쓴 글을 comment로 올린다(빈 글은 막는다).
- */
 const props = defineProps<{
   name: string;
   when: string;
@@ -30,7 +25,7 @@ const props = defineProps<{
     avatar?: string | undefined;
     removable?: boolean;
   }[];
-  /** 댓글 글자 상한(SHARE-010). */
+  /** SHARE-010 */
   max?: number;
   busy?: boolean;
   removable?: boolean;

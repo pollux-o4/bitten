@@ -1,9 +1,6 @@
-// 요청 경계 보안: DNS 리바인딩(Host)·CSRF(Origin)·CORS·루프백 신뢰. 라우트와 무관한 정책이라 따로 둔다.
-
 import type { IncomingMessage, ServerResponse } from 'node:http';
 
 const OCTET = '(?:25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]?\\d)';
-/** Tailscale 주소 대역 100.64.0.0/10만. */
 const CGNAT = `100\\.(?:6[4-9]|[7-9]\\d|1[01]\\d|12[0-7])\\.${OCTET}\\.${OCTET}`;
 const ALLOWED_HOST = new RegExp(
   `^(?:localhost|127\\.0\\.0\\.1|\\[::1\\]|${CGNAT}|[a-z0-9-]+(?:\\.[a-z0-9-]+)*\\.ts\\.net)(?::\\d{1,5})?$`,
@@ -22,7 +19,7 @@ const LOOPBACK_HOST = /^(?:localhost|127\.0\.0\.1|\[::1\])(?::\d{1,5})?$/i;
 const isProxyHeader = (h: string) =>
   h === 'forwarded' || h === 'via' || h.startsWith('x-forwarded-') || h.startsWith('tailscale-');
 
-/** MCP-001: 프록시(tailscale serve 등)를 거쳤거나 Host가 루프백 이름이 아니면 루프백 신뢰를 주지 않는다(DNS 리바인딩·프록시 우회 차단). */
+// MCP-001
 export function isDirectLoopback(req: IncomingMessage): boolean {
   if (Object.keys(req.headers).some(isProxyHeader)) return false;
   return LOOPBACK_HOST.test(req.headers.host ?? '');
@@ -42,7 +39,6 @@ function applyCors(req: IncomingMessage, res: ServerResponse): void {
   }
 }
 
-/** 모든 요청의 첫 관문: 경로를 읽고 Host를 검사한다. 거절했으면 undefined(응답은 이미 끝남). */
 export function admitHost(req: IncomingMessage, res: ServerResponse): URL | undefined {
   let url: URL;
   try {

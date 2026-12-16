@@ -3,7 +3,6 @@ import { computed } from 'vue';
 import BIcon from '../icons/BIcon.vue';
 import type { IconName } from '../icons/paths';
 
-/** Structure: BListGroup 안의 한 행. 아이콘 · 제목 · 보조 줄 · 다음 화면 표시. 누르면 select. #actions는 행 끝에 나란히 두는 버튼(행 누름과 별개) — 있으면 다음 화면 표시를 숨긴다. checked를 주면 여러 개 고르기 행(체크 동그라미)이 된다. 구분선은 글자 시작점부터 들여 긋는다. */
 const props = withDefaults(
   defineProps<{
     title: string;
@@ -54,7 +53,7 @@ const pick = computed(() => props.checked !== undefined);
 /* 부가 글줄은 두 줄까지: 긴 주소·모델 이름이 줄을 세로로 늘이지 않게(전체는 data-tip). */
 .lr__meta{font-size:var(--fs-footnote);color:var(--ink-muted);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
 .lr__go{color:var(--ink-muted);opacity:.6;transition:transform var(--dur-fast) var(--ease-out),opacity var(--dur-fast) var(--ease-out)}
-/* 마우스 올림은 포인터 기기에서만(UI-006 규칙 7). */
+/* UI-006 7 */
 @media (hover:hover){.lr__btn:hover{background:color-mix(in srgb,var(--ink) 4%,transparent)}.lr__btn:hover .lr__glyph{color:var(--tint-ink)}.lr__btn:hover .lr__go{transform:translateX(2px);opacity:1}}
 .lr__tag{flex:none;min-width:44px;padding:4px 10px;border-radius:var(--r-pill);font-size:var(--fs-caption);font-weight:600;text-align:center;border:1px solid var(--tile-edge);color:var(--ink-muted)}
 .lr__tag.soft{border-color:transparent;background:color-mix(in srgb,var(--tint) 14%,transparent);color:var(--tint-ink)}

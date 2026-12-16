@@ -1,4 +1,4 @@
-// WF-003 기본값 저장: ComfyUI 화면이 직렬화한 위젯 값을 UI JSON의 그 노드 자리에만 넣는다(ADR-0001 예외).
+// WF-003 · ADR-0001
 import { rec } from './json-shape.ts';
 
 type Json = Record<string, unknown>;
@@ -7,7 +7,6 @@ export type WidgetValuesByPath = Readonly<Record<string, readonly unknown[]>>;
 
 const sameId = (n: Json | undefined, id: string) => n !== undefined && String(n.id) === id;
 
-/** 서브그래프 정의 id → 정의. */
 function subgraphsOf(root: Json): Json[] {
   const defs = rec(root.definitions);
   return Array.isArray(defs?.subgraphs) ? (defs.subgraphs.map(rec).filter(Boolean) as Json[]) : [];

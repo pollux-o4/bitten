@@ -16,12 +16,8 @@ import { computed, ref, watch } from 'vue';
 import FeedPage from './FeedPage.vue';
 import UnlockKeyForm from './UnlockKeyForm.vue';
 
-/**
- * SHARE-011 메시지: 대화 목록과 한 사람 대화. 데이터·주소는 FeedView(useCircle·useMessages)가 쥐고 여기는 그리기만.
- * chat이 있으면 대화, 없으면 목록. 머리의 사람을 누르면 그 프로필로.
- */
+/** SHARE-011 */
 const props = defineProps<{
-  /** 서클 사람(나 빼고). 검색·새 메시지로 아직 대화가 없는 사람도 찾는다. */
   people: readonly { key: string; name: string; src?: string | undefined }[];
   threads: readonly {
     key: string;
@@ -43,7 +39,7 @@ const props = defineProps<{
   }[];
   busy?: boolean;
   error?: string;
-  /** SHARE-011 6·7: 이 기기 열쇠가 잠김 · 상대 열쇠 없음 · 안전 번호 · 상대 열쇠 바뀜. */
+  /** SHARE-011 6·7 */
   locked?: boolean;
   noKeys?: boolean;
   safety?: readonly string[];
@@ -60,7 +56,6 @@ const emit = defineEmits<{
   accept: [];
 }>();
 const showSafety = ref(false);
-// 목록 한 칸: 대화가 있는 사람 다음에 아직 대화 없는 사람을 「새 대화」로 늘 보인다(빈 받은편지함의 추천, Instagram). 검색은 둘 다 거른다.
 const query = ref('');
 const search = ref<HTMLElement>();
 const rows = computed(() => {
@@ -75,7 +70,6 @@ const rows = computed(() => {
 const compose = () => {
   search.value?.querySelector('input')?.focus();
 };
-/** 머리 오른쪽: 목록은 새 메시지(검색칸으로), 대화는 안전 번호(열쇠가 있을 때만). */
 const actions = computed<NavItem[]>(() =>
   !props.chat
     ? [{ id: 'compose', label: t('dm.inbox.compose'), icon: 'edit' }]
@@ -140,7 +134,6 @@ const verify = () => {
   </FeedPage>
 </template>
 <style scoped>
-/* 틀(전체 화면·머리)은 FeedPage. 대화는 입력칸이 늘 화면 아래(키보드 위)에 붙는다. */
 .who{min-height:0;min-width:0;flex:1;padding:4px 8px;border:0;gap:10px;justify-content:flex-start}
 .title{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:650;font-size:var(--fs-title)}
 .body{flex:1;min-height:0}

@@ -1,12 +1,7 @@
-// JSON 입력의 모양을 안전하게 판별하는 순수 헬퍼 모음.
-
-/** 유한한 숫자인지 판별한다. */
 export const num = (v: unknown): number | undefined => (typeof v === 'number' && Number.isFinite(v) ? v : undefined);
 
-/** 비어 있지 않은 문자열인지 판별한다. */
 export const str = (v: unknown): string | undefined => (typeof v === 'string' && v ? v : undefined);
 
-/** 배열이 아닌 일반 객체(레코드)인지 판별한다. */
 export const rec = (v: unknown): Record<string, unknown> | undefined =>
   v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : undefined;
 

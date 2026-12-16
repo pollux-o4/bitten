@@ -15,12 +15,11 @@ import { cachedReader } from './workflow-reading.ts';
 import { createWorkflowWarmer } from './workflow-warmer.ts';
 import { getWorkflowDetail } from './workflows.ts';
 
-// tailnet 노출은 `tailscale serve`가 맡는다. 데몬 자체는 루프백에만 바인딩한다.
 const port = Number(process.env.BITTEN_PORT ?? 7860);
 const dataDir = process.env.BITTEN_DATA_DIR ?? fileURLToPath(new URL('../../../data', import.meta.url));
 const store = createFileStore(dataDir);
 if (process.env.BITTEN_FAKE !== '1') seedEngines(store, engineSpecs(process.env), Date.now);
-// ADR-0009: 워크플로를 읽는 숨은 브라우저 하나를 모든 엔진이 함께 쓴다.
+// ADR-0009
 const reader = cachedReader(createFrontendReader(), store);
 const createEngine = (cfg: { id: string; label: string; url: string }) =>
   createComfyHttp({ id: cfg.id, label: cfg.label, baseUrl: cfg.url, reader });

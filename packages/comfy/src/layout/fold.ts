@@ -1,4 +1,3 @@
-// 큰 단계 하나를 서브그래프로 접는다.
 import { createHash } from 'node:crypto';
 import { type counter, emit } from './emit.ts';
 import { BOUNDARY_W, GAP_COL, type LNode, NODE_TITLE, type Src, snap } from './node.ts';

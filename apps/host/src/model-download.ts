@@ -1,4 +1,4 @@
-// WF-002: 빠진 모델을 bitten 안에서 받는다. 공간 확인은 첫 바이트를 쓰기 전에.
+// WF-002
 import { createWriteStream } from 'node:fs';
 import { access, open, rename, unlink } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -12,7 +12,6 @@ import { ensureSpace, type SpaceProbe } from './space.ts';
 export interface ModelDownloadDeps {
   probe: SpaceProbe;
   fetchFn?: typeof fetch;
-  /** 엔진의 모델 폴더 종류 → 실제 폴더(ComfyUI folder_paths의 첫 경로). 모르면 undefined. */
   folderOf: (engineId: string, directory: string) => Promise<string | undefined>;
 }
 
@@ -22,7 +21,6 @@ export interface ModelDownloads {
   list(): ModelDownloadState[];
 }
 
-/** 형식 검사 표(Strategy): 확장자 → 받은 파일 머리가 그 형식인지. 표에 없는 형식은 크기 검사만. */
 const FORMAT_CHECKS: Record<string, (head: Buffer, size: number) => boolean> = {
   // safetensors: 8바이트 LE 머리 길이 + '{'로 시작하는 JSON 머리
   '.safetensors': (head, size) => {
@@ -53,7 +51,6 @@ const exists = (path: string) =>
     () => false,
   );
 
-/** 이름·폴더를 검증하고 받기 표의 키를 만든다(폴더는 한 단계만). */
 function keyOf(engineId: string, dto: { name: string; directory: string }): string {
   if (!isSafeRelativePath(dto.name) || !isSafeRelativePath(dto.directory) || dto.directory.includes('/')) {
     throw new HttpError(400, 'invalid model name', 'request.invalid');

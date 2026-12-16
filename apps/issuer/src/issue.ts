@@ -1,8 +1,7 @@
-// ISS-001 · 베타 라이선스 발급. Discord 역할만 보고 판정하고, 개인키로 LIC-001 형식 토큰을 서명한다.
-// 전송(interaction.ts)은 이 함수를 부르기만 한다 — 판정·서명·횟수 제한은 여기 한 곳.
+// ISS-001
 import { createLicenseSigner } from '@bitten/contracts/license-token';
 
-// ISS-001 2: 한 달. 결제 재시도·갱신 지연의 여유는 앱 유예(LIC-001 8, GRACE_MS)가 맡는다.
+// ISS-001 2 · LIC-001 8
 const TOKEN_MS = 31 * 24 * 60 * 60 * 1000;
 const DAY_MS = 24 * 60 * 60 * 1000;
 const PER_DAY = 3;

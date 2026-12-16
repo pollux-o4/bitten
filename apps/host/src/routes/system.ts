@@ -1,5 +1,3 @@
-// 상태·저장 공간·작업 목록 라우트.
-
 import type { EngineDto, HealthDto } from '@bitten/contracts';
 import { API } from '@bitten/contracts';
 import { toGB } from '@bitten/domain';
@@ -9,7 +7,7 @@ import { enginesFor } from '../jobs/view.ts';
 import { summarize } from '../model-catalog.ts';
 import { getSpace } from '../space.ts';
 
-/** HOST-001: 엔진마다 상태·대기열·VRAM. 주소·경로는 담지 않아 참여자 경로(memberEngines)도 그대로 쓴다. */
+// HOST-001
 export const engineStatuses = (engines: EngineSource): Promise<EngineDto[]> =>
   Promise.all(
     engines.list().map(async (e) => {
@@ -38,7 +36,7 @@ export const systemRoutes: Route[] = [
     return { json: body };
   }),
 
-  // HOST-003: 같은 스냅숏에서 요약 → 종류별 합 → 파일 쪽으로 내려간다(top-down).
+  // HOST-003
   route('GET', API.storage, async ({ catalog }) => ({ json: summarize(await catalog()) })),
   route('GET', API.space, async ({ deps, catalog }) => ({
     json: await getSpace({
@@ -48,8 +46,8 @@ export const systemRoutes: Route[] = [
       lowThresholdBytes: deps.lowSpaceBytes,
     }),
   })),
-  // UI-008: 설치 안내가 이 PC의 Tailscale 연결과 tailnet 주소를 묻는다.
+  // UI-008
   route('GET', API.remote, async ({ deps }) => ({ json: await deps.remote() })),
-  // MCP-001 4: 안내 화면 연결 확인.
+  // MCP-001 4
   route('GET', API.mcpStatus, ({ mcpStatus }) => ({ json: mcpStatus() })),
 ];

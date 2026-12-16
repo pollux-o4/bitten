@@ -7,7 +7,6 @@ import { useTask } from './task';
 
 export type OfficialModel = OfficialWorkflowDto['models'][number];
 
-/** 공식 템플릿은 카탈로그라 업데이트만 알리고 나머지는 찾을 때만 보인다. */
 export const CATALOG_ITEM = 'templates';
 
 const OFFICIAL_DIR = 'comfyui_official';
@@ -35,7 +34,6 @@ export function statusOf(m: OfficialModel): ModelStatus {
 const downloadable = (models: readonly OfficialModel[]) => models.filter((m) => m.url && m.directory);
 
 export type TemplateAct = 'get' | 'update' | 'open' | 'openAnyway' | 'getOnly';
-/** 받을 수 있는 모델이 있으면 묶어 받기가 주 버튼, 템플릿 버튼은 보조(직접 준비도 허용). */
 export function sheetPlan(item: OfficialWorkflowDto): { models: OfficialModel[]; template: TemplateAct } {
   const base: TemplateAct = item.state === 'update' ? 'update' : item.state === 'current' ? 'open' : 'get';
   const models = downloadable(item.models.filter((m) => !m.present));
@@ -96,7 +94,7 @@ export const progressOf = (d: ModelDownloadState) => (d.total > 0 ? d.received /
 
 const POLL_MS = 1000;
 
-/** WF-002: 받는 중인 모델이 있을 때만 1초 폴링, 완료 후 목록 재조회. */
+// WF-002
 export function useOfficialTemplates(engineId: Ref<string>, onSynced: () => Promise<unknown>) {
   const items = ref<OfficialWorkflowDto[]>([]);
   const loaded = ref(false);

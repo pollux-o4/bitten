@@ -1,4 +1,4 @@
-// LIC-001 1~3 · ISS-001 5: 라이선스 토큰 코덱. 형식 `base64url(JSON 본문).base64url(Ed25519 서명)`의 유일한 정본.
+// LIC-001 1~3 · ISS-001 5
 // 발급 서버(서명)와 host(확인)가 함께 쓴다. node:crypto 의존이라 web 번들과 섞이지 않게 하위 경로로만 내보낸다.
 import { createPrivateKey, createPublicKey, type KeyObject, sign, verify } from 'node:crypto';
 import * as v from 'valibot';
@@ -17,7 +17,6 @@ function readKey(text: string, kind: 'private' | 'public'): KeyObject {
   return pem ? createPublicKey(text) : createPublicKey({ key: der, format: 'der', type: 'spki' });
 }
 
-/** 개인키를 한 번 읽어 두고 본문마다 서명한다. */
 export function createLicenseSigner(privateKey: string): (body: LicenseBody) => string {
   const key = readKey(privateKey, 'private');
   return (body) => {

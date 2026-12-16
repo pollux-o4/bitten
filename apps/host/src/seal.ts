@@ -1,5 +1,4 @@
-// SHARE-008 3: 참여자 결과 봉인. 임시 ECDH P-256 + HKDF-SHA256 + AES-256-GCM, 받는 쪽은 참여자 공개키(JWK).
-// host는 개인키가 없어 봉인본을 풀 수 없다. 여는 쪽은 참여자 브라우저(WebCrypto)이고 형식은 이 파일이 정본이다.
+// SHARE-008 3
 import {
   createCipheriv,
   createDecipheriv,
@@ -13,7 +12,6 @@ import {
 import type { SealKeyDto } from '@bitten/contracts';
 import type { Store } from './store.ts';
 
-/** 참여자 공개키(JWK, P-256). */
 export type MemberPublicKey = SealKeyDto;
 
 const INFO = Buffer.from('bitten-seal-v1');

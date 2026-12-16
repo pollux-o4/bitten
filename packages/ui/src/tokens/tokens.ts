@@ -43,7 +43,7 @@ export const markShape = {
 const p = (name: Primitive) => `var(--p-${name})`;
 
 export const scale = {
-  // UI-007: 기기별 폭 차이 방지용 동봉 서체 우선
+  // UI-007
   'font-sans': `"Pretendard Variable", -apple-system, BlinkMacSystemFont, system-ui, sans-serif`,
   'font-mono': `"SF Mono", ui-monospace, Menlo, monospace`,
   'fs-caption': '12px',

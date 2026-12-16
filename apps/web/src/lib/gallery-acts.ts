@@ -1,15 +1,12 @@
-// GAL-001 5·6 사진 동작 흐름 하나(Facade): 즐겨찾기 방향·결과 알림·되돌리기·실패 알림을 역할과 무관하게 한 곳에서.
-// 포트는 실행만 하고(방장 store · 참여자 정리 API), 문구·되돌리기는 ASSET_ACTIONS 표가 정본이다.
+// GAL-001 5·6
 import { t, tKey } from '@bitten/ui';
 import { type AssetActionId, assetAction } from './asset-actions';
 import type { GalleryAct, GalleryPhoto, GalleryPort } from './gallery-port';
 import { ApiError } from './http';
 import { notify } from './toast';
 
-/** 즐겨찾기 방향(SSoT): 모두 켜져 있으면 끄고, 하나라도 꺼져 있으면 켠다. */
 const favoriteTarget = (photos: readonly Pick<GalleryPhoto, 'favorite'>[]) => !photos.every((p) => p.favorite);
 
-/** 실패는 그 까닭(화면 문구)을 알림 자리에. */
 async function guard<T>(task: () => Promise<T>): Promise<T | false> {
   try {
     return await task();
@@ -37,7 +34,6 @@ export function photoActions(g: GalleryPort) {
     if (ok && on) notify({ message: t('asset.done.favorite', { count: photos.length }) });
     return !!ok;
   }
-  /** 고르기 막대 동작(올리기 밖). 고르기를 마칠지 돌려준다. */
   async function run(act: Exclude<GalleryAct, 'publish'>, photos: readonly GalleryPhoto[]): Promise<boolean> {
     if (act === 'favorite') {
       await favorite(photos); // 즐겨찾기는 고르기를 유지한다.

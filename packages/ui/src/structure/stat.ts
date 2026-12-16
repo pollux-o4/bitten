@@ -6,7 +6,6 @@ export interface Stat {
   label: string;
   value: string | number;
   unit?: string;
-  /** 0~1. 있으면 막대를 그린다. */
   progress?: number;
   tone?: StatTone;
   /** 라벨이 정보의 핵심이라 말줄임 대신 줄바꿈(예: 누가 생성 중). */

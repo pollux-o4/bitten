@@ -1,4 +1,3 @@
-// 자리 잡기: 단계 = 열 묶음, 단계 안은 깊이별 열.
 import { GAP_COL, GAP_ROW, GAP_STAGE, GROUP_TITLE, type LNode, NODE_TITLE, PAD, snap } from './node.ts';
 import { STAGES, type Stage } from './stages.ts';
 
@@ -42,7 +41,6 @@ export interface Placed {
   bottom: number;
 }
 
-/** 같은 단계 선행 노드 기준 깊이. ordered는 위상 순서. */
 function depths(ordered: LNode[]): Map<string, number> {
   const by = new Map(ordered.map((n) => [n.key, n]));
   const depth = new Map<string, number>();

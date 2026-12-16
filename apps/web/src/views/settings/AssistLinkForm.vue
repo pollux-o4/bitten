@@ -5,11 +5,7 @@ import { computed, onMounted, reactive, ref } from 'vue';
 import { modelChoice, showKeyField } from '../../lib/assist-form';
 import { useOwnerAssist } from '../../lib/assist-owner';
 
-/**
- * ASSIST-003: 연결 하나의 추가·고치기 폼(주소 → 이름 → 키 → 확인 → 모델).
- * 확인으로 모델 목록을 받고 저장한다(host가 저장 전에 다시 확인). 고를 모델이 여럿이면 폼을 남겨 고르게 한다.
- * 고치기는 저장된 모델을 바로 보이고, 저장된 키로 목록을 받아 둔다.
- */
+/** ASSIST-003 */
 const props = defineProps<{ link?: AssistLinkDto | undefined; cancelable: boolean }>();
 const emit = defineEmits<{ done: []; cancel: []; busy: [boolean] }>();
 const { probe, links } = useOwnerAssist();
@@ -46,7 +42,7 @@ async function work(job: () => Promise<void>) {
 
 const submit = () =>
   work(async () => {
-    const url = normalizeLlmUrl(form.url); // 'localhost:11434'도 받는다
+    const url = normalizeLlmUrl(form.url);
     if (!url) throw new Error(t('settings.assist.urlInvalid'));
     form.url = url;
     const key = form.key.trim() || undefined;
@@ -105,7 +101,6 @@ onMounted(async () => {
   </form>
 </template>
 <style scoped>
-/* 문법: 주소 → 이름 → 키 → 모델 → 확인. 폼 안 간격 16 · 라벨과 칸 6 · 칸 안에 칸 없음. */
 .subform{margin-top:12px;display:grid;gap:16px}
 .group{display:grid;gap:6px}
 .field-label{font-size:var(--fs-footnote);font-weight:600;color:var(--ink-muted)}

@@ -1,10 +1,6 @@
 import type { Rand } from './rand';
 
-/**
- * 녹은 빛 윤곽(UI-006 대기 그림): 극좌표 반지름을 느린 사인 물결(2·3·4 갈래)의 합으로 정해
- * 모양이 끊김 없이 변하고, 중심도 느린 사인으로 표류한다. 단위는 구슬 반지름 1, 원점은 구슬 중심.
- * 시간 복잡도 O(덩어리 × 점 × 물결), 각도 표는 한 번만 만든다.
- */
+/** UI-006 */
 export type Point = readonly [number, number];
 type Wave = { lobes: number; amp: number; speed: number; phase: number };
 type Blob = { base: number; waves: Wave[]; reach: number; freq: Point; offset: Point };

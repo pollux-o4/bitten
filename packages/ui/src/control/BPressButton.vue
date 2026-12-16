@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import './neu.css';
 
-/** Control: 누르는 버튼. primary=강조색 채움, secondary=돌출, danger=돌출 + 위험색 글자(되돌릴 수 없는 동작), on-glass=Surface 위 평면형, plain=글자만(Surface의 보조 동작), media=사진·그림 위에 얹는 작은 반투명 원(닫기 등). href가 있으면 같은 모양의 링크(내려받기 등). */
 withDefaults(
   defineProps<{
     variant?: 'primary' | 'secondary' | 'danger' | 'on-glass' | 'plain' | 'media';
@@ -10,7 +9,6 @@ withDefaults(
     label?: string;
     loading?: boolean;
     href?: string;
-    /** href가 있을 때 '_blank'면 새 탭(opener 끊음). */
     target?: string | undefined;
     download?: string;
   }>(),

@@ -10,10 +10,7 @@ import { FOOT_H, faceOf } from '../lib/nodeFace';
 import type { MapRow } from '../lib/workflowLibrary';
 import MapNode from './MapNode.vue';
 
-/**
- * WF-002 지도의 그림: 묶음 → 연결선 → 노드. 카메라(view)를 받지 않으므로 지도를 옮겨도 다시 그리지 않고,
- * 확대 단계가 바뀔 때(detail)만 O(노드)로 다시 그린다.
- */
+/** WF-002 */
 const props = defineProps<
   MapGraphProps & {
     detail: MapDetail;
@@ -27,7 +24,6 @@ const press = (id: string, pill: boolean) => emit('press', id, pill);
 
 const byId = computed(() => new Map(props.layout.nodes.map((n) => [n.id, n])));
 const access = computed(() => new Map(props.layout.nodes.map((n) => [n.id, nodeAccess(n.id, props)])));
-/** 노드 본문 배치(소켓·위젯) 한 번: 선 끝과 노드 그림이 같은 것을 쓴다. 들어갈 수 있으면 아래 띠를 비운다. */
 const faces = computed(
   () =>
     new Map(
@@ -39,7 +35,6 @@ const faces = computed(
 );
 const wires = computed(() => wiresOf(props.layout.links, byId.value, faces.value));
 const notes = computed(() => notesOf(props.layout.nodes));
-/** 이름 있는 묶음에 든 노드: 멀리서는 묶음 이름이 대신한다. */
 const grouped = computed(
   () => new Set([...groupOfNodes(props.layout)].flatMap(([id, g]) => (props.layout.groups[g]?.title ? [id] : []))),
 );

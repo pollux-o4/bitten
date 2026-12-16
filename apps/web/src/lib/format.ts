@@ -12,7 +12,6 @@ export const ago = (at: number, now = Date.now()) => {
   if (s < 60) return t('time.ago.now');
   if (s < 3600) return t('time.ago.minutes', { n: Math.floor(s / 60) });
   if (s < 86400) return t('time.ago.hours', { n: Math.floor(s / 3600) });
-  // 1주 이상은 날짜가 더 읽기 쉬움.
   if (s < 7 * 86400) return t('time.ago.days', { n: Math.floor(s / 86400) });
   const day = new Date(at);
   const year = day.getFullYear() === new Date(now).getFullYear() ? undefined : 'numeric';

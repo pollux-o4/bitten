@@ -1,4 +1,4 @@
-// GAL-003: 비밀 폴더. PIN 4자리로 열고, 복구 비밀번호 6자리로 PIN을 다시 정한다.
+// GAL-003
 import * as v from 'valibot';
 
 const Digits = (n: number) => v.pipe(v.string(), v.regex(new RegExp(`^\\d{${n}}$`)));

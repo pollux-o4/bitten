@@ -1,11 +1,9 @@
-// JOB-002 대기 사유·엔진 점유 · SHARE-008 7: 보는 사람마다 작업과 엔진 상태를 자른다(SSoT).
-// 방장·참여자 라우트와 SSE가 함께 쓴다. 남의 작업은 누가(역할·이름)와 단계만 드러낸다.
+// JOB-002 · SHARE-008 7
 import type { EngineDto, JobDto } from '@bitten/contracts';
 import type { MemberRecord } from '../share-records.ts';
 import type { JobRecord } from '../store.ts';
 import { toJobDto } from './record.ts';
 
-/** 보는 사람: 방장이거나, 작업 id 목록을 가진 참여자. */
 export type JobViewer = { kind: 'owner' } | { kind: 'member'; jobs: readonly string[] };
 
 const live = (j: JobRecord) => j.status === 'queued' || j.status === 'running';

@@ -5,12 +5,6 @@ import BIcon from '../icons/BIcon.vue';
 import './neu.css';
 import { splitPath, wordFilter } from './path';
 
-/**
- * Control: 정해진 목록에서 고르는 칸(모델 파일·샘플러 등). 타이핑 대신 찾아서 고른다 — 오타가 날 수 없다.
- * 누르면 아래로 찾기 칸과 목록이 펼쳐진다(팝오버가 아니라 제자리 펼침이라 타일에 잘리지 않는다).
- * 경로가 있는 값은 파일 이름을 크게, 폴더를 작게 보인다. 목록에 없는 현재 값은 경고로 알린다.
- * 키보드: ↑/↓ 이동 · Enter 고르기 · Esc 닫기 (ARIA combobox + listbox).
- */
 const props = defineProps<{ label: string; options: readonly string[] }>();
 const value = defineModel<string>({ required: true });
 

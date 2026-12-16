@@ -6,13 +6,12 @@ import { bytes } from '../lib/format';
 import { isReceived, localized, missingOf } from '../lib/officialTemplates';
 import type { TemplateSort } from '../lib/templateFilter';
 
-/** WF-002 템플릿 카드: 고르는 근거인 그림, 제목, 사실 하나. */
+/** WF-002 */
 const props = defineProps<{ item: OfficialWorkflowDto; sort: TemplateSort; thumb?: string | undefined }>();
 const emit = defineEmits<{ select: [] }>();
 const title = computed(() => localized(props.item).title);
 const tone = computed(() => (props.item.state === 'update' ? 'tint' : undefined));
 
-/** 카드 아래 한 줄. 날짜·용량으로 정렬하면 그 값(순서의 근거)을 보인다. 그 밖의 우선순위: 업데이트 > 받음 > 유료 API > 빠진 모델 > 분류. */
 const fact = computed(() => {
   const i = props.item;
   if (props.sort === 'size' && i.size) return bytes(i.size);
@@ -27,7 +26,6 @@ const fact = computed(() => {
       : t('official.card.need', { count: need.models.length, size: bytes(need.bytes) });
   return localized(i).group ?? t('official.item.ready');
 });
-/** 썸네일 위 유리 배지(있을 때만): 상태가 API 여부보다 앞선다. */
 const badge = computed(() => {
   const i = props.item;
   if (i.state === 'update') return t('official.card.update');

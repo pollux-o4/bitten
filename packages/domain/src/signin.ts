@@ -1,4 +1,4 @@
-// SHARE-005 8: 계정 로그인 잠금 규칙(순수). 5회째 실패부터 1·2·4…분, 최대 15분. 시각은 호출 쪽이 준다.
+// SHARE-005 8
 
 const MINUTE = 60_000;
 /** 대기 없이 틀려도 되는 횟수. 이 횟수를 넘긴 실패(5회째)부터 기다린다. */
@@ -12,7 +12,6 @@ export interface SigninState {
 }
 export const SIGNIN_FRESH: SigninState = { failures: 0 };
 
-/** n번째 연속 실패 뒤 기다릴 시간. O(1). */
 export function signinWaitMs(failures: number): number {
   const over = failures - SIGNIN_FREE_FAILURES;
   if (over <= 0) return 0;

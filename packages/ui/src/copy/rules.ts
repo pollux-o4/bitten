@@ -1,11 +1,7 @@
 import { JOSA_MARKS } from './josa';
 
-/**
- * UI-005 사전 문구 규칙 표(전략 하나 = 규칙 하나). 새 어긋남은 표에 한 줄을 더해 검사로 막는다.
- * 검사는 `copyViolations` 한 곳에서 사전을 한 번 훑는다.
- */
+/** UI-005 */
 
-/** 개발 용어 → 화면 말. 왼쪽 낱말이 화면 문구에 나오면 오른쪽 말로 바꾼다. */
 const PLAIN_WORDS: Readonly<Record<string, string>> = {
   빌드: '개발용 앱',
   버블: '단추',

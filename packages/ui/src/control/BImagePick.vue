@@ -4,10 +4,6 @@ import { t } from '../copy';
 import BIcon from '../icons/BIcon.vue';
 import './neu.css';
 
-/**
- * Control: 편집 입력 이미지 칸. 비었으면 고르기(탭·끌어 놓기), 채워지면 미리보기 + 비우기. 실제 file input이라 키보드·스크린리더가 그대로 동작한다.
- * choose면 탭은 파일 창 대신 choose를 알린다(출처를 고르는 시트를 띄울 때). 파일 창은 browse()로 연다. 끌어 놓기는 그대로 pick.
- */
 const props = defineProps<{
   label: string;
   src?: string | undefined;

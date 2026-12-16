@@ -1,14 +1,11 @@
-/** 도움말을 띄울 값어치가 있는지: 보이는 글과 다르거나(아이콘 버튼·전체 경로), 같은 글이 잘렸을 때만. */
 export function needsTip(el: Pick<HTMLElement, 'dataset' | 'textContent' | 'scrollWidth' | 'clientWidth'>): boolean {
   const tip = el.dataset.tip?.trim();
   return !!tip && (el.textContent?.trim() !== tip || el.scrollWidth > el.clientWidth);
 }
 
-/** 풍선이 앵커의 어느 쪽에 뜨는지. below = 아래(모자라면 위), end = 오른쪽(모자라면 왼쪽). 요소의 data-tip-side로 고른다. */
 export type TipSide = 'below' | 'end';
 type Rect = { top: number; left: number; width: number; height: number };
 type Size = { width: number; height: number };
-/** 앵커가 접히는 쪽(위·왼쪽) 기준점. 풍선이 그 점에서 자라 나온다. */
 export interface TipPlace {
   left: number;
   top: number;

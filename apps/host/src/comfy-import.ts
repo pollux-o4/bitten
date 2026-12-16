@@ -1,4 +1,4 @@
-// GAL-005: ComfyUI 편집기에서 직접 만든 결과를 주기적으로 갤러리로 가져온다.
+// GAL-005
 import { randomUUID } from 'node:crypto';
 import { readFile, unlink } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -15,14 +15,9 @@ export interface ComfyImporter {
   tick(): Promise<number>;
 }
 
-/**
- * 엔진의 `/history`에서 bitten이 제출하지 않은 완료 결과를 가져와 갤러리에 저장한다.
- * 엔진별 커서를 SQLite(`docs` kind `'import-cursor'`)에 저장해 재시작 후 이어서 가져온다.
- */
 type HistoryItem = HistoryPage['items'][number];
 type ImageRef = HistoryItem['images'][number];
 
-/** 한 장 가져오기 결과: 저장·이미 있음·받기 실패. */
 type ImageOutcome = 'imported' | 'known' | 'failed';
 
 export function createComfyImporter(store: Store, engines: EngineSource, now: () => number = Date.now): ComfyImporter {
@@ -91,10 +86,7 @@ export function createComfyImporter(store: Store, engines: EngineSource, now: ()
   };
 }
 
-/**
- * GAL-005: 영구 삭제·비밀 폴더 이동 시 ComfyUI `output/` 원본을 제거한다.
- * 엔진별 폴더를 차례로 보고, 같은 상대 경로라도 내용(sha256)이 같은 파일만 지운다(다른 엔진의 동명 파일 보호).
- */
+// GAL-005
 export async function removeEngineOutput(
   asset: Pick<AssetRecord, 'origin' | 'sourceId' | 'sha256'>,
   outputDirs: readonly string[],

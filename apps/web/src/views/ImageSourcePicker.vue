@@ -5,16 +5,12 @@ import { computed, ref } from 'vue';
 import { api } from '../lib/api.ts';
 import { altText } from '../lib/format';
 
-/**
- * EDIT-002 입력 이미지 칸: 칸 하나가 입력 자리이고, 누르면 출처 시트(넓은 화면은 칸 옆 팝오버)에서 셋 중 하나를 고른다.
- * 이 기기에서(파일 창을 바로 연다) · bitten 갤러리 · ComfyUI 입력 폴더. 뒤의 둘은 같은 시트 안 다음 단계다. 끌어 놓기는 시트 없이 바로 올린다.
- */
+/** EDIT-002 */
 type Step = 'root' | 'gallery' | 'engine';
 
 const props = defineProps<{
   label: string;
   src?: string | undefined;
-  /** 미리보기 없는 값(엔진 input 파일 이름 등)을 보여 줄 글. */
   hint?: string | undefined;
   busy?: boolean;
   engineId?: string | undefined;
@@ -28,7 +24,6 @@ const emit = defineEmits<{
 }>();
 
 const pick = ref<InstanceType<typeof BImagePick>>();
-/** 시트를 띄운 칸(팝오버 자리). 없으면 닫힘. */
 const anchor = ref<HTMLElement>();
 const step = ref<Step>('root');
 const engineInputs = ref<readonly string[]>();

@@ -1,4 +1,4 @@
-// EDIT-002: 편집·실행의 입력 이미지 읽기.
+// EDIT-002
 import type { ImageInput } from '@bitten/contracts';
 import { type ComfyPort, isSafeRelativePath } from '@bitten/domain';
 import { HttpError } from '../errors.ts';
@@ -17,7 +17,6 @@ export interface LoadedInput {
   engineInput?: string;
 }
 
-// 엔진 input/ 안의 파일 이름만 받는다(하위 폴더 허용, 경로 탈출·절대 경로 거부).
 async function loadEngineInput(n: string, engines: readonly Pick<ComfyPort, 'image'>[]): Promise<LoadedInput> {
   if (!isSafeRelativePath(n)) {
     throw new HttpError(400, 'invalid engine input name', 'input.missing');
@@ -33,7 +32,7 @@ async function loadEngineInput(n: string, engines: readonly Pick<ComfyPort, 'ima
   throw new HttpError(404, `engine input not found: ${n}`, 'input.missing');
 }
 
-/** EDIT-002: 갤러리 결과나 올린 파일을 바이트·크기로 읽는다. engineInput은 엔진 쪽 파일 이름을 그대로 쓴다. */
+// EDIT-002
 /** engines: 엔진 input/ 파일(engineInput)을 읽을 후보. 처음 읽히는 엔진의 바이트로 실제 크기를 잰다. */
 export async function loadInput(
   store: Store,

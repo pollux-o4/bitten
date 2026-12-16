@@ -5,12 +5,7 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { NODE } from '../lib/comfyLook';
 import { parseOption } from '../lib/options';
 
-/**
- * WF-003 편집: 지도 칸 그 자리에서 고친다(ComfyUI 캔버스처럼). 칸의 값 상자 위에 같은 자리·크기로 BCellField를 겹쳐
- * 별도 카드 없이 칸 자체가 입력이 된다. 값은 값 패널과 같은 것을 고친다(한 원본).
- * 칸을 따라간다: 지도를 옮기거나 확대해도 매 프레임 칸의 화면 위치·배율에 다시 맞춘다(카메라를 몰라도 된다).
- * 닫기: 바깥 누르기 · Esc · Enter(한 줄 칸) · ⌘/Ctrl+Enter.
- */
+/** WF-003 */
 const props = defineProps<{ option: WorkflowOptionDto; label: string; cell: SVGGElement }>();
 const value = defineModel<unknown>({ required: true });
 const emit = defineEmits<{ close: [] }>();
@@ -18,7 +13,6 @@ const emit = defineEmits<{ close: [] }>();
 const choices = props.option.choices ?? [];
 const kind = choices.length ? 'pick' : props.cell.classList.contains('wg-textarea') ? 'area' : 'line';
 const root = ref<HTMLElement>();
-/** 값 상자의 화면 자리(뷰포트 기준, position:fixed)와 배율(화면 px / 그래프 단위). */
 const at = ref({ left: 0, top: 0, width: 0, height: 0, scale: 1 });
 let frame = 0;
 
@@ -38,7 +32,6 @@ function follow() {
   frame = requestAnimationFrame(follow);
 }
 
-/** 글·숫자는 입력마다 값에 반영(숫자는 읽히는 것만). 고르기는 찾기 글만 바뀐다. */
 const draft = ref(kind === 'pick' || value.value == null ? '' : String(value.value));
 const text = computed({
   get: () => draft.value,

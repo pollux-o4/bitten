@@ -2,11 +2,7 @@
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { type GrubMood, moodSpec } from './grub/sprite';
 
-/**
- * Structure: Grub — AI 도우미 픽셀 캐릭터(장식, aria-hidden). 표정은 프레임으로 갈아 끼우고, 몸 동작·효과는 CSS로 이어 움직인다.
- * 어떤 앱 상태에 어떤 표정인지는 grub/mood.ts(chatMood·linkMood)가 정한다(ASSIST-001).
- * 색은 캐릭터 고유(라이트·다크 공통), 움직임은 transform·opacity만.
- */
+/** ASSIST-001 */
 export type { GrubMood };
 
 const props = withDefaults(defineProps<{ mood?: GrubMood; size?: number; framing?: 'body' | 'stage' }>(), {
@@ -58,7 +54,6 @@ const pixels = computed(() => spec.value.frames[frame.value]?.[0] ?? []);
 .p{fill:#fffaf2}.P{fill:#d9d1c4}.i{fill:#9a9184}.r{fill:#8a5a3c}
 .d,.z{fill:var(--ink-muted)}.zfloat rect{fill:color-mix(in srgb,var(--ink-muted) 80%,transparent)}
 
-/* 표정 전환: 튀지 않게 짧게 겹쳐 들어온다. */
 .swap{transform-box:fill-box;transform-origin:50% 100%;animation:g-swap var(--dur-fade) var(--ease-out)}
 @keyframes g-swap{from{opacity:.4;transform:scale(.94)}}
 /* 몸은 발바닥 기준으로 눌리고 늘어난다. */

@@ -1,13 +1,11 @@
-// GAL-001 6: 참여자 정리 상태(즐겨찾기·휴지통). 그림은 봉인본 그대로 두고 id와 때만 다룬다.
+// GAL-001 6
 import { type MemberShelfActDto, type MemberShelfDto, TRASH_RETENTION_DAYS } from '@bitten/contracts';
 import { HttpError } from './errors.ts';
 
 export interface MemberShelf {
   favorites?: string[];
-  /** 휴지통 id → 옮긴 때(ms). */
   trash?: Record<string, number>;
 }
-/** 바뀐 정리 상태와 봉인본까지 지울 id. */
 export interface ShelfChange {
   shelf: MemberShelf;
   purge: string[];

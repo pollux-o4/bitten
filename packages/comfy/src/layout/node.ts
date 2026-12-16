@@ -1,4 +1,3 @@
-// 배치 전 노드 모델: API 그래프 노드 + /object_info → 소켓·위젯·크기.
 import { type ObjectInfo, type Spec, WIDGET_TYPES } from '../object-info.ts';
 import { STAGE_OF, type Stage, TITLE_BY_KEY, TITLE_BY_TYPE } from './stages.ts';
 
@@ -30,7 +29,6 @@ interface LInput {
   shape?: number;
   widget?: boolean;
 }
-/** 배치 전 노드 모델. 서브그래프 인스턴스도 같은 모양이다. */
 export interface LNode {
   key: string;
   type: string;
@@ -43,7 +41,6 @@ export interface LNode {
   height: number;
 }
 
-/** 입력 하나를 읽어 쌓는 곳. 종류별 처리(autogrow·위젯·소켓)가 같은 곳에 더한다. */
 type Acc = { sockets: LInput[]; widgetInputs: LInput[]; widgets: unknown[]; multiline: boolean };
 type Section = 'required' | 'optional';
 type Opts = Record<string, unknown>;
@@ -75,7 +72,6 @@ function addSocket(acc: Acc, name: string, type: string, section: Section, v: un
   else if (section === 'required') acc.sockets.push({ name, type });
 }
 
-/** 입력 종류를 가려 해당 처리로 보낸다. */
 function addInput(acc: Acc, node: ApiNode, section: Section, name: string, spec: Spec | undefined): void {
   const [t, o = {}] = spec ?? [];
   const v = node.inputs[name];

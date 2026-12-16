@@ -1,4 +1,4 @@
-// WF-002: ComfyUI 프론트엔드 노드 번역 청크와 /i18n 커스텀 노드 번역을 읽는다.
+// WF-002
 import { runInNewContext } from 'node:vm';
 import type { NodeLocale, NodeText } from '@bitten/domain';
 import type { ComfyClient } from './client.ts';
@@ -63,7 +63,6 @@ function parseNodeText(val: unknown): NodeText | undefined {
   };
 }
 
-/** ComfyUI nodeDefs 원시 객체를 NodeLocale로 변환한다. 빈 문자열·문자열 아닌 값·빈 필드는 버린다. */
 export function toNodeLocale(raw: Record<string, unknown>): NodeLocale['nodes'] {
   const out: Record<string, NodeText> = {};
   for (const [type, val] of Object.entries(raw)) {
@@ -91,7 +90,6 @@ async function fetchText(client: ComfyClient, path: string): Promise<string | un
 
 const NONE: NodeLocale = { nodes: {}, types: {} };
 
-/** 엔진 화면 → index 청크 → 번역 목록이 든 i18n 청크. 못 찾으면 undefined. */
 async function findI18n(client: ComfyClient, lang: string): Promise<string | undefined> {
   const html = await fetchText(client, '/');
   const indexPath = html?.match(/assets\/index-[^"'\s>]+\.js/)?.[0];

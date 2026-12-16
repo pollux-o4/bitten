@@ -22,7 +22,7 @@ export interface DevPlan {
 }
 
 const TIERS = ['free', 'trial', 'pro'] as const;
-/** LIC-002: .env의 개발자 값. 모르는 값은 버린다(오타로 판매 동작이 바뀌지 않게). */
+// LIC-002
 export const devPlanFromEnv = (env: Record<string, string | undefined>): DevPlan => {
   const tier = TIERS.find((x) => x === env.BITTEN_DEV_TIER);
   const paywall =
@@ -75,7 +75,7 @@ export function createPlanService({
     return next;
   };
 
-  /** LIC-001 9: 본 시각을 앞으로만 기록한다. 쓰기는 한 시간에 한 번까지. */
+  // LIC-001 9
   const seen = (r: PlanRecord): number => {
     const t = now();
     if (r.seenAt === undefined || t > r.seenAt + HOUR_MS) store.plan.save({ ...r, seenAt: Math.max(t, r.seenAt ?? t) });

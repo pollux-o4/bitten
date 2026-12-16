@@ -1,4 +1,4 @@
-// GPU-001: GPU 테스트 하니스. 실행 전 점검(엔진·RAM·스왑), 실행 사이 정리(/free), 엔진 오류 한 번이면 중단.
+// GPU-001
 import { readFileSync } from 'node:fs';
 
 export interface Vitals {
@@ -19,7 +19,6 @@ export function preflight(now: Vitals, baseline?: Vitals): string | undefined {
   return undefined;
 }
 
-/** 엔진과 이 기계(엔진은 로컬)의 상태. 스왑은 OS 메모리 정보에서 읽는다. */
 async function readVitals(baseUrl: string): Promise<Vitals> {
   const kb = (key: string, text: string) =>
     Number(new RegExp(`^${key}:\\s+(\\d+)`, 'm').exec(text)?.[1] ?? 0) / 2 ** 20;
@@ -29,7 +28,6 @@ async function readVitals(baseUrl: string): Promise<Vitals> {
   return { up: !!res?.ok, ramFreeGb: kb('MemAvailable', mem), swapUsedGb };
 }
 
-/** 모델·캐시를 내린다(엔진 내장 /free). */
 async function freeEngine(baseUrl: string): Promise<void> {
   await fetch(`${baseUrl}/free`, {
     method: 'POST',
@@ -39,7 +37,6 @@ async function freeEngine(baseUrl: string): Promise<void> {
   await new Promise((r) => setTimeout(r, 2000)); // 해제가 끝날 틈
 }
 
-/** 스위트에 붙인다: 시작 때 기준을 재고, 매 테스트 전 점검·후 정리, 실패 한 번이면 나머지를 건너뛴다. */
 export function guardGpuSuite(
   baseUrl: string,
   hooks: {

@@ -21,7 +21,7 @@ import { engineTags, groupByFolder, type ManageTarget, SEARCH_FROM, since } from
 import WorkflowFolder from './WorkflowFolder.vue';
 import WorkflowManager from './WorkflowManager.vue';
 
-/** WF-002 목록: 올리기(고르기·끌어 놓기) · 찾기 · 폴더 선반 · 파일과 폴더 관리(⋯). 고르면 open으로 알린다. */
+/** WF-002 */
 const emit = defineEmits<{ open: [id: string] }>();
 const bitten = useBitten();
 const { state, engineLabels } = bitten;
@@ -34,7 +34,6 @@ const over = ref(false);
 
 const searching = computed(() => !!query.value.trim());
 const folders = computed(() => groupByFolder(state.workflows, query.value));
-/** 찾는 동안은 모든 폴더를 목록으로, 아니면 최상위 파일은 목록 · 이름 있는 폴더는 선반(하나만 펼침). 한 번 훑어 나눈다. */
 const split = computed(() => {
   const top: typeof folders.value = [];
   const byDir = new Map<string, WorkflowDto[]>();
@@ -47,7 +46,6 @@ const split = computed(() => {
 const top = computed(() => split.value.top);
 const byDir = computed(() => split.value.byDir);
 const shelf = computed(() => [...byDir.value].map(([dir, items]) => ({ dir, count: items.length })));
-/** 펼친 폴더 기억. 사라진 폴더면 닫힌 것으로 본다. */
 const picked = usePersisted('bitten.workflow.open', '');
 const open = computed({
   get: () => (byDir.value.has(picked.value) ? picked.value : ''),
@@ -60,7 +58,6 @@ const tag = computed(() => engineTags(state.workflows, engineLabels.value));
 const meta = (w: WorkflowDto) =>
   [workflowKind(w.name).label, since(w.modified), tag.value(w.engine)].filter(Boolean).join(' · ');
 
-/** 열린 관리 시트와 그것을 연 버튼(시트가 그 옆에서 열린다). */
 const managing = ref<ManageTarget>();
 const anchor = ref<HTMLElement>();
 function manage(e: MouseEvent, target: ManageTarget) {
@@ -123,7 +120,6 @@ function drop(e: DragEvent) {
   </section>
 </template>
 <style scoped>
-/* 제목이 글자 단위로 쪼개지지 않게: 모자라면 버튼이 다음 줄로. */
 .head .grow{flex:1 0 auto}
 @media (max-width:360px){.head .grow{flex-basis:100%}.head>:nth-last-child(2){margin-right:auto}}
 .tools{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin:0 0 16px}

@@ -1,16 +1,12 @@
 import { computed, nextTick, type Ref, ref } from 'vue';
 import { editableIds, type NodeEntry } from './nodeIndex';
 
-/** 인스펙터가 보일 노드: 값·이름과 값 목록 순서 안의 위치(목록에 없으면 -1). */
 export interface SelectedNode extends NodeEntry {
   id: string;
   at: number;
 }
 
-/**
- * WF-002 지도↔값 노드 고르기. 고른 것(focus)과 올려 둔 것(hover)만 상태이고 나머지는 색인에서 나온다.
- * order: 이전·다음으로 도는 순서. 편집 중에도 같다(고른 노드의 기본값을 고친다, WF-003).
- */
+// WF-002 · WF-003
 export function useNodeSelection(index: Ref<ReadonlyMap<string, NodeEntry>>, order: Ref<readonly string[]>) {
   const focus = ref('');
   const hover = ref('');
@@ -33,7 +29,6 @@ export function useNodeSelection(index: Ref<ReadonlyMap<string, NodeEntry>>, ord
     const n = order.value.length;
     focus.value = order.value[(at(focus.value) + delta + n) % n] ?? '';
   }
-  /** 처음 보일 노드: 값 목록에서 이 지도에 있는 첫 노드(지도와 값 패널이 같은 곳에서 시작한다). */
   function firstOf(ids: Iterable<string>) {
     const here = new Set(ids);
     return order.value.find((id) => here.has(id)) ?? [...editable.value].find((id) => here.has(id));

@@ -1,6 +1,5 @@
 <script setup lang="ts">
-// GAL-002 휴지통(GAL-001 6 참여자도 같은 화면): 눌러 고르고 → 복구(되돌릴 수 있어 바로) 또는 영구 삭제(되돌릴 수 없어 확인 시트).
-// 문구·확인 여부는 ASSET_ACTIONS 표, 목록과 동작은 역할 포트(TrashBin)가 정한다. 이 화면은 고르기와 확인 시트만 맡는다.
+// GAL-002 GAL-001 6
 import { TRASH_RETENTION_DAYS } from '@bitten/contracts';
 import { BBentoGrid, BConfirm, BEmpty, BGlassTag, BMediaTile, BPressButton, t, tKey } from '@bitten/ui';
 import { computed, onMounted, ref } from 'vue';
@@ -16,11 +15,9 @@ const acts = photoActions(g);
 const now = Date.now();
 const { busy, run } = useTask();
 const picked = ref(new Set<string>());
-/** 확인을 기다리는 영구 삭제 대상(고른 것 또는 전체). */
 const asking = ref<string[]>();
 const all = ref(false);
 const childCount = ref(0);
-/** 고른 것 중 아직 휴지통에 있는 것만(목록이 다시 읽히면 사라진 id는 빠진다). */
 const chosen = computed(() => bin.items.value.filter((a) => picked.value.has(a.id)).map((a) => a.id));
 const count = computed(() => chosen.value.length);
 const purge = assetAction('purge');
@@ -81,7 +78,6 @@ const body = computed(() =>
           <BGlassTag class="left" :aria-label="t('gallery.trash.leftLabel', { days: trashDaysLeft(a.trashedAt, now) })">{{ t('gallery.trash.left', { days: trashDaysLeft(a.trashedAt, now) }) }}</BGlassTag>
         </BMediaTile>
       </BBentoGrid>
-      <!-- 화면 아래 바: 탭 바 위(--dock)에 붙는다. 고른 게 있으면 그 장수에 대한 동작, 없으면 전체 비우기. -->
       <div class="bar glass" role="toolbar" :aria-label="t('gallery.trash.toolbar')">
         <template v-if="count">
           <span class="sel">{{ t('gallery.select.count', { count }) }}</span>

@@ -23,13 +23,12 @@ export interface Photo {
   sensitive?: boolean;
 }
 
-/** SHARE-005 9: 이 기기에 봉인 열쇠가 없어 복구 비밀번호 필요. */
+// SHARE-005 9
 class NeedsKey extends Error {}
 
 export interface PhotoSource {
   readonly key: string;
   list(): Promise<Photo[]>;
-  /** blob: URL은 목록이 내릴 때 해제한다. */
   src(p: Photo): Promise<string> | string;
 }
 
@@ -39,7 +38,6 @@ export const heldSource = (name: string, items: readonly Photo[], src: (id: stri
   src: (p) => src(p.id),
 });
 
-// SHARE-006
 export const sharedSource = (api: SharedGalleryApi): PhotoSource => ({
   key: 'shared',
   list: async () => (await api.list({ order: 'new' })).map(sharedPhoto),
@@ -69,7 +67,6 @@ export function photoPrompt(p: Photo): string | undefined {
   const v = p.settings?.prompt;
   return typeof v === 'string' && v.trim() ? v : undefined;
 }
-// SHARE-006 2·3
 export interface PublishChoice {
   withSettings: boolean;
   sensitive: boolean;
@@ -84,13 +81,12 @@ export function publishBody(image: Uint8Array, settings: Photo['settings'], choi
   };
 }
 
-/** SHARE-008: host에는 평문이 없어 이 기기 열쇠로 복호화. */
+// SHARE-008
 export async function openMine(id: string): Promise<Uint8Array> {
   const key = await deviceKey.get();
   if (!key) throw new NeedsKey();
   return openSealed(key, await memberApi.sealed(id));
 }
-/** SHARE-008: 실행 값 파싱 실패 시 그림은 그대로 보이도록 빈 값 반환. */
 export function runSettings(plain: Uint8Array): { prompt?: string; values?: Record<string, unknown> } {
   try {
     const v: unknown = JSON.parse(new TextDecoder().decode(plain));
@@ -130,7 +126,6 @@ export const mineSource = (jobs: readonly JobDto[]): PhotoSource => ({
 
 export type ShelfPhase = 'loading' | 'ready' | 'failed' | 'locked' | 'closed';
 
-/** 한 장씩 주소를 풀되 실패한 장만 비우고 나머지는 표시. */
 export function usePhotoList(source: Ref<PhotoSource>) {
   const phase = ref<ShelfPhase>('loading');
   const items = ref<Photo[]>([]);

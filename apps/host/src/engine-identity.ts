@@ -1,6 +1,6 @@
 import type { ComfyPort } from '@bitten/domain';
 
-/** "같은 ComfyUI인가"의 정본(HOST-004). 주소 비교와 인스턴스 지문 비교를 이곳 한 군데서 정한다. */
+// HOST-004
 
 const LOOPBACK = new Set(['localhost', '[::1]', '0.0.0.0']);
 
@@ -16,7 +16,6 @@ function addressKey(url: string): string {
   }
 }
 
-/** 싼 검사: 등록된 주소 중 같은 서버가 있는가. O(n) 문자열 비교. */
 export function sameAddress(url: string, registered: readonly string[]): boolean {
   const key = addressKey(url);
   return registered.some((u) => addressKey(u) === key);

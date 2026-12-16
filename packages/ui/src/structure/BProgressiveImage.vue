@@ -1,11 +1,6 @@
 <script setup lang="ts">
 import { nextTick, onMounted, ref, watch } from 'vue';
 
-/**
- * 점진 로딩 이미지: 가벼운 자리표시(placeholder, 보통 썸네일)를 먼저 보이고, 본 이미지(src)를 다 풀면 그 위로 크로스페이드.
- * 상태: loading → fade(늦게 옴) | instant(그린 직후 이미 받아져 있음 = 캐시, 페이드하면 오히려 느려 보인다).
- * 크기는 부모가 정한다(두 이미지 모두 상자를 채운다): 바뀌는 순간 자리가 흔들리지 않는다.
- */
 const props = withDefaults(
   defineProps<{ src: string; alt: string; placeholder?: string | undefined; fit?: 'contain' | 'cover' }>(),
   {

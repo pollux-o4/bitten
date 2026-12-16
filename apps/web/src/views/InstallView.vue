@@ -4,11 +4,7 @@ import { computed } from 'vue';
 import type { Here } from '../lib/install/browser';
 import { type Action, mapOf, type StepId, type StepView } from '../lib/install/steps';
 
-/**
- * UI-008 단계별 설치 안내 전용 화면(#install, 설정 아래 단계). 마법사 문법:
- * 위 단계 표시(어디쯤인가) → 연결 지도(무엇을 잇는가) → 한 번에 한 단계 패널(지금 할 일 하나).
- * 단계가 바뀌면 패널이 앞으로 밀려 바뀐다(v-push-fwd). 넓은 화면은 지도와 패널을 나란히 둔다.
- */
+/** UI-008 */
 const props = defineProps<{ steps: readonly StepView[]; here: Here; checking?: boolean }>();
 const emit = defineEmits<{ back: []; install: []; recheck: []; confirm: [id: StepId]; copy: [value: string] }>();
 const index = computed(() => props.steps.findIndex((s) => s.state === 'current'));
@@ -68,11 +64,9 @@ h2{margin:0;font-size:var(--fs-headline);font-weight:800;line-height:1.2;word-br
 .note{margin:0;color:var(--ink-muted);font-size:var(--fs-body);line-height:1.5;word-break:keep-all;overflow-wrap:anywhere}
 .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .seal{width:56px;height:56px;display:grid;place-items:center;border-radius:var(--r-pill);background:var(--tint);color:var(--on-tint);margin-bottom:4px}
-/* 휴대폰: 주 버튼을 엄지 닿는 폭으로 */
 @media (max-width:719px){
   .acts{display:grid}
 }
-/* 넓은 화면: 지도(무엇) | 패널(할 일) 나란히 */
 @media (min-width:720px){
   .stage{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);align-items:center;gap:32px}
   .figure{padding:40px 24px 28px}

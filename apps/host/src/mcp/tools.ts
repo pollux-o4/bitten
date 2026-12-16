@@ -1,4 +1,4 @@
-// MCP-001 도구 표. 한 줄 = 도구 하나이고, 경로 파라미터·본문·쿼리에서 입력 스키마를 유도한다(따로 적지 않는다).
+// MCP-001
 import { API, MODEL_FILE_SORTS } from '@bitten/contracts';
 
 interface ToolAnnotations {
@@ -20,7 +20,6 @@ export interface ToolDef {
   method: 'GET' | 'POST' | 'PATCH' | 'DELETE';
   /** contracts API의 경로 패턴. 파라미터(`:id`)가 있으면 도구는 `id` 인자를 받는다. */
   path: string;
-  /** 요청 JSON 본문(`body` 인자)을 받는가. */
   body?: true;
   /** GET 쿼리로 넘길 인자(이름 → JSON Schema). */
   query?: Readonly<Record<string, QuerySpec>>;

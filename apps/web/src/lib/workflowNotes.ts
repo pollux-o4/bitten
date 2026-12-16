@@ -1,10 +1,7 @@
 import type { WorkflowLayoutDto } from '@bitten/contracts';
 import { t } from '@bitten/ui';
 
-/**
- * WF-002 워크플로 안내: ComfyUI Note·MarkdownNote 노드의 글. 지도에서는 작게 잘리므로 화면에 읽을 수 있게 따로 꺼낸다.
- * 마크다운은 제목·목록·문단·코드 울타리(```)·링크·굵게만 다룬다(v-html 없이 조각으로 그려 스크립트가 끼지 않는다). O(글자 수).
- */
+// WF-002: v-html 없이 조각으로 그려 스크립트 차단
 type NotePart = { text: string; href?: string; strong?: boolean };
 export type NoteBlock = { kind: 'h' | 'p' | 'li' | 'code'; parts: NotePart[] };
 export type WorkflowNote = { id: string; title: string; blocks: NoteBlock[] };
@@ -38,7 +35,6 @@ export function noteBlocks(src: string): NoteBlock[] {
     if (para.length) blocks.push({ kind: 'p', parts: inline(para.join(' ')) });
     para = [];
   };
-  // 코드 밖 한 줄: 빈 줄·구분선 → 문단 끝, 제목·목록 → 블록, 나머지 → 문단
   const textLine = (line: string) => {
     if (!line || /^(?:-{3,}|\*{3,})$/.test(line)) return flush();
     const h = /^#{1,6}\s+(.*)$/.exec(line);
@@ -72,7 +68,6 @@ export function noteBlocks(src: string): NoteBlock[] {
   return blocks;
 }
 
-/** 지도 위 순서(위→아래, 왼→오른)대로. 글이 빈 노트는 뺀다. */
 export function workflowNotes(layout: WorkflowLayoutDto | undefined): WorkflowNote[] {
   if (!layout) return [];
   return layout.nodes
@@ -87,7 +82,6 @@ export function workflowNotes(layout: WorkflowLayoutDto | undefined): WorkflowNo
     });
 }
 
-/** 지도 노트 본문에 쓰는 평문(마크다운 기호를 걷어낸 줄들). */
 export const plainLines = (blocks: readonly NoteBlock[]) =>
   blocks.flatMap((b) =>
     b.kind === 'code'

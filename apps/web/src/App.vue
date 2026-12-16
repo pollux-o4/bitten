@@ -51,7 +51,7 @@ const sideCollapsed = computed({
   get: () => sidebar.value === 'rail',
   set: (v) => (sidebar.value = v ? 'rail' : 'open'),
 });
-// UI-009: 배치 정본은 html[data-nav].
+// UI-009
 watchEffect(() => (document.documentElement.dataset.nav = navMode(wide.value, sideCollapsed.value)));
 // 첫 배치 후 폭 전환을 켜 초기 0→펼침 밀림 방지(GAL-001).
 requestAnimationFrame(() => requestAnimationFrame(() => (document.documentElement.dataset.navMotion = '')));
@@ -61,9 +61,7 @@ const PARENT: Partial<Record<View, View>> = {
   install: 'settings',
   help: 'settings',
 };
-// SHARE-003
 const nav = navOf('owner');
-// ADR-0003
 const fromHash = (): View => parseRoute(location.hash).view;
 const cur = ref<View>(fromHash());
 const viewing = ref<string>();
@@ -85,7 +83,6 @@ const open = (id: string, list?: 'assets' | 'vault') => {
   viewing.value = id;
 };
 const closeViewer = () => (viewing.value = undefined);
-/** 다른 화면으로 가면 뷰어가 새 화면을 가리지 않게 닫는다. */
 watch(cur, closeViewer);
 watch(cur, (v) => {
   intent.value = keepIntent(v, intent.value);
@@ -96,18 +93,16 @@ const toHome = (next: HomeIntent) => {
   go('home');
 };
 const reuse = (prompt: string) => toHome({ kind: 'prompt', prompt });
-// CUS-001
 const editFrom = (asset: string) => toHome({ kind: 'image', asset });
 const promoted = (custom: string) => toHome({ kind: 'custom', custom });
 
-/** IX-17: 옛 화면이 사라진 뒤에 올려 떠나는 화면이 튀지 않게 한다. */
+// IX-17
 const toTop = () => scrollTo({ top: 0, behavior: 'instant' });
 
 const flow = useAssetFlow();
 const resumeMove = () => flow.resume(photoActions(gallery).move);
 const toaster = useToast();
 onMounted(() => {
-  // SHARE-011 6
   void warmOwnerDm();
   start();
   addEventListener('hashchange', () => {
