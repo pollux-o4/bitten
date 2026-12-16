@@ -78,7 +78,6 @@ const created = (id: string) => {
 <style scoped>
 .empty{display:grid;gap:10px;justify-items:start}
 /* 커스텀 칩은 넘기지 않고 줄을 바꾼다: 추가하기가 늘 보인다. */
-.chips{flex-wrap:wrap;row-gap:8px}
-.chips>*{max-width:100%}
+.chips{row-gap:8px}
 .name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 </style>

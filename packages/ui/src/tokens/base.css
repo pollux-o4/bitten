@@ -70,6 +70,11 @@ html {
 .b-chips > * {
   flex: none;
 }
+/* 줄바꿈 칩 줄: 한 칩이 줄을 독차지하지 않게 폭 상한, 넘친 이름은 칩 안에서 말줄임. */
+.b-chips:not(.b-scroll-x) {
+  flex-wrap: wrap;
+  --chip-max: min(11rem, 100%);
+}
 /* 넘기는 칩 줄: 오른쪽 끝을 흐려 더 있음을 알린다(잘린 글자가 칸 끝에 부딪히지 않게). */
 .b-chips.b-scroll-x {
   mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent);
