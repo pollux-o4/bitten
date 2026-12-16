@@ -36,7 +36,7 @@ const emit = defineEmits<{ edit: [] }>();
 <style scoped>
 .head{display:flex;flex-direction:column;gap:12px;padding:16px 16px 12px}
 .top{display:flex;align-items:center;gap:20px;min-width:0}
-.avatar-btn{position:relative;flex:none;padding:0;border:0;background:none;border-radius:50%;cursor:pointer;transition:transform 160ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)), opacity 160ms ease}
+.avatar-btn{position:relative;flex:none;padding:0;border:0;background:none;border-radius:50%;aspect-ratio:1;cursor:pointer;transition:transform var(--dur-fast) var(--ease-out),opacity var(--dur-fast) ease}
 .avatar-btn:active{transform:scale(0.96)}
 .avatar-btn:focus-visible{outline:2px solid var(--tint);outline-offset:3px}
 @media (hover: hover) and (pointer: fine){.avatar-btn:hover{opacity:0.88}}
@@ -48,7 +48,7 @@ const emit = defineEmits<{ edit: [] }>();
 .bio{margin:0;font-size:var(--fs-caption);line-height:1.45;white-space:pre-line;overflow-wrap:anywhere}
 .bio-nudge{align-self:flex-start;margin:0;padding:2px 0;border:0;background:none;color:var(--ink-muted);font:inherit;font-size:var(--fs-caption);cursor:pointer;transition:color 160ms ease}
 @media (hover: hover) and (pointer: fine){.bio-nudge:hover{color:var(--ink)}}
-.bio-nudge:focus-visible{outline:2px solid var(--tint);outline-offset:2px;border-radius:4px}
+.bio-nudge:focus-visible{outline:2px solid var(--tint);outline-offset:2px;border-radius:var(--r-photo)}
 .acts{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px}
 @media (prefers-reduced-motion: reduce){.avatar-btn{transition:opacity 160ms ease}.avatar-btn:active{transform:none}}
 </style>

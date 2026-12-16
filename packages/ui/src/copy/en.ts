@@ -817,6 +817,7 @@ const dict = {
   'profile.edit.avatarOwn': 'Your picked image',
   'profile.edit.fromGallery': 'From gallery',
   'profile.edit.fromDevice': 'From this device',
+  'profile.edit.galleryMore': 'Show {n} more',
   'profile.edit.galleryLoading': 'Loading gallery',
   'profile.edit.fileType': 'Only png, jpg or webp images',
   'profile.edit.galleryEmpty': 'No images yet',

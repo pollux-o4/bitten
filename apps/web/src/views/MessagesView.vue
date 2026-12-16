@@ -120,6 +120,7 @@ const verify = () => {
       </BThreadList>
     </template>
     <BError :text="error ?? ''" />
+    <Teleport to="body">
     <Transition name="v-sheet">
       <BModalSheet v-if="showSafety" :title="t('dm.safety.open')" :close-label="t('dm.nav.back')" @close="showSafety = false">
         <div class="safety">
@@ -131,6 +132,7 @@ const verify = () => {
         </div>
       </BModalSheet>
     </Transition>
+    </Teleport>
   </FeedPage>
 </template>
 <style scoped>
