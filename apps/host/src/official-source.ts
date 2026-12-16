@@ -27,6 +27,8 @@ export const thumbType = (file: string) => THUMB_TYPES[file.split('.').pop()?.to
 export interface TemplateSource {
   list(): Promise<TemplateEntry[]>;
   fetch(path: string): Promise<Uint8Array>;
+  /** 모델 파일 크기(바이트). 받지 않고 머리만 읽는다. 모르면 undefined. */
+  sizeOf?(url: string): Promise<number | undefined>;
 }
 
 export type ModelRef = OfficialWorkflowDto['models'][number];
@@ -166,7 +168,21 @@ export function createHttpTemplateSource(baseUrl: string, fetchFn: typeof fetch 
       if (!res.ok) throw new HttpError(502, `template fetch failed: ${path} (${res.status})`, 'internal');
       return new Uint8Array(await res.arrayBuffer());
     },
+    sizeOf: (url) => headSize(url, fetchFn),
   };
+}
+
+const HEAD_TIMEOUT_MS = 5000;
+/** HF는 리다이렉트 전 머리에 x-linked-size, 그 밖은 마지막 응답의 content-length. */
+async function headSize(url: string, fetchFn: typeof fetch): Promise<number | undefined> {
+  if (!url.startsWith('https://')) return undefined;
+  try {
+    const res = await fetchFn(url, { method: 'HEAD', signal: AbortSignal.timeout(HEAD_TIMEOUT_MS) });
+    const n = Number(res.headers.get('x-linked-size') ?? res.headers.get('content-length'));
+    return res.ok && n > 0 ? n : undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 export function assertSafeTemplatePath(path: string): void {

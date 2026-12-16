@@ -1,6 +1,6 @@
 // 공식 템플릿 목록·썸네일·동기화 라우트.
 
-import { API, OfficialSyncDto } from '@bitten/contracts';
+import { API, OfficialSizesDto, OfficialSyncDto } from '@bitten/contracts';
 import { HttpError } from '../errors.ts';
 import { parseDto, type Route, readJson, route } from '../http/route.ts';
 import { createOfficialService } from '../official.ts';
@@ -35,5 +35,15 @@ export const officialRoutes: Route[] = [
       sourceFor: deps.templateSourceFor,
     });
     return { json: await official.sync(params.id ?? '', dto.paths) };
+  }),
+
+  route('POST', API.officialSizes, async ({ deps, params, req }) => {
+    const dto = parseDto(OfficialSizesDto, await readJson(req));
+    const official = createOfficialService({
+      engines: deps.engines,
+      store: deps.store,
+      sourceFor: deps.templateSourceFor,
+    });
+    return { json: await official.sizes(params.id ?? '', dto.path) };
   }),
 ];

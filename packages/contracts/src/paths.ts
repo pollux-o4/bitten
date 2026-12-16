@@ -22,6 +22,7 @@ export const API = {
   official: '/api/engines/:id/official',
   officialSync: '/api/engines/:id/official/syncs',
   officialThumb: '/api/engines/:id/official/thumb/:file',
+  officialSizes: '/api/engines/:id/official/sizes',
   modelDownload: '/api/engines/:id/model-downloads',
   modelDownloadCancel: '/api/engines/:id/model-downloads/cancellations',
   modelLinks: '/api/engines/:id/model-links',

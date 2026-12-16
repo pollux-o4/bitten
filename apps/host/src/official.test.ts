@@ -549,3 +549,41 @@ describe('WF-002 공식 템플릿 조회 비용', () => {
     expect(list[3]?.state).toBe('current');
   });
 });
+
+describe('wf_002_fit_sizes', () => {
+  it('wf_002_fit_sizes_from_workflow: 워크플로에 적힌 주소의 크기만, 모르는 것은 뺀다', async () => {
+    const { store, comfy, engines } = setupEnv();
+    const asked: string[] = [];
+    const base = makeFixtureSource({
+      'image/a.json': {
+        title: 'A',
+        data: VALID_WORKFLOW_A,
+        models: [
+          { name: 'big.safetensors', url: 'https://x.test/big.safetensors', directory: 'diffusion_models' },
+          { name: 'odd.safetensors', url: 'https://x.test/odd.safetensors', directory: 'vae' },
+        ],
+      },
+    });
+    const source: TemplateSource = {
+      ...base,
+      sizeOf: async (url) => {
+        asked.push(url);
+        return url.endsWith('big.safetensors') ? 9e9 : undefined;
+      },
+    };
+    const svc = createOfficialService({ engines, store, sourceFor: () => source });
+    expect(await svc.sizes(comfy.id, 'image/a.json')).toEqual([
+      { name: 'big.safetensors', directory: 'diffusion_models', size: 9e9 },
+    ]);
+    expect(asked.sort()).toEqual(['https://x.test/big.safetensors', 'https://x.test/odd.safetensors']);
+    await expect(svc.sizes(comfy.id, 'image/none.json')).rejects.toMatchObject({ status: 404 });
+  });
+  it('wf_002_fit_sizes_head: HF는 x-linked-size, 아니면 content-length, https만', async () => {
+    const src = createHttpTemplateSource('http://e.test', (async (_u: string, init?: RequestInit) => {
+      expect(init?.method).toBe('HEAD');
+      return new Response(null, { headers: { 'x-linked-size': '123' } });
+    }) as typeof fetch);
+    expect(await src.sizeOf?.('https://hf.test/a')).toBe(123);
+    expect(await src.sizeOf?.('http://plain.test/a')).toBeUndefined();
+  });
+});

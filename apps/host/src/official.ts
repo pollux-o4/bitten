@@ -1,6 +1,6 @@
 // WF-002
 import { createHash } from 'node:crypto';
-import type { OfficialState, OfficialWorkflowDto } from '@bitten/contracts';
+import type { OfficialModelSize, OfficialState, OfficialWorkflowDto } from '@bitten/contracts';
 import {
   type ComfyPort,
   indexModelFiles,
@@ -114,6 +114,22 @@ async function mapLimit<T, R>(
 export interface OfficialService {
   list(engineId: string): Promise<OfficialWorkflowDto[]>;
   sync(engineId: string, paths: string[]): Promise<OfficialWorkflowDto[]>;
+  sizes(engineId: string, path: string): Promise<OfficialModelSize[]>;
+}
+
+// 주소마다 한 번만 묻는다(파일 크기는 주소가 같으면 같다). 실패는 기억하지 않는다.
+const sizeMemo = new Map<string, Promise<number | undefined>>();
+function sizeOnce(source: TemplateSource, url: string) {
+  let hit = sizeMemo.get(url);
+  if (!hit) {
+    hit = (source.sizeOf?.(url) ?? Promise.resolve(undefined)).then((n) => {
+      if (n === undefined) sizeMemo.delete(url);
+      return n;
+    });
+    if (sizeMemo.size >= REMOTE_MEMO_MAX) sizeMemo.delete(sizeMemo.keys().next().value as string);
+    sizeMemo.set(url, hit);
+  }
+  return hit;
 }
 
 function judgeModel(m: ModelRef, files: ModelFiles, links: ModelLinks): ModelRef {
@@ -227,5 +243,23 @@ export function createOfficialService(deps: {
     return list(engineId);
   }
 
-  return { list, sync };
+  /** 주소는 템플릿 워크플로에 적힌 것만 읽는다(임의 주소를 대신 찌르지 않는다). */
+  async function sizes(engineId: string, path: string): Promise<OfficialModelSize[]> {
+    const engine = requireEngine(engineId);
+    const source = deps.sourceFor(engineId);
+    assertSafeTemplatePath(path);
+    const entry = (await source.list()).find((e) => e.path === path);
+    if (!entry) throw new HttpError(404, `template not found: ${path}`, 'request.invalid');
+    const current = await readCurrent(engine, path);
+    const models = current ? workflowModels(current.raw) : await remoteModels(engineId, source, entry);
+    const out = await Promise.all(
+      models.map(async (m) => {
+        const size = m.url && m.directory ? await sizeOnce(source, m.url) : undefined;
+        return size === undefined || !m.directory ? undefined : { name: m.name, directory: m.directory, size };
+      }),
+    );
+    return out.filter((x): x is OfficialModelSize => x !== undefined);
+  }
+
+  return { list, sync, sizes };
 }
