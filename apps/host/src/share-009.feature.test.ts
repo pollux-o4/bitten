@@ -19,7 +19,8 @@ const room = () => {
   store.shareMembers.save(bobMember);
   const ann: Who = { kind: 'member', member: annMember };
   const bob: Who = { kind: 'member', member: bobMember };
-  return { store, gallery, ann, bob };
+  const owner: Who = { kind: 'owner' };
+  return { store, gallery, ann, bob, owner };
 };
 
 const status = (fn: () => unknown) => {
@@ -72,6 +73,32 @@ describeFeature(feature, ({ Scenario }) => {
     });
   });
 
+  Scenario('share_009_avatar_upload', ({ Given, When, Then }) => {
+    const { store, gallery, ann, bob } = room();
+    let author = '';
+    let firstAt = 0;
+    let secondAt: number | undefined;
+    Given('ann이 그림을 아바타로 직접 등록했다', () => {
+      const p = gallery.setAvatar(ann, { image: PNG });
+      author = p.author;
+      firstAt = p.avatarAt ?? -1;
+      expect(p.avatar).toBeUndefined();
+      expect(gallery.avatarFile(bob, author).type).toBe('image/png');
+    });
+    When('ann이 다시 등록하고 그다음 기본으로 바꾸면', () => {
+      secondAt = gallery.setAvatar(ann, { image: PNG }).avatarAt;
+      expect(store.avatarImages.list()).toHaveLength(1);
+      gallery.updateProfile(ann, { avatar: null });
+    });
+    Then('등록 그림은 한 장만 남았다가 지워지고 그림이 아니면 415다', () => {
+      expect(secondAt).toBe(firstAt);
+      expect(store.avatarImages.list()).toHaveLength(0);
+      expect(gallery.profiles(ann).find((p) => p.mine)?.avatarAt).toBeUndefined();
+      expect(status(() => gallery.avatarFile(bob, author))).toBe(404);
+      expect(status(() => gallery.setAvatar(ann, { image: new Uint8Array([1, 2, 3]) }))).toBe(415);
+    });
+  });
+
   Scenario('share_009_bio_limit', ({ Given, When, Then }) => {
     const { gallery, ann } = room();
     let tooLong = 0;
@@ -87,6 +114,26 @@ describeFeature(feature, ({ Scenario }) => {
       expect(tooLong).toBe(400);
       expect(ok).toBe(200);
       expect(gallery.profiles(ann).find((p) => p.mine)?.bio).toBe(bio80);
+    });
+  });
+
+  Scenario('share_009_name_edit', ({ Given, When, Then }) => {
+    const { gallery, owner, ann } = room();
+    let emptyStatus = 0;
+    let longStatus = 0;
+    Given('방장과 ann이 프로필을 고친다', () => {});
+    When('방장과 ann이 표시 이름을 바꾸고 빈 이름과 21자를 시도하면', () => {
+      gallery.updateProfile(owner, { name: '폴룩스' });
+      gallery.updateProfile(ann, { name: '앤' });
+      emptyStatus = status(() => gallery.updateProfile(owner, { name: '   ' }));
+      longStatus = status(() => gallery.updateProfile(ann, { name: '가'.repeat(21) }));
+    });
+    Then('바꾼 이름이 프로필에 반영되고 잘못된 이름은 400이다', () => {
+      const list = gallery.profiles(owner);
+      expect(list.find((p) => p.host)?.name).toBe('폴룩스');
+      expect(list.find((p) => !p.host && p.name === '앤')).toBeDefined();
+      expect(emptyStatus).toBe(400);
+      expect(longStatus).toBe(400);
     });
   });
 

@@ -49,8 +49,12 @@ export interface SharedImageRecord {
 export interface ProfileRecord {
   id: string;
   createdAt: number;
+  name?: string;
   bio?: string;
+  /** 내 게시물 id. avatarAt과 함께 두지 않는다. */
   avatar?: string;
+  /** avatarImages에 둔 직접 등록 그림의 판. */
+  avatarAt?: number;
 }
 export interface CommentRecord {
   id: string;

@@ -10,7 +10,9 @@ import {
   keyId,
   type LikeStateDto,
   type MessageDto,
+  memberName,
   type PostTextDto,
+  type ProfileAvatarDto,
   type ProfileDto,
   type PublishSharedDto,
   profileBio,
@@ -93,11 +95,15 @@ const releaseLikes = (likes: Store['likes'], removedItems: Set<string>, owner: s
 };
 
 export function releaseShared(
-  store: Pick<Store, 'sharedItems' | 'sharedImages' | 'profiles' | 'comments' | 'likes' | 'messages' | 'dmKeys'>,
+  store: Pick<
+    Store,
+    'sharedItems' | 'sharedImages' | 'avatarImages' | 'profiles' | 'comments' | 'likes' | 'messages' | 'dmKeys'
+  >,
   owner: string,
   mode: 'remove' | 'anonymize',
 ): void {
   store.profiles.remove(owner);
+  store.avatarImages.remove(owner);
   const removedItems = new Set<string>();
   for (const r of store.sharedItems.list()) {
     if (r.owner !== owner) continue;
@@ -129,6 +135,13 @@ interface Deps {
   plan: PlanService;
   note: (kind: AuditRecord['kind'], member?: string, ref?: string) => void;
 }
+
+const nextName = (raw: string | undefined, prev: string | undefined): string | undefined => {
+  if (raw === undefined) return prev;
+  const checked = memberName(raw);
+  if ('rejected' in checked) throw new HttpError(400, 'invalid name', 'request.invalid');
+  return checked.ok;
+};
 
 const nextBio = (raw: string | undefined, prev: string | undefined): string | undefined => {
   if (raw === undefined) return prev;
@@ -168,15 +181,17 @@ export function createSharedGallery({ store, now, plan, note }: Deps) {
     ...(r.settings ? { settings: r.settings } : {}),
     ...(r.sensitive ? { sensitive: true } : {}),
   });
+  /** 방에 있는 사람(방장 + 내보내지 않은 참여자). */
+  const people = (): Actor[] => [
+    { id: HOST_ID, host: true },
+    ...store.shareMembers
+      .list()
+      .filter((m) => !m.revoked)
+      .map((m) => ({ id: m.id, host: false, name: m.name })),
+  ];
+  const personOf = (author: string): Actor | undefined => people().find((p) => authorOf(p.id) === author);
   const resolveAuthor = (author: string, meId: string): string => {
-    const people = [
-      HOST_ID,
-      ...store.shareMembers
-        .list()
-        .filter((m) => !m.revoked)
-        .map((m) => m.id),
-    ];
-    const target = people.find((id) => authorOf(id) === author);
+    const target = personOf(author)?.id;
     if (!target || target === meId) throw new HttpError(404, 'recipient not found', 'asset.notFound');
     return target;
   };
@@ -208,16 +223,43 @@ export function createSharedGallery({ store, now, plan, note }: Deps) {
   };
   const profileDto = (person: Actor, me: Actor, posts: number): ProfileDto => {
     const rec = store.profiles.get(person.id);
+    const name = rec?.name ?? person.name;
     const avatar = rec?.avatar && store.sharedItems.get(rec.avatar) ? rec.avatar : undefined;
+    const avatarAt = rec?.avatarAt;
     return {
       author: authorOf(person.id),
-      ...(person.name !== undefined ? { name: person.name } : {}),
+      ...(name !== undefined ? { name } : {}),
       host: person.host,
       mine: person.id === me.id,
       ...(rec?.bio ? { bio: rec.bio } : {}),
       ...(avatar ? { avatar } : {}),
+      ...(avatarAt !== undefined ? { avatarAt } : {}),
       posts,
     };
+  };
+
+  const saveProfile = (
+    me: Actor,
+    prev: ProfileRecord | undefined,
+    next: {
+      name: string | undefined;
+      bio: string | undefined;
+      avatar: string | undefined;
+      avatarAt: number | undefined;
+    },
+  ) =>
+    store.profiles.save({
+      id: me.id,
+      createdAt: prev?.createdAt ?? now(),
+      ...(next.name !== undefined ? { name: next.name } : {}),
+      ...(next.bio !== undefined ? { bio: next.bio } : {}),
+      ...(next.avatar !== undefined ? { avatar: next.avatar } : {}),
+      ...(next.avatarAt !== undefined ? { avatarAt: next.avatarAt } : {}),
+    });
+  const myProfile = (me: Actor): ProfileDto => {
+    let posts = 0;
+    for (const r of store.sharedItems.list()) if (r.owner === me.id) posts++;
+    return profileDto(me, me, posts);
   };
 
   return {
@@ -309,30 +351,47 @@ export function createSharedGallery({ store, now, plan, note }: Deps) {
       for (const r of store.sharedItems.list()) {
         counts.set(r.owner, (counts.get(r.owner) ?? 0) + 1);
       }
-      const people: Actor[] = [
-        { id: HOST_ID, host: true },
-        ...store.shareMembers
-          .list()
-          .filter((m) => !m.revoked)
-          .map((m) => ({ id: m.id, host: false, name: m.name })),
-      ];
-      return people.map((p) => profileDto(p, me, counts.get(p.id) ?? 0));
+      return people().map((p) => profileDto(p, me, counts.get(p.id) ?? 0));
     },
 
     updateProfile(who: Who, dto: UpdateProfileDto): ProfileDto {
       const me = actorOf(who);
       const prev = store.profiles.get(me.id);
+      const name = nextName(dto.name, prev?.name);
       const bio = nextBio(dto.bio, prev?.bio);
       const avatar = nextAvatar(dto.avatar, prev?.avatar, me.id, store.sharedItems, notFound);
-      const next: ProfileRecord = {
-        id: me.id,
-        createdAt: prev?.createdAt ?? now(),
-        ...(bio !== undefined ? { bio } : {}),
-        ...(avatar !== undefined ? { avatar } : {}),
-      };
-      store.profiles.save(next);
-      const posts = store.sharedItems.list().filter((r) => r.owner === me.id).length;
-      return profileDto(me, me, posts);
+      // 게시물·기본으로 바꾸면(avatar 키가 온 때) 직접 등록 그림은 버린다.
+      const keepOwn = dto.avatar === undefined ? prev?.avatarAt : undefined;
+      store.transaction(() => {
+        saveProfile(me, prev, { name, bio, avatar, avatarAt: keepOwn });
+        if (prev?.avatarAt !== undefined && keepOwn === undefined) store.avatarImages.remove(me.id);
+      });
+      return myProfile(me);
+    },
+
+    /** SHARE-009 2: 생성 풀·기기에서 고른 그림을 아바타로. 한 사람 한 장이라 덮어써 쌓이지 않는다. */
+    setAvatar(who: Who, dto: ProfileAvatarDto): ProfileDto {
+      const me = actorOf(who);
+      plan.require('share');
+      if (!imageInfo(dto.image)) throw new HttpError(415, 'not an image', 'upload.type');
+      const prev = store.profiles.get(me.id);
+      const at = now();
+      store.transaction(() => {
+        store.avatarImages.save({ id: me.id, createdAt: at, data: Buffer.from(dto.image).toString('base64url') });
+        saveProfile(me, prev, { name: prev?.name, bio: prev?.bio, avatar: undefined, avatarAt: at });
+      });
+      return myProfile(me);
+    },
+
+    avatarFile(who: Who, author: string): { file: Uint8Array; type: string } {
+      actorOf(who);
+      plan.require('share');
+      const person = personOf(author);
+      const blob = person && store.avatarImages.get(person.id);
+      const file = blob && Buffer.from(blob.data, 'base64url');
+      const info = file && imageInfo(file);
+      if (!file || !info) throw notFound();
+      return { file, type: `image/${info.type}` };
     },
 
     comments(who: Who, itemId: string): CommentDto[] {

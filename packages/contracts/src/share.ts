@@ -176,6 +176,7 @@ export function profileBio(raw: string): ProfileBio {
   return [...bio].length > PROFILE_BIO_MAX ? { rejected: 'long' } : { ok: bio };
 }
 export const UpdateProfileDto = v.strictObject({
+  name: v.optional(v.pipe(v.string(), v.maxLength(MEMBER_NAME_MAX * 4))),
   bio: v.optional(v.pipe(v.string(), v.maxLength(PROFILE_BIO_MAX * 4))),
   avatar: v.optional(v.nullable(v.pipe(v.string(), v.maxLength(64)))),
 });
@@ -186,9 +187,17 @@ export interface ProfileDto {
   host: boolean;
   mine: boolean;
   bio?: string;
+  /** 내 게시물 id를 아바타로 쓸 때. */
   avatar?: string;
+  /** 직접 등록한 아바타 그림의 판(바뀌면 새 주소). avatar와 함께 오지 않는다. */
+  avatarAt?: number;
   posts: number;
 }
+/** SHARE-009 2: 직접 등록 아바타. 보내는 쪽이 edge로 줄이고 host는 bytes 상한과 그림 형식만 잰다. */
+export const AVATAR_IMAGE = { edge: 512, bytes: 512 * 1024 } as const;
+export const AVATAR_BODY_MAX = AVATAR_IMAGE.bytes + 1024;
+export const ProfileAvatarDto = v.strictObject({ image: Bytes(AVATAR_IMAGE.bytes) });
+export type ProfileAvatarDto = v.InferOutput<typeof ProfileAvatarDto>;
 
 export const COMMENT_MAX = 300;
 export const MESSAGE_MAX = 1000;
