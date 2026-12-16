@@ -20,6 +20,7 @@ export {
   type Settlement,
 } from './fair-scheduler.ts';
 export { type ApiGraph, type ApiNode, inputAt } from './graph.ts';
+export { pruneIdleBranches } from './idle-branch.ts';
 export {
   canTransition,
   judge,

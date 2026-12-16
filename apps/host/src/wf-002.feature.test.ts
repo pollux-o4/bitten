@@ -346,4 +346,28 @@ describeFeature(feature, ({ Scenario, ScenarioOutline }) => {
       expect(got.terms?.VAEDecode?.desc).toBeTruthy();
     });
   });
+
+  Scenario('wf_002_idle_branch 꺼진 스위치 쪽 노드는 실행 그래프에서 빠진다', ({ Given, When, Then }) => {
+    let graph: ApiGraph;
+    let out: ApiGraph;
+    Given('스위치가 꺼져 있고 켜졌을 때만 쓰는 쪽에 설치 안 된 모델 로더가 달린 그래프가 있다', () => {
+      graph = {
+        text: { class_type: 'PrimitiveStringMultiline', inputs: { value: 'a cat' } },
+        upsampler: { class_type: 'CLIPLoader', inputs: { clip_name: 'missing.safetensors' } },
+        generate: { class_type: 'TextGenerateV2', inputs: { prompt: ['text', 0], clip: ['upsampler', 0] } },
+        switch: {
+          class_type: 'ComfySwitchNode',
+          inputs: { switch: false, on_false: ['text', 0], on_true: ['generate', 0] },
+        },
+        save: { class_type: 'PreviewAny', inputs: { source: ['switch', 0] } },
+      };
+    });
+    When('실행 그래프를 만들면', () => {
+      out = runGraph(graph, {});
+    });
+    Then('꺼진 쪽 로더와 그 로더만 쓰는 노드는 빠지고 다른 곳에서도 쓰는 노드는 남는다', () => {
+      expect(Object.keys(out).sort()).toEqual(['save', 'switch', 'text']);
+      expect(out.switch?.inputs).toEqual({ switch: false, on_false: ['text', 0] });
+    });
+  });
 });

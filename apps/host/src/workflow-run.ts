@@ -18,6 +18,7 @@ import {
   memberEditable,
   nearestAspect,
   type ProFeature,
+  pruneIdleBranches,
   type WorkflowOption,
   withoutDiskOutputs,
 } from '@bitten/domain';
@@ -43,7 +44,7 @@ interface Deps {
 
 export function runGraph(graph: ApiGraph, values: Record<string, unknown>): ApiGraph {
   try {
-    return applyValues(graph, values);
+    return pruneIdleBranches(applyValues(graph, values));
   } catch (err) {
     throw new HttpError(400, messageOf(err), 'request.invalid');
   }

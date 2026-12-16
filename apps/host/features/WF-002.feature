@@ -89,3 +89,8 @@ Feature: 워크플로 옵션 — ComfyUI가 고칠 수 있는 값은 모두 칸�
     Given 엔진의 한국어 번역에 VAEDecode 설명이 없다
     When 한국어로 VAEDecode 노드가 든 워크플로 상세를 받으면
     Then VAEDecode의 설명은 용어집 설명이다
+
+  Scenario: wf_002_idle_branch 꺼진 스위치 쪽 노드는 실행 그래프에서 빠진다
+    Given 스위치가 꺼져 있고 켜졌을 때만 쓰는 쪽에 설치 안 된 모델 로더가 달린 그래프가 있다
+    When 실행 그래프를 만들면
+    Then 꺼진 쪽 로더와 그 로더만 쓰는 노드는 빠지고 다른 곳에서도 쓰는 노드는 남는다
