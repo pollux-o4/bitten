@@ -271,6 +271,24 @@ export function createSharedGallery({ store, now, plan, note }: Deps) {
     return profileDto(me, me, posts);
   };
 
+  /** 수는 이 쪽 항목만 센다: 집계 Map이 방 전체가 아니라 쪽 크기에 비례(공간 O(쪽)). */
+  const tally = (page: readonly SharedItemRecord[], me: Actor) => {
+    const counts = new Map(page.map((r) => [r.id, 0]));
+    for (const c of store.comments.list()) {
+      const n = counts.get(c.item);
+      if (n !== undefined) counts.set(c.item, n + 1);
+    }
+    const likeCounts = new Map(page.map((r) => [r.id, 0]));
+    const likedByMe = new Set<string>();
+    for (const l of store.likes.list()) {
+      const n = likeCounts.get(l.item);
+      if (n === undefined) continue;
+      likeCounts.set(l.item, n + 1);
+      if (l.owner === me.id) likedByMe.add(l.item);
+    }
+    return { counts, likeCounts, likedByMe };
+  };
+
   return {
     /** 6·10: 방 사람 모두가 본다. 방장 Pro가 끝나면 402. */
     /** author가 있으면 그 사람 글만(프로필 격자). 모르는 author는 빈 목록. */
@@ -280,20 +298,7 @@ export function createSharedGallery({ store, now, plan, note }: Deps) {
       const filters: ListFilters<SharedItemRecord, SharedFilter> = { mine: (r) => r.owner === me.id };
       const where = author === undefined ? undefined : (r: SharedItemRecord) => authorOf(r.owner) === author;
       const page = pageOf(store.sharedItems.list(), q, filters, { keyOf: (r) => r.id, ...(where ? { where } : {}) });
-      // 수는 이 쪽 항목만 센다: 집계 Map이 방 전체가 아니라 쪽 크기에 비례(공간 O(쪽)).
-      const counts = new Map(page.map((r) => [r.id, 0]));
-      for (const c of store.comments.list()) {
-        const n = counts.get(c.item);
-        if (n !== undefined) counts.set(c.item, n + 1);
-      }
-      const likeCounts = new Map(page.map((r) => [r.id, 0]));
-      const likedByMe = new Set<string>();
-      for (const l of store.likes.list()) {
-        const n = likeCounts.get(l.item);
-        if (n === undefined) continue;
-        likeCounts.set(l.item, n + 1);
-        if (l.owner === me.id) likedByMe.add(l.item);
-      }
+      const { counts, likeCounts, likedByMe } = tally(page, me);
       return page.map((r) => toDto(r, me, counts.get(r.id) ?? 0, likeCounts.get(r.id) ?? 0, likedByMe.has(r.id)));
     },
 
