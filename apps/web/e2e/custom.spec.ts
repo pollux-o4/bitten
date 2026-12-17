@@ -58,6 +58,8 @@ test('cus_001_e2e 워크플로를 커스텀으로 올려 필요한 옵션만 바
   ).toBeVisible();
   await setSlotMode(page, '이미지', '나');
   await page.getByRole('button', { name: '저장 · 홈 칸 2개' }).click();
+  // 닫히는 동안의 설정 시트에도 같은 이름 칸이 있다: 시트가 사라진 뒤 실행 칸에 쓴다.
+  await expect(page.getByRole('dialog')).toHaveCount(0);
 
   await page.getByRole('textbox', { name: '프롬프트' }).fill(prompt);
   await page
