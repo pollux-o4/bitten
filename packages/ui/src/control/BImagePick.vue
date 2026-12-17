@@ -10,7 +10,8 @@ const props = defineProps<{
   hint?: string | undefined;
   busy?: boolean;
   /** 칸 비율: portrait(3:4, 인물 사진 기본) · square(나란히 놓는 좁은 칸). */
-  ratio?: 'portrait' | 'square';
+  /** compact: 폼 안 입력 칸. 폭과 상관없이 높이를 묶어(112~176px) 한 장이 화면을 덮지 않게, 그림은 자르지 않고 담는다. */
+  ratio?: 'portrait' | 'square' | 'compact';
   choose?: boolean;
 }>();
 const emit = defineEmits<{ pick: [file: File]; clear: []; choose: [el: HTMLElement] }>();
@@ -61,6 +62,8 @@ function drop(e: DragEvent) {
 .pick{position:relative;min-width:0}
 .area{position:relative;display:grid;place-items:center;aspect-ratio:3/4;border-radius:var(--r-control);overflow:hidden;cursor:pointer;transition:box-shadow var(--dur-fast)}
 .square .area{aspect-ratio:1}
+.compact .area{aspect-ratio:auto;height:clamp(112px,32vw,176px)}
+.compact .area img{object-fit:contain}
 .over .area{box-shadow:0 0 0 2px var(--accent)}
 .pick[aria-busy=true] .area{opacity:.6}
 .file{position:absolute;inset:0;opacity:0;cursor:pointer}

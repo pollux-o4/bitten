@@ -10,6 +10,7 @@ import FoldList from './FoldList.vue';
 import ImageCarousel from './ImageCarousel.vue';
 import OptionField from './OptionField.vue';
 import PickRow from './PickRow.vue';
+import QueueStrip from './QueueStrip.vue';
 
 /** CUS-001 실행: 노출 옵션만 채운다. image는 첫 이미지 옵션, prompt는 첫 프롬프트 옵션에 넣는다(뷰어 "편집"·"이 프롬프트로"). */
 const props = defineProps<{ custom: CustomDto; image?: string | undefined; prompt?: string | undefined }>();
@@ -71,6 +72,7 @@ async function submit() {
       <EnginePicker v-model="gen.engine.value" :engines="gen.pickable.value" />
       <PickRow :label="t('custom.run.count')"><BSegmented v-model="count" :label="t('custom.run.count')" :options="counts" even /></PickRow>
     </div>
+    <QueueStrip />
     <div class="actions">
       <BPressButton v-if="gen.role === 'owner'" variant="secondary" type="button" @click="emit('setup')">{{ t('custom.run.options') }}</BPressButton>
       <BPressButton variant="primary" type="submit" class="go" :loading="busy">{{ t('custom.run.go') }}</BPressButton>
