@@ -69,6 +69,8 @@ export interface GalleryPort {
   note: ComputedRef<string>;
   thumb: (id: string) => string;
   src: (id: string) => string;
+  /** 뷰어에 띄울 가벼운 판(없으면 src). 내려받기는 늘 src */
+  view?: (id: string) => string;
   reload: () => Promise<unknown>;
   favorite: (ids: readonly string[], on: boolean) => Promise<boolean>;
   move: (id: AssetActionId, ids: readonly string[]) => Promise<boolean>;

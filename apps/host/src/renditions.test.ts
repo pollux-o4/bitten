@@ -86,11 +86,17 @@ describe('GAL-001 격자 썸네일', () => {
       const tag = thumb.headers.get('etag') ?? '';
       const orig = await fetch(url('/api/assets/a1/file'));
       expect(orig.headers.get('content-type')).toBe('image/png');
-      expect(tag).toMatch(/^"[a-f0-9]{64}-t\d+"$/);
+      expect(tag).toMatch(/^"[a-f0-9]{64}-t\d+q\d+"$/);
       expect(tag).not.toBe(orig.headers.get('etag'));
       expect((await fetch(url('/api/assets/a1/file?size=thumb'), { headers: { 'if-none-match': tag } })).status).toBe(
         304,
       );
+
+      // 뷰어 판: 원본 해상도 그대로 WebP(바이트는 PNG보다 작게), 썸네일·원본과 다른 ETag.
+      const view = await fetch(url('/api/assets/a1/file?size=view'));
+      expect(view.headers.get('content-type')).toBe('image/webp');
+      expect((await sharp(new Uint8Array(await view.arrayBuffer())).metadata()).width).toBe(1024);
+      expect(view.headers.get('etag')).not.toBe(tag);
 
       // libvips가 못 읽는 파일은 원본으로 대신한다(격자가 비지 않게).
       const broken = await fetch(url('/api/assets/bad/file?size=thumb'));

@@ -29,6 +29,7 @@ export function ownerGallery(): GalleryPort {
     note: computed(() => ''),
     thumb: (id) => api.fileUrl(id, 'thumb'),
     src: (id) => api.fileUrl(id),
+    view: (id) => api.fileUrl(id, 'view'),
     reload,
     favorite: async (ids, on) => !!(await setFavorite(ids, on)),
     move: (id, ids) => flow.execute(id, ids),

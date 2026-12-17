@@ -193,7 +193,7 @@ useModal(root, {
         :class="{ 'in-next': enter === 1, 'in-prev': enter === -1 }"
         data-testid="viewer-pic"
         :style="{ ...gesture.style.value, '--r': `${asset.width} / ${asset.height}` }"
-        :src="g.src(asset.id)"
+        :src="g.view?.(asset.id) ?? g.src(asset.id)"
         :placeholder="g.thumb(asset.id)"
         :alt="altText(asset.prompt)"
         @shown="fly"

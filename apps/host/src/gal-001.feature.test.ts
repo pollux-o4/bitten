@@ -1,10 +1,12 @@
 import { describeFeature, loadFeature } from '@amiceli/vitest-cucumber';
 import { silentWav } from '@bitten/comfy';
 import type { MemberShelfAct } from '@bitten/contracts';
+import sharp from 'sharp';
 import { expect } from 'vitest';
 import type { HttpError } from './errors.ts';
 import { mediaFields } from './media.ts';
 import { type MemberShelf, shelfAct, shelfDto, shelfExpire } from './member-shelf.ts';
+import { createRenditions } from './renditions.ts';
 
 // GAL-001 6 사례의 정본은 features/GAL-001.feature.
 const feature = await loadFeature('apps/host/features/GAL-001.feature');
@@ -98,4 +100,25 @@ describeFeature(feature, ({ Scenario, ScenarioOutline }) => {
       });
     },
   );
+
+  Scenario('gal_001_view_rendition 뷰어 판은 원본 해상도 그대로 원본보다 훨씬 가볍다', ({ Given, When, Then }) => {
+    let png: Uint8Array = new Uint8Array();
+    let view: Uint8Array = new Uint8Array();
+    Given('1024×1024 PNG 결과가 있다', async () => {
+      // 사진처럼 결이 있는 그림(단색은 PNG도 작아 비교가 안 된다)
+      const noise = { type: 'gaussian' as const, mean: 128, sigma: 24 };
+      png = new Uint8Array(
+        await sharp({ create: { width: 1024, height: 1024, channels: 3 as const, noise, background: '#000' } })
+          .png()
+          .toBuffer(),
+      );
+    });
+    When('뷰어 판을 만들면', async () => {
+      view = (await createRenditions().view.render(async () => png, '"x-view"')).bytes;
+    });
+    Then('폭은 1024 그대로이고 바이트는 원본의 절반 이하다', async () => {
+      expect((await sharp(view).metadata()).width).toBe(1024);
+      expect(view.length).toBeLessThan(png.length / 2);
+    });
+  });
 });

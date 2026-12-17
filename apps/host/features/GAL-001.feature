@@ -31,3 +31,8 @@ Feature: GAL-001 6 참여자 정리(즐겨찾기·휴지통)
       | WAV 0.5초 | audio/wav | 0.5  |
       | OggS      | audio/ogg | 없음 |
       | 모름      | 그림      | 없음 |
+
+  Scenario: gal_001_view_rendition 뷰어 판은 원본 해상도 그대로 원본보다 훨씬 가볍다
+    Given 1024×1024 PNG 결과가 있다
+    When 뷰어 판을 만들면
+    Then 폭은 1024 그대로이고 바이트는 원본의 절반 이하다

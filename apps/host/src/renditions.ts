@@ -4,6 +4,9 @@ import sharp from 'sharp';
 
 export const THUMB_EDGE = 400;
 const THUMB_QUALITY = 78;
+/** 뷰어용: 원본 해상도 그대로 WebP q90(PNG의 약 15% 바이트, 눈으로 구분 어려움). 내려받기는 원본 */
+const VIEW_EDGE = 8192;
+const VIEW_QUALITY = 90;
 
 export interface Rendition {
   etag(original: string): string;
@@ -18,11 +21,11 @@ const original: Rendition = {
 };
 
 /** 줄인 WebP. 줄이지 못하는 파일(브라우저는 읽지만 libvips가 거부)은 원본으로 대신한다: 칸이 비는 것보다 느린 게 낫다. */
-function resized(cache: ThumbCache, edge: number): Rendition {
+function resized(cache: ThumbCache, edge: number, quality = THUMB_QUALITY): Rendition {
   return {
-    etag: (tag) => `${tag.slice(0, -1)}-t${edge}"`,
+    etag: (tag) => `${tag.slice(0, -1)}-t${edge}q${quality}"`,
     render: async (read, etag) => {
-      const thumb = await cache.get(etag, async () => makeThumb(await read(), edge)).catch(() => undefined);
+      const thumb = await cache.get(etag, async () => makeThumb(await read(), edge, quality)).catch(() => undefined);
       return thumb ? { bytes: thumb, type: 'image/webp' } : { bytes: await read(), type: PNG };
     },
   };
@@ -35,12 +38,16 @@ function soundRenditions(asset: Pick<AssetDto, 'id' | 'mime' | 'duration'>): Rec
       etag: (tag) => tag,
       render: async (read) => ({ bytes: await read(), type: asset.mime ?? 'application/octet-stream' }),
     },
+    view: {
+      etag: (tag) => tag,
+      render: async (read) => ({ bytes: await read(), type: asset.mime ?? 'application/octet-stream' }),
+    },
     thumb: { etag: (tag) => `${tag.slice(0, -1)}-art2"`, render: async () => ({ bytes: art, type: 'image/svg+xml' }) },
   };
 }
 
 export function createRenditions(cache: ThumbCache = createThumbCache()): Record<AssetFileSize, Rendition> {
-  return { original, thumb: resized(cache, THUMB_EDGE) };
+  return { original, view: resized(cache, VIEW_EDGE, VIEW_QUALITY), thumb: resized(cache, THUMB_EDGE) };
 }
 
 export interface ThumbCache {
@@ -89,11 +96,11 @@ export function createThumbCache({ maxBytes = 64 * 1024 * 1024 } = {}): ThumbCac
   };
 }
 
-export async function makeThumb(bytes: Uint8Array, edge = THUMB_EDGE): Promise<Uint8Array> {
+export async function makeThumb(bytes: Uint8Array, edge = THUMB_EDGE, quality = THUMB_QUALITY): Promise<Uint8Array> {
   const out = await sharp(bytes)
     .rotate()
     .resize(edge, edge, { fit: 'outside', withoutEnlargement: true })
-    .webp({ quality: THUMB_QUALITY })
+    .webp({ quality })
     .toBuffer();
   return new Uint8Array(out);
 }

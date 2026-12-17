@@ -3,7 +3,7 @@ import * as v from 'valibot';
 export const AssetLocation = v.picklist(['library', 'trash', 'vault']);
 export type AssetLocation = v.InferOutput<typeof AssetLocation>;
 
-export const AssetFileSize = v.picklist(['original', 'thumb']);
+export const AssetFileSize = v.picklist(['original', 'view', 'thumb']);
 export type AssetFileSize = v.InferOutput<typeof AssetFileSize>;
 
 export const AssetMedia = v.picklist(['image', 'audio']);
