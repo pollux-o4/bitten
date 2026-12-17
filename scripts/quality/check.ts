@@ -6,37 +6,7 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { type Caps, judge, type Rule } from './rule.ts';
-import { comments, fileSize, shortcuts } from './rules/basic.ts';
-import { copy } from './rules/copy.ts';
-import { deviceNeutral } from './rules/device-neutral.ts';
-import { docIds } from './rules/doc-ids.ts';
-import { e2eSteps } from './rules/e2e-steps.ts';
-import { glossary } from './rules/glossary.ts';
-import { motion } from './rules/motion.ts';
-import { plan } from './rules/plan.ts';
-import { publicBoundary } from './rules/public-boundary.ts';
-import { rest } from './rules/rest.ts';
-import { specCoverage } from './rules/spec-coverage.ts';
-import { duplication } from './rules/structure.ts';
-import { trace } from './rules/trace.ts';
-
-const base: Rule[] = [
-  fileSize,
-  shortcuts,
-  comments,
-  copy,
-  motion,
-  deviceNeutral,
-  glossary,
-  trace,
-  plan,
-  publicBoundary,
-  docIds,
-  duplication,
-  rest,
-  e2eSteps,
-];
-const rules = [...base, specCoverage(new Set(base.map((r) => r.spec)))];
+import { rules } from './rules/index.ts';
 
 const RATCHET = new URL('./ratchet.json', import.meta.url);
 const caps = JSON.parse(readFileSync(RATCHET, 'utf8')) as Caps;

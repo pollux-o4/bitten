@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { judge, type Rule } from './rule.ts';
+import { rules } from './rules/index.ts';
 
 const rule = (defaultCap?: number): Rule => ({
   name: 'r',
@@ -64,8 +65,13 @@ describe('test_001 설명 주석', () => {
 });
 
 describe('test_003 부채 자리', () => {
-  it('test_003_ratchet_points_files: 상한을 넘으면 센 자리를 많은 순으로 붙인다', () => {
-    const [msg] = judge(rule(), { a: 1 }, { counts: { a: 3 }, where: { a: ['x.ts', 'y.ts', 'y.ts'] } }).failures;
-    expect(msg).toContain('a: 3 > 상한 1 — y.ts×2, x.ts×1');
-  });
+  // 자리 없이 숫자만 내는 규칙은 넘쳤을 때 다시 돌려 찾아야 한다: 모든 규칙을 실제 저장소에 재서 막는다.
+  it('test_003_ratchet_points_files: 0보다 큰 측정값을 내는 규칙은 자리(notes)도 낸다', () => {
+    const silent = rules.flatMap((r) => {
+      const res = r.measure();
+      const named = Object.entries(res.counts ?? {}).filter(([k, n]) => n > 0 && !k.includes('/'));
+      return named.length && !res.notes?.length ? [`${r.name}: ${named.map(([k]) => k).join(',')}`] : [];
+    });
+    expect(silent).toEqual([]);
+  }, 60_000);
 });

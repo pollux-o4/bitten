@@ -30,7 +30,7 @@ export const copy: Rule = {
     const per = files.map((f) => [f, hangulLiterals(f)] as const);
     return {
       counts: { hangulLiterals: sum(files, (f) => per.find(([g]) => g === f)?.[1] ?? 0) },
-      where: { hangulLiterals: per.flatMap(([f, n]) => Array<string>(n).fill(f)) },
+      notes: per.filter(([, n]) => n > 0).map(([f, n]) => `${f}: ${n}`),
     };
   },
 };

@@ -85,6 +85,9 @@ export const motion: Rule = {
     for (const f of sources({ under: ['apps/web/src/', 'packages/ui/src/'], ext: /\.(vue|css|ts)$/ }))
       checkFile(f, ctx);
     ctx.counts.unverified = checkTable(ctx.spec, ctx.errors);
-    return { errors: ctx.errors, counts: ctx.counts, where: ctx.where };
+    const tally = Object.entries(ctx.where).flatMap(([k, fs]) =>
+      [...new Set(fs)].map((f) => `${k} ${f}×${fs.filter((g) => g === f).length}`),
+    );
+    return { errors: ctx.errors, counts: ctx.counts, notes: tally };
   },
 };
