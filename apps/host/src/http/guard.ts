@@ -25,8 +25,15 @@ export function isDirectLoopback(req: IncomingMessage): boolean {
   return LOOPBACK_HOST.test(req.headers.host ?? '');
 }
 
+const trustedOrigins = new Set<string>();
+// RELAY-001: 중계 공개 주소 하나만 정확히 허용(.env의 BITTEN_RELAY_URL에서).
+export function trustRelayOrigin(relayUrl: string): void {
+  const u = new URL(relayUrl);
+  trustedOrigins.add(`${u.protocol === 'ws:' ? 'http:' : 'https:'}//${u.host}`);
+}
+
 function isAllowedOrigin(origin: string): boolean {
-  return ORIGIN_PATTERNS.some((re) => re.test(origin));
+  return trustedOrigins.has(origin) || ORIGIN_PATTERNS.some((re) => re.test(origin));
 }
 
 function applyCors(req: IncomingMessage, res: ServerResponse): void {

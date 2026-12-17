@@ -6,6 +6,7 @@ import { createComfyImporter } from './comfy-import.ts';
 import { engineSpecs } from './config.ts';
 import { createEngineRegistry } from './engine-registry.ts';
 import { seedEngines } from './engine-seed.ts';
+import { trustRelayOrigin } from './http/guard.ts';
 import { createReconciler } from './jobs/reconcile.ts';
 import { createHttpTemplateSource } from './official-source.ts';
 import { devPlanFromEnv } from './plan.ts';
@@ -92,5 +93,7 @@ server.listen(port, '127.0.0.1', () => {
   console.log(`bitten host http://127.0.0.1:${address.port}`);
   // RELAY-001: 중계 주소·방 토큰이 있을 때만 바깥으로 터널을 연다(CFG-001: .env에만).
   const { BITTEN_RELAY_URL: relay, BITTEN_RELAY_TOKEN: room } = process.env;
-  if (relay && room) connectRelay(relay, room, address.port);
+  if (!relay || !room) return;
+  trustRelayOrigin(relay);
+  connectRelay(relay, room, address.port);
 });
