@@ -20,7 +20,27 @@ export type Cell = {
   label: string;
   fav: boolean;
   comfy: boolean;
+  /** 칸 가로/세로 — 낱장은 원본 비율, 더미는 정사각(GAL-001 원본 비율 배치) */
+  ratio: number;
 };
+const ratioOf = (a: GalleryPhoto | undefined) => (a?.width && a.height ? a.width / a.height : 1);
+function cellOf(s: Stack, i: number, thumb: (id: string) => string): Cell {
+  const ids = s.items.map((a) => a.id);
+  const head = s.items[0];
+  const one = ids.length === 1;
+  return {
+    kind: one ? 'one' : 'stack',
+    key: s.key,
+    i,
+    ids,
+    stack: s,
+    srcs: ids.slice(0, one ? 1 : 3).map(thumb),
+    label: one ? (head?.prompt ?? '') : t('gallery.stack.open', { count: ids.length }),
+    fav: s.items.some((a) => a.favorite),
+    comfy: one && head?.origin === 'comfyui',
+    ratio: one ? ratioOf(head) : 1,
+  };
+}
 export function galleryCells(items: readonly GalleryPhoto[], thumb: (id: string) => string) {
   let i = 0;
   const order: string[][] = [];
@@ -28,20 +48,8 @@ export function galleryCells(items: readonly GalleryPhoto[], thumb: (id: string)
   const days = galleryGroups(items).map((g) => {
     const cells: Cell[] = [];
     for (const s of g.stacks) {
-      const ids = s.items.map((a) => a.id);
-      const head = s.items[0];
-      const kind = ids.length > 1 ? 'stack' : 'one';
-      const c: Cell = {
-        kind,
-        key: s.key,
-        i: i++,
-        ids,
-        stack: s,
-        srcs: ids.slice(0, kind === 'stack' ? 3 : 1).map(thumb),
-        label: kind === 'stack' ? t('gallery.stack.open', { count: ids.length }) : (head?.prompt ?? ''),
-        fav: s.items.some((a) => a.favorite),
-        comfy: kind === 'one' && head?.origin === 'comfyui',
-      };
+      const c = cellOf(s, i++, thumb);
+      const ids = c.ids;
       cells.push(c);
       byKey.set(s.key, c);
       order.push(ids);

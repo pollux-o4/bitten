@@ -35,8 +35,31 @@ const LIBRARY = [
   asset(3, '고양이 수채화', 2 * HOUR),
   asset(4, '겨울 숲 오두막', 30 * HOUR),
 ];
+/** GAL-001 원본 비율 배치 극한 값: 세로·가로·정사각·파노라마(3:1 넘음)·세로 띠가 섞인 하루 + 한 장뿐인 날. */
+const SIZES: readonly (readonly [number, number])[] = [
+  [832, 1216],
+  [1216, 832],
+  [1024, 1024],
+  [768, 1344],
+  [1344, 768],
+  [2048, 512],
+  [896, 1152],
+  [1152, 896],
+  [512, 1536],
+  [1024, 1024],
+  [1536, 640],
+  [832, 1216],
+  [1216, 832],
+  [960, 1280],
+  [1280, 720],
+  [1024, 1024],
+];
+const MIXED = [
+  ...SIZES.map(([w, h], i) => ({ ...asset(10 + i, `원본 비율 ${w}×${h}`, i * 61_000), width: w, height: h })),
+  { ...asset(40, '하루 한 장', 30 * HOUR), width: 832, height: 1216 },
+];
 const withLibrary = async () => {
-  useBitten().state.assets = LIBRARY;
+  useBitten().state.assets = [...LIBRARY, ...MIXED];
 };
 
 const ownerView = {

@@ -288,7 +288,7 @@ onBeforeUnmount(() => {
             <BStackTile v-if="c.kind === 'stack'" :data-idx="c.i" :srcs="c.srcs" :count="c.ids.length" :alt="c.label" :share-id="c.ids[0]" :selection="selection(c)" @select="press(c)">
               <BGlassTag v-if="c.fav" class="fav" :aria-label="t('gallery.favorite.badge')"><BIcon name="heart" :size="12" /></BGlassTag>
             </BStackTile>
-            <BMediaTile v-else :data-idx="c.i" :span="1" :ratio="1" :src="c.srcs[0]" :alt="c.label" :share-id="c.ids[0]" :selection="selection(c)" @select="press(c)">
+            <BMediaTile v-else :data-idx="c.i" :span="1" :ratio="c.ratio" :src="c.srcs[0]" :alt="c.label" :share-id="c.ids[0]" :selection="selection(c)" @select="press(c)">
               <BGlassTag v-if="c.comfy" class="origin">{{ t('gallery.origin.comfyui') }}</BGlassTag>
               <BGlassTag v-if="c.fav" class="fav" :aria-label="t('gallery.favorite.badge')"><BIcon name="heart" :size="12" /></BGlassTag>
             </BMediaTile>
