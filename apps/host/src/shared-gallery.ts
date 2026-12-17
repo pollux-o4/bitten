@@ -257,23 +257,19 @@ export function createSharedGallery({ store, now, plan, note }: Deps) {
       ...(next.avatarAt !== undefined ? { avatarAt: next.avatarAt } : {}),
     });
   const myProfile = (me: Actor): ProfileDto => {
-    let posts = 0;
-    for (const r of store.sharedItems.list()) if (r.owner === me.id) posts++;
-    return profileDto(me, me, posts);
+    return profileDto(me, me, store.sharedItems.countJson('$.owner', me.id));
   };
 
   const engagement = (page: readonly SharedItemRecord[], me: Actor) => {
-    const comments = new Map(page.map((r) => [r.id, 0]));
-    for (const c of store.comments.list()) {
-      const n = comments.get(c.item);
-      if (n !== undefined) comments.set(c.item, n + 1);
+    const itemIds = page.map((r) => r.id);
+    const comments = new Map(itemIds.map((id) => [id, 0]));
+    for (const c of store.comments.whereJsonIn('$.item', itemIds)) {
+      comments.set(c.item, (comments.get(c.item) ?? 0) + 1);
     }
-    const likes = new Map(page.map((r) => [r.id, 0]));
+    const likes = new Map(itemIds.map((id) => [id, 0]));
     const liked = new Set<string>();
-    for (const l of store.likes.list()) {
-      const n = likes.get(l.item);
-      if (n === undefined) continue;
-      likes.set(l.item, n + 1);
+    for (const l of store.likes.whereJsonIn('$.item', itemIds)) {
+      likes.set(l.item, (likes.get(l.item) ?? 0) + 1);
       if (l.owner === me.id) liked.add(l.item);
     }
     return (r: SharedItemRecord): SharedItemDto =>
@@ -341,11 +337,11 @@ export function createSharedGallery({ store, now, plan, note }: Deps) {
       store.transaction(() => {
         store.sharedItems.remove(id);
         removeAttachmentBlobs(store.sharedImages, r);
-        for (const c of store.comments.list()) {
-          if (c.item === id) store.comments.remove(c.id);
+        for (const c of store.comments.whereJson('$.item', id)) {
+          store.comments.remove(c.id);
         }
-        for (const l of store.likes.list()) {
-          if (l.item === id) store.likes.remove(l.id);
+        for (const l of store.likes.whereJson('$.item', id)) {
+          store.likes.remove(l.id);
         }
       });
       note('unpublish', auditMember(me), id);
@@ -546,7 +542,7 @@ export function createSharedGallery({ store, now, plan, note }: Deps) {
       if (coveredR.size !== R.size) {
         throw new HttpError(400, 'missing recipient envelope', 'request.invalid');
       }
-      if (store.messages.list().some((m) => m.nonce === dto.nonce)) {
+      if (store.messages.hasJson('$.nonce', dto.nonce)) {
         throw new HttpError(400, 'duplicate nonce', 'request.invalid');
       }
       const rec: MessageRecord = {
@@ -572,29 +568,24 @@ export function createSharedGallery({ store, now, plan, note }: Deps) {
       } else {
         store.likes.remove(id);
       }
-      const likes = store.likes.list().filter((l) => l.item === itemId).length;
+      const likes = store.likes.countJson('$.item', itemId);
       return { likes, liked: on };
     },
 
     activity(who: Who): ActivityDto[] {
       const me = actorOf(who);
       plan.require('share');
-      const myItems = new Set(
-        store.sharedItems
-          .list()
-          .filter((r) => r.owner === me.id)
-          .map((r) => r.id),
-      );
+      const myItemIds = store.sharedItems.whereJson('$.owner', me.id).map((r) => r.id);
       const events: ActivityDto[] = [];
-      for (const l of store.likes.list()) {
-        if (myItems.has(l.item) && l.owner !== me.id) {
+      for (const l of store.likes.whereJsonIn('$.item', myItemIds)) {
+        if (l.owner !== me.id) {
           // id에 참여 id를 넣지 않는다(SHARE-009 5): 그림 + author 열쇠.
           const author = authorOf(l.owner);
           events.push({ id: `like:${l.item}:${author}`, kind: 'like', author, item: l.item, at: l.createdAt });
         }
       }
-      for (const c of store.comments.list()) {
-        if (myItems.has(c.item) && c.owner !== me.id) {
+      for (const c of store.comments.whereJsonIn('$.item', myItemIds)) {
+        if (c.owner !== me.id) {
           events.push({
             id: `comment:${c.id}`,
             kind: 'comment',

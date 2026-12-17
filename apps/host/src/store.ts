@@ -1,11 +1,11 @@
 // JOB-003
-import { existsSync, mkdirSync, readFileSync, renameSync } from 'node:fs';
+import { mkdirSync } from 'node:fs';
 import { readFile, unlink, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import type { AssetLocation, CustomDto, JobDto, SealKeyDto } from '@bitten/contracts';
+import type { CustomDto, JobDto, SealKeyDto } from '@bitten/contracts';
 import type { WorkflowReading } from '@bitten/domain';
-import { type AssetRecord, type AssetTable, createAssetTable, type ImageIo } from './asset-table.ts';
+import { type AssetTable, createAssetTable, type ImageIo } from './asset-table.ts';
 import type { PushSubscriptionRecord, VapidKeyRecord } from './push/records.ts';
 import type {
   AuditRecord,
@@ -23,6 +23,8 @@ import type {
   SharedImageRecord,
   SharedItemRecord,
 } from './share-records.ts';
+import { type Collection, createDocCollectionFactory } from './store-collection.ts';
+import { migrateLegacyAssets } from './store-legacy.ts';
 
 export { type AssetRecord, sha256Hex } from './asset-table.ts';
 
@@ -42,15 +44,6 @@ export interface EngineRecord {
 }
 
 type ImportCursorRecord = { id: string; createdAt: number; cursor: string };
-
-interface Collection<T extends { id: string; createdAt: number }> {
-  list(): T[];
-  ids(): string[];
-  get(id: string): T | undefined;
-  save(doc: T): void;
-  remove(id: string): void;
-  keep(count: number): void;
-}
 
 interface VaultDoc {
   id: string;
@@ -163,30 +156,7 @@ function createSqliteStore(path: string, images: ImageIo): Store {
     putJob: db.prepare('INSERT OR REPLACE INTO jobs (id, created_at, data) VALUES (?, ?, ?)'),
     delJob: db.prepare('DELETE FROM jobs WHERE id = ?'),
   };
-  db.exec(
-    'CREATE TABLE IF NOT EXISTS docs (kind TEXT NOT NULL, id TEXT NOT NULL, created_at INTEGER NOT NULL, data TEXT NOT NULL, PRIMARY KEY (kind, id))',
-  );
-  const d = {
-    list: db.prepare('SELECT data FROM docs WHERE kind = ? ORDER BY created_at DESC'),
-    ids: db.prepare('SELECT id FROM docs WHERE kind = ? ORDER BY created_at DESC'),
-    get: db.prepare('SELECT data FROM docs WHERE kind = ? AND id = ?'),
-    put: db.prepare('INSERT OR REPLACE INTO docs (kind, id, created_at, data) VALUES (?, ?, ?, ?)'),
-    del: db.prepare('DELETE FROM docs WHERE kind = ? AND id = ?'),
-    keep: db.prepare(
-      'DELETE FROM docs WHERE kind = ?1 AND id NOT IN (SELECT id FROM docs WHERE kind = ?1 ORDER BY created_at DESC LIMIT ?2)',
-    ),
-  };
-  const collection = <T extends { id: string; createdAt: number }>(kind: string): Collection<T> => ({
-    list: () => d.list.all(kind).map(parse<T>),
-    ids: () => d.ids.all(kind).map((row) => (row as { id: string }).id),
-    get: (id) => {
-      const row = d.get.get(kind, id);
-      return row ? parse<T>(row) : undefined;
-    },
-    save: (doc) => void d.put.run(kind, doc.id, doc.createdAt, JSON.stringify(doc)),
-    remove: (id) => void d.del.run(kind, id),
-    keep: (count) => void d.keep.run(kind, count),
-  });
+  const collection = createDocCollectionFactory(db);
   const parse = <T>(row: unknown): T => JSON.parse((row as { data: string }).data) as T;
   const listeners = new Set<() => void>();
   let inTx = false;
@@ -285,19 +255,6 @@ export function createFileStore(dir: string): Store {
       });
     },
   });
-  const legacy = join(dir, 'assets.json');
-  if (existsSync(legacy)) {
-    const now = Date.now();
-    for (const raw of JSON.parse(readFileSync(legacy, 'utf8')) as Array<AssetRecord & { hidden?: boolean }>) {
-      const { hidden, ...rest } = raw;
-      const location: AssetLocation = rest.location ?? (hidden ? 'trash' : 'library');
-      void store.assets.put({
-        ...rest,
-        location,
-        ...(location === 'trash' && rest.trashedAt === undefined ? { trashedAt: now } : {}),
-      });
-    }
-    renameSync(legacy, `${legacy}.migrated`);
-  }
+  migrateLegacyAssets(dir, store.assets);
   return store;
 }
