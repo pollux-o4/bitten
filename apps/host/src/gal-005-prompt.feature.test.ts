@@ -2,7 +2,7 @@ import { describeFeature, loadFeature } from '@amiceli/vitest-cucumber';
 import { type ApiGraph, requestedPrompt } from '@bitten/domain';
 import { expect } from 'vitest';
 import { repairPrompts } from './prompt-repair.ts';
-import { runPromptSource } from './prompt-repair-run.ts';
+import { repairUsedPrompts, runPromptSource } from './prompt-repair-run.ts';
 import type { AssetRecord, JobRecord } from './store.ts';
 
 // GAL-005 가져온·옛 결과 프롬프트 사례의 정본은 features/GAL-005-prompt.feature.
@@ -118,6 +118,48 @@ describeFeature(feature, ({ Scenario, ScenarioOutline }) => {
       });
       Then('프롬프트는 보낸 칸의 글 "사막 위 붉은 달"이다', () => {
         expect(rec.prompt).toBe(ASK);
+      });
+    },
+  );
+
+  Scenario(
+    'gal_005_used_from_run 탐침 전 결과도 프롬프트 선의 미리보기 글로 실제 프롬프트를 채운다',
+    ({ Given, When, Then }) => {
+      const LONG = 'A candid photograph of a red moon over the desert at dusk';
+      let rec = { id: 'a', jobId: 'j', prompt: ASK } as unknown as AssetRecord;
+      let engines: never;
+      let store: never;
+      Given('요청 글이 다듬기를 거쳐 미리보기 노드를 지나 인코더로 들어간 실행 기록이 있다', () => {
+        const run: ApiGraph = {
+          '10': box(ASK),
+          '14': { class_type: 'LLMEnhancer', inputs: { prompt: ['10', 0] } },
+          '13': { class_type: 'PreviewAny', inputs: { source: ['14', 0] } },
+          '6': enc(['13', 0]),
+        };
+        store = {
+          getJob: () => ({ id: 'j', engine: 'amd', promptId: 'p1' }),
+          customs: { get: () => undefined },
+        } as never;
+        engines = {
+          get: () => ({
+            history: async () => ({ items: [{ promptId: 'p1', images: [], graph: run, texts: { '13': [LONG] } }] }),
+          }),
+        } as never;
+      });
+      When('시작할 때 실제 프롬프트를 채우면', async () => {
+        await repairUsedPrompts(
+          {
+            list: () => [rec],
+            put: async (r) => {
+              rec = r;
+            },
+          },
+          store,
+          engines,
+        );
+      });
+      Then('실제 프롬프트는 미리보기 노드가 남긴 글이다', () => {
+        expect(rec.usedPrompt).toBe(LONG);
       });
     },
   );

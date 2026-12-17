@@ -28,3 +28,14 @@ export function usedPromptOf(texts: readonly string[], requested: string): strin
   const used = distinct.join('\n\n');
   return used && used !== requested.trim() ? used : undefined;
 }
+
+/**
+ * 탐침 없이 돈 옛 실행: 긍정 프롬프트 선의 출발 노드가 글을 남겼으면(워크플로에 원래 있던 PreviewAny 등) 그 글.
+ * nodeTexts는 엔진 기록의 노드별 글 출력.
+ */
+export function runTextsOnPrompt(graph: ApiGraph, nodeTexts: Readonly<Record<string, readonly string[]>>): string[] {
+  const negatives = negativeNodes(graph);
+  return [...promptLinks(graph)]
+    .filter(({ to }) => !negatives.has(to))
+    .flatMap(({ from }) => nodeTexts[String(from[0])] ?? []);
+}

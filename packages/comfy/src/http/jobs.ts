@@ -61,6 +61,13 @@ const imagesOf = (entry: HistoryEntry) =>
   ]);
 
 /** GEN-001 실제 프롬프트: 탐침 노드가 받은 글(PreviewAny ui.text). */
+const nodeTexts = (entry: HistoryEntry): Record<string, string[]> =>
+  Object.fromEntries(
+    Object.entries(entry.outputs ?? {})
+      .map(([id, out]) => [id, (out.text ?? []).filter((t): t is string => typeof t === 'string')] as const)
+      .filter(([, t]) => t.length > 0),
+  );
+
 const textsOf = (entry: HistoryEntry) =>
   Object.entries(entry.outputs ?? {}).flatMap(([id, out]) =>
     id.startsWith(PROBE_PREFIX) ? (out.text ?? []).filter((t): t is string => typeof t === 'string') : [],
@@ -196,7 +203,17 @@ export function createJobs(client: ComfyClient, id: string, socket?: SocketFacto
         if (entry.status?.status_str === 'error') return [];
         const images = imagesOf(entry);
         const graph = entry.prompt?.[2];
-        return images.length > 0 ? [{ promptId, images, ...(isApiGraph(graph) ? { graph } : {}) }] : [];
+        const texts = nodeTexts(entry);
+        return images.length > 0
+          ? [
+              {
+                promptId,
+                images,
+                ...(isApiGraph(graph) ? { graph } : {}),
+                ...(Object.keys(texts).length ? { texts } : {}),
+              },
+            ]
+          : [];
       });
       const last = entries.at(-1)?.[0];
       return { items, cursor: last ?? sinceCursor };
