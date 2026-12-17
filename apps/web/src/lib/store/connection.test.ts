@@ -20,7 +20,7 @@ describe('connection network listeners', () => {
     vi.restoreAllMocks();
   });
 
-  it('mobile_offline_banner_immediate: switches state.offline immediately on window offline event without waiting for polling', async () => {
+  it('host_001_offline_banner_immediate: switches state.offline immediately on window offline event without waiting for polling', async () => {
     await start();
     expect(state.offline).toBe(false);
 
@@ -30,7 +30,7 @@ describe('connection network listeners', () => {
     expect(state.offlineReason.length).toBeGreaterThan(0);
   });
 
-  it('mobile_reconnect_auto_clear: triggers immediate refresh on window online event and clears offline state', async () => {
+  it('host_001_reconnect_auto_clear: triggers immediate refresh on window online event and clears offline state', async () => {
     await start();
     window.dispatchEvent(new Event('offline'));
     expect(state.offline).toBe(true);

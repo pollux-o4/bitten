@@ -29,6 +29,12 @@
 - 연결 뒤 설치 위치·모델 폴더·GPU는 서버에 묻는다(`HOST-003`). 사용자에게 경로를 묻지 않는다.
 - 엔진 설치 자동화는 설치형 앱의 몫이다.
 
+## GPU·설치 경로 추천
+
+- host는 OS·아키텍처와 `nvidia-smi`·`rocm-smi` 출력으로 GPU 종류·최대 VRAM(GiB)을 판별해 설치 경로를 추천한다.
+- 추천 경로는 `win-nvidia-portable`(Windows + NVIDIA), `mac-desktop`(macOS arm64), `guide`(Linux·AMD·미감지·출력 오류 등 그 외) 세 가지다.
+- 감지 실패나 깨진 출력은 `vendor: 'none'`, `route: 'guide'`로 안전하게 폴백한다.
+
 ## 등록 확인
 
 - 화면 주소 칸은 스킴 없는 `host:port`를 `http://`로 받는다(http·https 외 스킴은 거절).
