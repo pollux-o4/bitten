@@ -110,7 +110,7 @@ const notifier = startNotify('member');
 watch(phase, (now, before) => {
   if (now === 'in' && (before === 'invite' || before === 'welcome')) void notifier.ask('invite');
 });
-addEventListener('hashchange', () => (tab.value = tabFromHash()));
+addEventListener('popstate', () => (tab.value = tabFromRoute()));
 provideGen(
   askAfterRun(
     memberGen({

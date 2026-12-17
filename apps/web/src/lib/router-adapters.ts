@@ -82,7 +82,7 @@ export class HashOrMemoryAdapter implements RouterAdapter {
   }
 
   read(): RouterLocation {
-    return this.stack[this.index].location;
+    return this.stack[this.index]?.location ?? { pathname: '/', search: '', hash: '' };
   }
 
   push(url: string, state: unknown = null): void {
@@ -105,7 +105,7 @@ export class HashOrMemoryAdapter implements RouterAdapter {
   }
 
   state(): unknown {
-    return this.stack[this.index].state;
+    return this.stack[this.index]?.state ?? null;
   }
 
   subscribe(listener: () => void): () => void {

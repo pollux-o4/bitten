@@ -155,12 +155,9 @@ export class HybridRouter implements AppRouter {
   setQuery(patch: Record<string, string | undefined>): void {
     const cur = this.current();
     const nextQuery: Record<string, string | undefined> = { ...cur.query, ...patch };
-    const url = this.serialize({
-      kind: cur.kind,
-      params: cur.params,
-      query: nextQuery,
-      hash: cur.hash || undefined,
-    });
+    const target: RouteTarget = { kind: cur.kind, params: cur.params, query: nextQuery };
+    if (cur.hash) target.hash = cur.hash;
+    const url = this.serialize(target);
     this.adapter.replace(url, this.adapter.state());
   }
 
