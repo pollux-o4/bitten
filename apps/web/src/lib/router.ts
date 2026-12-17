@@ -139,6 +139,23 @@ function serializeQuery(query?: Record<string, string | undefined>): string {
   return out;
 }
 
+/** SSoT route serialization lookup table keyed by RouteKind: O(1) lookup. */
+const SERIALIZE_ROUTES: Record<RouteKind, (p?: Record<string, string>) => string> = {
+  home: () => '/',
+  gallery: () => '/gallery',
+  'gallery.messages': () => '/gallery/messages',
+  'gallery.activity': () => '/gallery/activity',
+  settings: (p) => (p?.section ? `/settings/${encodeURIComponent(p.section)}` : '/settings'),
+  models: () => '/models',
+  vault: () => '/vault',
+  install: () => '/install',
+  help: () => '/help',
+  workflow: (p) => `/workflows/${encodeURIComponent(p?.workflowId ?? '')}`,
+  'gallery.post': (p) => `/gallery/posts/${encodeURIComponent(p?.postId ?? '')}`,
+  'gallery.author': (p) => `/gallery/authors/${encodeURIComponent(p?.authorId ?? '')}`,
+  'gallery.dm': (p) => `/gallery/messages/${encodeURIComponent(p?.authorId ?? '')}`,
+};
+
 export class HybridRouter implements AppRouter {
   constructor(private readonly adapter: RouterAdapter) {}
 
@@ -188,51 +205,8 @@ export class HybridRouter implements AppRouter {
   }
 
   serialize(target: RouteTarget): string {
-    const p = target.params;
-    let pathname: string;
-    switch (target.kind) {
-      case 'home':
-        pathname = '/';
-        break;
-      case 'gallery':
-        pathname = '/gallery';
-        break;
-      case 'gallery.messages':
-        pathname = '/gallery/messages';
-        break;
-      case 'gallery.activity':
-        pathname = '/gallery/activity';
-        break;
-      case 'settings':
-        pathname = p?.section ? `/settings/${encodeURIComponent(p.section)}` : '/settings';
-        break;
-      case 'models':
-        pathname = '/models';
-        break;
-      case 'vault':
-        pathname = '/vault';
-        break;
-      case 'install':
-        pathname = '/install';
-        break;
-      case 'help':
-        pathname = '/help';
-        break;
-      case 'workflow':
-        pathname = `/workflows/${encodeURIComponent(p?.workflowId ?? '')}`;
-        break;
-      case 'gallery.post':
-        pathname = `/gallery/posts/${encodeURIComponent(p?.postId ?? '')}`;
-        break;
-      case 'gallery.author':
-        pathname = `/gallery/authors/${encodeURIComponent(p?.authorId ?? '')}`;
-        break;
-      case 'gallery.dm':
-        pathname = `/gallery/messages/${encodeURIComponent(p?.authorId ?? '')}`;
-        break;
-      default:
-        pathname = '/';
-    }
+    const builder = SERIALIZE_ROUTES[target.kind];
+    const pathname = builder ? builder(target.params) : '/';
     const search = target.query ? serializeQuery(target.query) : '';
     const hash = target.hash ? (target.hash.charCodeAt(0) === 35 ? target.hash : `#${target.hash}`) : '';
     return `${pathname}${search}${hash}`;

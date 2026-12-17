@@ -5,6 +5,26 @@ import { serviceWorker } from './pwa/plugin.ts';
 
 export default defineConfig({
   plugins: [vue(), bootLoader(), serviceWorker()],
+  build: {
+    rolldownOptions: {
+      output: {
+        manualChunks(id) {
+          if (id.includes('node_modules')) {
+            if (id.includes('motion-v') || id.includes('framer-motion') || id.includes('motion-dom')) {
+              return 'vendor-motion';
+            }
+            if (id.includes('vue') || id.includes('@vue')) {
+              return 'vendor-vue';
+            }
+            return 'vendor';
+          }
+          if (id.includes('/packages/ui/')) {
+            return 'bitten-ui';
+          }
+        },
+      },
+    },
+  },
   optimizeDeps: {
     exclude: ['@bitten/ui', '@bitten/contracts', '@bitten/domain'],
   },

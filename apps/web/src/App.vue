@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { BGlassBar, BIcon, BPressButton, BSideBar, BTile, BTooltip, type NavItem, navMode, t } from '@bitten/ui';
-import { computed, onMounted, ref, watch, watchEffect } from 'vue';
+import { computed, defineAsyncComponent, onMounted, ref, watch, watchEffect } from 'vue';
 import { useAssetFlow } from './lib/asset-flow';
 import { useOwnerAssist } from './lib/assist-owner';
 import { useHostRecovery } from './lib/desktop';
@@ -24,23 +24,24 @@ import { useBitten } from './lib/store';
 import { navOf } from './lib/surfaces';
 import { useToast } from './lib/toast';
 import { routeHash, VIEWS, type View } from './lib/views';
-import AssetInfoEdit from './views/AssetInfoEdit.vue';
-import AssistDock from './views/AssistDock.vue';
-import GalleryView from './views/GalleryView.vue';
-import GraceNotice from './views/GraceNotice.vue';
-import HelpView from './views/HelpView.vue';
 import HomeView, { type HomeIntent } from './views/HomeView.vue';
-import InstallGuide from './views/InstallGuide.vue';
-import InstallView from './views/InstallView.vue';
-import ModelsView from './views/ModelsView.vue';
-import NotifyAsk from './views/NotifyAsk.vue';
-import OwnerViewerTools from './views/OwnerViewerTools.vue';
-import SettingsView from './views/SettingsView.vue';
-import UndoToast from './views/UndoToast.vue';
-import UpdateNotice from './views/UpdateNotice.vue';
-import VaultView from './views/VaultView.vue';
-import ViewerOverlay from './views/ViewerOverlay.vue';
-import WorkflowView from './views/WorkflowView.vue';
+
+const AssetInfoEdit = defineAsyncComponent(() => import('./views/AssetInfoEdit.vue'));
+const AssistDock = defineAsyncComponent(() => import('./views/AssistDock.vue'));
+const GalleryView = defineAsyncComponent(() => import('./views/GalleryView.vue'));
+const GraceNotice = defineAsyncComponent(() => import('./views/GraceNotice.vue'));
+const HelpView = defineAsyncComponent(() => import('./views/HelpView.vue'));
+const InstallGuide = defineAsyncComponent(() => import('./views/InstallGuide.vue'));
+const InstallView = defineAsyncComponent(() => import('./views/InstallView.vue'));
+const ModelsView = defineAsyncComponent(() => import('./views/ModelsView.vue'));
+const NotifyAsk = defineAsyncComponent(() => import('./views/NotifyAsk.vue'));
+const OwnerViewerTools = defineAsyncComponent(() => import('./views/OwnerViewerTools.vue'));
+const SettingsView = defineAsyncComponent(() => import('./views/SettingsView.vue'));
+const UndoToast = defineAsyncComponent(() => import('./views/UndoToast.vue'));
+const UpdateNotice = defineAsyncComponent(() => import('./views/UpdateNotice.vue'));
+const VaultView = defineAsyncComponent(() => import('./views/VaultView.vue'));
+const ViewerOverlay = defineAsyncComponent(() => import('./views/ViewerOverlay.vue'));
+const WorkflowView = defineAsyncComponent(() => import('./views/WorkflowView.vue'));
 
 const notifier = startNotify('owner');
 provideGen(askAfterRun(ownerGen(), () => notifier.ask('generate')));
