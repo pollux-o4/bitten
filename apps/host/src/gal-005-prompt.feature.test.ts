@@ -1,8 +1,7 @@
 import { describeFeature, loadFeature } from '@amiceli/vitest-cucumber';
 import { type ApiGraph, requestedPrompt } from '@bitten/domain';
-import { expect } from 'vitest';
-import { repairPrompts } from './prompt-repair.ts';
-import { repairUsedPrompts, runPromptSource } from './prompt-repair-run.ts';
+import { describe, expect, it } from 'vitest';
+import { repairAllPrompts } from './prompt-repair-run.ts';
 import type { AssetRecord, JobRecord } from './store.ts';
 
 // GAL-005 가져온·옛 결과 프롬프트 사례의 정본은 features/GAL-005-prompt.feature.
@@ -69,13 +68,17 @@ describeFeature(feature, ({ Scenario, ScenarioOutline }) => {
       rec = { id: 'a', prompt: stored, media: undefined } as unknown as AssetRecord;
     });
     When('시작할 때 프롬프트를 고치면', async () => {
-      await repairPrompts({
-        list: () => [rec],
-        bytes: async () => pngWith(graph),
-        put: async (r) => {
-          rec = r;
+      await repairAllPrompts(
+        {
+          list: () => [rec],
+          bytes: async () => pngWith(graph),
+          put: async (r) => {
+            rec = r;
+          },
         },
-      });
+        { getJob: () => undefined, customs: { get: () => undefined } } as never,
+        { get: () => undefined } as never,
+      );
     });
     Then('프롬프트는 {string}이다', () => {
       expect(rec.prompt).toBe(ex['결과']);
@@ -96,16 +99,17 @@ describeFeature(feature, ({ Scenario, ScenarioOutline }) => {
         '18:4': enc(['18:43', 0]),
       };
       let rec = { id: 'a', jobId: 'j', prompt: '$' } as unknown as AssetRecord;
-      let fromRun: (a: AssetRecord) => Promise<string | undefined>;
+      let store: never;
+      let engines: never;
       Given('그래프 없는 그림의 프롬프트가 "$"이고 엔진 기록에 실행 그래프가 남아 있다', () => {
         const job = { id: 'j', engine: 'amd', promptId: 'p1', custom: 'c' } as unknown as JobRecord;
-        fromRun = runPromptSource(
-          { getJob: () => job, customs: { get: () => ({ exposed: ['18:44.value'] }) } } as never,
-          { get: () => ({ history: async () => ({ items: [{ promptId: 'p1', images: [], graph: run }] }) }) } as never,
-        );
+        store = { getJob: () => job, customs: { get: () => ({ exposed: ['18:44.value'] }) } } as never;
+        engines = {
+          get: () => ({ history: async () => ({ items: [{ promptId: 'p1', images: [], graph: run }] }) }),
+        } as never;
       });
       When('시작할 때 프롬프트를 고치면', async () => {
-        await repairPrompts(
+        await repairAllPrompts(
           {
             list: () => [rec],
             bytes: async () => new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]),
@@ -113,7 +117,8 @@ describeFeature(feature, ({ Scenario, ScenarioOutline }) => {
               rec = r;
             },
           },
-          fromRun,
+          store,
+          engines,
         );
       });
       Then('프롬프트는 보낸 칸의 글 "사막 위 붉은 달"이다', () => {
@@ -147,9 +152,10 @@ describeFeature(feature, ({ Scenario, ScenarioOutline }) => {
         } as never;
       });
       When('시작할 때 실제 프롬프트를 채우면', async () => {
-        await repairUsedPrompts(
+        await repairAllPrompts(
           {
             list: () => [rec],
+            bytes: async () => null,
             put: async (r) => {
               rec = r;
             },
@@ -163,4 +169,46 @@ describeFeature(feature, ({ Scenario, ScenarioOutline }) => {
       });
     },
   );
+});
+
+describe('gal_005_repair_all_prompts', () => {
+  it('gal_005_history_once 두 복구를 함께 실행해도 엔진당 history는 1회만 호출한다', async () => {
+    const LONG = 'A candid photograph of a red moon over the desert at dusk';
+    const run: ApiGraph = {
+      '10': box(ASK),
+      '14': { class_type: 'LLMEnhancer', inputs: { prompt: ['10', 0] } },
+      '13': { class_type: 'PreviewAny', inputs: { source: ['14', 0] } },
+      '6': enc(['13', 0]),
+    };
+    let rec = { id: 'a', jobId: 'j', prompt: '$' } as unknown as AssetRecord;
+    let historyCalls = 0;
+    const store = {
+      getJob: () => ({ id: 'j', engine: 'amd', promptId: 'p1' }),
+      customs: { get: () => undefined },
+    } as never;
+    const engines = {
+      get: () => ({
+        history: async () => {
+          historyCalls++;
+          return { items: [{ promptId: 'p1', images: [], graph: run, texts: { '13': [LONG] } }] };
+        },
+      }),
+    } as never;
+
+    await repairAllPrompts(
+      {
+        list: () => [rec],
+        bytes: async () => new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]),
+        put: async (r) => {
+          rec = r;
+        },
+      },
+      store,
+      engines,
+    );
+
+    expect(historyCalls).toBe(1);
+    expect(rec.prompt).toBe(ASK);
+    expect(rec.usedPrompt).toBe(LONG);
+  });
 });

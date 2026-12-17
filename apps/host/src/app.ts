@@ -19,8 +19,7 @@ import { createMemberPasskeys } from './member-passkey.ts';
 import { webauthn } from './member-passkey-webauthn.ts';
 import { catalogFor } from './model-catalog.ts';
 import { createPlanService } from './plan.ts';
-import { repairPrompts } from './prompt-repair.ts';
-import { repairUsedPrompts, runPromptSource } from './prompt-repair-run.ts';
+import { repairAllPrompts } from './prompt-repair-run.ts';
 import { createRenditions } from './renditions.ts';
 import { routes } from './routes/index.ts';
 import { createSharePolicy } from './share.ts';
@@ -83,9 +82,9 @@ export function createApp(rawDeps: HostDeps): Server {
   void purgeExpired();
   void deps.store.assets.backfill().catch((err) => console.error('asset backfill failed', err));
   // 요청 글을 먼저 고친 뒤 실제 글을 채운다(실제 글이 요청과 같은지 비교하므로)
-  void repairPrompts(deps.store.assets, runPromptSource(deps.store, deps.engines))
-    .then(() => repairUsedPrompts(deps.store.assets, deps.store, deps.engines))
-    .catch((err) => console.error('prompt repair failed', err));
+  void repairAllPrompts(deps.store.assets, deps.store, deps.engines).catch((err) =>
+    console.error('prompt repair failed', err),
+  );
   const purgeTimer = setInterval(() => void purgeExpired(), DAY_MS);
   purgeTimer.unref();
   const catalog = catalogFor(deps.engines, deps.modelDirs, deps.now);

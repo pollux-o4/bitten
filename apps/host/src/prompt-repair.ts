@@ -32,10 +32,23 @@ function promptFromFile(bytes: Uint8Array, name = ''): string | undefined {
   return undefined;
 }
 
-interface PromptRepairStore {
+export type PromptRepairStore = {
   list(): AssetRecord[];
   bytes(id: string): Promise<Uint8Array | null>;
   put(record: AssetRecord): Promise<void>;
+};
+
+/** 자산 하나의 깨진 프롬프트를 파일 또는 실행 기록으로 고친다. 바꿀 필요가 없으면 undefined. */
+export async function repairOnePrompt(
+  a: AssetRecord,
+  bytesOf: (id: string) => Promise<Uint8Array | null>,
+  fromRun: (a: AssetRecord) => Promise<string | undefined>,
+): Promise<AssetRecord | undefined> {
+  if (a.media === 'audio' || !brokenPrompt(a.prompt)) return undefined;
+  const bytes = await bytesOf(a.id);
+  const prompt = (bytes ? promptFromFile(bytes, a.sourceId ?? '') : undefined) ?? (await fromRun(a));
+  if (!prompt || prompt === a.prompt) return undefined;
+  return { ...a, prompt };
 }
 
 /** 엔진이 받은 그래프에서 요청 글: 사용자가 보낸 칸(keys)의 글이 먼저, 없으면 그래프 규칙. */
@@ -45,25 +58,4 @@ export function promptFromRun(graph: ApiGraph, keys: readonly string[]): string 
     if (typeof v === 'string' && v.trim() && !MODEL_FILE.test(v)) return v.trim();
   }
   return safePrompt(graph) || undefined;
-}
-
-/**
- * 시작할 때 한 번: 깨진 프롬프트만 고친다. 파일 속 그래프가 먼저, 없으면(bitten 결과는 그래프를 넣지 않음)
- * fromRun(엔진 실행 기록)으로. 고칠 수 없으면 그대로. 고친 자산 목록.
- */
-export async function repairPrompts(
-  assets: PromptRepairStore,
-  fromRun: (a: AssetRecord) => Promise<string | undefined> = async () => undefined,
-): Promise<AssetRecord[]> {
-  const fixed: AssetRecord[] = [];
-  for (const a of assets.list()) {
-    if (a.media === 'audio' || !brokenPrompt(a.prompt)) continue;
-    const bytes = await assets.bytes(a.id);
-    const prompt = (bytes ? promptFromFile(bytes, a.sourceId ?? '') : undefined) ?? (await fromRun(a));
-    if (!prompt || prompt === a.prompt) continue;
-    const next = { ...a, prompt };
-    await assets.put(next);
-    fixed.push(next);
-  }
-  return fixed;
 }
