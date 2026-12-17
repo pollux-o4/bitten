@@ -206,6 +206,9 @@ useModal(root, {
 .pic{width:min(100cqw,100cqh * (var(--r)));height:min(100cqh,100cqw / (var(--r)));transition:transform var(--dur-base) var(--spring)}
 .pic[data-flying]{transition:none}
 .sheet{position:absolute;z-index:2;left:0;right:0;bottom:0;margin:0 auto calc(12px + env(safe-area-inset-bottom));max-width:560px;width:calc(100% - 24px);box-sizing:border-box;transition:opacity var(--dur-fade) var(--ease-out),transform var(--dur-base) var(--ease-out),visibility 0s}
+.sheet{animation:sheet-in var(--dur-base) var(--ease-out) 140ms backwards}
+/* 열 때: 사진이 썸네일 자리에서 먼저 날아와 자리를 잡은 뒤 시트가 올라온다(시선이 사진→정보 차례로) */
+@keyframes sheet-in{from{opacity:0;transform:translateY(16px)}}
 .sheet.off{opacity:0;transform:translateY(16px);visibility:hidden;pointer-events:none;transition:opacity var(--dur-fade) var(--ease-out),transform var(--dur-base) var(--ease-out),visibility 0s var(--dur-base)}
 .title-row{display:flex;flex-wrap:wrap;align-items:flex-start;gap:8px}
 .prompt-wrap{flex:1 1 0;min-width:0;margin:0 0 4px}
@@ -223,6 +226,6 @@ useModal(root, {
 /* 키가 낮으면 그림만 줄고 재생기는 폭을 지킨다(iPhone 8에서 파형이 밖으로 새던 문제) */
 .art{width:max(96px,min(100%,100cqh - 96px));aspect-ratio:1;border-radius:var(--r-photo);display:block}
 .deck{width:100%;box-sizing:border-box}
-@media (prefers-reduced-motion: reduce){.pic{transition:none}.sheet,.sheet.off{transform:none}}
+@media (prefers-reduced-motion: reduce){.pic{transition:none}.sheet,.sheet.off{transform:none}@keyframes sheet-in{from{opacity:0}}}
 .broken{display:grid;justify-items:center;gap:8px;color:var(--ink-muted);font-size:var(--fs-footnote)}
 </style>
