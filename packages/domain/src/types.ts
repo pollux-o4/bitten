@@ -98,6 +98,8 @@ export interface NodeLocale {
 export interface HistoryItem {
   readonly promptId: string;
   readonly images: readonly ImageRef[];
+  /** 엔진이 실제로 받은 그래프(GAL-005: 파일에 그래프가 없는 옛 결과의 프롬프트 복구) */
+  readonly graph?: ApiGraph;
 }
 
 export interface HistoryPage {

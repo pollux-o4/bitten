@@ -20,6 +20,7 @@ import { webauthn } from './member-passkey-webauthn.ts';
 import { catalogFor } from './model-catalog.ts';
 import { createPlanService } from './plan.ts';
 import { repairPrompts } from './prompt-repair.ts';
+import { runPromptSource } from './prompt-repair-run.ts';
 import { createRenditions } from './renditions.ts';
 import { routes } from './routes/index.ts';
 import { createSharePolicy } from './share.ts';
@@ -81,7 +82,9 @@ export function createApp(rawDeps: HostDeps): Server {
   const purgeExpired = () => assets.purgeExpired().catch((err) => console.error('trash purge failed', err));
   void purgeExpired();
   void deps.store.assets.backfill().catch((err) => console.error('asset backfill failed', err));
-  void repairPrompts(deps.store.assets).catch((err) => console.error('prompt repair failed', err));
+  void repairPrompts(deps.store.assets, runPromptSource(deps.store, deps.engines)).catch((err) =>
+    console.error('prompt repair failed', err),
+  );
   const purgeTimer = setInterval(() => void purgeExpired(), DAY_MS);
   purgeTimer.unref();
   const catalog = catalogFor(deps.engines, deps.modelDirs, deps.now);

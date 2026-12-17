@@ -4,6 +4,7 @@ import {
   type ComfyPort,
   executionErrorText,
   type ImageRef,
+  isApiGraph,
   PROBE_PREFIX,
   PromptRejected,
   progressOf,
@@ -25,6 +26,8 @@ interface PromptResponse {
 }
 
 interface HistoryEntry {
+  /** [번호, promptId, 그래프, …] */
+  readonly prompt?: readonly unknown[];
   readonly status?: {
     readonly status_str?: string;
     readonly messages?: ReadonlyArray<unknown>;
@@ -192,7 +195,8 @@ export function createJobs(client: ComfyClient, id: string, socket?: SocketFacto
       const items = slice.flatMap(([promptId, entry]) => {
         if (entry.status?.status_str === 'error') return [];
         const images = imagesOf(entry);
-        return images.length > 0 ? [{ promptId, images }] : [];
+        const graph = entry.prompt?.[2];
+        return images.length > 0 ? [{ promptId, images, ...(isApiGraph(graph) ? { graph } : {}) }] : [];
       });
       const last = entries.at(-1)?.[0];
       return { items, cursor: last ?? sinceCursor };

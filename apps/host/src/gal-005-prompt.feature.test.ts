@@ -2,7 +2,8 @@ import { describeFeature, loadFeature } from '@amiceli/vitest-cucumber';
 import { type ApiGraph, requestedPrompt } from '@bitten/domain';
 import { expect } from 'vitest';
 import { repairPrompts } from './prompt-repair.ts';
-import type { AssetRecord } from './store.ts';
+import { runPromptSource } from './prompt-repair-run.ts';
+import type { AssetRecord, JobRecord } from './store.ts';
 
 // GAL-005 가져온·옛 결과 프롬프트 사례의 정본은 features/GAL-005-prompt.feature.
 const feature = await loadFeature('apps/host/features/GAL-005-prompt.feature');
@@ -45,7 +46,7 @@ function pngWith(graph: ApiGraph): Uint8Array {
   return Uint8Array.from([137, 80, 78, 71, 13, 10, 26, 10, ...chunk]);
 }
 
-describeFeature(feature, ({ ScenarioOutline }) => {
+describeFeature(feature, ({ Scenario, ScenarioOutline }) => {
   ScenarioOutline('gal_005_requested_prompt 그래프에서 요청 글만 고른다', ({ Given, When, Then }, ex) => {
     let graph: ApiGraph = {};
     let text = '';
@@ -80,4 +81,44 @@ describeFeature(feature, ({ ScenarioOutline }) => {
       expect(rec.prompt).toBe(ex['결과']);
     });
   });
+
+  Scenario(
+    'gal_005_repair_from_run 파일에 그래프가 없으면 엔진 실행 기록에서 보낸 칸의 글로 고친다',
+    ({ Given, When, Then }) => {
+      // 요청 글(18:44)이 지시문(18:14)과 이어져 들어가는 실제 모양: 그래프 규칙만으로는 더 긴 지시문을 고른다.
+      const run: ApiGraph = {
+        '18:44': box(ASK),
+        '18:14': box('$ You are a prompt engineer. Rewrite the request above into a long English caption.'),
+        '18:43': {
+          class_type: 'StringConcatenate',
+          inputs: { string_a: ['18:44', 0], string_b: ['18:14', 0], delimiter: '$' },
+        },
+        '18:4': enc(['18:43', 0]),
+      };
+      let rec = { id: 'a', jobId: 'j', prompt: '$' } as unknown as AssetRecord;
+      let fromRun: (a: AssetRecord) => Promise<string | undefined>;
+      Given('그래프 없는 그림의 프롬프트가 "$"이고 엔진 기록에 실행 그래프가 남아 있다', () => {
+        const job = { id: 'j', engine: 'amd', promptId: 'p1', custom: 'c' } as unknown as JobRecord;
+        fromRun = runPromptSource(
+          { getJob: () => job, customs: { get: () => ({ exposed: ['18:44.value'] }) } } as never,
+          { get: () => ({ history: async () => ({ items: [{ promptId: 'p1', images: [], graph: run }] }) }) } as never,
+        );
+      });
+      When('시작할 때 프롬프트를 고치면', async () => {
+        await repairPrompts(
+          {
+            list: () => [rec],
+            bytes: async () => new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]),
+            put: async (r) => {
+              rec = r;
+            },
+          },
+          fromRun,
+        );
+      });
+      Then('프롬프트는 보낸 칸의 글 "사막 위 붉은 달"이다', () => {
+        expect(rec.prompt).toBe(ASK);
+      });
+    },
+  );
 });
