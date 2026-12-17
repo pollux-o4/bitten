@@ -26,6 +26,7 @@ import {
   type MemberSigninResultDto,
   type MemberWorkflowDto,
   type MessageDto,
+  type OwnerPairDto,
   type ProfileAvatarDto,
   type ProfileDto,
   type PublishPostDto,
@@ -45,6 +46,14 @@ import {
 import { events, request, requestBytes, requestWire, wireInit } from './http';
 import { keptBytes } from './kept-bytes';
 import { isLoopbackHost } from './loopback';
+
+export const ownerPairApi = {
+  issue: () => request<OwnerPairDto>(API.ownerPairings, 'POST', {}),
+  claim: (code: string) => request<void>(API.ownerDevices, 'POST', { code }),
+};
+export const pairUrl = (code: string, origin: string) => `${origin}/#pair/${code}`;
+const PAIR = /^#pair\/([\w-]{16,128})$/;
+export const pairCode = (hash: string): string | undefined => PAIR.exec(hash)?.[1];
 
 export const shareApi = {
   state: () => request<ShareStateDto>(API.share),

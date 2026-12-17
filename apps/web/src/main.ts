@@ -4,9 +4,16 @@ import { boot } from './lib/boot';
 import { watchFailures } from './lib/http';
 import { startInstall } from './lib/install';
 import { reopenAsMember } from './lib/member-session';
-import { isMemberEntry, markJoined, WELCOME_HASH } from './lib/share-api';
+import { isMemberEntry, markJoined, ownerPairApi, pairCode, WELCOME_HASH } from './lib/share-api';
 
 boot();
+
+// SHARE-016: 이 PC 화면의 QR로 연 폰은 코드를 방장 쿠키로 바꾸고 주소에서 코드를 지운 뒤 방장 화면으로 연다.
+const pairing = pairCode(location.hash);
+if (pairing) {
+  history.replaceState(null, '', location.pathname);
+  await ownerPairApi.claim(pairing).catch(() => undefined);
+}
 startInstall(); // 설치 신호(beforeinstallprompt)는 설정을 열기 전에 온다
 
 // SHARE-001: 초대 링크로 왔거나 이미 들어온 참여자는 제공자 화면 대신 참여자 앱만 연다(같은 주소로 들어온 경우).

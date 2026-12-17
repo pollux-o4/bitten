@@ -96,6 +96,8 @@ export const API = {
   sharedDmKeys: '/api/share/dm-keys',
   sharedDmKeysOf: '/api/share/dm-keys/:author',
   shareJoin: '/api/share/memberships',
+  ownerPairings: '/api/owner/pairings',
+  ownerDevices: '/api/owner/devices',
   appManifest: '/api/app.webmanifest',
   memberMe: '/api/member/me',
   memberAssist: '/api/member/assist',

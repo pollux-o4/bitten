@@ -3,6 +3,7 @@ import { BIcon, BListGroup, BListRow, BPressButton, BSearch, locale, t } from '@
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { useOwnerAssist } from '../lib/assist-owner';
 import { checkUpdate, here, installStatus, run, steps, updateChecking } from '../lib/install';
+import { isLoopbackHost } from '../lib/loopback';
 import { useRouteItem } from '../lib/nav';
 import { useNotify } from '../lib/notify/app';
 import { planView, usePlan } from '../lib/plan';
@@ -19,6 +20,7 @@ import EngineSettings from './settings/EngineSettings.vue';
 import HostSettings from './settings/HostSettings.vue';
 import McpSettings from './settings/McpSettings.vue';
 import NotifySettings from './settings/NotifySettings.vue';
+import OwnerPairSettings from './settings/OwnerPairSettings.vue';
 import PlanSettings from './settings/PlanSettings.vue';
 import PrivacySettings from './settings/PrivacySettings.vue';
 import SettingsGroup from './settings/SettingsGroup.vue';
@@ -26,6 +28,8 @@ import ShareSettings from './settings/ShareSettings.vue';
 
 const { state, loadStorage, loadEngines } = useBitten();
 const route = useRouteItem('settings');
+/** SHARE-016: 폰 연결 QR은 이 PC 화면에서만 만든다. */
+const atThisPc = isLoopbackHost(location.hostname);
 const page = computed(() => settingsPage(route.item.value, state.offline));
 const groups = computed(() => visibleMap(state.offline));
 const { enabled: assistOn, activeLink } = useOwnerAssist();
@@ -108,6 +112,7 @@ watch(() => state.offline, loadAll);
       <SettingsGroup v-else-if="page === 'device'" :order="0">
         <InstallPanel :status="installStatus" :here="here" :progress="steps.progress.value" :folded="steps.folded.value" @act="run" @fold="steps.fold" @check="steps.recheck" :updating="updateChecking" @check-update="checkUpdate" />
         <HostSettings @connected="loadAll" />
+        <OwnerPairSettings v-if="atThisPc" />
       </SettingsGroup>
       <SettingsGroup v-else-if="page === 'assist'" :order="0"><AssistSettings /></SettingsGroup>
       <SettingsGroup v-else-if="page === 'share'" :order="0"><ShareSettings /></SettingsGroup>

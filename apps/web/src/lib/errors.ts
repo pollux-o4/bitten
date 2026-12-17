@@ -47,6 +47,8 @@ export const errorCopy: Record<ErrorCode, CopyKey> = {
   'share.sessionEnded': 'error.share.sessionEnded',
   'share.memberOnly': 'error.share.memberOnly',
   'share.ownerOnly': 'error.share.ownerOnly',
+  'share.pairLocalOnly': 'error.share.pairLocalOnly',
+  'share.pairInvalid': 'error.share.pairInvalid',
   'share.notAllowed': 'error.share.notAllowed',
   'share.paused': 'error.share.paused',
   'share.notPublished': 'error.share.notPublished',

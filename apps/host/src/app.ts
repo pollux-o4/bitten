@@ -18,6 +18,7 @@ import { createMcpTransport } from './mcp/transport.ts';
 import { createMemberPasskeys } from './member-passkey.ts';
 import { webauthn } from './member-passkey-webauthn.ts';
 import { catalogFor } from './model-catalog.ts';
+import { createOwnerPairing, ownerTokenOf } from './owner-pairing.ts';
 import { createPlanService } from './plan.ts';
 import { repairAllPrompts } from './prompt-repair-run.ts';
 import { createNotifier, withNotify } from './push/notifier.ts';
@@ -72,6 +73,17 @@ export function createApp(rawDeps: HostDeps): Server {
     dev: deps.devPlan,
   });
   const renditions = createRenditions();
+  const pairing = createOwnerPairing({
+    now: deps.now,
+    random: (n) => crypto.getRandomValues(new Uint8Array(n)),
+    tokens: {
+      has: (h) => !!deps.store.ownerDevices.get(h),
+      add: (h) => deps.store.ownerDevices.save({ id: h, createdAt: deps.now() }),
+      clear: () => {
+        for (const id of deps.store.ownerDevices.ids()) deps.store.ownerDevices.remove(id);
+      },
+    },
+  });
   const share = createSharePolicy({
     store: deps.store,
     now: deps.now,
@@ -119,7 +131,8 @@ export function createApp(rawDeps: HostDeps): Server {
   // SHARE-001 8: 라우트보다 먼저, 참여자는 허용 목록 안에서만. 거절이면 응답을 쓰고 undefined.
   const identify = async (req: IncomingMessage, res: ServerResponse, path: string): Promise<Who | undefined> => {
     try {
-      const who = await share.identify(req, path);
+      const token = ownerTokenOf(req.headers);
+      const who: Who = token && pairing.verify(token) ? { kind: 'owner' } : await share.identify(req, path);
       share.admit(who, path);
       return who;
     } catch (err) {
@@ -147,6 +160,7 @@ export function createApp(rawDeps: HostDeps): Server {
         share,
         passkeys,
         accounts,
+        pairing,
         mcpStatus: mcp.status,
         gallery,
         who,

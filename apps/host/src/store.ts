@@ -116,6 +116,7 @@ export interface Store {
   shareAudit: Collection<AuditRecord>;
   shareConfig: Collection<ShareConfig>;
   sharePasskeys: Collection<PasskeyRecord>;
+  ownerDevices: Collection<{ id: string; createdAt: number }>;
   sealed: Collection<SealedRecord>;
   sharedItems: Collection<SharedItemRecord>;
   sharedImages: Collection<SharedImageRecord>;
@@ -181,6 +182,7 @@ function createSqliteStore(path: string, images: ImageIo): Store {
     shareAudit: collection<AuditRecord>('share-audit'),
     shareConfig: collection<ShareConfig>('share-config'),
     sharePasskeys: collection<PasskeyRecord>('share-passkey'),
+    ownerDevices: collection<{ id: string; createdAt: number }>('owner-device'),
     sealed: collection<SealedRecord>('sealed'),
     sharedItems: collection<SharedItemRecord>('shared-item'),
     sharedImages: collection<SharedImageRecord>('shared-image'),

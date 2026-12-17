@@ -31,9 +31,9 @@ export const inviteSteps = (links: InviteLinks) =>
   });
 
 // 휴대폰 카메라가 화면에서 읽기 쉬운 중간 오류 정정.
-const qr = (url: string) => encode(url, { ecc: 'M', border: 0 }).data;
+export const qrModules = (url: string) => encode(url, { ecc: 'M', border: 0 }).data;
 export const inviteItems = (links: InviteLinks): InviteItem[] =>
-  inviteSteps(links).map((s) => ({ ...s, modules: qr(s.url) }));
+  inviteSteps(links).map((s) => ({ ...s, modules: qrModules(s.url) }));
 
 export function inviteMessage(links: InviteLinks): string {
   const steps = inviteSteps(links);

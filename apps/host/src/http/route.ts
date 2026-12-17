@@ -7,6 +7,7 @@ import type { HostDeps } from '../deps.ts';
 import { HttpError } from '../errors.ts';
 import type { MemberPasskeys } from '../member-passkey.ts';
 import type { Catalog } from '../model-catalog.ts';
+import type { OwnerPairing } from '../owner-pairing.ts';
 import type { PlanService } from '../plan.ts';
 import type { Rendition } from '../renditions.ts';
 import type { SharePolicy, Who } from '../share.ts';
@@ -38,6 +39,7 @@ interface RouteCtx {
   share: SharePolicy;
   passkeys: MemberPasskeys;
   accounts: MemberAccounts;
+  pairing: OwnerPairing;
   gallery: SharedGallery;
   mcpStatus: () => McpStatusDto;
   who: Who;

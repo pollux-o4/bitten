@@ -44,6 +44,7 @@ export const memberTokenOf = (headers: IncomingMessage['headers']): string | und
 
 const OPEN_PATHS: ReadonlySet<string> = new Set([
   API.shareJoin,
+  API.ownerDevices,
   API.appManifest,
   API.memberSessionChallenges,
   API.memberSessions,

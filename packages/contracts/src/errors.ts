@@ -46,6 +46,8 @@ export const ERROR_CODES = [
   'share.sessionEnded',
   'share.memberOnly',
   'share.ownerOnly',
+  'share.pairLocalOnly',
+  'share.pairInvalid',
   'share.notAllowed',
   'share.paused',
   'share.nodeMissing',

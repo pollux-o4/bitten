@@ -65,6 +65,11 @@ export interface MemberSaltsResultDto {
   authSalt: string;
   wrapSalt: string;
 }
+/** SHARE-016: 폰이 보내는 짝 코드(base64url 32바이트). */
+export const OwnerClaimDto = v.strictObject({ code: v.pipe(v.string(), v.regex(/^[\w-]{16,128}$/)) });
+export type OwnerClaimDto = v.InferOutput<typeof OwnerClaimDto>;
+export const OwnerPairDto = v.strictObject({ code: v.string(), expiresAt: v.number() });
+export type OwnerPairDto = v.InferOutput<typeof OwnerPairDto>;
 export const PasswordSigninDto = v.strictObject({ name: v.pipe(v.string(), v.maxLength(64)), auth: Auth });
 export type PasswordSigninDto = v.InferOutput<typeof PasswordSigninDto>;
 export const MemberLeaveDto = v.strictObject({

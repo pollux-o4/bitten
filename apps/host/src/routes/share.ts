@@ -13,6 +13,7 @@ import {
   MemberShelfActDto,
   type MemberSigninResultDto,
   type MemberWorkflowDto,
+  OwnerClaimDto,
   PASSKEY_BODY_MAX,
   PasskeyResponseDto,
   PasswordSigninDto,
@@ -29,7 +30,8 @@ import { parseDto, type Route, readJson, readWire, route } from '../http/route.t
 import { cancelJob } from '../jobs/reconcile.ts';
 import { enginesFor, jobsFor } from '../jobs/view.ts';
 import { type ShelfChange, shelfAct, shelfDto, shelfExpire } from '../member-shelf.ts';
-import { MEMBER_COOKIE, memberTokenOf, originOf, type Who } from '../share-access.ts';
+import { ownerCookie } from '../owner-pairing.ts';
+import { callerOf, MEMBER_COOKIE, memberTokenOf, originOf, type Who } from '../share-access.ts';
 import type { MemberRecord } from '../share-records.ts';
 import { memberRun } from '../share-run.ts';
 import { memberOptions } from '../workflow-run.ts';
@@ -61,6 +63,23 @@ const memberOf = (who: Who): MemberRecord => {
 };
 
 export const shareRoutes: Route[] = [
+  // SHARE-016: 짝 코드는 이 PC에서만 만들고, 교환 실패는 이유를 하나로(코드 존재를 숨김).
+  route('POST', API.ownerPairings, ({ pairing, who, req }) => {
+    const local = who.kind === 'owner' && callerOf(req.headers, undefined) === 'owner';
+    const issued = pairing.issue(local);
+    if ('error' in issued) throw new HttpError(403, 'pair from this PC only', 'share.pairLocalOnly');
+    return { status: 201, json: issued };
+  }),
+  route('POST', API.ownerDevices, async ({ pairing, req }) => {
+    const dto = parseDto(OwnerClaimDto, await readJson(req, 512));
+    const claimed = pairing.claim(dto.code);
+    if ('error' in claimed) throw new HttpError(401, 'pair code invalid', 'share.pairInvalid');
+    return {
+      status: 201,
+      json: { ok: true },
+      headers: { 'set-cookie': ownerCookie(claimed.token, '; Max-Age=31536000') },
+    };
+  }),
   route('GET', API.share, async ({ share }) => ({ json: await share.state() })),
   route('POST', API.shareInvites, async ({ plan, share }) => {
     plan.require('share');
