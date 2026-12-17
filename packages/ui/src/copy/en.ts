@@ -41,6 +41,7 @@ const dict = {
   'control.fold.more': 'Expand',
   'control.fold.less': 'Collapse',
   'asset.alt.workflow': 'Image made with a workflow',
+  'viewer.more.label': 'More',
   'viewer.download.label': 'Download',
   'gallery.title.default': 'Gallery',
   'gallery.origin.comfyui': 'Made in ComfyUI',

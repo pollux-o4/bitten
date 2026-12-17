@@ -38,6 +38,7 @@ export const ko = {
   'control.fold.more': '펼치기',
   'control.fold.less': '접기',
   'asset.alt.workflow': '워크플로로 만든 이미지',
+  'viewer.more.label': '더보기',
   'viewer.download.label': '내려받기',
   'gallery.title.default': '갤러리',
   'gallery.origin.comfyui': 'ComfyUI에서 만듦',
