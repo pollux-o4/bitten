@@ -55,7 +55,7 @@ export function incomingIndex(graph: ApiGraph): IncomingIndex {
 }
 
 /** 노드로 들어오는 선. */
-export const linksInto = (graph: ApiGraph, id: string) => Object.values(graph[id]?.inputs ?? {}).filter(isLink);
+const linksInto = (graph: ApiGraph, id: string) => Object.values(graph[id]?.inputs ?? {}).filter(isLink);
 
 export function* promptLinksFromIndex(
   index: IncomingIndex,

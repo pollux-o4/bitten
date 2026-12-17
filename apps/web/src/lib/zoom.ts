@@ -3,7 +3,7 @@
  * 초점 고정 확대 · 가장자리 넘김 고무줄 · 놓으면 제자리로. DOM·시간 없음 → O(1).
  */
 export type Zoom = Readonly<{ s: number; x: number; y: number }>;
-export type Size = Readonly<{ w: number; h: number }>;
+type Size = Readonly<{ w: number; h: number }>;
 export type Frame = Readonly<{ stage: Size; pic: Size }>;
 
 export const UNZOOMED: Zoom = { s: 1, x: 0, y: 0 };
@@ -13,7 +13,7 @@ export const ZOOM = { max: 4, tap: 2.5, step: 1.25, floor: 0.7 } as const;
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 
 /** iOS식 고무줄: 넘친 만큼 점점 덜 따라온다(dim 이상은 못 감). */
-export const rubber = (over: number, dim: number) =>
+const rubber = (over: number, dim: number) =>
   dim <= 0 ? 0 : (1 - 1 / ((Math.abs(over) * 0.55) / dim + 1)) * dim * Math.sign(over);
 
 /** 배율 s에서 사진이 무대를 넘는 반쪽 길이 = 이동 한계. */
@@ -30,7 +30,7 @@ export function zoomAt(z: Zoom, k: number, fx: number, fy: number, f: Frame, liv
 }
 
 /** 이동을 한계 안으로. live면 한계 밖은 고무줄로 늦춘다(손가락이 끄는 중). */
-export function fit(z: Zoom, f: Frame, live = false): Zoom {
+function fit(z: Zoom, f: Frame, live = false): Zoom {
   const s = live ? z.s : clamp(z.s, 1, ZOOM.max);
   if (!live && s <= 1) return UNZOOMED;
   const m = reach(f, s);

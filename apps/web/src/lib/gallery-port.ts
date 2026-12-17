@@ -8,7 +8,12 @@ import type { ShelfPhase } from './photo-source';
 export type GalleryRole = 'owner' | 'member';
 
 export type GalleryPhoto = Pick<AssetDto, 'id' | 'prompt' | 'model' | 'width' | 'height' | 'createdAt' | 'favorite'> &
-  Partial<Pick<AssetDto, 'usedPrompt' | 'seed' | 'origin' | 'location' | 'trashedAt' | 'media' | 'mime' | 'duration' | 'name' | 'tags'>>;
+  Partial<
+    Pick<
+      AssetDto,
+      'usedPrompt' | 'seed' | 'origin' | 'location' | 'trashedAt' | 'media' | 'mime' | 'duration' | 'name' | 'tags'
+    >
+  >;
 
 export type GalleryView = 'all' | 'fav' | 'shared' | 'trash';
 export type GalleryAct = 'favorite' | 'share' | 'publish' | 'vault' | 'trash';
@@ -54,7 +59,7 @@ export function viewerActs(role: GalleryRole, at: { inGallery: boolean; sharing:
   );
 }
 
-export interface Publishable {
+interface Publishable {
   bytes: Uint8Array;
   settings?: Record<string, unknown> | undefined;
   /** 소리 등 그림이 아닌 원본(GAL-001 7). 없으면 PNG 그림. */
