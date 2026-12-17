@@ -24,6 +24,14 @@ Ko-fi 멤버십이 Discord 역할을 주고, 발급 봇은 그 역할만 보고 
 - 타임스탬프가 허용 범위(기본 300초) 밖이거나 헤더가 깨졌으면 거절한다.
 - `transaction.completed` 이벤트만 `{orderId, email, plan: 'pro'}`로 변환하고, 그 외 이벤트나 필수 필드 누락은 무시(`ignore`)한다.
 - 웹훅 비밀키는 환경 변수로만 주입하고, 이메일·비밀키는 로그에 남기지 않는다.
+- 대기자 등록(`POST /waitlist`, 2KiB 이하)은 이메일·동의 검증과 IP당 분당 5회 제한을 적용하고 중복 이메일은 200으로 무시한다.
+- 대기자 수 조회(`GET /waitlist/count`)와 `OPTIONS` 응답은 `WAITLIST_ORIGIN` 단일 출처 CORS만 허용하며 이메일 원문은 로그에 남기지 않는다.
+
+## 토스페이먼츠 결제
+
+- `GET /buy`에서 토스페이먼츠 결제위젯 v2를 열고 `POST /payments/toss/order`로 서버 가격(`BITTEN_PRICE_KRW`)과 무작위 `orderId`를 받아 결제한다.
+- `GET /payments/toss/success`는 저장된 금액과 일치할 때만 토스 confirm API를 호출하고, `DONE`이면 기존 발급 경로로 라이선스 키를 발급한다(같은 `orderId` 멱등).
+- `TOSS_SECRET_KEY`·`TOSS_CLIENT_KEY`·`BITTEN_PRICE_KRW`는 환경 변수로만 주입하며, 미설정 시 503으로 거절한다.
 
 ## 검증
 

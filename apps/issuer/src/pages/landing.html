@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>bitten · 내 PC의 ComfyUI를 폰에서</title>
+<meta name="description" content="앱 하나로 ComfyUI 설치부터 생성까지. 휴대폰에서도 내 PC로 그림을 만든다.">
+<style>
+:root{--bg:#0f1012;--fg:#eceae6;--mute:#9a978f;--line:#26272b;--accent:#e8b04a;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 system-ui,-apple-system,"Pretendard","Apple SD Gothic Neo",sans-serif}
+main{max-width:720px;margin:0 auto;padding:72px 24px 96px}
+h1{font-size:clamp(32px,6vw,48px);line-height:1.15;letter-spacing:-.02em;margin:0 0 16px}
+.lead{color:var(--mute);font-size:18px;margin:0 0 40px}
+ul{list-style:none;padding:0;margin:0 0 48px;display:grid;gap:20px}
+li{border-top:1px solid var(--line);padding-top:16px}
+li b{display:block;margin-bottom:4px}
+li span{color:var(--mute)}
+form{display:flex;flex-wrap:wrap;gap:8px}
+input[type=email]{flex:1 1 240px;min-height:48px;padding:0 16px;border:1px solid var(--line);border-radius:10px;background:#16171a;color:var(--fg);font:inherit}
+button{min-height:48px;padding:0 22px;border:0;border-radius:10px;background:var(--accent);color:#1a1405;font:inherit;font-weight:600;cursor:pointer}
+button:active{transform:scale(.97)}
+button:disabled{opacity:.5}
+.consent{flex-basis:100%;display:flex;gap:8px;align-items:center;color:var(--mute);font-size:14px}
+#msg{min-height:24px;margin-top:12px;font-size:14px}
+#count{color:var(--mute);font-size:14px;margin-top:4px}
+</style>
+</head>
+<body>
+<main>
+  <h1>내 PC의 ComfyUI를<br>폰에서 그대로</h1>
+  <p class="lead">앱 하나로 설치부터 생성까지 클릭으로 끝. 밖에서도 휴대폰으로 내 그래픽카드를 씀.</p>
+  <ul>
+    <li><b>클릭 한 번 설치</b><span>그래픽카드를 알아보고 맞는 ComfyUI를 받아 설정까지 해 줌.</span></li>
+    <li><b>폰에서 바로 접속</b><span>PC 화면의 QR을 찍으면 끝. 따로 앱을 깔거나 네트워크를 설정하지 않음.</span></li>
+    <li><b>워크플로는 그대로</b><span>쓰던 노드와 모델을 바꾸지 않음. bitten은 그 위에서 조작만 쉽게 함.</span></li>
+  </ul>
+  <form id="wl">
+    <input id="email" type="email" required placeholder="이메일" autocomplete="email" aria-label="이메일">
+    <button id="go" type="submit">출시 알림 받기</button>
+    <label class="consent"><input id="agree" type="checkbox" required> 출시 소식을 이메일로 받는 데 동의(언제든 취소 가능)</label>
+  </form>
+  <p id="msg" role="status"></p>
+  <p id="count"></p>
+</main>
+<script>
+const api = document.documentElement.dataset.api || '';
+const msg = document.getElementById('msg');
+const showCount = () => fetch(api + '/waitlist/count').then(r => r.ok ? r.json() : null)
+  .then(d => { if (d && d.count > 0) document.getElementById('count').textContent = `${d.count}명이 기다리는 중`; })
+  .catch(() => {});
+document.getElementById('wl').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const go = document.getElementById('go');
+  go.disabled = true; msg.textContent = '';
+  try {
+    const r = await fetch(api + '/waitlist', { method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ email: document.getElementById('email').value, consent: document.getElementById('agree').checked }) });
+    msg.textContent = r.ok ? '등록 완료. 출시하면 가장 먼저 알려 드림.' : r.status === 429 ? '잠시 후 다시 시도해 주세요.' : '이메일 주소를 다시 확인해 주세요.';
+    if (r.ok) showCount();
+  } catch { msg.textContent = '연결이 안 됨. 잠시 후 다시 시도해 주세요.'; }
+  go.disabled = false;
+});
+showCount();
+</script>
+</body>
+</html>
