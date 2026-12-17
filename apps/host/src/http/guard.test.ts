@@ -1,6 +1,6 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { describe, expect, it } from 'vitest';
-import { admitBrowser, admitHost, trustRelayOrigin } from './guard.ts';
+import { admitHost } from './guard.ts';
 
 const status = (host: string) => {
   let code = 200;
@@ -26,27 +26,5 @@ describe('host_001 tailnet 경계', () => {
       'evil.ts.net.example.com',
     ])
       expect(status(bad), bad).toBe(421);
-  });
-});
-
-describe('relay_001 중계 Origin', () => {
-  const post = (origin: string) => {
-    let code = 200;
-    const res = {
-      setHeader: () => {},
-      writeHead: (c: number) => {
-        code = c;
-        return { end: () => {} };
-      },
-    } as unknown as ServerResponse;
-    admitBrowser({ method: 'POST', headers: { origin } } as IncomingMessage, res);
-    return code;
-  };
-
-  it('relay_001_trusts_only_configured_relay_origin', () => {
-    expect(post('https://relay.example.app')).toBe(403);
-    trustRelayOrigin('wss://relay.example.app');
-    expect(post('https://relay.example.app')).toBe(200);
-    expect(post('https://other.example.app')).toBe(403);
   });
 });

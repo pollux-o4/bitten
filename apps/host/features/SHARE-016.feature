@@ -35,3 +35,10 @@ Feature: 방장 본인 폰 페어링(QR)
     When 이 PC가 짝 코드를 만들고 밖의 폰이 그 코드로 기기를 등록하면
     Then 폰은 방장 쿠키를 받고 방장 화면을 연다
     And 같은 코드는 다시 쓸 수 없다
+
+  Scenario: share_016_relay_origin_qr_pairing Relay 출처에서 QR 연결
+    Given host가 떠 있고 중계 출처가 등록되어 있다
+    When 등록되지 않은 출처에서 POST 요청을 보내면
+    Then 403으로 막힌다
+    When 등록된 중계 출처에서 방장 짝 코드로 기기를 등록하면
+    Then 201로 방장 쿠키를 받는다

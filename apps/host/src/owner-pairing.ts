@@ -13,6 +13,34 @@ interface OwnerTokenStore {
   clear(): void;
 }
 
+interface SecretRepository<T> {
+  get(key: string): T | undefined;
+  set(key: string, value: T): void;
+  delete(key: string): void;
+  clear(): void;
+}
+
+const createMemoryRepo = <T>(): SecretRepository<T> => {
+  const map = new Map<string, T>();
+  return {
+    get: (k) => map.get(k),
+    set: (k, v) => {
+      map.set(k, v);
+    },
+    delete: (k) => {
+      map.delete(k);
+    },
+    clear: () => map.clear(),
+  };
+};
+
+const adaptTokenStore = (store: OwnerTokenStore): SecretRepository<true> => ({
+  get: (k) => (store.has(k) ? true : undefined),
+  set: (k) => store.add(k),
+  delete: () => {},
+  clear: () => store.clear(),
+});
+
 export interface OwnerPairingDeps {
   now: () => number;
   random: (n: number) => Uint8Array;
@@ -48,20 +76,32 @@ const sha256 = (value: string): string => createHash('sha256').update(value).dig
 const toBase64Url = (bytes: Uint8Array): string => Buffer.from(bytes).toString('base64url');
 
 export function createOwnerPairing({ now, random, tokens = new Set<string>() }: OwnerPairingDeps): OwnerPairing {
-  const codes = new Map<string, PairCodeRecord>();
-  /** 만료·사용된 코드는 발급 때 치운다(코드 표가 무한히 자라지 않게). */
-  const sweep = () => {
-    const t = now();
-    for (const [k, r] of codes) if (r.used || t >= r.expiresAt) codes.delete(k);
+  const codes = createMemoryRepo<PairCodeRecord>();
+  const tokenRepo = adaptTokenStore(tokens);
+  const queue: Array<{ key: string; expiresAt: number }> = [];
+  let head = 0;
+
+  /** 만료 시각 순 큐에서 지난 항목만 O(1) 분할상환으로 치운다. */
+  const sweep = (t: number) => {
+    for (let item = queue[head]; item && item.expiresAt <= t; item = queue[++head]) {
+      codes.delete(item.key);
+    }
+    if (head > 1024 && head * 2 >= queue.length) {
+      queue.splice(0, head);
+      head = 0;
+    }
   };
 
   return {
     issue(fromLoopback: boolean): OwnerPairIssueResult {
       if (!fromLoopback) return { error: 'forbidden' };
-      sweep();
+      const t = now();
+      sweep(t);
       const code = toBase64Url(random(SECRET_BYTES));
-      const expiresAt = now() + OWNER_PAIR_TTL_MS;
-      codes.set(sha256(code), { expiresAt, used: false });
+      const key = sha256(code);
+      const expiresAt = t + OWNER_PAIR_TTL_MS;
+      codes.set(key, { expiresAt, used: false });
+      queue.push({ key, expiresAt });
       return { code, expiresAt };
     },
 
@@ -73,18 +113,20 @@ export function createOwnerPairing({ now, random, tokens = new Set<string>() }: 
       if (now() >= record.expiresAt) return { error: 'expired' };
       record.used = true;
       const token = toBase64Url(random(SECRET_BYTES));
-      tokens.add(sha256(token));
+      tokenRepo.set(sha256(token), true);
       return { token };
     },
 
     verify(token: string): boolean {
       if (!token) return false;
-      return tokens.has(sha256(token));
+      return tokenRepo.get(sha256(token)) === true;
     },
 
     revokeAll(): void {
       codes.clear();
-      tokens.clear();
+      queue.length = 0;
+      head = 0;
+      tokenRepo.clear();
     },
   };
 }

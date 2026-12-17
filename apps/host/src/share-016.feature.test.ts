@@ -5,6 +5,7 @@ import { API } from '@bitten/contracts';
 import { afterAll, expect } from 'vitest';
 import { createApp } from './app.ts';
 import { createEngineRegistry } from './engine-registry.ts';
+import { trustRelayOrigin } from './http/guard.ts';
 import {
   createOwnerPairing,
   OWNER_PAIR_TTL_MS,
@@ -207,6 +208,39 @@ describeFeature(feature, ({ Scenario }) => {
 
     Then('기존 토큰의 검증 결과는 거짓이다', () => {
       expect(pairing.verify(token)).toBe(false);
+    });
+  });
+
+  Scenario('share_016_relay_origin_qr_pairing Relay 출처에서 QR 연결', ({ Given, When, Then }) => {
+    let status = 0;
+    let cookie = '';
+
+    Given('host가 떠 있고 중계 출처가 등록되어 있다', () => {
+      trustRelayOrigin('wss://relay.example.app');
+    });
+
+    When('등록되지 않은 출처에서 POST 요청을 보내면', async () => {
+      status = (await post(API.ownerDevices, { code: 'x' }, { ...PHONE, origin: 'https://other.example.app' })).status;
+    });
+
+    Then('403으로 막힌다', () => {
+      expect(status).toBe(403);
+    });
+
+    When('등록된 중계 출처에서 방장 짝 코드로 기기를 등록하면', async () => {
+      const issued = (await (await post(API.ownerPairings, {})).json()) as { code: string };
+      const res = await post(
+        API.ownerDevices,
+        { code: issued.code },
+        { ...PHONE, origin: 'https://relay.example.app' },
+      );
+      status = res.status;
+      cookie = (res.headers.get('set-cookie') ?? '').split(';')[0] ?? '';
+    });
+
+    Then('201로 방장 쿠키를 받는다', () => {
+      expect(status).toBe(201);
+      expect(cookie).toMatch(/^bitten_owner=/);
     });
   });
 });

@@ -6,13 +6,11 @@ const ALLOWED_HOST = new RegExp(
   `^(?:localhost|127\\.0\\.0\\.1|\\[::1\\]|${CGNAT}|[a-z0-9-]+(?:\\.[a-z0-9-]+)*\\.ts\\.net)(?::\\d{1,5})?$`,
   'i',
 );
-const ORIGIN_PATTERNS = [
-  /^http:\/\/localhost(?::\d{1,5})?$/,
-  /^http:\/\/127\.0\.0\.1(?::\d{1,5})?$/,
-  /^http:\/\/\[::1\](?::\d{1,5})?$/,
-  new RegExp(`^http:\\/\\/${CGNAT}(?::\\d{1,5})?$`),
-  /^https:\/\/[a-z0-9-]+(?:\.[a-z0-9-]+)*\.ts\.net(?::\d{1,5})?$/i,
-];
+const FIXED_ORIGINS = new Set(['http://localhost', 'http://127.0.0.1', 'http://[::1]']);
+const ALLOWED_ORIGIN = new RegExp(
+  `^(?:http:\\/\\/(?:localhost|127\\.0\\.0\\.1|\\[::1\\]|${CGNAT})(?::\\d{1,5})?|https:\\/\\/[a-z0-9-]+(?:\\.[a-z0-9-]+)*\\.ts\\.net(?::\\d{1,5})?)$`,
+  'i',
+);
 
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 const LOOPBACK_HOST = /^(?:localhost|127\.0\.0\.1|\[::1\])(?::\d{1,5})?$/i;
@@ -33,7 +31,7 @@ export function trustRelayOrigin(relayUrl: string): void {
 }
 
 function isAllowedOrigin(origin: string): boolean {
-  return trustedOrigins.has(origin) || ORIGIN_PATTERNS.some((re) => re.test(origin));
+  return trustedOrigins.has(origin) || FIXED_ORIGINS.has(origin) || ALLOWED_ORIGIN.test(origin);
 }
 
 function applyCors(req: IncomingMessage, res: ServerResponse): void {
