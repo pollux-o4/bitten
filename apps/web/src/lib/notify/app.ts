@@ -13,8 +13,11 @@ let current: Notify | undefined;
 /** 스토리·테스트는 가짜 포트로 만든 인스턴스를 꽂는다. */
 export const setNotify = (n: Notify): Notify => (current = n);
 
+const makeNotify = (role: 'owner' | 'member') =>
+  createNotify({ device: browserDevice, api: pushApi[role], storage: localStorage, now: Date.now });
+
 export function useNotify(): Notify {
-  current ??= createNotify({ device: browserDevice, api: pushApi.owner, storage: localStorage, now: Date.now });
+  current ??= makeNotify('owner');
   return current;
 }
 
@@ -47,9 +50,7 @@ const markSeen = () => {
 };
 
 export function startNotify(role: 'owner' | 'member'): Notify {
-  const n = setNotify(
-    createNotify({ device: browserDevice, api: pushApi[role], storage: localStorage, now: Date.now }),
-  );
+  const n = setNotify(makeNotify(role));
   navigator.serviceWorker?.addEventListener('message', onMessage);
   document.addEventListener('visibilitychange', markSeen);
   markSeen();

@@ -21,10 +21,12 @@ export function createHttpPushPort(deps: {
   fetch?: typeof globalThis.fetch;
 }): PushPort {
   const doFetch = deps.fetch ?? globalThis.fetch;
+  let cachedKeys: ReturnType<typeof getOrCreateVapidKeys> | undefined;
   return {
     async send(sub, payload, rule) {
       try {
-        const keys = getOrCreateVapidKeys(deps.store, deps.now);
+        cachedKeys ??= getOrCreateVapidKeys(deps.store, deps.now);
+        const keys = cachedKeys;
         const jwt = signVapidJwt({
           endpoint: sub.endpoint,
           privateJwk: keys.privateJwk,
