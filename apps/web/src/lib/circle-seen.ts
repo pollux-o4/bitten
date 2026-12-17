@@ -52,11 +52,13 @@ export function storyLanes(
   for (const p of items) {
     if (p.sensitive) continue; // 가린 글은 탭 없이 넘어가는 보기에 띄우지 않는다
     const k = author(p).key;
-    by.set(k, [...(by.get(k) ?? []), p]);
+    const list = by.get(k);
+    if (list) list.push(p);
+    else by.set(k, [p]);
   }
   return people.flatMap(({ key }) => {
-    const mine = [...(by.get(key) ?? [])].sort((a, b) => a.createdAt - b.createdAt);
-    if (!mine.length) return [];
+    const mine = by.get(key)?.sort((a, b) => a.createdAt - b.createdAt);
+    if (!mine) return [];
     const ats = mine.map((p) => p.createdAt);
     const seen = seenAt(key);
     return [{ key, ids: mine.map((p) => p.id), start: storyStart(ats, seen), fresh: ats.some((at) => at > seen) }];
