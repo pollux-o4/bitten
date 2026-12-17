@@ -17,6 +17,7 @@ export interface RelayServerOptions {
   host?: string;
   roomTokens?: string[];
   requestTimeoutMs?: number;
+  tunnelMaxMs?: number;
   maxConcurrent?: number;
 }
 
@@ -137,6 +138,7 @@ function failAllWaiters(conn: RoomConnection, status: number): void {
 export async function startRelayServer(options: RelayServerOptions = {}): Promise<RunningRelayServer> {
   const allowedTokens = parseRoomTokens(options.roomTokens);
   const requestTimeoutMs = options.requestTimeoutMs ?? 30_000;
+  const tunnelMaxMs = options.tunnelMaxMs ?? 600_000;
   const maxConcurrent = options.maxConcurrent ?? 64;
   const rooms = new Map<string, RoomConnection>();
 
@@ -229,6 +231,9 @@ export async function startRelayServer(options: RelayServerOptions = {}): Promis
       waiters: new Map(),
     };
     rooms.set(room, conn);
+    // 배포 후 옛 인스턴스에 붙은 터널이 남지 않도록 주기적으로 다시 붙게 한다.
+    const rotate = setTimeout(() => ws.close(1012, 'rotate'), tunnelMaxMs);
+    ws.on('close', () => clearTimeout(rotate));
 
     ws.on('message', (data) => {
       const frame = decodeFrame(rawDataToUint8Array(data));

@@ -180,4 +180,15 @@ describe('RELAY-001 host relay client & ws tunnel', () => {
     const asset = await fetch(`${relay.httpUrl}/assets/app.js`, { headers: { cookie } });
     expect(await asset.text()).toBe('/assets/app.js');
   });
+  it('relay_001_tunnel_rotates_and_host_reconnects', async () => {
+    const { server, port } = await startLoopbackHost((_req, res) => res.end('ok'));
+    closers.push(() => new Promise<void>((resolve) => server.close(() => resolve())));
+    const relay = await startRelayServer({ roomTokens: ['rot-room'], tunnelMaxMs: 50 });
+    closers.push(() => relay.close());
+    const conn = connectRelay(relay.wsUrl, 'rot-room', port, { initialBackoffMs: 10 });
+    closers.push(() => conn.close());
+    expect(await conn.waitForClose()).toBe(1012);
+    await new Promise((r) => setTimeout(r, 40));
+    expect((await fetch(`${relay.httpUrl}/r/rot-room/x`)).status).toBe(200);
+  });
 });
