@@ -12,11 +12,13 @@ const name = ref(props.asset.name ?? '');
 const tagsText = ref((props.asset.tags ?? []).join(', '));
 const saving = ref(false);
 
+// 다른 사진으로 넘어갈 때만 닫는다. 목록 새로고침은 같은 사진도 새 객체로 바꾸므로 객체가 아닌 id를 본다
+// (객체를 보면 고치기 칸이 열리자마자 닫혀 시트가 흔들렸다).
 watch(
-  () => props.asset,
-  (a) => {
-    name.value = a.name ?? '';
-    tagsText.value = (a.tags ?? []).join(', ');
+  () => props.asset.id,
+  () => {
+    name.value = props.asset.name ?? '';
+    tagsText.value = (props.asset.tags ?? []).join(', ');
     open.value = false;
   },
 );

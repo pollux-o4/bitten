@@ -104,3 +104,18 @@ test('gal_001_zoom 두 번 탭·집기로 확대하고 확대 중 끌기는 넘�
   await page.keyboard.press('ArrowRight');
   await expect.poll(scale).toBeCloseTo(1, 2);
 });
+
+// gal_001 이름·태그 고치기: 목록이 새로 고쳐져도(새 결과 도착) 열린 고치기 칸이 닫히지 않는다.
+test('gal_001_info_edit_stays 목록이 새로 고쳐져도 고치기 칸이 열려 있다', async ({ page, request }) => {
+  const tag = `${test.info().project.name}-${Date.now()}`;
+  await seedJob(request, `고치기 ${tag} 1`);
+  await page.goto('/#gallery');
+  await page.locator(`img[alt="고치기 ${tag} 1"]`).first().click();
+  const viewer = page.getByRole('dialog', { name: '이미지 보기' });
+  await viewer.getByRole('button', { name: '이름·태그 수정' }).click();
+  const field = viewer.getByRole('textbox', { name: '이름' });
+  await expect(field).toBeVisible();
+  await seedJob(request, `고치기 ${tag} 2`);
+  await expect(page.locator(`img[alt="고치기 ${tag} 2"]`)).toBeAttached({ timeout: 15_000 });
+  await expect(field).toBeVisible();
+});
