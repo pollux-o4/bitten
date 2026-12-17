@@ -40,4 +40,5 @@ export interface HostDeps {
   warmWorkflows?: (ids: readonly string[]) => unknown;
   assistLlm?: LlmFactory;
   push?: PushPort;
+  webDir?: string;
 }

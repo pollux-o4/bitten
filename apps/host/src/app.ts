@@ -12,6 +12,7 @@ import { streamEvents } from './http/events.ts';
 import { admitBrowser, admitHost } from './http/guard.ts';
 import { writeError, writeResult } from './http/route.ts';
 import { createRouter } from './http/router.ts';
+import { createStaticHandler } from './http/static.ts';
 import { cancelJob } from './jobs/reconcile.ts';
 import { createMcpTransport } from './mcp/transport.ts';
 import { createMemberPasskeys } from './member-passkey.ts';
@@ -42,6 +43,7 @@ export function createApp(rawDeps: HostDeps): Server {
   const appDeps = { ...deps, store };
 
   const router = createRouter(routes);
+  const serveStatic = rawDeps.webDir ? createStaticHandler(rawDeps.webDir) : undefined;
   const vault =
     rawDeps.vault ??
     createVaultService({
@@ -129,6 +131,7 @@ export function createApp(rawDeps: HostDeps): Server {
   const dispatch = async (req: IncomingMessage, res: ServerResponse, url: URL, who: Who) => {
     const match = router.match(req.method ?? 'GET', url.pathname);
     if (!match) {
+      if (serveStatic && (await serveStatic(req, res, url.pathname))) return;
       res.writeHead(404).end();
       return;
     }
