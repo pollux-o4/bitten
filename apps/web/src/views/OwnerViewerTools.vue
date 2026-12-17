@@ -1,15 +1,14 @@
 <script setup lang="ts">
 import type { AssetDto } from '@bitten/contracts';
-import { BIcon, BPressButton, t } from '@bitten/ui';
+import { BMenuItem, t } from '@bitten/ui';
 import { computed } from 'vue';
 import { ACTIONS_AT, type AssetActionId, assetAction } from '../lib/asset-actions';
 import { useOwnerAssist } from '../lib/assist-owner';
 import { useGallery } from '../lib/gallery-port';
-import { canShareFiles } from '../lib/share';
 
-/** GAL-001 5 ADR-0022 */
+/** GAL-001 · ADR-0022: 주인 뷰어의 더보기 줄(입력으로 쓰기·Grub에게 묻기·비밀 폴더 등) */
 const props = defineProps<{ photo: AssetDto; move: (id: AssetActionId) => Promise<void> }>();
-const emit = defineEmits<{ close: [] }>();
+const emit = defineEmits<{ close: []; input: [id: string] }>();
 const g = useGallery();
 /** ASSIST-002 */
 const assist = useOwnerAssist();
@@ -24,11 +23,9 @@ const TOOLS = computed(() =>
     .filter((id) => id !== 'trash')
     .map((id) => ({ id, ...assetAction(id) })),
 );
-/** 공유 시트가 있는 기기만 공유 버튼(없으면 내려받기와 같은 일이라 숨긴다). */
-const shareable = canShareFiles();
 </script>
 <template>
-  <BPressButton v-if="shareable" variant="on-glass" shape="round" :label="t('asset.action.share')" @click="g.share?.([photo.id])"><BIcon name="share" /></BPressButton>
-  <BPressButton v-if="askable" variant="on-glass" shape="round" :label="t('assist.image.ask')" @click="askAbout"><BIcon name="sparkles" /></BPressButton>
-  <BPressButton v-for="tool in TOOLS" :key="tool.id" variant="on-glass" shape="round" :label="t(tool.label)" @click="move(tool.id)"><BIcon :name="tool.icon" /></BPressButton>
+  <BMenuItem v-if="photo.media !== 'audio'" icon="photos" :label="t('gallery.input.use')" @click="emit('input', photo.id)" />
+  <BMenuItem v-if="askable" icon="sparkles" :label="t('assist.image.ask')" @click="askAbout" />
+  <BMenuItem v-for="tool in TOOLS" :key="tool.id" :icon="tool.icon" :label="t(tool.label)" @click="move(tool.id)" />
 </template>

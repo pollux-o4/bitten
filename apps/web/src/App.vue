@@ -33,7 +33,6 @@ import InstallView from './views/InstallView.vue';
 import ModelsView from './views/ModelsView.vue';
 import OwnerViewerTools from './views/OwnerViewerTools.vue';
 import SettingsView from './views/SettingsView.vue';
-import ToolButton from './views/ToolButton.vue';
 import UndoToast from './views/UndoToast.vue';
 import UpdateNotice from './views/UpdateNotice.vue';
 import VaultView from './views/VaultView.vue';
@@ -144,9 +143,8 @@ onMounted(() => {
     <BGlassBar v-else-if="!dockTaken()" class="tab" :items="nav" :current="PARENT[cur] ?? cur" @select="go" />
     <Transition name="v-zoom">
       <ViewerOverlay v-if="viewing" :id="viewing" :items="state[viewList]" @close="closeViewer" @select="open" @reuse="reuse">
-        <template #info="{ photo }"><AssetInfoEdit :asset="photo" /></template>
-        <template #continue="{ photo }"><ToolButton v-if="photo.media !== 'audio'" icon="photos" :label="t('gallery.input.use')" @click="editFrom(photo.id)" /></template>
-        <template #tools="{ photo, move }"><OwnerViewerTools :photo="photo" :move="move" @close="closeViewer" /></template>
+        <template #info="{ photo, done }"><AssetInfoEdit :asset="photo" @done="done" /></template>
+        <template #more="{ photo, move }"><OwnerViewerTools :photo="photo" :move="move" @close="closeViewer" @input="editFrom" /></template>
       </ViewerOverlay>
     </Transition>
     <Transition name="v-drop">

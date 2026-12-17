@@ -35,7 +35,8 @@ test('gal_004_e2e 갤러리 상세에서 입력으로 쓰기를 누르면 편집
   await thumb.click();
   const viewer = page.getByRole('dialog', { name: '이미지 보기' });
   await expect(viewer).toBeVisible();
-  await viewer.getByRole('button', { name: '입력으로 쓰기' }).click();
+  await viewer.getByRole('button', { name: '더보기' }).click(); // 드문 동작은 더보기 안(GAL-001)
+  await viewer.getByRole('menuitem', { name: '입력으로 쓰기' }).click();
   await expect(viewer).toBeHidden();
 
   await expect(page.getByRole('heading', { name: '홈' })).toBeVisible();

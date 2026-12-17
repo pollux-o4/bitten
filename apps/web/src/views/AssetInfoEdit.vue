@@ -1,28 +1,20 @@
 <script setup lang="ts">
 import type { AssetDto } from '@bitten/contracts';
-import { BIcon, BPressButton, BWell, t } from '@bitten/ui';
-import { ref, watch } from 'vue';
+import { BPressButton, BWell, t } from '@bitten/ui';
+import { onMounted, ref } from 'vue';
 import { api } from '../lib/api';
 import { useBitten } from '../lib/store';
 
+/** 뷰어 더보기에서 열리는 이름·태그 고치기 칸. 저장·취소하면 done(뷰어가 다른 사진으로 넘기면 칸 자체가 사라진다) */
 const props = defineProps<{ asset: AssetDto }>();
+const emit = defineEmits<{ done: [] }>();
 const { state } = useBitten();
-const open = ref(false);
+const form = ref<HTMLFormElement>();
+onMounted(() => form.value?.querySelector<HTMLElement>('textarea,input')?.focus());
 const name = ref(props.asset.name ?? '');
 const tagText = (a: AssetDto) => (a.tags ?? []).map((x) => x.replace(/^#+/, '')).join(', ');
 const tagsText = ref(tagText(props.asset));
 const saving = ref(false);
-
-// 다른 사진으로 넘어갈 때만 닫는다. 목록 새로고침은 같은 사진도 새 객체로 바꾸므로 객체가 아닌 id를 본다
-// (객체를 보면 고치기 칸이 열리자마자 닫혀 시트가 흔들렸다).
-watch(
-  () => props.asset.id,
-  () => {
-    name.value = props.asset.name ?? '';
-    tagsText.value = tagText(props.asset);
-    open.value = false;
-  },
-);
 
 async function save() {
   if (saving.value) return;
@@ -35,29 +27,21 @@ async function save() {
     const updated = await api.patch(props.asset.id, { name: name.value.trim(), tags });
     const idx = state.assets.findIndex((a) => a.id === updated.id);
     if (idx >= 0) state.assets[idx] = updated;
-    open.value = false;
+    emit('done');
   } finally {
     saving.value = false;
   }
 }
 </script>
 <template>
-  <div class="info-edit">
-    <!-- 보조 동작: 오른쪽 위 작은 연필 하나. 이름·태그는 뷰어의 출처 줄에 보인다 -->
-    <BPressButton v-if="!open" variant="plain" shape="round" :label="t('viewer.info.edit')" class="pen" @click="open = true"><BIcon name="edit" :size="16" /></BPressButton>
-    <form v-else class="form" @submit.prevent="save">
-      <BWell v-model="name" :rows="1" :label="t('viewer.info.name')" :placeholder="t('viewer.info.name')" class="field" />
-      <BWell v-model="tagsText" :rows="1" :label="t('viewer.info.tags')" :placeholder="t('viewer.info.tags')" class="field" />
-      <BPressButton variant="primary" type="submit" :loading="saving">{{ t('viewer.info.save') }}</BPressButton>
-      <BPressButton variant="on-glass" type="button" @click="open = false">{{ t('common.action.cancel') }}</BPressButton>
-    </form>
-  </div>
+  <form ref="form" class="form" @submit.prevent="save" @keydown.esc.stop="emit('done')">
+    <BWell v-model="name" :rows="1" :label="t('viewer.info.name')" :placeholder="t('viewer.info.name')" class="field" />
+    <BWell v-model="tagsText" :rows="1" :label="t('viewer.info.tags')" :placeholder="t('viewer.info.tags')" class="field" />
+    <BPressButton variant="primary" type="submit" :loading="saving">{{ t('viewer.info.save') }}</BPressButton>
+    <BPressButton variant="on-glass" type="button" @click="emit('done')">{{ t('common.action.cancel') }}</BPressButton>
+  </form>
 </template>
 <style scoped>
-.info-edit{display:flex;margin-left:auto}
-.pen{width:32px;height:32px;min-height:32px;color:var(--ink-muted)}
-/* 고치는 중에는 줄 전체 폭을 쓰고 글 자리에 들어선다 */
-.info-edit:has(.form){flex-basis:100%}
 .form{display:flex;flex-wrap:wrap;align-items:center;gap:8px;width:100%;transition:opacity var(--dur-fade) var(--ease-out)}
 @starting-style{.form{opacity:0}}
 .form .field{flex:1 1 120px;min-width:0}

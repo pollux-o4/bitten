@@ -6,7 +6,6 @@ import { ownerGallery } from '../lib/owner-gallery';
 import { useBitten } from '../lib/store';
 import AssetInfoEdit from '../views/AssetInfoEdit.vue';
 import OwnerViewerTools from '../views/OwnerViewerTools.vue';
-import ToolButton from '../views/ToolButton.vue';
 import ViewerOverlay from '../views/ViewerOverlay.vue';
 import WorkflowInspector from '../views/WorkflowInspector.vue';
 import { VIEWER_EXTREMES } from './extremes';
@@ -29,16 +28,15 @@ export const Viewer = {
   ],
   // 방장 = App이 꽂는 방장 PC 일(정보 고치기·입력으로 쓰기·즐겨찾기·이동)까지.
   render: () => ({
-    components: { ViewerOverlay, AssetInfoEdit, OwnerViewerTools, ToolButton },
+    components: { ViewerOverlay, AssetInfoEdit, OwnerViewerTools },
     setup: () => {
       provideGallery(ownerGallery());
       const { state } = useBitten();
       return { state };
     },
     template: `<ViewerOverlay v-if="state.assets[0]" :id="state.assets[0].id" :items="state.assets">
-      <template #info="{ photo }"><AssetInfoEdit :asset="photo" /></template>
-      <template #continue><ToolButton icon="photos" label="입력으로 쓰기" /></template>
-      <template #tools="{ photo, move }"><OwnerViewerTools :photo="photo" :move="move" /></template>
+      <template #info="{ photo, done }"><AssetInfoEdit :asset="photo" @done="done" /></template>
+      <template #more="{ photo, move }"><OwnerViewerTools :photo="photo" :move="move" /></template>
     </ViewerOverlay>`,
   }),
 };

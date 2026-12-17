@@ -5,6 +5,8 @@ import {
   BClampText,
   BFoldToggle,
   BIcon,
+  BMenu,
+  BMenuItem,
   BPressButton,
   BProgressiveImage,
   BSegmented,
@@ -15,13 +17,14 @@ import {
   useModal,
   useSharedEnter,
 } from '@bitten/ui';
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
+import { computed, onMounted, onUnmounted, ref, useSlots, watch } from 'vue';
 import type { AssetActionId } from '../lib/asset-actions';
 import { ago, altText, looksStructured } from '../lib/format';
 import { photoActions } from '../lib/gallery-acts';
 import { ACT_LOOK, type GalleryPhoto, useGallery, viewerActs } from '../lib/gallery-port';
 import { useListCursor } from '../lib/listCursor';
 import { type PromptView, promptViews } from '../lib/prompt-views';
+import { canShareFiles } from '../lib/share';
 import { useViewerGesture } from '../lib/useViewerGesture';
 
 const props = defineProps<{ id: string; items: readonly T[] }>();
@@ -32,18 +35,30 @@ const emit = defineEmits<{
   reuse: [prompt: string];
 }>();
 defineSlots<{
-  info?: (p: { photo: T }) => unknown;
-  continue?: (p: { photo: T }) => unknown;
-  tools?: (p: { photo: T; move: (id: AssetActionId) => Promise<void> }) => unknown;
+  /** 이름·태그 고치기 칸: 더보기에서 고르면 글 자리에 들어선다. 끝나면 done */
+  info?: (p: { photo: T; done: () => void }) => unknown;
+  /** 더보기 메뉴에 더할 줄(ViewerMenuItem) */
+  more?: (p: { photo: T; move: (id: AssetActionId) => Promise<void> }) => unknown;
 }>();
 const failed = ref(false);
 const expanded = ref(false);
 const clamped = ref(false);
 const view = ref<PromptView>('asked');
+const editing = ref(false);
+/** 글 ↔ 고치기 칸이 바뀔 때 앞 칸의 키에서 이어 자란다(뚝 바뀌지 않게) */
+const swapFrom = ref('auto');
+const setEditing = (v: boolean) => {
+  const el = root.value?.querySelector<HTMLElement>('.prompt-wrap,.edit-wrap');
+  swapFrom.value = el ? `${el.offsetHeight}px` : 'auto';
+  editing.value = v;
+};
+/** 공유 시트가 있는 기기는 공유가 바로 보이고 내려받기는 더보기로, 없으면 내려받기가 그 자리에 */
+const shareable = canShareFiles();
 watch(
   () => props.id,
   () => {
     failed.value = false;
+    editing.value = false;
     expanded.value = false;
     view.value = 'asked';
   },
@@ -111,6 +126,8 @@ const moveHere = (id: AssetActionId) =>
       else close();
     })
     .then(() => undefined);
+const slots = useSlots();
+const hasMore = computed(() => !!slots.more || !!slots.info || shown.value.has('publish') || (shareable && !!g.share));
 const toggleFavorite = () => asset.value && void actions.favorite([asset.value]);
 // GalleryView가 publishing을 보고 카드를 연다
 const publish = () => {
@@ -186,27 +203,31 @@ useModal(root, {
     </div>
     <!-- 시트는 사진 위에 뜬다: 접고 펴도 배치는 그대로, 사진은 transform으로만 맞춘다 -->
     <BSheet :label="t('viewer.info.label')" class="sheet" :class="{ off: !chrome }" :inert="!chrome || undefined" :aria-hidden="!chrome || undefined">
-        <!-- 위에서 아래로 한 번만 읽힌다: 고르기(요청·실제) → 글 → 출처 한 줄 → 다음 할 일 → 도구 -->
+        <!-- 위에서 아래로 한 번만 읽힌다: 고르기(요청·실제) → 글 → 출처 한 줄 → 주 동작 → 도구 넷 -->
         <div class="head-row">
           <BSegmented v-if="views.length > 1" v-model="view" class="views" :label="t('viewer.prompt.label')" :options="viewOptions" data-testid="viewer-prompt-views" />
-          <slot name="info" :photo="asset" />
         </div>
-        <div class="prompt-wrap">
+        <!-- 고치는 동안엔 입력 칸이 글 자리를 쓴다(시트 키가 거의 그대로) -->
+        <div v-if="editing && $slots.info" class="edit-wrap" :style="{ '--from': swapFrom }"><slot name="info" :photo="asset" :done="() => setEditing(false)" /></div>
+        <div v-else class="prompt-wrap" :style="{ '--from': swapFrom }">
           <BClampText :id="`prompt-${asset.id}`" :key="view" v-model:open="expanded" v-model:overflow="clamped" class="prompt" :class="{ strong: !looksStructured(text) }" :text="text" :code="looksStructured(text)" data-testid="viewer-prompt" />
         </div>
         <div class="meta-row">
           <p class="meta"><span v-if="asset.name" class="name">{{ asset.name }}</span><span v-for="tag in tags" :key="tag" class="tag">#{{ tag }}</span>{{ meta }}</p>
-          <BFoldToggle v-if="clamped" v-model="expanded" class="more" :controls="`prompt-${asset.id}`" />
+          <BFoldToggle v-if="clamped && !editing" v-model="expanded" class="more-text" :controls="`prompt-${asset.id}`" />
         </div>
-        <div class="continue">
-          <BPressButton variant="primary" class="reuse" @click="emit('reuse', text)"><BIcon name="redo" :size="18" />{{ t('viewer.reuse.action') }}</BPressButton>
-          <slot name="continue" :photo="asset" />
-        </div>
+        <BPressButton variant="primary" class="reuse" @click="emit('reuse', text)"><BIcon name="redo" :size="18" />{{ t('viewer.reuse.action') }}</BPressButton>
+        <!-- 도구는 넷: 자주 쓰는 셋 + 더보기. 삭제는 오른쪽 끝(실행 취소 알림으로 되돌림) -->
         <div class="tools" role="toolbar" :aria-label="t('viewer.tools.label')">
           <BPressButton v-if="shown.has('favorite')" variant="on-glass" shape="round" :label="asset.favorite ? t('viewer.favorite.remove') : t('viewer.favorite.add')" :aria-pressed="asset.favorite" class="fav" :class="{ on: asset.favorite }" @click="toggleFavorite"><BIcon name="heart" :filled="asset.favorite" /></BPressButton>
-          <slot name="tools" :photo="asset" :move="moveHere" />
-          <BPressButton v-if="shown.has('publish')" variant="on-glass" shape="round" :label="t(ACT_LOOK.publish.label)" @click="publish"><BIcon :name="ACT_LOOK.publish.icon" /></BPressButton>
-          <BPressButton variant="on-glass" shape="round" :label="t('viewer.download.label')" :href="g.src(asset.id)" :download="assetFileName(asset)"><BIcon name="download" /></BPressButton>
+          <BPressButton v-if="shareable && g.share" variant="on-glass" shape="round" :label="t('asset.action.share')" @click="g.share?.([asset.id])"><BIcon name="share" /></BPressButton>
+          <BPressButton v-else variant="on-glass" shape="round" :label="t('viewer.download.label')" :href="g.src(asset.id)" :download="assetFileName(asset)"><BIcon name="download" /></BPressButton>
+          <BMenu v-if="hasMore" :label="t('viewer.more.label')" data-testid="viewer-more">
+            <slot name="more" :photo="asset" :move="moveHere" />
+            <BMenuItem v-if="$slots.info" icon="edit" :label="t('viewer.info.edit')" @click="setEditing(true)" />
+            <BMenuItem v-if="shown.has('publish')" :icon="ACT_LOOK.publish.icon" :label="t(ACT_LOOK.publish.label)" @click="publish" />
+            <BMenuItem v-if="shareable && g.share" icon="download" :label="t('viewer.download.label')" :href="g.src(asset.id)" :download="assetFileName(asset)" />
+          </BMenu>
           <BPressButton v-if="shown.has('trash')" variant="on-glass" shape="round" :label="t(ACT_LOOK.trash.label)" class="danger" @click="moveHere('trash')"><BIcon :name="ACT_LOOK.trash.icon" /></BPressButton>
         </div>
     </BSheet>
@@ -244,21 +265,19 @@ useModal(root, {
 .sheet.off{opacity:0;transform:translateY(16px);visibility:hidden;pointer-events:none;transition:opacity var(--dur-fade) var(--ease-out),transform var(--dur-base) var(--ease-out),visibility 0s var(--dur-base)}
 .head-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;min-height:38px;margin:0 0 10px}
 /* 고르기가 있든 없든 머리 줄 키는 같다: 사진을 넘겨도 시트가 덜컹이지 않게 */
-.head-row:empty{display:none}
 .views{flex:none;margin:0}
 .views :deep(.seg__opt){min-height:32px;padding:0 14px}
-/* 이름·태그를 고치는 동안엔 글 자리를 입력 칸이 쓴다(시트 키가 거의 그대로 — 덜컹임 없음) */
-.sheet:has(.info-edit .form) .prompt-wrap{display:none}
-.prompt-wrap{margin:0 0 6px}
+.prompt-wrap,.edit-wrap{margin:0 0 6px;interpolate-size:allow-keywords;transition:height var(--dur-base) var(--ease-out)}
+.edit-wrap{overflow:clip;overflow-clip-margin:4px}
+@starting-style{.prompt-wrap,.edit-wrap{height:var(--from,auto)}}
+.prompt-wrap>*,.edit-wrap>*{interpolate-size:numeric-only}
 .strong{font-weight:600}
 .meta-row{display:flex;align-items:center;gap:8px;min-height:var(--touch);margin:-6px 0 8px}
-.more{flex:none;margin-right:-10px}
+.more-text{flex:none;margin-right:-10px}
 .meta{flex:1;min-width:0;margin:0;color:var(--ink-muted);font-size:var(--fs-footnote);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .meta>.name{color:var(--ink);font-weight:600;margin-right:6px}
 .meta>.tag{margin-right:6px}
-.continue{display:flex;gap:10px;margin-bottom:14px}
-.continue>*,.continue>:slotted(*){flex:1 1 0;min-width:0;white-space:nowrap}
-@media (max-width:380px){.continue{gap:8px}.continue>.pb{padding-inline:8px}}
+.reuse{width:100%;margin-bottom:14px}
 .tools{display:flex;justify-content:space-between;margin:0 -6px}
 .fav.on,.danger{color:var(--danger)}
 .sound{display:grid;justify-items:center;gap:20px;width:min(100cqw - 32px,440px);cursor:default}

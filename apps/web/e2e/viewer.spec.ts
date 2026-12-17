@@ -112,10 +112,33 @@ test('gal_001_info_edit_stays 목록이 새로 고쳐져도 고치기 칸이 열
   await page.goto('/#gallery');
   await page.locator(`img[alt="고치기 ${tag} 1"]`).first().click();
   const viewer = page.getByRole('dialog', { name: '이미지 보기' });
-  await viewer.getByRole('button', { name: '이름·태그 수정' }).click();
+  await viewer.getByRole('button', { name: '더보기' }).click();
+  await viewer.getByRole('menuitem', { name: '이름·태그 수정' }).click();
   const field = viewer.getByRole('textbox', { name: '이름' });
   await expect(field).toBeVisible();
   await seedJob(request, `고치기 ${tag} 2`);
   await expect(page.locator(`img[alt="고치기 ${tag} 2"]`)).toBeAttached({ timeout: 15_000 });
   await expect(field).toBeVisible();
+});
+
+// gal_001 도구 넷: 즐겨찾기·공유(또는 내려받기)·더보기·삭제. 더보기는 시트 키를 바꾸지 않고, Esc는 메뉴만 닫는다.
+test('gal_001_viewer_more 도구는 넷이고 더보기 메뉴는 시트를 흔들지 않는다', async ({ page, request }) => {
+  const tag = `${test.info().project.name}-${Date.now()}`;
+  await seedJob(request, `더보기 ${tag}`);
+  await page.goto('/#gallery');
+  await page.locator(`img[alt="더보기 ${tag}"]`).first().click();
+  const viewer = page.getByRole('dialog', { name: '이미지 보기' });
+  const tools = viewer.getByRole('toolbar');
+  await expect(tools.locator(':scope > button, :scope > a, :scope > .more > button')).toHaveCount(4);
+  const top = async () => Math.round((await viewer.locator('.sheet').boundingBox())?.y ?? 0);
+  await page.waitForTimeout(600);
+  const top0 = await top();
+  await viewer.getByRole('button', { name: '더보기' }).click();
+  const menu = viewer.getByRole('menu');
+  await expect(menu.getByRole('menuitem').first()).toBeFocused();
+  expect(Math.abs((await top()) - top0)).toBeLessThanOrEqual(1);
+  await page.keyboard.press('Escape');
+  await expect(menu).toHaveCount(0);
+  await expect(viewer).toBeVisible();
+  await expect(viewer.getByRole('button', { name: '더보기' })).toBeFocused();
 });

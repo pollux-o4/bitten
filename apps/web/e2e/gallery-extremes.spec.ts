@@ -158,7 +158,7 @@ test('gal_001_viewer_steady 탭·넘기기·펼치기에 사진이 덜컹이지 
   const h0 = (await prompt.boundingBox())?.height ?? 0;
   const samples = await page.evaluate(async () => {
     const el = document.querySelector('[data-testid="viewer-prompt"]') as HTMLElement;
-    (document.querySelector('.more') as HTMLElement).click();
+    (document.querySelector('.more-text') as HTMLElement).click(); // 펼치기(더보기 메뉴와 다름)
     const out: number[] = [];
     for (let i = 0; i < 30; i++) {
       await new Promise((r) => requestAnimationFrame(r));
