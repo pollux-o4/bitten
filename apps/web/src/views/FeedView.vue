@@ -57,7 +57,7 @@ const { phase, items, srcs, more, loadMore, reload } = usePhotoList(source);
 const saves = savesOf(props.side);
 const likes = hostLikes(() => api.value);
 
-const circle = useCircle(api, items);
+const circle = useCircle(api, items, props.side);
 const { row, person: shownPerson } = circle;
 // 저장 탭: 피드에 온 글은 새 값(좋아요 수 등)으로, 아직 안 온 글은 저장 때 남긴 요약으로.
 const savedItems = computed(() => saves.list.value.map((s) => items.value.find((p) => p.id === s.id) ?? (s as Photo)));
