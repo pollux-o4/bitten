@@ -1,13 +1,4 @@
-export type GpuFitLevel = 'fits' | 'tight' | 'too_large';
-
-export interface GpuFitAssessment {
-  fit: GpuFitLevel;
-  requiredBytes: number;
-  vramBytes: number;
-  ratio: number;
-  reason: string;
-}
-
+// GPU 적합도는 contracts `fitOf`(WF-002)가 정본 — 여기 두지 않는다.
 export interface LoraHeaderClassification {
   valid: boolean;
   baseModel: string | null;
@@ -15,43 +6,7 @@ export interface LoraHeaderClassification {
   tags: string[];
 }
 
-const DEFAULT_OVERHEAD_RATIO = 1.2;
-const TIGHT_THRESHOLD = 0.85;
 const MAX_HEADER_BYTES = 16 * 1024 * 1024;
-
-export function assessModelGpuFit(
-  modelBytes: number,
-  vramBytes: number,
-  overheadRatio = DEFAULT_OVERHEAD_RATIO,
-): GpuFitAssessment {
-  if (
-    !Number.isFinite(modelBytes) ||
-    !Number.isFinite(vramBytes) ||
-    !Number.isFinite(overheadRatio) ||
-    modelBytes < 0 ||
-    vramBytes <= 0 ||
-    overheadRatio <= 0
-  ) {
-    return {
-      fit: 'too_large',
-      requiredBytes: Number.POSITIVE_INFINITY,
-      vramBytes: Math.max(0, vramBytes),
-      ratio: Number.POSITIVE_INFINITY,
-      reason: 'invalid_size_or_vram',
-    };
-  }
-
-  const requiredBytes = Math.ceil(modelBytes * overheadRatio);
-  const ratio = requiredBytes / vramBytes;
-
-  if (ratio <= TIGHT_THRESHOLD) {
-    return { fit: 'fits', requiredBytes, vramBytes, ratio, reason: 'comfortable_vram_headroom' };
-  }
-  if (ratio <= 1) {
-    return { fit: 'tight', requiredBytes, vramBytes, ratio, reason: 'near_vram_limit_offload_recommended' };
-  }
-  return { fit: 'too_large', requiredBytes, vramBytes, ratio, reason: 'exceeds_available_vram' };
-}
 
 function emptyClassification(): LoraHeaderClassification {
   return { valid: false, baseModel: null, triggers: [], tags: [] };

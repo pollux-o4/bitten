@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { assessModelGpuFit, classifyLoraFromHeader } from './model-smart.ts';
+import { classifyLoraFromHeader } from './model-smart.ts';
 
 function encodeSafetensorsHeader(obj: unknown): Uint8Array {
   const jsonBytes = new TextEncoder().encode(JSON.stringify(obj));
@@ -12,14 +12,6 @@ function encodeSafetensorsHeader(obj: unknown): Uint8Array {
 }
 
 describe('model-smart', () => {
-  it('lib_new_model_gpu_fit_notify_classifies_fits_tight_and_too_large', () => {
-    const vram = 8 * 1024 ** 3;
-    expect(assessModelGpuFit(4 * 1024 ** 3, vram).fit).toBe('fits');
-    expect(assessModelGpuFit(6.5 * 1024 ** 3, vram).fit).toBe('tight');
-    expect(assessModelGpuFit(8 * 1024 ** 3, vram).fit).toBe('too_large');
-    expect(assessModelGpuFit(100, 0).fit).toBe('too_large');
-  });
-
   it('lib_lora_safetensors_classify_extracts_base_model_and_triggers', () => {
     const buf = encodeSafetensorsHeader({
       __metadata__: {
