@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { BBentoGrid, BEmpty, BGlassTag, BMediaTile, BTile, type IconName, t } from '@bitten/ui';
 import { toRef } from 'vue';
-import { author, type Photo, type PhotoSource, usePhotoList } from '../lib/photo-source';
+import { usePhotoList } from '../lib/photo-list';
+import { author, type Photo, type PhotoSource } from '../lib/photo-source';
 import ShelfPhase from './ShelfPhase.vue';
 
 /**

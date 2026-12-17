@@ -43,6 +43,7 @@ import {
   type UpdateProfileDto,
 } from '@bitten/contracts';
 import { events, request, requestBytes, requestWire, wireInit } from './http';
+import { keptBytes } from './kept-bytes';
 import { isLoopbackHost } from './loopback';
 
 export const shareApi = {
@@ -81,8 +82,9 @@ export const memberApi = {
   // JOB-002
   previewUrl: (id: string, step = 0) => `${apiPath(API.memberJobPreview, { id })}?s=${step}`,
   // SHARE-008
-  sealed: (id: string) => requestBytes(apiPath(API.memberAssetFile, { id })),
-  settings: (jobId: string) => requestBytes(apiPath(API.memberJobSettings, { id: jobId })),
+  sealed: (id: string) => keptBytes(`a:${id}`, () => requestBytes(apiPath(API.memberAssetFile, { id }))),
+  settings: (jobId: string) =>
+    keptBytes(`s:${jobId}`, () => requestBytes(apiPath(API.memberJobSettings, { id: jobId }))),
   // GAL-001 6
   shelf: () => request<MemberShelfDto>(API.memberShelf),
   shelfAct: (act: MemberShelfAct, ids: readonly string[]) =>

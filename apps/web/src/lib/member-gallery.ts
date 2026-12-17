@@ -13,7 +13,9 @@ import { t } from '@bitten/ui';
 import { computed, type Ref, ref, shallowReactive, shallowRef, watch } from 'vue';
 import type { AssetActionId } from './asset-actions';
 import type { GalleryPhoto, GalleryPort } from './gallery-port';
-import { mineSource, type OpenedSounds, openMine, type Photo, photoPrompt, usePhotoList } from './photo-source';
+import { dropKept } from './kept-bytes';
+import { usePhotoList } from './photo-list';
+import { mineSource, type OpenedSounds, openMine, type Photo, photoPrompt } from './photo-source';
 import { memberApi } from './share-api';
 
 const svgUrl = (svg: string) => `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
@@ -85,7 +87,7 @@ export function memberGallery(s: { jobs: Ref<readonly JobDto[]>; room: Ref<strin
     const act = MOVES[id];
     if (!act) return false;
     await send(act, ids);
-    if (act === 'purge') await reload();
+    if (act === 'purge') await Promise.all([dropKept(ids.map((i) => `a:${i}`)), reload()]);
     return true;
   }
   return {

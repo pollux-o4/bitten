@@ -12,6 +12,7 @@ import { expect, vi } from 'vitest';
 import { ref } from 'vue';
 import { accountBody, signInWithPassword } from './lib/member-account';
 import { deviceKey } from './lib/member-keys';
+import { usePhotoList } from './lib/photo-list';
 import {
   author,
   mineSource,
@@ -20,7 +21,6 @@ import {
   type PhotoSource,
   publishBody,
   sharedSource,
-  usePhotoList,
 } from './lib/photo-source';
 import { sharedGalleryApi } from './lib/share-api';
 

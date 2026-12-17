@@ -9,9 +9,7 @@ import {
   soundInfo,
 } from '@bitten/contracts';
 import { t } from '@bitten/ui';
-import { getCurrentInstance, onBeforeUnmount, type Ref, ref, watch } from 'vue';
 import { altText } from './format';
-import { ApiError } from './http';
 import { deviceKey } from './member-keys';
 import { openSealed } from './member-seal';
 import { memberApi, type SharedGalleryApi } from './share-api';
@@ -36,7 +34,7 @@ export interface Photo {
 }
 
 // SHARE-005 9
-class NeedsKey extends Error {}
+export class NeedsKey extends Error {}
 
 interface PageAt {
   after: string;
@@ -44,6 +42,8 @@ interface PageAt {
 }
 export interface PhotoSource {
   readonly key: string;
+  /** 같은 scope면 key가 바뀌어도 앞 목록을 보인 채 새로 든 것만 붙인다(기본: key). */
+  readonly scope?: string;
   readonly page?: number;
   list(at?: PageAt): Promise<Photo[]>;
   src(p: Photo): Promise<string> | string;
@@ -174,6 +174,7 @@ async function openTyped(id: string, sounds?: OpenedSounds): Promise<string> {
 }
 
 export const mineSource = (jobs: readonly JobDto[], sounds?: OpenedSounds): PhotoSource => ({
+  scope: 'mine',
   key: `mine:${jobs.map((j) => `${j.id}${j.assetIds.length}`).join()}`,
   list: async () =>
     (
@@ -194,81 +195,7 @@ export type ShelfPhase = 'loading' | 'ready' | 'failed' | 'locked' | 'closed';
 
 export type MorePhase = 'idle' | 'loading' | 'done' | 'failed';
 
-export function usePhotoList(source: Ref<PhotoSource>) {
-  const phase = ref<ShelfPhase>('loading');
-  const more = ref<MorePhase>('done');
-  const items = ref<Photo[]>([]);
-  const srcs = ref<Record<string, string | null>>({});
-  let made: string[] = [];
-  // 늦게 온 응답이 새로 고친 목록에 섞이지 않게 부를 때마다 판을 올린다.
-  let gen = 0;
-  let ids = new Set<string>();
-  const release = () => {
-    for (const u of made) URL.revokeObjectURL(u);
-    made = [];
-  };
-  async function resolve(s: PhotoSource, fresh: readonly Photo[]): Promise<boolean> {
-    const results = await Promise.allSettled(fresh.map(async (p) => s.src(p)));
-    if (results.some((r) => r.status === 'rejected' && r.reason instanceof NeedsKey)) return false;
-    results.forEach((r, i) => {
-      const id = fresh[i]?.id ?? '';
-      srcs.value[id] = r.status === 'fulfilled' ? r.value : null;
-      if (r.status === 'fulfilled' && r.value.startsWith('blob:')) made.push(r.value);
-    });
-    return true;
-  }
-  const rest = (s: PhotoSource, got: number): MorePhase => (s.page && got >= s.page ? 'idle' : 'done');
-  async function load(s: PhotoSource): Promise<void> {
-    const my = ++gen;
-    phase.value = 'loading';
-    let got: Photo[];
-    try {
-      got = await s.list();
-    } catch (err) {
-      if (my !== gen) return;
-      phase.value = err instanceof ApiError && err.code === 'plan.proRequired' ? 'closed' : 'failed';
-      return;
-    }
-    if (my !== gen) return;
-    release();
-    srcs.value = {};
-    items.value = got;
-    ids = new Set(got.map((p) => p.id));
-    if (!(await resolve(s, got))) {
-      phase.value = 'locked';
-      return;
-    }
-    more.value = rest(s, got.length);
-    phase.value = 'ready';
-  }
-  const canMore = () => phase.value === 'ready' && (more.value === 'idle' || more.value === 'failed');
-  /** 다음 쪽. 이미 부르는 중·끝이면 아무것도 안 한다(스크롤 이벤트가 몰려도 요청 하나). */
-  async function loadMore(): Promise<void> {
-    const s = source.value;
-    const last = items.value.at(-1);
-    if (!canMore() || !last) return;
-    const my = gen;
-    more.value = 'loading';
-    let got: Photo[];
-    try {
-      got = await s.list({ after: last.id, offset: items.value.length });
-    } catch {
-      if (my === gen) more.value = 'failed';
-      return;
-    }
-    if (my !== gen) return;
-    // 커서를 못 찾아 offset으로 온 쪽에는 이미 받은 것이 섞일 수 있다.
-    const fresh = got.filter((p) => !ids.has(p.id));
-    for (const p of fresh) ids.add(p.id);
-    items.value.push(...fresh);
-    await resolve(s, fresh);
-    if (my === gen) more.value = rest(s, got.length);
-  }
-  watch(
-    () => source.value.key,
-    () => void load(source.value),
-    { immediate: true },
-  );
-  if (getCurrentInstance()) onBeforeUnmount(release);
-  return { phase, items, srcs, more, loadMore, reload: () => load(source.value) };
-}
+/**
+ * 사진 목록 하나(stale-while-revalidate). 이미 보인 목록은 다시 부르는 동안에도 그대로 두고,
+ * 새로 든 사진만 풀어 붙인다. 각 사진은 풀리는 대로 하나씩 나타난다.
+ */

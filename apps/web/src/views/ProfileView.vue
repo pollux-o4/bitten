@@ -2,7 +2,8 @@
 import { BEmpty, BPressButton, BProfileGrid, BProfileHead, BSegmented, BSkeleton, t } from '@bitten/ui';
 import { computed, ref } from 'vue';
 import { faceOf, type Person } from '../lib/feed';
-import { authorSource, type Photo, usePhotoList } from '../lib/photo-source';
+import { usePhotoList } from '../lib/photo-list';
+import { authorSource, type Photo } from '../lib/photo-source';
 import { sharedGalleryApi } from '../lib/share-api';
 import FeedPage from './FeedPage.vue';
 import ListEnd from './ListEnd.vue';

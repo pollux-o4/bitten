@@ -9,6 +9,7 @@ import {
   type RunDto,
 } from '@bitten/contracts';
 import { onMounted, onUnmounted, ref } from 'vue';
+import { forgetKept } from './kept-bytes';
 import { accountBody, type LeaveChoice, leaveWithPassword, signInWithPassword } from './member-account';
 import { deviceKey } from './member-keys';
 import { addPasskey, signInWithPasskey } from './member-passkey';
@@ -92,14 +93,14 @@ export function useMemberSession(hash = location.hash) {
   const signout = () =>
     act(async () => {
       await memberApi.signout();
-      await deviceKey.forget();
+      await Promise.all([deviceKey.forget(), forgetKept()]);
       markJoined(false);
       step.value = { phase: 'signin' };
     });
   const leave = (password: string, choice: LeaveChoice) =>
     act(async () => {
       await leaveWithPassword(name.value, password, choice);
-      await deviceKey.forget();
+      await Promise.all([deviceKey.forget(), forgetKept()]);
       markJoined(false);
       step.value = { phase: 'expired', notice: 'share.leave.done' };
     });

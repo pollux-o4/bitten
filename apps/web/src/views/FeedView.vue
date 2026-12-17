@@ -35,7 +35,8 @@ import { hostLikes, savesOf } from '../lib/feed';
 import { useFeedNav } from '../lib/feed-nav';
 import { ago, chatStamp } from '../lib/format';
 import { SCREEN, useMedia } from '../lib/media';
-import { author, type Photo, photoPrompt, sharedSource, usePhotoList } from '../lib/photo-source';
+import { usePhotoList } from '../lib/photo-list';
+import { author, type Photo, photoPrompt, sharedSource } from '../lib/photo-source';
 import { feedPosts } from '../lib/post-draft';
 import { sharedGalleryApi } from '../lib/share-api';
 import { useComments, useMessages } from '../lib/social';
@@ -57,7 +58,6 @@ const source = computed(() => sharedSource(api.value, currentChannel.value));
 const { phase, items, srcs, more, loadMore, reload } = usePhotoList(source);
 const saves = savesOf(props.side);
 const likes = hostLikes(() => api.value);
-
 const circle = useCircle(api, items, props.side);
 const { row, person: shownPerson } = circle;
 // 저장 탭: 피드에 온 글은 새 값(좋아요 수 등)으로, 아직 안 온 글은 저장 때 남긴 요약으로.
