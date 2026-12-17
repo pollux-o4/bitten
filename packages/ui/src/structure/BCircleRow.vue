@@ -15,7 +15,8 @@ defineProps<{
     ring?: 'new' | 'seen' | 'live' | 'none';
   }[];
 }>();
-const emit = defineEmits<{ select: [key: string] }>();
+/** from = 누른 칸(스토리 보기가 거기서 커지며 열린다, SHARE-015). */
+const emit = defineEmits<{ select: [key: string, from: HTMLElement | null] }>();
 
 const rowRef = ref<HTMLUListElement | null>(null);
 const canPrev = ref(false);
@@ -58,7 +59,7 @@ onBeforeUnmount(() => {
           variant="plain"
           class="who"
           v-bind="p.ring === 'new' || p.ring === 'live' ? { label: t('feed.circle.fresh', { name: p.name }) } : {}"
-          @click="emit('select', p.key)"
+          @click="emit('select', p.key, ($event as MouseEvent).currentTarget as HTMLElement | null)"
         >
           <span class="face">
             <BAvatarRing :name="p.name" :src="p.src" :ring="p.me ? 'none' : (p.ring ?? 'none')" size="lg" />
@@ -99,7 +100,9 @@ onBeforeUnmount(() => {
 /* 사람 원은 투명도 대신 살짝 눌림(UI-006 칸·버튼 누름): 링 색이 흐려지지 않게. */
 .who.pb.plain:active:not(:disabled){opacity:1;transform:scale(.96)}
 @media (prefers-reduced-motion:reduce){.who.pb.plain:active:not(:disabled){transform:none}}
-.plus{position:absolute;right:0;bottom:0;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:var(--tint);color:var(--on-tint);border:2px solid var(--canvas);box-sizing:border-box}
+.face :deep(.ring-none){padding:0}
+.face :deep(.ring-none .face){border-width:0}
+.plus{position:absolute;z-index:2;right:0;bottom:0;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:var(--tint);color:var(--on-tint);border:2px solid var(--canvas);box-sizing:border-box}
 .me{color:var(--ink-muted)}
 .name{max-width:100%;font-size:var(--fs-caption);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .nav{display:none;position:absolute;top:37px;translate:0 -50%;z-index:1}

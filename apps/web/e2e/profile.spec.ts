@@ -6,10 +6,14 @@ const STORYBOOK = `http://127.0.0.1:${Number(process.env.BITTEN_E2E_PORT ?? 5311
 const story = (page: Page, id: string) =>
   page.goto(`${STORYBOOK}/iframe.html?id=${encodeURIComponent(id)}&viewMode=story`);
 
-test('share_009_e2e_visit 서클에서 사람을 누르면 프로필, 그림은 상세로 열리고 뒤로 가면 피드다', async ({ page }) => {
+test('share_009_e2e_visit 서클에서 사람 스토리의 이름을 누르면 프로필, 그림은 상세로 열리고 뒤로 가면 피드다', async ({
+  page,
+}) => {
   await story(page, 'app-공통-피드--circle');
   const circle = page.getByRole('list', { name: '서클' });
+  // 글이 있는 사람은 스토리 보기부터(SHARE-015): 머리의 이름으로 프로필.
   await circle.getByRole('button', { name: '지수' }).click();
+  await page.getByRole('dialog', { name: '지수님의 소식' }).getByRole('button', { name: '프로필 보기' }).click();
   const profile = page.getByRole('region', { name: '지수' });
   await expect(profile.getByText('네온·비·필름 그레인 좋아함')).toBeVisible();
   await expect(page).toHaveURL(/#gallery\/%40/);

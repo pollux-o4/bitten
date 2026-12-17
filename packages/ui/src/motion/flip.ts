@@ -1,6 +1,6 @@
 // UI-006: FLIP 기하·재생(transform·opacity 합성 전용)
 
-type Box = Pick<DOMRect, 'left' | 'top' | 'width' | 'height'>;
+export type Box = Pick<DOMRect, 'left' | 'top' | 'width' | 'height'>;
 export type Invert = { x: number; y: number; s: number };
 
 export function invert(from: Box, to: Box, fit: 'cover' | 'width' = 'width'): Invert | null {

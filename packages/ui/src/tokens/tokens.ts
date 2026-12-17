@@ -85,6 +85,7 @@ export const scale = {
   'dur-loop': '2.6s',
   'dur-stage': '680ms',
   'dur-fade': '200ms',
+  'dur-story': '5s',
   'ease-out': 'cubic-bezier(.23, 1, .32, 1)',
   'ease-in-out': 'cubic-bezier(.77, 0, .175, 1)',
   spring: 'cubic-bezier(.32, .72, 0, 1)',
