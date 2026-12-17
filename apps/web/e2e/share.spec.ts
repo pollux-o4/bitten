@@ -21,7 +21,10 @@ test('share_002_settings_wired 설정에서 켜고 만든 초대 링크로 들�
   expect(custom.ok()).toBe(true);
 
   await page.goto('/#settings/share');
-  await page.getByRole('switch', { name: '함께 쓰기 켜기' }).click();
+  // 공유 host의 앞 검사가 켜 둔 채일 수 있다: 누르기는 끄기가 되므로 상태를 보고 켠다(순서 무관).
+  const on = page.getByRole('switch', { name: '함께 쓰기 켜기' });
+  if ((await on.getAttribute('aria-checked')) !== 'true') await on.click();
+  await expect(on).toHaveAttribute('aria-checked', 'true');
   // SHARE-001 13: 친구 Grub 자리는 방장 도우미가 꺼져 있으면 켜러 가는 길만 보인다.
   await expect(page.getByText('친구도 Grub 쓰기')).toBeVisible();
   await page.getByRole('checkbox', { name: new RegExp(name) }).click();
