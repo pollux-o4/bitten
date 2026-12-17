@@ -18,6 +18,13 @@ Ko-fi 멤버십이 Discord 역할을 주고, 발급 봇은 그 역할만 보고 
 - 24시간 횟수 기록은 인스턴스 밖 저장소(Firestore)에 둔다 — 재시작·인스턴스 교체에도 이어진다. 동시 요청 경합으로 하루 1~2회 초과는 감수.
 - 개인키는 Secret Manager → 환경 변수로만 주입. 키 생성 `pnpm --filter @bitten/issuer keygen`.
 
+## 결제 웹훅
+
+- 결제 대행 웹훅은 서명 헤더(`ts=...;h1=...`)를 HMAC-SHA256 + `timingSafeEqual`로 검증한다.
+- 타임스탬프가 허용 범위(기본 300초) 밖이거나 헤더가 깨졌으면 거절한다.
+- `transaction.completed` 이벤트만 `{orderId, email, plan: 'pro'}`로 변환하고, 그 외 이벤트나 필수 필드 누락은 무시(`ignore`)한다.
+- 웹훅 비밀키는 환경 변수로만 주입하고, 이메일·비밀키는 로그에 남기지 않는다.
+
 ## 검증
 
 - `apps/issuer/features/ISS-001.feature`(Gherkin): 역할 판정, 만료 31일, 횟수 제한(재시작 후 유지), Discord 서명 거부·PING·본인만 보이는 답, host 확인기 왕복 통과.
