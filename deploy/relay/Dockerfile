@@ -2,7 +2,7 @@ FROM node:24-slim
 
 WORKDIR /app
 
-RUN npm install --no-save --omit=dev ws
+RUN npm install --no-save --omit=dev ws@8.23.3
 
 COPY --chown=node:node packages/contracts/src/relay.ts packages/contracts/src/relay.ts
 COPY --chown=node:node scripts/dev/relay-server.ts scripts/dev/relay-server.ts
