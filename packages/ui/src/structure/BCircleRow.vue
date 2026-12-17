@@ -15,7 +15,8 @@ defineProps<{
     ring?: 'new' | 'seen' | 'live' | 'none';
   }[];
 }>();
-const emit = defineEmits<{ select: [key: string] }>();
+/** from = 누른 칸(스토리 보기가 거기서 커지며 열린다, SHARE-015). */
+const emit = defineEmits<{ select: [key: string, from: HTMLElement | null] }>();
 
 const rowRef = ref<HTMLUListElement | null>(null);
 const canPrev = ref(false);
@@ -58,7 +59,7 @@ onBeforeUnmount(() => {
           variant="plain"
           class="who"
           v-bind="p.ring === 'new' || p.ring === 'live' ? { label: t('feed.circle.fresh', { name: p.name }) } : {}"
-          @click="emit('select', p.key)"
+          @click="emit('select', p.key, ($event as MouseEvent).currentTarget as HTMLElement | null)"
         >
           <span class="face">
             <BAvatarRing :name="p.name" :src="p.src" :ring="p.me ? 'none' : (p.ring ?? 'none')" size="lg" />

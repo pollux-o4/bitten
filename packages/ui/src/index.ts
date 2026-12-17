@@ -83,6 +83,7 @@ export { default as BStatTile } from './structure/BStatTile.vue';
 export { default as BStatusPip, type StatusTone } from './structure/BStatusPip.vue';
 export { default as BStepList } from './structure/BStepList.vue';
 export { default as BStepper, type Step } from './structure/BStepper.vue';
+export { default as BStoryViewer } from './structure/BStoryViewer.vue';
 export { default as BThreadList } from './structure/BThreadList.vue';
 export { default as BTile } from './structure/BTile.vue';
 export { default as BValue } from './structure/BValue.vue';
@@ -104,6 +105,14 @@ export {
 export { RAIL, RAIL_DOTS_MAX, type RailFit, railAt, railFit, railPage, railStops } from './structure/rail';
 export { createStageSequencer, type Stage, stageSteps, useStageSequence } from './structure/stage-sequence';
 export type { Stat, StatTone } from './structure/stat';
+export {
+  type StoryItem,
+  type StoryPerson,
+  storyFill,
+  storyNext,
+  storyStart,
+  storyTick,
+} from './structure/story';
 export { type ChatTurn, default as BChatPanel } from './surface/BChatPanel.vue';
 export { default as BConfirm } from './surface/BConfirm.vue';
 export { type Detent, default as BDetentSheet } from './surface/BDetentSheet.vue';
