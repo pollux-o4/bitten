@@ -10,7 +10,6 @@ import {
   POST_TEXT_MAX,
 } from '@bitten/contracts';
 import {
-  type AttachItem,
   BChannelBar,
   BChannelSheet,
   BCircleRow,
@@ -24,6 +23,7 @@ import {
   BPostDetail,
   BPressButton,
   BSkeleton,
+  BStoryViewer,
   t,
 } from '@bitten/ui';
 import { computed, ref } from 'vue';
@@ -36,11 +36,12 @@ import { useFeedNav } from '../lib/feed-nav';
 import { ago, chatStamp } from '../lib/format';
 import { SCREEN, useMedia } from '../lib/media';
 import { author, type Photo, photoPrompt, sharedSource, usePhotoList } from '../lib/photo-source';
-import { attachItems, feedPosts } from '../lib/post-draft';
+import { feedPosts } from '../lib/post-draft';
 import { sharedGalleryApi } from '../lib/share-api';
 import { useComments, useMessages } from '../lib/social';
 import { useChannels } from '../lib/use-channels';
 import { usePostDraft } from '../lib/use-post-draft';
+import { postMedia, useStory } from '../lib/use-story';
 import ActivityView from './ActivityView.vue';
 import ListEnd from './ListEnd.vue';
 import MessagesView from './MessagesView.vue';
@@ -154,11 +155,9 @@ const myKey = computed(() => circle.row.value.find((p) => p.me)?.key);
 const channelSheet = ref(false);
 const channelName = ch.nameOf;
 const visibleItems = computed(() => feedPosts(items.value));
-const postAttachments = (p: Photo): AttachItem[] => {
-  if (p.attachments?.length) return attachItems({ id: p.id, attachments: p.attachments }, api.value.attachmentUrl);
-  const src = srcs.value[p.id];
-  return src ? [{ key: `${p.id}:0`, kind: 'image', src }] : [];
-};
+const postAttachments = postMedia(api, srcs);
+
+const story = useStory({ api, items, circle, likes, name: nameOfKey, media: postAttachments });
 
 const draft = usePostDraft(api, currentChannel, () => reload());
 /** 3: 내 생성 결과는 갤러리에서 골라 올린다(설정값 함께 고르기 포함, SHARE-006 1~2). */
@@ -241,7 +240,7 @@ defineExpose({ reload: reloadAll, items });
         <template #action><BPressButton variant="secondary" @click="reload">{{ t('share.join.retry') }}</BPressButton></template>
       </BEmpty>
       <BEmpty v-else-if="!visibleItems.length" icon="photos">{{ t('gallery.shared.empty') }}</BEmpty>
-      <BCircleRow v-else :people="row" @select="circle.visit" />
+      <BCircleRow v-else :people="row" @select="story.open" />
       <BPostCard
         v-for="p in visibleItems"
         :key="p.id"
@@ -317,6 +316,7 @@ defineExpose({ reload: reloadAll, items });
         />
       </BModalSheet>
     </Transition>
+    <BStoryViewer v-if="story.view.value" v-bind="story.view.value" v-on="story.on" />
     <Teleport to="body">
       <BGlassBar v-if="nav.showDock.value" class="dock" edge icon-only :label="t('feed.dock.label')" :items="nav.dock.value" :current="nav.current.value" @select="nav.run" />
     </Teleport>

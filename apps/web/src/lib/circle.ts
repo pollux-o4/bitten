@@ -1,6 +1,6 @@
 import type { ProfileDto } from '@bitten/contracts';
 import { computed, type Ref, ref, watch } from 'vue';
-import { circleRing, latestByAuthor, useCircleSeen } from './circle-seen';
+import { circleRing, latestByAuthor, storyLanes, useCircleSeen } from './circle-seen';
 import { circlePeople, faceOf } from './feed';
 import { useRouteItem } from './nav';
 import { author, type Photo } from './photo-source';
@@ -88,5 +88,13 @@ export function useCircle(api: Ref<SharedGalleryApi>, items: Ref<readonly Photo[
       route.open(placeItem({ kind: 'profile', key }));
     },
     leave: route.close,
+    /** SHARE-015: 지금 서클로 스토리 줄을 만든다(나는 빠진다: 내 칸은 프로필). */
+    stories: () =>
+      storyLanes(
+        people.value.filter((p) => !p.me),
+        items.value,
+        seen.seenAt,
+      ),
+    markSeen: seen.markSeen,
   };
 }
