@@ -125,7 +125,37 @@ export function loop() {
   }, nextDelay());
 }
 
+let networkAttached = false;
+
+function onWindowOffline() {
+  state.offline = true;
+  state.offlineReason = t('settings.host.noResponse');
+  unlisten();
+}
+
+function onWindowOnline() {
+  offlineStreak = 0;
+  void refresh().then(() => loop());
+}
+
+function attachNetworkListeners() {
+  if (networkAttached || typeof window === 'undefined' || typeof window.addEventListener !== 'function') return;
+  window.addEventListener('offline', onWindowOffline);
+  window.addEventListener('online', onWindowOnline);
+  networkAttached = true;
+}
+
+export function stopNetworkListeners() {
+  if (!networkAttached || typeof window === 'undefined' || typeof window.removeEventListener !== 'function') return;
+  window.removeEventListener('offline', onWindowOffline);
+  window.removeEventListener('online', onWindowOnline);
+  networkAttached = false;
+  clearTimeout(timer);
+  unlisten();
+}
+
 export async function start() {
+  attachNetworkListeners();
   await refresh();
   loop();
 }
