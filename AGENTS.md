@@ -17,7 +17,7 @@
 | 구조      | `docs/architecture/`                     | C1~C3(C4는 코드 경로)   | `C1` · `C2` · `C3`                                         |
 | 계약      | `docs/specs/{behavior,data,quality}/`    | 동작·데이터·품질        | `GEN-` `EDIT-` `GAL-` `HOST-` `MCP-` `CFG-` `BAK-` `PRIV-` |
 | 선택 이유 | `docs/decisions/<관심사>/`               | ADR                     | `--current.md`                                             |
-| 비공개    | `docs/private/`(Git 미추적)              | 사업 근거·비공개 ADR    | `ADR-P` · `PRIV-001`                                       |
+| 비공개    | `docs/private/`(본 저장소 미추적 · 별도 로컬 Git)              | 사업 근거·비공개 ADR    | `ADR-P` · `PRIV-001`                                       |
 | 운영      | `docs/operations/`                       | 재사용 절차             | `OPS-`                                                     |
 | 문제 기록 | `docs/troubleshooting/`                  | 승인된 TRB              | `TRB-`                                                     |
 | 계획      | `plan/goal-<관심사>/m<번호>-<관심사>.md` | 목표·마일스톤·완료 조건 | `goal-` · `m1-`                                            |
