@@ -83,6 +83,7 @@ const server = createApp({
     : {}),
   ...(process.env.BITTEN_MCP_TOKEN ? { mcpToken: process.env.BITTEN_MCP_TOKEN } : {}),
   ...(process.env.BITTEN_LICENSE_KEY ? { licenseKey: process.env.BITTEN_LICENSE_KEY } : {}),
+  ...(process.env.BITTEN_WEB_DIR ? { webDir: process.env.BITTEN_WEB_DIR } : {}),
   devPlan: devPlanFromEnv(process.env),
 });
 server.listen(port, '127.0.0.1', () => {

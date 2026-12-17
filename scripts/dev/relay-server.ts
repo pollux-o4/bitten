@@ -102,6 +102,29 @@ function parsePublicRoute(rawUrl: string): { room: string; forwardPath: string }
   return { room: decodeURIComponent(room), forwardPath: `${subPath}${query}` };
 }
 
+// 앱 셸은 절대 경로(/assets, /api)를 쓰므로 /r/<방>/ 첫 방문에 방을 쿠키로 기억한다.
+const ROOM_COOKIE = 'bitten_relay_room';
+
+function roomFromCookie(req: IncomingMessage): { room: string; forwardPath: string } | undefined {
+  const pair = (req.headers.cookie ?? '')
+    .split(';')
+    .map((c) => c.trim().split('='))
+    .find(([k]) => k === ROOM_COOKIE);
+  const room = pair?.[1] ? decodeURIComponent(pair[1]) : '';
+  return room ? { room, forwardPath: req.url ?? '/' } : undefined;
+}
+
+function enterRoom(
+  direct: { room: string; forwardPath: string } | undefined,
+  allowed: Set<string>,
+  res: ServerResponse,
+): boolean {
+  if (!direct || !allowed.has(direct.room) || !/^\/(\?|$)/.test(direct.forwardPath)) return false;
+  const cookie = `${ROOM_COOKIE}=${encodeURIComponent(direct.room)}; Path=/; Secure; HttpOnly; SameSite=Lax`;
+  res.writeHead(302, { location: direct.forwardPath, 'set-cookie': cookie }).end();
+  return true;
+}
+
 function failAllWaiters(conn: RoomConnection, status: number): void {
   for (const [id, entry] of conn.waiters) {
     clearTimeout(entry.timer);
@@ -118,7 +141,9 @@ export async function startRelayServer(options: RelayServerOptions = {}): Promis
   const rooms = new Map<string, RoomConnection>();
 
   async function handleHttp(req: IncomingMessage, res: ServerResponse): Promise<void> {
-    const route = parsePublicRoute(req.url ?? '/');
+    const direct = parsePublicRoute(req.url ?? '/');
+    if (enterRoom(direct, allowedTokens, res)) return;
+    const route = direct ?? roomFromCookie(req);
     if (!route) {
       res.statusCode = 404;
       res.end('not found');

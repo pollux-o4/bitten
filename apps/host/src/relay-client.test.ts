@@ -165,4 +165,19 @@ describe('RELAY-001 host relay client & ws tunnel', () => {
     const res = await fetch(`${relay.httpUrl}/r/wrong-room/api/x`);
     expect(res.status).toBe(502);
   });
+  it('relay_001_tunnel_room_cookie_serves_app_shell_paths', async () => {
+    const { server, port } = await startLoopbackHost((req, res) => res.end(req.url ?? ''));
+    closers.push(() => new Promise<void>((resolve) => server.close(() => resolve())));
+    const relay = await startRelayServer({ roomTokens: ['shell-room'] });
+    closers.push(() => relay.close());
+    const conn = connectRelay(relay.wsUrl, 'shell-room', port);
+    closers.push(() => conn.close());
+    await conn.waitForOpen();
+
+    const entry = await fetch(`${relay.httpUrl}/r/shell-room/`, { redirect: 'manual' });
+    expect(entry.status).toBe(302);
+    const cookie = (entry.headers.get('set-cookie') ?? '').split(';')[0] ?? '';
+    const asset = await fetch(`${relay.httpUrl}/assets/app.js`, { headers: { cookie } });
+    expect(await asset.text()).toBe('/assets/app.js');
+  });
 });

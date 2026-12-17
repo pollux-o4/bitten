@@ -66,4 +66,10 @@ describe('host_spa_fallback', () => {
     expect((await fetch(url('/assets/missing.js'))).status).toBe(404);
     expect((await fetch(url('/missing.css'))).status).toBe(404);
   });
+  it('relay_001_remote_guest_gets_shell_but_not_api', async () => {
+    const remote = { 'x-forwarded-for': 'relay' };
+    expect((await fetch(url('/'), { headers: remote })).status).toBe(200);
+    expect((await fetch(url('/assets/app.js'), { headers: remote })).status).toBe(200);
+    expect((await fetch(url('/api/storage'), { headers: remote })).status).toBe(401);
+  });
 });

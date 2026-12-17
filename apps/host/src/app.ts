@@ -179,6 +179,8 @@ export function createApp(rawDeps: HostDeps): Server {
     if (!url) return;
     if (url.pathname === API.mcp) return serveMcpGated(req, res);
     if (!admitBrowser(req, res)) return;
+    const shell = req.method === 'GET' && !url.pathname.startsWith('/api/');
+    if (shell && serveStatic && (await serveStatic(req, res, url.pathname))) return;
     const who = await identify(req, res, url.pathname);
     if (who === undefined) return;
     if (req.method === 'GET' && url.pathname === API.events) return streamEvents(deps.store, assets, res);
