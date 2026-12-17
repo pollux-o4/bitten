@@ -56,6 +56,39 @@ async function callTossConfirm(
   return { ok: true };
 }
 
+export type IssueOnceResult =
+  | { status: 'issued'; token: string; expiresAt: number }
+  | { status: 'duplicate'; cached?: { token: string; expiresAt: number } }
+  | { status: 'rejected'; reason: string };
+
+export async function issueOnce({
+  store,
+  issue,
+  roleId,
+  doneKey,
+  userId,
+  now,
+  cache,
+}: {
+  store: RateStore;
+  issue: (req: ClaimRequest) => Promise<ClaimResult>;
+  roleId: string;
+  doneKey: string;
+  userId: string;
+  now: () => number;
+  cache?: Map<string, { token: string; expiresAt: number }>;
+}): Promise<IssueOnceResult> {
+  if ((await store.load(doneKey)).length > 0) {
+    const cached = cache?.get(doneKey);
+    return cached ? { status: 'duplicate', cached } : { status: 'duplicate' };
+  }
+  const result = await issue({ userId, roles: [roleId] });
+  if ('rejected' in result) return { status: 'rejected', reason: result.rejected };
+  await store.save(doneKey, [now()]);
+  cache?.set(doneKey, result);
+  return { status: 'issued', token: result.token, expiresAt: result.expiresAt };
+}
+
 export function createTossService({ store, issue, roleId, priceKrw, now = Date.now }: TossDeps) {
   const issuedCache = new Map<string, { token: string; expiresAt: number }>();
 
@@ -68,6 +101,10 @@ export function createTossService({ store, issue, roleId, priceKrw, now = Date.n
     return { ok: true, orderId, amount: priceKrw, orderName: `bitten ${plan}` };
   }
 
+  function toDuplicateResult(cached?: { token: string; expiresAt: number }): ConfirmResult {
+    return cached ? { ok: true, ...cached } : { ok: false, status: 409, error: 'already-issued' };
+  }
+
   async function confirmToss(
     fetchFn: FetchLike,
     secret: string | undefined,
@@ -76,11 +113,9 @@ export function createTossService({ store, issue, roleId, priceKrw, now = Date.n
     if (!secret) return { ok: false, status: 503, error: 'unconfigured' };
     if (!isValidConfirmInput(input)) return { ok: false, status: 400, error: 'invalid-params' };
     const { orderId, amount } = input;
+    const doneKey = `toss:done:${orderId}`;
 
-    if ((await store.load(`toss:done:${orderId}`)).length > 0) {
-      const cached = issuedCache.get(orderId);
-      return cached ? { ok: true, ...cached } : { ok: false, status: 409, error: 'already-issued' };
-    }
+    if ((await store.load(doneKey)).length > 0) return toDuplicateResult(issuedCache.get(doneKey));
 
     const saved = await store.load(`toss:order:${orderId}`);
     if (saved[0] !== amount) return { ok: false, status: 400, error: 'amount-mismatch' };
@@ -88,12 +123,18 @@ export function createTossService({ store, issue, roleId, priceKrw, now = Date.n
     const confirmed = await callTossConfirm(fetchFn, secret, input);
     if (!confirmed.ok) return confirmed;
 
-    const result = await issue({ userId: `toss:${orderId}`, roles: [roleId] });
-    if ('rejected' in result) return { ok: false, status: 429, error: result.rejected };
-
-    await store.save(`toss:done:${orderId}`, [now()]);
-    issuedCache.set(orderId, result);
-    return { ok: true, token: result.token, expiresAt: result.expiresAt };
+    const issued = await issueOnce({
+      store,
+      issue,
+      roleId,
+      doneKey,
+      userId: `toss:${orderId}`,
+      now,
+      cache: issuedCache,
+    });
+    if (issued.status === 'duplicate') return toDuplicateResult(issued.cached);
+    if (issued.status === 'rejected') return { ok: false, status: 429, error: issued.reason };
+    return { ok: true, token: issued.token, expiresAt: issued.expiresAt };
   }
 
   return { createOrder, confirmToss };

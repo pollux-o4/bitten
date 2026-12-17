@@ -61,10 +61,21 @@ async function readBody(req: IncomingMessage, maxBytes?: number): Promise<string
 
 const landing = readFileSync(new URL('./pages/landing.html', import.meta.url), 'utf8');
 
-type HtmlResponse = { status: number; html: string };
-type JsonResponse = { status: number; body?: unknown; headers?: Record<string, string> };
+type HttpResponse =
+  | { kind: 'html'; status: number; html: string }
+  | { kind: 'json'; status: number; body?: unknown; headers?: Record<string, string> | undefined };
 
-async function handleTossSuccess(url: URL): Promise<HtmlResponse> {
+type RouteHandler = (req: IncomingMessage, url: URL) => Promise<HttpResponse>;
+
+const html = (status: number, body: string): HttpResponse => ({ kind: 'html', status, html: body });
+const json = (status: number, body?: unknown, headers?: Record<string, string>): HttpResponse => ({
+  kind: 'json',
+  status,
+  body,
+  headers,
+});
+
+async function handleTossSuccess(url: URL): Promise<HttpResponse> {
   const confirmed = await toss
     .confirmToss(fetch, tossSecret, {
       paymentKey: url.searchParams.get('paymentKey') ?? '',
@@ -73,43 +84,33 @@ async function handleTossSuccess(url: URL): Promise<HtmlResponse> {
     })
     .catch(() => ({ ok: false as const, status: 500, error: 'internal' }));
   return confirmed.ok
-    ? { status: 200, html: renderSuccessHtml(confirmed.token) }
-    : { status: confirmed.status, html: renderFailHtml(confirmed.error, '결제 확인 실패') };
+    ? html(200, renderSuccessHtml(confirmed.token))
+    : html(confirmed.status, renderFailHtml(confirmed.error, '결제 확인 실패'));
 }
 
-const getRoutes: Record<string, (url: URL) => Promise<HtmlResponse>> = {
-  '/': async () => ({ status: 200, html: landing }),
-  '/buy': async () => ({ status: 200, html: renderBuyHtml() }),
-  '/payments/toss/fail': async (url) => ({
-    status: 200,
-    html: renderFailHtml(url.searchParams.get('code') ?? 'FAIL', url.searchParams.get('message') ?? ''),
-  }),
-  '/payments/toss/success': handleTossSuccess,
-};
-
-async function handleTossOrder(): Promise<JsonResponse> {
-  if (!tossSecret || !tossClientKey) return { status: 503, body: { error: 'unconfigured' } };
+async function handleTossOrder(): Promise<HttpResponse> {
+  if (!tossSecret || !tossClientKey) return json(503, { error: 'unconfigured' });
   const order = await toss.createOrder('pro');
   return order.ok
-    ? {
-        status: 200,
-        body: { orderId: order.orderId, amount: order.amount, orderName: order.orderName, clientKey: tossClientKey },
-      }
-    : { status: order.status, body: { error: order.error } };
+    ? json(200, { orderId: order.orderId, amount: order.amount, orderName: order.orderName, clientKey: tossClientKey })
+    : json(order.status, { error: order.error });
 }
 
-async function handlePaymentWebhook(req: IncomingMessage): Promise<JsonResponse> {
+async function handlePaymentWebhook(req: IncomingMessage): Promise<HttpResponse> {
   const rawBody = await readBody(req, MAX_WEBHOOK_BYTES);
-  if (rawBody === null) return { status: 413, body: { error: 'payload-too-large' } };
-  return handlePayment({ rawBody, signature: String(req.headers[paymentHeader] ?? '') }).catch((err: unknown) => {
-    console.error(err instanceof Error ? err.message : 'webhook failed');
-    return { status: 500, body: { error: 'internal' } };
-  });
+  if (rawBody === null) return json(413, { error: 'payload-too-large' });
+  const out = await handlePayment({ rawBody, signature: String(req.headers[paymentHeader] ?? '') }).catch(
+    (err: unknown) => {
+      console.error(err instanceof Error ? err.message : 'webhook failed');
+      return { status: 500, body: { error: 'internal' } };
+    },
+  );
+  return json(out.status, out.body);
 }
 
-async function handleDiscordInteraction(req: IncomingMessage): Promise<JsonResponse> {
+async function handleDiscordInteraction(req: IncomingMessage): Promise<HttpResponse> {
   const body = (await readBody(req)) ?? '';
-  return handle({
+  const out = await handle({
     body,
     signature: String(req.headers['x-signature-ed25519'] ?? ''),
     timestamp: String(req.headers['x-signature-timestamp'] ?? ''),
@@ -117,21 +118,17 @@ async function handleDiscordInteraction(req: IncomingMessage): Promise<JsonRespo
     console.error(err instanceof Error ? err.message : 'issue failed');
     return { status: 500, body: { error: 'internal' } };
   });
+  return json(out.status, out.body);
 }
 
-const postRoutes: Record<string, (req: IncomingMessage) => Promise<JsonResponse>> = {
-  '/payments/toss/order': () => handleTossOrder(),
-  '/webhooks/payment': handlePaymentWebhook,
-};
-
-async function handleWaitlistRoute(req: IncomingMessage, pathname: string): Promise<JsonResponse> {
+async function handleWaitlistRoute(req: IncomingMessage, url: URL): Promise<HttpResponse> {
   const rawBody = req.method === 'POST' ? await readBody(req, MAX_WAITLIST_BYTES) : '';
   const forwarded = String(req.headers['x-forwarded-for'] ?? '')
     .split(',')[0]
     ?.trim();
-  return handleWaitlist({
+  const out = await handleWaitlist({
     method: req.method ?? 'GET',
-    pathname,
+    pathname: url.pathname,
     rawBody,
     ip: forwarded || req.socket.remoteAddress || 'unknown',
     origin: typeof req.headers.origin === 'string' ? req.headers.origin : undefined,
@@ -139,24 +136,40 @@ async function handleWaitlistRoute(req: IncomingMessage, pathname: string): Prom
     console.error(err instanceof Error ? err.message : 'waitlist failed');
     return { status: 500, body: { error: 'internal' } };
   });
+  return json(out.status, out.body, 'headers' in out ? out.headers : undefined);
 }
 
-async function routeJson(req: IncomingMessage, pathname: string): Promise<JsonResponse> {
-  if (pathname === '/waitlist' || pathname === '/waitlist/count') return handleWaitlistRoute(req, pathname);
-  if (req.method !== 'POST') return { status: 405, body: { error: 'method' } };
-  const route = postRoutes[pathname] ?? handleDiscordInteraction;
-  return route(req);
-}
+const getOnly =
+  (fn: (url: URL) => Promise<HttpResponse>): RouteHandler =>
+  (req, url) =>
+    req.method === 'GET' ? fn(url) : Promise.resolve(json(405, { error: 'method' }));
+
+const postOnly =
+  (fn: (req: IncomingMessage) => Promise<HttpResponse>): RouteHandler =>
+  (req) =>
+    req.method === 'POST' ? fn(req) : Promise.resolve(json(405, { error: 'method' }));
+
+const routes: Record<string, RouteHandler> = {
+  '/': getOnly(async () => html(200, landing)),
+  '/buy': getOnly(async () => html(200, renderBuyHtml())),
+  '/payments/toss/fail': getOnly(async (url) =>
+    html(200, renderFailHtml(url.searchParams.get('code') ?? 'FAIL', url.searchParams.get('message') ?? '')),
+  ),
+  '/payments/toss/success': getOnly(handleTossSuccess),
+  '/payments/toss/order': postOnly(handleTossOrder),
+  '/webhooks/payment': postOnly(handlePaymentWebhook),
+  '/waitlist': handleWaitlistRoute,
+  '/waitlist/count': handleWaitlistRoute,
+};
 
 createServer(async (req, res) => {
   const url = new URL(req.url ?? '/', 'http://localhost');
-  const htmlRoute = req.method === 'GET' ? getRoutes[url.pathname] : undefined;
-  if (htmlRoute) {
-    const page = await htmlRoute(url);
-    res.writeHead(page.status, { 'content-type': 'text/html; charset=utf-8' }).end(page.html);
+  const handler = routes[url.pathname] ?? postOnly(handleDiscordInteraction);
+  const out = await handler(req, url);
+  if (out.kind === 'html') {
+    res.writeHead(out.status, { 'content-type': 'text/html; charset=utf-8' }).end(out.html);
     return;
   }
-  const out = await routeJson(req, url.pathname);
   if (out.status === 204) {
     res.writeHead(204, out.headers).end();
     return;

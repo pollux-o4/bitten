@@ -1,6 +1,7 @@
 // ISS-001 · 결제 대행 웹훅 서명 검증 및 주문 변환
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import type { ClaimRequest, ClaimResult, RateStore } from './issue.ts';
+import { issueOnce } from './toss.ts';
 
 export type LicenseOrderResult = { orderId: string; email: string; plan: 'pro' } | { ignore: string };
 
@@ -110,14 +111,18 @@ export function createPaymentWebhookHandler({
     const order = toLicenseOrder(event);
     if ('ignore' in order) return { status: 200, body: { ignored: order.ignore } };
 
-    const key = `payment:${order.orderId}`;
-    if ((await store.load(key)).length > 0) {
+    const issued = await issueOnce({
+      store,
+      issue,
+      roleId,
+      doneKey: `payment:${order.orderId}`,
+      userId: `order:${order.orderId}`,
+      now,
+    });
+    if (issued.status === 'duplicate') {
       return { status: 200, body: { duplicate: true, orderId: order.orderId } };
     }
-
-    const result = await issue({ userId: `order:${order.orderId}`, roles: [roleId] });
-    if ('rejected' in result) return { status: 429, body: { error: result.rejected } };
-    await store.save(key, [nowMs]);
+    if (issued.status === 'rejected') return { status: 429, body: { error: issued.reason } };
     return { status: 200, body: { issued: true, orderId: order.orderId } };
   };
 }
