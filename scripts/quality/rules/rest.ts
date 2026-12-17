@@ -70,7 +70,7 @@ export function restIssues(paths: readonly string[]): RestIssues {
   return out;
 }
 
-const HASH_ASSIGN = /\blocation\.hash\s*=/;
+const HASH_ASSIGN = /\blocation\.hash\s*=(?!=)/;
 
 function countHashAssigns(): string[] {
   const hits: string[] = [];
