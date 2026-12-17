@@ -21,10 +21,10 @@ export interface Progress {
 }
 
 const SERVER = { role: 'server', here: false, name: t('install.map.pc'), icons: ['monitor'] } as const;
-/** 서버 PC에서는 어떤 기기가 올지 모른다: 휴대폰·노트북 둘 다 그린다. */
+/** 방장 PC에서는 어떤 기기가 올지 모른다: 휴대폰·노트북 둘 다 그린다. */
 const OTHERS = { role: 'remote', here: false, name: t('install.map.phone'), icons: ['phone', 'monitor'] } as const;
 
-// 서버 PC의 단계 안내는 다른 기기용이라 자기 칸에서는 열지 않는다.
+// 방장 PC의 단계 안내는 다른 기기용이라 자기 칸에서는 열지 않는다.
 function selfCard(here: Here, status: InstallStatus): Omit<DeviceCard, 'role' | 'name' | 'icons'> {
   const { title, note, tone, act } = LOOK[status];
   const keep = act && !(here.role === 'server' && act === 'steps');

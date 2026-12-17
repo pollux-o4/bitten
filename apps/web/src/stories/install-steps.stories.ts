@@ -23,14 +23,14 @@ const phone = {
 const none = new Set<never>();
 
 export const PcMissing = {
-  name: '서버 PC · Tailscale 없음',
+  name: '방장 PC · Tailscale 없음',
   args: {
     here: { role: 'server', device: 'desktop' },
     steps: stepsFor({ ...pc, remote: { tailscale: 'missing' } }, none),
   },
 };
 export const PcPhone = {
-  name: '서버 PC · 다른 기기 단계',
+  name: '방장 PC · 다른 기기 단계',
   args: {
     here: { role: 'server', device: 'desktop' },
     steps: stepsFor({ ...pc, remote: { tailscale: 'running', url } }, new Set(['phoneTailscale'] as const)),

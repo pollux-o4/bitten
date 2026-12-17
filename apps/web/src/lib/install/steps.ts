@@ -83,7 +83,7 @@ const STEPS: Record<StepId, StepDef> = {
         ? [{ kind: 'link', label: t('install.step.openUrl'), href: guideUrl(url) }]
         : [{ kind: 'copy', label: t('install.step.copyUrl'), value: guideUrl(url) }];
     },
-    // 다른 기기는 지금 주소로 판정, 서버 PC는 다른 기기를 볼 수 없어 사람이 확인.
+    // 다른 기기는 지금 주소로 판정, 방장 PC는 다른 기기를 볼 수 없어 사람이 확인.
     auto: (c) => (c.role === 'remote' ? c.onTailnet : undefined),
     confirm: 'install.step.opened',
   },

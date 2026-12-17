@@ -4,7 +4,7 @@ import type { InstallStatus } from '../lib/install/status';
 import InstallGuide from '../views/InstallGuide.vue';
 import InstallPanel from '../views/InstallPanel.vue';
 
-// 참여자(게스트)는 Tailscale HTTPS 주소로만 진입하므로 서버 PC·4단계 마법사 없이 이 기기 설치(single)만 표시한다.
+// 참여자(게스트)는 Tailscale HTTPS 주소로만 진입하므로 방장 PC·4단계 마법사 없이 이 기기 설치(single)만 표시한다.
 const phone: Here = { role: 'remote', device: 'phone' };
 const progress = { done: 2, total: 3 };
 

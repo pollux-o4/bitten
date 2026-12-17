@@ -1,7 +1,7 @@
 import { BBentoGrid } from '@bitten/ui';
 import InstallPanel from '../views/InstallPanel.vue';
 
-// 검수용(App): 앱 설치 칸(UI-002) — 서버 PC 칸·다른 기기 칸. 브라우저 신호 대신 상태를 직접 넘긴다.
+// 검수용(App): 앱 설치 칸(UI-002) — 방장 PC 칸·다른 기기 칸. 브라우저 신호 대신 상태를 직접 넘긴다.
 export default {
   title: 'App/공통/설치/설치 전',
   component: InstallPanel,
@@ -21,5 +21,5 @@ export const Laptop = {
   name: '노트북 · 설치 가능',
   args: { ...base, status: 'ready', here: { role: 'remote', device: 'desktop' } },
 };
-export const ReadyServer = { name: '서버 PC · 설치 가능', args: { ...server, status: 'ready' } };
-export const ManualServer = { name: '서버 PC · 브라우저 메뉴', args: { ...server, status: 'manual' } };
+export const ReadyServer = { name: '방장 PC · 설치 가능', args: { ...server, status: 'ready' } };
+export const ManualServer = { name: '방장 PC · 브라우저 메뉴', args: { ...server, status: 'manual' } };

@@ -2,9 +2,6 @@
   "motion": {
     "spring": 3
   },
-  "glossary": {
-    "avoidTerms": 16
-  },
   "comments": {
     "apps/web/src/lib/assist.ts": 8,
     "apps/web/src/views/settings/ShareSettings.vue": 6

@@ -25,7 +25,7 @@ export const Folded = {
 };
 export const Unfolded = { name: '모두 끝남 · 펼침', render: live({ ...pcDone, folded: false }) };
 export const PhoneLeft = {
-  name: '서버 PC 설치 · 다른 기기 남음',
+  name: '방장 PC 설치 · 다른 기기 남음',
   render: live({ status: 'installed', here: server, progress: { done: 2, total: 4 }, folded: true }),
 };
 export const Update = {

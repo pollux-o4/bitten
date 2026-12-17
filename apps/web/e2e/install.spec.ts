@@ -1,7 +1,7 @@
 import { expect, type Page, test } from '@playwright/test';
 
 // UI-002·UI-008: 다른 e2e는 설치 안내를 꺼 두므로 여기서만 켠다.
-// e2e 주소는 localhost라 역할은 서버 PC다(배치만 데스크톱·모바일). 다른 기기(노트북·휴대폰) 흐름은 단위 테스트(ui_008_*)·스토리가 맡는다.
+// e2e 주소는 localhost라 역할은 방장 PC다(배치만 데스크톱·모바일). 다른 기기(노트북·휴대폰) 흐름은 단위 테스트(ui_008_*)·스토리가 맡는다.
 test.use({ storageState: { cookies: [], origins: [] } });
 
 const signal = (page: Page) =>
@@ -15,7 +15,7 @@ test('ui_002_install_notice ui_006_notice_drop: 알림이 화면을 가리거나
   const notice = page.getByRole('region', { name: NOTICE });
   await expect(notice).toBeVisible();
   await signal(page);
-  // 서버 PC는 설치 신호가 와도 다른 기기 연결 안내를 권한다(이 PC 설치는 설정의 칸에서).
+  // 방장 PC는 설치 신호가 와도 다른 기기 연결 안내를 권한다(이 PC 설치는 설정의 칸에서).
   await expect(notice.getByRole('button', { name: '안내 보기', exact: true })).toBeVisible();
 
   const [n, h] = await Promise.all([notice.boundingBox(), page.getByRole('heading', { level: 1 }).boundingBox()]);
@@ -28,7 +28,7 @@ test('ui_002_install_notice ui_006_notice_drop: 알림이 화면을 가리거나
   await expect(notice).toHaveCount(0);
 });
 
-test('ui_008_steps_flow: 서버 PC에서 다른 기기 준비를 사람이 확인하며 끝까지 간다', { tag: '@layout' }, async ({
+test('ui_008_steps_flow: 방장 PC에서 다른 기기 준비를 사람이 확인하며 끝까지 간다', { tag: '@layout' }, async ({
   page,
 }) => {
   await page.goto('/#settings/device');
@@ -40,7 +40,7 @@ test('ui_008_steps_flow: 서버 PC에서 다른 기기 준비를 사람이 확�
   await expect(page).toHaveURL(/#install$/);
   await expect(page.getByRole('heading', { level: 1, name: '앱 설치 안내' })).toBeVisible();
   const now = sheet.locator('article'); // 한 번에 한 단계 패널
-  await expect(now).toContainText('다른 기기에 Tailscale 설치'); // 서버 PC 단계는 가짜 host가 연결됨으로 답한다
+  await expect(now).toContainText('다른 기기에 Tailscale 설치'); // 방장 PC 단계는 가짜 host가 연결됨으로 답한다
   await now.getByRole('button', { name: '설치함' }).click();
   await expect(now).toContainText('다른 기기에서 주소 열기');
   await now.getByRole('button', { name: '열었음' }).click();
@@ -48,7 +48,7 @@ test('ui_008_steps_flow: 서버 PC에서 다른 기기 준비를 사람이 확�
   await expect(sheet.locator('[aria-current="step"]')).toHaveCount(0);
   await sheet.getByRole('button', { name: '완료' }).click();
   await expect(page).toHaveURL(/#settings\/device$/);
-  // 끝까지 마친 서버 PC에는 다시 접속해도 알림이 뜨지 않는다.
+  // 끝까지 마친 방장 PC에는 다시 접속해도 알림이 뜨지 않는다.
   await page.reload();
   await expect(notice).toHaveCount(0);
 });

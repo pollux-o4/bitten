@@ -45,7 +45,7 @@ describe('UI-002 앱 설치 상태', () => {
   it.each([
     ['ready', 'remote', 'install'], // 노트북·휴대폰 모두: 다른 기기에서 설치할 수 있으면 바로 설치
     ['insecure', 'remote', 'steps'],
-    ['ready', 'server', 'steps'], // 서버 PC는 다른 기기 연결을 권한다
+    ['ready', 'server', 'steps'], // 방장 PC는 다른 기기 연결을 권한다
   ] as const)('ui_002_install_guide_act: %s · %s', (status, role, want) => {
     expect(guideLook({ status, role }).act).toBe(want);
   });

@@ -19,7 +19,8 @@ export const avoidTerms = (md: string): string[] =>
 export const countedCopy = (copy: string): string =>
   copy
     .split('\n')
-    .filter((l) => !/^\s*'[\w.]*\.keywords\.[\w.]+'\s*:/.test(l))
+    // 검색 낱말과 외부 LLM 서버(도우미, 엔진이 아님) 문구는 세지 않는다.
+    .filter((l) => !/^\s*'[\w.]*\.keywords\.[\w.]+'\s*:/.test(l) && !/^\s*'(settings\.)?assist\./.test(l))
     .join('\n');
 
 export const glossary: Rule = {
