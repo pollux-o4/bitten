@@ -19,12 +19,12 @@ import {
 } from '@bitten/ui';
 import { computed, onMounted, onUnmounted, ref, useSlots, watch } from 'vue';
 import type { AssetActionId } from '../lib/asset-actions';
+import { canShareFiles } from '../lib/can-share';
 import { ago, altText, looksStructured } from '../lib/format';
 import { photoActions } from '../lib/gallery-acts';
 import { ACT_LOOK, type GalleryPhoto, useGallery, viewerActs } from '../lib/gallery-port';
 import { useListCursor } from '../lib/listCursor';
 import { type PromptView, promptViews } from '../lib/prompt-views';
-import { canShareFiles } from '../lib/share';
 import { useViewerGesture } from '../lib/useViewerGesture';
 
 const props = defineProps<{ id: string; items: readonly T[] }>();
@@ -35,9 +35,7 @@ const emit = defineEmits<{
   reuse: [prompt: string];
 }>();
 defineSlots<{
-  /** 이름·태그 고치기 칸: 더보기에서 고르면 글 자리에 들어선다. 끝나면 done */
   info?: (p: { photo: T; done: () => void }) => unknown;
-  /** 더보기 메뉴에 더할 줄(ViewerMenuItem) */
   more?: (p: { photo: T; move: (id: AssetActionId) => Promise<void> }) => unknown;
 }>();
 const failed = ref(false);
@@ -45,14 +43,12 @@ const expanded = ref(false);
 const clamped = ref(false);
 const view = ref<PromptView>('asked');
 const editing = ref(false);
-/** 글 ↔ 고치기 칸이 바뀔 때 앞 칸의 키에서 이어 자란다(뚝 바뀌지 않게) */
 const swapFrom = ref('auto');
 const setEditing = (v: boolean) => {
   const el = root.value?.querySelector<HTMLElement>('.prompt-wrap,.edit-wrap');
   swapFrom.value = el ? `${el.offsetHeight}px` : 'auto';
   editing.value = v;
 };
-/** 공유 시트가 있는 기기는 공유가 바로 보이고 내려받기는 더보기로, 없으면 내려받기가 그 자리에 */
 const shareable = canShareFiles();
 watch(
   () => props.id,
@@ -81,7 +77,6 @@ const meta = computed(() => {
     .filter(Boolean)
     .join(' · ');
 });
-/** 요청·실제 들어간 글. 보이는 글이 곧 '이 프롬프트로'가 쓰는 글(보이는 그대로). */
 const views = computed(() => (asset.value ? promptViews(asset.value) : []));
 const viewOptions = computed(() =>
   views.value.map((v) => ({
@@ -93,7 +88,6 @@ const text = computed(() => views.value.find((v) => v.value === view.value)?.tex
 const close = () => emit('close');
 /** 태그는 # 없이 저장하지만 옛 값엔 #이 붙어 있어 화면에서 한 번만 붙인다 */
 const tags = computed(() => (asset.value?.tags ?? []).map((x) => x.replace(/^#+/, '')).filter(Boolean));
-/** 사용자가 닫을 때(단추·Esc·아래로 쓸기): 사진은 원래 칸으로 돌아가고 나머지는 먼저 옅어진다. */
 const closing = ref(false);
 const dismiss = async () => {
   if (closing.value) return;
@@ -129,7 +123,6 @@ const moveHere = (id: AssetActionId) =>
 const slots = useSlots();
 const hasMore = computed(() => !!slots.more || !!slots.info || shown.value.has('publish') || (shareable && !!g.share));
 const toggleFavorite = () => asset.value && void actions.favorite([asset.value]);
-// GalleryView가 publishing을 보고 카드를 연다
 const publish = () => {
   g.publishing.value = asset.value?.id;
   close();
@@ -138,7 +131,6 @@ const root = ref<HTMLElement>();
 const chrome = ref(true);
 const fly = useSharedEnter(props.id);
 
-/** 넘겨 온 방향(손가락·단추). 키보드 넘김은 0 — 자주 쓰는 키 동작은 움직임 없이 바로 바뀐다. */
 const enter = ref<-1 | 0 | 1>(0);
 const step = (d: number, from: -1 | 0 | 1 = 0) => {
   const next = cursor.neighbor(d);
@@ -146,7 +138,6 @@ const step = (d: number, from: -1 | 0 | 1 = 0) => {
   enter.value = from;
   emit('select', next.id);
 };
-/** 처음 열 때만: 사진이 썸네일 자리에서 날아와 자리 잡은 뒤 시트가 올라온다. */
 const opening = ref(true);
 onMounted(() => setTimeout(() => (opening.value = false), 480));
 
@@ -160,7 +151,6 @@ const gesture = useViewerGesture({
     chrome.value = !chrome.value;
   },
 });
-// 확대하면 사진에 집중: 정보를 걷는다(사진 앱 관례)
 watch(gesture.zoomed, (z) => {
   if (z) chrome.value = false;
 });
@@ -201,13 +191,10 @@ useModal(root, {
       />
       </div>
     </div>
-    <!-- 시트는 사진 위에 뜬다: 접고 펴도 배치는 그대로, 사진은 transform으로만 맞춘다 -->
     <BSheet :label="t('viewer.info.label')" class="sheet" :class="{ off: !chrome }" :inert="!chrome || undefined" :aria-hidden="!chrome || undefined">
-        <!-- 위에서 아래로 한 번만 읽힌다: 고르기(요청·실제) → 글 → 출처 한 줄 → 주 동작 → 도구 넷 -->
         <div class="head-row">
           <BSegmented v-if="views.length > 1" v-model="view" class="views" :label="t('viewer.prompt.label')" :options="viewOptions" data-testid="viewer-prompt-views" />
         </div>
-        <!-- 고치는 동안엔 입력 칸이 글 자리를 쓴다(시트 키가 거의 그대로) -->
         <div v-if="editing && $slots.info" class="edit-wrap" :style="{ '--from': swapFrom }"><slot name="info" :photo="asset" :done="() => setEditing(false)" /></div>
         <div v-else class="prompt-wrap" :style="{ '--from': swapFrom }">
           <BClampText :id="`prompt-${asset.id}`" :key="view" v-model:open="expanded" v-model:overflow="clamped" class="prompt" :class="{ strong: !looksStructured(text) }" :text="text" :code="looksStructured(text)" data-testid="viewer-prompt" />
@@ -217,7 +204,6 @@ useModal(root, {
           <BFoldToggle v-if="clamped && !editing" v-model="expanded" class="more-text" :controls="`prompt-${asset.id}`" />
         </div>
         <BPressButton variant="primary" class="reuse" @click="emit('reuse', text)"><BIcon name="redo" :size="18" />{{ t('viewer.reuse.action') }}</BPressButton>
-        <!-- 도구는 넷: 자주 쓰는 셋 + 더보기. 삭제는 오른쪽 끝(실행 취소 알림으로 되돌림) -->
         <div class="tools" role="toolbar" :aria-label="t('viewer.tools.label')">
           <BPressButton v-if="shown.has('favorite')" variant="on-glass" shape="round" :label="asset.favorite ? t('viewer.favorite.remove') : t('viewer.favorite.add')" :aria-pressed="asset.favorite" class="fav" :class="{ on: asset.favorite }" @click="toggleFavorite"><BIcon name="heart" :filled="asset.favorite" /></BPressButton>
           <BPressButton v-if="shareable && g.share" variant="on-glass" shape="round" :label="t('asset.action.share')" @click="g.share?.([asset.id])"><BIcon name="share" /></BPressButton>
@@ -237,10 +223,8 @@ useModal(root, {
 .viewer:focus{outline:none}
 .viewer{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;color:var(--ink);touch-action:none}
 .bg{position:absolute;inset:0;background:var(--media-bg)}
-/* 닫는 중: 사진만 칸으로 돌아가고 배경·머리·시트는 먼저 옅어진다 */
-.closing .top,.closing .sheet{opacity:0;transition:opacity 200ms var(--ease-out)}
-/* 닫는 중엔 손짓의 배경 투명도를 떼고 여기서 옅어진다 */
-.closing .bg{opacity:0;transition:opacity 300ms var(--ease-out)}
+.closing .top,.closing .sheet{opacity:0;transition:opacity var(--dur-fade) var(--ease-out)}
+.closing .bg{opacity:0;transition:opacity var(--dur-enter) var(--ease-out)}
 .closing{pointer-events:none}
 .top{position:absolute;top:0;left:0;right:0;z-index:2;display:flex;align-items:center;justify-content:space-between;padding:calc(10px + env(safe-area-inset-top)) 12px 6px 20px;transition:opacity var(--dur-base)}
 .top.off{opacity:0}
@@ -251,13 +235,11 @@ useModal(root, {
 .fit{display:grid;place-items:center;width:100%;height:100%}
 .stage{container-type:size}
 .stage[data-zoomed]{cursor:move}
-.pic{width:min(100cqw,100cqh * (var(--r)));height:min(100cqh,100cqw / (var(--r)));transition:transform var(--dur-base) var(--spring)}
+.pic{width:min(100cqw,100cqh * (var(--r)));height:min(100cqh,100cqw / (var(--r)));transition:transform var(--dur-base) var(--ease-out)}
 .pic[data-flying]{transition:none}
 .sheet{position:absolute;z-index:2;left:0;right:0;bottom:0;margin:0 auto calc(12px + env(safe-area-inset-bottom));max-width:560px;width:calc(100% - 24px);box-sizing:border-box;transition:opacity var(--dur-fade) var(--ease-out),transform var(--dur-base) var(--ease-out),visibility 0s}
-/* 열 때: 사진이 먼저 자리 잡고 시트가 올라온다(시선이 사진→정보 차례로). 전환이라 도중에 탭해도 그 자리에서 되돌아간다 */
 @starting-style{.sheet{opacity:0;transform:translateY(16px)}}
 .opening .sheet{transition-delay:140ms}
-/* 넘김: 손가락이 온 쪽에서 화면 폭의 일부만 미끄러져 들어온다(사진이 시트보다 느린 시차). translate는 확대 transform과 겹쳐 쓴다 */
 .pic.in-next,.sound.in-next{animation:pic-in-next var(--dur-base) var(--ease-out)}
 .pic.in-prev,.sound.in-prev{animation:pic-in-prev var(--dur-base) var(--ease-out)}
 @keyframes pic-in-next{from{translate:12% 0;opacity:.4}}

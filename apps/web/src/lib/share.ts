@@ -1,13 +1,9 @@
 // GAL
 import { assetFileName } from '@bitten/contracts';
 import { api } from './api';
+import { canShareFiles } from './can-share';
 
 export type ShareResult = 'shared' | 'downloaded' | 'canceled' | 'failed';
-
-export const canShareFiles = () =>
-  typeof navigator !== 'undefined' &&
-  typeof navigator.canShare === 'function' &&
-  navigator.canShare({ files: [new File([''], 'x.png', { type: 'image/png' })] });
 
 const fileName = (id: string, type?: string) => assetFileName({ id, mime: type });
 
