@@ -19,7 +19,8 @@ export default defineConfig({
   retries: 0,
   timeout: 30_000,
   globalTimeout: 180_000,
-  reporter: process.env.CI ? 'github' : 'list',
+  // TEST-003: 결과는 늘 JSON으로도 남겨 부채 장부(`pnpm debt`)가 다시 돌리지 않고 읽는다.
+  reporter: [[process.env.CI ? 'github' : 'list'], ['json', { outputFile: 'reports/e2e/last.json' }]],
   use: {
     baseURL: url,
     // UI-011: 화면 언어는 브라우저 언어를 따른다. 기본 검사는 한국어로 고정하고 영어는 따로 돈다.

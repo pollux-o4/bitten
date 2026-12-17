@@ -39,16 +39,20 @@ const checkTable = (spec: string, errors: string[]): number => {
 };
 
 type Counts = { rawDuration: number; spring: number; hoverUngated: number; unverified: number };
-type Ctx = { spec: string; motionCss: string; errors: string[]; counts: Counts };
+type Ctx = { spec: string; motionCss: string; errors: string[]; counts: Counts; where: Record<string, string[]> };
 
 /** transition·animation 선언 하나를 검사한다. */
-const checkDecl = (f: string, kind: string | undefined, value: string, { errors, counts }: Ctx): void => {
+const checkDecl = (f: string, kind: string | undefined, value: string, { errors, counts, where }: Ctx): void => {
+  const hit = (k: keyof Counts) => {
+    counts[k] += 1;
+    where[k] = [...(where[k] ?? []), f];
+  };
   if (/^\s*all\b/.test(value)) errors.push(`${f}: transition: all 금지 — 속성을 적는다`);
   if (/\bease-in\b(?!-)/.test(value)) errors.push(`${f}: ease-in 금지 — --ease-out 또는 --ease-in-out`);
   const raw = value.match(/(?<![\w-])\d*\.?\d+m?s\b/g) ?? [];
   const loop = kind === 'animation' && /\binfinite\b/.test(value);
-  if (!loop && raw.some((r) => !/^0m?s$/.test(r))) counts.rawDuration += 1;
-  if (/var\(--spring\)/.test(value)) counts.spring += 1;
+  if (!loop && raw.some((r) => !/^0m?s$/.test(r))) hit('rawDuration');
+  if (/var\(--spring\)/.test(value)) hit('spring');
 };
 
 /** Transition 이름이 명세 목록과 motion.css에 모두 있는지 검사한다. */
@@ -76,10 +80,11 @@ export const motion: Rule = {
       motionCss: read(MOTION),
       errors: [],
       counts: { rawDuration: 0, spring: 0, hoverUngated: 0, unverified: 0 },
+      where: {},
     };
     for (const f of sources({ under: ['apps/web/src/', 'packages/ui/src/'], ext: /\.(vue|css|ts)$/ }))
       checkFile(f, ctx);
     ctx.counts.unverified = checkTable(ctx.spec, ctx.errors);
-    return { errors: ctx.errors, counts: ctx.counts };
+    return { errors: ctx.errors, counts: ctx.counts, where: ctx.where };
   },
 };

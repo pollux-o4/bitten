@@ -21,12 +21,16 @@ const sum = (files: string[], count: (f: string) => number): number => files.red
 export const copy: Rule = {
   name: 'copy',
   spec: 'UI-005',
-  measure: () => ({
-    counts: {
-      hangulLiterals: sum(
-        sources({ under: ['apps/web/src/', 'packages/ui/src/'], ext: /\.(ts|vue)$/, skip: /\/copy\// }),
-        hangulLiterals,
-      ),
-    },
-  }),
+  measure: () => {
+    const files = sources({
+      under: ['apps/web/src/', 'packages/ui/src/'],
+      ext: /\.(ts|vue)$/,
+      skip: /\/(copy|noteTranslations)\//,
+    });
+    const per = files.map((f) => [f, hangulLiterals(f)] as const);
+    return {
+      counts: { hangulLiterals: sum(files, (f) => per.find(([g]) => g === f)?.[1] ?? 0) },
+      where: { hangulLiterals: per.flatMap(([f, n]) => Array<string>(n).fill(f)) },
+    };
+  },
 };

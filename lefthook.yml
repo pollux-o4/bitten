@@ -9,6 +9,15 @@ pre-commit:
       run: gitleaks protect --staged --redact --no-banner
     typos:
       run: typos {staged_files}
+    # TEST-003 부채가 쌓이기 전에: 안 쓰는 코드(2초)·바뀐 파일의 래칫(0.4초)·닿는 단위 테스트(1~3초).
+    knip:
+      glob: "*.{ts,vue}"
+      run: pnpm -s knip
+    ratchet:
+      run: node scripts/quality/check.ts --changed
+    unit-related:
+      glob: "*.{ts,vue}"
+      run: pnpm -s vitest related --run --passWithNoTests {staged_files}
 
 # GIT-001 커밋 제목 형식.
 commit-msg:

@@ -62,3 +62,10 @@ describe('test_001 설명 주석', () => {
     expect(explanatoryComments(src)).toBe(3);
   });
 });
+
+describe('test_003 부채 자리', () => {
+  it('test_003_ratchet_points_files: 상한을 넘으면 센 자리를 많은 순으로 붙인다', () => {
+    const [msg] = judge(rule(), { a: 1 }, { counts: { a: 3 }, where: { a: ['x.ts', 'y.ts', 'y.ts'] } }).failures;
+    expect(msg).toContain('a: 3 > 상한 1 — y.ts×2, x.ts×1');
+  });
+});
