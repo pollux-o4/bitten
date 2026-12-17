@@ -259,3 +259,33 @@ it('share_008_audio_member_run_streams_and_seals_wav', async () => {
   const file = new Uint8Array(await (await as('GET', `/api/member/assets/${done?.assetIds[0]}/file`)).arrayBuffer());
   expect(Buffer.from(open(minji.privateKey, file)).subarray(0, 4).toString()).toBe('RIFF');
 });
+
+// JOB-005 8: 참여자는 자기 작업만 취소한다. 남의 작업은 없는 것처럼 404.
+it('job_005_member_cancels_only_own_job', async () => {
+  const h = await startHost();
+  await h.call('PUT', '/api/share/enabled', { enabled: true });
+  const { id } = (await (await h.call('POST', '/api/customs', { workflow: 'a:p.json', name: '인물' })).json()) as {
+    id: string;
+  };
+  await h.call('PUT', '/api/share/published', { customIds: [id] });
+  const join = async (name: string) => {
+    const { code } = (await (await h.call('POST', '/api/share/invites')).json()) as { code: string };
+    const sealKey = generateKeyPairSync('ec', { namedCurve: 'P-256' }).publicKey.export({ format: 'jwk' });
+    const res = await h.call('POST', '/api/share/memberships', { code, name, sealKey });
+    const cookie = (res.headers.get('set-cookie') ?? '').split(';')[0] ?? '';
+    return (method: string, path: string, body?: unknown) =>
+      h.call(method, path, body, { cookie, 'x-forwarded-for': encodeURIComponent(name) });
+  };
+  const minji = await join('민지');
+  const other = await join('other');
+  const [job] = (await (await minji('POST', '/api/member/runs', { workflowId: id, values: {} })).json()) as Array<{
+    id: string;
+  }>;
+  const path = `/api/member/jobs/${job?.id}/cancellations`;
+
+  expect((await other('POST', path)).status).toBe(404);
+  expect(h.store.getJob(job?.id ?? '')?.status).not.toBe('canceled');
+  const res = await minji('POST', path);
+  expect(res.status).toBe(200);
+  expect(await res.json()).toMatchObject({ id: job?.id, status: 'canceled' });
+});

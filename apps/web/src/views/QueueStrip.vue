@@ -9,7 +9,7 @@ import { summarizeQueue } from '../lib/queue';
 
 /**
  * JOB-005: 실행 버튼 바로 위의 대기열 줄. 누르기 전에 "몇 번째로 서는지·누가 돌리는지"를 보이고,
- * 펼치면 줄 선 순서대로 내 작업마다 멈춤. 멈춤 상태는 진행 타일과 같은 job-stop을 쓴다(SSoT). 포트에 cancel이 없으면 보이기만 한다.
+ * 펼치면 줄 선 순서대로 내 작업마다 멈춤. 멈춤 상태는 진행 타일과 같은 job-stop을 쓴다(SSoT). 포트에 cancel이 없으면 보이기만 한다(방장·참여자 모두 연결, JOB-005 8).
  */
 const gen = useGen();
 const q = computed(() => summarizeQueue(gen.active.value, gen.engines.value));

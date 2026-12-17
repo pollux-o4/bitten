@@ -26,6 +26,7 @@ import {
 import type { HostDeps } from '../deps.ts';
 import { HttpError } from '../errors.ts';
 import { parseDto, type Route, readJson, readWire, route } from '../http/route.ts';
+import { cancelJob } from '../jobs/reconcile.ts';
 import { enginesFor, jobsFor } from '../jobs/view.ts';
 import { type ShelfChange, shelfAct, shelfDto, shelfExpire } from '../member-shelf.ts';
 import { MEMBER_COOKIE, memberTokenOf, originOf, type Who } from '../share-access.ts';
@@ -191,6 +192,12 @@ export const shareRoutes: Route[] = [
     const id = params.id ?? '';
     if (!memberOf(who).jobs.includes(id)) throw new HttpError(404, 'no preview', 'request.invalid');
     return previewReply(deps, id);
+  }),
+  // JOB-005 8: 자기 작업만. 남의 id는 없는 것처럼 404(SHARE-001 8).
+  route('POST', API.memberJobCancel, async ({ deps, who, params }) => {
+    const id = params.id ?? '';
+    if (!memberOf(who).jobs.includes(id)) throw new HttpError(404, 'job not found', 'request.invalid');
+    return { json: await cancelJob(deps.store, deps.engines, id) };
   }),
   route('GET', API.memberJobSettings, ({ deps, who, params }) => {
     const id = params.id ?? '';

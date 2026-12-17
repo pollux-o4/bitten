@@ -74,6 +74,8 @@ export const memberApi = {
   workflows: () => request<MemberWorkflowDto[]>(API.memberWorkflows),
   run: (dto: MemberRunDto) => request<JobDto[]>(API.memberRuns, 'POST', dto),
   jobs: () => request<JobDto[]>(API.memberJobs),
+  // JOB-005 8
+  cancel: (id: string) => request<JobDto>(apiPath(API.memberJobCancel, { id }), 'POST'),
   // HOST-001
   engines: () => request<EngineDto[]>(API.memberEngines),
   // JOB-002

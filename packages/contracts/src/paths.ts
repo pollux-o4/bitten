@@ -105,6 +105,7 @@ export const API = {
   memberJobs: '/api/member/jobs',
   memberJobPreview: '/api/member/jobs/:id/preview',
   memberJobSettings: '/api/member/jobs/:id/settings',
+  memberJobCancel: '/api/member/jobs/:id/cancellations',
   memberEngines: '/api/member/engines',
   memberAssetFile: '/api/member/assets/:id/file',
   memberShelf: '/api/member/shelf',

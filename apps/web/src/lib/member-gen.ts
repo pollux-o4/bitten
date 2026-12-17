@@ -53,6 +53,11 @@ export function memberGen(s: {
     options: (id) => s.workflows.value.find((w) => w.id === id)?.options,
     load: async () => undefined,
     run: s.run,
+    // JOB-005 8: 받은 작업만 제자리 교체(전체 다시 받기 없이).
+    cancel: async (job) => {
+      const next = await memberApi.cancel(job);
+      s.jobs.value = s.jobs.value.map((j) => (j.id === next.id ? next : j));
+    },
     pickable: engines,
     engine: engineChoice(engines),
     error: computed(() => s.runError.value),
