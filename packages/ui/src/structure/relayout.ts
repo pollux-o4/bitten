@@ -23,12 +23,13 @@ function snapshot(root: HTMLElement): Snapshot {
   return { rects, anchor: findAnchor(cells, rects) };
 }
 
-function anchorTop(root: HTMLElement, a: Anchor, pitch: number): number | null {
+type Offset = (box: HTMLElement, i: number) => number | null;
+function anchorTop(root: HTMLElement, a: Anchor, offset: Offset): number | null {
   const el = root.querySelector<HTMLElement>(`[data-cell="${CSS.escape(a.key)}"]`);
   if (el) return el.getBoundingClientRect().top;
   if (!(a.box instanceof HTMLElement) || !a.box.isConnected) return null;
-  const k = Number(a.box.dataset.k) || 1;
-  return a.box.getBoundingClientRect().top + Math.floor(a.i / k) * pitch;
+  const y = offset(a.box, a.i);
+  return y === null ? null : a.box.getBoundingClientRect().top + y;
 }
 
 /** 읽기·쓰기 분리로 칸마다 레이아웃 재계산 방지(O(n) → 1회). */
@@ -46,7 +47,8 @@ function play(cells: HTMLElement[], before: Snapshot, t: ReturnType<typeof motio
 export function createRelayout(opts: {
   root: () => HTMLElement | undefined;
   measureAll: () => void;
-  pitch: () => number;
+  /** 그려지지 않은 칸의 줄 위치(px, 칸 영역 기준) */
+  offset: Offset;
   animate: () => boolean;
 }) {
   let pending: Snapshot | null = null;
@@ -67,7 +69,7 @@ export function createRelayout(opts: {
 
   function restoreAnchor(root: HTMLElement, a: Snapshot['anchor']) {
     if (!a) return;
-    const top = anchorTop(root, a, opts.pitch());
+    const top = anchorTop(root, a, opts.offset);
     if (top !== null && Math.abs(top - a.top) > 0.5) scrollBy({ top: top - a.top, behavior: 'instant' });
   }
 

@@ -1,18 +1,16 @@
 <script setup lang="ts">
-import { nextTick, onBeforeUnmount, onMounted, provide, ref, toRef, watch } from 'vue';
-import { cellSize, type GroupHandle, PHOTO_FLOW, ROW_GAP } from './photo-flow';
+import { computed, nextTick, onBeforeUnmount, onMounted, provide, ref, watch } from 'vue';
+import { cellSize, type GroupHandle, PHOTO_FLOW } from './photo-flow';
 import { createRelayout } from './relayout';
 
 const props = defineProps<{ cols: number }>();
 const width = defineModel<number>('width', { default: 0 });
 
 const root = ref<HTMLElement>();
-let gap = 0;
+const gap = ref(0);
 const groups = new Set<GroupHandle>();
-const pitch = () => {
-  const cell = cellSize(width.value, props.cols, gap);
-  return cell ? cell + ROW_GAP : 0;
-};
+/** 밀도(열 수)가 정하는 목표 줄 높이 = 정사각 칸 한 변. 사진은 이 높이 근처에서 원본 비율로 줄을 채운다. */
+const target = computed(() => cellSize(width.value, props.cols, gap.value));
 const measureAll = (force = true) => {
   for (const g of groups) g.measure(force);
 };
@@ -21,13 +19,17 @@ let painted = false;
 const relayout = createRelayout({
   root: () => root.value,
   measureAll: () => measureAll(),
-  pitch,
+  offset: (box, i) => {
+    for (const g of groups) if (g.box() === box) return g.offset(i);
+    return null;
+  },
   animate: () => painted,
 });
 
 provide(PHOTO_FLOW, {
-  cols: toRef(props, 'cols'),
-  pitch,
+  width,
+  gap,
+  target,
   register(g) {
     groups.add(g);
     return () => groups.delete(g);
@@ -35,13 +37,14 @@ provide(PHOTO_FLOW, {
   relayout: relayout.begin,
   schedule,
 });
+// 밀도를 바꿀 때만 잇는다. 폭 변화(스크롤 잠금·창 크기)는 조용히 다시 배치.
 watch(() => props.cols, relayout.begin, { flush: 'pre' });
 
 /** 높이 변화는 무시해 무한 재측정 고리 방지. */
 function readSize() {
   const el = root.value;
   if (!el) return;
-  gap = Number.parseFloat(getComputedStyle(el).columnGap) || 0;
+  gap.value = Number.parseFloat(getComputedStyle(el).columnGap) || 0;
   const w = el.getBoundingClientRect().width;
   if (w !== width.value) width.value = w;
 }

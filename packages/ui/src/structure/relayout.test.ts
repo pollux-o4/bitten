@@ -47,13 +47,17 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllGlobals());
 
-async function setup(root: FakeRoot | undefined, animate = true) {
+async function setup(
+  root: FakeRoot | undefined,
+  animate = true,
+  offset: (box: HTMLElement, i: number) => number | null = () => null,
+) {
   const { createRelayout } = await import('./relayout');
   const measureAll = vi.fn();
   const r = createRelayout({
     root: () => root as unknown as HTMLElement,
     measureAll,
-    pitch: () => 100,
+    offset,
     animate: () => animate,
   });
   return { r, measureAll };
@@ -109,17 +113,17 @@ describe('ui_006_relayout', () => {
     expect(scrolled).toEqual([60]);
   });
 
-  it('ui_006_보던_칸이_사라지면_묶음_위치와_줄_간격으로_추정', async () => {
+  it('ui_006_보던_칸이_사라지면_묶음_위치와_줄_위치로_추정', async () => {
     vi.stubGlobal('scrollY', 300);
     const box = new FakeEl({ k: '2' }, 0);
     const seen = new FakeEl({ cell: 'gone', i: '5' }, 10);
     seen.parentElement = box;
     const root = new FakeRoot();
     root.cells = [seen];
-    const { r } = await setup(root);
+    const { r } = await setup(root, true, (_b, i) => (i === 5 ? 200 : null));
     r.begin();
     root.cells = [];
-    box.top = 30; // 5번째 칸은 k=2면 3번째 줄 → 30 + 2*100
+    box.top = 30; // 묶음 30 + 5번째 칸의 줄 위치 200
     await flush();
     expect(scrolled).toEqual([220]);
 
