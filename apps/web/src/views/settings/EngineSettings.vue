@@ -5,6 +5,7 @@ import { gpuName } from '../../lib/format';
 import { type Outcome, useBitten } from '../../lib/store';
 import ConnectionForm from './ConnectionForm.vue';
 import ConnectionRow from './ConnectionRow.vue';
+import EngineAutoInstallTile from './EngineAutoInstallTile.vue';
 import RowActions from './RowActions.vue';
 
 /** HOST-004 */
@@ -131,6 +132,7 @@ const COMFY_INSTALL_URL = 'https://www.comfy.org/download';
       </template>
     </div>
   </BTile>
+  <EngineAutoInstallTile v-if="!state.engines.length" @done="emit('reload')" />
 </template>
 <style scoped>
 .seg{margin-top:8px}
