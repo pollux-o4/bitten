@@ -814,6 +814,7 @@ export const ko = {
   'feed.post.save': '저장',
   'feed.post.likes': '하트 {n}개',
   'feed.post.remixOf': '{name} 그림에서 리믹스',
+  'feed.circle.fresh': '{name}, 새 소식 있음',
   'feed.circle.prev': '이전 사람',
   'feed.circle.next': '다음 사람',
   'feed.post.comment': '댓글',

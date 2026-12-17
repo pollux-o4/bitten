@@ -810,6 +810,7 @@ const dict = {
   'feed.post.save': 'Save',
   'feed.post.likes': '{n} hearts',
   'feed.post.remixOf': 'Remixed from {name}',
+  'feed.circle.fresh': '{name}, new posts',
   'feed.circle.prev': 'Previous',
   'feed.circle.next': 'Next',
   'feed.post.comment': 'Comment',
