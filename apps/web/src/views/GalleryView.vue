@@ -257,7 +257,7 @@ onBeforeUnmount(() => {
 </script>
 <template>
   <StackView v-if="stackItems" :items="stackItems" @back="route.close" @open="(id) => emit('open', id)" />
-  <section v-else class="view gal" :class="{ selecting }">
+  <section v-else class="view gal" :class="{ selecting, sub: filter === 'shared' }">
     <header class="head">
       <span class="count" :class="{ gone: !own || !items.length }" :aria-hidden="!own || !items.length">{{ t('gallery.count.label', { count: items.length }) }}</span>
       <BSegmented v-model="filter" look="ink" class="filter" :label="t('gallery.filter.label')" :options="filters" />
@@ -332,8 +332,8 @@ onBeforeUnmount(() => {
 .count{min-width:4.5em;font-size:var(--fs-footnote);font-weight:500;letter-spacing:0;color:var(--ink-muted);font-variant-numeric:tabular-nums;transition:opacity var(--dur-fade) var(--ease-out)}
 .count.gone{opacity:0}
 @container (max-width:520px){
-  .vault-chev,.count,.zoom{display:none}
-  .gal .head{column-gap:8px;flex-wrap:wrap}
+  .vault-chev,.count,.zoom,.sub .head-end{display:none}
+  .gal .head{column-gap:8px;flex-wrap:wrap}.sub .head{margin-bottom:8px}
   .head-end{flex-wrap:nowrap}
   .filter{max-width:none;margin-top:6px}
   .flow-wrap{--gap-photo:2px;--r-photo:2px;margin-inline:calc(-1 * var(--pad-screen))}
