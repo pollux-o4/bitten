@@ -1,13 +1,33 @@
 import type { Page } from '@playwright/test';
 
-// UI-007
-export const layoutFaults = (page: Page) =>
+// UI-007 접고 펴는 전환·등장 모션 도중의 중간 모습은 깨짐이 아니다: 끝이 있는 애니메이션이 끝난 뒤 잰다.
+export const finishMotion = (page: Page) =>
   page.evaluate(async () => {
-    // 접고 펴는 전환·등장 모션 도중의 중간 모습은 깨짐이 아니다: 끝이 있는 애니메이션이 다 끝난 뒤 잰다.
-    const finite = document
-      .getAnimations()
-      .filter((a) => a.effect?.getComputedTiming().endTime !== Number.POSITIVE_INFINITY);
-    await Promise.all(finite.map((a) => a.finished.catch(() => undefined)));
+    await document.fonts.ready;
+    const finite = () =>
+      document.getAnimations().filter((a) => a.effect?.getComputedTiming().endTime !== Number.POSITIVE_INFINITY);
+    const frames = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    // 도는 모션은 끝까지 기다린다(폭이 바뀌어 새로 시작한 전환·배치 포함, 잠잠해질 때까지 몇 차례).
+    // 멈춰 둔(paused) 것은 finished가 오지 않으니 차례마다 1.5초 상한 뒤 끝 상태로 건너뛴다.
+    for (let round = 0; round < 4; round++) {
+      await frames();
+      const live = finite();
+      if (!live.length) break;
+      await Promise.race([
+        Promise.all(live.map((a) => a.finished.catch(() => undefined))),
+        new Promise((r) => setTimeout(r, 1500)),
+      ]);
+      for (const a of finite())
+        try {
+          a.finish();
+        } catch {}
+    }
+    await frames();
+  });
+
+export const layoutFaults = async (page: Page) => {
+  await finishMotion(page);
+  return page.evaluate(async () => {
     const PX = 1;
     const TIGHT = 4;
     const FREE = '.b-scroll-x, svg, canvas, [data-layout-free]';
@@ -167,3 +187,4 @@ export const layoutFaults = (page: Page) =>
     for (const a of controls.filter(overlapping)) add('버튼 겹침', a);
     return [...faults];
   });
+};

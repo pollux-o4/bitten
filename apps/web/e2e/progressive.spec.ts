@@ -2,15 +2,15 @@ import { expect, test } from '@playwright/test';
 import { seedJob } from './support/seed-job';
 
 // gal_001 점진 로딩: 격자는 썸네일만 받고, 뷰어는 썸네일을 바로 보인 뒤 원본이 풀리면 크로스페이드한다.
-test('gal_001_progressive 격자는 썸네일, 뷰어는 썸네일→원본 크로스페이드', async ({ page, request }) => {
+test('gal_001_progressive 격자는 썸네일, 뷰어는 썸네일→뷰어 판 크로스페이드', async ({ page, request }) => {
   const prompt = `점진 ${test.info().project.name}-${Date.now()}`;
   await seedJob(request, prompt);
 
-  // 원본(size 없는 /file)만 붙잡아 둔다: 느린 망에서 큰 PNG가 늦게 오는 상황.
+  // 뷰어 판(size=view)만 붙잡아 둔다: 느린 망에서 큰 사진이 늦게 오는 상황.
   let release!: () => void;
   const held = new Promise<void>((r) => (release = r));
   const originals: string[] = [];
-  await page.route(/\/api\/assets\/[\w-]+\/file$/, async (route) => {
+  await page.route(/\/api\/assets\/[\w-]+\/file\?size=view$/, async (route) => {
     originals.push(route.request().url());
     await held;
     await route.continue();

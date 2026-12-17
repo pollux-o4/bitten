@@ -32,16 +32,6 @@ async function open(page: Page, id: string) {
   page.off('requestfinished', down);
   page.off('requestfailed', down);
 }
-/** 끝이 있는 전환을 끝 상태로 건너뛰고 글꼴이 그려진 자리에서 잰다(기다리지 않으므로 전환 길이와 무관). */
-const settle = (page: Page) =>
-  page.evaluate(async () => {
-    await document.fonts.ready;
-    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-    for (const a of document.getAnimations())
-      if (a.effect?.getComputedTiming().endTime !== Number.POSITIVE_INFINITY) a.finish();
-    await new Promise((r) => requestAnimationFrame(r));
-  });
-
 // 헤드리스는 스크롤 막대를 숨긴다. 막대가 폭을 깎는 어긋남도 보이게 켠다.
 test.use({
   launchOptions: { ignoreDefaultArgs: ['--hide-scrollbars'] },
@@ -71,7 +61,6 @@ for (const { data, lang } of RUNS)
         await open(page, id);
         for (const width of WIDTHS) {
           await page.setViewportSize({ width, height: 800 });
-          await settle(page);
           found.push(...(await layoutFaults(page)).map((f) => `${id} @${width} · ${f}`));
         }
       }

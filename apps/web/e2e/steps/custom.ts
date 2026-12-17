@@ -19,15 +19,21 @@ export async function openCustomFromGraph(page: Page, name: string, graph: objec
   await page.getByRole('button', { name: '커스텀으로' }).click();
 }
 
+/** 홈에 보이는 칸은 "이름, 나|친구", 고정 칸은 "이름 값"으로 읽힌다 */
 export const slot = (root: Page | Locator, label: string, mode?: SlotMode | RegExp) =>
   root.getByRole('button', {
-    name: new RegExp(`^${label}, ${mode instanceof RegExp ? mode.source : (mode ?? '')}`),
+    name:
+      mode === '고정'
+        ? new RegExp(`^${label}(?! 홈에 보이기)( |$)`)
+        : new RegExp(`^${label}, ${mode instanceof RegExp ? mode.source : (mode ?? '')}`),
   });
 
-export async function setSlotMode(page: Page, label: string, mode: SlotMode) {
-  await slot(page, label).first().click();
-  await page.getByRole('radio', { name: new RegExp(`^${mode}`) }).click();
-  await page.getByRole('button', { name: '완료' }).click();
+/** 고정 ↔ 나: 칸 옆 '홈에 보이기' 토글(친구는 칸을 열어 고른다) */
+export async function setSlotMode(page: Page, label: string, mode: Exclude<SlotMode, '친구'>) {
+  const toggle = page.getByRole('button', { name: `${label} 홈에 보이기` }).first();
+  const want = mode === '나' ? 'true' : 'false';
+  if ((await toggle.getAttribute('aria-pressed')) !== want) await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-pressed', want);
 }
 
 export const expectPromptExposed = (page: Page) => expect(slot(page, '프롬프트', /(나|친구)/).first()).toBeVisible();
