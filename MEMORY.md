@@ -14,6 +14,7 @@
 - 원격 접속은 Tailscale tailnet 한정
 - MCP는 host 안 `/mcp`, 원격은 토큰 → `ADR-0006`
 - 공식 템플릿 시작 + 동의 설치 → `ADR-0005`(proposed, 승인 대기)
+- 하이브리드 RESTful 라우팅(Path=리소스, Query=뷰 상태, Fragment=민감 토큰) → `ADR-0037` · `NAV-001`
 
 ## Open Questions
 
