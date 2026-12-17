@@ -49,7 +49,7 @@ export {
   readinessOf,
   relinkGraph,
 } from './model-link.ts';
-export { MODEL_FILE } from './option-role.ts';
+export { MODEL_FILE, requestedPrompt } from './option-role.ts';
 export { progressOf } from './progress.ts';
 export { PROBE_NODE, PROBE_PREFIX, usedPromptOf, withPromptProbes } from './prompt-probe.ts';
 export { PromptRejected } from './rejection.ts';

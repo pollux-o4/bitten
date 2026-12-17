@@ -42,6 +42,8 @@ export interface AssetTable {
   /** 파일 바이트에서 정하는 칸(size·sha256)이 빈 옛 행을 채운다. 행마다 파일을 한 번만 읽는다. 비밀 폴더는 잠겨 있어 제외. */
   backfill(): Promise<void>;
   setSha256(id: string, sha256: string): void;
+  /** 저장된 파일 바이트(없으면 null) */
+  bytes(id: string): Promise<Uint8Array | null>;
 }
 
 export const sha256Hex = (bytes: Uint8Array): string => createHash('sha256').update(bytes).digest('hex');
@@ -287,5 +289,6 @@ export function createAssetTable(db: DatabaseSync, images: ImageIo): AssetTable 
     setSha256: (id, sha256) => {
       q.setSha256.run(sha256, id);
     },
+    bytes: (id) => images.read(id),
   };
 }

@@ -1,3 +1,4 @@
+import type { ApiGraph } from './graph.ts';
 export interface WorkflowFileData {
   workflow?: unknown;
   prompt?: unknown;
@@ -13,7 +14,7 @@ function isRecord(v: unknown): v is RecordVal {
   return typeof v === 'object' && v !== null && !Array.isArray(v);
 }
 
-export function isApiGraph(v: unknown): boolean {
+export function isApiGraph(v: unknown): v is ApiGraph {
   if (!isRecord(v)) return false;
   const vals = Object.values(v);
   return vals.length > 0 && vals.every((n) => isRecord(n) && Boolean(n.class_type));

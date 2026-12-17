@@ -85,3 +85,41 @@ export function negativeNodes(graph: ApiGraph): ReadonlySet<string> {
   };
   return new Set(Object.keys(graph).filter(only));
 }
+
+/**
+ * 그래프에서 사용자가 보낸 요청 프롬프트(GAL-005·GEN-001): 긍정 프롬프트로 흘러드는 출처 노드의 글,
+ * 그리고 프롬프트 입력에 직접 쓴 글 중 가장 긴 것. 부정 쪽·잇기 노드의 구분자·모델 파일 이름은 빠진다. O(V+E).
+ * 엔진 기록·파일에 남은 그래프만으로 정하므로 어떤 워크플로에도 같다.
+ */
+/** 요청이 아닌 글 칸: 부정·LLM 지시문·틀 */
+const NOT_REQUEST = /^negative|system|instruction|template/i;
+/** 요청 글의 출처: 프롬프트 입력에서 거슬러 오르되 지시문·틀 칸으로 들어가는 선은 따라가지 않는다. O(V+E). */
+function askFeeders(graph: ApiGraph): ReadonlySet<string> {
+  const stack = [...promptLinks(graph)].map((l) => l.from[0]);
+  const seen = new Set<string>();
+  for (let id = stack.pop(); id !== undefined; id = stack.pop()) {
+    if (seen.has(id)) continue;
+    seen.add(id);
+    for (const [input, v] of Object.entries(graph[id]?.inputs ?? {}))
+      if (isLink(v) && !NOT_REQUEST.test(input)) stack.push(String(v[0]));
+  }
+  return new Set([...seen].filter((id) => isSource(graph, id)));
+}
+export function requestedPrompt(graph: ApiGraph): string {
+  const feeders = askFeeders(graph);
+  const negative = negativeNodes(graph);
+  const asked = (id: string, input: string, v: unknown): v is string =>
+    typeof v === 'string' &&
+    !MODEL_FILE.test(v) &&
+    !NOT_REQUEST.test(input) &&
+    (feeders.has(id) || PROMPT_INPUTS.includes(input));
+  let best = '';
+  for (const [id, n] of Object.entries(graph)) {
+    if (negative.has(id)) continue;
+    for (const [input, v] of Object.entries(n.inputs ?? {})) {
+      const text = asked(id, input, v) ? v.trim() : '';
+      if (text.length > best.length) best = text;
+    }
+  }
+  return best;
+}

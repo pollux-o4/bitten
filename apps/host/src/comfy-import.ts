@@ -2,9 +2,10 @@
 import { randomUUID } from 'node:crypto';
 import { readFile, unlink } from 'node:fs/promises';
 import { join } from 'node:path';
-import { type ComfyPort, type HistoryPage, isSafeRelativePath, readWorkflowFile } from '@bitten/domain';
+import { type ComfyPort, type HistoryPage, isApiGraph, isSafeRelativePath, readWorkflowFile } from '@bitten/domain';
 
 import { mediaFields } from './media.ts';
+import { safePrompt } from './prompt-repair.ts';
 import { type AssetRecord, type JobRecord, type Store, sha256Hex } from './store.ts';
 
 export interface EngineSource {
@@ -69,7 +70,7 @@ export function createComfyImporter(store: Store, engines: EngineSource, now: ()
       origin: 'comfyui',
       location: 'library',
       createdAt: now(),
-      prompt: wf?.prompt ? JSON.stringify(wf.prompt) : '',
+      prompt: isApiGraph(wf?.prompt) ? safePrompt(wf.prompt) : '',
       model: 'comfyui',
       favorite: false,
       seed: 0,
