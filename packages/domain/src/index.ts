@@ -49,6 +49,8 @@ export {
   readinessOf,
   relinkGraph,
 } from './model-link.ts';
+export * from './model-smart.ts';
+export * from './multi-engine-trust.ts';
 export { MODEL_FILE, requestedPrompt } from './option-role.ts';
 export { progressOf } from './progress.ts';
 export { PROBE_NODE, PROBE_PREFIX, runTextsOnPrompt, usedPromptOf, withPromptProbes } from './prompt-probe.ts';
@@ -58,6 +60,7 @@ export { isSecretInput, isSecretKey, type SecretState, secretState } from './sec
 export * from './share.ts';
 export * from './signin.ts';
 export { editSize, fitArea, frameIn, nearestAspect, sizeFor } from './size.ts';
+export * from './tuning-compare.ts';
 export type * from './types.ts';
 export { toGB } from './units.ts';
 export {
