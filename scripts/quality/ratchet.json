@@ -2,6 +2,9 @@
   "motion": {
     "spring": 3
   },
+  "rest": {
+    "hashAssign": 2
+  },
   "comments": {
     "apps/web/src/lib/assist.ts": 8,
     "apps/web/src/views/settings/ShareSettings.vue": 6

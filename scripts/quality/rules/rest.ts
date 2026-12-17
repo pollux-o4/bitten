@@ -1,6 +1,7 @@
-// API-001: HTTP 경로는 자원 중심. 정본 경로(contracts `API`)를 재어 동사 조각은 래칫, 모양 위반은 바로 실패.
+// API-001 + NAV-001: HTTP 경로는 자원 중심, 웹 라우팅은 HybridRouter 경유(직접 location.hash 대입 래칫).
 import { API } from '../../../packages/contracts/src/paths.ts';
 import type { Rule } from '../rule.ts';
+import { all, read } from '../source.ts';
 
 /** 1: 외부 프로토콜이 이름을 정한 경로. */
 const PROTOCOL: ReadonlySet<string> = new Set(['/mcp']);
@@ -69,15 +70,32 @@ export function restIssues(paths: readonly string[]): RestIssues {
   return out;
 }
 
+const HASH_ASSIGN = /\blocation\.hash\s*=/;
+
+function countHashAssigns(): string[] {
+  const hits: string[] = [];
+  for (const file of all()) {
+    if (!file.startsWith('apps/web/src/')) continue;
+    if (!(file.endsWith('.ts') || file.endsWith('.vue'))) continue;
+    if (file.endsWith('.test.ts') || file.endsWith('router-adapters.ts')) continue;
+    if (HASH_ASSIGN.test(read(file))) hits.push(file);
+  }
+  return hits;
+}
+
 export const rest: Rule = {
   name: 'rest',
   spec: 'API-001',
   measure: () => {
     const { verbs, shape } = restIssues(Object.values(API));
+    const hashHits = countHashAssigns();
     return {
       errors: shape.map((p) => `자원 이름(소문자·숫자·하이픈) 또는 :매개변수가 아닌 조각: ${p}`),
-      counts: { verbSegments: verbs.length },
-      notes: verbs.map((v) => `동사 조각 ${v.verb}: ${v.path}`),
+      counts: { verbSegments: verbs.length, hashAssign: hashHits.length },
+      notes: [
+        ...verbs.map((v) => `동사 조각 ${v.verb}: ${v.path}`),
+        ...hashHits.map((f) => `직접 location.hash 대입(HybridRouter 사용): ${f}`),
+      ],
     };
   },
 };
