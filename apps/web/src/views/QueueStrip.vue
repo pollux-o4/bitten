@@ -64,7 +64,7 @@ summary:focus-visible{outline:2px solid var(--tint);outline-offset:2px}
 .head b{font-weight:600}
 .head small{color:var(--ink-muted);font-variant-numeric:tabular-nums}
 .turn{color:var(--tint);font-variant-numeric:tabular-nums}
-.chev{flex:none;color:var(--ink-muted);transform:rotate(90deg);transition:transform 200ms var(--ease-out)}
+.chev{flex:none;color:var(--ink-muted);transform:rotate(90deg);transition:transform var(--dur-fast) var(--ease-out)}
 .queue[open] .chev{transform:rotate(-90deg)}
 .dot{width:8px;height:8px;flex:none;border-radius:50%;background:var(--ink-muted);opacity:.5}
 .busy .dot{background:var(--tint);opacity:1;animation:breathe 1.6s ease-in-out infinite}
