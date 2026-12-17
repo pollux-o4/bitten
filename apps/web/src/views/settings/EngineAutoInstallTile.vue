@@ -10,14 +10,14 @@ import { computed, onMounted, onUnmounted, ref } from 'vue';
 import { engineInstallApi } from '../../lib/engine-install-api';
 
 const emit = defineEmits<{ done: [] }>();
-const POLL_MS = 1_000;
+const POLL_MS = 500;
 
 const plan = ref<EngineInstallPlanDto>();
 const status = ref<EngineInstallStatusDto>({ state: 'idle' });
 const consented = ref(false);
 const dir = ref('comfyui');
 const requestError = ref('');
-let timer: ReturnType<typeof setInterval> | undefined;
+let timer: ReturnType<typeof setTimeout> | undefined;
 
 const running = computed(() => status.value.state === 'running');
 const canStart = computed(() => !!plan.value?.source && consented.value && !running.value && dir.value.trim() !== '');
@@ -58,7 +58,7 @@ function errorText(reason: EngineInstallFailReasonDto | undefined): string {
 
 function stopPoll() {
   if (timer !== undefined) {
-    clearInterval(timer);
+    clearTimeout(timer);
     timer = undefined;
   }
 }
@@ -67,12 +67,9 @@ async function pollOnce() {
   try {
     const next = await engineInstallApi.status();
     status.value = next;
-    if (next.state === 'done') {
-      stopPoll();
-      emit('done');
-    } else if (next.state === 'failed') {
-      stopPoll();
-    }
+    if (next.state === 'done') emit('done');
+    if (next.state === 'running' && timer !== undefined) timer = setTimeout(() => void pollOnce(), POLL_MS);
+    else stopPoll();
   } catch {
     stopPoll();
     requestError.value = t('engineInstall.fail.unknown');
@@ -85,7 +82,8 @@ async function startInstall() {
   try {
     status.value = await engineInstallApi.start(dir.value.trim(), consented.value);
     stopPoll();
-    timer = setInterval(() => void pollOnce(), POLL_MS);
+    // 응답을 받은 뒤 다음 조회를 잡아 느린 응답끼리 겹치지 않게 한다.
+    timer = setTimeout(() => void pollOnce(), POLL_MS);
   } catch {
     requestError.value = t('engineInstall.fail.unknown');
   }
