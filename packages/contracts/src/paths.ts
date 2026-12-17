@@ -16,6 +16,8 @@ export const API = {
   assistLink: '/api/assist/links/:id',
   assistChat: '/api/assist/chat',
   engines: '/api/engines',
+  engineInstallPlan: '/api/engine-install/plan',
+  engineInstalls: '/api/engine-installs',
   discover: '/api/engines/candidates',
   engine: '/api/engines/:id',
   engineInputs: '/api/engines/:id/inputs',

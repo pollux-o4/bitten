@@ -1,5 +1,11 @@
+import { mkdtempSync } from 'node:fs';
+import type { Server } from 'node:http';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describeFeature, loadFeature } from '@amiceli/vitest-cucumber';
+import { API } from '@bitten/contracts';
 import { expect } from 'vitest';
+import { createApp } from './app.ts';
 import {
   type InstallPorts,
   type InstallResult,
@@ -7,6 +13,9 @@ import {
   installEngine,
   type Step,
 } from './engine-install.ts';
+import { createEngineRegistry } from './engine-registry.ts';
+import { type EngineInstallStatus, setEngineInstallOverrides } from './routes/engine-install.ts';
+import { createFileStore, type Store } from './store.ts';
 
 // HOST-005 동작 사례의 정본은 features/HOST-005.feature.
 const feature = await loadFeature('apps/host/features/HOST-005.feature');
@@ -149,4 +158,66 @@ describeFeature(feature, ({ Scenario }) => {
       });
     },
   );
+
+  Scenario('host_005_install_wired 배선된 host 라우트에 POST하면 완료 상태가 된다', ({ Given, When, Then }) => {
+    let server: Server;
+    let store: Store;
+    let baseUrl: string;
+    let calls: string[];
+    let postStatus = 0;
+
+    Given('가짜 포트와 설치 원본 환경변수가 주입된 host 앱이 있다', async () => {
+      const fake = createFakePorts({ free: 5_000 });
+      calls = fake.calls;
+      setEngineInstallOverrides({
+        ports: fake.ports,
+        runCmd: async () => undefined,
+        env: {
+          BITTEN_ENGINE_SOURCE_URL: SOURCE.url,
+          BITTEN_ENGINE_SOURCE_SHA256: SOURCE.sha256,
+          BITTEN_ENGINE_SOURCE_BYTES: String(SOURCE.bytes),
+        },
+      });
+      store = createFileStore(mkdtempSync(join(tmpdir(), 'bitten-host005-')));
+      server = createApp({ engines: createEngineRegistry(), store });
+      await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+      const addr = server.address();
+      const port = typeof addr === 'object' && addr ? addr.port : 0;
+      baseUrl = `http://127.0.0.1:${port}`;
+    });
+
+    When('방장이 엔진 설치 API에 동의로 POST 요청을 보내면', async () => {
+      const res = await fetch(`${baseUrl}${API.engineInstalls}`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ consent: true, dir: TARGET_DIR }),
+      });
+      postStatus = res.status;
+    });
+
+    Then('202로 수락되고 상태 조회에서 완료 결과가 반환된다', async () => {
+      try {
+        expect(postStatus).toBe(202);
+        let status: EngineInstallStatus = { state: 'idle' };
+        for (let i = 0; i < 20; i++) {
+          const res = await fetch(`${baseUrl}${API.engineInstalls}`);
+          status = (await res.json()) as EngineInstallStatus;
+          if (status.state === 'done' || status.state === 'failed') break;
+          await new Promise((r) => setTimeout(r, 10));
+        }
+        expect(status).toEqual({ state: 'done', step: 'done', result: { ok: true } });
+        expect(calls).toEqual([
+          `freeBytes:${TARGET_DIR}`,
+          `download:${SOURCE.url}`,
+          'sha256:/tmp/comfyui.tar.gz',
+          `extract:/tmp/comfyui.tar.gz:${TARGET_DIR}`,
+          `register:${TARGET_DIR}`,
+        ]);
+      } finally {
+        setEngineInstallOverrides(undefined);
+        await new Promise<void>((resolve) => server.close(() => resolve()));
+        store.close();
+      }
+    });
+  });
 });
