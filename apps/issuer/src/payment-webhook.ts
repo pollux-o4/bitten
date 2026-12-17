@@ -1,7 +1,18 @@
 // ISS-001 · 결제 대행 웹훅 서명 검증 및 주문 변환
 import { createHmac, timingSafeEqual } from 'node:crypto';
+import type { ClaimRequest, ClaimResult, RateStore } from './issue.ts';
 
 export type LicenseOrderResult = { orderId: string; email: string; plan: 'pro' } | { ignore: string };
+
+export interface PaymentWebhookRequest {
+  readonly rawBody: string;
+  readonly signature: string;
+}
+
+export interface PaymentWebhookResponse {
+  readonly status: number;
+  readonly body: Record<string, unknown>;
+}
 
 const HEX_SHA256 = /^[0-9a-fA-F]{64}$/;
 const DIGITS = /^\d+$/;
@@ -67,4 +78,46 @@ export function toLicenseOrder(event: unknown): LicenseOrderResult {
 
   if (!orderId || !email) return { ignore: 'missing-fields' };
   return { orderId, email, plan: 'pro' };
+}
+
+export function createPaymentWebhookHandler({
+  secret,
+  store,
+  issue,
+  roleId,
+  now = Date.now,
+}: {
+  secret?: string | undefined;
+  store: RateStore;
+  issue: (req: ClaimRequest) => Promise<ClaimResult>;
+  roleId: string;
+  now?: () => number;
+}) {
+  return async ({ rawBody, signature }: PaymentWebhookRequest): Promise<PaymentWebhookResponse> => {
+    if (!secret) return { status: 503, body: { error: 'unconfigured' } };
+    const nowMs = now();
+    if (!verifyWebhookSignature(rawBody, signature, secret, Math.floor(nowMs / 1000))) {
+      return { status: 401, body: { error: 'invalid-signature' } };
+    }
+
+    let event: unknown;
+    try {
+      event = JSON.parse(rawBody);
+    } catch {
+      return { status: 400, body: { error: 'invalid-json' } };
+    }
+
+    const order = toLicenseOrder(event);
+    if ('ignore' in order) return { status: 200, body: { ignored: order.ignore } };
+
+    const key = `payment:${order.orderId}`;
+    if ((await store.load(key)).length > 0) {
+      return { status: 200, body: { duplicate: true, orderId: order.orderId } };
+    }
+
+    const result = await issue({ userId: `order:${order.orderId}`, roles: [roleId] });
+    if ('rejected' in result) return { status: 429, body: { error: result.rejected } };
+    await store.save(key, [nowMs]);
+    return { status: 200, body: { issued: true, orderId: order.orderId } };
+  };
 }

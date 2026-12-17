@@ -1,6 +1,7 @@
-import { createHmac } from 'node:crypto';
-import { describe, expect, it } from 'vitest';
-import { toLicenseOrder, verifyWebhookSignature } from './payment-webhook.ts';
+import { createHmac, generateKeyPairSync } from 'node:crypto';
+import { describe, expect, it, vi } from 'vitest';
+import { createIssuer, memoryRateStore } from './issue.ts';
+import { createPaymentWebhookHandler, toLicenseOrder, verifyWebhookSignature } from './payment-webhook.ts';
 
 const TEST_SECRET = 'test-webhook-secret-key';
 
@@ -71,5 +72,51 @@ describe('ISS-001 결제 웹훅', () => {
     });
 
     expect(toLicenseOrder(null)).toEqual({ ignore: 'invalid-event' });
+  });
+
+  it('iss_001_payment_webhook_wired_idempotent_issue: 같은 주문은 한 번만 발급하고 중복은 무시한다', async () => {
+    const keys = generateKeyPairSync('ed25519');
+    const privateKeyPem = keys.privateKey.export({ type: 'pkcs8', format: 'pem' }).toString();
+    const store = memoryRateStore();
+    const roleId = 'role-pro';
+    const nowMs = 1_700_000_050_000;
+    const realIssue = createIssuer({ privateKeyPem, roleId, store, now: () => nowMs });
+    const issue = vi.fn(realIssue);
+    const handle = createPaymentWebhookHandler({ secret: TEST_SECRET, store, issue, roleId, now: () => nowMs });
+
+    const rawBody = JSON.stringify({
+      event_type: 'transaction.completed',
+      data: { id: 'txn_dup_1', customer: { email: 'buyer@example.com' } },
+    });
+    const signature = signWebhook(rawBody, 1_700_000_000);
+
+    const first = await handle({ rawBody, signature });
+    const second = await handle({ rawBody, signature });
+
+    expect(first).toEqual({ status: 200, body: { issued: true, orderId: 'txn_dup_1' } });
+    expect(second).toEqual({ status: 200, body: { duplicate: true, orderId: 'txn_dup_1' } });
+    expect(issue).toHaveBeenCalledTimes(1);
+  });
+
+  it('iss_001_payment_webhook_wired_invalid_signature_401: 서명이 틀리면 401을 반환하고 발급하지 않는다', async () => {
+    const store = memoryRateStore();
+    const issue = vi.fn();
+    const handle = createPaymentWebhookHandler({
+      secret: TEST_SECRET,
+      store,
+      issue,
+      roleId: 'role-pro',
+      now: () => 1_700_000_050_000,
+    });
+
+    const rawBody = JSON.stringify({
+      event_type: 'transaction.completed',
+      data: { id: 'txn_bad_sig', customer: { email: 'buyer@example.com' } },
+    });
+
+    const res = await handle({ rawBody, signature: signWebhook(rawBody, 1_700_000_000, 'wrong-secret') });
+
+    expect(res).toEqual({ status: 401, body: { error: 'invalid-signature' } });
+    expect(issue).not.toHaveBeenCalled();
   });
 });
