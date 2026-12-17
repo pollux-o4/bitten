@@ -1,0 +1,58 @@
+# 생성 파일: 직접 수정 금지. 정본은 scripts/ci/release.ts (`pnpm ci:render`, DESK-002).
+name: release
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  release:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            target: x86_64-pc-windows-msvc
+          - os: macos-latest
+            target: aarch64-apple-darwin
+          - os: ubuntu-22.04
+            target: x86_64-unknown-linux-gnu
+    runs-on: "${{ matrix.os }}"
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - if: "runner.os == 'Windows'"
+        run: choco install unzip -y
+      - uses: jdx/mise-action@v2
+      - shell: bash
+        run: 'echo "PNPM_STORE=$(pnpm store path)" >> "$GITHUB_ENV"'
+      - uses: actions/cache@v4
+        with:
+          path: "${{ env.PNPM_STORE }}"
+          key: "release-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}"
+          restore-keys: "release-${{ runner.os }}-"
+      - run: pnpm install --frozen-lockfile --prefer-offline
+      - if: "runner.os == 'Linux'"
+        run: "sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev librsvg2-dev"
+      - uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: "${{ secrets.GITHUB_TOKEN }}"
+          TAURI_SIGNING_PRIVATE_KEY: "${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}"
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: "${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}"
+          APPLE_CERTIFICATE: "${{ secrets.APPLE_CERTIFICATE }}"
+          APPLE_CERTIFICATE_PASSWORD: "${{ secrets.APPLE_CERTIFICATE_PASSWORD }}"
+          APPLE_SIGNING_IDENTITY: "${{ secrets.APPLE_SIGNING_IDENTITY }}"
+          APPLE_ID: "${{ secrets.APPLE_ID }}"
+          APPLE_PASSWORD: "${{ secrets.APPLE_PASSWORD }}"
+          APPLE_TEAM_ID: "${{ secrets.APPLE_TEAM_ID }}"
+          WINDOWS_CERTIFICATE: "${{ secrets.WINDOWS_CERTIFICATE }}"
+          WINDOWS_CERTIFICATE_PASSWORD: "${{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}"
+        with:
+          projectPath: apps/desktop
+          tagName: v__VERSION__
+          releaseName: bitten v__VERSION__
+          releaseDraft: true
+          includeUpdaterJson: true
+          args: "--target ${{ matrix.target }}"

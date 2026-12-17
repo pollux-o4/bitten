@@ -2,7 +2,15 @@
 import { toYaml } from './yaml.ts';
 
 type Os = 'ubuntu-latest' | 'windows-latest' | 'macos-latest';
-type Step = { name?: string; if?: string; uses?: string; shell?: string; run?: string; with?: Record<string, string> };
+export type Step = {
+  name?: string;
+  if?: string;
+  uses?: string;
+  shell?: string;
+  run?: string;
+  with?: Record<string, string | boolean>;
+  env?: Record<string, string>;
+};
 
 export interface Job {
   /** 작업 하나 = 관심사 하나. */
@@ -18,11 +26,11 @@ export interface Job {
 }
 
 /** GitHub Actions 식 `${{ … }}`(한 곳에서만 만든다). */
-const gh = (expr: string) => ['$', '{{ ', expr, ' }}'].join('');
+export const gh = (expr: string) => ['$', '{{ ', expr, ' }}'].join('');
 const LOCK_HASH = gh("hashFiles('pnpm-lock.yaml')");
 
 /** 모든 작업이 공유하는 준비 단계(Template Method): 체크아웃 → 도구 → 잠금 파일 캐시 → 설치. */
-function prepare(job: Pick<Job, 'id' | 'extraCache'>): Step[] {
+export function prepare(job: { id: string; extraCache?: string[] }): Step[] {
   return [
     { uses: 'actions/checkout@v4' },
     // mise-action이 도구 압축을 풀 때 unzip을 찾는다. 윈도 러너에는 없다.
