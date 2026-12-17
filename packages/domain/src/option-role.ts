@@ -38,41 +38,58 @@ const RULES: readonly (readonly [OptionRole, (s: RoleSubject) => boolean])[] = [
 ];
 export const roleOf = (s: RoleSubject): OptionRole => RULES.find(([, matches]) => matches(s))?.[0] ?? 'etc';
 
+type IncomingLink = { readonly input: string; readonly from: readonly [string, number] };
+export type IncomingIndex = ReadonlyMap<string, readonly IncomingLink[]>;
+
+/** 그래프의 노드별 들어오는 선 역색인(SSoT). O(V+E). */
+export function incomingIndex(graph: ApiGraph): IncomingIndex {
+  const index = new Map<string, IncomingLink[]>();
+  for (const [to, n] of Object.entries(graph)) {
+    const links: IncomingLink[] = [];
+    for (const [input, v] of Object.entries(n.inputs ?? {})) {
+      if (isLink(v)) links.push({ input, from: [String(v[0]), Number(v[1])] });
+    }
+    if (links.length > 0) index.set(to, links);
+  }
+  return index;
+}
+
 /** 노드로 들어오는 선. */
 export const linksInto = (graph: ApiGraph, id: string) => Object.values(graph[id]?.inputs ?? {}).filter(isLink);
-/** 들어오는 선이 없는 노드(글 상자 등 값의 출처). */
-export const isSource = (graph: ApiGraph, id: string) => linksInto(graph, id).length === 0;
 
-/** 프롬프트 입력(`text`·`prompt`·`positive`)에 꽂힌 선: 받는 노드와 보내는 [노드, 출력]. */
-export function* promptLinks(graph: ApiGraph): Generator<{ to: string; from: readonly [string, number] }> {
-  for (const [to, n] of Object.entries(graph))
-    for (const [input, v] of Object.entries(n.inputs))
-      if (isLink(v) && PROMPT_INPUTS.includes(input)) yield { to, from: [String(v[0]), Number(v[1])] };
+export function* promptLinksFromIndex(
+  index: IncomingIndex,
+): Generator<{ to: string; from: readonly [string, number] }> {
+  for (const [to, links] of index)
+    for (const { input, from } of links) if (PROMPT_INPUTS.includes(input)) yield { to, from };
+}
+
+function collectFeeders(index: IncomingIndex, allowInput?: (input: string) => boolean): ReadonlySet<string> {
+  const stack = [...promptLinksFromIndex(index)].map((l) => l.from[0]);
+  const seen = new Set<string>();
+  for (let id = stack.pop(); id !== undefined; id = stack.pop()) {
+    if (seen.has(id)) continue;
+    seen.add(id);
+    for (const { input, from } of index.get(id) ?? []) {
+      if (!allowInput || allowInput(input)) stack.push(from[0]);
+    }
+  }
+  return new Set([...seen].filter((id) => !index.has(id)));
 }
 
 /**
  * 프롬프트 입력으로 흘러드는 글의 출처 노드: 선을 거슬러 올라가 닿는 출처. O(V+E).
  * 글을 잇거나 고르는 중간 노드(StringConcatenate·스위치·LLM)의 자체 글 칸은 구분자·설정이라 빠진다.
  */
-export function promptFeeders(graph: ApiGraph): ReadonlySet<string> {
-  const stack = [...promptLinks(graph)].map((l) => l.from[0]);
-  const seen = new Set<string>();
-  for (let id = stack.pop(); id !== undefined; id = stack.pop()) {
-    if (seen.has(id)) continue;
-    seen.add(id);
-    for (const v of linksInto(graph, id)) stack.push(String(v[0]));
-  }
-  return new Set([...seen].filter((id) => isSource(graph, id)));
-}
+export const promptFeeders = (graph: ApiGraph): ReadonlySet<string> => collectFeeders(incomingIndex(graph));
 
-export function negativeNodes(graph: ApiGraph): ReadonlySet<string> {
+export function negativeNodesFromIndex(index: IncomingIndex, nodeIds: Iterable<string>): ReadonlySet<string> {
   const uses = new Map<string, { to: string; input: string }[]>();
-  for (const [to, n] of Object.entries(graph))
-    for (const [input, value] of Object.entries(n.inputs)) {
-      if (!isLink(value)) continue;
-      const list = uses.get(value[0]);
+  for (const [to, links] of index)
+    for (const { input, from } of links) {
+      const list = uses.get(from[0]);
       if (list) list.push({ to, input });
-      else uses.set(value[0], [{ to, input }]);
+      else uses.set(from[0], [{ to, input }]);
     }
   const known = new Map<string, boolean>();
   const only = (id: string): boolean => {
@@ -83,8 +100,13 @@ export function negativeNodes(graph: ApiGraph): ReadonlySet<string> {
     known.set(id, yes);
     return yes;
   };
-  return new Set(Object.keys(graph).filter(only));
+  const result = new Set<string>();
+  for (const id of nodeIds) if (only(id)) result.add(id);
+  return result;
 }
+
+export const negativeNodes = (graph: ApiGraph): ReadonlySet<string> =>
+  negativeNodesFromIndex(incomingIndex(graph), Object.keys(graph));
 
 /**
  * 그래프에서 사용자가 보낸 요청 프롬프트(GAL-005·GEN-001): 긍정 프롬프트로 흘러드는 출처 노드의 글,
@@ -93,21 +115,10 @@ export function negativeNodes(graph: ApiGraph): ReadonlySet<string> {
  */
 /** 요청이 아닌 글 칸: 부정·LLM 지시문·틀 */
 const NOT_REQUEST = /^negative|system|instruction|template/i;
-/** 요청 글의 출처: 프롬프트 입력에서 거슬러 오르되 지시문·틀 칸으로 들어가는 선은 따라가지 않는다. O(V+E). */
-function askFeeders(graph: ApiGraph): ReadonlySet<string> {
-  const stack = [...promptLinks(graph)].map((l) => l.from[0]);
-  const seen = new Set<string>();
-  for (let id = stack.pop(); id !== undefined; id = stack.pop()) {
-    if (seen.has(id)) continue;
-    seen.add(id);
-    for (const [input, v] of Object.entries(graph[id]?.inputs ?? {}))
-      if (isLink(v) && !NOT_REQUEST.test(input)) stack.push(String(v[0]));
-  }
-  return new Set([...seen].filter((id) => isSource(graph, id)));
-}
 export function requestedPrompt(graph: ApiGraph): string {
-  const feeders = askFeeders(graph);
-  const negative = negativeNodes(graph);
+  const index = incomingIndex(graph);
+  const feeders = collectFeeders(index, (input) => !NOT_REQUEST.test(input));
+  const negative = negativeNodesFromIndex(index, Object.keys(graph));
   const asked = (id: string, input: string, v: unknown): v is string =>
     typeof v === 'string' &&
     !MODEL_FILE.test(v) &&

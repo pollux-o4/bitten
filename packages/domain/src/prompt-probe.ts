@@ -1,5 +1,5 @@
 import type { ApiGraph } from './graph.ts';
-import { isSource, negativeNodes, promptLinks } from './option-role.ts';
+import { incomingIndex, negativeNodesFromIndex, promptLinksFromIndex } from './option-role.ts';
 
 /**
  * GEN-001 실제 프롬프트: 긍정 프롬프트 입력이 계산된 글(잇기·스위치·LLM 다듬기)을 받으면
@@ -10,12 +10,13 @@ export const PROBE_NODE = 'PreviewAny';
 export const PROBE_PREFIX = 'bitten_prompt_';
 
 export function withPromptProbes(graph: ApiGraph): ApiGraph {
-  const negatives = negativeNodes(graph);
+  const index = incomingIndex(graph);
+  const negatives = negativeNodesFromIndex(index, Object.keys(graph));
   const probes: Record<string, ApiGraph[string]> = {};
   const seen = new Set<string>();
-  for (const { to, from } of promptLinks(graph)) {
+  for (const { to, from } of promptLinksFromIndex(index)) {
     const sig = from.join(':');
-    if (negatives.has(to) || isSource(graph, from[0]) || seen.has(sig)) continue;
+    if (negatives.has(to) || !index.has(from[0]) || seen.has(sig)) continue;
     seen.add(sig);
     probes[`${PROBE_PREFIX}${seen.size - 1}`] = { class_type: PROBE_NODE, inputs: { source: [...from] } };
   }
@@ -34,8 +35,9 @@ export function usedPromptOf(texts: readonly string[], requested: string): strin
  * nodeTexts는 엔진 기록의 노드별 글 출력.
  */
 export function runTextsOnPrompt(graph: ApiGraph, nodeTexts: Readonly<Record<string, readonly string[]>>): string[] {
-  const negatives = negativeNodes(graph);
-  return [...promptLinks(graph)]
+  const index = incomingIndex(graph);
+  const negatives = negativeNodesFromIndex(index, Object.keys(graph));
+  return [...promptLinksFromIndex(index)]
     .filter(({ to }) => !negatives.has(to))
     .flatMap(({ from }) => nodeTexts[String(from[0])] ?? []);
 }
