@@ -1,6 +1,6 @@
 # NOTI-001 · 알림 사건과 받는 사람
 
-- 상태: draft · 상위: `PRD` · 결정: `ADR-0035` · 기대: `JOB-001`, `SHARE-010`, `SHARE-011`, `SHARE-012`, `SHARE-013`
+- 상태: draft · 상위: `PRD` · 결정: `ADR-0036` · 기대: `JOB-001`, `SHARE-010`, `SHARE-011`, `SHARE-012`, `SHARE-013`
 - 정본: 사건 목록·묶기·이동 주소 `packages/contracts/src/notify.ts`(`NOTIFY_RULES`), 받는 사람 `apps/host/src/push/`
 
 ## 사건

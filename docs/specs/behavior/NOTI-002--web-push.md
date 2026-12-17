@@ -1,6 +1,6 @@
 # NOTI-002 · 알림 권한과 웹 푸시
 
-- 상태: draft · 상위: `NOTI-001` · 결정: `ADR-0035` · 기대: `UI-002`(설정), `UI-008`(설치)
+- 상태: draft · 상위: `NOTI-001` · 결정: `ADR-0036` · 기대: `UI-002`(설정), `UI-008`(설치)
 - 정본: 권한 상태 `apps/web/src/lib/notify/permission.ts`, 진입 지점·문구 `apps/web/src/lib/notify/entries.ts`, 전송 `apps/host/src/push/`
 
 ## 권한 상태

@@ -58,7 +58,7 @@ test('noti_003_e2e_visible_push: 앱이 보이는 동안 온 푸시는 앱 안 �
     registrationId: await registered,
     data: JSON.stringify({ v: 1, kind: 'job.done', ref: 'e2e-job', at: Date.now() }),
   });
-  const toast = page.getByRole('status').filter({ hasText: '생성 완료' });
+  const toast = page.getByText('생성 완료').locator('..');
   await expect(toast).toBeVisible();
   await toast.getByRole('button', { name: '보기' }).click();
   await expect(page).toHaveURL(/\/gallery$/);
