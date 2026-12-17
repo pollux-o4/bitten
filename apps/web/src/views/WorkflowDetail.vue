@@ -243,7 +243,7 @@ async function promote() {
 @media (max-height: 520px) and (orientation: landscape){.meta{display:none}.title h1{font-size:var(--fs-title);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
 .back{transform:rotate(180deg)}
 .wf{--wf-bottom:calc(8px + env(safe-area-inset-bottom));--clear:calc(var(--dock) - var(--wf-bottom));height:calc(100dvh - var(--shell-top) - var(--wf-bottom));grid-template-rows:auto minmax(0,1fr)}
-.wf.no-dock{--clear:0px;--sheet-floor:var(--wf-bottom)}
+.wf.no-dock{--wf-bottom:0px;--clear:0px;--sheet-floor:0px}
 .stage{display:grid;grid-template-columns:minmax(0,1fr);min-height:0}
 .graph{display:flex;flex-direction:column;gap:8px;min-height:0}
 .graph.canvas{position:relative;display:block}

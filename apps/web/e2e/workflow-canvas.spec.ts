@@ -1,5 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 import { importGraph } from './steps/custom';
+import { finishMotion } from './support/layout-probe';
 
 // WF-003: 그래프 지도 배치 편집 — 자동 정리·되돌리기·저장, 끌기·취소·떠나기 확인, 확대 도구, 저장 충돌(409).
 // 1 → 2로 이어지는데 1이 오른쪽에 있어 자동 정리하면 순서가 뒤집힌다. 3은 묶음 안.
@@ -288,18 +289,8 @@ test('wf_002_e2e_sheet_canvas 좁은 화면은 탭 바를 숨겨 시트가 캔�
   };
   // 상세에서는 탭 바를 숨긴다. 캔버스는 시트 뒤로 화면 아래 끝까지 깔리고, 시트는 캔버스 아래 끝에 맞춰 붙는다. 페이지는 스크롤되지 않는다.
   await expect(page.locator('.tab')).toBeHidden();
-  // 부하가 크면 시트가 올라오는 전환이 폴링 시간보다 길다: 끝이 있는 전환이 끝난 자리에서 잰다.
-  await page
-    .locator('.dsheet')
-    .first()
-    .evaluate((el) =>
-      Promise.all(
-        el
-          .getAnimations({ subtree: true })
-          .filter((a) => a.effect?.getComputedTiming().endTime !== Number.POSITIVE_INFINITY)
-          .map((a) => a.finished),
-      ),
-    );
+  // UI-007 부하가 크면 시트·캔버스 전환이 폴링보다 길다: 문서 전체의 끝이 있는 전환을 끝낸 자리에서 잰다.
+  await finishMotion(page);
   await expect
     .poll(async () => {
       const [graph, sheet] = await Promise.all([box('.graph.canvas'), box('.dsheet')]);
