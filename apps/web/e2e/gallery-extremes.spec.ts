@@ -2,6 +2,9 @@ import { expect, test } from '@playwright/test';
 import { SCENARIOS, type Scenario, seedGallery, takeShift, watchShift } from './support/gallery-seeds';
 import { layoutFaults } from './support/layout-probe';
 
+/** 낱장 칸의 사진(더미는 눌러도 뷰어 대신 훑어보기가 열린다) */
+const SINGLE = '.pflow [data-cell]:not(:has(.stk)) img:not([aria-hidden])';
+
 // GAL-001 · UI-007: 극한 목록에서도 갤러리·살짝 보기가 깨지거나 흔들리지 않는다.
 const SHIFT_MAX = 0.001;
 
@@ -81,7 +84,7 @@ test('gal_001_viewer_extreme 긴 프롬프트는 접히고 펼쳐도 시트 안�
   await seedGallery(page, 'workflowPrompt');
   await page.goto('/#gallery');
   await page.waitForLoadState('networkidle');
-  await page.locator('.pflow img').first().click();
+  await page.locator(SINGLE).first().click();
   const viewer = page.getByRole('dialog', { name: '이미지 보기' });
   const vh = page.viewportSize()?.height ?? 800;
   const sheet = viewer.locator('.sheet');
@@ -121,7 +124,7 @@ test('gal_001_viewer_steady 탭·넘기기·펼치기에 사진이 덜컹이지 
   await seedGallery(page, 'mixedPrompt');
   await page.goto('/#gallery');
   await page.waitForLoadState('networkidle');
-  await page.locator('.pflow img').first().click();
+  await page.locator(SINGLE).first().click();
   const viewer = page.getByRole('dialog', { name: '이미지 보기' });
   const pic = viewer.getByTestId('viewer-pic');
   const rect = async () => {
@@ -166,4 +169,35 @@ test('gal_001_viewer_steady 탭·넘기기·펼치기에 사진이 덜컹이지 
   const end = samples.at(-1) ?? 0;
   expect(end).toBeGreaterThan(h0 + 20);
   expect(samples.some((h) => h > h0 + 2 && h < end - 2)).toBe(true);
+});
+
+// GAL-001 9: 줄은 화면 폭을 채우고(마지막 줄 제외) 칸은 사진 비율을 지킨다.
+test('gal_001_justified 줄이 폭을 채우고 칸이 사진 비율을 지킨다', { tag: '@layout' }, async ({ page }) => {
+  await seedGallery(page, 'many');
+  await page.goto('/#gallery');
+  await page.waitForLoadState('networkidle');
+  await expect(page.locator('[data-cell]').first()).toBeVisible();
+  const rows = await page.evaluate(() => {
+    const box = document.querySelector('.pgrp__cells');
+    if (!box) return [];
+    const width = box.getBoundingClientRect().width;
+    const byTop = new Map<number, DOMRect[]>();
+    for (const c of box.querySelectorAll<HTMLElement>(':scope > [data-cell]')) {
+      const r = c.getBoundingClientRect();
+      const key = Math.round(r.top);
+      byTop.set(key, [...(byTop.get(key) ?? []), r]);
+    }
+    const tops = [...byTop.keys()].sort((a, b) => a - b).slice(0, -1); // 마지막 줄은 늘이지 않는다
+    return tops.map((t) => {
+      const cells = byTop.get(t) ?? [];
+      const right = Math.max(...cells.map((r) => r.right));
+      const left = Math.min(...cells.map((r) => r.left));
+      return { fill: (right - left) / width, heights: new Set(cells.map((r) => Math.round(r.height))).size };
+    });
+  });
+  expect(rows.length).toBeGreaterThan(0);
+  for (const r of rows) {
+    expect(r.fill).toBeGreaterThan(0.99); // 폭을 채운다
+    expect(r.heights).toBe(1); // 한 줄은 같은 높이
+  }
 });

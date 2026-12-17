@@ -1,6 +1,9 @@
 import { expect, test } from '@playwright/test';
 import { seedJob } from './support/seed-job';
 
+/** 낱장 칸의 사진(더미는 눌러도 뷰어 대신 훑어보기가 열린다) */
+const SINGLE = '.pflow [data-cell]:not(:has(.stk)) img:not([aria-hidden])';
+
 // gal_001 뷰어: 포커스 이동·가두기, ←/→ 넘기기, 끌어서 넘기기, Esc 닫기(IX-03,04,19)
 test('gal_001_viewer 키보드·끌기로 넘기고 Esc로 닫는다', { tag: '@layout' }, async ({ page, request }) => {
   const tag = `${test.info().project.name}-${Date.now()}`;
@@ -9,7 +12,7 @@ test('gal_001_viewer 키보드·끌기로 넘기고 Esc로 닫는다', { tag: '@
   await expect(page.locator(`img[alt="뷰어 ${tag} 1"]`)).toBeVisible({ timeout: 15_000 });
   await expect(page.locator(`img[alt="뷰어 ${tag} 2"]`)).toBeVisible({ timeout: 15_000 });
 
-  const first = page.locator('.pflow img').first(); // 첫 항목에는 항상 다음이 있다(2장 이상)
+  const first = page.locator(SINGLE).first(); // 첫 항목에는 항상 다음이 있다(2장 이상)
   const name = (await first.getAttribute('alt')) ?? '';
   await page.locator(`img[alt="${name}"]`).first().click(); // 이름으로 다시 찾는다: 다른 워커가 앞에 끼어들 수 있다
   const viewer = page.getByRole('dialog', { name: '이미지 보기' });
