@@ -3,6 +3,7 @@
 import type { ProfileDto } from '@bitten/contracts';
 import { t } from '@bitten/ui';
 import { readonly, ref } from 'vue';
+import { type DeviceStore, deviceStore, readJson, writeJson } from './persisted';
 import { author, type Photo } from './photo-source';
 import type { SharedGalleryApi } from './share-api';
 
@@ -61,14 +62,6 @@ export const faceOf = (api: SharedGalleryApi, p: Person | undefined): string | u
     ...(p.avatarAt !== undefined ? { avatarAt: p.avatarAt } : {}),
   });
 
-type SaveShelf = Pick<Storage, 'getItem' | 'setItem'>;
-const shelf = (): SaveShelf | undefined => {
-  try {
-    return localStorage;
-  } catch {
-    return undefined;
-  }
-};
 // 좋아요·댓글 수는 낡으니 저장 요약에 두지 않는다.
 const snapshot = (p: Photo): Photo => ({
   id: p.id,
@@ -80,26 +73,15 @@ const snapshot = (p: Photo): Photo => ({
   ...(p.sensitive ? { sensitive: true } : {}),
   ...(p.settings ? { settings: p.settings } : {}),
 });
-const readSaves = (store: SaveShelf | undefined, key: string): Photo[] => {
-  try {
-    const v: unknown = JSON.parse(store?.getItem(key) ?? '[]');
-    return Array.isArray(v) ? v.filter((p): p is Photo => typeof p?.id === 'string') : [];
-  } catch {
-    return [];
-  }
-};
+const isPhotos = (v: unknown): v is Photo[] => Array.isArray(v);
+const readSaves = (store: DeviceStore | undefined, key: string): Photo[] =>
+  readJson(store, key, [], isPhotos).filter((p) => typeof p?.id === 'string');
 
 // SHARE-012 4
-export function deviceSaves(side: string, store: SaveShelf | undefined = shelf()) {
+export function deviceSaves(side: string, store: DeviceStore | undefined = deviceStore()) {
   const key = `bitten-saves:${side}`;
   const list = ref<Photo[]>(readSaves(store, key));
-  const write = () => {
-    try {
-      store?.setItem(key, JSON.stringify(list.value));
-    } catch {
-      // 기억 실패는 이번 화면 동작에 영향 없다.
-    }
-  };
+  const write = () => writeJson(store, key, list.value);
   return {
     list: readonly(list),
     has: (id: string) => list.value.some((p) => p.id === id),

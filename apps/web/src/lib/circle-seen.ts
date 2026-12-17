@@ -1,8 +1,7 @@
 import { ref } from 'vue';
+import { type DeviceStore, deviceStore, readJson, writeJson } from './persisted';
 import { author, type Photo } from './photo-source';
 
-/** 마지막으로 본 시각을 두는 곳(기기 로컬). 테스트는 메모리를 넘긴다. */
-type SeenStore = Pick<Storage, 'getItem' | 'setItem'>;
 export type CircleRing = 'new' | 'seen' | 'none';
 
 /** SHARE-009 서클 링: 안 본 새 글 → new, 다 봄 → seen, 올린 글 없음·나 → none. */
@@ -20,36 +19,18 @@ export function latestByAuthor(items: readonly Photo[]): Map<string, number> {
   return out;
 }
 
-const read = (store: SeenStore | undefined, key: string): Record<string, number> => {
-  try {
-    const v: unknown = JSON.parse(store?.getItem(key) ?? '{}');
-    return v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, number>) : {};
-  } catch {
-    return {};
-  }
-};
-const local = (): SeenStore | undefined => {
-  try {
-    return localStorage;
-  } catch {
-    return undefined;
-  }
-};
+const isSeenMap = (v: unknown): v is Record<string, number> => !!v && typeof v === 'object' && !Array.isArray(v);
 
 /** 사람마다 마지막으로 본 글 시각. 방장·참여자는 키가 달라 한 기기에서 섞이지 않는다(activity와 같은 규칙). */
-export function useCircleSeen(side: string, store: SeenStore | undefined = local()) {
+export function useCircleSeen(side: string, store: DeviceStore | undefined = deviceStore()) {
   const key = `bitten-circle-seen:${side}`;
-  const seen = ref(read(store, key));
+  const seen = ref(readJson(store, key, {}, isSeenMap));
   return {
     seenAt: (person: string) => seen.value[person] ?? 0,
     markSeen(person: string, at: number) {
       if ((seen.value[person] ?? 0) >= at) return;
       seen.value = { ...seen.value, [person]: at };
-      try {
-        store?.setItem(key, JSON.stringify(seen.value));
-      } catch {
-        // 기억 실패는 이번 화면 동작에 영향 없다.
-      }
+      writeJson(store, key, seen.value);
     },
   };
 }
