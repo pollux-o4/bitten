@@ -13,7 +13,7 @@ import {
 } from '../engine-install.ts';
 import { createNodeInstallPorts } from '../engine-install-ports.ts';
 import { HttpError } from '../errors.ts';
-import { detectGpuRuntime, probeGpu } from '../gpu-runtime.ts';
+import { clearGpuRuntimeCache, getCachedGpuRuntime } from '../gpu-runtime.ts';
 import { parseDto, type Route, readJson, route } from '../http/route.ts';
 
 const execFileAsync = promisify(execFile);
@@ -42,6 +42,7 @@ let currentStatus: EngineInstallStatus = { state: 'idle' };
 export function setEngineInstallOverrides(next: EngineInstallOverrides | undefined): void {
   overrides = next;
   currentStatus = { state: 'idle' };
+  clearGpuRuntimeCache();
 }
 
 function readInstallSource(env: NodeJS.ProcessEnv): InstallSource | undefined {
@@ -65,7 +66,7 @@ export const engineInstallRoutes: Route[] = [
   route('GET', API.engineInstallPlan, async () => {
     const runCmd = overrides?.runCmd ?? defaultRunCmd;
     const env = overrides?.env ?? process.env;
-    const gpu = detectGpuRuntime(await probeGpu(runCmd));
+    const gpu = await getCachedGpuRuntime(runCmd);
     const source = readInstallSource(env);
     return { json: source ? { gpu, source } : { gpu } };
   }),

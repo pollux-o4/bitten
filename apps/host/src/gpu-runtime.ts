@@ -67,3 +67,18 @@ export async function probeGpu(run: (cmd: string, args: string[]) => Promise<str
   ]);
   return { platform, arch, nvidiaSmi, rocmSmi };
 }
+
+let cachedGpuRuntime: GpuRuntime | undefined;
+
+export function clearGpuRuntimeCache(): void {
+  cachedGpuRuntime = undefined;
+}
+
+export async function getCachedGpuRuntime(
+  run: (cmd: string, args: string[]) => Promise<string | undefined>,
+): Promise<GpuRuntime> {
+  if (!cachedGpuRuntime) {
+    cachedGpuRuntime = detectGpuRuntime(await probeGpu(run));
+  }
+  return cachedGpuRuntime;
+}

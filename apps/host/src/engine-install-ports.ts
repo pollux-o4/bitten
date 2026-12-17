@@ -57,6 +57,7 @@ export function createNodeInstallPorts(opts: NodeInstallPortsOpts): InstallPorts
       const ext = url.toLowerCase().endsWith('.zip') ? '.zip' : '.bin';
       const filePath = join(dir, `archive${ext}`);
       const out = createWriteStream(filePath);
+      const hash = createHash('sha256');
       let total = 0;
       const reader = res.body.getReader();
       try {
@@ -64,6 +65,7 @@ export function createNodeInstallPorts(opts: NodeInstallPortsOpts): InstallPorts
           const { done, value } = await reader.read();
           if (done) break;
           total += value.byteLength;
+          hash.update(value);
           onBytes(total);
           if (!out.write(value)) {
             await new Promise<void>((r) => out.once('drain', r));
@@ -76,7 +78,7 @@ export function createNodeInstallPorts(opts: NodeInstallPortsOpts): InstallPorts
           out.once('error', rej);
         });
       }
-      return filePath;
+      return { file: filePath, sha256: hash.digest('hex') };
     },
 
     async sha256(file) {

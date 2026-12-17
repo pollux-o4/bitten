@@ -21,24 +21,20 @@ export const EngineInstallPlanDto = v.object({
 });
 export type EngineInstallPlanDto = v.InferOutput<typeof EngineInstallPlanDto>;
 
-export const EngineInstallStepDto = v.picklist([
-  'consent',
-  'download',
-  'verify',
-  'extract',
-  'register',
-  'done',
-  'failed',
-]);
+export const ENGINE_INSTALL_STEPS = ['consent', 'download', 'verify', 'extract', 'register', 'done', 'failed'] as const;
+
+export const EngineInstallStepDto = v.picklist(ENGINE_INSTALL_STEPS);
 export type EngineInstallStepDto = v.InferOutput<typeof EngineInstallStepDto>;
 
-export const EngineInstallFailReasonDto = v.picklist([
+export const ENGINE_INSTALL_FAIL_REASONS = [
   'no_consent',
   'no_space',
   'hash_mismatch',
   'download_failed',
   'extract_failed',
-]);
+] as const;
+
+export const EngineInstallFailReasonDto = v.picklist(ENGINE_INSTALL_FAIL_REASONS);
 export type EngineInstallFailReasonDto = v.InferOutput<typeof EngineInstallFailReasonDto>;
 
 export const EngineInstallResultDto = v.union([
