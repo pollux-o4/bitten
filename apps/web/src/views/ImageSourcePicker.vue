@@ -56,7 +56,7 @@ function choose(input: ImageInput) {
 
 <template>
   <div class="source-picker">
-    <BImagePick ref="pick" choose :label="label" :src="src" :busy="busy" :hint="hint" ratio="square"
+    <BImagePick ref="pick" choose :label="label" :src="src" :busy="busy" :hint="hint" ratio="compact"
       @choose="open" @pick="(f: File) => emit('pickFile', f)" @clear="emit('clear')" />
     <!-- 인스펙터(멈춤 시트)는 제 안에 가두므로(contain) 겹침 시트는 body로 옮긴다. -->
     <Teleport to="body">
