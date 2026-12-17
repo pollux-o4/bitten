@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, useId } from 'vue';
 import BIcon from '../icons/BIcon.vue';
+import { fixedRect, fixedView } from '../measure/fixed-rect';
 
 /**
  * Structure: 작은 ? 버튼 + 누르면 그 아래로 내려오는 설명 풍선(네이티브 popover: 바깥 누름·Esc로 닫힘, 맨 위 층).
@@ -18,11 +19,12 @@ function place(e: Event) {
   const t = e as ToggleEvent;
   open.value = t.newState === 'open';
   if (!open.value || !btn.value || !tip.value) return;
-  const r = btn.value.getBoundingClientRect();
+  const r = fixedRect(btn.value);
+  const vw = fixedView().width;
   const el = tip.value;
-  const w = Math.min(280, innerWidth - 16);
+  const w = Math.min(280, vw - 16);
   el.style.width = `${w}px`;
-  const left = Math.min(Math.max(8, r.left + r.width / 2 - w / 2), innerWidth - w - 8);
+  const left = Math.min(Math.max(8, r.left + r.width / 2 - w / 2), vw - w - 8);
   const below = r.bottom + 6;
   const h = el.offsetHeight || 80;
   const top = below + h > innerHeight - 8 ? Math.max(8, r.top - 6 - h) : below;

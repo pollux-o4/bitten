@@ -457,9 +457,16 @@ test('wf_003_inline_e2e 편집 중 지도 칸을 누르면 그 자리에서 고�
   // 별도 카드 없이 칸 자리가 그대로 입력이 된다(같은 자리·크기).
   const card = page.locator('.cell-edit');
   const input = card.getByRole('textbox');
-  const [a, b] = await Promise.all([cell.locator('.frame').boundingBox(), input.boundingBox()]);
-  expect(Math.abs((a?.x ?? 0) - (b?.x ?? 9)) + Math.abs((a?.y ?? 0) - (b?.y ?? 9))).toBeLessThan(2);
-  expect(Math.abs((a?.width ?? 0) - (b?.width ?? 9))).toBeLessThan(2);
+  // 칸을 따라 매 프레임 자리를 맞춘다: 카메라가 멈춘 뒤 같은 자리·크기로 모인다.
+  const gap = async () => {
+    const [a, b] = await Promise.all([cell.locator('.frame').boundingBox(), input.boundingBox()]);
+    return (
+      Math.abs((a?.x ?? 0) - (b?.x ?? 9)) +
+      Math.abs((a?.y ?? 0) - (b?.y ?? 9)) +
+      Math.abs((a?.width ?? 0) - (b?.width ?? 9))
+    );
+  };
+  await expect.poll(gap, { timeout: 2000 }).toBeLessThan(3);
   await expect(input).toBeFocused();
   await shot('open');
   await input.fill('inline');

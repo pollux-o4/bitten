@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { nextTick, onMounted, onUnmounted, ref } from 'vue';
+import { fixedRect, fixedView } from '../measure/fixed-rect';
 import { needsTip, placeTip, type TipSide } from './tooltip';
 
 /**
@@ -30,13 +31,7 @@ async function show(el: HTMLElement) {
   if (on !== el || !el.isConnected || !t) return;
   t.showPopover();
   const side = (el.dataset.tipSide ?? 'below') as TipSide;
-  const p = placeTip(
-    el.getBoundingClientRect(),
-    { width: t.offsetWidth, height: t.offsetHeight },
-    { width: innerWidth, height: innerHeight },
-    side,
-    GAP,
-  );
+  const p = placeTip(fixedRect(el), { width: t.offsetWidth, height: t.offsetHeight }, fixedView(), side, GAP);
   t.style.left = `${p.left}px`;
   t.style.top = `${p.top}px`;
   t.style.transformOrigin = p.origin;

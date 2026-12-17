@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { WorkflowOptionDto } from '@bitten/contracts';
-import { BCellField } from '@bitten/ui';
+import { BCellField, fixedRect } from '@bitten/ui';
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { NODE } from '../lib/comfyLook';
 import { parseOption } from '../lib/options';
@@ -19,7 +19,7 @@ let frame = 0;
 function follow() {
   const box = props.cell.querySelector<SVGGraphicsElement>('.frame');
   if (!props.cell.isConnected || !box) return emit('close');
-  const r = box.getBoundingClientRect();
+  const r = fixedRect(box);
   const p = at.value;
   if (p.left !== r.left || p.top !== r.top || p.width !== r.width || p.height !== r.height)
     at.value = {

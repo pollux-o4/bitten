@@ -11,6 +11,7 @@ import {
   BSelectionBar,
   BStackPeek,
   BStackTile,
+  fixedRect,
   t,
 } from '@bitten/ui';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
@@ -88,7 +89,8 @@ const peekItems = computed(() =>
   (peek.value?.cell.stack.items ?? []).slice(0, PEEK_MAX).map((a) => ({ src: thumb(a.id), alt: altText(a.prompt) })),
 );
 function openPeek(c: Cell) {
-  const r = flowEl.value?.querySelector<HTMLElement>(`[data-idx="${c.i}"]`)?.getBoundingClientRect();
+  const cellEl = flowEl.value?.querySelector<HTMLElement>(`[data-idx="${c.i}"]`);
+  const r = cellEl && fixedRect(cellEl);
   if (r) peek.value = { cell: c, anchor: { x: r.left, y: r.top, w: r.width, h: r.height } };
 }
 const peekPick = (i: number) => {

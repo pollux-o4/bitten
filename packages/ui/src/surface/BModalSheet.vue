@@ -2,6 +2,7 @@
 import { onMounted, onUnmounted, ref } from 'vue';
 import BPressButton from '../control/BPressButton.vue';
 import BIcon from '../icons/BIcon.vue';
+import { fixedRect } from '../measure/fixed-rect';
 import { popoverSpot } from '../measure/popover-spot';
 import { useModal } from './modal';
 import { useSheetDrag } from './sheet-drag';
@@ -33,7 +34,7 @@ function place() {
   const height = el.offsetHeight + body.value.scrollHeight - body.value.clientHeight;
   const { clientWidth: width, clientHeight } = document.documentElement;
   spot.value = popoverSpot(
-    props.anchor.getBoundingClientRect(),
+    fixedRect(props.anchor),
     { width: el.offsetWidth, height: Math.min(height, 720) },
     { width, height: clientHeight },
   );

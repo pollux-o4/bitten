@@ -26,6 +26,7 @@ export { default as BIcon } from './icons/BIcon.vue';
 export { default as BMark } from './icons/BMark.vue';
 export { markSvg } from './icons/mark-svg';
 export type { IconName } from './icons/paths';
+export { fixedRect } from './measure/fixed-rect';
 export { useHeight, useOverflow } from './measure/size';
 export { flyBack, morphFrom, useSharedEnter } from './motion/shared';
 export { default as BAudioPlayer } from './structure/audio/BAudioPlayer.vue';
