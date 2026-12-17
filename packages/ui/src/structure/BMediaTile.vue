@@ -5,6 +5,7 @@ import BIcon from '../icons/BIcon.vue';
 import { shared } from '../motion/shared';
 import BProgressiveImage from './BProgressiveImage.vue';
 import BTile from './BTile.vue';
+import { learnTone, toneOf } from './tile-tone';
 
 const props = withDefaults(
   defineProps<{
@@ -25,8 +26,10 @@ const props = withDefaults(
     bleed?: boolean;
     /** SHARE-006 */
     sensitive?: boolean | undefined;
+    /** contain: 칸 비율 밖 사진(파노라마·세로 띠)을 자르지 않고 전부 보이고, 빈 자리는 같은 사진을 흐리게 깐다 */
+    fit?: 'cover' | 'contain';
   }>(),
-  { span: 2, rows: 1 },
+  { span: 2, rows: 1, fit: 'cover' },
 );
 defineEmits<{ select: [] }>();
 const instance = getCurrentInstance();
@@ -34,6 +37,12 @@ const isInteractive = computed(() => Boolean(props.interactive || instance?.vnod
 const loaded = ref(false);
 const failed = ref(false);
 const box = ref<HTMLElement>();
+const tone = computed(() => toneOf(props.src));
+function onLoad() {
+  loaded.value = true;
+  const img = box.value?.querySelector<HTMLImageElement>('.pi__full');
+  if (img && props.src) learnTone(props.src, img);
+}
 watch([() => props.shareId, box], ([id, el], [prevId, prevEl]) => {
   if (prevId && prevEl) shared.delete(prevId, prevEl);
   if (id && el) shared.set(id, el);
@@ -52,11 +61,12 @@ watch(
 <template>
   <BTile :span="span" :rows="rows" flush :class="{ 'mt-bleed': bleed }" :interactive="isInteractive" :aria-pressed="selection === 'mixed' ? 'mixed' : selection === 'on' ? true : selection ? false : undefined" @select="$emit('select')">
     <div ref="box" class="mt" :class="{ busy: loading, veiled: sensitive }" :style="ratio ? { aspectRatio: String(ratio) } : { minHeight: height ? `${height}px` : '120px' }">
-      <div v-if="!src || !loaded" class="mt__ph" :role="src ? undefined : 'img'" :aria-label="src ? undefined : alt" :class="{ mood: loading, loading: loading && !preview, wait: src && !loading && !failed }">
+      <div v-if="!src || !loaded" class="mt__ph" :style="tone ? { background: tone } : undefined" :role="src ? undefined : 'img'" :aria-label="src ? undefined : alt" :class="{ mood: loading, loading: loading && !preview, wait: src && !loading && !failed }">
         <BIcon v-if="failed" name="alert" :size="22" />
       </div>
       <img v-if="preview && !loaded" class="mt__live" :src="preview" alt="" aria-hidden="true" :style="{ '--p': progress ?? 0 }" />
-      <BProgressiveImage v-if="src" class="mt__img" :class="{ in: loaded }" :src="src" :placeholder="placeholder" :alt="alt" fit="cover" @load="loaded = true" @error="failed = true" />
+      <img v-if="src && fit === 'contain'" class="mt__back" :src="src" alt="" aria-hidden="true" />
+      <BProgressiveImage v-if="src" class="mt__img" :class="{ in: loaded, whole: fit === 'contain' }" :src="src" :placeholder="placeholder" :alt="alt" :fit="fit" @load="onLoad" @error="failed = true" />
       <span v-if="sensitive" class="mt__veil" role="img" :aria-label="t('gallery.shared.sensitiveNote')"><BIcon name="eye" :size="18" /></span>
       <span v-if="loading" class="mt__sheen" aria-hidden="true" />
       <slot />
@@ -74,6 +84,8 @@ watch(
 .mt__veil{position:absolute;inset:0;display:grid;place-items:center;background:color-mix(in srgb,var(--p-black) 35%,transparent);color:var(--on-tint);pointer-events:none}
 .mt img.mt__live{opacity:1;filter:blur(calc((1 - var(--p)) * 10px + 2px)) saturate(calc(.7 + var(--p) * .3));transform:scale(1.06);transition:filter var(--dur-slow) linear}
 .mt img,.mt__img,.mt__ph{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.mt img.mt__back{filter:blur(18px) saturate(1.1);transform:scale(1.15);opacity:.7}
+.mt__img.whole :deep(img){object-fit:contain}
 .mt__ph{display:grid;place-items:center;background:var(--meter-track);color:var(--ink-muted)}
 .mt__ph.mood{background:var(--idle-surface)}
 .mt__pick{position:absolute;z-index:1;right:8px;bottom:8px;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;box-sizing:border-box;border:2px solid var(--on-tint);background:color-mix(in srgb,var(--media-bg) 30%,transparent)}

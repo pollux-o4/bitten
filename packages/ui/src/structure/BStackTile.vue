@@ -14,13 +14,15 @@ defineProps<{
   alt: string;
   shareId?: string | undefined;
   selection?: 'off' | 'on' | 'mixed' | undefined;
+  /** 앞 장 가로/세로 — 칸이 앞 장 원본 비율을 따른다 */
+  ratio?: number;
 }>();
 defineEmits<{ select: [] }>();
 </script>
 <template>
   <div class="stk">
     <span v-for="n in Math.min(srcs.length - 1, 2)" :key="n" class="stk__layer" :class="`l${n}`" aria-hidden="true" />
-    <BMediaTile class="stk__front" :span="1" :ratio="1" :src="srcs[0]" :alt="alt" :share-id="shareId" :selection="selection" @select="$emit('select')">
+    <BMediaTile class="stk__front" :span="1" :ratio="ratio ?? 1" :src="srcs[0]" :alt="alt" :share-id="shareId" :selection="selection" @select="$emit('select')">
       <BGlassTag class="stk__n" aria-hidden="true"><BIcon name="layers" :size="12" />{{ count }}</BGlassTag>
       <slot />
     </BMediaTile>

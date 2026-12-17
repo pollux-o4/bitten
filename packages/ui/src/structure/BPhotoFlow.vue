@@ -1,16 +1,23 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, provide, ref, watch } from 'vue';
-import { cellSize, type GroupHandle, PHOTO_FLOW } from './photo-flow';
+import { cellSize, clampRatio, type GroupHandle, PHOTO_FLOW } from './photo-flow';
 import { createRelayout } from './relayout';
 
-const props = defineProps<{ cols: number }>();
+const props = withDefaults(
+  defineProps<{
+    cols: number;
+    /** 칸 비율 평균(가로/세로). 밀도 단계 = 한 줄에 놓이는 평균 장 수가 되도록 목표 줄 높이를 맞춘다 */
+    ratio?: number;
+  }>(),
+  { ratio: 1 },
+);
 const width = defineModel<number>('width', { default: 0 });
 
 const root = ref<HTMLElement>();
 const gap = ref(0);
 const groups = new Set<GroupHandle>();
-/** 밀도(열 수)가 정하는 목표 줄 높이 = 정사각 칸 한 변. 사진은 이 높이 근처에서 원본 비율로 줄을 채운다. */
-const target = computed(() => cellSize(width.value, props.cols, gap.value));
+/** 밀도(열 수)가 정하는 목표 줄 높이: 평균 비율 사진이 한 줄에 cols장 놓이는 높이. */
+const target = computed(() => cellSize(width.value, props.cols, gap.value) / clampRatio(props.ratio));
 const measureAll = (force = true) => {
   for (const g of groups) g.measure(force);
 };
@@ -39,6 +46,8 @@ provide(PHOTO_FLOW, {
 });
 // 밀도를 바꿀 때만 잇는다. 폭 변화(스크롤 잠금·창 크기)는 조용히 다시 배치.
 watch(() => props.cols, relayout.begin, { flush: 'pre' });
+// 창 크기·회전으로 폭이 바뀌어도 칸이 순간이동하지 않고 새 자리로 미끄러진다(겹쳐 와도 지금 자리에서 이어감)
+watch(width, (w, was) => was && Math.abs(w - was) > 1 && relayout.begin(), { flush: 'pre' });
 
 /** 높이 변화는 무시해 무한 재측정 고리 방지. */
 function readSize() {

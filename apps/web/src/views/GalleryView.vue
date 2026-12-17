@@ -282,13 +282,13 @@ onBeforeUnmount(() => {
       <template v-if="filter === 'all'" #action><BPressButton variant="primary" @click="emit('go', 'home')">{{ t('gallery.empty.cta') }}</BPressButton></template>
     </BEmpty>
     <div v-else ref="flowEl" class="flow-wrap" v-on="gestures.handlers" @wheel="gestures.onWheel">
-      <BPhotoFlow v-model:width="width" :cols="cols">
+      <BPhotoFlow v-model:width="width" :cols="cols" :ratio="layout.ratio">
         <BPhotoGroup v-for="d in layout.days" :key="d.g.label" :label="d.g.label" :cells="d.cells">
           <template #default="{ cell: c }">
-            <BStackTile v-if="c.kind === 'stack'" :data-idx="c.i" :srcs="c.srcs" :count="c.ids.length" :alt="c.label" :share-id="c.ids[0]" :selection="selection(c)" @select="press(c)">
+            <BStackTile v-if="c.kind === 'stack'" :data-idx="c.i" :srcs="c.srcs" :count="c.ids.length" :ratio="c.ratio" :alt="c.label" :share-id="c.ids[0]" :selection="selection(c)" @select="press(c)">
               <BGlassTag v-if="c.fav" class="fav" :aria-label="t('gallery.favorite.badge')"><BIcon name="heart" :size="12" /></BGlassTag>
             </BStackTile>
-            <BMediaTile v-else :data-idx="c.i" :span="1" :ratio="c.ratio" :src="c.srcs[0]" :alt="c.label" :share-id="c.ids[0]" :selection="selection(c)" @select="press(c)">
+            <BMediaTile v-else :data-idx="c.i" :span="1" :ratio="c.ratio" :fit="c.whole ? 'contain' : 'cover'" :src="c.srcs[0]" :alt="c.label" :share-id="c.ids[0]" :selection="selection(c)" @select="press(c)">
               <BGlassTag v-if="c.comfy" class="origin">{{ t('gallery.origin.comfyui') }}</BGlassTag>
               <BGlassTag v-if="c.fav" class="fav" :aria-label="t('gallery.favorite.badge')"><BIcon name="heart" :size="12" /></BGlassTag>
             </BMediaTile>

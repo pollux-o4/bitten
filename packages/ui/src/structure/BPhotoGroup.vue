@@ -35,7 +35,13 @@ const shown = computed(() => {
     return {
       c,
       i,
-      style: { left: `${x[i] ?? 0}px`, top: `${r?.top ?? 0}px`, width: `${w[i] ?? 0}px`, height: `${r?.h ?? 0}px` },
+      style: {
+        left: `${x[i] ?? 0}px`,
+        top: `${r?.top ?? 0}px`,
+        width: `${w[i] ?? 0}px`,
+        height: `${r?.h ?? 0}px`,
+        '--row': Math.min(rowOf.value[i] ?? 0, 5),
+      },
     };
   });
 });
@@ -74,7 +80,9 @@ const unregister = flow.register({
   offset: (i) => plan.value.rows[rowOf.value[i] ?? -1]?.top ?? null,
 });
 let io: IntersectionObserver | undefined;
+const entering = ref(true);
 onMounted(() => {
+  setTimeout(() => (entering.value = false), 700);
   measure(true);
   // 화면 근처 묶음만 측정해 프레임당 작업을 보이는 수에 비례시킴
   io = new IntersectionObserver(
@@ -92,7 +100,7 @@ onBeforeUnmount(() => {
 });
 </script>
 <template>
-  <section class="pgrp" :style="{ width: `${plan.width}px` }" :aria-label="label">
+  <section class="pgrp" :class="{ entering }" :style="{ width: `${plan.width}px` }" :aria-label="label">
     <h2 class="pgrp__head"><span class="pgrp__label">{{ label }}</span><slot name="actions" /></h2>
     <div ref="box" class="pgrp__cells" :style="{ height: `${plan.height}px` }">
       <div v-for="v in shown" :key="v.c.key" class="pgrp__cell" :data-cell="v.c.key" :data-i="v.i" :style="v.style"><slot :cell="v.c" /></div>
@@ -100,11 +108,13 @@ onBeforeUnmount(() => {
   </section>
 </template>
 <style scoped>
-.pgrp{min-width:min(100%,160px);max-width:100%;animation:pgrp-in var(--dur-enter) var(--ease-out) backwards}
-.pgrp:nth-child(2){animation-delay:var(--stagger)}.pgrp:nth-child(3){animation-delay:calc(var(--stagger) * 2)}
+.pgrp{min-width:min(100%,160px);max-width:100%}
 .pgrp__head{position:sticky;top:env(safe-area-inset-top);z-index:2;display:flex;align-items:center;gap:10px;min-height:36px;margin:0 0 6px;padding:0;font-size:var(--fs-title);font-weight:700;letter-spacing:var(--track-tight);color:var(--ink);background:linear-gradient(var(--canvas) 72%,transparent)}
 .pgrp__label{flex-shrink:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pgrp__cells{position:relative;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-.pgrp__cell{position:absolute;display:grid;min-width:0;overflow:hidden;border-radius:var(--r-tile)}
-@keyframes pgrp-in{from{opacity:0;transform:translateY(8px)}}
+.pgrp__cell{position:absolute;display:grid;min-width:0}
+/* 처음 펼칠 때만 줄마다 조금씩 늦게(스크롤로 새로 그려지는 칸은 그대로) */
+.pgrp.entering .pgrp__cell{animation:pgrp-cell var(--dur-enter) var(--ease-out) backwards;animation-delay:calc(var(--row) * 40ms)}
+@keyframes pgrp-cell{from{opacity:0;transform:translateY(6px)}}
+@media (prefers-reduced-motion: reduce){@keyframes pgrp-cell{from{opacity:0}}}
 </style>

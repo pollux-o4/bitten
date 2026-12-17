@@ -25,7 +25,7 @@ export { default as BMark } from './icons/BMark.vue';
 export { markSvg } from './icons/mark-svg';
 export type { IconName } from './icons/paths';
 export { useHeight, useOverflow } from './measure/size';
-export { morphFrom, useSharedEnter } from './motion/shared';
+export { flyBack, morphFrom, useSharedEnter } from './motion/shared';
 export { default as BAudioPlayer } from './structure/audio/BAudioPlayer.vue';
 export { clock } from './structure/audio/peaks';
 export { default as BActionRow } from './structure/BActionRow.vue';
@@ -87,6 +87,7 @@ export { biteLoaderSvg } from './structure/bite-loader';
 export { blocks as chatBlocks } from './structure/chat-text';
 export { type ChatMoodTurn, chatMood, linkMood } from './structure/grub/mood';
 export { grubPixelCount, grubShapes } from './structure/grub/sprite';
+export { clampRatio } from './structure/photo-flow';
 export {
   type AttachItem,
   type AttachKind,

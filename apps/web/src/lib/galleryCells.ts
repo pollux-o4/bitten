@@ -1,5 +1,5 @@
 // GAL: 갤러리 칸 목록 계산. 화면·고르기·끌기·키보드가 이 결과를 함께 쓴다.
-import { t } from '@bitten/ui';
+import { clampRatio, t } from '@bitten/ui';
 import { galleryGroups, type Stack as ItemStack } from './gallery';
 import type { GalleryPhoto } from './gallery-port';
 
@@ -20,14 +20,27 @@ export type Cell = {
   label: string;
   fav: boolean;
   comfy: boolean;
-  /** 칸 가로/세로 — 낱장은 원본 비율, 더미는 정사각(GAL-001 원본 비율 배치) */
+  /** 칸 가로/세로 — 낱장·더미 모두 (앞 장) 원본 비율(GAL-001 원본 비율 배치) */
   ratio: number;
+  /** 원본이 칸 비율 밖(파노라마·세로 띠)이면 자르지 않고 전부 보인다 */
+  whole: boolean;
 };
 const ratioOf = (a: GalleryPhoto | undefined) => (a?.width && a.height ? a.width / a.height : 1);
+/** 칸 비율 평균(묶인 값으로) — 밀도 단계가 한 줄 평균 장 수가 되게 */
+function meanRatio(cells: Iterable<Cell>): number {
+  let n = 0;
+  let sum = 0;
+  for (const c of cells) {
+    sum += clampRatio(c.ratio);
+    n++;
+  }
+  return n ? sum / n : 1;
+}
 function cellOf(s: Stack, i: number, thumb: (id: string) => string): Cell {
   const ids = s.items.map((a) => a.id);
   const head = s.items[0];
   const one = ids.length === 1;
+  const r = ratioOf(head);
   return {
     kind: one ? 'one' : 'stack',
     key: s.key,
@@ -38,7 +51,8 @@ function cellOf(s: Stack, i: number, thumb: (id: string) => string): Cell {
     label: one ? (head?.prompt ?? '') : t('gallery.stack.open', { count: ids.length }),
     fav: s.items.some((a) => a.favorite),
     comfy: one && head?.origin === 'comfyui',
-    ratio: one ? ratioOf(head) : 1,
+    ratio: r,
+    whole: clampRatio(r) !== r,
   };
 }
 export function galleryCells(items: readonly GalleryPhoto[], thumb: (id: string) => string) {
@@ -56,5 +70,5 @@ export function galleryCells(items: readonly GalleryPhoto[], thumb: (id: string)
     }
     return { g, cells };
   });
-  return { days, order, byKey };
+  return { days, order, byKey, ratio: meanRatio(byKey.values()) };
 }
