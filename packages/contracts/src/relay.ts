@@ -28,62 +28,50 @@ const textDecoder = new TextDecoder('utf-8', { fatal: true });
 
 const HOP_BY_HOP_HEADERS = new Set(['connection', 'keep-alive', 'transfer-encoding', 'upgrade', 'te', 'trailer']);
 
-type SerializedHeader =
-  | {
-      t: 'req';
-      id: number;
-      method: string;
-      path: string;
-      headers: RelayHeader[];
-      hasBody?: true;
-    }
-  | {
-      t: 'res';
-      id: number;
-      status: number;
-      headers: RelayHeader[];
-      hasBody?: true;
-    }
-  | { t: 'ping' }
-  | { t: 'pong' };
+const PING_FRAME_BYTES = encodeControlFrame('ping');
+const PONG_FRAME_BYTES = encodeControlFrame('pong');
+
+function encodeControlFrame(t: 'ping' | 'pong'): Uint8Array {
+  const headerBytes = textEncoder.encode(JSON.stringify({ t }));
+  const out = new Uint8Array(4 + headerBytes.byteLength);
+  new DataView(out.buffer).setUint32(0, headerBytes.byteLength, false);
+  out.set(headerBytes, 4);
+  return out;
+}
 
 export function encodeFrame(frame: RelayFrame): Uint8Array {
-  let headerObj: SerializedHeader;
-  let body: Uint8Array | undefined;
+  if (frame.t === 'ping') return PING_FRAME_BYTES;
+  if (frame.t === 'pong') return PONG_FRAME_BYTES;
 
-  if (frame.t === 'req') {
-    body = frame.body;
-    headerObj = {
-      t: 'req',
-      id: frame.id,
-      method: frame.method,
-      path: frame.path,
-      headers: frame.headers,
-      ...(body !== undefined ? { hasBody: true as const } : {}),
-    };
-  } else if (frame.t === 'res') {
-    body = frame.body;
-    headerObj = {
-      t: 'res',
-      id: frame.id,
-      status: frame.status,
-      headers: frame.headers,
-      ...(body !== undefined ? { hasBody: true as const } : {}),
-    };
-  } else {
-    headerObj = { t: frame.t };
-  }
+  const body = frame.body;
+  const headerObj =
+    frame.t === 'req'
+      ? {
+          t: 'req' as const,
+          id: frame.id,
+          method: frame.method,
+          path: frame.path,
+          headers: frame.headers,
+          ...(body !== undefined ? { hasBody: true as const } : {}),
+        }
+      : {
+          t: 'res' as const,
+          id: frame.id,
+          status: frame.status,
+          headers: frame.headers,
+          ...(body !== undefined ? { hasBody: true as const } : {}),
+        };
 
-  const headerBytes = textEncoder.encode(JSON.stringify(headerObj));
+  const json = JSON.stringify(headerObj);
+  const maxHeaderBytes = json.length * 3;
   const bodyLen = body?.byteLength ?? 0;
-  const out = new Uint8Array(4 + headerBytes.byteLength + bodyLen);
-  const view = new DataView(out.buffer, out.byteOffset, out.byteLength);
-  view.setUint32(0, headerBytes.byteLength, false);
-  out.set(headerBytes, 4);
+  const out = new Uint8Array(4 + maxHeaderBytes + bodyLen);
+  const { written } = textEncoder.encodeInto(json, out.subarray(4));
+  new DataView(out.buffer, out.byteOffset, out.byteLength).setUint32(0, written, false);
   if (body && bodyLen > 0) {
-    out.set(body, 4 + headerBytes.byteLength);
+    out.set(body, 4 + written);
   }
-  return out;
+  return out.subarray(0, 4 + written + bodyLen);
 }
 
 function isHeadersArray(value: unknown): value is RelayHeader[] {
@@ -100,6 +88,18 @@ function isFiniteInt(value: unknown): value is number {
   return typeof value === 'number' && Number.isInteger(value) && Number.isFinite(value);
 }
 
+function extractBody(
+  record: Record<string, unknown>,
+  bytes: Uint8Array,
+  bodyOffset: number,
+): { body?: Uint8Array } | RelayDecodeError {
+  const hasBody = record.hasBody === true;
+  if (!hasBody && bytes.byteLength > bodyOffset) {
+    return { error: 'unexpected body bytes' };
+  }
+  return hasBody ? { body: bytes.subarray(bodyOffset) } : {};
+}
+
 function decodeReqFrame(
   record: Record<string, unknown>,
   bytes: Uint8Array,
@@ -113,12 +113,16 @@ function decodeReqFrame(
   ) {
     return { error: 'invalid req frame' };
   }
-  const hasBody = record.hasBody === true;
-  if (!hasBody && bytes.byteLength > bodyOffset) {
-    return { error: 'unexpected body bytes' };
-  }
-  const base = { t: 'req' as const, id: record.id, method: record.method, path: record.path, headers: record.headers };
-  return hasBody ? { ...base, body: bytes.slice(bodyOffset) } : base;
+  const extracted = extractBody(record, bytes, bodyOffset);
+  if ('error' in extracted) return extracted;
+  return {
+    t: 'req',
+    id: record.id,
+    method: record.method,
+    path: record.path,
+    headers: record.headers,
+    ...(extracted.body !== undefined ? { body: extracted.body } : {}),
+  };
 }
 
 function decodeResFrame(
@@ -129,12 +133,15 @@ function decodeResFrame(
   if (!isFiniteInt(record.id) || !isFiniteInt(record.status) || !isHeadersArray(record.headers)) {
     return { error: 'invalid res frame' };
   }
-  const hasBody = record.hasBody === true;
-  if (!hasBody && bytes.byteLength > bodyOffset) {
-    return { error: 'unexpected body bytes' };
-  }
-  const base = { t: 'res' as const, id: record.id, status: record.status, headers: record.headers };
-  return hasBody ? { ...base, body: bytes.slice(bodyOffset) } : base;
+  const extracted = extractBody(record, bytes, bodyOffset);
+  if ('error' in extracted) return extracted;
+  return {
+    t: 'res',
+    id: record.id,
+    status: record.status,
+    headers: record.headers,
+    ...(extracted.body !== undefined ? { body: extracted.body } : {}),
+  };
 }
 
 export function decodeFrame(bytes: Uint8Array): RelayFrame | RelayDecodeError {
@@ -145,8 +152,7 @@ export function decodeFrame(bytes: Uint8Array): RelayFrame | RelayDecodeError {
     return { error: 'frame too short' };
   }
 
-  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-  const headerLen = view.getUint32(0, false);
+  const headerLen = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength).getUint32(0, false);
   const bodyOffset = 4 + headerLen;
   if (headerLen === 0 || bodyOffset > bytes.byteLength) {
     return { error: 'invalid header length' };
@@ -167,12 +173,8 @@ export function decodeFrame(bytes: Uint8Array): RelayFrame | RelayDecodeError {
   if (record.t === 'ping' || record.t === 'pong') {
     return bytes.byteLength > bodyOffset ? { error: 'control frame must not have body' } : { t: record.t };
   }
-  if (record.t === 'req') {
-    return decodeReqFrame(record, bytes, bodyOffset);
-  }
-  if (record.t === 'res') {
-    return decodeResFrame(record, bytes, bodyOffset);
-  }
+  if (record.t === 'req') return decodeReqFrame(record, bytes, bodyOffset);
+  if (record.t === 'res') return decodeResFrame(record, bytes, bodyOffset);
   return { error: 'unknown frame type' };
 }
 
@@ -200,9 +202,7 @@ export function createRequestTable<T = RelayFrame>(max = 64): RequestTable<T> {
 
   return {
     open(): number | undefined {
-      if (active.size >= max) {
-        return undefined;
-      }
+      if (active.size >= max) return undefined;
       const id = nextId++;
       active.add(id);
       return id;

@@ -7,9 +7,12 @@ import {
   stripHopHeaders,
 } from '../../../packages/contracts/src/relay.ts';
 
-interface RelayStream {
+interface RelayTransport {
   send(bytes: Uint8Array): void;
   onMessage(handler: (bytes: Uint8Array) => void): () => void;
+  close(): void;
+  waitForOpen(): Promise<void>;
+  waitForClose(): Promise<number>;
 }
 
 interface RelayClientOptions {
@@ -57,7 +60,10 @@ function fromFetchHeaders(headers: Headers): RelayHeader[] {
   return stripHopHeaders(raw);
 }
 
-function createRelayClient(stream: RelayStream, options: RelayClientOptions): RelayClient {
+function createRelayClient(
+  transport: Pick<RelayTransport, 'send' | 'onMessage'>,
+  options: RelayClientOptions,
+): RelayClient {
   const table = createRequestTable<RelayFrame>(options.maxConcurrent ?? 64);
   const forwardedFor = options.forwardedFor ?? 'relay';
   const fetchImpl = options.fetchImpl ?? globalThis.fetch;
@@ -65,14 +71,15 @@ function createRelayClient(stream: RelayStream, options: RelayClientOptions): Re
   async function handleReq(frame: Extract<RelayFrame, { t: 'req' }>): Promise<void> {
     const slotId = table.open();
     if (slotId === undefined) {
-      const busy: RelayFrame = {
-        t: 'res',
-        id: frame.id,
-        status: 503,
-        headers: [['content-type', 'text/plain; charset=utf-8']],
-        body: textEncoder.encode('relay concurrency limit exceeded'),
-      };
-      stream.send(encodeFrame(busy));
+      transport.send(
+        encodeFrame({
+          t: 'res',
+          id: frame.id,
+          status: 503,
+          headers: [['content-type', 'text/plain; charset=utf-8']],
+          body: textEncoder.encode('relay concurrency limit exceeded'),
+        }),
+      );
       return;
     }
 
@@ -84,7 +91,7 @@ function createRelayClient(stream: RelayStream, options: RelayClientOptions): Re
       const response = await fetchImpl(url, {
         method: frame.method,
         headers: toFetchHeaders(cleanHeaders),
-        ...(hasBody && frame.body ? { body: Buffer.from(frame.body) } : {}),
+        ...(hasBody && frame.body ? { body: frame.body as BodyInit } : {}),
         redirect: 'manual',
       });
       const resBody = new Uint8Array(await response.arrayBuffer());
@@ -106,16 +113,14 @@ function createRelayClient(stream: RelayStream, options: RelayClientOptions): Re
     } finally {
       table.settle(slotId, resFrame);
     }
-    stream.send(encodeFrame(resFrame));
+    transport.send(encodeFrame(resFrame));
   }
 
-  const unsubscribe = stream.onMessage((bytes) => {
+  const unsubscribe = transport.onMessage((bytes) => {
     const frame = decodeFrame(bytes);
-    if ('error' in frame) {
-      return;
-    }
+    if ('error' in frame) return;
     if (frame.t === 'ping') {
-      stream.send(encodeFrame({ t: 'pong' }));
+      transport.send(encodeFrame({ t: 'pong' }));
       return;
     }
     if (frame.t === 'req') {
@@ -124,12 +129,8 @@ function createRelayClient(stream: RelayStream, options: RelayClientOptions): Re
   });
 
   return {
-    close() {
-      unsubscribe();
-    },
-    pending() {
-      return table.pending();
-    },
+    close: unsubscribe,
+    pending: () => table.pending(),
   };
 }
 
@@ -156,14 +157,13 @@ function buildTunnelUrl(baseUrl: string, roomToken: string): string {
   return parsed.toString();
 }
 
-export function connectRelay(
-  url: string,
-  roomToken: string,
-  localPort: number,
-  options: ConnectRelayOptions = {},
-): RelayConnection {
-  const tunnelUrl = buildTunnelUrl(url, roomToken);
-  const targetOrigin = `http://127.0.0.1:${localPort}`;
+interface WsTransportOptions {
+  pingIntervalMs?: number;
+  initialBackoffMs?: number;
+  maxBackoffMs?: number;
+}
+
+function createWsTransport(tunnelUrl: string, options: WsTransportOptions = {}): RelayTransport {
   const pingIntervalMs = options.pingIntervalMs ?? 25_000;
   const initialBackoffMs = options.initialBackoffMs ?? 1_000;
   const maxBackoffMs = options.maxBackoffMs ?? 30_000;
@@ -175,43 +175,27 @@ export function connectRelay(
   let reconnectTimer: ReturnType<typeof setTimeout> | undefined;
   const handlers = new Set<(bytes: Uint8Array) => void>();
 
-  let resolveOpen: (() => void) | undefined;
   let opened = false;
+  let resolveOpen: (() => void) | undefined;
   const openPromise = new Promise<void>((resolve) => {
     resolveOpen = resolve;
   });
 
-  let resolveClose: ((code: number) => void) | undefined;
   let closedCode: number | undefined;
+  let resolveClose: ((code: number) => void) | undefined;
   const closePromise = new Promise<number>((resolve) => {
     resolveClose = resolve;
   });
 
-  const stream: RelayStream = {
-    send(bytes) {
-      if (socket && socket.readyState === WebSocket.OPEN) {
-        socket.send(bytes);
-      }
-    },
-    onMessage(handler) {
-      handlers.add(handler);
-      return () => {
-        handlers.delete(handler);
-      };
-    },
-  };
-
-  const client = createRelayClient(stream, {
-    targetOrigin,
-    ...(options.maxConcurrent !== undefined ? { maxConcurrent: options.maxConcurrent } : {}),
-    ...(options.forwardedFor !== undefined ? { forwardedFor: options.forwardedFor } : {}),
-  });
-
-  function clearTimers(): void {
+  function clearPing(): void {
     if (pingTimer !== undefined) {
       clearInterval(pingTimer);
       pingTimer = undefined;
     }
+  }
+
+  function clearTimers(): void {
+    clearPing();
     if (reconnectTimer !== undefined) {
       clearTimeout(reconnectTimer);
       reconnectTimer = undefined;
@@ -239,52 +223,67 @@ export function connectRelay(
 
     ws.addEventListener('message', (event) => {
       const data = event.data;
-      if (data instanceof ArrayBuffer) {
-        const bytes = new Uint8Array(data);
-        for (const handler of handlers) {
-          handler(bytes);
-        }
-      } else if (data instanceof Uint8Array) {
-        for (const handler of handlers) {
-          handler(data);
-        }
+      const bytes = data instanceof ArrayBuffer ? new Uint8Array(data) : data instanceof Uint8Array ? data : undefined;
+      if (!bytes) return;
+      for (const handler of handlers) {
+        handler(bytes);
       }
     });
 
     ws.addEventListener('close', (event) => {
-      if (pingTimer !== undefined) {
-        clearInterval(pingTimer);
-        pingTimer = undefined;
-      }
+      clearPing();
       if (closedCode === undefined) {
         closedCode = event.code;
         resolveClose?.(event.code);
       }
-      if (closed || event.code === 4401) {
-        return;
-      }
+      if (closed || event.code === 4401) return;
       const delay = backoffMs;
       backoffMs = Math.min(backoffMs * 2, maxBackoffMs);
-      reconnectTimer = setTimeout(() => {
-        openSocket();
-      }, delay);
+      reconnectTimer = setTimeout(openSocket, delay);
     });
   }
 
   openSocket();
 
   return {
+    send(bytes) {
+      if (socket && socket.readyState === WebSocket.OPEN) {
+        socket.send(bytes);
+      }
+    },
+    onMessage(handler) {
+      handlers.add(handler);
+      return () => handlers.delete(handler);
+    },
     close() {
       closed = true;
       clearTimers();
-      client.close();
       socket?.close();
     },
-    waitForOpen() {
-      return openPromise;
+    waitForOpen: () => openPromise,
+    waitForClose: () => closePromise,
+  };
+}
+
+export function connectRelay(
+  url: string,
+  roomToken: string,
+  localPort: number,
+  options: ConnectRelayOptions = {},
+): RelayConnection {
+  const transport = createWsTransport(buildTunnelUrl(url, roomToken), options);
+  const client = createRelayClient(transport, {
+    targetOrigin: `http://127.0.0.1:${localPort}`,
+    ...(options.maxConcurrent !== undefined ? { maxConcurrent: options.maxConcurrent } : {}),
+    ...(options.forwardedFor !== undefined ? { forwardedFor: options.forwardedFor } : {}),
+  });
+
+  return {
+    close() {
+      client.close();
+      transport.close();
     },
-    waitForClose() {
-      return closePromise;
-    },
+    waitForOpen: () => transport.waitForOpen(),
+    waitForClose: () => transport.waitForClose(),
   };
 }
