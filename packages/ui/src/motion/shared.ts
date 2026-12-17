@@ -1,5 +1,5 @@
 import { animate } from 'motion-v';
-import { invert } from './flip';
+import { invert, transformOf } from './flip';
 
 const nodes = new Map<string, HTMLElement>();
 
@@ -57,4 +57,36 @@ export function useSharedEnter(id: string) {
     done = true;
     void flipFrom(el, from);
   };
+}
+
+/**
+ * 닫을 때 큰 사진을 원래 칸 자리로 되돌려 보낸다(열 때 morph의 거꾸로). 손짓으로 옮겨진 모습에서 그대로 이어 간다.
+ * 칸이 화면에 없으면(가상화로 빠짐) false — 부른 쪽은 그냥 사라지게 둔다. 움직임 줄이기면 하지 않는다.
+ */
+export async function flyBack(id: string, el: HTMLElement): Promise<boolean> {
+  const to = shared.rect(id);
+  if (
+    !to ||
+    !to.width ||
+    to.bottom < 0 ||
+    to.top > innerHeight ||
+    matchMedia('(prefers-reduced-motion: reduce)').matches
+  )
+    return false;
+  const seen = el.getBoundingClientRect();
+  const was = el.style.transform;
+  el.style.transform = 'none';
+  const base = el.getBoundingClientRect();
+  el.style.transform = was;
+  const end = invert(to, base, 'cover');
+  if (!end) return false;
+  const start = invert(seen, base, 'width');
+  el.dataset.flying = '';
+  await el
+    .animate(
+      [{ transform: start ? transformOf(start) : 'none' }, { transform: transformOf(end), borderRadius: '14px' }],
+      { duration: 380, easing: 'cubic-bezier(0.32, 0.72, 0, 1)', fill: 'forwards' },
+    )
+    .finished.catch(() => undefined);
+  return true;
 }
