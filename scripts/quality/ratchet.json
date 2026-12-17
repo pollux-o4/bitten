@@ -13,5 +13,11 @@
     "apps/web/src/views/FeedView.vue": 330,
     "apps/web/src/views/GalleryView.vue": 352,
     "packages/domain/src/workflow-arrange.ts": 349
+  },
+  "assistive": {
+    "srOnly": 11,
+    "liveRegion": 66,
+    "reducedMotion": 34,
+    "e2eLiveRole": 15
   }
 }

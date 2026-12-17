@@ -7,7 +7,7 @@ const STORY = /\.stories\.ts$|\/stories\//;
 
 let listed: string[] | undefined;
 /** 추적·새 파일(무시 규칙 적용) 전체. 지운 파일은 뺀다. */
-const all = (): string[] => {
+export const all = (): string[] => {
   listed ??= execFileSync(
     'git',
     ['ls-files', '-co', '--exclude-standard', '--', 'apps', 'packages', 'docs', 'plan', 'scripts'],

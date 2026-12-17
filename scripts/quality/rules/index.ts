@@ -1,5 +1,6 @@
 // 검사 규칙 목록 한 곳: check.ts가 돌리고, rule.test가 계약(센 값엔 자리)을 확인한다.
 import type { Rule } from '../rule.ts';
+import { assistive } from './assistive.ts';
 import { comments, fileSize, shortcuts } from './basic.ts';
 import { copy } from './copy.ts';
 import { deviceNeutral } from './device-neutral.ts';
@@ -29,5 +30,6 @@ const base: Rule[] = [
   duplication,
   rest,
   e2eSteps,
+  assistive,
 ];
 export const rules = [...base, specCoverage(new Set(base.map((r) => r.spec)))];
