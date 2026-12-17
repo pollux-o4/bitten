@@ -27,7 +27,12 @@ const fileList = useModelFiles({ kind, q, dir, sort, active: computed(() => !atK
 const { files, total, dirs, loading } = fileList;
 
 const title = computed(() => (kind.value ? kindLabel(kind.value) : t('models.page.title')));
-const rows = computed(() => files.value.map((f) => toRow(f, engineLabels.value)));
+/** 엔진별 GPU·RAM — 줄마다 찾지 않게 한 번 만든다. */
+const hw = computed(() => {
+  const ram = state.health?.ram?.total;
+  return new Map(state.health?.engines.map((e) => [e.id, { vram: e.vram?.total, ram }]) ?? []);
+});
+const rows = computed(() => files.value.map((f) => toRow(f, engineLabels.value, (e) => hw.value.get(e))));
 const filtered = computed(() => !!dir.value || !!q.value);
 const failed = computed(() => (atKinds.value ? kindsFailed.value : fileList.failed.value));
 const kindMeta = (k: ModelKindDto) =>

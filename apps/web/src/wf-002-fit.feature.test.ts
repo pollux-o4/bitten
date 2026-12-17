@@ -1,5 +1,6 @@
 import { describeFeature, loadFeature } from '@amiceli/vitest-cucumber';
 import { expect } from 'vitest';
+import { type Hardware, toRow } from './lib/modelLibrary';
 import { fitFor, withSizes } from './lib/officialTemplates';
 
 const feature = await loadFeature('apps/web/features/WF-002-fit.feature');
@@ -27,4 +28,35 @@ describeFeature(feature, ({ ScenarioOutline }) => {
       expect(verdict ?? '없음').toBe(ex['판정']);
     });
   });
+
+  ScenarioOutline(
+    'wf_002_fit_library 모델 라이브러리 줄은 같은 판정으로 빠듯·부족만 표시한다',
+    ({ Given, When, Then }, ex) => {
+      let fit: string | undefined;
+      let hwOf: (e: string) => Hardware | undefined = () => undefined;
+      let file = { kind: 'checkpoints', name: 'a.safetensors', engines: [] as string[] } as {
+        kind: string;
+        name: string;
+        engines: string[];
+        bytes?: number;
+      };
+      Given('파일 크기가 {string}GB이고 그 파일이 있는 엔진의 GPU가 {string}GB, RAM이 {string}GB이다', () => {
+        // 엔진이 여럿이면 가장 넉넉한 엔진 기준으로 판정한다.
+        const gpus = String(ex['GPU']).split(',').map(Number);
+        const size = String(ex['크기']);
+        file = {
+          ...file,
+          engines: gpus.map((_, i) => `e${i}`),
+          ...(size === '?' ? {} : { bytes: Number(size) * 2 ** 30 }),
+        };
+        hwOf = (e) => ({ vram: gpus[Number(e.slice(1))], ram: Number(ex['RAM']) });
+      });
+      When('라이브러리 줄을 만들면', () => {
+        fit = toRow(file, {}, hwOf).fit;
+      });
+      Then('줄의 표시는 {string}이다', () => {
+        expect(fit ?? '없음').toBe(ex['표시']);
+      });
+    },
+  );
 });

@@ -1,5 +1,5 @@
 // HOST-003
-import { type ModelFileDto, splitModelName } from '@bitten/contracts';
+import { type Fit, fitOf, type ModelFileDto, splitModelName } from '@bitten/contracts';
 import { t } from '@bitten/ui';
 
 const KIND_LABELS: Readonly<Record<string, string>> = {
@@ -31,6 +31,22 @@ export interface ModelRow {
   readonly dir: string;
   readonly bytes?: number;
   readonly only: string;
+  /** WF-002 판정을 그대로 쓴다(SSoT: fitOf). 여유는 소음이라 빠듯·부족만 남긴다. */
+  readonly fit?: Exclude<Fit, 'roomy'>;
+}
+
+export type Hardware = { readonly vram?: number | undefined; readonly ram?: number | undefined };
+
+/** 파일이 놓인 엔진 중 GPU가 가장 큰 쪽 기준 — 그 엔진이 돌리면 된다. */
+function fileFit(f: ModelFileDto, hwOf: (engine: string) => Hardware | undefined): Exclude<Fit, 'roomy'> | undefined {
+  let best: Exclude<Fit, 'roomy'> | undefined;
+  for (const e of f.engines) {
+    const hw = hwOf(e);
+    const fit = hw && fitOf([f.bytes], hw)?.fit;
+    if (fit === 'roomy') return undefined;
+    if (fit && best !== 'tight') best = fit;
+  }
+  return best;
 }
 
 export function shortPath(path: string): string {
@@ -38,7 +54,12 @@ export function shortPath(path: string): string {
   return parts.length <= 2 ? path : parts.slice(-2).join('/');
 }
 
-export function toRow(f: ModelFileDto, engineLabels: Readonly<Record<string, string>>): ModelRow {
+export function toRow(
+  f: ModelFileDto,
+  engineLabels: Readonly<Record<string, string>>,
+  hwOf: (engine: string) => Hardware | undefined = () => undefined,
+): ModelRow {
+  const fit = fileFit(f, hwOf);
   const engineCount = Object.keys(engineLabels).length;
   const { dir, base } = splitModelName(f.name);
   return {
@@ -48,6 +69,7 @@ export function toRow(f: ModelFileDto, engineLabels: Readonly<Record<string, str
     ...(f.bytes === undefined ? {} : { bytes: f.bytes }),
     only:
       engineCount > 1 && f.engines.length < engineCount ? f.engines.map((e) => engineLabels[e] ?? e).join(' · ') : '',
+    ...(fit ? { fit } : {}),
   };
 }
 

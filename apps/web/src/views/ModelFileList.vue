@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { MODEL_DIR_ROOT, MODEL_FILES_LIMIT } from '@bitten/contracts';
-import { BPressButton, BTile, t } from '@bitten/ui';
+import { BIcon, BPressButton, BTile, t } from '@bitten/ui';
 import { bytes } from '../lib/format';
 import { type ModelRow, nameParts } from '../lib/modelLibrary';
 
@@ -18,6 +18,7 @@ const meta = (m: ModelRow) => [rowDir(m.dir), m.only].filter(Boolean).join(' · 
         <span class="text">
           <span class="name" :data-tip="m.dir ? `${m.dir}/${m.base}` : m.base"><template v-for="(p, i) in nameParts(m.base)" :key="i">{{ p }}<wbr /></template></span>
           <span v-if="meta(m)" class="meta">{{ meta(m) }}</span>
+          <span v-if="m.fit" class="fit" :data-fit="m.fit"><BIcon name="chip" :size="13" />{{ t(`official.fit.${m.fit}`) }}</span>
         </span>
         <span class="size">{{ m.bytes === undefined ? '—' : bytes(m.bytes) }}</span>
       </li>
@@ -39,6 +40,9 @@ const meta = (m: ModelRow) => [rowDir(m.dir), m.only].filter(Boolean).join(' · 
 /* 모델 이름은 끝(양자화·버전)이 구분점이라 자르지 않고 두 줄까지 감는다. 터치 기기에는 title 툴팁이 없다. */
 .name{font-size:var(--fs-body);line-height:1.3;overflow-wrap:break-word;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden}
 .meta{font-size:var(--fs-footnote);color:var(--ink-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fit{display:inline-flex;align-items:center;gap:4px;font-size:var(--fs-footnote)}
+/* 톤은 WF-002 판정 카드와 같다(빠듯·부족 모두 warning). */
+.fit{color:var(--warning)}
 .size{font-variant-numeric:tabular-nums;color:var(--ink-muted);white-space:nowrap;font-size:var(--fs-footnote)}
 .more{margin-top:8px}
 </style>
