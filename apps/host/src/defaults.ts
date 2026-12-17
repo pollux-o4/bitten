@@ -45,6 +45,7 @@ function runtimeDefaults(rawDeps: HostDeps): Omit<Required<HostDeps>, ServiceKey
     vault: rawDeps.vault as VaultService,
     lowSpaceBytes: rawDeps.lowSpaceBytes ?? LOW_SPACE_BYTES,
     warmWorkflows: rawDeps.warmWorkflows ?? (() => undefined),
+    webDir: rawDeps.webDir ?? '',
   };
 }
 
