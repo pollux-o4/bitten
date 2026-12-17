@@ -65,3 +65,25 @@ export async function land<T>(load: Promise<T>, apply: (value: T) => void): Prom
   if (fresh()) apply(value);
   return value;
 }
+
+/**
+ * GAL-001 목록 동기화: 같은 목록을 폴링·작업 완료·낙관적 변경이 함께 바꿀 때 나중에 출발한 것만 반영한다.
+ * take는 출발 때 받아 도착 때 불러 최신인지 답하고, bump(낙관적 변경)는 그 전에 출발한 응답을 모두 버린다.
+ */
+export function latestWins() {
+  let issued = 0;
+  let applied = 0;
+  return {
+    take: () => {
+      const mine = ++issued;
+      return () => {
+        if (mine < applied) return false;
+        applied = mine;
+        return true;
+      };
+    },
+    bump: () => {
+      applied = ++issued;
+    },
+  };
+}

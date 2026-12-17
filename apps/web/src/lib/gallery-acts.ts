@@ -3,7 +3,7 @@ import { t, tKey } from '@bitten/ui';
 import { type AssetActionId, assetAction } from './asset-actions';
 import type { GalleryAct, GalleryPhoto, GalleryPort } from './gallery-port';
 import { ApiError } from './http';
-import { notify } from './toast';
+import { notify, retire } from './toast';
 
 const favoriteTarget = (photos: readonly Pick<GalleryPhoto, 'favorite'>[]) => !photos.every((p) => p.favorite);
 
@@ -19,6 +19,7 @@ async function guard<T>(task: () => Promise<T>): Promise<T | false> {
 export function photoActions(g: GalleryPort) {
   async function move(id: AssetActionId, ids: readonly string[]): Promise<boolean> {
     if (!ids.length) return false;
+    retire();
     if (!(await guard(() => g.move(id, ids)))) return false;
     const { done, undo } = assetAction(id);
     notify({

@@ -18,6 +18,12 @@ export function notify(next: Toast) {
   toast.value = next;
   arm();
 }
+/** 새 작업이 시작되면 앞 작업의 되돌리기는 낡는다(GAL-001 6): 결과가 오기 전에 눌러 엉뚱한 것을 되돌리지 않게 걷는다. */
+export function retire() {
+  if (!toast.value?.undo) return;
+  clearTimeout(timer);
+  toast.value = undefined;
+}
 /** 되돌리기: 실패하면 그 까닭을 같은 자리에 알린다. */
 export const undoWith = (task: () => Promise<{ ok: true } | { ok: false; error: string }>) => async () => {
   const out = await task();

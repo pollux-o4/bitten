@@ -2,7 +2,7 @@ import type { AssetDto } from '@bitten/contracts';
 import { api } from '../api';
 import { ASSET_ACTIONS, type AssetActionId } from '../asset-actions';
 import { without } from '../ids';
-import { refresh } from './connection';
+import { libraryOrder, reloadAssets } from './connection';
 import { run } from './outcome';
 import { land, state } from './state';
 
@@ -53,13 +53,16 @@ export const assets = {
   act: (id: AssetActionId, ids: string[]) =>
     run(async () => {
       const { from } = ASSET_ACTIONS[id];
-      if (from === 'assets') state.assets = without(state.assets, ids);
+      if (from === 'assets') {
+        libraryOrder.bump();
+        state.assets = without(state.assets, ids);
+      }
       if (from === 'trash') state.trash = without(state.trash, ids);
       if (from === 'vault') state.vault = without(state.vault, ids);
       try {
         await ACT_API[id](ids);
       } finally {
-        await refresh();
+        await reloadAssets();
         if (from === 'trash' || id === 'trash') await loadTrash();
         if (from === 'vault' || id === 'vault') await loadVault();
       }

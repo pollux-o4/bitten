@@ -4,7 +4,7 @@ import { t } from '@bitten/ui';
 import * as v from 'valibot';
 import { api } from '../api';
 import { loadLibrary } from './library';
-import { active, currentEpoch, land, sameEpoch, state } from './state';
+import { active, currentEpoch, land, latestWins, sameEpoch, state } from './state';
 
 const POLL_ACTIVE_MS = 700;
 const POLL_IDLE_MS = 4000;
@@ -15,14 +15,21 @@ let es: EventSource | undefined;
 let live = false;
 let offlineStreak = 0;
 let inflight: { epoch: number; done: Promise<void> } | undefined;
+export const libraryOrder = latestWins();
+
+/** 지금 출발한 목록만 반영한다. 낙관적 변경 뒤 확정은 이것으로 받는다. */
+export function reloadAssets(): Promise<void> {
+  const latest = libraryOrder.take();
+  return land(api.assets(), (assets) => {
+    if (latest()) state.assets = assets;
+  }).then(() => undefined);
+}
 
 function applyJobs(jobs: JobDto[]) {
   const was = new Map(state.jobs.map((j) => [j.id, j.status]));
   state.jobs = jobs;
   if (jobs.some((j) => j.status === 'done' && was.has(j.id) && was.get(j.id) !== 'done'))
-    void land(api.assets(), (assets) => {
-      state.assets = assets;
-    }).catch(() => undefined); // 다음 폴링이 다시 받는다
+    void reloadAssets().catch(() => undefined); // 다음 폴링이 다시 받는다
 }
 
 function unlisten() {
@@ -72,6 +79,7 @@ async function syncOnce() {
   }
 
   listen();
+  const latest = libraryOrder.take();
 
   // SSE가 연결돼 있어도 진행·대기 중인 작업이 있으면 주기적으로 /api/jobs와 교차 동기화해 유실된 종료(failed/done) 상태를 복구한다.
   const [jobsRes, assetsRes] = await Promise.allSettled([
@@ -80,7 +88,7 @@ async function syncOnce() {
   ]);
   if (!fresh()) return;
   if (jobsRes.status === 'fulfilled' && jobsRes.value) applyJobs(jobsRes.value);
-  if (assetsRes.status === 'fulfilled') state.assets = assetsRes.value;
+  if (assetsRes.status === 'fulfilled' && latest()) state.assets = assetsRes.value;
 
   if (!state.workflows.length && !state.customs.length) {
     try {
