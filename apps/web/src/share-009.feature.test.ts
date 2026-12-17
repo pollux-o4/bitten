@@ -2,6 +2,7 @@ import { describeFeature, loadFeature } from '@amiceli/vitest-cucumber';
 import type { ProfileDto } from '@bitten/contracts';
 import { expect, vi } from 'vitest';
 import { saveAvatarProfile, useAvatarDraft } from './lib/avatar-draft';
+import { circleRing, latestByAuthor, useCircleSeen } from './lib/circle-seen';
 import { circlePeople } from './lib/feed';
 import type { Photo } from './lib/photo-source';
 
@@ -23,7 +24,35 @@ const profile = (n: string): ProfileDto => ({
   ...(n === '지수' ? { avatar: 'p0' } : {}),
 });
 
-describeFeature(feature, ({ Scenario }) => {
+const memory = () => {
+  const m = new Map<string, string>();
+  return { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v) };
+};
+
+describeFeature(feature, ({ Scenario, ScenarioOutline }) => {
+  ScenarioOutline(
+    'share_009_circle_ring 서클 링은 안 본 새 글만 그라데이션, 누르면 봄으로 바뀌고 다시 열어도 남는다',
+    ({ Given, When, Then }, ex) => {
+      const store = memory();
+      const who = key(ex.사람);
+      const me = ex.사람 === '나';
+      const items: Photo[] = String(ex.올림 ?? '')
+        .split(',')
+        .filter(Boolean)
+        .map((at) => ({ id: at, createdAt: Number(at), alt: '', author: who }));
+      const latest = latestByAuthor(items).get(who);
+      const ring = () => circleRing({ me, latestAt: latest, seenAt: useCircleSeen('guest', store).seenAt(who) });
+      Given('"<사람>"이 올린 글 시각이 "<올림>"이고 이 기기가 마지막으로 본 시각이 "<봄>"이다', () => {
+        useCircleSeen('guest', store).markSeen(who, Number(ex.봄));
+      });
+      Then('링은 "<링>"이다', () => expect(ring()).toBe(ex.링));
+      When('그 사람을 누르고 서클을 다시 연다', () => {
+        if (latest !== undefined) useCircleSeen('guest', store).markSeen(who, latest);
+      });
+      Then('링은 "<누른뒤>"이다', () => expect(ring()).toBe(ex.누른뒤));
+    },
+  );
+
   Scenario(
     'share_009_circle_order 서클 줄은 나를 맨 앞에, 다음은 최근에 올린 순, 안 올린 사람은 끝에 둔다',
     ({ Given, Then, And }) => {
