@@ -11,7 +11,7 @@ withDefaults(defineProps<{ icon: IconName; title?: string | undefined; size?: 'p
 });
 </script>
 <template>
-  <div class="empty" :class="size" role="status">
+  <div class="empty" :class="size">
     <span class="empty__mark"><BIcon :name="icon" :size="size === 'page' ? 28 : size === 'row' ? 18 : 22" /></span>
     <b v-if="title" class="empty__title">{{ title }}</b>
     <p class="empty__text"><slot /></p>

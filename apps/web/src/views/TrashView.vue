@@ -96,7 +96,7 @@ const body = computed(() =>
       <BSelectionBar v-if="count" :label="t('gallery.trash.toolbar')">
         <template #lead>
           <BPressButton variant="on-glass" shape="round" :label="t('common.action.cancel')" @click="picked = new Set()"><BIcon name="close" /></BPressButton>
-          <span class="sel" aria-live="polite">{{ t('gallery.select.count', { count }) }}</span>
+          <span class="sel">{{ t('gallery.select.count', { count }) }}</span>
         </template>
         <BPressButton variant="on-glass" class="act" :loading="busy" @click="back">{{ tKey(restore.label) }}</BPressButton>
         <BPressButton variant="on-glass" class="act danger" @click="ask(false)">{{ tKey(purge.label) }}</BPressButton>

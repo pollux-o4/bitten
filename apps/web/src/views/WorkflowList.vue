@@ -89,7 +89,6 @@ function drop(e: DragEvent) {
 <template>
   <section class="view list" :class="{ over }" @dragover.prevent="over = true" @dragleave.self="over = false" @drop.prevent="drop">
     <header class="head">
-      <h1 class="b-tab-title">{{ t('workflow.list.title') }}</h1>
       <span class="grow" />
       <BPressButton shape="round" :label="t('workflow.list.refresh')" :loading="busy.is('refresh')" @click="busy.during('refresh', bitten.loadLibrary)"><BIcon name="redo" :size="18" /></BPressButton>
       <BPressButton v-if="state.workflows.length" shape="round" :label="t('workflow.folder.new')" @click="manage($event, { kind: 'new' })"><BIcon name="folderPlus" :size="18" /></BPressButton>
@@ -102,7 +101,7 @@ function drop(e: DragEvent) {
     </div>
 
     <BBentoGrid animate :still="searching">
-      <p v-if="searching && !folders.length" class="b-meta span none" role="status">{{ t('official.list.none', { query: query.trim() }) }}</p>
+      <p v-if="searching && !folders.length" class="b-meta span none">{{ t('official.list.none', { query: query.trim() }) }}</p>
       <BSkeleton v-if="!state.libraryLoaded && !state.offline" class="span" :label="t('workflow.list.loading')" :rows="6" />
       <BEmpty v-else-if="!state.workflows.length && !state.offline" class="span" icon="workflow" :title="t('workflow.list.emptyTitle')">{{ t('workflow.list.emptyBody') }}</BEmpty>
       <BFolderShelf v-if="shelf.length" v-model="open" :folders="shelf">

@@ -124,7 +124,7 @@ const inviteNote = computed(() => (anyShared.value ? 'share.invite.note' : 'shar
       <div class="share__tag">
         <BWell v-model="tagDraft" :label="t('share.tag.label')" :placeholder="t('share.tag.label')" :rows="1" @enter="saveTag" />
         <BPressButton variant="secondary" :disabled="!tagState.next" @click="saveTag">{{ t('share.tag.save') }}</BPressButton>
-        <span class="share__note share__tag-note" :class="{ 'share__tag-note--bad': tagState.invalid }" role="status">{{
+        <span class="share__note share__tag-note" :class="{ 'share__tag-note--bad': tagState.invalid }">{{
           tagState.invalid ? t('share.tag.invalid') : t('share.tag.note', { name: tagState.preview })
         }}</span>
       </div>
@@ -163,7 +163,7 @@ const inviteNote = computed(() => (anyShared.value ? 'share.invite.note' : 'shar
             <BWell v-model="linkDraft" :label="t('share.device.label')" placeholder="https://login.tailscale.com/…" :rows="1" @enter="saveLink" />
             <BPressButton variant="primary" :disabled="!linkEdit.next" @click="saveLink">{{ t('share.device.save') }}</BPressButton>
           </div>
-          <span v-if="linkEdit.invalid" class="share__note share__tag-note--bad" role="status">{{ t('share.device.invalid') }}</span>
+          <span v-if="linkEdit.invalid" class="share__note share__tag-note--bad">{{ t('share.device.invalid') }}</span>
         </template>
         <template #['share.reach.pasteRule']>
           <BPressButton v-if="reach.acl" variant="secondary" @click="emit('copy', reach.acl)">{{ t('share.reach.copyRule') }}</BPressButton>

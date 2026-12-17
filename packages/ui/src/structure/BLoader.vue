@@ -18,7 +18,7 @@ const props = withDefaults(
 const svg = biteLoaderSvg(useId());
 </script>
 <template>
-  <div class="b-loader" role="status" :aria-label="label" :data-fill="place === 'fill' ? '' : undefined" :data-screen="place === 'screen' ? '' : undefined"
+  <div class="b-loader" :aria-label="label" :data-fill="place === 'fill' ? '' : undefined" :data-screen="place === 'screen' ? '' : undefined"
     :style="size ? { '--bl-size': `${size}px` } : undefined">
     <!-- 고정 그림(사용자 글자 없음) -->
     <span aria-hidden="true" v-html="svg" />

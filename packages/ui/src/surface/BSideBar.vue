@@ -88,7 +88,4 @@ function move(delta: number) {
 @media (hover:hover) and (pointer:fine){
   .toggle:hover,.item:not([aria-current=page]):hover{color:var(--ink);background:color-mix(in srgb,var(--ink) 6%,transparent)}
 }
-@media (prefers-reduced-motion:reduce){
-  .toggle,.item,.app,.word,.name{transition:none}
-}
 </style>

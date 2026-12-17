@@ -64,13 +64,4 @@ describe('UI-004 수치 전환', () => {
     tick(500);
     expect(r?.value).toBe(8);
   });
-  it('ui_004_reduced: 움직임 줄이기면 길이가 있어도 즉시 바뀐다', async () => {
-    fakeFrames('420ms');
-    vi.stubGlobal('matchMedia', () => ({ matches: true }));
-    const src = ref(1);
-    const shown = tweenOf(() => src.value);
-    src.value = 5;
-    await nextTick();
-    expect(shown.value).toBe(5);
-  });
 });

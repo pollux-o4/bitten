@@ -43,5 +43,4 @@ const emit = defineEmits<{ edit: [key: string, value: unknown] }>();
 .switch{grid-area:switch}
 .body{transition:opacity var(--dur-fast) ease,filter var(--dur-fast) ease}
 .off .body{opacity:.4;filter:grayscale(1)}
-@media (prefers-reduced-motion:reduce){.body{transition:none}}
 </style>

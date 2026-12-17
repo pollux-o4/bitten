@@ -25,7 +25,7 @@ defineExpose({ reload, items });
         <BMediaTile v-if="srcs[p.id]" :span="1" :ratio="1" :src="srcs[p.id] ?? undefined" :alt="p.alt" :sensitive="p.sensitive" @select="emit('select', p, srcs[p.id] ?? '')">
           <BGlassTag v-if="p.by !== undefined || p.removable !== undefined" class="by">{{ author(p).label }}</BGlassTag>
         </BMediaTile>
-        <BTile v-else :span="1" class="gone" role="status">{{ t('gallery.shelf.cannotOpen') }}</BTile>
+        <BTile v-else :span="1" class="gone">{{ t('gallery.shelf.cannotOpen') }}</BTile>
       </template>
     </BBentoGrid>
   </div>

@@ -10,7 +10,7 @@ const updatePaths = () => props.official.summary.value.updates.map((i) => i.path
 </script>
 <template>
   <div v-if="!empty()" class="entry">
-    <section v-if="official.summary.value.updates.length" class="update b-enter" role="status">
+    <section v-if="official.summary.value.updates.length" class="update b-enter">
       <BIcon name="download" :size="18" />
       <p>{{ t('official.updates.title', { count: official.summary.value.updates.length }) }}</p>
       <BPressButton variant="primary" :loading="official.isGetting(updatePaths())" @click="official.get(updatePaths())">

@@ -113,7 +113,7 @@ onMounted(() => {
 <template>
   <main class="shell" :class="{ wide }">
     <Transition name="v-rise">
-      <BTile v-if="state.offline && cur !== 'settings' && cur !== 'models'" class="offline" role="alert">
+      <BTile v-if="state.offline && cur !== 'settings' && cur !== 'models'" class="offline">
         <BIcon name="alert" />
         <p>{{ t('app.offline.message') }}<template v-if="!inApp"> · {{ t('app.offline.openApp') }}</template></p>
         <div class="offline-actions">
@@ -168,8 +168,7 @@ main:has([data-covers-dock]) .tab,main:has([data-covers-dock]) :deep(.fd .launch
 .offline{display:flex;flex-wrap:wrap;gap:10px;align-items:center;color:var(--danger);margin:0 0 12px}
 .offline p{margin:0;flex:1;min-width:160px;font-size:var(--fs-footnote)}
 .offline-actions{display:flex;gap:8px}
-/* 감춘 탭 제목뿐인 머리는 자리를 비운다(base.css b-tab-title 규칙이 이 여백에 밀리지 않게). */
-:deep(.view > .head:not(:has(> .b-tab-title:only-child))){display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin:8px 4px 16px;min-height:var(--touch)}
+:deep(.view > .head){display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin:8px 4px 16px;min-height:var(--touch)}
 :deep(.view h1){font-size:var(--fs-display);font-weight:800;letter-spacing:var(--track-display);line-height:1.05;margin:0}
 @media (min-width:768px){.shell{padding-left:32px;padding-right:32px}}
 .shell:has([data-full-bleed]){max-width:none;padding-bottom:0}

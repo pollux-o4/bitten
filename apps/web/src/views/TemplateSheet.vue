@@ -179,7 +179,6 @@ async function act() {
 @keyframes recede{to{transform:scale(.94);opacity:.55;filter:saturate(.8)}}
 .panel{position:relative;z-index:1;display:flex;flex-direction:column;margin:-20px -20px 0;padding:20px 20px 4px;border-radius:var(--r-sheet) var(--r-sheet) 0 0;background:var(--canvas);box-shadow:0 -8px 24px -12px color-mix(in srgb,var(--ink) 25%,transparent)}
 .checks{display:grid;gap:10px;margin-top:16px}
-@media (prefers-reduced-motion:reduce){.art{animation:none}}
 .title-row{display:flex;align-items:center;gap:12px;padding-right:34px}
 .title-row .name{flex:1;min-width:0}
 .lang{flex:none;width:104px}

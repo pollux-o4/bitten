@@ -146,11 +146,4 @@ li:has(.use:focus-visible){background:color-mix(in srgb,var(--ink) 6%,transparen
   .thumb:hover img{transform:scale(1.08)}
   .use:hover .go{transform:rotate(-1turn);color:var(--tint)}
 }
-@media (prefers-reduced-motion: reduce){
-  .panel.morph-enter-active,.panel.morph-leave-active{transition:opacity var(--dur-fast) linear}
-  .panel.morph-enter-from,.panel.morph-leave-to{clip-path:circle(150% at calc(100% - var(--o)) var(--o));opacity:0}
-  .morph-enter-active li,.morph-enter-active li .thumb,.landed .ring,.landed .face img,.landed .count{animation:none}
-  .waiting .arc{animation:none}
-  .face,.x,.count,.go,.thumb img{transition:opacity var(--dur-fast) linear}
-}
 </style>

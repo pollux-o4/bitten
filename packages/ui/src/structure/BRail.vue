@@ -31,8 +31,7 @@ const onScroll = () => {
 watch(fit, onScroll);
 const page = (dir: -1 | 1) => {
   const to = railPage(at.value, dir, props.items.length, fit.value);
-  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  track.value?.scrollTo({ left: to * (fit.value.card + RAIL.gap), behavior: reduce ? 'auto' : 'smooth' });
+  track.value?.scrollTo({ left: to * (fit.value.card + RAIL.gap), behavior: 'smooth' });
 };
 const style = computed(() => ({
   '--rail-gap': `${RAIL.gap}px`,
@@ -66,13 +65,11 @@ const style = computed(() => ({
   .b-rail:hover .nav:not(:disabled),.nav:focus-visible{opacity:1}
   .nav:disabled{pointer-events:none}
 }
-@media (prefers-reduced-motion:reduce){.nav{transition:none}}
 .track{display:grid;grid-auto-flow:column;grid-auto-columns:var(--rail-card,min(80%,280px));gap:var(--rail-gap);margin:0 calc(-1*var(--bleed));padding:2px var(--bleed) 4px;list-style:none}
 .track.scrolls{scroll-snap-type:x mandatory;scroll-padding-inline:var(--bleed)}
 .dots{display:flex;justify-content:center;align-items:center;gap:6px;height:16px;margin-top:4px}
 .dot{width:6px;height:6px;border-radius:var(--r-pill);background:var(--ink-muted);opacity:.4;transition:width var(--dur-fast) ease,opacity var(--dur-fast) ease}
 .dot.on{width:16px;opacity:1;background:var(--ink)}
 .count{font-size:var(--fs-caption);color:var(--ink-muted);font-variant-numeric:tabular-nums}
-@media (prefers-reduced-motion:reduce){.dot{transition:none}}
 .cell{scroll-snap-align:start;min-width:0}
 </style>

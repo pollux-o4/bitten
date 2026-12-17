@@ -28,7 +28,7 @@ const { copied: asked, ask: askAgain } = useAsk(() => t('share.join.askText', { 
           <BPressButton variant="secondary" @click="emit('signin')">{{ t('share.join.signin') }}</BPressButton>
           <BPressButton v-if="passkey" variant="secondary" :loading="busy" @click="emit('passkey')">{{ t('share.join.passkey') }}</BPressButton>
         </div>
-        <p v-if="notice" class="b-err" role="alert">{{ notice }}</p>
+        <p v-if="notice" class="b-err">{{ notice }}</p>
       </template>
     </BEmpty>
     <BEmpty v-else icon="cloud" :title="t('share.join.offline', { host })" size="inline">

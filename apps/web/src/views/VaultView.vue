@@ -89,11 +89,11 @@ onMounted(() => void run(refresh));
       <BPressButton v-if="status?.unlocked" variant="secondary" @click="submitLock"><BIcon name="lock" :size="16" />{{ t('vault.lock.action') }}</BPressButton>
     </header>
 
-    <p v-if="error" class="vault-error" role="alert">{{ error }}</p>
+    <p v-if="error" class="vault-error">{{ error }}</p>
 
     <template v-if="status">
     <div v-if="!status.configured" class="vault-card">
-      <p class="vault-step" aria-live="polite">{{ t('vault.setup.step', { step: step === 'pin' ? 1 : step === 'recovery' ? 2 : 3 }) }}</p>
+      <p class="vault-step">{{ t('vault.setup.step', { step: step === 'pin' ? 1 : step === 'recovery' ? 2 : 3 }) }}</p>
       <template v-if="step === 'pin'">
         <h2>{{ t('vault.setup.pinTitle') }}</h2>
         <BPinPad v-model="setupPin" :label="t('vault.setup.pinLabel')" :length="4" @complete="step = 'recovery'" />
@@ -136,7 +136,7 @@ onMounted(() => void run(refresh));
       <BDisclosure v-model:open="checkOpen" :title="t('vault.recovery.checkTitle')" class="vault-more">
         <p class="vault-hint">{{ t('vault.setup.warning') }}</p>
         <BPinPad v-model="checkRecoveryInput" :label="t('vault.recovery.checkTitle')" :length="6" @complete="submitCheckRecovery" />
-        <p v-if="checkResult" :class="checkResult === 'ok' ? 'check-ok' : 'check-fail'" role="status">{{ t(checkResult === 'ok' ? 'vault.recovery.checkOk' : 'vault.recovery.checkFail') }}</p>
+        <p v-if="checkResult" :class="checkResult === 'ok' ? 'check-ok' : 'check-fail'">{{ t(checkResult === 'ok' ? 'vault.recovery.checkOk' : 'vault.recovery.checkFail') }}</p>
       </BDisclosure>
     </div>
     </template>

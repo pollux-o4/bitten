@@ -62,7 +62,7 @@ const hits = computed(() => props.answer.hits.length);
     </div>
     <template #foot>
       <BPressButton variant="primary" :disabled="!hits" @click="emit('close')">
-        <span aria-live="polite">{{ hits ? t('official.filter.show', { count: hits }) : t('official.filter.none') }}</span>
+        <span>{{ hits ? t('official.filter.show', { count: hits }) : t('official.filter.none') }}</span>
       </BPressButton>
     </template>
   </BModalSheet>

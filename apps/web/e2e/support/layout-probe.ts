@@ -146,8 +146,7 @@ export const layoutFaults = async (page: Page) => {
       if (!box) continue;
       checkSplit(e, c, box);
       const right = checkTextClip(e, box.left, box.right);
-      const srOnly = e.getBoundingClientRect().width <= 2;
-      if (!srOnly) checkPadding(e, box.left, right);
+      checkPadding(e, box.left, right);
     }
 
     const checkSheet = (sheet: HTMLElement) => {

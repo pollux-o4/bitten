@@ -13,7 +13,7 @@ for (const scenario of Object.keys(SCENARIOS) as Scenario[])
     await watchShift(page);
     await seedGallery(page, scenario);
     await page.goto('/#gallery');
-    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await expect(page.locator('[aria-current="page"]')).toBeVisible();
     await page.waitForLoadState('networkidle');
     expect(await layoutFaults(page)).toEqual([]);
     expect(await takeShift(page)).toBeLessThan(SHIFT_MAX);

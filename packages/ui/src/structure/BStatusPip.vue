@@ -25,5 +25,4 @@ withDefaults(defineProps<{ tone: StatusTone; delay?: number }>(), { delay: 0 });
 @keyframes pop{0%{transform:scale(.6);opacity:0;box-shadow:0 0 0 0 color-mix(in srgb,var(--glow,var(--c)) 45%,transparent)}60%{transform:scale(1.06);opacity:1}100%{transform:none;box-shadow:0 0 0 8px transparent}}
 @keyframes draw{to{stroke-dashoffset:0}}
 @keyframes pulse{50%{opacity:.35}}
-@media (prefers-reduced-motion:reduce){.pip,.pip[data-tone=ok],.pip[data-tone=warn]{animation:none}.tick path{animation:none;stroke-dashoffset:0}}
 </style>

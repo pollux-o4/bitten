@@ -35,7 +35,7 @@ const options = computed(() => [
         <label v-for="o in options" :key="o.key" class="opt"><BToggle v-model="o.model.value" :label="o.label" /><span aria-hidden="true">{{ o.label }}</span></label>
       </div>
     </div>
-    <p v-if="error" class="b-err" role="alert">{{ error }}</p>
+    <p v-if="error" class="b-err">{{ error }}</p>
     <div class="acts">
       <BPressButton variant="secondary" @click="emit('cancel')">{{ t('common.action.cancel') }}</BPressButton>
       <BPressButton variant="primary" :disabled="!agreed" :loading="busy" @click="emit('publish', { withSettings, sensitive })">{{ t('gallery.shared.publish') }}</BPressButton>

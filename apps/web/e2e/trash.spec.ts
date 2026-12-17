@@ -90,7 +90,7 @@ test('gal_002_trash_keeps_viewer_while_moving 옮기는 중에도 뷰어 유지,
 
 /** 알림이 아래 막대(탭 바·고르기 막대)나 뷰어 시트를 가리지 않는다: 보이는 상자끼리 겹치지 않음. */
 async function expectToastClear(page: import('@playwright/test').Page, others: string) {
-  const toast = page.locator('.toast[role="status"]');
+  const toast = page.locator('.toast');
   await expect(toast).toBeVisible();
   await page.waitForTimeout(400); // 떠오르는 전환이 끝난 자리
   const t = await toast.boundingBox();

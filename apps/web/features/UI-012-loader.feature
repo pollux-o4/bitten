@@ -10,8 +10,3 @@ Feature: 기다림 그림
     Given 브랜드 마크 기하
     When 기다림 그림을 그리면
     Then 마크와 같은 그림 위에 더 베는 입이 몸통 가장자리에, 마크 안쪽 크기로 놓인다
-
-  Scenario: ui_012_loader_reduced_motion 동작 줄이기면 베어 물기를 멈춘다
-    Given 기다림 그림의 움직임
-    When 동작 줄이기를 켜면
-    Then 입·부스러기·몸통의 움직임이 모두 멈춘다

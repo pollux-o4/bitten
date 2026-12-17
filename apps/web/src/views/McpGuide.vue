@@ -16,7 +16,7 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{ copy: [text: string] }>();
 
-const wheres = [
+const places = [
   { value: 'local' as const, label: t('mcp.guide.local') },
   { value: 'remote' as const, label: t('mcp.guide.remote') },
 ];
@@ -37,11 +37,11 @@ const copyLabel = (key: string) =>
 </script>
 <template>
   <BTile :span="4" :label="t('mcp.guide.label')" class="mcp">
-    <p v-if="seen" class="mcp__seen" :class="{ 'is-on': status?.lastClient, 'is-failed': failed }" role="status">
+    <p v-if="seen" class="mcp__seen" :class="{ 'is-on': status?.lastClient, 'is-failed': failed }">
       <BIcon :name="failed ? 'alert' : status?.lastClient ? 'check' : 'cloud'" :size="18" /><span>{{ seen }}</span>
     </p>
     <section class="mcp__part" :aria-label="t('mcp.guide.address')">
-      <BSegmented v-model="where" even :label="t('mcp.guide.address')" :options="wheres" />
+      <BSegmented v-model="where" even :label="t('mcp.guide.address')" :options="places" />
       <div v-if="url" class="mcp__row">
         <code class="mcp__code mcp__code--line">{{ url }}</code>
         <BPressButton variant="secondary" @click="copy('url', url)">{{ copyLabel('url') }}</BPressButton>

@@ -1,9 +1,10 @@
 import { expect, test } from '@playwright/test';
+import { expectTab } from './support/nav';
 
 // gal_005: 가짜 엔진의 bitten 밖 결과가 가져와져 갤러리 사진에 출처 배지가 보이고 '다시 만들기'가 동작한다.
 test('gal_005_e2e 가짜 엔진의 외부 결과가 가져와져 출처 배지가 보이고 다시 만들기가 동작한다', async ({ page }) => {
   await page.goto('/#gallery');
-  await expect(page.getByRole('heading', { name: '갤러리' })).toBeVisible();
+  await expectTab(page, '갤러리');
 
   const originBadge = page.getByText('ComfyUI에서 만듦').first();
   await expect(originBadge).toBeVisible({ timeout: 15_000 });
@@ -15,5 +16,5 @@ test('gal_005_e2e 가짜 엔진의 외부 결과가 가져와져 출처 배지�
 
   await viewer.getByRole('button', { name: '이 프롬프트로' }).click();
   await expect(viewer).toBeHidden();
-  await expect(page.getByRole('heading', { name: '홈' })).toBeVisible();
+  await expectTab(page, '홈');
 });

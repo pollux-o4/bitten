@@ -35,7 +35,7 @@ const shown = computed(() =>
   <FilterSection ref="root" :class="{ searchable: search }" :label="label">
     <BSearch v-if="search" v-model="query" :label="search" :placeholder="search" class="find" @focusin="root?.$el.scrollIntoView({ block: 'start' })" />
     <BInkList :options="shown" :picked="picked" @toggle="emit('toggle', $event)" />
-    <p v-if="!found.length" class="b-meta" role="status">{{ t('official.model.none') }}</p>
+    <p v-if="!found.length" class="b-meta">{{ t('official.model.none') }}</p>
     <BPressButton v-if="options.length > FIRST && !query.trim()" variant="plain" class="more" :aria-expanded="open" @click="open = !open">
       {{ open ? t('official.facet.less') : t('official.facet.more', { count: options.length }) }}
     </BPressButton>

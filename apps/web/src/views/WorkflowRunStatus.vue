@@ -14,7 +14,7 @@ const asset = computed(() => (props.job.status === 'done' ? props.job.assetIds[0
   <div class="run">
     <BError v-if="job.status === 'failed'" :text="`${statusText.failed} · ${job.error ?? ''}`" />
     <template v-else>
-      <p class="line"><b role="status">{{ statusText[job.status] }}</b><small v-if="live">{{ progressText(job, engine) }}</small></p>
+      <p class="line"><b>{{ statusText[job.status] }}</b><small v-if="live">{{ progressText(job, engine) }}</small></p>
       <BPressButton v-if="live" variant="plain" type="button" @click="emit('cancel', job.id)">{{ t('workflow.run.cancel') }}</BPressButton>
       <BPressButton v-else-if="asset" variant="secondary" type="button" @click="emit('open', asset)">{{ t('workflow.run.open') }}</BPressButton>
       <BMeter v-if="live" class="meter" tone="active" :label="statusText[job.status]" :progress="job.progress" :indeterminate="job.status === 'queued' || !job.progress" />

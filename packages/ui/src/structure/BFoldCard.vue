@@ -62,5 +62,4 @@ button.head:active{background:color-mix(in srgb,var(--ink) 5%,transparent)}
 .fold-card[data-tone=ok] .summary,.fold-card[data-tone=warn] .summary{animation:settle var(--dur-enter) var(--ease-out) calc(var(--d) + var(--dur-base)) both}
 @keyframes rise{from{opacity:0;transform:translateY(6px)}}
 @keyframes settle{from{opacity:0;transform:translateX(4px);filter:blur(2px)}}
-@media (prefers-reduced-motion:reduce){.body,.body-in,.chev{transition:none}.fold-card,.fold-card .summary{animation:none}}
 </style>

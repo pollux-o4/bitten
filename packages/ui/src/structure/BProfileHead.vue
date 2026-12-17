@@ -50,5 +50,4 @@ const emit = defineEmits<{ edit: [] }>();
 @media (hover: hover) and (pointer: fine){.bio-nudge:hover{color:var(--ink)}}
 .bio-nudge:focus-visible{outline:2px solid var(--tint);outline-offset:2px;border-radius:var(--r-photo)}
 .acts{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px}
-@media (prefers-reduced-motion: reduce){.avatar-btn{transition:opacity var(--dur-fast) ease}.avatar-btn:active{transform:none}}
 </style>

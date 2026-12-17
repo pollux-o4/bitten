@@ -50,10 +50,10 @@ async function emptyTrash() {
 <template>
   <BTile :span="4" :label="t('space.section.title')" data-testid="space-bar">
     <div v-if="failed" class="line">
-      <p class="note danger" role="alert">{{ t('models.list.failed') }}</p>
+      <p class="note danger">{{ t('models.list.failed') }}</p>
       <BPressButton variant="secondary" type="button" @click="emit('retry')">{{ t('settings.action.retry') }}</BPressButton>
     </div>
-    <p v-else-if="!storage" class="note" role="status">{{ t('space.state.loading') }}</p>
+    <p v-else-if="!storage" class="note">{{ t('space.state.loading') }}</p>
 
     <section v-for="d in disks" :key="d.id" class="disk" :aria-label="d.title">
       <div class="line">
@@ -68,7 +68,7 @@ async function emptyTrash() {
       </ul>
     </section>
 
-    <p v-if="unreadable.length" class="note danger" role="alert">{{ t('models.list.partial', { where: unreadable.join(' · ') }) }}</p>
+    <p v-if="unreadable.length" class="note danger">{{ t('models.list.partial', { where: unreadable.join(' · ') }) }}</p>
     <p v-if="sizeUnknown" class="note">{{ t('models.size.unknown') }}</p>
     <p v-if="storage?.truncated" class="note">{{ t('models.count.truncated') }}</p>
 

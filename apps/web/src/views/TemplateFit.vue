@@ -20,7 +20,7 @@ const HINT = { tight: 'official.fit.tightHint', short: 'official.fit.shortHint' 
 const hint = computed(() => (state.value === 'tight' || state.value === 'short' ? HINT[state.value] : undefined));
 </script>
 <template>
-  <section class="fit" :class="{ bare }" :data-fit="state" :aria-busy="checking || undefined" aria-live="polite">
+  <section class="fit" :class="{ bare }" :data-fit="state" :aria-busy="checking || undefined">
     <header v-if="!bare" class="head">
       <BStatusPip :tone="FIT_TONE[state]" />
       <span class="verdict">{{ t(FIT_VERDICT[state]) }}</span>
@@ -88,5 +88,4 @@ const hint = computed(() => (state.value === 'tight' || state.value === 'short' 
 @keyframes march{to{background-position:17px 0}}
 @keyframes fade{from{opacity:0}}
 @keyframes pop{from{opacity:0;transform:translateY(3px) scale(.96);filter:blur(2px)}}
-@media (prefers-reduced-motion:reduce){.bar i,.bar .out,.m-over{animation:none}}
 </style>

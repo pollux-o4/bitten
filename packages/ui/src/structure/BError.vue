@@ -5,5 +5,5 @@ import BIcon from '../icons/BIcon.vue';
 defineProps<{ text?: string | undefined }>();
 </script>
 <template>
-  <Transition name="v-fold"><p v-if="text" class="b-err" role="alert"><BIcon name="alert" :size="16" />{{ text }}</p></Transition>
+  <Transition name="v-fold"><p v-if="text" class="b-err"><BIcon name="alert" :size="16" />{{ text }}</p></Transition>
 </template>

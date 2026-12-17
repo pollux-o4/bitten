@@ -144,9 +144,8 @@ const use = () => {
         </BBentoGrid>
       </section>
       <section v-else-if="tab === 'settings' && has('personal')" class="view">
-        <header class="head"><h1 class="b-tab-title">{{ t('nav.settings.label') }}</h1></header>
         <BSearch v-model="query" class="find" :label="t('settings.search.label')" :placeholder="t('settings.search.label')" />
-        <p v-if="searching && !hits.length" class="b-meta none" role="status">{{ t('settings.search.none', { query: query.trim() }) }}</p>
+        <p v-if="searching && !hits.length" class="b-meta none">{{ t('settings.search.none', { query: query.trim() }) }}</p>
         <BBentoGrid>
           <BTile v-if="shows('me')" :span="4" :label="t('share.mine.me')">{{ name }}</BTile>
           <LookSettings v-if="shows('look')" />

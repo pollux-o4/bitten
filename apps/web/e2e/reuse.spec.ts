@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { openCustomFromGraph, saveCustom, setSlotMode } from './steps/custom';
+import { expectTab } from './support/nav';
 import { seedJob } from './support/seed-job';
 
 const GRAPH = {
@@ -39,7 +40,7 @@ test('gal_004_e2e 갤러리 상세에서 입력으로 쓰기를 누르면 편집
   await viewer.getByRole('menuitem', { name: '입력으로 쓰기' }).click();
   await expect(viewer).toBeHidden();
 
-  await expect(page.getByRole('heading', { name: '홈' })).toBeVisible();
+  await expectTab(page, '홈');
   const inputImg = page.getByRole('img', { name: '이미지' });
   await expect(inputImg).toBeVisible();
   await expect(inputImg).toHaveAttribute('src', thumbSrc ?? '');

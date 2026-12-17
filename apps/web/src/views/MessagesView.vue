@@ -101,7 +101,7 @@ const verify = () => {
         <span class="title">{{ chat.name }}</span>
       </BPressButton>
     </template>
-    <p v-if="chat && changed" class="warn" role="alert">
+    <p v-if="chat && changed" class="warn">
       <span>{{ t('dm.safety.changed') }}</span>
       <BPressButton variant="secondary" @click="showSafety = true">{{ t('dm.safety.open') }}</BPressButton>
     </p>

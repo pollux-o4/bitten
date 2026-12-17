@@ -55,5 +55,4 @@ defineExpose({ shut });
 .menu-enter-active{transition:opacity var(--dur-fade) var(--ease-out),transform var(--dur-fade) var(--ease-out)}
 .menu-leave-active{transition:opacity var(--dur-fast) var(--ease-out),transform var(--dur-fast) var(--ease-out)}
 .menu-enter-from,.menu-leave-to{opacity:0;transform:scale(.95)}
-@media (prefers-reduced-motion: reduce){.menu-enter-from,.menu-leave-to{transform:none}}
 </style>

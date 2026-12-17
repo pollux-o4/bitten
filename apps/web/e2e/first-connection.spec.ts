@@ -99,7 +99,7 @@ test('host_004_found_server_shows_error_on_failure', async ({ page }) => {
   await page.route('**/api/engines', (r) => (r.request().method() === 'GET' ? r.fulfill({ json: [] }) : r.fallback()));
   await page.goto('/#settings/engine');
   await page.locator('.found').getByRole('button').click();
-  const alert = page.locator('.found [role="alert"]');
+  const alert = page.locator('.found .b-err');
   await expect(alert).toContainText('연결할 수 없음', { timeout: 10_000 });
   await expect(page.getByText('이 PC에서 ComfyUI 찾음')).toBeVisible();
   await page.unrouteAll();
@@ -125,12 +125,12 @@ test('host_004_address_form_shows_host_error', async ({ page }) => {
   let res = statusOf(400);
   await form.getByRole('button', { name: '연결', exact: true }).click();
   await res;
-  await expect(form.getByRole('alert')).not.toBeEmpty();
+  await expect(form.locator('.b-err')).not.toBeEmpty();
   await form.getByLabel('주소').fill('http://127.0.0.1:9');
   res = statusOf(422);
   await form.getByRole('button', { name: '연결', exact: true }).click();
   await res;
-  await expect(form.getByRole('alert')).toContainText('연결할 수 없음', { timeout: 10_000 });
+  await expect(form.locator('.b-err')).toContainText('연결할 수 없음', { timeout: 10_000 });
   await expect(form).toBeVisible(); // 실패하면 폼과 입력이 그대로 남는다
   await expect(form.getByLabel('주소')).toHaveValue('http://127.0.0.1:9');
 });
@@ -142,7 +142,7 @@ test('host_004_remove_failure_shown', async ({ page }) => {
   const row = page.locator('.engine', { hasText: '없는 엔진' });
   // 되돌릴 수 없는 삭제는 그 줄에서 한 번 더 확인한다
   await row.getByRole('button', { name: '삭제', exact: true }).click();
-  await expect(row.getByRole('alert')).toBeVisible();
+  await expect(row.locator('.b-err')).toBeVisible();
   await expect(row).toBeVisible();
 });
 
@@ -200,7 +200,7 @@ test('host_003_library_search_asks_host', async ({ page }) => {
   await search.fill('detail');
   await expect(page.locator('[data-tip*="detail.safetensors"]')).toBeVisible();
   await search.fill('없는모델');
-  await expect(page.getByRole('status').filter({ hasText: '맞는 파일 없음' })).toBeVisible();
+  await expect(page.getByText('맞는 파일 없음')).toBeVisible();
   await page.getByRole('button', { name: '설정으로' }).click(); // 바로 연 주소에서도 앱 안 위 화면으로
   await expect(page.getByRole('heading', { name: '생성 엔진', level: 1 })).toBeVisible();
 });

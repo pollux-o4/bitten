@@ -27,7 +27,7 @@ watch(dir, async () => {
 </script>
 <template>
   <div class="toolbar">
-    <p class="b-meta count" role="status" aria-live="polite">
+    <p class="b-meta count">
       {{ t('models.files.total', { count: total }) }}<template v-if="shown < total">{{ t('models.files.shown', { count: shown }) }}</template>
     </p>
     <BSegmented v-model="sort" :label="t('models.sort.label')" :options="SORTS" class="sort" />

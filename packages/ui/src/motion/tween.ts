@@ -27,7 +27,7 @@ export function splitNumber(value: string | number): { n: number; decimals: numb
 }
 
 const duration = () =>
-  typeof document === 'undefined' || globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+  typeof document === 'undefined'
     ? 0
     : Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--dur-slow')) || 0;
 

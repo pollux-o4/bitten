@@ -67,7 +67,6 @@ const switches = computed((): DevSwitch[] => {
         <li v-for="f in view.features" :key="f.id" class="pro__item" :class="{ 'is-locked': f.locked }">
           <BIcon :name="f.locked ? 'lock' : 'check'" />
           <span>{{ f.label }}</span>
-          <span v-if="f.locked" class="sr-only">{{ t('plan.features.locked') }}</span>
         </li>
       </ul>
     </section>
@@ -94,5 +93,4 @@ const switches = computed((): DevSwitch[] => {
 .pro__list{margin:0;padding:0;list-style:none;display:grid;gap:6px}
 .pro__item{display:flex;align-items:center;gap:10px;font-size:var(--fs-body);word-break:keep-all}
 .pro__item.is-locked{color:var(--ink-muted)}
-.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 </style>

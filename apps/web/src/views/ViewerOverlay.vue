@@ -266,6 +266,5 @@ useModal(root, {
 /* 키가 낮으면 그림만 줄고 재생기는 폭을 지킨다(iPhone 8에서 파형이 밖으로 새던 문제) */
 .art{width:max(96px,min(100%,100cqh - 96px));aspect-ratio:1;border-radius:var(--r-photo);display:block}
 .deck{width:100%;box-sizing:border-box}
-@media (prefers-reduced-motion: reduce){.pic{transition:none}.sheet,.sheet.off{transform:none}@keyframes pic-in-next{from{opacity:.4}}@keyframes pic-in-prev{from{opacity:.4}}}
 .broken{display:grid;justify-items:center;gap:8px;color:var(--ink-muted);font-size:var(--fs-footnote)}
 </style>

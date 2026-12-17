@@ -50,5 +50,4 @@ const tone = computed(() => {
 .t2{background:linear-gradient(135deg,var(--p-green-500),var(--p-teal-700))}
 .t3{background:linear-gradient(135deg,var(--p-amber-700),var(--p-sand-900))}
 @keyframes spin{to{transform:rotate(1turn)}}
-@media (prefers-reduced-motion:reduce){.ring-live,.ring-live .face{animation:none}.avatar::before,.avatar::after{transition:none}}
 </style>

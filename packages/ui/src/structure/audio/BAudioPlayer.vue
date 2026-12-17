@@ -191,5 +191,4 @@ audio{display:none}
 .bar.done{background:var(--tint)}
 .time{flex:none;min-width:4ch;text-align:right;font-size:var(--fs-footnote);font-weight:600;font-variant-numeric:tabular-nums;color:var(--ink-muted)}
 .on .time{color:var(--ink)}
-@media (prefers-reduced-motion:reduce){.bar{transition:none}}
 </style>

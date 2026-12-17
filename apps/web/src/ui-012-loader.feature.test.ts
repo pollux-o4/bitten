@@ -19,7 +19,7 @@ describeFeature(feature, ({ Scenario }) => {
       html = withBootLoader(shell);
     });
     Then('앱 자리에 화면을 덮는 기다림 그림이 있고 그 움직임·토큰이 함께 실린다', () => {
-      expect(html).toContain('<div id="app"><div class="b-loader" data-screen role="status"');
+      expect(html).toContain('<div id="app"><div class="b-loader" data-screen');
       expect(html).toMatch(/<style>.*--tint.*@keyframes bl-b2.*<\/style>/s);
     });
   });
@@ -43,15 +43,4 @@ describeFeature(feature, ({ Scenario }) => {
       });
     },
   );
-
-  Scenario('ui_012_loader_reduced_motion 동작 줄이기면 베어 물기를 멈춘다', ({ Given, When, Then }) => {
-    let rule = '';
-    Given('기다림 그림의 움직임', () => {});
-    When('동작 줄이기를 켜면', () => {
-      rule = css.slice(css.indexOf('prefers-reduced-motion: reduce'));
-    });
-    Then('입·부스러기·몸통의 움직임이 모두 멈춘다', () => {
-      expect(rule).toMatch(/\.bl-svg \.mark-body,\s*\.bl-bite,\s*\.bl-crumb\s*\{\s*animation: none/);
-    });
-  });
 });

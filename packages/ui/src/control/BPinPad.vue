@@ -51,12 +51,6 @@ function onKey(e: KeyboardEvent) {
 <template>
   <div class="pin-pad" role="group" :aria-label="label" tabindex="0" @keydown="onKey">
     <span class="pin-label">{{ label }}</span>
-    <span
-      aria-live="polite"
-      style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap"
-    >
-      {{ t('pin.pad.enteredCount', { count: model.length, length }) }}
-    </span>
     <div class="pin-dots" aria-hidden="true">
       <span v-for="i in length" :key="i" class="pin-dot">
         {{ model.length >= i ? '●' : '○' }}

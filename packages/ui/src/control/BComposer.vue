@@ -39,7 +39,7 @@ defineExpose({ focus: () => el.value?.focus() });
   <form class="compose" :class="{ round }" @submit.prevent="fire">
     <span class="field">
       <textarea ref="el" v-model="draft" class="well neu-well" rows="1" :aria-label="label" :placeholder="label" enterkeyhint="send" @keydown.enter="key" />
-      <span v-if="near" class="count" :class="{ over: length > max }" aria-live="polite">{{ length }}/{{ max }}</span>
+      <span v-if="near" class="count" :class="{ over: length > max }">{{ length }}/{{ max }}</span>
     </span>
     <button v-if="round" type="submit" class="go" :aria-label="send" :disabled="!ready"><BIcon name="arrowUp" :size="20" /></button>
     <button v-else type="submit" class="text" :disabled="!ready">{{ send }}</button>

@@ -68,13 +68,13 @@ onMounted(loadKinds);
     </header>
 
     <BSearch v-model="query" :label="t('models.search.label')" :placeholder="kind ? t('models.search.inKind', { kind: title }) : t('models.search.placeholder')" class="search" />
-    <p v-if="failed" class="b-err msg" role="alert">
+    <p v-if="failed" class="b-err msg">
       <BIcon name="alert" :size="16" />{{ t('models.list.failed') }}
       <BPressButton variant="secondary" type="button" @click="retry">{{ t('settings.action.retry') }}</BPressButton>
     </p>
 
     <template v-if="atKinds">
-      <p v-if="!kinds && !failed" class="b-meta msg" role="status">{{ t('models.list.counting') }}</p>
+      <p v-if="!kinds && !failed" class="b-meta msg">{{ t('models.list.counting') }}</p>
       <p v-else-if="kinds && !kinds.length" class="b-meta msg">{{ t('models.folder.empty') }}</p>
       <BListGroup v-else-if="kinds" :title="t('models.kind.title')" :count="kinds.length">
         <BListRow v-for="k in kinds" :key="k.kind" :title="kindLabel(k.kind)" :meta="kindMeta(k)" @select="setKind(k.kind)" />

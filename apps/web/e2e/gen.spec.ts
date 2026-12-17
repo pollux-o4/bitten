@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { expectPromptExposed, openCustomFromGraph, saveCustom } from './steps/custom';
+import { expectTab } from './support/nav';
 
 // gen_001 · gal_001 · gal_002: 프롬프트 → 생성(가짜 엔진) → 갤러리 → 뷰어 → 휴지통·되돌리기
 // ADR-0005: 홈 생성 = 기본 생성 워크플로(커스텀) 실행. 내장 모델 프리셋은 없다.
@@ -21,15 +22,15 @@ test('gen_001_e2e 기본 워크플로로 생성하면 갤러리와 뷰어에 결
   // job_002: SSE로 단계 진행이 HUD에 보인다(가짜 엔진은 3단계).
   await expect(
     page
-      .getByRole('status')
-      .filter({ hasText: /\/3단계/ })
+      .getByText(/\/3단계/)
+      .locator('visible=true')
       .first(),
   ).toBeVisible({ timeout: 5_000 });
   await expect(page.locator(`img[alt="${prompt}"]`).first()).toBeVisible({ timeout: 15_000 });
 
   await page.getByRole('button', { name: '갤러리' }).click();
-  await expect(page.getByRole('heading', { name: '갤러리' })).toBeVisible();
-  await page.locator(`img[alt="${prompt}"]`).first().click();
+  await expectTab(page, '갤러리');
+  await page.locator(`.gal img[alt="${prompt}"]`).first().click();
   const viewer = page.getByRole('dialog', { name: '이미지 보기' });
   await expect(viewer).toBeVisible();
   await expect(viewer.getByText(prompt)).toBeVisible();
