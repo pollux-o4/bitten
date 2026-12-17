@@ -19,10 +19,11 @@ import { ownerGallery } from './lib/owner-gallery';
 import { ownerGen } from './lib/owner-gen';
 import { usePersisted } from './lib/persisted';
 import { PLAN_PAGE } from './lib/plan';
+import { createRouter } from './lib/router';
 import { useBitten } from './lib/store';
 import { navOf } from './lib/surfaces';
 import { useToast } from './lib/toast';
-import { parseRoute, routeHash, VIEWS, type View } from './lib/views';
+import { routeHash, VIEWS, type View } from './lib/views';
 import AssetInfoEdit from './views/AssetInfoEdit.vue';
 import AssistDock from './views/AssistDock.vue';
 import GalleryView from './views/GalleryView.vue';
@@ -65,8 +66,10 @@ const PARENT: Partial<Record<View, View>> = {
   help: 'settings',
 };
 const nav = navOf('owner');
-const fromHash = (): View => parseRoute(location.hash).view;
-const cur = ref<View>(fromHash());
+const router = createRouter();
+const legacyRedirect = router.resolveLegacyHash(location.hash);
+if (legacyRedirect) history.replaceState(history.state, '', legacyRedirect);
+const cur = ref<View>(router.current().view);
 const viewing = ref<string>();
 const viewList = ref<'assets' | 'vault'>('assets');
 const intent = ref<HomeIntent>();
@@ -76,10 +79,7 @@ const { inApp, busy: retrying, recover } = useHostRecovery(reconnect);
 const go = (v: string) => {
   const next = (views as readonly string[]).includes(v) ? (v as View) : 'home';
   cur.value = next;
-  if (location.hash === `#${next}`) return;
-  history.replaceState(null, '', `#${next}`);
-  // 같은 탭 재클릭 시 하위 경로(#workflow/<id>)를 닫기 위해 hashchange 발송.
-  dispatchEvent(new HashChangeEvent('hashchange'));
+  router.navigate({ kind: next }, { replace: true });
 };
 const open = (id: string, list?: 'assets' | 'vault') => {
   if (list || !viewing.value) viewList.value = list ?? 'assets';
@@ -108,8 +108,8 @@ const toaster = useToast();
 onMounted(() => {
   void warmOwnerDm();
   start();
-  addEventListener('hashchange', () => {
-    cur.value = fromHash();
+  router.subscribe((route) => {
+    cur.value = route.view;
   });
 });
 </script>

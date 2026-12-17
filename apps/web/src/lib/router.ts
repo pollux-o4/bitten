@@ -32,6 +32,7 @@ const STATIC_ROUTES = new Map<string, StaticRouteDef>([
 /** SSoT parameterized route table keyed by prefix before the final segment: O(1) Map lookup. */
 const PARAM_ROUTES = new Map<string, ParamRouteDef>([
   ['workflows', { kind: 'workflow', view: 'workflow', param: 'workflowId' }],
+  ['settings', { kind: 'settings', view: 'settings', param: 'section' }],
   ['gallery/posts', { kind: 'gallery.post', view: 'gallery', param: 'postId' }],
   ['gallery/authors', { kind: 'gallery.author', view: 'gallery', param: 'authorId' }],
   ['gallery/messages', { kind: 'gallery.dm', view: 'gallery', param: 'authorId' }],
@@ -206,7 +207,7 @@ export class HybridRouter implements AppRouter {
         pathname = '/gallery/activity';
         break;
       case 'settings':
-        pathname = '/settings';
+        pathname = p?.section ? `/settings/${encodeURIComponent(p.section)}` : '/settings';
         break;
       case 'models':
         pathname = '/models';
@@ -253,6 +254,7 @@ export class HybridRouter implements AppRouter {
       return id ? `/workflows/${encodeURIComponent(id)}` : '/';
     }
     if (head === 'gallery') return resolveLegacyGallery(rest);
+    if (head === 'settings' && rest) return `/settings/${encodeURIComponent(decodeSegment(rest))}`;
     if (LEGACY_TOP_VIEWS.has(head)) return head === 'home' ? '/' : `/${head}`;
     return null;
   }
