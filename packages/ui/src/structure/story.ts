@@ -47,7 +47,7 @@ export function storyNext(lanes: readonly StoryLane[], now: { lane: number; item
   return next < 0 ? null : at(lanes, next);
 }
 
-export function storyPrev(_lanes: readonly StoryLane[], now: { lane: number; item: number }): StoryAt {
+export function storyPrev(now: { lane: number; item: number }): StoryAt {
   if (now.item > 0) return { lane: now.lane, item: now.item - 1 };
   return now.lane > 0 ? { lane: now.lane - 1, item: 0 } : { ...now };
 }
@@ -72,13 +72,13 @@ export function storyFill(index: number, current: number, clock: StoryClock): nu
   return clock.duration > 0 ? clock.elapsed / clock.duration : 0;
 }
 
-const STORY_DISMISS = { ratio: 0.2, velocity: 0.5 } as const;
+const RELEASE = { down: 0.2, side: 0.25, velocity: 0.5 } as const;
 export function storyDismiss(dy: number, velocity: number, height: number): boolean {
   if (dy <= 0) return false;
-  return dy >= height * STORY_DISMISS.ratio || velocity >= STORY_DISMISS.velocity;
+  return dy >= height * RELEASE.down || velocity >= RELEASE.velocity;
 }
 export function storySwipe(dx: number, velocity: number, width: number): -1 | 0 | 1 {
-  if (Math.abs(dx) < width * 0.25 && Math.abs(velocity) < STORY_DISMISS.velocity) return 0;
+  if (Math.abs(dx) < width * RELEASE.side && Math.abs(velocity) < RELEASE.velocity) return 0;
   return dx < 0 ? 1 : -1;
 }
 export const rubber = (d: number, k = 0.2) => d * k;

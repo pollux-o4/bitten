@@ -3,6 +3,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import BPressButton from '../control/BPressButton.vue';
 import { t } from '../copy';
 import BIcon from '../icons/BIcon.vue';
+import type { Box } from '../motion/flip';
 import BAvatarRing from './BAvatarRing.vue';
 import { type StoryAt, type StoryPerson, storyFill, storyHop, storyNext, storyPrev } from './story';
 import { useStoryClock } from './story-clock';
@@ -13,8 +14,6 @@ import { storyEnter, storyLeave, trapTab } from './story-motion';
  * Structure: 서클 스토리 보기(SHARE-015). 순서·시계 story.ts · 손짓 story-gesture · 열고 닫기 story-motion.
  * people[].start·fresh는 부르는 쪽이 열 때 한 번 정한다(봄을 내보내도 순서가 흔들리지 않게).
  */
-type Box = { left: number; top: number; width: number; height: number };
-
 const props = defineProps<{ people: StoryPerson[]; lane: number; origin?: Box | undefined; sent?: boolean }>();
 const emit = defineEmits<{
   seen: [person: string, item: string];
@@ -43,7 +42,7 @@ function go(next: StoryAt | undefined) {
   if (next) at.value = next;
 }
 const toNext = () => go(storyNext(lanes.value, at.value));
-const toPrev = () => go(storyPrev(lanes.value, at.value));
+const toPrev = () => go(storyPrev(at.value));
 const gesture = useStoryGesture({
   card,
   backdrop,
@@ -73,11 +72,15 @@ function startItem() {
 }
 watch(() => `${at.value.lane}:${at.value.item}`, startItem);
 
+const warmed = new Set<string>();
 function preload() {
-  for (const n of [storyNext(lanes.value, at.value), storyPrev(lanes.value, at.value)]) {
+  for (const n of [storyNext(lanes.value, at.value), storyPrev(at.value)]) {
     const it = n ? props.people[n.lane]?.items[n.item] : undefined;
     const src = it?.kind === 'video' ? it.poster : it?.src;
-    if (src) Object.assign(new Image(), { decoding: 'async', src });
+    if (src && !warmed.has(src)) {
+      warmed.add(src);
+      Object.assign(new Image(), { decoding: 'async', src });
+    }
   }
 }
 

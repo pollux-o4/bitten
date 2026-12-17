@@ -96,7 +96,7 @@ export function useStoryGesture(h: StoryGestureHooks) {
     if (!pointer || e.pointerId !== pointer.id) return;
     const dx = e.clientX - pointer.x;
     const dy = e.clientY - pointer.y;
-    samples = [...samples.slice(-4), { t: e.timeStamp, x: e.clientX, y: e.clientY }];
+    if (samples.push({ t: e.timeStamp, x: e.clientX, y: e.clientY }) > 5) samples.shift();
     if (!pointer.axis && Math.hypot(dx, dy) > SLOP) {
       pointer.axis = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
       clearTimeout(holdTimer);

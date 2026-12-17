@@ -20,9 +20,9 @@ describe('SHARE-015 story', () => {
     expect(storyNext(lanes, { lane: 2, item: 2 })).toBeNull();
   });
   it('share_015_prev 첫 글이면 앞사람 첫 글, 맨 앞이면 제자리', () => {
-    expect(storyPrev(lanes, { lane: 2, item: 1 })).toEqual({ lane: 2, item: 0 });
-    expect(storyPrev(lanes, { lane: 2, item: 0 })).toEqual({ lane: 1, item: 0 });
-    expect(storyPrev(lanes, { lane: 0, item: 0 })).toEqual({ lane: 0, item: 0 });
+    expect(storyPrev({ lane: 2, item: 1 })).toEqual({ lane: 2, item: 0 });
+    expect(storyPrev({ lane: 2, item: 0 })).toEqual({ lane: 1, item: 0 });
+    expect(storyPrev({ lane: 0, item: 0 })).toEqual({ lane: 0, item: 0 });
   });
   it('share_015_hop 옆 사람은 본 사람도 포함, 끝 너머는 없음', () => {
     expect(storyHop(lanes, { lane: 0 }, 1)).toEqual({ lane: 1, item: 0 });
