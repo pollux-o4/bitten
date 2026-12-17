@@ -16,7 +16,7 @@ test('share_009_e2e_visit 서클에서 사람 스토리의 이름을 누르면 �
   await page.getByRole('dialog', { name: '지수님의 소식' }).getByRole('button', { name: '프로필 보기' }).click();
   const profile = page.getByRole('region', { name: '지수' });
   await expect(profile.getByText('네온·비·필름 그레인 좋아함')).toBeVisible();
-  await expect(page).toHaveURL(/#gallery\/%40/);
+  await expect(page).toHaveURL(/\/gallery\/authors\//);
   // 남의 프로필엔 편집·저장 탭이 없다.
   await expect(profile.getByRole('button', { name: '프로필 편집' })).toHaveCount(0);
   await profile.locator('.cell').first().click();

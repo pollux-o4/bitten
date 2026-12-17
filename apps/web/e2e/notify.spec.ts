@@ -61,5 +61,5 @@ test('noti_003_e2e_visible_push: 앱이 보이는 동안 온 푸시는 앱 안 �
   const toast = page.getByRole('status').filter({ hasText: '생성 완료' });
   await expect(toast).toBeVisible();
   await toast.getByRole('button', { name: '보기' }).click();
-  await expect(page).toHaveURL(/#gallery$/);
+  await expect(page).toHaveURL(/\/gallery$/);
 });

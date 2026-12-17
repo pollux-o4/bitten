@@ -30,7 +30,7 @@ test('share_011_e2e_dm @layout 피드의 메시지에서 대화를 열어 봉해
 }) => {
   await story(page, 'app-공통-피드--circle');
   await page.getByRole('button', { name: '메시지' }).click();
-  await expect(page).toHaveURL(/#gallery\/dm$/);
+  await expect(page).toHaveURL(/\/gallery\/messages$/);
   await page.getByRole('button', { name: /지수/ }).click();
   const chat = page.getByRole('region', { name: '지수' });
   await expect(chat.getByText('노을 사진 프롬프트 알려줘')).toBeVisible();
@@ -64,7 +64,7 @@ test('share_011_e2e_find 받은편지함 검색으로 대화가 없는 사람도
   await page.getByRole('searchbox', { name: '이름 검색' }).fill('하린');
   await expect(page.getByRole('button', { name: /지수/ })).toHaveCount(0);
   await page.getByRole('button', { name: /하린.*새 대화 시작/ }).click();
-  await expect(page).toHaveURL(/#gallery\/dm%2Fa-/);
+  await expect(page).toHaveURL(/\/gallery\/messages\/a-/);
   // 하린은 아직 메시지 열쇠가 없다: 보내기가 막히고 이유를 알린다.
   await expect(page.getByText('상대에게 아직 메시지 열쇠가 없음', { exact: false })).toBeVisible();
 });
@@ -74,7 +74,7 @@ test('share_011_e2e_suggest @layout 빈 받은편지함도 대화 없는 사람�
   const fresh = page.getByRole('button', { name: /새 대화 시작/ });
   await expect(fresh.first()).toHaveAccessibleName(/방장/);
   await fresh.first().click();
-  await expect(page).toHaveURL(/#gallery\/dm%2Fhost/);
+  await expect(page).toHaveURL(/\/gallery\/messages\/host/);
 });
 
 test('share_011_e2e_dock @layout 피드 하단 막대: 메시지는 받은편지함으로, 나는 내 프로필로 가고 대화에선 비켜난다', async ({
@@ -87,7 +87,7 @@ test('share_011_e2e_dock @layout 피드 하단 막대: 메시지는 받은편지
   // 안 읽음 수는 서버 메모리를 같이 쓰는 다른 검사(대화 열기)에 따라 달라 이름만 본다.
   await expect(dock.getByRole('button', { name: /메시지/ })).toBeVisible();
   await dock.getByRole('button', { name: '나', exact: true }).click();
-  await expect(page).toHaveURL(/#gallery\/%40a-/);
+  await expect(page).toHaveURL(/\/gallery\/authors\/a-/);
   await page.goBack();
   await dock.getByRole('button', { name: /메시지/ }).click();
   await expect(page.getByRole('region', { name: '메시지' })).toBeVisible();

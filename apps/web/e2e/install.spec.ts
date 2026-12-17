@@ -38,7 +38,7 @@ test('ui_008_steps_flow: 방장 PC에서 다른 기기 준비를 사람이 확�
   await expect(notice).toHaveCount(0);
   await page.getByRole('button', { name: '안내 보기' }).click();
   const sheet = page.locator('section.install');
-  await expect(page).toHaveURL(/#install$/);
+  await expect(page).toHaveURL(/\/install$/);
   await expect(page.getByRole('heading', { level: 1, name: '앱 설치 안내' })).toBeVisible();
   const now = sheet.locator('article'); // 한 번에 한 단계 패널
   await expect(now).toContainText('다른 기기에 Tailscale 설치'); // 방장 PC 단계는 가짜 host가 연결됨으로 답한다
@@ -48,7 +48,7 @@ test('ui_008_steps_flow: 방장 PC에서 다른 기기 준비를 사람이 확�
   await expect(sheet.getByText('다른 기기 준비 완료')).toBeVisible();
   await expect(sheet.locator('[aria-current="step"]')).toHaveCount(0);
   await sheet.getByRole('button', { name: '완료' }).click();
-  await expect(page).toHaveURL(/#settings\/device$/);
+  await expect(page).toHaveURL(/\/settings/);
   // 끝까지 마친 방장 PC에는 다시 접속해도 알림이 뜨지 않는다.
   await page.reload();
   await expect(notice).toHaveCount(0);
@@ -62,6 +62,6 @@ test('ui_002_update_check: 설정에서 업데이트 확인을 찾아 누를 수
   await expect(check).toBeVisible();
   // 개발 서버에는 서비스 워커가 없어 화면을 새로 받는다(같은 자리로 돌아온다).
   await Promise.all([page.waitForEvent('load'), check.click()]);
-  await expect(page).toHaveURL(/#settings\/device$/);
+  await expect(page).toHaveURL(/\/settings/);
   await expect(check).toBeVisible();
 });
