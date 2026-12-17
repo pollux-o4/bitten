@@ -7,7 +7,6 @@ type Size = Readonly<{ w: number; h: number }>;
 export type Frame = Readonly<{ stage: Size; pic: Size }>;
 
 export const UNZOOMED: Zoom = { s: 1, x: 0, y: 0 };
-/** 최대 배율 · 두 번 탭 배율 · 휠/키 한 단계 · 끄는 동안 허용하는 최소 배율(놓으면 1로) */
 export const ZOOM = { max: 4, tap: 2.5, step: 1.25, floor: 0.7 } as const;
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
@@ -16,7 +15,6 @@ const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v
 const rubber = (over: number, dim: number) =>
   dim <= 0 ? 0 : (1 - 1 / ((Math.abs(over) * 0.55) / dim + 1)) * dim * Math.sign(over);
 
-/** 배율 s에서 사진이 무대를 넘는 반쪽 길이 = 이동 한계. */
 const reach = (f: Frame, s: number) => ({
   x: Math.max(0, (f.pic.w * s - f.stage.w) / 2),
   y: Math.max(0, (f.pic.h * s - f.stage.h) / 2),
@@ -41,15 +39,12 @@ function fit(z: Zoom, f: Frame, live = false): Zoom {
   return { s, x: axis(z.x, m.x, f.stage.w), y: axis(z.y, m.y, f.stage.h) };
 }
 
-/** 끈 만큼 옮김(고무줄 포함). */
 export const pan = (z: Zoom, dx: number, dy: number, f: Frame): Zoom =>
   fit({ s: z.s, x: z.x + dx, y: z.y + dy }, f, true);
 
-/** 두 번 탭·두 번 클릭: 확대 중이면 원래대로, 아니면 그 점을 tap배로. */
 export const toggleAt = (z: Zoom, fx: number, fy: number, f: Frame): Zoom =>
   z.s > 1.01 ? UNZOOMED : zoomAt(z, ZOOM.tap / z.s, fx, fy, f);
 
-/** 놓았을 때 자리: 한계·배율 범위 안으로. */
 export const settle = (z: Zoom, f: Frame): Zoom => fit(z, f);
 
 export const isZoomed = (z: Zoom) => z.s > 1.01;

@@ -23,7 +23,6 @@ export function withPromptProbes(graph: ApiGraph): ApiGraph {
   return seen.size ? { ...graph, ...probes } : graph;
 }
 
-/** 실제 들어간 글: 겹치지 않는 비어 있지 않은 글들. 보낸 요청과 같으면 없음(차이가 없으면 하나만 보인다). */
 export function usedPromptOf(texts: readonly string[], requested: string): string | undefined {
   const distinct = [...new Set(texts.map((t) => t.trim()).filter(Boolean))];
   const used = distinct.join('\n\n');

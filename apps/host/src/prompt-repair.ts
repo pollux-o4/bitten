@@ -23,7 +23,6 @@ export const safePrompt = (g: ApiGraph) => {
   }
 };
 
-/** 파일 바이트에 든 ComfyUI 그래프에서 요청 글. 못 읽으면 undefined. */
 function promptFromFile(bytes: Uint8Array, name = ''): string | undefined {
   for (const n of [name, 'x.png', 'x.webp']) {
     const prompt = n ? readWorkflowFile(n, bytes)?.prompt : undefined;

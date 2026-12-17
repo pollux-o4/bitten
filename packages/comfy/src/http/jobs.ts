@@ -26,7 +26,6 @@ interface PromptResponse {
 }
 
 interface HistoryEntry {
-  /** [번호, promptId, 그래프, …] */
   readonly prompt?: readonly unknown[];
   readonly status?: {
     readonly status_str?: string;
@@ -60,7 +59,6 @@ const imagesOf = (entry: HistoryEntry) =>
     ...(out.audio ?? []).filter((a) => a.type !== 'temp'),
   ]);
 
-/** GEN-001 실제 프롬프트: 탐침 노드가 받은 글(PreviewAny ui.text). */
 const nodeTexts = (entry: HistoryEntry): Record<string, string[]> =>
   Object.fromEntries(
     Object.entries(entry.outputs ?? {})

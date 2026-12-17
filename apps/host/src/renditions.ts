@@ -4,7 +4,6 @@ import sharp from 'sharp';
 
 export const THUMB_EDGE = 400;
 const THUMB_QUALITY = 78;
-/** 뷰어용: 원본 해상도 그대로 WebP q90(PNG의 약 15% 바이트, 눈으로 구분 어려움). 내려받기는 원본 */
 const VIEW_EDGE = 8192;
 const VIEW_QUALITY = 90;
 

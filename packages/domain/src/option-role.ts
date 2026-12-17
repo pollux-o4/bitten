@@ -41,7 +41,6 @@ export const roleOf = (s: RoleSubject): OptionRole => RULES.find(([, matches]) =
 type IncomingLink = { readonly input: string; readonly from: readonly [string, number] };
 export type IncomingIndex = ReadonlyMap<string, readonly IncomingLink[]>;
 
-/** 그래프의 노드별 들어오는 선 역색인(SSoT). O(V+E). */
 export function incomingIndex(graph: ApiGraph): IncomingIndex {
   const index = new Map<string, IncomingLink[]>();
   for (const [to, n] of Object.entries(graph)) {
@@ -54,7 +53,6 @@ export function incomingIndex(graph: ApiGraph): IncomingIndex {
   return index;
 }
 
-/** 노드로 들어오는 선. */
 const linksInto = (graph: ApiGraph, id: string) => Object.values(graph[id]?.inputs ?? {}).filter(isLink);
 
 export function* promptLinksFromIndex(
@@ -77,10 +75,7 @@ function collectFeeders(index: IncomingIndex, allowInput?: (input: string) => bo
   return new Set([...seen].filter((id) => !index.has(id)));
 }
 
-/**
- * 프롬프트 입력으로 흘러드는 글의 출처 노드: 선을 거슬러 올라가 닿는 출처. O(V+E).
- * 글을 잇거나 고르는 중간 노드(StringConcatenate·스위치·LLM)의 자체 글 칸은 구분자·설정이라 빠진다.
- */
+/** 프롬프트 입력 출처 노드(O(V+E)). 중간 노드(잇기·스위치·LLM) 자체 글 칸은 빠진다. */
 export const promptFeeders = (graph: ApiGraph): ReadonlySet<string> => collectFeeders(incomingIndex(graph));
 
 export function negativeNodesFromIndex(index: IncomingIndex, nodeIds: Iterable<string>): ReadonlySet<string> {
@@ -108,12 +103,7 @@ export function negativeNodesFromIndex(index: IncomingIndex, nodeIds: Iterable<s
 export const negativeNodes = (graph: ApiGraph): ReadonlySet<string> =>
   negativeNodesFromIndex(incomingIndex(graph), Object.keys(graph));
 
-/**
- * 그래프에서 사용자가 보낸 요청 프롬프트(GAL-005·GEN-001): 긍정 프롬프트로 흘러드는 출처 노드의 글,
- * 그리고 프롬프트 입력에 직접 쓴 글 중 가장 긴 것. 부정 쪽·잇기 노드의 구분자·모델 파일 이름은 빠진다. O(V+E).
- * 엔진 기록·파일에 남은 그래프만으로 정하므로 어떤 워크플로에도 같다.
- */
-/** 요청이 아닌 글 칸: 부정·LLM 지시문·틀 */
+/** GAL-005·GEN-001 요청 프롬프트: 긍정 프롬프트 출처·직접 쓴 글 중 최장(부정·구분자·모델 제외). */
 const NOT_REQUEST = /^negative|system|instruction|template/i;
 export function requestedPrompt(graph: ApiGraph): string {
   const index = incomingIndex(graph);

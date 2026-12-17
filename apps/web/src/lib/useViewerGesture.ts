@@ -14,7 +14,6 @@ const TAP = { ms: 250, slop: 6, gap: 280, near: 32 } as const;
 export function useViewerGesture(o: {
   stage: Ref<HTMLElement | undefined>;
   pic: () => HTMLElement | undefined;
-  /** 바뀌면(다른 사진) 확대를 푼다 */
   key: () => unknown;
   swipe: (i: Exclude<SwipeIntent, 'tap' | 'stay'>) => void;
   tap: () => void;
@@ -37,7 +36,6 @@ export function useViewerGesture(o: {
     if (!s || !p) return;
     return { stage: { w: s.clientWidth, h: s.clientHeight }, pic: { w: p.offsetWidth, h: p.offsetHeight } };
   };
-  /** 무대 중심 기준 좌표 */
   const local = (x: number, y: number): Pt => {
     const r = o.stage.value?.getBoundingClientRect();
     return r ? { x: x - r.left - r.width / 2, y: y - r.top - r.height / 2 } : { x: 0, y: 0 };
@@ -105,7 +103,6 @@ export function useViewerGesture(o: {
     if (mode === 'pan') zoom.value = pan(base, dx, dy, f);
   }
 
-  /** 두 손가락 중 하나를 떼면 남은 손가락으로 이어서 옮긴다(확대 중일 때만). */
   function handOver() {
     const rest = [...pts.values()][0];
     if (!rest) return;
@@ -113,7 +110,6 @@ export function useViewerGesture(o: {
     if (!isZoomed(zoom.value)) mode = 'idle';
   }
 
-  /** 마지막 손가락을 뗌: 자리 정리 후 탭·넘김을 가린다. */
   function finish(e: PointerEvent, was: Mode) {
     const { x, y } = drag.value;
     live.value = false;
@@ -135,7 +131,6 @@ export function useViewerGesture(o: {
     finish(e, mode);
   }
 
-  /** 한 번 탭은 잠깐 기다렸다 화면 정리, 그 사이 두 번째 탭이면 그 점 확대/복귀. */
   function tapAt(cx: number, cy: number) {
     const t = Date.now();
     const near = Math.hypot(cx - lastTap.x, cy - lastTap.y) < TAP.near;
@@ -155,7 +150,6 @@ export function useViewerGesture(o: {
     zoom.value = toggleAt(zoom.value, p.x, p.y, f);
   }
 
-  /** 휠: 트랙패드 집기(ctrlKey)는 세밀하게, 마우스 휠은 한 칸씩. */
   function wheel(e: WheelEvent) {
     const f = frame();
     if (!f) return;

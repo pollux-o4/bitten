@@ -1,6 +1,5 @@
 import type { InjectionKey, Ref } from 'vue';
 
-// 화면 위아래 1화면씩 여유분(O(화면))
 const OVERSCAN = 1;
 
 export type Range = readonly [number, number];
@@ -9,7 +8,6 @@ const isEmpty = (r: Range) => r[1] <= r[0];
 
 export const sameRange = (a: Range, b: Range) => a[0] === b[0] && a[1] === b[1];
 
-// 화면 내(core)는 즉시, 여유분은 budget만큼만 확장(O(1))
 export function stepRange(cur: Range, target: Range, core: Range, budget: number): { next: Range; used: number } {
   if (isEmpty(target)) return { next: EMPTY, used: 0 };
   let a = Math.max(cur[0], target[0]);
@@ -41,7 +39,6 @@ export type GroupHandle = {
 };
 
 export type PhotoFlowContext = {
-  /** 흐름 폭(px)·칸 간격(px)·목표 줄 높이(px, 밀도가 정함) */
   width: Readonly<Ref<number>>;
   gap: Readonly<Ref<number>>;
   target: Readonly<Ref<number>>;
@@ -60,10 +57,8 @@ export const clampRatio = (r: number) =>
 export type Row = { readonly start: number; readonly end: number; readonly top: number; readonly h: number };
 export type Justified = {
   readonly rows: readonly Row[];
-  /** 칸 i의 왼쪽 위치·폭 */
   readonly x: readonly number[];
   readonly w: readonly number[];
-  /** 가장 넓은 줄 폭 — 한 줄도 못 채운 묶음은 이만큼만 차지해 옆 묶음과 나란히 선다 */
   readonly width: number;
   readonly height: number;
 };
@@ -116,7 +111,6 @@ export function justify(ratios: readonly number[], width: number, target: number
   return { rows, x, w, width: maxW, height: Math.max(0, top - gap) };
 }
 
-/** 화면 근처(위아래 overscan 화면)에 걸친 줄 범위. 줄 위치로 이분 탐색(O(log 줄)). */
 export function offsetWindow(top: number, rows: readonly Row[], h: number, overscan = OVERSCAN): Range {
   if (!rows.length) return EMPTY;
   const lo = -h * overscan - top;

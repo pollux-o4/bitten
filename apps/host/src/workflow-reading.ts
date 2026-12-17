@@ -55,7 +55,6 @@ export function cachedReader(inner: FrontendReader, store: Pick<Store, 'readings
     ...(inner.act ? { act: inner.act } : {}),
     ...(inner.interact ? { interact: inner.interact } : {}),
     read(req) {
-      // 읽는 방식이 바뀌면(bitten 업데이트) 같은 워크플로도 다시 읽는다.
       const id = createHash('sha256')
         .update(JSON.stringify([inner.method ?? '', req.url, req.version, stripGeometry(req.workflow), req.values]))
         .digest('hex');

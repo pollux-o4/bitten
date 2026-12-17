@@ -22,11 +22,9 @@ export type Cell = {
   comfy: boolean;
   /** 칸 가로/세로 — 낱장·더미 모두 (앞 장) 원본 비율(GAL-001 원본 비율 배치) */
   ratio: number;
-  /** 원본이 칸 비율 밖(파노라마·세로 띠)이면 자르지 않고 전부 보인다 */
   whole: boolean;
 };
 const ratioOf = (a: GalleryPhoto | undefined) => (a?.width && a.height ? a.width / a.height : 1);
-/** 칸 비율 평균(묶인 값으로) — 밀도 단계가 한 줄 평균 장 수가 되게 */
 function meanRatio(cells: Iterable<Cell>): number {
   let n = 0;
   let sum = 0;

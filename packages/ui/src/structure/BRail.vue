@@ -22,7 +22,6 @@ onMounted(() => {
   width.value = box.value?.clientWidth ?? 0;
 });
 const fit = computed(() => railFit(props.items.length, width.value));
-/** 점: 몇 개 있는지와 지금 자리를 알린다(넘칠 때만). 넘기기는 손가락·스크롤로 — 점은 알림일 뿐 누름 자리가 아니다. */
 const stops = computed(() => railStops(props.items.length, fit.value));
 const onScroll = () => {
   const el = track.value;
@@ -30,7 +29,6 @@ const onScroll = () => {
 };
 // 폭이 바뀌면 멈춤 자리 수도 바뀐다: 지금 자리를 다시 잰다.
 watch(fit, onScroll);
-/** 마우스·트랙패드(hover 가능한 정밀 포인터)에서만 보이는 화살표: 한 화면씩, 양 끝에서는 꺼진다. */
 const page = (dir: -1 | 1) => {
   const to = railPage(at.value, dir, props.items.length, fit.value);
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -72,7 +70,6 @@ const style = computed(() => ({
 .track{display:grid;grid-auto-flow:column;grid-auto-columns:var(--rail-card,min(80%,280px));gap:var(--rail-gap);margin:0 calc(-1*var(--bleed));padding:2px var(--bleed) 4px;list-style:none}
 .track.scrolls{scroll-snap-type:x mandatory;scroll-padding-inline:var(--bleed)}
 .dots{display:flex;justify-content:center;align-items:center;gap:6px;height:16px;margin-top:4px}
-/* 켜진 점은 길쭉한 알약으로 늘어난다. */
 .dot{width:6px;height:6px;border-radius:var(--r-pill);background:var(--ink-muted);opacity:.4;transition:width var(--dur-fast) ease,opacity var(--dur-fast) ease}
 .dot.on{width:16px;opacity:1;background:var(--ink)}
 .count{font-size:var(--fs-caption);color:var(--ink-muted);font-variant-numeric:tabular-nums}

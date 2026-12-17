@@ -40,7 +40,6 @@ interface Group {
 const listOf = (v: unknown) =>
   (Array.isArray(v) ? v : []).map(rec).filter((r): r is Record<string, unknown> => r !== undefined);
 
-/** 그래프 하나(최상위 또는 서브그래프 정의)의 묶음. 순번은 bounding이 온전한 묶음 사이 순서(지도 layout.groups와 같음). */
 function groupsOfGraph(graph: Record<string, unknown>, scope: string): Group[] {
   const nodes = listOf(graph.nodes);
   const valid = listOf(graph.groups).filter((g) => boxOf(g.bounding) !== undefined);
@@ -57,20 +56,14 @@ function groupsOfGraph(graph: Record<string, unknown>, scope: string): Group[] {
 
 const subgraphsOf = (raw: unknown) => listOf(rec(rec(raw)?.definitions)?.subgraphs);
 
-/**
- * 최상위와 서브그래프 정의의 묶음. 노드가 없는 묶음은 뺀다.
- * 서브그래프 묶음은 정의를 바꾸므로 그 정의를 쓰는 상자 모두에 걸린다(ComfyUI·rgthree와 같음).
- */
+/** 최상위·서브그래프 정의의 묶음. 서브그래프는 정의를 바꾸므로 쓰는 상자 모두에 걸린다. */
 function groupsIn(raw: unknown): Group[] {
   const root = rec(raw);
   if (!root) return [];
   return [...groupsOfGraph(root, ''), ...subgraphsOf(raw).flatMap((d) => groupsOfGraph(d, str(d.id) ?? ''))];
 }
 
-/**
- * 묶음이 거느린 칸 노드(칸 키의 노드 자리). 최상위 묶음은 노드 id, 서브그래프 묶음은 그 정의를 쓰는 상자마다 `상자:안쪽`.
- * 묶음이 꺼지면 이 노드들의 값은 실행에 안 들어가므로 화면이 칸을 숨기는 근거다.
- */
+/** 묶음이 거느린 칸 노드. 묶음이 꺼지면 실행에서 빠지므로 화면이 칸을 숨기는 근거다. */
 function controlled(g: Group, roots: Record<string, unknown>[]): string[] {
   const scope = g.id.includes('/') ? g.id.slice(0, g.id.lastIndexOf('/')) : '';
   const ids = g.members.map((n) => String(n.id));
@@ -80,7 +73,6 @@ function controlled(g: Group, roots: Record<string, unknown>[]): string[] {
 
 const active = (n: Record<string, unknown>) => (num(n.mode) ?? ON) === ON;
 
-/** 묶음 스위치 칸. 값 true = 안에 켜진 노드가 있음. 이름(label)은 묶음 제목. */
 export function groupSwitches(raw: unknown): (WorkflowOption & { type: string; label: string; controls: string[] })[] {
   const roots = listOf(rec(raw)?.nodes);
   return groupsIn(raw).map((g) => ({
@@ -96,7 +88,6 @@ export function groupSwitches(raw: unknown): (WorkflowOption & { type: string; l
   }));
 }
 
-/** 값을 묶음 스위치와 나머지로 나눈다. */
 export function splitGroupValues(values: Readonly<Record<string, unknown>>) {
   const groups: Record<string, boolean> = {};
   const rest: Record<string, unknown> = {};
@@ -120,7 +111,6 @@ const remode = (nodes: unknown, modeOf: (n: Record<string, unknown>) => number |
   return changed ? next : nodes;
 };
 
-/** 최상위·서브그래프 정의의 노드 mode를 바꾼 사본. 바뀐 것이 없으면 원본 그대로. */
 const withModes = (raw: unknown, modeOf: (n: Record<string, unknown>) => number | undefined): unknown => {
   const root = rec(raw);
   if (!root) return raw;
@@ -147,10 +137,7 @@ function turn(mode: Map<Record<string, unknown>, number>, n: Record<string, unkn
   if (!on && now === ON) mode.set(n, BYPASS);
 }
 
-/**
- * 묶음 스위치를 원본 워크플로에 얹는다(사본, 원본 불변). 끔 = 켜진 노드를 건너뛰기, 켬 = 건너뛴 노드를 켜기.
- * 꺼 둔(mute) 노드는 그대로다. 묶음이 겹치면 끔이 이긴다.
- */
+/** 묶음 스위치를 원본에 얹는다(불변). 끔=건너뛰기, 켬=켜기. 겹치면 끔이 이긴다. */
 export function withGroupModes(raw: unknown, groups: Readonly<Record<string, boolean>>): unknown {
   const keys = Object.keys(groups);
   if (!keys.length) return raw;
@@ -159,12 +146,10 @@ export function withGroupModes(raw: unknown, groups: Readonly<Record<string, boo
   const turned = keys
     .map((k) => ({ on: groups[k], group: all.find((g) => g.id === idOf(k)) }))
     .sort((a, b) => Number(b.on) - Number(a.on));
-  // 켬을 먼저, 끔을 나중에 얹어 겹친 노드는 끔이 이긴다.
   for (const { on, group } of turned) for (const n of group?.members ?? []) turn(mode, n, on === true);
   return withModes(raw, (n) => mode.get(n));
 }
 
-/** 최상위 노드들을 건너뛰기로 둔다(빈 이미지 칸 자동 건너뛰기). */
 export function bypassNodes(raw: unknown, ids: readonly string[]): unknown {
   const skip = new Set(ids);
   const root = rec(raw);
@@ -172,8 +157,6 @@ export function bypassNodes(raw: unknown, ids: readonly string[]): unknown {
   return root && nodes !== root.nodes ? { ...root, nodes } : raw;
 }
 
-/** 칸 키의 최상위 노드 id(`12.text` · `12:3.text` → `12`). */
 export const topNodeOf = (key: string) => key.split(/[.:]/)[0] ?? '';
 
-/** 최상위 노드 id 모음. */
 export const topNodeIds = (raw: unknown) => new Set(listOf(rec(raw)?.nodes).map((n) => String(n.id)));

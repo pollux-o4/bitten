@@ -1,8 +1,6 @@
 // UI-007 넘기는 카드 줄의 폭 규칙: 다 들어가면 넘기지 않고, 넘치면 다음 카드가 엿보이게 한 화면 장수를 맞춘다.
 export interface RailFit {
-  /** 카드 한 장 폭(px). */
   readonly card: number;
-  /** 한 화면에 온전히 보이는 장수. */
   readonly per: number;
   readonly scrolls: boolean;
 }
@@ -10,7 +8,6 @@ export interface RailRule {
   readonly min: number;
   readonly max: number;
   readonly gap: number;
-  /** 넘칠 때 다음 카드가 보이는 몫(카드 폭 대비). */
   readonly peek: number;
 }
 export const RAIL: RailRule = { min: 168, max: 360, gap: 12, peek: 0.18 };
@@ -25,7 +22,6 @@ export function railFit(count: number, width: number, rule: RailRule = RAIL): Ra
   return { card: Math.min(max, (width - per * gap) / (per + peek)), per, scrolls: true };
 }
 
-/** 점 개수 = 멈출 수 있는 자리 수(마지막 자리는 끝 카드들이 한 화면에 들어온 때). 넘치지 않으면 점 없음. */
 export const railStops = (count: number, fit: RailFit) => (fit.scrolls ? count - fit.per + 1 : 0);
 
 /**
@@ -42,7 +38,6 @@ export function railAt(scrollLeft: number, count: number, fit: RailFit, max = In
 /** 점이 이보다 많으면 점 대신 "3 / 40" 숫자로 알린다(점 줄이 폭을 넘지 않게). */
 export const RAIL_DOTS_MAX = 8;
 
-/** 화살표 한 번 = 한 화면(per장)만큼, 양 끝에서 멈춘다. 데스크톱(마우스)은 손가락으로 못 넘기니 이 규칙으로 넘긴다. */
 export function railPage(at: number, dir: -1 | 1, count: number, fit: RailFit): number {
   const stops = railStops(count, fit);
   return stops ? Math.min(stops - 1, Math.max(0, at + dir * fit.per)) : 0;

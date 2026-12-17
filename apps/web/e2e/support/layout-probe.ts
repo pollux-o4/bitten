@@ -7,7 +7,6 @@ export const finishMotion = (page: Page) =>
     const finite = () =>
       document.getAnimations().filter((a) => a.effect?.getComputedTiming().endTime !== Number.POSITIVE_INFINITY);
     const frames = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-    // 도는 모션은 끝까지 기다린다(폭이 바뀌어 새로 시작한 전환·배치 포함, 잠잠해질 때까지 몇 차례).
     // 멈춰 둔(paused) 것은 finished가 오지 않으니 차례마다 1.5초 상한 뒤 끝 상태로 건너뛴다.
     for (let round = 0; round < 4; round++) {
       await frames();
@@ -69,7 +68,7 @@ export const layoutFaults = async (page: Page) => {
     const clipper = (e: HTMLElement) => {
       for (const p of parents(e)) {
         const s = getComputedStyle(p);
-        if (s.position === 'fixed') return undefined; // fixed 요소는 부모에 잘리지 않음
+        if (s.position === 'fixed') return undefined;
         if (p !== e && /hidden|clip/.test(s.overflowX) && s.textOverflow !== 'ellipsis') return p;
       }
       return undefined;

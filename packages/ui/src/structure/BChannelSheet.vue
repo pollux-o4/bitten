@@ -14,11 +14,9 @@ import { type ChannelItem, channelQuota, moved } from './post';
 const props = defineProps<{
   channels: readonly ChannelItem[];
   remaining: number | null;
-  /** 구성원 한도(안내 문구용). */
   limit: number;
   nameMax: number;
   aboutMax: number;
-  /** 방장: 순서 바꾸기. */
   reorder?: boolean;
   busy?: boolean;
   error?: string | undefined;

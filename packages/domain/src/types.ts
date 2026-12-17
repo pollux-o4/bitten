@@ -62,7 +62,6 @@ export interface NodeWidgets {
     readonly kind?: WidgetKind;
     readonly linked?: true;
     readonly slot?: number;
-    /** 노드 경로#위젯 순번. kind 'action'일 때만. */
     readonly action?: string;
   }[];
   readonly inputs?: readonly NodeSocket[];
@@ -79,7 +78,6 @@ export interface WorkflowReading {
   readonly uploads?: readonly string[];
   readonly special: readonly string[];
   readonly choices?: Readonly<Record<string, readonly string[]>>;
-  /** 실행 중 위젯의 콤보 목록(확장이 바꾼 값 포함). choices에 합쳐진다. */
   readonly combos?: Readonly<Record<string, readonly string[]>>;
   readonly labels?: Readonly<Record<string, { readonly label?: string; readonly hint?: string }>>;
 }
@@ -157,7 +155,6 @@ export interface SurfaceEvent {
   readonly value?: string | boolean | undefined;
 }
 
-/** 누름·입력 뒤 화면: 확장이 바꾼 칸 값·위젯 줄·콤보 목록·떠 있는 층·알림. */
 export interface SurfaceOutcome {
   readonly values: Readonly<Record<string, unknown>>;
   readonly widgets: Readonly<Record<string, NodeWidgets>>;

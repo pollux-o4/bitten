@@ -49,7 +49,6 @@ const Socket = v.object({
   linked: v.optional(v.literal(true)),
   slot: v.optional(v.number()),
 });
-// mode: 0 켜짐 · 2 꺼짐 · 4 건너뜀
 const LayoutParts = {
   nodes: v.array(
     v.object({

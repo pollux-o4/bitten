@@ -1,5 +1,4 @@
 // 로컬 데몬 조립(composition root): 기본값(defaults.ts) → 서비스 → 요청 관문(http/guard.ts) → 라우터·SSE·MCP.
-// 라우트는 routes/, 매칭은 http/router.ts가 맡는다.
 
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { API } from '@bitten/contracts';

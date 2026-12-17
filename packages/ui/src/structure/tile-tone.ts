@@ -27,7 +27,6 @@ function save() {
   }, 1000);
 }
 
-/** 같은 그림 주소의 평균색(없으면 undefined) */
 export const toneOf = (src: string | undefined) => (src ? store().get(src) : undefined);
 
 /** 그림을 1×1로 줄여 평균색을 배운다(O(1)). 다른 출처 그림 등으로 읽을 수 없으면 건너뛴다. */

@@ -6,7 +6,6 @@ import { createRelayout } from './relayout';
 const props = withDefaults(
   defineProps<{
     cols: number;
-    /** 칸 비율 평균(가로/세로). 밀도 단계 = 한 줄에 놓이는 평균 장 수가 되도록 목표 줄 높이를 맞춘다 */
     ratio?: number;
   }>(),
   { ratio: 1 },
@@ -49,7 +48,6 @@ watch(() => props.cols, relayout.begin, { flush: 'pre' });
 // 창 크기·회전으로 폭이 바뀌어도 칸이 순간이동하지 않고 새 자리로 미끄러진다(겹쳐 와도 지금 자리에서 이어감)
 watch(width, (w, was) => was && Math.abs(w - was) > 1 && relayout.begin(), { flush: 'pre' });
 
-/** 높이 변화는 무시해 무한 재측정 고리 방지. */
 function readSize() {
   const el = root.value;
   if (!el) return;

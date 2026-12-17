@@ -70,7 +70,6 @@ export function keyLabels(
 }
 export const setupLabels = (options: readonly Labeled[]) => distinctLabels(options, [optionLabel, withNode]);
 
-// CUS-001: 한 층에 4±1개.
 const FOLD_AFTER = 5;
 export const visibleCount = (n: number) => (n > FOLD_AFTER ? 4 : n);
 
@@ -129,24 +128,19 @@ export function imageRef(value: unknown): { file?: string; hint?: string } {
   return 'engineInput' in value ? { hint: value.engineInput } : { file: 'asset' in value ? value.asset : value.upload };
 }
 
-/** 지금 친 값, 없으면 워크플로 값. */
 export const currentOf = (o: Pick<WorkflowOptionDto, 'key' | 'value'>, values: Readonly<Record<string, unknown>>) =>
   o.key in values ? values[o.key] : o.value;
 
-/** WF-002 묶음 켜기 칸: 거느린 칸 노드(controls)가 있는 스위치. */
 export const isGroupSwitch = (o: Pick<WorkflowOptionDto, 'controls'>) => o.controls !== undefined;
 
 type RunOption = Pick<WorkflowOptionDto, 'key' | 'node' | 'kind' | 'value' | 'controls'>;
 export interface ImageCard<T> {
   readonly option: T;
-  /** 이 이미지를 거느린 묶음 스위치(카드에 붙는다). */
   readonly toggle?: T;
 }
 export interface RunFields<T> {
-  /** 이미지가 둘 이상이면 캐러셀 카드, 아니면 비어 있고 이미지는 rest에 남는다. */
   readonly images: readonly ImageCard<T>[];
   readonly rest: readonly T[];
-  /** 꺼진 묶음 안 칸(실행에 안 들어감). 빼지 않고 흐리게 둬 화면이 흔들리지 않는다. */
   readonly off: ReadonlySet<string>;
 }
 
