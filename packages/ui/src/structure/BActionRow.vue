@@ -4,7 +4,7 @@ withDefaults(defineProps<{ title: string; note?: string; tone?: 'ink' | 'danger'
 </script>
 <template>
   <div class="ar">
-    <div class="ar__text" role="status">
+    <div class="ar__text">
       <p class="ar__title" :class="tone">{{ title }}</p>
       <p v-if="note" class="ar__note">{{ note }}</p>
     </div>

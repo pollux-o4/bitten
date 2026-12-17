@@ -179,20 +179,6 @@
   }
 }
 /* 동작 줄이기: 브랜드 마크 그대로, 숨쉬기만 */
-@media (prefers-reduced-motion: reduce) {
-  .bl-svg .mark-body,
-  .bl-bite,
-  .bl-crumb {
-    animation: none;
-  }
-  .bl-b2,
-  .bl-b3 {
-    transform: scale(0);
-  }
-  .bl-svg {
-    animation: bl-breathe var(--dur-loop) linear infinite;
-  }
-}
 @keyframes bl-breathe {
   50% {
     opacity: 0.55;

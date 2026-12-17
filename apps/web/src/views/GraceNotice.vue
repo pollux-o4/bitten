@@ -9,7 +9,7 @@ const { plan } = usePlan();
 const days = computed(() => plan.value && planView(plan.value).graceDays);
 </script>
 <template>
-  <BTile v-if="days" class="grace" role="status">
+  <BTile v-if="days" class="grace">
     <BIcon name="alert" />
     <p>{{ t('plan.grace.message', { days }) }}</p>
     <BPressButton variant="secondary" @click="$emit('renew')">{{ t('plan.grace.renew') }}</BPressButton>

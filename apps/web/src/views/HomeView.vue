@@ -77,7 +77,6 @@ onMounted(async () => {
 <template>
   <section class="view" :data-wide-content="!layout.connect || undefined">
     <BAura :active="!!now" />
-    <header class="head"><h1 class="b-tab-title">{{ t('home.title.default') }}</h1></header>
     <p v-if="lowSpace" data-testid="home-space-low" class="b-meta">{{ t('space.low.banner', { free: lowFreeLabel }) }}</p>
     <!-- 넓은 칸: 만들기 | 결과 2열, 최근은 그 아래 한 줄 전체. 좁은 칸은 같은 순서로 쌓인다. -->
     <div class="home" :class="{ duo: !layout.connect }">

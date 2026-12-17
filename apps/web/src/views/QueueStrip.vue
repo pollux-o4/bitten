@@ -49,7 +49,6 @@ async function stop(ids: readonly string[]) {
         <BPressButton variant="plain" type="button" @click="stop(lineup.map((j) => j.id))">{{ t('queue.action.all') }}</BPressButton>
       </li>
     </ol>
-    <p class="b-sr" role="status">{{ notice }}</p>
   </details>
 </template>
 <style scoped>
@@ -81,6 +80,4 @@ summary:focus-visible{outline:2px solid var(--tint);outline-offset:2px}
 .what small{color:var(--ink-muted);font-variant-numeric:tabular-nums}
 .outside{color:var(--ink-muted)}
 .all{display:flex;justify-content:flex-end}
-.b-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;margin:0}
-@media (prefers-reduced-motion:reduce){.busy .dot{animation:none}.chev{transition:none}}
 </style>

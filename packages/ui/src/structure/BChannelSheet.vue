@@ -88,8 +88,8 @@ const confirmRemove = () => {
       <input v-if="typing" v-model="freshAbout" class="input" :maxlength="aboutMax" :aria-label="t('feed.channel.about')" :placeholder="t('feed.channel.about')" />
       <p v-if="quota.kind === 'open'" class="b-meta hint">{{ t('feed.channel.remaining', { n: quota.left }) }}</p>
     </form>
-    <p v-else class="limit" role="status"><BIcon name="lock" :size="16" />{{ t('feed.channel.limit', { max: limit }) }}</p>
-    <p v-if="error" class="err" role="alert">{{ error }}</p>
+    <p v-else class="limit"><BIcon name="lock" :size="16" />{{ t('feed.channel.limit', { max: limit }) }}</p>
+    <p v-if="error" class="err">{{ error }}</p>
 
     <p v-if="!channels.length" class="b-meta empty">{{ t('feed.channel.empty') }}</p>
     <section v-else class="group">

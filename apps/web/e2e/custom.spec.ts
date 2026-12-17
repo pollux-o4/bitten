@@ -1,6 +1,7 @@
 import { crc32, deflateSync } from 'node:zlib';
 import { expect, test } from '@playwright/test';
 import { importGraph, setSlotMode, slot } from './steps/custom';
+import { expectTab } from './support/nav';
 
 /** 단색 RGB PNG(진짜 파일). host는 머리에서 크기를 읽는다(EDIT-002). */
 function png(width: number, height: number, rgb: [number, number, number]): Buffer {
@@ -44,7 +45,7 @@ test('cus_001_e2e 워크플로를 커스텀으로 올려 필요한 옵션만 바
   await expect(page.getByRole('listitem').filter({ hasText: '샘플링' })).toBeVisible();
 
   await page.getByRole('button', { name: '커스텀으로' }).click();
-  await expect(page.getByRole('heading', { name: '홈', exact: true })).toBeVisible();
+  await expectTab(page, '홈');
   // 화면이 바뀌므로 무엇이 생겼는지 알린다(되돌리기 포함).
   await expect(page.getByText(`홈에 커스텀 「${name}」 추가`)).toBeVisible();
   // 승격하면 바로 칸 선택으로 간다(CUS-001 추가 흐름).
@@ -81,7 +82,7 @@ test('cus_001_e2e 워크플로를 커스텀으로 올려 필요한 옵션만 바
   await viewer.getByRole('button', { name: '더보기' }).click(); // 드문 동작은 더보기 안(GAL-001)
   await viewer.getByRole('menuitem', { name: '입력으로 쓰기' }).click();
   await expect(viewer).toBeHidden();
-  await expect(page.getByRole('heading', { name: '홈', exact: true })).toBeVisible();
+  await expectTab(page, '홈');
   await expect(page.getByRole('img', { name: '이미지' })).toBeVisible();
 });
 

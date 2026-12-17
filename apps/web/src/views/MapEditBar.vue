@@ -23,7 +23,7 @@ useSurfaceMorph(bar, () => props.editor.editing.value);
     </template>
     <ToolButton v-else icon="edit" :label="t('workflow.layout.toolbar')" @click="editor.editing.value = true" />
   </div>
-  <p v-if="editor.failed.value" class="b-err glass thick failed" role="alert">
+  <p v-if="editor.failed.value" class="b-err glass thick failed">
     <BIcon name="alert" :size="16" />{{ t('workflow.edit.saveFailed', { error }) }}
     <BPressButton variant="secondary" @click="editor.reopen">{{ t('workflow.layout.reopen') }}</BPressButton>
   </p>

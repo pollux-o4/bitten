@@ -6,7 +6,7 @@ defineProps<{ message: string; action?: string; tone?: 'default' | 'danger' }>()
 defineEmits<{ action: [] }>();
 </script>
 <template>
-  <div class="toast glass" :class="tone" role="status" aria-live="polite">
+  <div class="toast glass" :class="tone">
     <span>{{ message }}</span>
     <button v-if="action" type="button" @click="$emit('action')">{{ action }}</button>
   </div>

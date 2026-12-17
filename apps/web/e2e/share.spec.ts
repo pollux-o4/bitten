@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { expectTab } from './support/nav';
 
 // share_002_settings_wired (SHARE-001 흐름 + SHARE-014 기기 공유 링크·초대 QR, 1회용·기억은 host 단위·SHARE-001.feature·share_002_trust_remembered가 맡는다): 설정에서 켜기·공개·초대(실제 /api/share) → 참여자가 링크 → 이름 → 만들기 → 갤러리.
 // 함께 쓰기 켜기는 공유 host 전체를 바꾸므로 @global.
@@ -67,23 +68,23 @@ test('share_002_settings_wired 설정에서 켜고 만든 초대 링크로 들�
     .click();
   await member.getByRole('button', { name: '들어가기' }).click();
   // 참여자 홈은 방장 홈과 같은 화면(SHARE-003).
-  await expect(member.getByRole('heading', { name: '홈', exact: true })).toBeVisible();
+  await expectTab(member, '홈');
   await expect(member).not.toHaveURL(/#join/);
   // 참여자 설치 배너: 방장 PC 안내('휴대폰·노트북에서 앱으로')가 아니라 이 기기 설치 안내가 뜨고, 누르면 설정 탭으로 이동한다.
   await member.evaluate(() => localStorage.removeItem('bitten-install-guide'));
   await member.reload();
-  await expect(member.getByRole('heading', { name: '홈', exact: true })).toBeVisible();
+  await expectTab(member, '홈');
   await expect(member.getByText('앱으로 설치')).toBeVisible();
   await expect(member.getByText('휴대폰·노트북에서 앱으로')).toHaveCount(0);
   await member.getByRole('button', { name: '안내 보기' }).click();
-  await expect(member.getByRole('heading', { name: '설정', exact: true })).toBeVisible();
+  await expectTab(member, '설정');
   await expect(member.getByText('방장 PC')).toHaveCount(0);
   await expect(member.getByText('앱 설치', { exact: true }).first()).toBeVisible();
   // SHARE-014 8: 받은 쪽도 되돌려 초대하는 길이 설정에 있다.
   await expect(member.getByText('내 PC도 열기').first()).toBeVisible();
   await expect(member.getByRole('button', { name: '안내 보기' })).toHaveCount(0);
   await member.getByRole('button', { name: '홈' }).click();
-  await expect(member.getByRole('heading', { name: '홈', exact: true })).toBeVisible();
+  await expectTab(member, '홈');
   // 방장 홈과 같은 커스텀 칸: 이름은 사람 말(프롬프트), 실행 단추도 같다.
   await member.getByRole('textbox', { name: '프롬프트' }).fill(`참여자 그림 ${tag}`);
   await member.getByRole('button', { name: '실행' }).click();
@@ -95,7 +96,7 @@ test('share_002_settings_wired 설정에서 켜고 만든 초대 링크로 들�
   // 폴링이 타일을 다시 그리는 순간의 누르기는 놓칠 수 있다: 갤러리가 뜰 때까지 다시 누른다.
   await expect(async () => {
     await made.click();
-    await expect(member.getByRole('heading', { level: 1, name: '갤러리' })).toBeVisible({ timeout: 1_000 });
+    await expectTab(member, '갤러리');
   }).toPass({ timeout: 10_000 });
 
   // SHARE-006 · ADR-0028 · GAL-001 5: 방장과 같은 입구 — 고르기에서 한 장 → 피드에 올리기(그림 바이트는 protobuf 본문) → 피드에 뜬다.
@@ -146,7 +147,7 @@ test('share_002_settings_wired 설정에서 켜고 만든 초대 링크로 들�
   await expect(member.getByText(`안녕 방장 ${tag}`)).toBeVisible();
   // 말풍선은 바로 보이고(보낼 글함), host에 닿으면 「보내는 중」이 걷힌다.
   await expect(member.getByText('보내는 중')).toHaveCount(0, { timeout: 10_000 });
-  await expect(member.getByRole('alert')).toHaveCount(0);
+  await expect(member.locator('.b-err')).toHaveCount(0);
   await page.goto('/#gallery/dm');
   await expect(page.getByText(`안녕 방장 ${tag}`)).toBeVisible({ timeout: 10_000 });
   await page.getByRole('button', { name: /민지/ }).first().click();
@@ -154,7 +155,7 @@ test('share_002_settings_wired 설정에서 켜고 만든 초대 링크로 들�
   await reply.fill(`반가워 ${tag}`);
   await reply.press('Enter');
   await expect(page.getByText(`반가워 ${tag}`)).toBeVisible();
-  await expect(page.getByRole('alert')).toHaveCount(0);
+  await expect(page.locator('.b-err')).toHaveCount(0);
   // 열어 둔 대화에 새로고침 없이 들어온다.
   await expect(member.getByText(`반가워 ${tag}`)).toBeVisible({ timeout: 15_000 });
 

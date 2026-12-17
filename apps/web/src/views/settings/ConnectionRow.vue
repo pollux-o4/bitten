@@ -20,7 +20,7 @@ const STATE_TEXT = {
       </div>
       <div class="tail"><slot /></div>
     </div>
-    <p v-if="error" class="b-err inline-err" role="alert"><BIcon name="alert" :size="16" />{{ error }}</p>
+    <p v-if="error" class="b-err inline-err"><BIcon name="alert" :size="16" />{{ error }}</p>
   </li>
 </template>
 <style scoped>

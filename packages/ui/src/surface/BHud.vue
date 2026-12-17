@@ -6,7 +6,7 @@ defineProps<{ title: string; detail?: string; progress: number }>();
 </script>
 <template>
   <!-- 위계(Live Activity): 무엇(제목, 폭 전체) → 어디쯤(작은 링 + 상태). 좁은 칸에서도 제목이 링에 폭을 뺏기지 않는다. -->
-  <div class="hud glass" role="status">
+  <div class="hud glass">
     <b class="title">{{ title }}</b>
     <span class="row"><span class="ring" :style="{ '--p': progress }" aria-hidden="true" /><small v-if="detail">{{ detail }}</small></span>
   </div>

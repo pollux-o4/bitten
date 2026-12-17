@@ -20,7 +20,7 @@ function collectSourceFiles(dir: string, root: string): string[] {
 
 describe('copy SSoT', () => {
   it('gal_001_interpolates_placeholders_and_plain_keys', () => {
-    expect(t('gallery.title.default')).toBe('갤러리');
+    expect(t('nav.gallery.label')).toBe('갤러리');
     expect(t('gallery.count.label', { count: 12 })).toBe('12장');
     expect(t('gallery.trash.retention', { days: 30 })).toBe('30일 지나면 자동 삭제');
     expect(t('gallery.select.count', { count: 3 })).toBe('3장 선택');

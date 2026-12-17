@@ -10,17 +10,17 @@ withDefaults(defineProps<{ label: string; rows?: number; kind?: 'rows' | 'post' 
 });
 </script>
 <template>
-  <div v-if="kind === 'post'" class="sk-post" role="status" :aria-label="label">
+  <div v-if="kind === 'post'" class="sk-post" :aria-label="label">
     <div v-for="i in rows" :key="i" class="post" aria-hidden="true">
       <div class="head"><span class="face" /><span class="sk__line short" /></div>
       <div class="pic" />
       <span class="sk__line cap" />
     </div>
   </div>
-  <div v-else-if="kind === 'grid'" class="sk-grid" role="status" :aria-label="label">
+  <div v-else-if="kind === 'grid'" class="sk-grid" :aria-label="label">
     <span v-for="i in rows * 3" :key="i" class="cell" :style="{ aspectRatio: ratio }" aria-hidden="true" />
   </div>
-  <div v-else class="sk" role="status" :aria-label="label">
+  <div v-else class="sk" :aria-label="label">
     <div v-for="i in rows" :key="i" class="sk__row" aria-hidden="true">
       <span class="sk__glyph" /><span class="sk__text"><span class="sk__line" /><span class="sk__line short" /></span>
     </div>
@@ -45,5 +45,4 @@ withDefaults(defineProps<{ label: string; rows?: number; kind?: 'rows' | 'post' 
 .pic,.cell{background:color-mix(in srgb,var(--ink) 7%,transparent)}
 .sk__row,.post,.cell{animation:sk-breathe var(--dur-loop) linear infinite}
 @keyframes sk-breathe{50%{opacity:.45}}
-@media (prefers-reduced-motion: reduce){.sk__row,.post,.cell{animation:none}}
 </style>

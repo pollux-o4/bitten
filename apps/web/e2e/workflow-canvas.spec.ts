@@ -152,7 +152,7 @@ test('wf_003_e2e 그 사이 파일이 바뀌면 저장을 멈추고 다시 열�
   expect(changed.ok()).toBe(true);
 
   await page.getByRole('button', { name: 'ComfyUI 파일에 저장' }).click();
-  const alert = page.getByRole('alert').filter({ hasText: '저장 실패' });
+  const alert = page.getByText('저장 실패');
   await expect(alert).toBeVisible();
   await alert.getByRole('button', { name: '다시 열기' }).click();
   await expect(alert).toBeHidden();

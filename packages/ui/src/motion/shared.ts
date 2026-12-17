@@ -65,14 +65,7 @@ export function useSharedEnter(id: string) {
  */
 export async function flyBack(id: string, el: HTMLElement): Promise<boolean> {
   const to = shared.rect(id);
-  if (
-    !to ||
-    !to.width ||
-    to.bottom < 0 ||
-    to.top > innerHeight ||
-    matchMedia('(prefers-reduced-motion: reduce)').matches
-  )
-    return false;
+  if (!to || !to.width || to.bottom < 0 || to.top > innerHeight) return false;
   const seen = el.getBoundingClientRect();
   const was = el.style.transform;
   el.style.transform = 'none';

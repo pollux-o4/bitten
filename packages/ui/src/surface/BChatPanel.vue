@@ -115,7 +115,7 @@ watch(
           <li v-for="(s, i) in starters" :key="s" :style="{ '--i': i }"><button type="button" @click="send(s)"><span>{{ s }}</span><BIcon name="chevron" :size="16" /></button></li>
         </ul>
       </div>
-      <TransitionGroup v-else name="turn" tag="ol" class="turns" aria-live="polite">
+      <TransitionGroup v-else name="turn" tag="ol" class="turns">
         <li v-for="turn in turns" :key="turn.id" :class="turn.role">
           <template v-if="turn.role === 'user'">
             <div v-if="turn.images?.length" class="shots"><img v-for="src in turn.images" :key="src" :src="src" alt="" /></div>
@@ -126,9 +126,9 @@ watch(
               <summary><span class="dot" :class="{ on: pending(turn) }" />{{ pending(turn) ? t('assist.thought.live') : t('assist.thought.label') }}<BIcon name="chevron" :size="14" /></summary>
               <p>{{ turn.thinking }}</p>
             </details>
-            <div v-else-if="pending(turn)" class="wait" role="status" :aria-label="t('assist.thought.live')"><slot name="avatar" mood="think" :size="28" /><i /><i /><i /></div>
+            <div v-else-if="pending(turn)" class="wait" :aria-label="t('assist.thought.live')"><slot name="avatar" mood="think" :size="28" /><i /><i /><i /></div>
             <BChatReply v-if="turn.content" :text="turn.content" :live="streaming && turn === last" @use="(p) => emit('use', p)" />
-            <p v-if="turn.error" class="err" role="alert">
+            <p v-if="turn.error" class="err">
               <BIcon name="alert" :size="16" /><span>{{ turn.error }}</span>
               <button v-if="turn === last" type="button" @click="emit('retry')">{{ t('assist.action.retry') }}</button>
             </p>
@@ -138,7 +138,7 @@ watch(
     </div>
 
     <form class="compose" @submit.prevent="send()" @dragover.prevent @drop.prevent="attach(Array.from($event.dataTransfer?.files ?? []))">
-      <p v-if="notice" class="notice" role="status">{{ notice }}</p>
+      <p v-if="notice" class="notice">{{ notice }}</p>
       <TransitionGroup v-if="attachments?.length" name="chip" tag="ul" class="tray">
         <li v-for="(src, i) in attachments" :key="src">
           <img :src="src" alt="" />

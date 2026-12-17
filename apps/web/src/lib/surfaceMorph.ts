@@ -25,8 +25,6 @@ function motionTokens(el: Element) {
   };
 }
 
-const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-
 function expand(el: HTMLElement, from: DOMRect, to: DOMRect) {
   const m = motionTokens(el);
   const full = `inset(0 0 0 0 round ${getComputedStyle(el).borderRadius})`;
@@ -92,8 +90,7 @@ export function useSurfaceMorph(el: Ref<HTMLElement | undefined>, open: () => bo
       const e = el.value;
       if (!e || !from) return;
       const to = e.getBoundingClientRect();
-      if (reduced()) e.animate([{ opacity: 0.4 }, { opacity: 1 }], { duration: motionTokens(e).close });
-      else if (on) expand(e, from, to);
+      if (on) expand(e, from, to);
       else if (ghost) collapse(e, ghost, from, to);
     },
     { flush: 'post' },

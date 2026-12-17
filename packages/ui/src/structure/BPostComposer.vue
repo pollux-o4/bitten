@@ -39,7 +39,7 @@ const ready = computed(() => !empty.value && !tooLong.value && agreed.value && !
     <!-- 시스템 글칸(BWell): 기본 크기 조절 손잡이 없이 내용만큼 자란다 -->
     <div class="field" :class="{ over: tooLong }">
       <BWell v-model="body" :rows="4" :label="t('feed.compose.body')" :placeholder="t('feed.compose.placeholder')" />
-      <span class="count" aria-live="polite">{{ t('feed.compose.count', { n: length, max: textMax }) }}</span>
+      <span class="count">{{ t('feed.compose.count', { n: length, max: textMax }) }}</span>
     </div>
     <BAttachmentStrip v-if="attachments.length" v-model="attachments" />
     <div class="row">
@@ -53,7 +53,7 @@ const ready = computed(() => !empty.value && !tooLong.value && agreed.value && !
       <span class="b-meta tally">{{ t('feed.compose.attachCount', { n: attachments.length, max: attachMax }) }}</span>
     </div>
     <p v-if="full" class="note">{{ t('feed.compose.full', { max: attachMax }) }}</p>
-    <p v-if="notice" class="note warn" role="status"><BIcon name="alert" :size="16" />{{ notice }}</p>
+    <p v-if="notice" class="note warn"><BIcon name="alert" :size="16" />{{ notice }}</p>
     <fieldset v-if="channels.length" class="chans">
       <legend class="b-meta">{{ t('feed.compose.channel') }}</legend>
       <div class="scroll b-scroll-x">

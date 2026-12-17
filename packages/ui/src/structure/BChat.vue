@@ -55,7 +55,7 @@ watch(
 <template>
   <section class="chat">
     <header class="head"><slot name="head" /></header>
-    <ol ref="list" class="talk b-scroll-y" aria-live="polite" @scroll.passive="onScroll">
+    <ol ref="list" class="talk b-scroll-y" @scroll.passive="onScroll">
       <li class="note b-meta"><slot name="note" /></li>
       <template v-for="m in rows" :key="m.id">
         <li v-if="m.dayBreak" class="day" role="separator">{{ m.day }}</li>
@@ -97,5 +97,4 @@ watch(
 .fail{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:0 4px;padding:2px 2px 0;color:var(--danger);font-size:var(--fs-footnote)}
 .act{white-space:nowrap;min-height:var(--touch);padding:0 6px;border:0;background:none;color:var(--tint-ink);font:inherit;font-weight:650;cursor:pointer}
 .foot{padding:8px 12px calc(8px + env(safe-area-inset-bottom));border-top:1px solid var(--tile-edge)}
-@media (prefers-reduced-motion:reduce){.talk{scroll-behavior:auto}}
 </style>

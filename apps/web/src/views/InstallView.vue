@@ -40,7 +40,7 @@ const phone = computed(() => props.here.role === 'remote');
               <BPressButton v-if="current.actions.some((a) => a.kind === 'recheck')" variant="plain" :loading="checking" @click="emit('recheck')">{{ t('install.step.recheck') }}</BPressButton>
             </div>
           </article>
-          <article v-else key="done" class="card finish" role="status">
+          <article v-else key="done" class="card finish">
             <span class="seal" aria-hidden="true"><BIcon name="check" :size="32" class="b-ink" /></span>
             <h2>{{ t(phone ? 'install.steps.donePhone' : 'install.steps.doneDesktop') }}</h2>
             <p class="note">{{ t(phone ? 'install.steps.donePhoneNote' : 'install.steps.doneDesktopNote') }}</p>

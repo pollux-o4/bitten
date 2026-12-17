@@ -118,7 +118,7 @@ async function pick(file: string | null) {
     <BError :text="o.modelError.value" />
     <Transition :name="push === 'fwd' ? 'v-push-fwd' : 'v-push-back'" mode="out-in">
       <div :key="view ?? MODEL_DIR_ROOT" class="pane">
-      <p v-if="failed" class="empty" role="alert">{{ t('official.link.failed') }}</p>
+      <p v-if="failed" class="empty">{{ t('official.link.failed') }}</p>
       <p v-else-if="!loading && !shown.length && !folders.length" class="empty">{{ t('official.link.none') }}</p>
       <ul v-if="folders.length" class="group rows folders" :aria-label="t('official.link.folders')">
         <BListRow v-for="d in folders" :key="d.dir" icon="folder" :title="d.dir" :meta="folderMeta(d)" @select="folder = d.dir" />

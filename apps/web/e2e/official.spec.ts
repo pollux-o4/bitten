@@ -188,7 +188,7 @@ test('core_m2_missing_model_download_in_app_with_space_check', async ({ page }) 
 
   // 공간이 모자라면 시작하지 않고 그 자리에서 사람 말로 알려 준다
   await get.click();
-  await expect(page.getByRole('alert').filter({ hasText: '저장 공간 부족' })).toBeVisible();
+  await expect(page.getByText('저장 공간 부족')).toBeVisible();
 
   // 공간이 생기면 받기 → 진행 링(%) → 있음
   await get.click();

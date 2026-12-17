@@ -116,5 +116,4 @@ onBeforeUnmount(() => {
 /* 처음 펼칠 때만 줄마다 조금씩 늦게(스크롤로 새로 그려지는 칸은 그대로) */
 .pgrp.entering .pgrp__cell{animation:pgrp-cell var(--dur-enter) var(--ease-out) backwards;animation-delay:calc(var(--row) * 40ms)}
 @keyframes pgrp-cell{from{opacity:0;transform:translateY(6px)}}
-@media (prefers-reduced-motion: reduce){@keyframes pgrp-cell{from{opacity:0}}}
 </style>

@@ -45,7 +45,7 @@ function send() {
       <span class="field-label" aria-hidden="true">{{ texts.url }}</span>
       <BWell v-model="form.url" :label="texts.url" :rows="1" :placeholder="texts.urlPlaceholder" inputmode="url" autocapitalize="off" autocomplete="off" spellcheck="false" @enter="send" />
     </label>
-    <p v-if="busy && note" class="note" role="status">{{ note }}</p>
+    <p v-if="busy && note" class="note">{{ note }}</p>
     <BError v-else-if="invalid || error" :text="invalid || error" />
     <div class="b-row">
       <BPressButton variant="secondary" type="button" :disabled="busy" @click="emit('cancel')">{{ t('common.action.cancel') }}</BPressButton>

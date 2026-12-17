@@ -14,7 +14,7 @@ const emit = defineEmits<{ press: [action: string] }>();
   <div class="actions">
     <div v-for="a in actions" :key="a.action" class="action">
       <BPressButton variant="secondary" class="btn" :loading="busy === a.action" :disabled="!!busy && busy !== a.action" @click="emit('press', a.action)">{{ a.name }}</BPressButton>
-      <p v-if="error?.action === a.action" class="b-err" role="alert">{{ t('workflow.action.failed', { reason: error.text }) }}</p>
+      <p v-if="error?.action === a.action" class="b-err">{{ t('workflow.action.failed', { reason: error.text }) }}</p>
     </div>
   </div>
 </template>

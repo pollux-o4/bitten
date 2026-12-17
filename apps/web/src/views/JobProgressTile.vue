@@ -66,5 +66,4 @@ const tile = computed(() => ({
 .sq{width:11px;height:11px;border-radius:calc(var(--r-photo) / 2);background:currentColor;transition:transform var(--dur-fast) var(--ease-out)}
 .stop[aria-busy] .sq{animation:breathe var(--dur-loop) ease-in-out infinite}
 @keyframes breathe{50%{transform:scale(.6);opacity:.5}}
-@media (prefers-reduced-motion:reduce){.stop[aria-busy] .sq{animation:none;opacity:.5}}
 </style>

@@ -232,10 +232,7 @@ defineExpose({ close });
           <BPressButton variant="media" shape="round" :label="t('feed.story.send')" :disabled="!reply.trim()" @click="sendReply">
             <BIcon name="send" :size="20" />
           </BPressButton>
-          <span class="sr" role="status">{{ sent ? t('feed.story.sent') : '' }}</span>
         </form>
-        <button type="button" class="sr" @click="toPrev">{{ t('feed.story.prev') }}</button>
-        <button type="button" class="sr" @click="toNext">{{ t('feed.story.next') }}</button>
       </div>
     </div>
   </Teleport>
@@ -264,8 +261,6 @@ defineExpose({ close });
 .reply::placeholder{color:rgba(255,255,255,.8)}
 .reply:focus-visible{outline:2px solid #fff;outline-offset:1px}
 .liked :deep(svg){color:var(--danger);fill:currentColor}
-.sr{position:absolute;width:1px;height:1px;min-width:0;min-height:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0;padding:0}
-.sr:focus-visible{position:absolute;top:50%;left:8px;width:auto;height:auto;clip-path:none;padding:8px 12px;border-radius:var(--r-pill);background:rgba(0,0,0,.6);color:#fff}
 .sr:last-of-type:focus-visible{left:auto;right:8px}
 @media (min-width:768px){
   .card{width:auto;height:min(92dvh,900px);aspect-ratio:9/16;border-radius:var(--r-sheet)}

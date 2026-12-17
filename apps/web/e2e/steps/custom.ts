@@ -1,4 +1,5 @@
 import { expect, type Locator, type Page } from '@playwright/test';
+import { expectTab } from '../support/nav';
 
 // CUS-001
 export type SlotMode = '고정' | '나' | '친구';
@@ -40,5 +41,5 @@ export const expectPromptExposed = (page: Page) => expect(slot(page, '프롬프�
 
 export async function saveCustom(page: Page) {
   await page.getByRole('button', { name: /^저장/ }).click();
-  await expect(page.getByRole('heading', { name: '홈', exact: true, level: 1 })).toBeVisible();
+  await expectTab(page, '홈');
 }

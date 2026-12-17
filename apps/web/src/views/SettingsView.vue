@@ -71,7 +71,6 @@ watch(() => state.offline, loadAll);
   <section class="view">
     <template v-if="!page">
       <header class="head">
-        <h1 class="b-tab-title">{{ t('settings.title.default') }}</h1>
         <BSearch v-model="query" class="find" :label="t('settings.search.label')" :placeholder="t('settings.search.label')" @keydown.enter="openFirst" />
         <BPressButton shape="round" href="#help" :label="t('settings.help.open')"><BIcon name="help" :size="20" /></BPressButton>
       </header>
@@ -79,7 +78,7 @@ watch(() => state.offline, loadAll);
         <BListGroup v-if="hitRows.length" :title="t('settings.search.label')" :count="hitRows.length">
           <BListRow v-for="r in hitRows" :key="r.id" :title="pageTitle(r.id)" :meta="r.meta" :icon="r.icon" @select="route.open(r.id)" />
         </BListGroup>
-        <p v-else class="b-meta none" role="status">{{ t('settings.search.none', { query: query.trim() }) }}</p>
+        <p v-else class="b-meta none">{{ t('settings.search.none', { query: query.trim() }) }}</p>
       </div>
       <div v-else class="map">
         <BListGroup v-for="g in groups" :key="g.group" :title="groupTitle(g.group)">

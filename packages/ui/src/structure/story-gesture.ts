@@ -1,6 +1,5 @@
 import { onBeforeUnmount, type Ref, ref } from 'vue';
 import { rubber, storyDismiss, storySwipe } from './story';
-import { reducedMotion } from './story-motion';
 
 // SHARE-015 손짓: 탭(좌·우) · 길게 누르기(멈춤) · 아래 쓸기(닫기) · 좌우 쓸기(사람). 끄는 동안은 1:1, 놓으면 빠르기를 이은 스프링.
 const HOLD_MS = 220;
@@ -37,10 +36,6 @@ export function useStoryGesture(h: StoryGestureHooks) {
   }
   function springHome(vx: number, vy: number) {
     cancelAnimationFrame(frame);
-    if (reducedMotion()) {
-      offset = { x: 0, y: 0 };
-      return paint();
-    }
     let v = { x: vx, y: vy };
     let prev = performance.now();
     const step = (now: number) => {

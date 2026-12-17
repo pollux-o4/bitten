@@ -34,7 +34,7 @@ const { copied, ask } = useAsk(() => t('share.welcome.askText', { host: props.ho
         <BPressButton variant="plain" @click="emit('signin')">{{ t('share.welcome.signin') }}</BPressButton>
         <BPressButton v-if="passkey" variant="plain" :loading="busy" @click="emit('passkey')">{{ t('share.join.passkey') }}</BPressButton>
       </div>
-      <p v-if="notice" class="b-err" role="alert">{{ notice }}</p>
+      <p v-if="notice" class="b-err">{{ notice }}</p>
     </form>
   </BTile>
 </template>

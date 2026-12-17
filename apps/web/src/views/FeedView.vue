@@ -230,7 +230,6 @@ defineExpose({ reload: reloadAll, items });
     <template v-else>
       <BPageBar sticky quiet class="head" :title="t('feed.dock.feed')" :actions="nav.head.value" @select="nav.run">
         <template v-if="phase === 'ready'" #title>
-          <h2 class="b-tab-title">{{ t('feed.dock.feed') }}</h2>
           <BChannelBar v-model="currentChannel" class="chans" :channels="channels" @manage="channelSheet = true" />
         </template>
       </BPageBar>

@@ -89,7 +89,7 @@ watch(
       </div>
     </form>
     <div ref="body" class="body b-scroll-y" tabindex="-1" :inert="folded && floating ? true : undefined">
-      <p v-if="blocked" class="b-err" role="alert">
+      <p v-if="blocked" class="b-err">
         <BIcon name="alert" :size="16" />{{ t('workflow.blocked.body', { reason: blocked }) }}
       </p>
       <BError :text="error" />
@@ -112,8 +112,6 @@ watch(
   </BDetentSheet>
 </template>
 <style scoped>
-/* 시트에선 손잡이가 제목이라 스크린 리더용으로만 남김 */
-.docked .overview.title{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .head{flex:none;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;padding:6px var(--pad-tile) 12px;border-bottom:1px solid color-mix(in srgb,var(--ink) 8%,transparent)}
 :not(.docked)>.head{padding:4px var(--pad-tile) 12px}
 :not(.docked)>.head>.fold-btn{margin-right:calc(4px - var(--pad-tile))}

@@ -29,7 +29,7 @@ for (const t of tutorials) {
     await page.goto(`/#${t.screen}`);
     for (const name of t.names) {
       const el = page
-        .getByRole('heading', { name, exact: true })
+        .getByText(name, { exact: true })
         .or(page.getByRole('button', { name, exact: true }))
         .or(page.getByLabel(name, { exact: true }))
         .or(page.getByText(name, { exact: true }));

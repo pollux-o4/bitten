@@ -10,7 +10,7 @@ test.beforeEach(({ page }) => page.setViewportSize({ width: 320, height: 640 }))
 test('ui_007_e2e 좁은 화면에서도 화면이 옆으로 밀리지 않는다', { tag: '@layout' }, async ({ page }) => {
   for (const view of ['home', 'gallery', 'vault', 'workflow', 'models', 'settings']) {
     await page.goto(`/#${view}`);
-    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await expect(page.locator('[aria-current="page"]')).toBeVisible();
     expect(await layoutFaults(page), view).toEqual([]);
   }
 });

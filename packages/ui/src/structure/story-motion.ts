@@ -2,7 +2,6 @@ import { type Box, invert, transformOf } from '../motion/flip';
 
 // SHARE-015 열기·닫기: 누른 동그라미(origin)에서 커지고 그리로 줄어든다. 움직임 줄이기면 페이드만.
 
-export const reducedMotion = () => globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 const css = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 export function cssMs(name: string, fallback: number): number {
   const v = css(name);
@@ -10,7 +9,7 @@ export function cssMs(name: string, fallback: number): number {
   return v.endsWith('ms') ? Number.parseFloat(v) : Number.parseFloat(v) * 1000;
 }
 function fromOrigin(card: HTMLElement, origin: Box | undefined): string | null {
-  if (!origin || reducedMotion()) return null;
+  if (!origin) return null;
   const v = invert(origin, card.getBoundingClientRect(), 'width');
   return v ? transformOf(v) : null;
 }

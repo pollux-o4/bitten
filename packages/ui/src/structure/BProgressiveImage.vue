@@ -67,5 +67,4 @@ async function reveal() {
 .pi__full.is-fade{opacity:1;filter:none;transition:opacity var(--dur-base) var(--ease-out),filter var(--dur-base) var(--ease-out)}
 .pi__full.is-instant{opacity:1;filter:none}
 .pi[data-state='fade'] .pi__ph{opacity:0;transition:opacity 0s var(--dur-base)}
-@media (prefers-reduced-motion: reduce){.pi__full,.pi__full.is-fade{filter:none}}
 </style>

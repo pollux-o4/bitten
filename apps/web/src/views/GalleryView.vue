@@ -259,7 +259,7 @@ onBeforeUnmount(() => {
   <StackView v-if="stackItems" :items="stackItems" @back="route.close" @open="(id) => emit('open', id)" />
   <section v-else class="view gal" :class="{ selecting }">
     <header class="head">
-      <h1 class="b-tab-title">{{ t('gallery.title.default') }}</h1><span class="count" :class="{ gone: !own || !items.length }" :aria-hidden="!own || !items.length">{{ t('gallery.count.label', { count: items.length }) }}</span>
+      <span class="count" :class="{ gone: !own || !items.length }" :aria-hidden="!own || !items.length">{{ t('gallery.count.label', { count: items.length }) }}</span>
       <BSegmented v-model="filter" look="ink" class="filter" :label="t('gallery.filter.label')" :options="filters" />
       <div class="head-end">
         <div class="zoom" :class="{ off: !tools }" :inert="!tools" role="group" :aria-label="t('gallery.density.label')">
@@ -300,8 +300,8 @@ onBeforeUnmount(() => {
       <template #lead>
         <BPressButton variant="on-glass" shape="round" :label="t('common.action.cancel')" @click="cancelBar"><BIcon name="close" /></BPressButton>
         <!-- 피드 「+」 진입 시 한 장만 고르면 바로 올리기로 넘어가므로 안내만 둔다 -->
-        <span v-if="composing" class="sel hint" role="status">{{ t('gallery.shared.pick') }}</span>
-        <BPressButton v-else variant="on-glass" class="sel" :aria-pressed="allPicked" @click="sel.toggleAll"><span aria-live="polite">{{ selLabel }}</span></BPressButton>
+        <span v-if="composing" class="sel hint">{{ t('gallery.shared.pick') }}</span>
+        <BPressButton v-else variant="on-glass" class="sel" :aria-pressed="allPicked" @click="sel.toggleAll"><span>{{ selLabel }}</span></BPressButton>
       </template>
       <template v-if="!composing">
         <BPressButton

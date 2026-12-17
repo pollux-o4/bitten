@@ -82,7 +82,7 @@ const thumb = (i: OfficialWorkflowDto) => (i.thumb ? api.officialThumbUrl(props.
     </div>
 
     <BError :text="o.error.value" />
-    <ul v-if="!o.loaded.value" class="grid" role="status" :aria-label="t('official.list.loading')">
+    <ul v-if="!o.loaded.value" class="grid" :aria-label="t('official.list.loading')">
       <li v-for="n in 12" :key="n" aria-hidden="true">
         <span class="sk sk-art" />
         <span class="sk sk-line" />
@@ -92,7 +92,7 @@ const thumb = (i: OfficialWorkflowDto) => (i.thumb ? api.officialThumbUrl(props.
     <p v-else-if="!o.items.value.length" class="b-meta">{{ t('official.list.empty') }}</p>
     <template v-else>
       <div class="result">
-        <p class="total" role="status">{{ t('official.filter.count', { count: hits.length }) }}</p>
+        <p class="total">{{ t('official.filter.count', { count: hits.length }) }}</p>
         <div v-if="active.length" class="b-chips b-scroll-x tokens">
           <BChip v-for="k in active" :key="`${k.facet}:${k.value}`" pressed :aria-label="t('official.filter.remove', { name: k.name })" @toggle="togglePick(find, k.facet, k.value)">
             {{ k.name }}<BIcon name="close" :size="14" />
