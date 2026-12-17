@@ -13,11 +13,11 @@ const manualClock = () => {
   const queue = new Map<number, (ms: number) => void>();
   let id = 0;
   return {
-    raf: (cb: (ms: number) => void) => {
+    request: (cb: (ms: number) => void) => {
       queue.set(++id, cb);
       return id;
     },
-    caf: (h: number) => void queue.delete(h),
+    cancel: (h: number) => void queue.delete(h),
     pending: () => queue.size,
     run(ms: number) {
       const cbs = [...queue.values()];
@@ -112,7 +112,7 @@ describeFeature(feature, ({ Scenario, ScenarioOutline }) => {
   };
 
   ScenarioOutline(
-    '대기 상태에서 두 창은 비율과 축에 무관하게 대기 사각형 전체로 겹친다',
+    'ui_006_split_seam 대기 상태에서 두 창은 비율과 축에 무관하게 대기 사각형 전체로 겹친다',
     ({ Given, When, Then }, variables) => {
       let tiles: readonly [Box, Box];
       let geom: ReturnType<typeof stageGeometry>;
