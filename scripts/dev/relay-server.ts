@@ -1,5 +1,6 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
+import { pathToFileURL } from 'node:url';
 import { type RawData, WebSocket, WebSocketServer } from 'ws';
 import {
   createRequestTable,
@@ -257,4 +258,16 @@ export async function startRelayServer(options: RelayServerOptions = {}): Promis
       await new Promise<void>((resolve) => server.close(() => resolve()));
     },
   };
+}
+
+const entryPath = process.argv[1];
+if (entryPath && import.meta.url === pathToFileURL(entryPath).href) {
+  const port = Number(process.env.RELAY_PORT ?? '8787');
+  const host = process.env.RELAY_HOST ?? '0.0.0.0';
+  const running = await startRelayServer({ port, host });
+  const shutdown = () => {
+    void running.close().finally(() => process.exit(0));
+  };
+  process.on('SIGINT', shutdown);
+  process.on('SIGTERM', shutdown);
 }
