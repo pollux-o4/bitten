@@ -49,7 +49,6 @@ export {
   readinessOf,
   relinkGraph,
 } from './model-link.ts';
-export * from './model-smart.ts';
 export * from './multi-engine-trust.ts';
 export { MODEL_FILE, requestedPrompt } from './option-role.ts';
 export { progressOf } from './progress.ts';
