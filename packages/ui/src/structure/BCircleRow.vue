@@ -100,6 +100,8 @@ onBeforeUnmount(() => {
 /* 사람 원은 투명도 대신 살짝 눌림(UI-006 칸·버튼 누름): 링 색이 흐려지지 않게. */
 .who.pb.plain:active:not(:disabled){opacity:1;transform:scale(.96)}
 @media (prefers-reduced-motion:reduce){.who.pb.plain:active:not(:disabled){transform:none}}
+.face :deep(.ring-none){padding:0}
+.face :deep(.ring-none .face){border-width:0}
 .plus{position:absolute;right:0;bottom:0;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:var(--tint);color:var(--on-tint);border:2px solid var(--canvas);box-sizing:border-box}
 .me{color:var(--ink-muted)}
 .name{max-width:100%;font-size:var(--fs-caption);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
