@@ -10,7 +10,7 @@
     "apps/host/src/shared-gallery.ts": 612,
     "apps/host/src/store.ts": 304,
     "apps/web/src/lib/noteTranslations/ko.ts": 1617,
-    "apps/web/src/views/FeedView.vue": 329,
+    "apps/web/src/views/FeedView.vue": 325,
     "apps/web/src/views/GalleryView.vue": 352,
     "packages/domain/src/workflow-arrange.ts": 349
   }

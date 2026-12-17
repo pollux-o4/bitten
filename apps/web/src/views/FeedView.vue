@@ -60,15 +60,14 @@ const saves = savesOf(props.side);
 const likes = hostLikes(() => api.value);
 const circle = useCircle(api, items, props.side);
 const { row, person: shownPerson } = circle;
-// 저장 탭: 피드에 온 글은 새 값(좋아요 수 등)으로, 아직 안 온 글은 저장 때 남긴 요약으로.
-const savedItems = computed(() => saves.list.value.map((s) => items.value.find((p) => p.id === s.id) ?? (s as Photo)));
-
+const itemById = computed(() => new Map(items.value.map((p) => [p.id, p])));
+const savedItems = computed(() => saves.list.value.map((s) => itemById.value.get(s.id) ?? (s as Photo)));
 const openId = ref<string>();
 const picked = ref<Photo>();
-const opened = computed(
-  () =>
-    items.value.find((p) => p.id === openId.value) ?? (picked.value?.id === openId.value ? picked.value : undefined),
-);
+const opened = computed(() => {
+  const id = openId.value;
+  return id ? (itemById.value.get(id) ?? (picked.value?.id === id ? picked.value : undefined)) : undefined;
+});
 const pick = (p: Photo) => {
   picked.value = p;
   openId.value = p.id;
@@ -142,7 +141,7 @@ const fromActivity = (id: string) => {
   const item = act.list.value.find((a) => a.id === id)?.item;
   act.markSeen();
   circle.leave();
-  if (item && items.value.some((p) => p.id === item)) openId.value = item;
+  if (item && itemById.value.has(item)) openId.value = item;
 };
 const inActivity = computed(() => circle.place.value.kind === 'activity');
 const leaveActivity = () => {
@@ -158,14 +157,11 @@ const visibleItems = computed(() => feedPosts(items.value));
 const postAttachments = postMedia(api, srcs);
 
 const story = useStory({ api, items, circle, likes, name: nameOfKey, media: postAttachments });
-
 const draft = usePostDraft(api, currentChannel, () => reload());
-/** 3: 내 생성 결과는 갤러리에서 골라 올린다(설정값 함께 고르기 포함, SHARE-006 1~2). */
 const pickMine = () => {
   draft.close();
   emit('compose');
 };
-
 const nav = useFeedNav({
   place: circle.place,
   myKey,
@@ -325,5 +321,5 @@ defineExpose({ reload: reloadAll, items });
 .head.head{padding-left:8px}
 .chans{flex:1;min-width:0}
 .feed{max-width:470px;width:100%;margin:0 auto;display:flex;flex-direction:column}
-.dock{position:fixed;left:0;right:0;bottom:0;z-index:25}
+.dock.dock{position:fixed;left:0;right:0;bottom:0;z-index:25}
 </style>

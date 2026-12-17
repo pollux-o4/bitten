@@ -3,7 +3,9 @@ import type { ActivityDto, LikeStateDto } from '@bitten/contracts';
 import { expect } from 'vitest';
 import { ref } from 'vue';
 import { useActivity } from './lib/activity';
+import type { Place } from './lib/circle';
 import { deviceSaves, hostLikes } from './lib/feed';
+import { useFeedNav } from './lib/feed-nav';
 import type { Photo } from './lib/photo-source';
 
 // SHARE-012 1·2·4·5·7 기기 쪽: 좋아요 낙관적 반영과 되돌리기, 저장 요약은 기기에 남음, 「새 활동」은 기기 로컬 시각.
@@ -86,6 +88,37 @@ describeFeature(feature, ({ Scenario }) => {
     When('한 장의 저장을 풀면', () => saves.set(b, false));
     Then('다시 열어도 한 장만 남는다', () => {
       expect(deviceSaves('member', shelf).list.value.map((p) => p.id)).toEqual(['c1']);
+    });
+  });
+
+  Scenario('share_012_narrow_feed_nav', ({ Given, When, Then }) => {
+    const narrow = ref(true);
+    let nav!: ReturnType<typeof useFeedNav>;
+    Given('좁은 화면(모바일)에서 피드 화면을 열었다', () => {
+      nav = useFeedNav({
+        place: ref<Place>({ kind: 'feed' }),
+        myKey: ref('me'),
+        unread: ref(2),
+        fresh: ref(true),
+        narrow,
+        go: () => {},
+        visit: () => {},
+        exit: () => {},
+        compose: () => {},
+        top: () => {},
+      });
+    });
+    Then('상단 동작은 활동 하나만 두고 하단 피드 막대가 열린다', () => {
+      expect(nav.head.value.map((i) => i.id)).toEqual(['activity']);
+      expect(nav.showDock.value).toBe(true);
+      expect(nav.dock.value.map((i) => i.id)).toEqual(['exit', 'feed', 'compose', 'inbox', 'me']);
+    });
+    When('넓은 화면으로 바뀌면', () => {
+      narrow.value = false;
+    });
+    Then('상단 동작은 올리기·활동·메시지 세 개이고 하단 피드 막대는 닫힌다', () => {
+      expect(nav.head.value.map((i) => i.id)).toEqual(['compose', 'activity', 'inbox']);
+      expect(nav.showDock.value).toBe(false);
     });
   });
 });
