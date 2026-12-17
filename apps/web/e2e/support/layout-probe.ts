@@ -2,7 +2,12 @@ import type { Page } from '@playwright/test';
 
 // UI-007
 export const layoutFaults = (page: Page) =>
-  page.evaluate(() => {
+  page.evaluate(async () => {
+    // 접고 펴는 전환·등장 모션 도중의 중간 모습은 깨짐이 아니다: 끝이 있는 애니메이션이 다 끝난 뒤 잰다.
+    const finite = document
+      .getAnimations()
+      .filter((a) => a.effect?.getComputedTiming().endTime !== Number.POSITIVE_INFINITY);
+    await Promise.all(finite.map((a) => a.finished.catch(() => undefined)));
     const PX = 1;
     const TIGHT = 4;
     const FREE = '.b-scroll-x, svg, canvas, [data-layout-free]';
