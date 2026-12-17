@@ -72,11 +72,12 @@ const viewOptions = computed(() =>
   views.value.map((v) => ({
     value: v.value,
     label: v.value === 'used' ? t('viewer.prompt.used') : t('viewer.prompt.asked'),
-    ...(v.value === 'used' ? { icon: 'sparkles' as const } : {}),
   })),
 );
 const text = computed(() => views.value.find((v) => v.value === view.value)?.text ?? asset.value?.prompt ?? '');
 const close = () => emit('close');
+/** 태그는 # 없이 저장하지만 옛 값엔 #이 붙어 있어 화면에서 한 번만 붙인다 */
+const tags = computed(() => (asset.value?.tags ?? []).map((x) => x.replace(/^#+/, '')).filter(Boolean));
 /** 사용자가 닫을 때(단추·Esc·아래로 쓸기): 사진은 원래 칸으로 돌아가고 나머지는 먼저 옅어진다. */
 const closing = ref(false);
 const dismiss = async () => {
@@ -185,15 +186,16 @@ useModal(root, {
     </div>
     <!-- 시트는 사진 위에 뜬다: 접고 펴도 배치는 그대로, 사진은 transform으로만 맞춘다 -->
     <BSheet :label="t('viewer.info.label')" class="sheet" :class="{ off: !chrome }" :inert="!chrome || undefined" :aria-hidden="!chrome || undefined">
-        <div class="title-row">
-          <div class="prompt-wrap">
-            <BSegmented v-if="views.length > 1" v-model="view" class="views" :label="t('viewer.prompt.label')" :options="viewOptions" data-testid="viewer-prompt-views" />
-            <BClampText :id="`prompt-${asset.id}`" :key="view" v-model:open="expanded" v-model:overflow="clamped" class="prompt" :class="{ strong: !looksStructured(text) }" :text="text" :code="looksStructured(text)" data-testid="viewer-prompt" />
-          </div>
+        <!-- 위에서 아래로 한 번만 읽힌다: 고르기(요청·실제) → 글 → 출처 한 줄 → 다음 할 일 → 도구 -->
+        <div class="head-row">
+          <BSegmented v-if="views.length > 1" v-model="view" class="views" :label="t('viewer.prompt.label')" :options="viewOptions" data-testid="viewer-prompt-views" />
           <slot name="info" :photo="asset" />
         </div>
+        <div class="prompt-wrap">
+          <BClampText :id="`prompt-${asset.id}`" :key="view" v-model:open="expanded" v-model:overflow="clamped" class="prompt" :class="{ strong: !looksStructured(text) }" :text="text" :code="looksStructured(text)" data-testid="viewer-prompt" />
+        </div>
         <div class="meta-row">
-          <p class="meta">{{ meta }}</p>
+          <p class="meta"><span v-if="asset.name" class="name">{{ asset.name }}</span><span v-for="tag in tags" :key="tag" class="tag">#{{ tag }}</span>{{ meta }}</p>
           <BFoldToggle v-if="clamped" v-model="expanded" class="more" :controls="`prompt-${asset.id}`" />
         </div>
         <div class="continue">
@@ -240,17 +242,24 @@ useModal(root, {
 @keyframes pic-in-next{from{translate:12% 0;opacity:.4}}
 @keyframes pic-in-prev{from{translate:-12% 0;opacity:.4}}
 .sheet.off{opacity:0;transform:translateY(16px);visibility:hidden;pointer-events:none;transition:opacity var(--dur-fade) var(--ease-out),transform var(--dur-base) var(--ease-out),visibility 0s var(--dur-base)}
-.title-row{display:flex;flex-wrap:wrap;align-items:flex-start;gap:8px}
-.prompt-wrap{flex:1 1 0;min-width:0;margin:0 0 4px}
+.head-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;min-height:38px;margin:0 0 10px}
+/* 고르기가 있든 없든 머리 줄 키는 같다: 사진을 넘겨도 시트가 덜컹이지 않게 */
+.head-row:empty{display:none}
+.views{flex:none;margin:0}
+.views :deep(.seg__opt){min-height:32px;padding:0 14px}
+/* 이름·태그를 고치는 동안엔 글 자리를 입력 칸이 쓴다(시트 키가 거의 그대로 — 덜컹임 없음) */
+.sheet:has(.info-edit .form) .prompt-wrap{display:none}
+.prompt-wrap{margin:0 0 6px}
 .strong{font-weight:600}
-.views{margin:0 0 8px}
-.meta-row{display:flex;align-items:center;gap:8px;min-height:var(--touch);margin:0 0 6px}
+.meta-row{display:flex;align-items:center;gap:8px;min-height:var(--touch);margin:-6px 0 8px}
 .more{flex:none;margin-right:-10px}
 .meta{flex:1;min-width:0;margin:0;color:var(--ink-muted);font-size:var(--fs-footnote);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.continue{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:12px}
-.continue>*,.continue>:slotted(*){flex:1 1 auto;white-space:nowrap}
+.meta>.name{color:var(--ink);font-weight:600;margin-right:6px}
+.meta>.tag{margin-right:6px}
+.continue{display:flex;gap:10px;margin-bottom:14px}
+.continue>*,.continue>:slotted(*){flex:1 1 0;min-width:0;white-space:nowrap}
 @media (max-width:380px){.continue{gap:8px}.continue>.pb{padding-inline:8px}}
-.tools{display:flex;justify-content:space-between;padding-top:12px;border-top:1px solid color-mix(in srgb,var(--ink) 12%,transparent)}
+.tools{display:flex;justify-content:space-between;margin:0 -6px}
 .fav.on,.danger{color:var(--danger)}
 .sound{display:grid;justify-items:center;gap:20px;width:min(100cqw - 32px,440px);cursor:default}
 /* 키가 낮으면 그림만 줄고 재생기는 폭을 지킨다(iPhone 8에서 파형이 밖으로 새던 문제) */
