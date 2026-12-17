@@ -1,77 +1,70 @@
-import type { IncomingMessage, ServerResponse } from 'node:http';
+import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { type RawData, WebSocket, WebSocketServer } from 'ws';
 import {
   createRequestTable,
   decodeFrame,
   encodeFrame,
   type RelayFrame,
   type RelayHeader,
+  type RequestTable,
   stripHopHeaders,
 } from '../../packages/contracts/src/relay.ts';
 
-export interface RelayStream {
-  send(bytes: Uint8Array): void;
-  onMessage(handler: (bytes: Uint8Array) => void): () => void;
+export interface RelayServerOptions {
+  port?: number;
+  host?: string;
+  roomTokens?: string[];
+  requestTimeoutMs?: number;
+  maxConcurrent?: number;
 }
 
-interface RelayForwardRequest {
-  method: string;
-  path: string;
-  headers: RelayHeader[];
-  body?: Uint8Array;
+export interface RunningRelayServer {
+  server: Server;
+  wss: WebSocketServer;
+  port: number;
+  httpUrl: string;
+  wsUrl: string;
+  close(): Promise<void>;
 }
 
-interface RelayForwardResponse {
+interface RelayResponse {
   status: number;
   headers: RelayHeader[];
   body?: Uint8Array;
 }
 
-export interface RelayServer {
-  forward(req: RelayForwardRequest): Promise<RelayForwardResponse>;
-  httpHandler(req: IncomingMessage, res: ServerResponse): Promise<void>;
-  close(): void;
-  pending(): number;
+interface PendingEntry {
+  resolve: (res: RelayResponse) => void;
+  timer: ReturnType<typeof setTimeout>;
 }
 
-/**
- * Node 내장 WebSocket 서버가 없고 ws 의존성이 없는 환경을 위한
- * 프레임 직렬화 기반 인메모리 양방향 스트림 어댑터.
- */
-export function createInMemoryRelayPair(): { serverStream: RelayStream; clientStream: RelayStream } {
-  const serverHandlers = new Set<(bytes: Uint8Array) => void>();
-  const clientHandlers = new Set<(bytes: Uint8Array) => void>();
+interface RoomConnection {
+  ws: WebSocket;
+  table: RequestTable<RelayResponse>;
+  waiters: Map<number, PendingEntry>;
+}
 
-  const serverStream: RelayStream = {
-    send(bytes) {
-      const copy = bytes.slice();
-      for (const handler of clientHandlers) {
-        handler(copy);
-      }
-    },
-    onMessage(handler) {
-      serverHandlers.add(handler);
-      return () => {
-        serverHandlers.delete(handler);
-      };
-    },
-  };
+function parseRoomTokens(explicit?: string[]): Set<string> {
+  const source = explicit ?? (process.env.RELAY_ROOM_TOKENS ?? '').split(',');
+  const tokens = new Set<string>();
+  for (const item of source) {
+    const trimmed = item.trim();
+    if (trimmed.length > 0) {
+      tokens.add(trimmed);
+    }
+  }
+  return tokens;
+}
 
-  const clientStream: RelayStream = {
-    send(bytes) {
-      const copy = bytes.slice();
-      for (const handler of serverHandlers) {
-        handler(copy);
-      }
-    },
-    onMessage(handler) {
-      clientHandlers.add(handler);
-      return () => {
-        clientHandlers.delete(handler);
-      };
-    },
-  };
-
-  return { serverStream, clientStream };
+function rawDataToUint8Array(data: RawData): Uint8Array {
+  if (data instanceof Uint8Array) {
+    return data;
+  }
+  if (Array.isArray(data)) {
+    return new Uint8Array(Buffer.concat(data));
+  }
+  return new Uint8Array(data);
 }
 
 function readNodeHeaders(req: IncomingMessage): RelayHeader[] {
@@ -95,70 +88,173 @@ async function readNodeBody(req: IncomingMessage): Promise<Uint8Array | undefine
   return new Uint8Array(Buffer.concat(chunks));
 }
 
-export function createRelayServer(stream: RelayStream, options?: { maxConcurrent?: number }): RelayServer {
-  const table = createRequestTable<RelayForwardResponse>(options?.maxConcurrent ?? 64);
-  const waiters = new Map<number, (res: RelayForwardResponse) => void>();
+function parsePublicRoute(rawUrl: string): { room: string; forwardPath: string } | undefined {
+  const qIndex = rawUrl.indexOf('?');
+  const pathname = qIndex === -1 ? rawUrl : rawUrl.slice(0, qIndex);
+  const query = qIndex === -1 ? '' : rawUrl.slice(qIndex);
+  if (!pathname.startsWith('/r/')) return undefined;
+  const rest = pathname.slice(3);
+  const slashIndex = rest.indexOf('/');
+  const room = slashIndex === -1 ? rest : rest.slice(0, slashIndex);
+  if (room.length === 0) return undefined;
+  const subPath = slashIndex === -1 ? '/' : rest.slice(slashIndex);
+  return { room: decodeURIComponent(room), forwardPath: `${subPath}${query}` };
+}
 
-  const unsubscribe = stream.onMessage((bytes) => {
-    const frame = decodeFrame(bytes);
-    if ('error' in frame || frame.t !== 'res') {
+function failAllWaiters(conn: RoomConnection, status: number): void {
+  for (const [id, entry] of conn.waiters) {
+    clearTimeout(entry.timer);
+    conn.table.settle(id, { status, headers: [] });
+    entry.resolve({ status, headers: [] });
+  }
+  conn.waiters.clear();
+}
+
+export async function startRelayServer(options: RelayServerOptions = {}): Promise<RunningRelayServer> {
+  const allowedTokens = parseRoomTokens(options.roomTokens);
+  const requestTimeoutMs = options.requestTimeoutMs ?? 30_000;
+  const maxConcurrent = options.maxConcurrent ?? 64;
+  const rooms = new Map<string, RoomConnection>();
+
+  async function handleHttp(req: IncomingMessage, res: ServerResponse): Promise<void> {
+    const route = parsePublicRoute(req.url ?? '/');
+    if (!route) {
+      res.statusCode = 404;
+      res.end('not found');
       return;
     }
-    const resolve = waiters.get(frame.id);
-    if (!resolve) return;
-    waiters.delete(frame.id);
-    const response: RelayForwardResponse = {
-      status: frame.status,
-      headers: frame.headers,
-      ...(frame.body !== undefined ? { body: frame.body } : {}),
-    };
-    table.settle(frame.id, response);
-    resolve(response);
-  });
 
-  function forward(req: RelayForwardRequest): Promise<RelayForwardResponse> {
-    const id = table.open();
-    if (id === undefined) {
-      return Promise.resolve({ status: 503, headers: [] });
+    const conn = rooms.get(route.room);
+    if (!conn || conn.ws.readyState !== WebSocket.OPEN) {
+      res.statusCode = 502;
+      res.end('host offline');
+      return;
     }
-    return new Promise<RelayForwardResponse>((resolve) => {
-      waiters.set(id, resolve);
+
+    const id = conn.table.open();
+    if (id === undefined) {
+      res.statusCode = 503;
+      res.end('relay concurrency limit exceeded');
+      return;
+    }
+
+    const body = await readNodeBody(req);
+    const response = await new Promise<RelayResponse>((resolve) => {
+      const timer = setTimeout(() => {
+        conn.waiters.delete(id);
+        const timeoutRes: RelayResponse = { status: 504, headers: [] };
+        conn.table.settle(id, timeoutRes);
+        resolve(timeoutRes);
+      }, requestTimeoutMs);
+
+      conn.waiters.set(id, { resolve, timer });
       const frame: RelayFrame = {
         t: 'req',
         id,
-        method: req.method,
-        path: req.path,
-        headers: stripHopHeaders(req.headers),
-        ...(req.body !== undefined ? { body: req.body } : {}),
+        method: req.method ?? 'GET',
+        path: route.forwardPath,
+        headers: readNodeHeaders(req),
+        ...(body !== undefined ? { body } : {}),
       };
-      stream.send(encodeFrame(frame));
+      conn.ws.send(encodeFrame(frame));
     });
-  }
 
-  async function httpHandler(req: IncomingMessage, res: ServerResponse): Promise<void> {
-    const body = await readNodeBody(req);
-    const forwarded = await forward({
-      method: req.method ?? 'GET',
-      path: req.url ?? '/',
-      headers: readNodeHeaders(req),
-      ...(body !== undefined ? { body } : {}),
-    });
-    res.statusCode = forwarded.status;
-    for (const [name, value] of stripHopHeaders(forwarded.headers)) {
+    res.statusCode = response.status;
+    for (const [name, value] of stripHopHeaders(response.headers)) {
       res.setHeader(name, value);
     }
-    res.end(forwarded.body ? Buffer.from(forwarded.body) : undefined);
+    res.end(response.body ? Buffer.from(response.body) : undefined);
   }
 
+  const server = createServer((req, res) => {
+    void handleHttp(req, res);
+  });
+
+  const wss = new WebSocketServer({ noServer: true });
+
+  server.on('upgrade', (req, socket, head) => {
+    const url = new URL(req.url ?? '/', 'http://127.0.0.1');
+    if (url.pathname !== '/tunnel') {
+      socket.destroy();
+      return;
+    }
+    wss.handleUpgrade(req, socket, head, (ws) => {
+      wss.emit('connection', ws, req);
+    });
+  });
+
+  wss.on('connection', (ws, req) => {
+    const url = new URL(req.url ?? '/', 'http://127.0.0.1');
+    const room = url.searchParams.get('room') ?? '';
+    if (!room || !allowedTokens.has(room)) {
+      ws.close(4401, 'unauthorized');
+      return;
+    }
+
+    const existing = rooms.get(room);
+    if (existing) {
+      failAllWaiters(existing, 502);
+      existing.ws.close(1000, 'replaced');
+    }
+
+    const conn: RoomConnection = {
+      ws,
+      table: createRequestTable<RelayResponse>(maxConcurrent),
+      waiters: new Map(),
+    };
+    rooms.set(room, conn);
+
+    ws.on('message', (data) => {
+      const frame = decodeFrame(rawDataToUint8Array(data));
+      if ('error' in frame) return;
+      if (frame.t === 'ping') {
+        ws.send(encodeFrame({ t: 'pong' }));
+        return;
+      }
+      if (frame.t !== 'res') return;
+
+      const entry = conn.waiters.get(frame.id);
+      if (!entry) return;
+      clearTimeout(entry.timer);
+      conn.waiters.delete(frame.id);
+      const response: RelayResponse = {
+        status: frame.status,
+        headers: frame.headers,
+        ...(frame.body !== undefined ? { body: frame.body } : {}),
+      };
+      conn.table.settle(frame.id, response);
+      entry.resolve(response);
+    });
+
+    ws.on('close', () => {
+      if (rooms.get(room) === conn) {
+        rooms.delete(room);
+      }
+      failAllWaiters(conn, 502);
+    });
+  });
+
+  await new Promise<void>((resolve) => {
+    server.listen(options.port ?? 0, options.host ?? '127.0.0.1', resolve);
+  });
+
+  const addr = server.address() as AddressInfo;
+  const host = options.host ?? '127.0.0.1';
+
   return {
-    forward,
-    httpHandler,
-    close() {
-      unsubscribe();
-      waiters.clear();
-    },
-    pending() {
-      return table.pending();
+    server,
+    wss,
+    port: addr.port,
+    httpUrl: `http://${host}:${addr.port}`,
+    wsUrl: `ws://${host}:${addr.port}`,
+    async close() {
+      for (const conn of rooms.values()) {
+        failAllWaiters(conn, 502);
+        conn.ws.close(1001, 'server closing');
+      }
+      rooms.clear();
+      await new Promise<void>((resolve) => wss.close(() => resolve()));
+      await new Promise<void>((resolve) => server.close(() => resolve()));
     },
   };
 }

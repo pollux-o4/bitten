@@ -7,19 +7,19 @@ import {
   stripHopHeaders,
 } from '../../../packages/contracts/src/relay.ts';
 
-export interface RelayStream {
+interface RelayStream {
   send(bytes: Uint8Array): void;
   onMessage(handler: (bytes: Uint8Array) => void): () => void;
 }
 
-export interface RelayClientOptions {
+interface RelayClientOptions {
   targetOrigin: string;
   maxConcurrent?: number;
   forwardedFor?: string;
   fetchImpl?: typeof fetch;
 }
 
-export interface RelayClient {
+interface RelayClient {
   close(): void;
   pending(): number;
 }
@@ -57,7 +57,7 @@ function fromFetchHeaders(headers: Headers): RelayHeader[] {
   return stripHopHeaders(raw);
 }
 
-export function createRelayClient(stream: RelayStream, options: RelayClientOptions): RelayClient {
+function createRelayClient(stream: RelayStream, options: RelayClientOptions): RelayClient {
   const table = createRequestTable<RelayFrame>(options.maxConcurrent ?? 64);
   const forwardedFor = options.forwardedFor ?? 'relay';
   const fetchImpl = options.fetchImpl ?? globalThis.fetch;
@@ -129,6 +129,162 @@ export function createRelayClient(stream: RelayStream, options: RelayClientOptio
     },
     pending() {
       return table.pending();
+    },
+  };
+}
+
+export interface ConnectRelayOptions {
+  maxConcurrent?: number;
+  forwardedFor?: string;
+  pingIntervalMs?: number;
+  initialBackoffMs?: number;
+  maxBackoffMs?: number;
+}
+
+export interface RelayConnection {
+  close(): void;
+  waitForOpen(): Promise<void>;
+  waitForClose(): Promise<number>;
+}
+
+function buildTunnelUrl(baseUrl: string, roomToken: string): string {
+  const parsed = new URL(baseUrl);
+  if (parsed.pathname === '' || parsed.pathname === '/') {
+    parsed.pathname = '/tunnel';
+  }
+  parsed.searchParams.set('room', roomToken);
+  return parsed.toString();
+}
+
+export function connectRelay(
+  url: string,
+  roomToken: string,
+  localPort: number,
+  options: ConnectRelayOptions = {},
+): RelayConnection {
+  const tunnelUrl = buildTunnelUrl(url, roomToken);
+  const targetOrigin = `http://127.0.0.1:${localPort}`;
+  const pingIntervalMs = options.pingIntervalMs ?? 25_000;
+  const initialBackoffMs = options.initialBackoffMs ?? 1_000;
+  const maxBackoffMs = options.maxBackoffMs ?? 30_000;
+
+  let closed = false;
+  let backoffMs = initialBackoffMs;
+  let socket: WebSocket | undefined;
+  let pingTimer: ReturnType<typeof setInterval> | undefined;
+  let reconnectTimer: ReturnType<typeof setTimeout> | undefined;
+  const handlers = new Set<(bytes: Uint8Array) => void>();
+
+  let resolveOpen: (() => void) | undefined;
+  let opened = false;
+  const openPromise = new Promise<void>((resolve) => {
+    resolveOpen = resolve;
+  });
+
+  let resolveClose: ((code: number) => void) | undefined;
+  let closedCode: number | undefined;
+  const closePromise = new Promise<number>((resolve) => {
+    resolveClose = resolve;
+  });
+
+  const stream: RelayStream = {
+    send(bytes) {
+      if (socket && socket.readyState === WebSocket.OPEN) {
+        socket.send(bytes);
+      }
+    },
+    onMessage(handler) {
+      handlers.add(handler);
+      return () => {
+        handlers.delete(handler);
+      };
+    },
+  };
+
+  const client = createRelayClient(stream, {
+    targetOrigin,
+    ...(options.maxConcurrent !== undefined ? { maxConcurrent: options.maxConcurrent } : {}),
+    ...(options.forwardedFor !== undefined ? { forwardedFor: options.forwardedFor } : {}),
+  });
+
+  function clearTimers(): void {
+    if (pingTimer !== undefined) {
+      clearInterval(pingTimer);
+      pingTimer = undefined;
+    }
+    if (reconnectTimer !== undefined) {
+      clearTimeout(reconnectTimer);
+      reconnectTimer = undefined;
+    }
+  }
+
+  function openSocket(): void {
+    if (closed) return;
+    const ws = new WebSocket(tunnelUrl);
+    ws.binaryType = 'arraybuffer';
+    socket = ws;
+
+    ws.addEventListener('open', () => {
+      backoffMs = initialBackoffMs;
+      if (!opened) {
+        opened = true;
+        resolveOpen?.();
+      }
+      pingTimer = setInterval(() => {
+        if (ws.readyState === WebSocket.OPEN) {
+          ws.send(encodeFrame({ t: 'ping' }));
+        }
+      }, pingIntervalMs);
+    });
+
+    ws.addEventListener('message', (event) => {
+      const data = event.data;
+      if (data instanceof ArrayBuffer) {
+        const bytes = new Uint8Array(data);
+        for (const handler of handlers) {
+          handler(bytes);
+        }
+      } else if (data instanceof Uint8Array) {
+        for (const handler of handlers) {
+          handler(data);
+        }
+      }
+    });
+
+    ws.addEventListener('close', (event) => {
+      if (pingTimer !== undefined) {
+        clearInterval(pingTimer);
+        pingTimer = undefined;
+      }
+      if (closedCode === undefined) {
+        closedCode = event.code;
+        resolveClose?.(event.code);
+      }
+      if (closed || event.code === 4401) {
+        return;
+      }
+      const delay = backoffMs;
+      backoffMs = Math.min(backoffMs * 2, maxBackoffMs);
+      reconnectTimer = setTimeout(() => {
+        openSocket();
+      }, delay);
+    });
+  }
+
+  openSocket();
+
+  return {
+    close() {
+      closed = true;
+      clearTimers();
+      client.close();
+      socket?.close();
+    },
+    waitForOpen() {
+      return openPromise;
+    },
+    waitForClose() {
+      return closePromise;
     },
   };
 }
