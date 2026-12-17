@@ -22,7 +22,7 @@ export const Avatar: StoryObj = {
     }),
     template: `
       <div style="display:grid;gap:16px">
-        <div style="max-width:470px">
+        <div style="max-width:470px;min-width:0">
           <BCircleRow :people="circle" @select="(k) => (circle = circle.map((p) => (p.key === k && p.ring === 'new' ? { ...p, ring: 'seen' } : p)))" />
           <button type="button" data-testid="fresh" @click="circle = circle.map((p) => (p.key === 'n' ? { ...p, ring: 'new' } : p))">새 소식 다시</button>
         </div>
