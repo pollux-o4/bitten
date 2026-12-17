@@ -39,22 +39,21 @@ export const EmptyAndError: StoryObj = {
       <BEmpty icon="photos" size="page">아직 결과가 없어요.<template #action><button type="button">이미지 만들기</button></template></BEmpty><BEmpty icon="photos" size="row">이전 그림 없음</BEmpty></div>`,
   }),
 };
-// 불러오는 동안의 자리: 행·피드 글·3칸 격자. 올 글·칸과 같은 크기(4:5)라 붙을 때 화면이 튀지 않는다.
-export const Skeleton: StoryObj = {
+// 불러오는 동안의 자리(행·피드 글·3칸 격자)와 모양을 모르는 기다림(브랜드 마크).
+export const Loading: StoryObj = {
   render: () => ({
-    components: { BSkeleton },
-    template: `<div style="display:grid;gap:24px;width:min(520px,100%)">
-      <BSkeleton label="불러오는 중" />
-      <BSkeleton kind="post" :rows="1" label="불러오는 중" style="max-width:360px" />
-      <BSkeleton kind="grid" :rows="2" label="불러오는 중" style="max-width:360px" />
+    components: { BSkeleton, BLoader },
+    template: `<div style="display:grid;gap:28px;width:min(520px,100%)">
+      <div style="display:grid;gap:24px">
+        <BSkeleton label="불러오는 중" />
+        <BSkeleton kind="post" :rows="1" label="불러오는 중" style="max-width:360px" />
+        <BSkeleton kind="grid" :rows="2" label="불러오는 중" style="max-width:360px" />
+      </div>
+      <div style="display:flex;gap:48px;align-items:center">
+        <BLoader label="워크플로 불러오는 중" />
+        <BLoader label="불러오는 중" :size="28" place="inline" :caption="false" />
+      </div>
     </div>`,
-  }),
-};
-// 모양을 모르는 기다림: 브랜드 마크를 한 입씩. 늦게 나타나 빠른 기다림엔 안 보인다.
-export const Loader: StoryObj = {
-  render: () => ({
-    components: { BLoader },
-    template: `<div style="display:flex;gap:48px;align-items:center"><BLoader label="워크플로 불러오는 중" /><BLoader label="불러오는 중" :size="28" place="inline" :caption="false" /></div>`,
   }),
 };
 // 사진 칸 상태: 고르기 전·골라짐·못 불러옴(아이콘)·생성 중(무드 빛). 결과와 자리표시가 헷갈리지 않게.
