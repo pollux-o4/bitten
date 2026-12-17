@@ -262,13 +262,11 @@ onBeforeUnmount(() => {
       <h1 class="b-tab-title">{{ t('gallery.title.default') }}</h1><span class="count" :class="{ gone: !own || !items.length }" :aria-hidden="!own || !items.length">{{ t('gallery.count.label', { count: items.length }) }}</span>
       <BSegmented v-model="filter" look="ink" class="filter" :label="t('gallery.filter.label')" :options="filters" />
       <div class="head-end">
-        <!-- 한 손가락 대안(WCAG 2.5.1) -->
         <div class="zoom" :class="{ off: !tools }" :inert="!tools" role="group" :aria-label="t('gallery.density.label')">
           <BPressButton variant="plain" shape="round" :label="t('gallery.density.smaller')" :disabled="!can(1)" @click="changeDensity(1)"><BIcon name="minus" :size="16" /></BPressButton>
           <BPressButton variant="plain" shape="round" :label="t('gallery.density.larger')" :disabled="!can(-1)" @click="changeDensity(-1)"><BIcon name="plus" :size="16" /></BPressButton>
         </div>
         <BPressButton variant="plain" class="select" :class="{ off: !tools || selecting }" :inert="!tools || selecting" @click="selecting = true">{{ t('gallery.select.start') }}</BPressButton>
-        <!-- 숨길 땐 자리를 남겨 머리 밀림 방지(.off) -->
         <BPressButton v-if="vault" variant="plain" class="vault-link" :class="{ off: selecting || !own }" :inert="selecting || !own" :label="t('gallery.filter.vault')" @click="emit('go', 'vault')"><BIcon name="lock" :size="16" /><span class="vault-text">{{ t('gallery.filter.vault') }}</span><BIcon class="vault-chev" name="chevron" :size="14" /></BPressButton>
       </div>
     </header>

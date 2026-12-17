@@ -46,9 +46,9 @@ const emit = defineEmits<{ edit: [] }>();
 .stat{margin:0;font-size:var(--fs-caption);color:var(--ink-muted)}
 .stat b{color:var(--ink);font-weight:700;font-variant-numeric:tabular-nums}
 .bio{margin:0;font-size:var(--fs-caption);line-height:1.45;white-space:pre-line;overflow-wrap:anywhere}
-.bio-nudge{align-self:flex-start;margin:0;padding:2px 0;border:0;background:none;color:var(--ink-muted);font:inherit;font-size:var(--fs-caption);cursor:pointer;transition:color 160ms ease}
+.bio-nudge{align-self:flex-start;margin:0;padding:2px 0;border:0;background:none;color:var(--ink-muted);font:inherit;font-size:var(--fs-caption);cursor:pointer;transition:color var(--dur-fast) ease}
 @media (hover: hover) and (pointer: fine){.bio-nudge:hover{color:var(--ink)}}
 .bio-nudge:focus-visible{outline:2px solid var(--tint);outline-offset:2px;border-radius:var(--r-photo)}
 .acts{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px}
-@media (prefers-reduced-motion: reduce){.avatar-btn{transition:opacity 160ms ease}.avatar-btn:active{transform:none}}
+@media (prefers-reduced-motion: reduce){.avatar-btn{transition:opacity var(--dur-fast) ease}.avatar-btn:active{transform:none}}
 </style>

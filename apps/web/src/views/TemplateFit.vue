@@ -75,14 +75,14 @@ const hint = computed(() => (state.value === 'tight' || state.value === 'short' 
 .hint{margin:14px 0 0;font-size:var(--fs-caption);line-height:1.5;color:var(--ink-muted);text-wrap:pretty}
 /* 등장: 바탕 → 채움(차오름) → 넘는 몫(이어서 드러남), 두 번째 칸은 조금 늦게. 한 번만. */
 .bar i{transform-origin:left center}
-.mine{animation:fade 260ms var(--ease-out) both}
-.in{animation:grow var(--dur-slow) var(--spring) both}
-.bar .out{animation:reveal 420ms var(--ease-out) 380ms both,march 1.4s linear .8s infinite;background-size:8.5px 8.5px}
-.edge{left:var(--have);width:2px;margin-left:-1px;background:var(--canvas);animation:fade 200ms ease 380ms both}
+.mine{animation:fade var(--dur-base) var(--ease-out) both}
+.in{animation:grow var(--dur-slow) var(--ease-out) both}
+.bar .out{animation:reveal var(--dur-slow) var(--ease-out) var(--dur-slow) both,march calc(var(--dur-stage) * 2) linear .8s infinite;background-size:8.5px 8.5px}
+.edge{left:var(--have);width:2px;margin-left:-1px;background:var(--canvas);animation:fade var(--dur-fade) ease var(--dur-slow) both}
 .meter:nth-child(2) .in{animation-delay:70ms}
 .meter:nth-child(2) .bar .out{animation-delay:450ms,.87s}
 .meter:nth-child(2) .mine{animation-delay:40ms}
-.m-over{animation:pop 320ms var(--ease-out) 420ms both}
+.m-over{animation:pop var(--dur-enter) var(--ease-out) var(--dur-slow) both}
 @keyframes grow{from{transform:scaleX(0)}}
 @keyframes reveal{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
 @keyframes march{to{background-position:17px 0}}

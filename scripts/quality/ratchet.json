@@ -1,15 +1,9 @@
 {
-  "copy": {
-    "hangulLiterals": 1
-  },
   "motion": {
     "spring": 3
   },
   "glossary": {
     "avoidTerms": 16
-  },
-  "rest": {
-    "verbSegments": 0
   },
   "comments": {
     "apps/web/src/lib/assist.ts": 8,
@@ -19,7 +13,7 @@
     "apps/host/src/shared-gallery.ts": 612,
     "apps/host/src/store.ts": 304,
     "apps/web/src/lib/noteTranslations/ko.ts": 1617,
-    "apps/web/src/views/FeedView.vue": 335,
+    "apps/web/src/views/FeedView.vue": 330,
     "apps/web/src/views/GalleryView.vue": 352,
     "packages/domain/src/workflow-arrange.ts": 349
   }

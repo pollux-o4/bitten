@@ -63,7 +63,6 @@ const { row, person: shownPerson } = circle;
 const savedItems = computed(() => saves.list.value.map((s) => items.value.find((p) => p.id === s.id) ?? (s as Photo)));
 
 const openId = ref<string>();
-// 프로필 격자는 피드에 아직 안 온 글도 연다: 그 글은 고른 것을 그대로 쓴다.
 const picked = ref<Photo>();
 const opened = computed(
   () =>
@@ -161,7 +160,6 @@ const postAttachments = (p: Photo): AttachItem[] => {
   return src ? [{ key: `${p.id}:0`, kind: 'image', src }] : [];
 };
 
-// 게시물 쓰기(SHARE-013)
 const draft = usePostDraft(api, currentChannel, () => reload());
 /** 3: 내 생성 결과는 갤러리에서 골라 올린다(설정값 함께 고르기 포함, SHARE-006 1~2). */
 const pickMine = () => {
@@ -231,7 +229,6 @@ defineExpose({ reload: reloadAll, items });
       @message="circle.go({ kind: 'chat', key: $event })"
     />
     <template v-else>
-      <!-- 머리 한 줄: 채널 칩 · 채널 관리 · 화면 동작(글쓰기·활동·메시지). 줄을 쌓지 않아 아이콘이 한 기준선에 선다. -->
       <BPageBar sticky quiet class="head" :title="t('feed.dock.feed')" :actions="nav.head.value" @select="nav.run">
         <template v-if="phase === 'ready'" #title>
           <h2 class="b-tab-title">{{ t('feed.dock.feed') }}</h2>
@@ -310,24 +307,13 @@ defineExpose({ reload: reloadAll, items });
       <BModalSheet v-if="opened" wide :title="t('feed.post.comment')" :close-label="t('viewer.close.label')" @close="closeDetail">
         <BPostDetail
           :liked="!!opened.liked"
-        :likes="likes.others(opened)"
-        @update:liked="likes.set(opened, $event)"
-          :saved="saves.has(opened.id)"
-          @update:saved="saves.set(opened, $event)"
-          :name="author(opened).label"
-          :avatar="circle.faceOf(opened)"
-          :when="ago(opened.createdAt)"
-          :src="srcs[opened.id] ?? api.fileUrl(opened.id)"
-          :alt="opened.alt"
-          :sensitive="opened.sensitive"
-          :caption="photoPrompt(opened)"
-          :comments="comments"
-          :removable="!!opened.removable"
-          @remix="emit('remix', photoPrompt(opened) ?? '')"
-          @remove="remove(opened)"
-          @comment="talk.send"
-          @uncomment="talk.remove"
-          :busy="talk.busy.value"
+        :likes="likes.others(opened)" @update:liked="likes.set(opened, $event)"
+          :saved="saves.has(opened.id)" @update:saved="saves.set(opened, $event)"
+          :name="author(opened).label" :avatar="circle.faceOf(opened)" :when="ago(opened.createdAt)"
+          :src="srcs[opened.id] ?? api.fileUrl(opened.id)" :alt="opened.alt" :sensitive="opened.sensitive"
+          :caption="photoPrompt(opened)" :comments="comments" :removable="!!opened.removable"
+          @remix="emit('remix', photoPrompt(opened) ?? '')" @remove="remove(opened)"
+          @comment="talk.send" @uncomment="talk.remove" :busy="talk.busy.value"
         />
       </BModalSheet>
     </Transition>

@@ -52,14 +52,14 @@ button.head:active{background:color-mix(in srgb,var(--ink) 5%,transparent)}
 .chev path{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .head[aria-expanded=true] .chev{transform:rotate(180deg)}
 /* 열림: 면이 자라고 내용은 조금 늦게 흐림→선명. 닫힘: 내용 먼저, 면은 빠르게. */
-.body{display:grid;grid-template-rows:0fr;transition:grid-template-rows 220ms var(--ease-out)}
+.body{display:grid;grid-template-rows:0fr;transition:grid-template-rows var(--dur-fade) var(--ease-out)}
 .head[aria-expanded=true]+.body{grid-template-rows:1fr;transition-duration:var(--dur-slow)}
-.body-in{min-height:0;overflow:hidden;opacity:0;filter:blur(4px);transform:translateY(-4px);transition:opacity 120ms ease,filter 120ms ease,transform 220ms var(--ease-out)}
-.head[aria-expanded=true]+.body .body-in{opacity:1;filter:none;transform:none;transition:opacity var(--dur-base) ease 60ms,filter var(--dur-base) ease 60ms,transform var(--dur-slow) var(--ease-out) 40ms}
+.body-in{min-height:0;overflow:hidden;opacity:0;filter:blur(4px);transform:translateY(-4px);transition:opacity var(--dur-fast) ease,filter var(--dur-fast) ease,transform var(--dur-fade) var(--ease-out)}
+.head[aria-expanded=true]+.body .body-in{opacity:1;filter:none;transform:none;transition:opacity var(--dur-base) ease calc(var(--dur-fast) / 2),filter var(--dur-base) ease calc(var(--dur-fast) / 2),transform var(--dur-slow) var(--ease-out) calc(var(--dur-fast) / 3)}
 .content{margin:0 var(--pad-tile,16px);padding:14px 0 16px;border-top:1px solid var(--tile-edge)}
 /* 등장 안무: 카드가 차례로 떠오르고(--d), 표식(BStatusPip)이 결론을 찍은 뒤 요약이 자리 잡는다. 시트를 열 때 한 번만. */
-.fold-card{animation:rise 360ms var(--ease-out) var(--d) both}
-.fold-card[data-tone=ok] .summary,.fold-card[data-tone=warn] .summary{animation:settle 320ms var(--ease-out) calc(var(--d) + 260ms) both}
+.fold-card{animation:rise var(--dur-enter) var(--ease-out) var(--d) both}
+.fold-card[data-tone=ok] .summary,.fold-card[data-tone=warn] .summary{animation:settle var(--dur-enter) var(--ease-out) calc(var(--d) + var(--dur-base)) both}
 @keyframes rise{from{opacity:0;transform:translateY(6px)}}
 @keyframes settle{from{opacity:0;transform:translateX(4px);filter:blur(2px)}}
 @media (prefers-reduced-motion:reduce){.body,.body-in,.chev{transition:none}.fold-card,.fold-card .summary{animation:none}}

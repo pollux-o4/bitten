@@ -19,9 +19,9 @@ withDefaults(defineProps<{ tone: StatusTone; delay?: number }>(), { delay: 0 });
 .pip[data-tone=ok]{--c:var(--success)}
 .pip[data-tone=warn]{--c:var(--warning);--glow:var(--p-amber-400)}
 .pip[data-tone=idle]{background:none;box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--ink) 22%,transparent)}
-.pip[data-tone=busy]{width:8px;height:8px;margin:0 7px;background:var(--ink-muted);animation:pulse 1.2s ease-in-out infinite}
-.pip[data-tone=ok],.pip[data-tone=warn]{animation:pop 420ms var(--ease-out) calc(var(--d) + 120ms) both}
-.tick path{fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1;stroke-dashoffset:1;animation:draw 380ms var(--ease-out) calc(var(--d) + 260ms) forwards}
+.pip[data-tone=busy]{width:8px;height:8px;margin:0 7px;background:var(--ink-muted);animation:pulse calc(var(--dur-stage) * 2) ease-in-out infinite}
+.pip[data-tone=ok],.pip[data-tone=warn]{animation:pop var(--dur-slow) var(--ease-out) calc(var(--d) + var(--dur-fast)) both}
+.tick path{fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1;stroke-dashoffset:1;animation:draw var(--dur-slow) var(--ease-out) calc(var(--d) + var(--dur-base)) forwards}
 @keyframes pop{0%{transform:scale(.6);opacity:0;box-shadow:0 0 0 0 color-mix(in srgb,var(--glow,var(--c)) 45%,transparent)}60%{transform:scale(1.06);opacity:1}100%{transform:none;box-shadow:0 0 0 8px transparent}}
 @keyframes draw{to{stroke-dashoffset:0}}
 @keyframes pulse{50%{opacity:.35}}

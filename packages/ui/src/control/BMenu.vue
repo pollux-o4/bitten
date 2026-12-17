@@ -52,8 +52,8 @@ defineExpose({ shut });
 .more{position:relative}
 /* 누른 단추 쪽(오른쪽 아래)에서 자란다. 열기 180ms, 닫기는 더 빠르게 */
 .menu{position:absolute;right:-8px;bottom:calc(100% + 8px);z-index:3;min-width:220px;padding:4px;border-radius:var(--r-control);background:var(--glass-solid);border:1px solid var(--glass-edge);transform-origin:calc(100% - 30px) 100%;box-shadow:var(--glass-shadow)}
-.menu-enter-active{transition:opacity 180ms var(--ease-out),transform 180ms var(--ease-out)}
-.menu-leave-active{transition:opacity 120ms var(--ease-out),transform 120ms var(--ease-out)}
+.menu-enter-active{transition:opacity var(--dur-fade) var(--ease-out),transform var(--dur-fade) var(--ease-out)}
+.menu-leave-active{transition:opacity var(--dur-fast) var(--ease-out),transform var(--dur-fast) var(--ease-out)}
 .menu-enter-from,.menu-leave-to{opacity:0;transform:scale(.95)}
 @media (prefers-reduced-motion: reduce){.menu-enter-from,.menu-leave-to{transform:none}}
 </style>

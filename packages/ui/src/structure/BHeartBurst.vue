@@ -13,5 +13,5 @@ defineProps<{ play: number }>();
 <style scoped>
 .burst{position:absolute;inset:0;display:grid;place-items:center;color:var(--on-tint);pointer-events:none;filter:drop-shadow(0 6px 16px var(--scrim));animation:pop var(--dur-stage) var(--spring) forwards}
 @keyframes pop{0%{transform:scale(0);opacity:0}15%{transform:scale(1.15);opacity:1}30%{transform:scale(.95)}45%,75%{transform:scale(1);opacity:1}100%{transform:scale(1) translateY(-16px);opacity:0}}
-@media (prefers-reduced-motion:reduce){.burst{animation-duration:1ms}}
+@media (prefers-reduced-motion:reduce){.burst{animation:none}}
 </style>

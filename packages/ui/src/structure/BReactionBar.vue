@@ -37,7 +37,7 @@ const emit = defineEmits<{ remix: []; comment: [] }>();
 .n{margin:0 6px 0 -4px;font-weight:600;font-size:var(--fs-caption);font-variant-numeric:tabular-nums}
 .grow{flex:1}
 .on{color:var(--danger)}
-.on :deep(.b-icon){animation:beat var(--dur-base) var(--spring)}
+.on :deep(.b-icon){animation:beat var(--dur-base) var(--ease-out)}
 .kept{color:var(--ink)}
 @keyframes beat{40%{transform:scale(1.25)}}
 @media (prefers-reduced-motion:reduce){.on :deep(.b-icon){animation:none}}

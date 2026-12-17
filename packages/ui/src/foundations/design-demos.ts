@@ -1,6 +1,8 @@
 // DESIGN.md 절 번호별 시연(Strategy 레지스트리). 새 시연 = DEMO_IDS에 번호 추가 + 여기 항목 추가(타입이 누락을 잡는다).
 // 시연 라벨은 컴포넌트·토큰 이름만 쓴다. 규칙 문장은 DESIGN.md에만 둔다.
+
 import { type Component, defineComponent, ref } from 'vue';
+import { t } from '../copy';
 import { BBentoGrid, BChip, BHud, BMediaTile, BMetricTile, BPressButton, BToggle } from '../index';
 import { scale } from '../tokens/tokens';
 import type { DemoId } from './design-doc';
@@ -11,6 +13,7 @@ const frame = (label: string, body: string) =>
 
 const Tokens = defineComponent({
   setup: () => ({
+    t,
     groups: [
       { name: 'fs', items: pick('fs-'), kind: 'type' },
       { name: 'gap · pad · touch', items: [...pick('gap-'), ...pick('pad-'), ['touch', scale.touch]], kind: 'space' },
@@ -22,7 +25,7 @@ const Tokens = defineComponent({
     'scale · tokens.ts',
     `<div class="grid"><div v-for="g in groups" :key="g.name" class="card"><b>{{ g.name }}</b><ul>
   <li v-for="[k, v] in g.items" :key="k">
-    <span v-if="g.kind === 'type'" :style="{ fontSize: v }">가Aa</span>
+    <span v-if="g.kind === 'type'" :style="{ fontSize: v }">{{ t('demo.type.sample') }}</span>
     <span v-else-if="g.kind === 'space'" class="bar" :style="{ width: v }"></span>
     <span v-else-if="g.kind === 'radius'" class="swatch" :style="{ borderRadius: v }"></span>
     <span v-else>{{ k }}</span>

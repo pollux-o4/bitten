@@ -33,9 +33,8 @@ const done = computed(() => settled(cards.value));
 const showAct = (act?: InstallAct) => !!act && !(props.single && act === 'steps');
 const manualHints = computed<string[]>(() => {
   if (!props.single) return [];
-  if (props.status === 'ios') return ['아래 공유(□↑) 누르기', '「홈 화면에 추가」 선택'];
-  if (props.status === 'manual')
-    return ['브라우저 오른쪽 위 메뉴(⋮) 누르기', '「앱 설치」 또는 「홈 화면에 추가」 선택'];
+  if (props.status === 'ios') return [t('settings.install.iosStep1'), t('settings.install.iosStep2')];
+  if (props.status === 'manual') return [t('settings.install.browserStep1'), t('settings.install.browserStep2')];
   return [];
 });
 </script>
