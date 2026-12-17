@@ -5,9 +5,15 @@ import { t } from '../copy';
 import BIcon from '../icons/BIcon.vue';
 import BAvatarRing from './BAvatarRing.vue';
 
-/** Structure: 피드 맨 위 서클 줄. 사람마다 큰 링과 이름, 누르면 select(그 사람 프로필). me는 맨 앞 내 칸(「+」 표시, 링 없음). 넘치면 가로로 민다. */
+/** Structure: 피드 맨 위 서클 줄. 사람마다 큰 링과 이름, 누르면 select(그 사람 프로필). me는 맨 앞 내 칸(「+」 표시, 링 없음). ring을 안 주면 링 없음(새 글 신호는 부르는 쪽이 정한다). 넘치면 가로로 민다. */
 defineProps<{
-  people: { key: string; name: string; src?: string | undefined; me?: boolean; ring?: 'new' | 'seen' | 'live' }[];
+  people: {
+    key: string;
+    name: string;
+    src?: string | undefined;
+    me?: boolean;
+    ring?: 'new' | 'seen' | 'live' | 'none';
+  }[];
 }>();
 const emit = defineEmits<{ select: [key: string] }>();
 
@@ -50,7 +56,7 @@ onBeforeUnmount(() => {
       <li v-for="p in people" :key="p.key">
         <BPressButton variant="plain" class="who" @click="emit('select', p.key)">
           <span class="face">
-            <BAvatarRing :name="p.name" :src="p.src" :ring="p.me ? 'none' : (p.ring ?? 'new')" size="lg" />
+            <BAvatarRing :name="p.name" :src="p.src" :ring="p.me ? 'none' : (p.ring ?? 'none')" size="lg" />
             <span v-if="p.me" class="plus" aria-hidden="true"><BIcon name="plus" :size="12" /></span>
           </span>
           <span class="name" :class="{ me: p.me }">{{ p.name }}</span>

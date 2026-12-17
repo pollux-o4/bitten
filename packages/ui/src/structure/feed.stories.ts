@@ -8,12 +8,21 @@ const meta: Meta = { title: 'Components/Structure/Photos/Circle/Feed' };
 export default meta;
 
 export const Avatar: StoryObj = {
-  name: '사람 링',
+  name: '사람 링 · 서클 줄 나·안 봄·봄·글 없음(자리 고정)',
   render: () => ({
-    components: { BAvatarRing },
-    setup: () => ({ people: ['지수', '민지', '하린', '도윤', '아주긴닉네임을쓰는사람'] }),
+    components: { BAvatarRing, BCircleRow },
+    setup: () => ({
+      people: ['지수', '민지', '하린', '도윤', '아주긴닉네임을쓰는사람'],
+      circle: [
+        { key: 'me', name: 'pollux', me: true },
+        { key: 'n', name: '안 봄', ring: 'new' },
+        { key: 's', name: '봄', ring: 'seen' },
+        { key: 'x', name: '글 없음', ring: 'none' },
+      ],
+    }),
     template: `
       <div style="display:grid;gap:16px">
+        <div style="max-width:470px"><BCircleRow :people="circle" /></div>
         <div style="display:flex;flex-wrap:wrap;gap:14px;align-items:center">
           <BAvatarRing name="지수" ring="live" size="lg" />
           <BAvatarRing name="민지" ring="new" size="lg" />
@@ -62,8 +71,8 @@ export const Post: StoryObj = {
       src,
       people: [
         { key: 'a', name: '지수', ring: 'live' },
-        { key: 'b', name: '민지' },
-        { key: 'c', name: '아주긴닉네임을쓰는사람' },
+        { key: 'b', name: '민지', ring: 'new' },
+        { key: 'c', name: '아주긴닉네임을쓰는사람', ring: 'new' },
         { key: 'd', name: '도윤', ring: 'seen' },
         ...['서연', '하준', '지호', '예린', '시우', '유나'].map((name) => ({ key: name, name, ring: 'seen' })),
       ],
