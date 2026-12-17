@@ -6,6 +6,7 @@ import type { LookupFn } from './engine-url.ts';
 import type { ModelDownloads } from './model-download.ts';
 import type { TemplateSource } from './official-source.ts';
 import type { DevPlan } from './plan.ts';
+import type { PushPort } from './push/sender.ts';
 import type { OwnerProbe, RemoteProbe } from './remote.ts';
 import type { SpaceProbe } from './space.ts';
 import type { Store } from './store.ts';
@@ -38,4 +39,5 @@ export interface HostDeps {
   modelDownloads?: ModelDownloads;
   warmWorkflows?: (ids: readonly string[]) => unknown;
   assistLlm?: LlmFactory;
+  push?: PushPort;
 }

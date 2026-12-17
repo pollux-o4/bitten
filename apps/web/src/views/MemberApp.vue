@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { BBentoGrid, BEmpty, BGlassBar, BMark, BPressButton, BSearch, BSideBar, BTile, navMode, t } from '@bitten/ui';
-import { computed, nextTick, onMounted, ref, watchEffect } from 'vue';
+import { computed, nextTick, onMounted, ref, watch, watchEffect } from 'vue';
 import { useMemberAssist } from '../lib/assist';
 import { dockTaken } from '../lib/dock';
 import { provideGallery } from '../lib/gallery-port';
-import { provideGen } from '../lib/gen-port';
+import { askAfterRun, provideGen } from '../lib/gen-port';
 import { guestInstall } from '../lib/install/core';
 import type { InstallAct } from '../lib/install/status';
 import { SCREEN, useMedia } from '../lib/media';
@@ -13,6 +13,7 @@ import { memberGen } from '../lib/member-gen';
 import { passkeySupported } from '../lib/member-passkey';
 import { screenOf } from '../lib/member-session';
 import { type MemberSetting, memberSettings } from '../lib/member-settings';
+import { startNotify } from '../lib/notify/app';
 import { useSettingsSearch } from '../lib/settings-search';
 import { navOf, sectionsOf, type Tab } from '../lib/surfaces';
 import { useToast } from '../lib/toast';
@@ -27,6 +28,8 @@ import JoinPanel from './JoinPanel.vue';
 import LeavePanel from './LeavePanel.vue';
 import LookSettings from './LookSettings.vue';
 import MemberGrubSettings from './MemberGrubSettings.vue';
+import NotifyAsk from './NotifyAsk.vue';
+import NotifySettings from './settings/NotifySettings.vue';
 import UndoToast from './UndoToast.vue';
 import UpdateNotice from './UpdateNotice.vue';
 import ViewerOverlay from './ViewerOverlay.vue';
@@ -100,17 +103,26 @@ const viewing = ref<string>();
 const go = (view: string) => {
   if (TABS.includes(view as Tab)) tab.value = view as Tab;
 };
+const notifier = startNotify('member');
+// NOTI-002 2: 초대로 막 들어온 순간에 한 번 묻는다(로그인으로 들어온 것은 아님).
+watch(phase, (now, before) => {
+  if (now === 'in' && (before === 'invite' || before === 'welcome')) void notifier.ask('invite');
+});
+addEventListener('hashchange', () => (tab.value = tabFromHash()));
 provideGen(
-  memberGen({
-    gallery,
-    jobs,
-    engines,
-    room: host,
-    loaded: computed(() => phase.value === 'in'),
-    workflows,
-    runError,
-    run: runWith,
-  }),
+  askAfterRun(
+    memberGen({
+      gallery,
+      jobs,
+      engines,
+      room: host,
+      loaded: computed(() => phase.value === 'in'),
+      workflows,
+      runError,
+      run: runWith,
+    }),
+    () => notifier.ask('generate'),
+  ),
 );
 const { query, searching, hits } = useSettingsSearch(() => memberSettings(canPasskey));
 const shows = (id: MemberSetting) => !searching.value || hits.value.includes(id);
@@ -131,7 +143,8 @@ const use = () => {
     <template v-else-if="screen === 'app'">
       <UpdateNotice v-if="updateNotice.shown.value" @reopen="update" @later="updateNotice.dismiss" />
       <InstallGuide v-else-if="guide.shown.value" :status="installStatus" :role="here.role" @act="actInstall" @close="guide.dismiss" />
-      <UndoToast v-if="toaster.toast.value" :message="toaster.toast.value.message" :undoable="!!toaster.toast.value.undo" @undo="toaster.undo" @pause="toaster.pause" @resume="toaster.arm" />
+      <NotifyAsk />
+      <UndoToast v-if="toaster.toast.value" :toast="toaster.toast.value" @act="toaster.act" @pause="toaster.pause" @resume="toaster.arm" />
       <HomeView v-if="tab === 'home' && has('personal')" :intent="intent" @open="tab = 'gallery'" />
       <GalleryView v-else-if="tab === 'gallery' && has('personal')" @open="(id) => (viewing = id)" @go="go" />
       <section v-else-if="tab === 'workflow' && has('shared')" class="view">
@@ -150,6 +163,7 @@ const use = () => {
           <BTile v-if="shows('me')" :span="4" :label="t('share.mine.me')">{{ name }}</BTile>
           <LookSettings v-if="shows('look')" />
           <MemberGrubSettings v-if="shows('grub')" />
+          <NotifySettings v-if="shows('notify')" />
           <div v-if="shows('install')" ref="installAnchor" class="install-anchor">
             <InstallPanel single :status="installStatus" :here="here" :progress="steps.progress.value" :folded="steps.folded.value" @act="actInstall" @fold="steps.fold" @check="steps.recheck" :updating="updateChecking" @check-update="checkUpdate" />
           </div>

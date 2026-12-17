@@ -8,12 +8,13 @@ import { warmOwnerDm } from './lib/dm-device';
 import { dockTaken } from './lib/dock';
 import { photoActions } from './lib/gallery-acts';
 import { provideGallery } from './lib/gallery-port';
-import { provideGen } from './lib/gen-port';
+import { askAfterRun, provideGen } from './lib/gen-port';
 import { keepIntent } from './lib/home-intent';
 import { copyText, guide, here, install, installStatus, run, steps, update, updateNotice } from './lib/install';
 import { guideFits } from './lib/install/guide';
 import { SCREEN, useMedia } from './lib/media';
 import { drillInto } from './lib/nav';
+import { startNotify } from './lib/notify/app';
 import { ownerGallery } from './lib/owner-gallery';
 import { ownerGen } from './lib/owner-gen';
 import { usePersisted } from './lib/persisted';
@@ -31,6 +32,7 @@ import HomeView, { type HomeIntent } from './views/HomeView.vue';
 import InstallGuide from './views/InstallGuide.vue';
 import InstallView from './views/InstallView.vue';
 import ModelsView from './views/ModelsView.vue';
+import NotifyAsk from './views/NotifyAsk.vue';
 import OwnerViewerTools from './views/OwnerViewerTools.vue';
 import SettingsView from './views/SettingsView.vue';
 import UndoToast from './views/UndoToast.vue';
@@ -39,7 +41,8 @@ import VaultView from './views/VaultView.vue';
 import ViewerOverlay from './views/ViewerOverlay.vue';
 import WorkflowView from './views/WorkflowView.vue';
 
-provideGen(ownerGen());
+const notifier = startNotify('owner');
+provideGen(askAfterRun(ownerGen(), () => notifier.ask('generate')));
 const gallery = ownerGallery();
 provideGallery(gallery);
 useOwnerAssist();
@@ -137,8 +140,9 @@ onMounted(() => {
       <SettingsView v-else />
     </Transition>
     <Transition name="v-rise">
-      <UndoToast v-if="toaster.toast.value" :message="toaster.toast.value.message" :undoable="!!toaster.toast.value.undo" @undo="toaster.undo" @pause="toaster.pause" @resume="toaster.arm" />
+      <UndoToast v-if="toaster.toast.value" :toast="toaster.toast.value" @act="toaster.act" @pause="toaster.pause" @resume="toaster.arm" />
     </Transition>
+    <NotifyAsk />
     <BSideBar v-if="wide" v-model:collapsed="sideCollapsed" :items="nav" :current="PARENT[cur] ?? cur" :toggle-label="t('nav.sidebar.toggle')" @select="go" />
     <BGlassBar v-else-if="!dockTaken()" class="tab" :items="nav" :current="PARENT[cur] ?? cur" @select="go" />
     <Transition name="v-zoom">

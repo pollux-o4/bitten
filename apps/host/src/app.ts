@@ -19,6 +19,7 @@ import { webauthn } from './member-passkey-webauthn.ts';
 import { catalogFor } from './model-catalog.ts';
 import { createPlanService } from './plan.ts';
 import { repairAllPrompts } from './prompt-repair-run.ts';
+import { createNotifier, withNotify } from './push/notifier.ts';
 import { createRenditions } from './renditions.ts';
 import { routes } from './routes/index.ts';
 import { createSharePolicy } from './share.ts';
@@ -36,6 +37,9 @@ export function createApp(rawDeps: HostDeps): Server {
     return typeof addr === 'object' && addr ? addr.port : undefined;
   };
   const deps = withDefaults(rawDeps, port);
+  const notifier = createNotifier({ store: deps.store, push: deps.push, now: deps.now });
+  const store = withNotify(deps.store, notifier);
+  const appDeps = { ...deps, store };
 
   const router = createRouter(routes);
   const vault =
@@ -75,7 +79,7 @@ export function createApp(rawDeps: HostDeps): Server {
   });
   const passkeys = createMemberPasskeys({ store: deps.store, now: deps.now, crypto: webauthn, share });
   const accounts = createMemberAccounts({ now: deps.now, share });
-  const gallery = createSharedGallery({ store: deps.store, now: deps.now, plan, note: share.note });
+  const gallery = createSharedGallery({ store, now: deps.now, plan, note: share.note });
   void assets.recoverPending().catch((err) => console.error('asset recover failed', err));
   const purgeExpired = () => assets.purgeExpired().catch((err) => console.error('trash purge failed', err));
   void purgeExpired();
@@ -130,7 +134,7 @@ export function createApp(rawDeps: HostDeps): Server {
     }
     try {
       const ctx = {
-        deps,
+        deps: appDeps,
         assets,
         assist,
         renditions,

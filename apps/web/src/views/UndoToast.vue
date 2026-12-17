@@ -1,14 +1,19 @@
 <script setup lang="ts">
-// GAL-002: 휴지통으로 보낸 직후의 되돌리기 토스트. 앱 셸이 띄우고, 손이 닿아 있는 동안은 사라지지 않는다.
-import { BToast, t } from '@bitten/ui';
+// GAL-002 · NOTI-002 7: 앱 셸의 결과 토스트(되돌리기·알림 보기). 손이 닿아 있는 동안은 사라지지 않는다.
+import { BToast } from '@bitten/ui';
+import { type Toast, toastAction } from '../lib/toast';
 
-// 되돌릴 수 없는 결과(영구 삭제)는 알리기만 하고 되돌리기 버튼을 두지 않는다.
-defineProps<{ message: string; undoable?: boolean }>();
-const emit = defineEmits<{ undo: []; pause: []; resume: [] }>();
+// 동작이 없는 결과(영구 삭제)는 알리기만 하고 단추를 두지 않는다.
+const props = defineProps<{ toast: Toast }>();
+const emit = defineEmits<{ act: []; pause: []; resume: [] }>();
+const button = (): { action: string } | Record<string, never> => {
+  const label = toastAction(props.toast)?.label;
+  return label ? { action: label } : {};
+};
 </script>
 
 <template>
-  <BToast class="toast" :message="message" v-bind="undoable ? { action: t('app.toast.undo') } : {}" @action="emit('undo')"
+  <BToast class="toast" :message="toast.message" v-bind="button()" @action="emit('act')"
     @pointerenter="emit('pause')" @pointerleave="emit('resume')" @focusin="emit('pause')" @focusout="emit('resume')" />
 </template>
 

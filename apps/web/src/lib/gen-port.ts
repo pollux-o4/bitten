@@ -45,6 +45,15 @@ export function engineChoice(engines: ComputedRef<readonly EngineDto[]>): Ref<st
 }
 
 const KEY: InjectionKey<GenPort> = Symbol('gen-port');
+/** NOTI-002 2: 생성이 시작되면 알림을 물을 수 있다(Decorator: 포트는 그대로, run 뒤에 한 줄). */
+export const askAfterRun = (port: GenPort, ask: () => unknown): GenPort => ({
+  ...port,
+  run: async (custom, req) => {
+    const out = await port.run(custom, req);
+    void ask();
+    return out;
+  },
+});
 export const provideGen = (port: GenPort) => provide(KEY, port);
 
 export function useGen(): GenPort {

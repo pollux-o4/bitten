@@ -6,6 +6,7 @@ import { DatabaseSync } from 'node:sqlite';
 import type { AssetLocation, CustomDto, JobDto, SealKeyDto } from '@bitten/contracts';
 import type { WorkflowReading } from '@bitten/domain';
 import { type AssetRecord, type AssetTable, createAssetTable, type ImageIo } from './asset-table.ts';
+import type { PushSubscriptionRecord, VapidKeyRecord } from './push/records.ts';
 import type {
   AuditRecord,
   ChannelRecord,
@@ -23,9 +24,7 @@ import type {
   SharedItemRecord,
 } from './share-records.ts';
 
-export { sha256Hex } from './asset-table.ts';
-
-export type { AssetRecord };
+export { type AssetRecord, sha256Hex } from './asset-table.ts';
 
 export interface JobRecord extends JobDto {
   promptId: string;
@@ -42,11 +41,7 @@ export interface EngineRecord {
   createdAt: number;
 }
 
-interface ImportCursorRecord {
-  id: string;
-  createdAt: number;
-  cursor: string;
-}
+type ImportCursorRecord = { id: string; createdAt: number; cursor: string };
 
 interface Collection<T extends { id: string; createdAt: number }> {
   list(): T[];
@@ -138,6 +133,8 @@ export interface Store {
   comments: Collection<CommentRecord>;
   likes: Collection<LikeRecord>;
   messages: Collection<MessageRecord>;
+  pushSubscriptions: Collection<PushSubscriptionRecord>;
+  pushKeys: Collection<VapidKeyRecord>;
   dmKeys: Collection<DmKeyRecord>;
   assets: AssetTable;
   saveImage(id: string, bytes: Uint8Array): Promise<void>;
@@ -223,6 +220,8 @@ function createSqliteStore(path: string, images: ImageIo): Store {
     comments: collection<CommentRecord>('comment'),
     likes: collection<LikeRecord>('like'),
     messages: collection<MessageRecord>('message'),
+    pushSubscriptions: collection<PushSubscriptionRecord>('push-sub'),
+    pushKeys: collection<VapidKeyRecord>('push-key'),
     dmKeys: collection<DmKeyRecord>('dm_key'),
     assets,
     saveImage: async (id, bytes) => {

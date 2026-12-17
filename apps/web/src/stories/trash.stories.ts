@@ -98,7 +98,7 @@ export const UndoToastStory = {
   name: '되돌리기 토스트',
   render: () => ({
     components: { UndoToast },
-    setup: () => ({ message: t('asset.done.trash', { count: 1 }) }),
-    template: '<UndoToast :message="message" />',
+    setup: () => ({ toast: { message: t('asset.done.trash', { count: 1 }), undo: async () => {} } }),
+    template: '<UndoToast :toast="toast" />',
   }),
 };

@@ -21,6 +21,7 @@ import {
   type SigninState,
 } from '@bitten/domain';
 import { HttpError } from './errors.ts';
+import { removeMemberSubscriptions } from './push/subscriptions.ts';
 import type { RemoteProbe } from './remote.ts';
 import { admit, callerOf, createWindowLimit, isOpenPath, memberTokenOf, type Who } from './share-access.ts';
 import { accountRecord } from './share-account.ts';
@@ -114,6 +115,7 @@ export function createSharePolicy({ store, now, remote, cancel, ownerLogin = asy
       if (c.account) dropAccount(m.id);
       else store.shareMembers.save(retired(m, c.outcomes));
       releaseShared(store, m.id, c.shared);
+      removeMemberSubscriptions(store, m.id);
     });
     audit(kind, { member: m.id, ref: c.account ? 'erased' : 'kept' });
   }
