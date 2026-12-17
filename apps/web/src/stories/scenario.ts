@@ -2,11 +2,25 @@
 import { provideGallery } from '../lib/gallery-port';
 import { deviceKey } from '../lib/member-keys';
 import { ownerGallery } from '../lib/owner-gallery';
-import { routeHash, type View } from '../lib/views';
+import { createRouter, type RouteKind, type RouteTarget } from '../lib/router';
+import type { View } from '../lib/views';
 import { DM_FIXTURE, dmPrivate } from './dm-fixture';
 import type { SCENARIOS } from './fake-host';
 
-/** item: 화면 안 항목(#workflow/<id>). 항목 주소가 있는 화면은 그 상태도 스토리가 있어야 한다(coverage.test). */
+const router = createRouter();
+
+function toRouteTarget(tab: View, item: string): RouteTarget {
+  if (tab === 'gallery' && item) {
+    if (item === 'activity') return { kind: 'gallery.activity' };
+    if (item.startsWith('dm/')) return { kind: 'gallery.dm', params: { authorId: item.slice(3) } };
+    if (item.startsWith('@')) return { kind: 'gallery.author', params: { authorId: item.slice(1) } };
+    return { kind: 'gallery.post', params: { postId: item } };
+  }
+  if (tab === 'workflow' && item) return { kind: 'workflow', params: { workflowId: item } };
+  return { kind: tab as RouteKind };
+}
+
+/** item: 화면 안 항목(/workflows/<id>). 항목 주소가 있는 화면은 그 상태도 스토리가 있어야 한다(coverage.test). */
 export const scenario =
   (s: (typeof SCENARIOS)[number], tab: View, item = '') =>
   async () => {
@@ -14,7 +28,7 @@ export const scenario =
     // 이 브라우저는 서클의 '나'(a-민지): 메시지를 열 계정 열쇠를 둔다(SHARE-011, 가짜 host 시나리오와 짝).
     if (s.startsWith('shared-'))
       await deviceKey.keep(await dmPrivate(DM_FIXTURE['a-민지']), { wrapSalt: '', wrappedKey: 'a-민지' });
-    history.replaceState(null, '', `${location.pathname}${location.search}#${routeHash(tab, item)}`);
+    router.navigate(toRouteTarget(tab, item), { replace: true });
   };
 
 /** 참여자로 들어온 상태의 시나리오(참여자 앱 스토리 공용). */

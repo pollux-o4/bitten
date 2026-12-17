@@ -14,6 +14,7 @@ import { passkeySupported } from '../lib/member-passkey';
 import { screenOf } from '../lib/member-session';
 import { type MemberSetting, memberSettings } from '../lib/member-settings';
 import { startNotify } from '../lib/notify/app';
+import { createRouter } from '../lib/router';
 import { useSettingsSearch } from '../lib/settings-search';
 import { navOf, sectionsOf, type Tab } from '../lib/surfaces';
 import { useToast } from '../lib/toast';
@@ -63,13 +64,14 @@ const phase = computed(() => step.value.phase);
 const screen = computed(() => screenOf(phase.value));
 const notice = computed(() => step.value.notice && t(step.value.notice));
 
+const router = createRouter();
 const nav = navOf('member');
 const TABS: readonly Tab[] = ['home', 'gallery', 'workflow', 'settings'];
-const tabFromHash = (): Tab => {
-  const h = location.hash.slice(1).split('/')[0] as Tab;
-  return TABS.includes(h) ? h : 'home';
+const tabFromRoute = (): Tab => {
+  const v = router.current().view as Tab;
+  return TABS.includes(v) ? v : 'home';
 };
-const tab = ref<Tab>(tabFromHash());
+const tab = ref<Tab>(tabFromRoute());
 useMemberAssist();
 const intent = ref<HomeIntent>();
 const reuse = (prompt: string) => {
