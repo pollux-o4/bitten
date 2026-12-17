@@ -37,6 +37,37 @@ function rowOf(g: OptionGroup<WorkflowOptionDto>, labels: Readonly<Record<string
   return { id: g.id, group: g, title, type: first.type, haystack };
 }
 
+type HomeEntry = { title: string; index: number; node: string };
+type SheetBucket = { title: string; index: number; rows: SheetRow[] };
+
+function buildHomeMap(sections: ReturnType<typeof sectionsOf>): Map<string, HomeEntry> {
+  const home = new Map<string, HomeEntry>();
+  sections.forEach((s, index) => {
+    for (const n of s.nodes) for (const o of n.options) home.set(o.key, { title: s.title, index, node: n.title });
+  });
+  return home;
+}
+
+function bucketMeta(isOpen: boolean, switches: boolean, at: HomeEntry | undefined) {
+  if (isOpen) return { key: OPEN, title: t('custom.setup.open'), index: -1 };
+  if (switches) return { key: SWITCHES, title: t('custom.setup.switches'), index: 0.5 };
+  return {
+    key: String(at?.index ?? 'etc'),
+    title: at?.title ?? '',
+    index: at?.index ?? Number.MAX_SAFE_INTEGER,
+  };
+}
+
+// 이미지 칸이 여럿이면 노드 이름(LoadImage #36) 대신 순번으로: 읽는 사람은 노드 번호를 모름.
+function numberImageRows(sorted: [string, SheetBucket][]): void {
+  const images = sorted.flatMap(([, b]) => b.rows).filter(isImageRow);
+  if (images.length <= 1) return;
+  let n = 0;
+  for (const [, b] of sorted) {
+    b.rows = b.rows.map((r) => (isImageRow(r) ? { ...r, title: t('custom.setup.image', { n: ++n }) } : r));
+  }
+}
+
 // 저장된 exposed 기준이므로 시트에서 범위를 바꿔도 줄 위치가 바뀌지 않음.
 export function sheetSections(
   options: readonly WorkflowOptionDto[],
@@ -46,34 +77,21 @@ export function sheetSections(
 ): SheetSection[] {
   const open = new Set(exposed);
   const labels = homeLabels(options);
-  const home = new Map<string, { title: string; index: number; node: string }>();
   const sections = sectionsOf(options, layout, titles);
-  sections.forEach((s, index) => {
-    for (const n of s.nodes) for (const o of n.options) home.set(o.key, { title: s.title, index, node: n.title });
-  });
-  const out = new Map<string, { title: string; index: number; rows: SheetRow[] }>();
+  const home = buildHomeMap(sections);
+  const out = new Map<string, SheetBucket>();
   for (const g of groupsOf(keyFirst(options))) {
     const isOpen = g.members.some((o) => open.has(o.key));
     const at = home.get(g.members[0]?.key ?? '');
     // 묶음 켜기는 노드 이름을 몰라도 찾게 제 구역에 모은다(주요 값 다음).
     const switches = !isOpen && isSwitchRow(g);
-    const key = isOpen ? OPEN : switches ? SWITCHES : String(at?.index ?? 'etc');
-    const bucket = out.get(key) ?? {
-      title: isOpen ? t('custom.setup.open') : switches ? t('custom.setup.switches') : (at?.title ?? ''),
-      index: isOpen ? -1 : switches ? 0.5 : (at?.index ?? Number.MAX_SAFE_INTEGER),
-      rows: [],
-    };
+    const meta = bucketMeta(isOpen, switches, at);
+    const bucket = out.get(meta.key) ?? { title: meta.title, index: meta.index, rows: [] };
     bucket.rows.push(rowOf(g, labels, `${at?.node ?? ''} ${at?.title ?? ''}`));
-    out.set(key, bucket);
+    out.set(meta.key, bucket);
   }
   const sorted = [...out].sort(([, a], [, b]) => a.index - b.index);
-  // 이미지 칸이 여럿이면 노드 이름(LoadImage #36) 대신 순번으로: 읽는 사람은 노드 번호를 모름.
-  const images = sorted.flatMap(([, b]) => b.rows).filter(isImageRow);
-  if (images.length > 1) {
-    let n = 0;
-    for (const [, b] of sorted)
-      b.rows = b.rows.map((r) => (isImageRow(r) ? { ...r, title: t('custom.setup.image', { n: ++n }) } : r));
-  }
+  numberImageRows(sorted);
   return sorted.map(([k, b]) => ({
     key: k === OPEN ? OPEN : (sections[Number(k)]?.key ?? k),
     title: b.title,
@@ -109,7 +127,7 @@ export function rowPreview(row: SheetRow, values: Values = {}): string {
   return members.some((o) => o.value === '') ? t('custom.setup.blank') : '';
 }
 
-export const isImageRow = (r: SheetRow) => r.group.members.some((o) => o.kind === 'image');
+const isImageRow = (r: SheetRow) => r.group.members.some((o) => o.kind === 'image');
 const hasImage = (rows: readonly SheetRow[]) => rows.some(isImageRow);
 
 // 이미지는 친구가 바꿀 수 없어 member여도 owner로 표시.
