@@ -49,6 +49,8 @@ export default defineConfig({
       name: 'global',
       use: { ...devices['Desktop Chrome'] },
       grep: /@global/,
+      // 모두 같은 host 상태(함께 쓰기 켜기·끄기 등)를 바꾸므로 서로 겹치지 않게 한 줄로 돈다.
+      workers: 1,
       // 스토리 검사는 공유 host를 쓰지 않으므로 기다리지 않는다(TEST-002 e2e 묶음 분리).
       dependencies: ['desktop', 'mobile'],
     },

@@ -125,7 +125,7 @@ const checks: Check[] = [
   },
   {
     kind: 'e2e',
-    cmd: `env PLAYWRIGHT_JSON_OUTPUT_FILE=${E2E} pnpm -s playwright test --reporter=dot,json${retry ? ' --last-failed' : ''}`,
+    cmd: `env PLAYWRIGHT_JSON_OUTPUT_FILE=${E2E} pnpm -s playwright test --reporter=dot,json${retry ? ' --last-failed --no-deps' : ''}`,
     parse: () => e2eItems(),
   },
 ];
