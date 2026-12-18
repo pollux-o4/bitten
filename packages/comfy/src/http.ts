@@ -26,6 +26,7 @@ export interface ComfyHttpOptions {
   readonly reader?: FrontendReader;
   readonly role?: 'main' | 'worker';
   readonly token?: string;
+  readonly endsAt?: number;
 }
 
 function withWorkerToken(fetchFn: typeof fetch, token: string | undefined): typeof fetch {
@@ -46,6 +47,7 @@ export function createComfyHttp(opts: ComfyHttpOptions): ComfyPort {
     label: opts.label,
     url: opts.baseUrl,
     ...(opts.role ? { role: opts.role } : {}),
+    ...(opts.endsAt !== undefined ? { endsAt: opts.endsAt } : {}),
     health: () => readHealth(client),
     ...createJobs(client, opts.id, opts.socket, opts.liveOpenTimeoutMs),
     ...createFiles(client),

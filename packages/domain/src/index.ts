@@ -64,6 +64,7 @@ export * from './tuning-compare.ts';
 export type * from './types.ts';
 export { toGB } from './units.ts';
 export * from './usage.ts';
+export { bindWorkers, type WorkerTarget } from './worker-binding.ts';
 export {
   applyValues,
   checkGraph,

@@ -36,14 +36,20 @@ function configOf({ id, label, url, role }: EngineSpec): EngineConfigDto {
   return { id, label, url, ...(role === 'worker' ? { role } : {}) };
 }
 
-function specOf(
-  base: EngineSpec,
-  dto: { label?: string | undefined; role?: EngineSpec['role'] | undefined; token?: string | undefined },
-  url: string,
-): EngineSpec {
+type SpecPatch = { [K in 'label' | 'role' | 'token' | 'endsAt']?: EngineSpec[K] | undefined };
+
+function specOf(base: EngineSpec, dto: SpecPatch, url: string): EngineSpec {
   const role = dto.role ?? base.role;
   const token = dto.token ?? base.token;
-  return { id: base.id, label: dto.label ?? base.label, url, ...(role ? { role } : {}), ...(token ? { token } : {}) };
+  const endsAt = dto.endsAt ?? base.endsAt;
+  return {
+    id: base.id,
+    label: dto.label ?? base.label,
+    url,
+    ...(role ? { role } : {}),
+    ...(token ? { token } : {}),
+    ...(endsAt !== undefined ? { endsAt } : {}),
+  };
 }
 
 function requireEngine(store: Store, id: string): EngineRecord {

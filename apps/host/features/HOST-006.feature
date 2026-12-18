@@ -21,3 +21,18 @@ Feature: Colab을 GPU 제공자(일꾼)로 내 방 엔진에 연결
     Given 세션 끝 시각이 없는 host가 있다
     When 상태를 조회하면
     Then 세션 정보가 없다
+
+  Scenario: 일꾼 세션 끝 시각을 등록하면 상태의 그 일꾼 항목에 싣는다
+    Given 엔진이 없는 방장 host가 있다
+    When 세션 끝 시각과 함께 Colab 일꾼을 등록하면
+    Then 상태의 그 일꾼 항목에 끝 시각이 보인다
+
+  Scenario: 노트북이 낸 일꾼 코드를 bitten이 그대로 읽는다
+    Given Colab 노트북 마지막 칸의 일꾼 코드 함수가 있다
+    When 일꾼 주소·토큰·세션 끝으로 코드를 만들면
+    Then bitten 일꾼 코드 해석기가 같은 주소·토큰·세션 끝을 읽는다
+
+  Scenario: RemoteWorker 서버 칸이 등록된 일꾼을 가리키면 제출 순간 실제 주소로 바꾼다
+    Given 서버 칸에 일꾼 엔진 id를 적은 워크플로와 등록된 Colab 일꾼이 있다
+    When 그 워크플로를 내 엔진에서 실행하면
+    Then 엔진에 제출된 그래프의 서버 칸은 일꾼의 실제 주소이고 토큰은 없다

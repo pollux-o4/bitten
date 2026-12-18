@@ -1,6 +1,9 @@
+import { spawnSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import { describeFeature, loadFeature } from '@amiceli/vitest-cucumber';
 import { createComfyHttp, createFakeComfy } from '@bitten/comfy';
-import type { EngineConfigDto, HealthDto } from '@bitten/contracts';
+import { API, type EngineConfigDto, encodeWorkerCode, type HealthDto, parseWorkerCode } from '@bitten/contracts';
+import type { ApiGraph } from '@bitten/domain';
 import { describe, expect, it } from 'vitest';
 import { createEngineRegistry } from './engine-registry.ts';
 import { candidates } from './jobs/dispatch.ts';
@@ -11,6 +14,39 @@ const feature = await loadFeature('apps/host/features/HOST-006.feature');
 const WORKER_URL = 'https://abc-def.trycloudflare.com';
 const TOKEN = 'rw-secret-token';
 
+/** 노트북 셀에서 `def worker_code(...)` 함수 본문만 뽑는다(들여쓴 줄이 끝날 때까지). */
+function notebookWorkerCodeFn(): string {
+  const nb = JSON.parse(readFileSync('deploy/colab/bitten-colab.ipynb', 'utf8')) as { cells: { source: string }[] };
+  const src = nb.cells.map((c) => c.source).find((s) => s.includes('def worker_code(')) ?? '';
+  const lines = src.slice(src.indexOf('def worker_code(')).split('\n');
+  const end = lines.findIndex((l, i) => i > 0 && l !== '' && !/^\s/.test(l));
+  return lines.slice(0, end < 0 ? undefined : end).join('\n');
+}
+
+function runPython(code: string): string {
+  for (const bin of ['python3', 'python']) {
+    const r = spawnSync(bin, ['-I', '-c', code], { encoding: 'utf8' });
+    if (r.status === 0) return r.stdout.trim();
+  }
+  throw new Error('python3 unavailable or failed');
+}
+
+function startWorkerHost(specs: EngineSpec[] = []) {
+  return startTestHost({
+    lookup: async () => ['104.16.0.1'],
+    createEngine: (spec) => {
+      specs.push(spec);
+      return {
+        ...createFakeComfy(spec.id),
+        label: spec.label,
+        url: spec.url,
+        ...(spec.role ? { role: spec.role } : {}),
+        ...(spec.endsAt !== undefined ? { endsAt: spec.endsAt } : {}),
+      };
+    },
+  });
+}
+
 describeFeature(feature, ({ Scenario }) => {
   Scenario(
     '방장이 Colab 일꾼 주소와 토큰을 등록하면 일꾼으로 보이고 토큰은 드러나지 않는다',
@@ -19,18 +55,7 @@ describeFeature(feature, ({ Scenario }) => {
       let host: Awaited<ReturnType<typeof startTestHost>>;
       let created: string;
       Given('엔진이 없는 방장 host가 있다', async () => {
-        host = await startTestHost({
-          lookup: async () => ['104.16.0.1'],
-          createEngine: (spec) => {
-            specs.push(spec);
-            return {
-              ...createFakeComfy(spec.id),
-              label: spec.label,
-              url: spec.url,
-              ...(spec.role ? { role: spec.role } : {}),
-            };
-          },
-        });
+        host = await startWorkerHost(specs);
       });
       When('Colab 노트북이 낸 일꾼 주소와 토큰을 일꾼 역할로 등록하면', async () => {
         const res = await fetch(`${host.base}/api/engines`, {
@@ -99,6 +124,75 @@ describeFeature(feature, ({ Scenario }) => {
     });
     Then('세션 정보가 없다', () => {
       expect(health.session).toBeUndefined();
+      closeTestHosts();
+    });
+  });
+
+  Scenario('일꾼 세션 끝 시각을 등록하면 상태의 그 일꾼 항목에 싣는다', ({ Given, When, Then }) => {
+    const endsAt = 1_800_000_000_000;
+    let host: Awaited<ReturnType<typeof startTestHost>>;
+    Given('엔진이 없는 방장 host가 있다', async () => {
+      host = await startWorkerHost();
+    });
+    When('세션 끝 시각과 함께 Colab 일꾼을 등록하면', async () => {
+      const res = await host.json(API.engines, 'POST', {
+        label: 'Colab',
+        url: WORKER_URL,
+        role: 'worker',
+        token: TOKEN,
+        endsAt,
+      });
+      expect(res.status).toBe(201);
+    });
+    Then('상태의 그 일꾼 항목에 끝 시각이 보인다', async () => {
+      const health = (await (await fetch(`${host.base}${API.health}`)).json()) as HealthDto;
+      expect(health.engines[0]).toMatchObject({ role: 'worker', endsAt });
+      expect(health.session).toBeUndefined();
+      closeTestHosts();
+    });
+  });
+
+  Scenario('노트북이 낸 일꾼 코드를 bitten이 그대로 읽는다', ({ Given, When, Then }) => {
+    const want = { url: WORKER_URL, token: 'tok_-한글', endsAt: 1_800_000_000_000 };
+    let fn = '';
+    let code = '';
+    Given('Colab 노트북 마지막 칸의 일꾼 코드 함수가 있다', () => {
+      fn = notebookWorkerCodeFn();
+      expect(fn).toContain('bw1.');
+    });
+    When('일꾼 주소·토큰·세션 끝으로 코드를 만들면', () => {
+      code = runPython(
+        `import base64, json\n${fn}\nprint(worker_code(${JSON.stringify(want.url)}, ${JSON.stringify(want.token)}, ${want.endsAt}))`,
+      );
+    });
+    Then('bitten 일꾼 코드 해석기가 같은 주소·토큰·세션 끝을 읽는다', () => {
+      expect(parseWorkerCode(code)).toEqual(want);
+      expect(code).toBe(encodeWorkerCode(want));
+    });
+  });
+
+  Scenario('RemoteWorker 서버 칸이 등록된 일꾼을 가리키면 제출 순간 실제 주소로 바꾼다', ({ Given, When, Then }) => {
+    const WF = {
+      '1': { class_type: 'RemoteConditioning', inputs: { server_url: 'colab', timeout_seconds: 120 } },
+      '9': { class_type: 'SaveImage', inputs: { images: ['1', 0], filename_prefix: 'x' } },
+    };
+    const sent: ApiGraph[] = [];
+    let host: Awaited<ReturnType<typeof startTestHost>>;
+    Given('서버 칸에 일꾼 엔진 id를 적은 워크플로와 등록된 Colab 일꾼이 있다', async () => {
+      const local = createFakeComfy('local', { workflows: { 'w.json': WF } });
+      const capture = { ...local, submitGraph: (g: ApiGraph) => (sent.push(g), local.submitGraph(g)) };
+      const worker = { ...createFakeComfy('colab'), role: 'worker' as const, url: WORKER_URL };
+      host = await startTestHost({ engines: createEngineRegistry([capture, worker]) });
+    });
+    When('그 워크플로를 내 엔진에서 실행하면', async () => {
+      const res = await host.json(API.workflowRun.replace(':workflowId', encodeURIComponent('local:w.json')), 'POST', {
+        count: 1,
+      });
+      expect(res.status).toBe(200);
+    });
+    Then('엔진에 제출된 그래프의 서버 칸은 일꾼의 실제 주소이고 토큰은 없다', () => {
+      expect(sent[0]?.['1']?.inputs.server_url).toBe(WORKER_URL);
+      expect(JSON.stringify(sent)).not.toContain(TOKEN);
       closeTestHosts();
     });
   });

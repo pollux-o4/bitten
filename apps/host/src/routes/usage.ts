@@ -135,9 +135,10 @@ export const usageRoutes: Route[] = [
     const { jobs } = usageJobs(deps.store);
     const avg = estimateSec(jobs, engineId, workflowId);
     const needGb = measuredVramGb(jobs, workflowId);
+    const endsAt = engine?.endsAt ?? deps.session?.endsAt;
     const verdict = judgeRunnable({
       engineUp: engine?.state === 'up',
-      ...(deps.session ? { sessionLeftSec: sessionLeft(deps.session.endsAt, deps.now()).leftMs / 1000 } : {}),
+      ...(endsAt !== undefined ? { sessionLeftSec: sessionLeft(endsAt, deps.now()).leftMs / 1000 } : {}),
       warnSec: SESSION_WARN_MS / 1000,
       ...(engine?.vram ? { vramGb: engine.vram.total } : {}),
       ...(needGb !== undefined ? { needGb } : {}),

@@ -209,6 +209,38 @@ describeFeature(feature, ({ Scenario }) => {
     });
   });
 
+  Scenario('엔진에 세션 끝이 있으면 host 세션 대신 그 시각으로 판정한다', ({ Given, When, Then }) => {
+    let base = '';
+    let body: RunnableDto;
+
+    Given(
+      '평균 10초 걸린 기록이 있는 엔진에 대기 작업 3건이 있고 그 엔진 세션이 35초, host 세션은 한참 남았다',
+      async () => {
+        const store = createMemoryStore();
+        store.saveJob(makeJob({ id: 'j1', engine: 'local', status: 'done', startedAt: 0, finishedAt: 10_000 }));
+        const engine = { ...fakeEngine('local', { state: 'up', queue: 3 }), endsAt: 135_000 };
+        const host = await startTestHost(
+          {
+            engines: createEngineRegistry([engine]),
+            now: () => 100_000,
+            session: { kind: 'colab', endsAt: 100_000_000 },
+          },
+          store,
+        );
+        base = host.base;
+      },
+    );
+
+    When('실행 가능 여부를 물으면', async () => {
+      const res = await fetch(`${base}${apiPath(API.runnable, { workflowId: 'local:wf1.json' })}?engine=local`);
+      body = (await res.json()) as RunnableDto;
+    });
+
+    Then('ending 이유로 no와 남은 35초가 나온다', () => {
+      expect(body).toEqual({ engine: 'local', verdict: 'no', reason: 'ending', leftSec: 35 });
+    });
+  });
+
   Scenario('워크플로별 사용량과 예상 시간은 그 워크플로 기록을 쓴다', ({ Given, When, Then }) => {
     const store = createMemoryStore();
     let body: UsageDto;

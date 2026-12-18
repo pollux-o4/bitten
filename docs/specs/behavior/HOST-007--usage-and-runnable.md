@@ -1,6 +1,6 @@
 # HOST-007 · 자원 사용량과 실행 가능 판정
 
-- 상태: draft · 상위: `PRD` 원격 · 엔진 상태: `HOST-001` · 모델 적합도: `WF-002` `fitOf` · 세션: `HOST-006` 7 · 방향: `ADR-0041`
+- 상태: draft · 상위: `PRD` 원격 · 엔진 상태: `HOST-001` · 모델 적합도: `WF-002` `fitOf` · 세션: `HOST-006` 6 · 방향: `ADR-0041`
 
 여러 호스트(내 PC·내 Colab·친구 Colab)를 고를 때 무엇이 남았고, 누가 쓰고, 지금 돌릴 수 있는지 표시. GPU·VRAM·대기열은 기존 `health.engines`(`HOST-001`) 사용. 이 명세의 범위는 사람별 사용량과 실행 전 판정.
 
@@ -15,11 +15,11 @@
 
 4. `GET API.runnable` (`:workflowId` = 워크플로 id, 선택 `?engine=`) → `RunnableDto`. 엔진을 주지 않으면 그 워크플로의 엔진.
 5. 판정은 domain `judgeRunnable(input)` 하나. 순서대로 첫 해당:
-   - 세션이 끝났으면 `no`·`session`
+   - 세션이 끝났으면 `no`·`session`. 세션 끝 = 판정 엔진의 `endsAt`(`HOST-006` 3), 없으면 host 세션(`HOST-006` 6 대체값)
    - 엔진이 `up`이 아니면 `no`·`down`
    - 필요 VRAM이 엔진 VRAM 전체보다 크면 `no`·`vram`. 필요 VRAM은 그 워크플로 `done` 작업에서 잰 최고 사용량(`peakVramGb`, 최근 값 중 최대)이 있으면 그 값, 없으면 모델 중 가장 큰 것 × `FIT_MARGIN`(`fitOf`와 같은 규칙)
    - 잰 값: 작업이 도는 동안 host가 그 엔진 `system_stats`의 (전체 − 남은 VRAM)을 이미 하는 상태 폴링 주기에 맞춰 보고 최대값을 작업 기록에 저장(추가 폴링 없음)
-   - 시간이 정해진 호스트에서 끝나기 전에 못 마치면 `no`·`ending`(`leftSec`): 소요를 알면 (대기 + 한 번) > 남은 초, 모르면 남은 시간이 `HOST-006` 7 경고 시간 안
+   - 시간이 정해진 호스트에서 끝나기 전에 못 마치면 `no`·`ending`(`leftSec`): 소요를 알면 (대기 + 한 번) > 남은 초, 모르면 남은 시간이 `HOST-006` 6 경고 시간 안
    - 대기열이 있으면 `wait`·`queue`, `waitSec` = 대기 수 × 예상 소요 초(기록이 없으면 생략)
    - 예상 소요 초는 domain `estimateSec`: 그 워크플로 `done` 평균, 기록이 없으면 그 엔진 평균
    - 아니면 `go`

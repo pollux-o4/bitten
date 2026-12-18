@@ -37,8 +37,13 @@ export const engineStatuses = (
     }),
   );
 
-function identity(e: ComfyPort): Pick<EngineDto, 'id' | 'label' | 'role'> {
-  return { id: e.id, label: e.label, ...(e.role === 'worker' ? { role: e.role } : {}) };
+function identity(e: ComfyPort): Pick<EngineDto, 'id' | 'label' | 'role' | 'endsAt'> {
+  return {
+    id: e.id,
+    label: e.label,
+    ...(e.role === 'worker' ? { role: e.role } : {}),
+    ...(e.endsAt !== undefined ? { endsAt: e.endsAt } : {}),
+  };
 }
 
 export const systemRoutes: Route[] = [

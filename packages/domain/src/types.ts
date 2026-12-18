@@ -112,6 +112,7 @@ export interface ComfyPort {
   readonly label: string;
   readonly url?: string;
   readonly role?: 'main' | 'worker';
+  readonly endsAt?: number;
   health(): Promise<EngineHealth>;
   observe(promptIds: readonly string[]): Promise<ReadonlyMap<string, RunState>>;
   cancel(promptId: string): Promise<void>;

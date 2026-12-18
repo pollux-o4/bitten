@@ -11,6 +11,7 @@ import {
 import {
   type ApiGraph,
   applyValues,
+  bindWorkers,
   type ComfyPort,
   inputAt,
   mainPromptKeys,
@@ -120,6 +121,10 @@ export async function runMember(
   return execute(deps, { ...plan, ...asked(deps, dto), sealTo: sealKey }, requirePro);
 }
 
+function workerTargets(engines: EngineSource) {
+  return engines.list().flatMap((e) => (e.role === 'worker' && e.url ? [{ id: e.id, url: e.url }] : []));
+}
+
 function runOn(engines: EngineSource, id: string | undefined): Pick<RunPlan, 'runOn'> {
   if (id === undefined) return {};
   const engine = engines.get(id);
@@ -178,7 +183,7 @@ async function run(
       for (const [key, img] of images) {
         per[key] = img.engineInput ?? (await ensureInput(img.bytes, img.name));
       }
-      const graph = runGraph(base, per);
+      const graph = bindWorkers(runGraph(base, per), workerTargets(deps.engines));
       if (sealTo) return e.submitGraph(withoutDiskOutputs(graph));
       // GEN-001 실제 프롬프트: 엔진에 PreviewAny가 있을 때만 실제 프롬프트 탐침을 단다.
       const probe = await e.hasNode?.(PROBE_NODE).catch(() => false);
