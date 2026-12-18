@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>bitten</title>
+<style>body{font:16px/1.5 system-ui,sans-serif;margin:0;display:grid;place-items:center;min-height:100vh;background:#111;color:#eee}p{max-width:22rem;padding:1rem;text-align:center}</style>
+</head>
+<body>
+<p id="msg">PC와 암호 연결을 준비하고 있어요…</p>
+<script>
+(async () => {
+  const msg = (t) => (document.getElementById('msg').textContent = t);
+  if (!('serviceWorker' in navigator) || !window.isSecureContext) return msg('이 브라우저는 암호 연결을 지원하지 않아요. Chrome이나 Safari 최신 버전으로 열어 주세요.');
+  const room = location.pathname.split('/')[2];
+  const found = /(?:^#|&)k=([\w-]+\.[\w-]+)/.exec(location.hash);
+  await navigator.serviceWorker.register('/sw.js', { scope: '/' });
+  const reg = await navigator.serviceWorker.ready;
+  const ask = (data) => new Promise((resolve) => {
+    const ch = new MessageChannel();
+    ch.port1.onmessage = (e) => resolve(e.data.ok);
+    reg.active.postMessage(data, [ch.port2]);
+  });
+  const ok = await ask(found ? { type: 'pair', room, key: found[1] } : { type: 'has', room });
+  if (!ok) return msg('연결 정보가 없어요. PC 화면의 QR을 다시 찍어 주세요.');
+  const rest = location.hash.replace(/&?k=[\w-]+\.[\w-]+/, '').replace(/^#&/, '#');
+  history.replaceState(null, '', location.pathname + (rest === '#' ? '' : rest));
+  location.reload(); // 활성 워커가 있으면 새 탐색은 항상 워커를 거친다
+})();
+</script>
+</body>
+</html>

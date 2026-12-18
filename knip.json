@@ -3,6 +3,7 @@
   "ignore": ["prototype/**", "packages/contracts/src/gen/**"],
   "workspaces": {
     ".": {
+      "entry": ["scripts/dev/relay-web/sw.ts"],
       "ignoreDependencies": ["jscpd"]
     },
     "apps/web": {
