@@ -8,7 +8,7 @@ export interface TunnelRequest {
   headers: RelayHeader[];
   body?: Uint8Array;
 }
-interface TunnelResponse {
+export interface TunnelResponse {
   status: number;
   headers: RelayHeader[];
   body?: Uint8Array;

@@ -1,5 +1,10 @@
 // RELAY-001 폰 서비스 워커: 이 출처의 모든 요청을 PC와의 종단간 암호 터널로 보낸다. 중계는 암호문만 본다.
-import { connectE2e, type E2eTunnel, type TunnelRequest } from '../../../packages/contracts/src/e2e-client.ts';
+import {
+  connectE2e,
+  type E2eTunnel,
+  type TunnelRequest,
+  type TunnelResponse,
+} from '../../../packages/contracts/src/e2e-client.ts';
 import type { RelayHeader } from '../../../packages/contracts/src/relay.ts';
 
 declare const self: ServiceWorkerGlobalScope;
@@ -61,6 +66,30 @@ async function roomOf(event: FetchEvent, url: URL, s: Saved): Promise<{ room: st
   return room ? { room, path: `${url.pathname}${url.search}` } : undefined;
 }
 
+async function toTunnelRequest(req: Request, path: string, jar: Record<string, string>): Promise<TunnelRequest> {
+  const headers: RelayHeader[] = [];
+  req.headers.forEach((value, name) => {
+    headers.push([name, value]);
+  });
+  const cookie = Object.entries(jar)
+    .map(([k, v]) => `${k}=${v}`)
+    .join('; ');
+  if (cookie) headers.push(['cookie', cookie]);
+  const read = req.method === 'GET' || req.method === 'HEAD';
+  if (!read) headers.push(['origin', self.location.origin]);
+  const body = read ? undefined : new Uint8Array(await req.arrayBuffer());
+  return { method: req.method, path, headers, ...(body ? { body } : {}) };
+}
+
+// 터널 교체(배포·주기 회전) 직후 끊긴 읽기 요청은 새 터널로 한 번만 다시 보낸다.
+async function send(room: string, key: string, tunnelReq: TunnelRequest, retry: boolean): Promise<TunnelResponse> {
+  const res = await (await tunnelFor(room, key)).request(tunnelReq).catch(() => undefined);
+  if (res && !(res.status === 502 && res.headers.length === 0)) return res;
+  tunnels.delete(room);
+  if (!retry) throw new Error('tunnel down');
+  return send(room, key, tunnelReq, false);
+}
+
 async function viaTunnel(event: FetchEvent, url: URL): Promise<Response> {
   const s = await load();
   const target = await roomOf(event, url, s);
@@ -70,19 +99,9 @@ async function viaTunnel(event: FetchEvent, url: URL): Promise<Response> {
   const req = event.request;
   s.jar[target.room] ??= {};
   const jar = s.jar[target.room] as Record<string, string>;
-  const headers: RelayHeader[] = [];
-  req.headers.forEach((value, name) => {
-    headers.push([name, value]);
-  });
-  const cookie = Object.entries(jar)
-    .map(([k, v]) => `${k}=${v}`)
-    .join('; ');
-  if (cookie) headers.push(['cookie', cookie]);
-  if (req.method !== 'GET' && req.method !== 'HEAD') headers.push(['origin', self.location.origin]);
-  const body = req.method === 'GET' || req.method === 'HEAD' ? undefined : new Uint8Array(await req.arrayBuffer());
-  const tunnelReq: TunnelRequest = { method: req.method, path: target.path, headers, ...(body ? { body } : {}) };
+  const tunnelReq = await toTunnelRequest(req, target.path, jar);
   try {
-    const res = await (await tunnelFor(target.room, s.rooms[target.room] as string)).request(tunnelReq);
+    const res = await send(target.room, s.rooms[target.room] as string, tunnelReq, req.method === 'GET');
     const resHeaders = storeCookies(jar, res.headers);
     if (resHeaders.length !== res.headers.length) await persist();
     const empty = res.status === 204 || res.status === 304 || req.method === 'HEAD';
@@ -90,9 +109,7 @@ async function viaTunnel(event: FetchEvent, url: URL): Promise<Response> {
       status: res.status,
       headers: resHeaders,
     });
-  } catch (err) {
-    console.warn('tunnel', err);
-    tunnels.delete(target.room);
+  } catch {
     if (req.mode === 'navigate') return fetch(req); // 키가 바뀌었으면 안내 페이지가 새 QR을 받는다
     return new Response('PC에 연결할 수 없습니다. PC에서 bitten이 켜져 있는지 확인해 주세요.', {
       status: 502,
