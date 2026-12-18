@@ -11,6 +11,8 @@ import { createReconciler } from './jobs/reconcile.ts';
 import { createHttpTemplateSource } from './official-source.ts';
 import { devPlanFromEnv } from './plan.ts';
 import { connectRelay } from './relay-client.ts';
+import { loadRelayIdentity, relayPairBase } from './relay-identity.ts';
+import { createTailscaleProbe, servePortFromEnv } from './remote.ts';
 import { parseDirs } from './storage.ts';
 import { createFileStore } from './store.ts';
 import { cachedReader } from './workflow-reading.ts';
@@ -62,6 +64,12 @@ const loop = async (): Promise<void> => {
 };
 void loop();
 
+// RELAY-001: 중계 주소·방 토큰이 있을 때만 바깥으로 터널을 연다(CFG-001: .env에만).
+const { BITTEN_RELAY_URL: relayUrl, BITTEN_RELAY_TOKEN: relayToken } = process.env;
+const relayIdentity = relayUrl && relayToken ? await loadRelayIdentity(`${dataDir}/relay-e2e.json`) : undefined;
+const relayPair =
+  relayIdentity && relayUrl && relayToken ? await relayPairBase(relayUrl, relayToken, relayIdentity) : undefined;
+const tailscale = createTailscaleProbe(servePortFromEnv(process.env));
 const warmer = createWorkflowWarmer((id) => getWorkflowDetail({ engines, store }, id));
 const server = createApp({
   engines,
@@ -81,7 +89,9 @@ const server = createApp({
           url: 'https://bitten.example.ts.net:41873',
         }),
       }
-    : {}),
+    : relayPair
+      ? { remote: async () => ({ ...(await tailscale()), relay: relayPair }) }
+      : {}),
   ...(process.env.BITTEN_MCP_TOKEN ? { mcpToken: process.env.BITTEN_MCP_TOKEN } : {}),
   ...(process.env.BITTEN_LICENSE_KEY ? { licenseKey: process.env.BITTEN_LICENSE_KEY } : {}),
   ...(process.env.BITTEN_WEB_DIR ? { webDir: process.env.BITTEN_WEB_DIR } : {}),
@@ -91,9 +101,7 @@ server.listen(port, '127.0.0.1', () => {
   const address = server.address();
   if (!address || typeof address === 'string') return;
   console.log(`bitten host http://127.0.0.1:${address.port}`);
-  // RELAY-001: 중계 주소·방 토큰이 있을 때만 바깥으로 터널을 연다(CFG-001: .env에만).
-  const { BITTEN_RELAY_URL: relay, BITTEN_RELAY_TOKEN: room } = process.env;
-  if (!relay || !room) return;
-  trustRelayOrigin(relay);
-  connectRelay(relay, room, address.port);
+  if (!relayUrl || !relayToken || !relayIdentity) return;
+  trustRelayOrigin(relayUrl);
+  connectRelay(relayUrl, relayToken, address.port, relayIdentity);
 });
