@@ -25,6 +25,8 @@ import { navOf } from './lib/surfaces';
 import { useToast } from './lib/toast';
 import { routeHash, VIEWS, type View } from './lib/views';
 import HomeView, { type HomeIntent } from './views/HomeView.vue';
+// 더보기 메뉴 줄: 늦게 오면 메뉴가 연 뒤에 자라 첫 줄 초점이 어긋난다(GAL-001).
+import OwnerViewerTools from './views/OwnerViewerTools.vue';
 
 const AssetInfoEdit = defineAsyncComponent(() => import('./views/AssetInfoEdit.vue'));
 const AssistDock = defineAsyncComponent(() => import('./views/AssistDock.vue'));
@@ -35,7 +37,6 @@ const InstallGuide = defineAsyncComponent(() => import('./views/InstallGuide.vue
 const InstallView = defineAsyncComponent(() => import('./views/InstallView.vue'));
 const ModelsView = defineAsyncComponent(() => import('./views/ModelsView.vue'));
 const NotifyAsk = defineAsyncComponent(() => import('./views/NotifyAsk.vue'));
-const OwnerViewerTools = defineAsyncComponent(() => import('./views/OwnerViewerTools.vue'));
 const SettingsView = defineAsyncComponent(() => import('./views/SettingsView.vue'));
 const UndoToast = defineAsyncComponent(() => import('./views/UndoToast.vue'));
 const UpdateNotice = defineAsyncComponent(() => import('./views/UpdateNotice.vue'));
