@@ -1,138 +1,72 @@
-import { mkdtempSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import { describeFeature, loadFeature } from '@amiceli/vitest-cucumber';
-import { createFakeComfy } from '@bitten/comfy';
-import type { ModelDownloadDto, ModelDownloadState } from '@bitten/contracts';
+import { createComfyHttp, createFakeComfy } from '@bitten/comfy';
+import type { EngineConfigDto, HealthDto } from '@bitten/contracts';
 import { describe, expect, it } from 'vitest';
-import { type ColabReady, colabReady } from './colab-ready.ts';
 import { createEngineRegistry } from './engine-registry.ts';
-import { hashWorkflowData } from './official.ts';
-import type { TemplateSource } from './official-source.ts';
-import { createFileStore } from './store.ts';
+import { candidates } from './jobs/dispatch.ts';
+import type { EngineSpec } from './store.ts';
 import { closeTestHosts, startTestHost } from './test-host.ts';
 
 const feature = await loadFeature('apps/host/features/HOST-006.feature');
-const FILE = 'image_z_image_turbo.json';
-const MODELS = [
-  { name: 'z_image_turbo.safetensors', url: 'https://cdn.test/z.safetensors', directory: 'diffusion_models' },
-  { name: 'ae.safetensors', url: 'https://cdn.test/ae.safetensors', directory: 'vae' },
-];
-const WORKFLOW = {
-  last_node_id: 1,
-  last_link_id: 0,
-  nodes: [
-    {
-      id: 1,
-      type: 'UNETLoader',
-      pos: [0, 0],
-      size: [200, 100],
-      widgets_values: [MODELS[0]?.name],
-      properties: { models: MODELS },
-    },
-  ],
-  links: [],
-  groups: [],
-  version: 0.4,
-};
-const source: TemplateSource = {
-  list: async () => [{ path: FILE, title: 'Z-Image-Turbo: Text to Image', hash: hashWorkflowData(WORKFLOW) }],
-  fetch: async () => new TextEncoder().encode(JSON.stringify(WORKFLOW)),
-};
-
-async function boot(relay: boolean) {
-  const dir = mkdtempSync(join(tmpdir(), 'bitten-host006-'));
-  const store = createFileStore(dir);
-  const started: ModelDownloadDto[] = [];
-  const host = await startTestHost(
-    {
-      engines: createEngineRegistry([createFakeComfy('colab')]),
-      templateSourceFor: () => source,
-      modelDownloads: {
-        start: async (engine, dto) => {
-          started.push(dto);
-          return { engine, name: dto.name, directory: dto.directory, received: 0, total: 1, status: 'running' };
-        },
-        cancel: () => {},
-        list: (): ModelDownloadState[] =>
-          started.map((d) => ({
-            engine: 'colab',
-            name: d.name,
-            directory: d.directory,
-            received: 1,
-            total: 1,
-            status: 'done',
-          })),
-      },
-      remote: async () => ({
-        tailscale: 'stopped',
-        ...(relay ? { relay: { url: 'https://relay.test/r/room1', key: 'PUB.PSK' } } : {}),
-      }),
-    },
-    store,
-  );
-  const run = () =>
-    colabReady(
-      {
-        call: async (method, path, body) => {
-          const res = await fetch(`${host.base}${path}`, {
-            method,
-            headers: { 'content-type': 'application/json' },
-            ...(body === undefined ? {} : { body: JSON.stringify(body) }),
-          });
-          if (!res.ok) throw new Error(`HTTP ${res.status} ${path}`);
-          return res.json();
-        },
-        sleep: async () => {},
-        log: () => {},
-        now: Date.now,
-      },
-      { engine: 'colab', template: 'image_z_image_turbo', timeoutMs: 5_000 },
-    );
-  return {
-    started,
-    host,
-    run,
-    close: () => {
-      closeTestHosts();
-      rmSync(dir, { recursive: true, force: true });
-    },
-  };
-}
+const WORKER_URL = 'https://abc-def.trycloudflare.com';
+const TOKEN = 'rw-secret-token';
 
 describeFeature(feature, ({ Scenario }) => {
-  Scenario('엔진이 뜨면 시험 템플릿과 모델을 준비하고 방장 연결 링크를 낸다', ({ Given, When, Then, And }) => {
-    let rig: Awaited<ReturnType<typeof boot>>;
-    let out: ColabReady;
-    Given('Colab host에 엔진과 중계가 설정되어 있다', async () => {
-      rig = await boot(true);
-    });
-    When('기동 마무리를 실행하면', async () => {
-      out = await rig.run();
-    });
-    Then('시험 템플릿이 워크플로로 들어오고 없는 모델만 템플릿 주소에서 받는다', async () => {
-      expect(out).toMatchObject({ ok: true, workflow: FILE });
-      expect(rig.started.map((d) => d.url)).toEqual(MODELS.map((m) => m.url));
-    });
-    And('중계 주소와 1회용 방장 코드가 담긴 링크가 나온다', () => {
-      if (!out.ok) throw new Error(out.reason);
-      expect(out.link).toMatch(/^https:\/\/relay\.test\/r\/room1\/#pair\/[\w-]{16,}&k=PUB\.PSK$/);
-      rig.close();
-    });
-  });
+  Scenario(
+    '방장이 Colab 일꾼 주소와 토큰을 등록하면 일꾼으로 보이고 토큰은 드러나지 않는다',
+    ({ Given, When, Then, And }) => {
+      const specs: EngineSpec[] = [];
+      let host: Awaited<ReturnType<typeof startTestHost>>;
+      let created: string;
+      Given('엔진이 없는 방장 host가 있다', async () => {
+        host = await startTestHost({
+          lookup: async () => ['104.16.0.1'],
+          createEngine: (spec) => {
+            specs.push(spec);
+            return {
+              ...createFakeComfy(spec.id),
+              label: spec.label,
+              url: spec.url,
+              ...(spec.role ? { role: spec.role } : {}),
+            };
+          },
+        });
+      });
+      When('Colab 노트북이 낸 일꾼 주소와 토큰을 일꾼 역할로 등록하면', async () => {
+        const res = await fetch(`${host.base}/api/engines`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ label: 'Colab T4', url: WORKER_URL, role: 'worker', token: TOKEN }),
+        });
+        expect(res.status).toBe(201);
+        created = await res.text();
+      });
+      Then('엔진 목록과 상태에 역할 worker로 보이고 토큰은 어느 응답에도 없다', async () => {
+        const list = await (await fetch(`${host.base}/api/engines`)).text();
+        const health = await (await fetch(`${host.base}/api/health`)).text();
+        for (const body of [created, list, health]) expect(body).not.toContain(TOKEN);
+        expect((JSON.parse(list) as EngineConfigDto[])[0]).toMatchObject({ url: WORKER_URL, role: 'worker' });
+        expect((JSON.parse(health) as HealthDto).engines[0]).toMatchObject({ role: 'worker', state: 'up' });
+      });
+      And('일꾼 연결에는 그 토큰이 전달된다', () => {
+        expect(specs.at(-1)).toMatchObject({ role: 'worker', token: TOKEN });
+        closeTestHosts();
+      });
+    },
+  );
 
-  Scenario('중계가 없으면 링크 단계에서 멈춘다', ({ Given, When, Then }) => {
-    let rig: Awaited<ReturnType<typeof boot>>;
-    let out: ColabReady;
-    Given('Colab host에 엔진만 있고 중계가 없다', async () => {
-      rig = await boot(false);
+  Scenario('일꾼은 bitten 작업 배정 후보에서 빠진다', ({ Given, When, Then }) => {
+    const engines = createEngineRegistry();
+    let ids: string[];
+    Given('켜진 내 엔진 하나와 켜진 Colab 일꾼 하나가 있다', () => {
+      engines.put(createFakeComfy('local'));
+      engines.put({ ...createFakeComfy('colab'), role: 'worker' });
     });
-    When('기동 마무리를 실행하면', async () => {
-      out = await rig.run();
+    When('작업 배정 후보를 고르면', async () => {
+      ids = (await candidates(engines.list())).map((c) => c.engine.id);
     });
-    Then('pair 단계 실패로 끝난다', () => {
-      expect(out).toEqual({ ok: false, stage: 'pair', reason: 'relay not configured' });
-      rig.close();
+    Then('내 엔진만 후보로 남는다', () => {
+      expect(ids).toEqual(['local']);
     });
   });
 
@@ -170,75 +104,23 @@ describeFeature(feature, ({ Scenario }) => {
   });
 });
 
-// 단위: 실패 분기(가짜 call)
-const fake = (routes: Record<string, unknown>) => ({
-  call: async (method: string, path: string) => {
-    const hit = routes[`${method} ${path}`];
-    if (hit instanceof Error) throw hit;
-    return typeof hit === 'function' ? (hit as () => unknown)() : hit;
-  },
-  sleep: async () => {},
-  log: () => {},
-  now: (() => {
-    let t = 0;
-    return () => (t += 1_000);
-  })(),
-});
-
 describe('host_006', () => {
-  it('host_006_colab_boot: 엔진이 끝내 up이 아니면 engine 단계 실패', async () => {
-    const out = await colabReady(
-      fake({ 'GET /api/health': { ok: false, engines: [{ id: 'colab', state: 'starting' }] } }),
-      {
-        engine: 'colab',
-        template: 'image_z_image_turbo',
-        timeoutMs: 5_000,
-      },
-    );
-    expect(out).toMatchObject({ ok: false, stage: 'engine' });
-  });
-
-  it('host_006_cdn_model_fetch: 받을 주소 없는 모델은 시작 전에 거부하고, 실패한 다운로드는 models 단계 실패', async () => {
-    const base = {
-      'GET /api/health': { ok: true, engines: [{ id: 'colab', state: 'up' }] },
-      'POST /api/engines/colab/official/syncs': [],
-      'POST /api/engines/colab/model-downloads': {},
-    };
-    const noUrl = await colabReady(
-      fake({
-        ...base,
-        'GET /api/engines/colab/official': [{ path: FILE, title: 'z', models: [{ name: 'x', directory: 'vae' }] }],
-      }),
-      { engine: 'colab', template: FILE },
-    );
-    expect(noUrl).toEqual({ ok: false, stage: 'models', reason: 'no download url: x' });
-    const failed = await colabReady(
-      fake({
-        ...base,
-        'GET /api/engines/colab/official': [{ path: FILE, title: 'z', models: [{ ...MODELS[1], present: false }] }],
-        'GET /api/model-downloads': [
-          { engine: 'colab', name: 'ae.safetensors', directory: 'vae', received: 0, total: 1, status: 'failed' },
-        ],
-      }),
-      { engine: 'colab', template: FILE },
-    );
-    expect(failed).toEqual({ ok: false, stage: 'models', reason: 'download failed: ae.safetensors' });
-  });
-
-  it('host_006_relay_pair_flow: 이미 있는 모델은 받지 않고 바로 링크', async () => {
-    let downloads = 0;
-    const out = await colabReady(
-      fake({
-        'GET /api/health': { ok: true, engines: [{ id: 'colab', state: 'up' }] },
-        'GET /api/engines/colab/official': [{ path: FILE, title: 'z', models: [{ ...MODELS[0], present: true }] }],
-        'POST /api/engines/colab/official/syncs': [],
-        'POST /api/engines/colab/model-downloads': () => downloads++,
-        'GET /api/remote': { tailscale: 'stopped', relay: { url: 'https://r.test/r/a', key: 'K' } },
-        'POST /api/owner/pairings': { code: 'c0de-c0de-c0de-c0de' },
-      }),
-      { engine: 'colab', template: FILE },
-    );
-    expect(downloads).toBe(0);
-    expect(out).toEqual({ ok: true, workflow: FILE, link: 'https://r.test/r/a/#pair/c0de-c0de-c0de-c0de&k=K' });
+  it('host_006_colab_worker_attach: 토큰 관문 뒤 일꾼 요청마다 X-RW-Token을 붙인다', async () => {
+    const seen: (string | null)[] = [];
+    const port = createComfyHttp({
+      id: 'colab',
+      label: 'Colab',
+      baseUrl: WORKER_URL,
+      role: 'worker',
+      token: TOKEN,
+      fetch: (async (_url: RequestInfo | URL, init?: RequestInit) => {
+        seen.push(new Headers(init?.headers).get('X-RW-Token'));
+        return new Response('{}', { status: 200 });
+      }) as typeof fetch,
+    });
+    await port.health().catch(() => undefined);
+    expect(port.role).toBe('worker');
+    expect(seen.length).toBeGreaterThan(0);
+    expect(seen.every((t) => t === TOKEN)).toBe(true);
   });
 });

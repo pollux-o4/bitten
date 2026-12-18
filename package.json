@@ -20,7 +20,6 @@
     "quality": "node scripts/quality/check.ts",
     "check:changed": "bash scripts/quality/lint-changed.sh && node scripts/quality/check.ts --changed && pnpm typecheck && vitest run && bash scripts/quality/e2e-changed.sh",
     "bitten": "node apps/host/src/cli.ts",
-    "colab:ready": "node apps/host/src/colab-main.ts",
     "check:conversion": "node --env-file-if-exists=.env apps/host/scripts/check-conversion.ts",
     "device-neutral": "node scripts/quality/check.ts device-neutral",
     "copy": "node scripts/quality/check.ts copy",
