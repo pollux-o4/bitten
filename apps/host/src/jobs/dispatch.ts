@@ -17,7 +17,7 @@ export async function candidates(engines: readonly ComfyPort[], pinned?: string)
     throw new HttpError(400, `unknown engine: ${pinned}`, 'request.invalid');
   const probed = await Promise.all(
     engines
-      .filter((e) => !pinned || e.id === pinned)
+      .filter((e) => e.role !== 'worker' && (!pinned || e.id === pinned)) // HOST-006: 일꾼은 RemoteWorker 몫
       .map(async (engine) => ({
         engine,
         health: await engine.health().catch(() => ({ state: 'down' as const, queue: 0 })),

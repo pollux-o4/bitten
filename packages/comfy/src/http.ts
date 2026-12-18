@@ -24,16 +24,28 @@ export interface ComfyHttpOptions {
   readonly liveOpenTimeoutMs?: number;
   /** UI 형식 워크플로를 읽는 쪽(ADR-0009). 엔진들이 하나를 함께 쓴다. 없으면 API 형식만 읽는다. */
   readonly reader?: FrontendReader;
+  readonly role?: 'main' | 'worker';
+  readonly token?: string;
+}
+
+function withWorkerToken(fetchFn: typeof fetch, token: string | undefined): typeof fetch {
+  if (!token) return fetchFn;
+  return ((input, init) => {
+    const headers = new Headers(init?.headers);
+    headers.set('X-RW-Token', token);
+    return fetchFn(input, { ...init, headers });
+  }) as typeof fetch;
 }
 
 export function createComfyHttp(opts: ComfyHttpOptions): ComfyPort {
-  const client = createClient(opts.baseUrl, opts.fetch);
+  const client = createClient(opts.baseUrl, withWorkerToken(opts.fetch ?? globalThis.fetch, opts.token));
   // 읽기 결과와 번역이 같은 판을 보도록 하나를 함께 쓴다.
   const engine = createEngineVersion(client);
   return {
     id: opts.id,
     label: opts.label,
     url: opts.baseUrl,
+    ...(opts.role ? { role: opts.role } : {}),
     health: () => readHealth(client),
     ...createJobs(client, opts.id, opts.socket, opts.liveOpenTimeoutMs),
     ...createFiles(client),

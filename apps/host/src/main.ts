@@ -14,7 +14,7 @@ import { connectRelay } from './relay-client.ts';
 import { loadRelayIdentity, relayPairBase } from './relay-identity.ts';
 import { createTailscaleProbe, servePortFromEnv } from './remote.ts';
 import { parseDirs } from './storage.ts';
-import { createFileStore } from './store.ts';
+import { createFileStore, type EngineSpec } from './store.ts';
 import { cachedReader } from './workflow-reading.ts';
 import { createWorkflowWarmer } from './workflow-warmer.ts';
 import { getWorkflowDetail } from './workflows.ts';
@@ -25,8 +25,7 @@ const store = createFileStore(dataDir);
 if (process.env.BITTEN_FAKE !== '1') seedEngines(store, engineSpecs(process.env), Date.now);
 // ADR-0009
 const reader = cachedReader(createFrontendReader(), store);
-const createEngine = (cfg: { id: string; label: string; url: string }) =>
-  createComfyHttp({ id: cfg.id, label: cfg.label, baseUrl: cfg.url, reader });
+const createEngine = ({ url, ...cfg }: EngineSpec) => createComfyHttp({ ...cfg, baseUrl: url, reader });
 for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP'] as const)
   process.once(signal, async () => {
     await reader.close();

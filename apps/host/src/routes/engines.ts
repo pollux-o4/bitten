@@ -8,16 +8,13 @@ import { sameAddress, sameInstance } from '../engine-identity.ts';
 import { checkEngineUrl } from '../engine-url.ts';
 import { HttpError } from '../errors.ts';
 import { parseDto, type Route, readJson, route } from '../http/route.ts';
-import type { EngineRecord, Store } from '../store.ts';
+import type { EngineRecord, EngineSpec, Store } from '../store.ts';
 
 function normalizeUrl(url: string): string {
   return url.replace(/\/+$/, '');
 }
 /** HOST-004: 주소 정책을 통과하고 실제로 ComfyUI가 응답해야 등록한다. 실패하면 저장하지 않는다. */
-async function admitEngine(
-  deps: Required<HostDeps>,
-  cfg: { id: string; label: string; url: string },
-): Promise<ComfyPort> {
+async function admitEngine(deps: Required<HostDeps>, cfg: EngineSpec): Promise<ComfyPort> {
   const reason = await checkEngineUrl(cfg.url, { lookup: deps.lookup, selfPort: deps.selfPort() });
   if (reason) throw new HttpError(400, reason, 'request.invalid');
   const urls = deps.store.engines
@@ -34,6 +31,21 @@ async function admitEngine(
   return port;
 }
 
+/** 응답용 설정. 토큰은 싣지 않는다(비밀값). */
+function configOf({ id, label, url, role }: EngineSpec): EngineConfigDto {
+  return { id, label, url, ...(role === 'worker' ? { role } : {}) };
+}
+
+function specOf(
+  base: EngineSpec,
+  dto: { label?: string | undefined; role?: EngineSpec['role'] | undefined; token?: string | undefined },
+  url: string,
+): EngineSpec {
+  const role = dto.role ?? base.role;
+  const token = dto.token ?? base.token;
+  return { id: base.id, label: dto.label ?? base.label, url, ...(role ? { role } : {}), ...(token ? { token } : {}) };
+}
+
 function requireEngine(store: Store, id: string): EngineRecord {
   const existing = store.engines.get(id);
   if (!existing) throw new HttpError(404, 'engine gone', 'engine.gone');
@@ -45,7 +57,7 @@ export const enginesRoutes: Route[] = [
   route('GET', API.engines, ({ deps }) => ({
     json: deps.engines.list().map((e): EngineConfigDto => {
       const saved = deps.store.engines.get(e.id);
-      return { id: e.id, label: saved?.label ?? e.label, url: saved?.url ?? '' };
+      return saved ? configOf(saved) : { id: e.id, label: e.label, url: '' };
     }),
   })),
 
@@ -59,27 +71,26 @@ export const enginesRoutes: Route[] = [
     const dto = parseDto(CreateEngineDto, await readJson(req));
     const url = normalizeUrl(dto.url);
     const id = `eng-${randomUUID().slice(0, 8)}`;
-    const port = await admitEngine(deps, { id, label: dto.label, url });
-    const record: EngineRecord = { id, label: dto.label, url, createdAt: deps.now() };
+    const spec = specOf({ id, label: dto.label, url }, dto, url);
+    const port = await admitEngine(deps, spec);
+    const record: EngineRecord = { ...spec, createdAt: deps.now() };
     deps.store.engines.save(record);
     deps.engines.put(port);
-    const body: EngineConfigDto = { id, label: dto.label, url };
-    return { status: 201, json: body };
+    return { status: 201, json: configOf(spec) };
   }),
 
   route('PATCH', API.engine, async ({ deps, params, req }) => {
     const id = params.id ?? '';
     const existing = requireEngine(deps.store, id);
     const dto = parseDto(PatchEngineDto, await readJson(req));
-    const label = dto.label ?? existing.label;
     const url = dto.url !== undefined ? normalizeUrl(dto.url) : existing.url;
-    // 주소가 바뀔 때만 다시 확인한다(이름만 바꾸는 건 꺼진 엔진에도 허용).
-    const nextPort =
-      url === existing.url ? deps.createEngine({ id, label, url }) : await admitEngine(deps, { id, label, url });
-    deps.store.engines.save({ ...existing, label, url });
+    const spec = specOf(existing, dto, url);
+    // 주소·토큰이 바뀔 때만 다시 확인한다(이름·역할만 바꾸는 건 꺼진 엔진에도 허용).
+    const recheck = url !== existing.url || spec.token !== existing.token;
+    const nextPort = recheck ? await admitEngine(deps, spec) : deps.createEngine(spec);
+    deps.store.engines.save({ ...existing, ...spec });
     deps.engines.put(nextPort);
-    const body: EngineConfigDto = { id, label, url };
-    return { json: body };
+    return { json: configOf(spec) };
   }),
 
   route('DELETE', API.engine, ({ deps, params }) => {

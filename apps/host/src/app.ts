@@ -107,7 +107,7 @@ export function createApp(rawDeps: HostDeps): Server {
   const catalog = catalogFor(deps.engines, deps.modelDirs, deps.now);
   for (const saved of [...deps.store.engines.list()].reverse()) {
     if (!deps.engines.get(saved.id)) {
-      deps.engines.put(deps.createEngine({ id: saved.id, label: saved.label, url: saved.url }));
+      deps.engines.put(deps.createEngine(saved));
     }
   }
 

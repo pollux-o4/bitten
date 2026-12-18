@@ -3,9 +3,15 @@ import { Id, Name } from './common.ts';
 
 const MemoryDto = v.object({ used: v.number(), total: v.number() });
 
+/** HOST-006: worker는 RemoteWorker 노드가 단계를 맡기는 GPU 제공자(Colab 등). bitten 작업 배정 대상 아님(ADR-0041). */
+export const EngineRole = v.picklist(['main', 'worker']);
+export type EngineRole = v.InferOutput<typeof EngineRole>;
+const WorkerToken = v.pipe(v.string(), v.trim(), v.maxLength(256));
+
 export const EngineDto = v.object({
   id: v.string(),
   label: v.string(),
+  role: v.optional(EngineRole),
   state: v.picklist(['up', 'starting', 'down']),
   device: v.optional(v.string()),
   queue: v.pipe(v.number(), v.integer(), v.minValue(0)),
@@ -67,6 +73,7 @@ export const EngineConfigDto = v.object({
   id: Id,
   label: Name,
   url: v.string(),
+  role: v.optional(EngineRole),
 });
 export type EngineConfigDto = v.InferOutput<typeof EngineConfigDto>;
 
@@ -80,11 +87,16 @@ export type DiscoveredEngineDto = v.InferOutput<typeof DiscoveredEngineDto>;
 export const CreateEngineDto = v.object({
   label: Name,
   url: EngineUrl,
+  role: v.optional(EngineRole),
+  /** RemoteWorker 토큰 관문(X-RW-Token). 저장만, 응답에 싣지 않음. */
+  token: v.optional(WorkerToken),
 });
 export type CreateEngineDto = v.InferInput<typeof CreateEngineDto>;
 
 export const PatchEngineDto = v.object({
   label: v.optional(Name),
   url: v.optional(EngineUrl),
+  role: v.optional(EngineRole),
+  token: v.optional(WorkerToken),
 });
 export type PatchEngineDto = v.InferInput<typeof PatchEngineDto>;

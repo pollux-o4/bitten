@@ -383,6 +383,17 @@ describeFeature(feature, ({ Scenario }) => {
 });
 
 describe('host_007_routes', () => {
+  it('host_007_worker_resource: 상태에 내 엔진과 일꾼이 함께 실리고 일꾼만 role worker를 갖는다', async () => {
+    const host = await startTestHost({
+      engines: createEngineRegistry([createFakeComfy('local'), { ...createFakeComfy('colab'), role: 'worker' }]),
+    });
+    const body = (await (await fetch(`${host.base}${API.health}`)).json()) as HealthDto;
+    expect(body.engines.map((e) => [e.id, e.role])).toEqual([
+      ['local', undefined],
+      ['colab', 'worker'],
+    ]);
+  });
+
   it('host_007_routes: API.usage는 방장 전용이라 참여자 요청을 403으로 막는다', async () => {
     const store = createMemoryStore();
     const host = await startTestHost({ engines: createEngineRegistry([createFakeComfy('local')]) }, store);

@@ -45,7 +45,11 @@ export interface EngineRecord {
   label: string;
   url: string;
   createdAt: number;
+  role?: 'main' | 'worker';
+  token?: string;
 }
+
+export type EngineSpec = Pick<EngineRecord, 'id' | 'label' | 'url' | 'role' | 'token'>;
 
 type ImportCursorRecord = { id: string; createdAt: number; cursor: string };
 

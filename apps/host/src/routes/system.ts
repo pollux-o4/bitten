@@ -1,6 +1,6 @@
 import type { EngineDto, HealthDto } from '@bitten/contracts';
 import { API } from '@bitten/contracts';
-import { toGB } from '@bitten/domain';
+import { type ComfyPort, toGB } from '@bitten/domain';
 import type { EngineSource } from '../engine-registry.ts';
 import { isLoopbackEngineUrl } from '../gpu-runtime.ts';
 import { type Route, route } from '../http/route.ts';
@@ -30,12 +30,16 @@ export const engineStatuses = (
       try {
         const { instance: _instance, ...h } = await e.health(); // 지문은 host 내부 판정용
         const util = gpuUtil && isLoopbackEngineUrl(e.url) ? await gpuUtil() : undefined;
-        return { id: e.id, label: e.label, ...h, ...(util !== undefined ? { gpuUtil: util } : {}) };
+        return { ...identity(e), ...h, ...(util !== undefined ? { gpuUtil: util } : {}) };
       } catch {
-        return { id: e.id, label: e.label, state: 'down' as const, queue: 0 };
+        return { ...identity(e), state: 'down' as const, queue: 0 };
       }
     }),
   );
+
+function identity(e: ComfyPort): Pick<EngineDto, 'id' | 'label' | 'role'> {
+  return { id: e.id, label: e.label, ...(e.role === 'worker' ? { role: e.role } : {}) };
+}
 
 export const systemRoutes: Route[] = [
   route('GET', API.health, async ({ deps }) => {

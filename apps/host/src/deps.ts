@@ -9,7 +9,7 @@ import type { DevPlan } from './plan.ts';
 import type { PushPort } from './push/sender.ts';
 import type { OwnerProbe, RemoteProbe } from './remote.ts';
 import type { SpaceProbe } from './space.ts';
-import type { Store } from './store.ts';
+import type { EngineSpec, Store } from './store.ts';
 import type { VaultService } from './vault.ts';
 
 export interface HostDeps {
@@ -21,7 +21,7 @@ export interface HostDeps {
   memory?: () => { total: number; free: number };
   now?: () => number;
   random?: () => number;
-  createEngine?: (cfg: { id: string; label: string; url: string }) => ComfyPort;
+  createEngine?: (cfg: EngineSpec) => ComfyPort;
   discover?: (known: readonly string[]) => Promise<DiscoveredEngineDto[]>;
   mcpToken?: string;
   licenseKey?: string;

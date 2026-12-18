@@ -62,8 +62,7 @@ function serviceDefaults(
     lookup: rawDeps.lookup ?? defaultLookup,
     templateSourceFor:
       rawDeps.templateSourceFor ?? ((id) => createHttpTemplateSource(rawDeps.store.engines.get(id)?.url ?? '')),
-    createEngine:
-      rawDeps.createEngine ?? ((cfg) => createComfyHttp({ id: cfg.id, label: cfg.label, baseUrl: cfg.url })),
+    createEngine: rawDeps.createEngine ?? (({ url, ...cfg }) => createComfyHttp({ ...cfg, baseUrl: url })),
     discover: rawDeps.discover ?? ((known) => discoverEngines({ fetch, known })),
     remote: rawDeps.remote ?? createTailscaleProbe(servePortFromEnv(process.env)),
     ownerLogin: rawDeps.ownerLogin ?? createTailscaleOwner(),
