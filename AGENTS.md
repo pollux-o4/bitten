@@ -1,6 +1,6 @@
 # bitten 작업 기준
 
-공통 규칙은 RULE ID로 참조한다(`RULE-CORE` 지침 계층). 이 파일에는 프로젝트 값과 진입점만 둔다.
+공통 규칙은 RULE ID로 참조(`RULE-CORE` 지침 계층). 이 파일에는 프로젝트 값과 진입점만.
 
 ## 제품
 
@@ -25,15 +25,16 @@
 | 작업 기억 | `MEMORY.md`                                       | 현재 초점·미결 질문     | `Now`                                                      |
 | AI 팀     | `.claude/agents/bitten-*.md`                      | 역할 에이전트 정의      | `docs/private`(비공개) · `bitten-`                         |
 
-- 원본: 구현 값은 코드, 계약은 명세, 선택 이유는 ADR. 상위 문서가 바뀌면 하위 문서의 정합성을 확인한다.
-- 계획 상태는 손으로 쓰지 않는다: 마일스톤의 `- 검사:` 줄(테스트 이름 접두·명세 ID)에서 계산하고 `pnpm plan`으로 본다(`PLAN-001`). 검사로 못 재는 사람 일만 `상태:`를 쓴다.
+- 원본: 구현 값은 코드, 계약은 명세, 선택 이유는 ADR.
+- 문서 문체: 명사형 종결 개조체, 서술어미 금지(`DOC-002`). 고친 문서는 그 커밋에서 0으로 정리(보이스카우트). 상위 문서 변경 시 하위 문서 정합성 확인.
+- 계획 상태는 수기 금지: 마일스톤의 `- 검사:` 줄(테스트 이름 접두·명세 ID)에서 계산, `pnpm plan`으로 확인(`PLAN-001`). 검사로 못 재는 사람 일만 `상태:` 기재.
 
 ## 구조 경계
 
-- 배치: `apps/web`(PWA 셸) · `apps/host`(로컬 데몬) · `packages/{domain,comfy,contracts,ui}`. ComfyUI 화면은 엔진이 서빙한 것을 연다(사본·번들 없음, `ADR-0009`).
-- 의존 방향: `web → contracts ← host → domain ← comfy` · `domain`은 외부 패키지를 import하지 않는다.
-- ComfyUI 확장은 공식 확장 API(`app.registerExtension`)로만 붙인다. ComfyUI 원본 수정 금지.
-- 강제 수단: `C2` 도구 표 · 반복 교정은 이 검사로 옮긴다.
+- 배치: `apps/web`(PWA 셸) · `apps/host`(로컬 데몬) · `packages/{domain,comfy,contracts,ui}`. ComfyUI 화면은 엔진이 서빙한 화면을 그대로 사용(사본·번들 없음, `ADR-0009`).
+- 의존 방향: `web → contracts ← host → domain ← comfy` · `domain`은 외부 패키지 import 금지.
+- ComfyUI 확장은 공식 확장 API(`app.registerExtension`)로만. ComfyUI 원본 수정 금지.
+- 강제 수단: `C2` 도구 표 · 반복 교정은 이 검사로 이관.
 
 ## 실행·검증
 
@@ -50,7 +51,7 @@
 
 - 승인 필요 작업: GPU 추론 실행, 대용량 모델 다운로드, 유료 LLM API 호출, Tailscale·외부 노출 설정 변경, 배포·발행.
 - 원격 접속: Tailscale tailnet 안에서만 노출(`tailscale serve`), 공개 인터넷(funnel) 노출 금지. 예외는 종단간 암호화 중계(`RELAY-001`)뿐.
-- 기본값은 기기 중립(`CFG-001`): 이 PC의 엔진·포트·경로는 `.env`에만, 코드·명세 기본값에 두지 않는다.
+- 기본값은 기기 중립(`CFG-001`): 이 PC의 엔진·포트·경로는 `.env`에만, 코드·명세 기본값에는 금지.
 - 비밀값·개인 데이터 위치: `.env*`, `data/`, 라이선스 캐시 · 출력·문서·커밋 금지.
 
 ## Git

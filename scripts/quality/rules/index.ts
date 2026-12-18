@@ -5,6 +5,7 @@ import { comments, fileSize, shortcuts } from './basic.ts';
 import { copy } from './copy.ts';
 import { deviceNeutral } from './device-neutral.ts';
 import { docIds } from './doc-ids.ts';
+import { docStyle } from './doc-style.ts';
 import { e2eSteps } from './e2e-steps.ts';
 import { glossary } from './glossary.ts';
 import { motion } from './motion.ts';
@@ -27,6 +28,7 @@ const base: Rule[] = [
   plan,
   publicBoundary,
   docIds,
+  docStyle,
   duplication,
   rest,
   e2eSteps,
