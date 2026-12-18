@@ -14,15 +14,19 @@
   if (!('serviceWorker' in navigator) || !window.isSecureContext) return msg('이 브라우저는 암호 연결을 지원하지 않아요. Chrome이나 Safari 최신 버전으로 열어 주세요.');
   const room = location.pathname.split('/')[2];
   const found = /(?:^#|&)k=([\w-]+\.[\w-]+)/.exec(location.hash);
-  await navigator.serviceWorker.register('/sw.js', { scope: '/' });
-  const reg = await navigator.serviceWorker.ready;
+  // 예전 워커가 남아 있으면 새 워커가 활성화될 때까지 기다린다(그 전엔 메시지를 못 받는다).
+  const reg = await navigator.serviceWorker.register('/sw.js', { scope: '/', updateViaCache: 'none' });
+  await reg.update().catch(() => {});
+  const next = reg.installing || reg.waiting;
+  if (next) await new Promise((r) => { const f = () => next.state === 'activated' && r(); next.addEventListener('statechange', f); f(); });
   const ask = (data) => new Promise((resolve) => {
     const ch = new MessageChannel();
     ch.port1.onmessage = (e) => resolve(e.data.ok);
-    reg.active.postMessage(data, [ch.port2]);
+    setTimeout(() => resolve(false), 5000);
+    (reg.active || navigator.serviceWorker.controller).postMessage(data, [ch.port2]);
   });
   const ok = await ask(found ? { type: 'pair', room, key: found[1] } : { type: 'has', room });
-  if (!ok) return msg('연결 정보가 없어요. PC 화면의 QR을 다시 찍어 주세요.');
+  if (!ok) return msg('연결 정보가 없어요. PC 화면의 QR을 다시 찍어 주세요. 방금 찍었다면 이 페이지를 새로고침해 주세요.');
   const rest = location.hash.replace(/&?k=[\w-]+\.[\w-]+/, '').replace(/^#&/, '#');
   history.replaceState(null, '', location.pathname + (rest === '#' ? '' : rest));
   location.reload(); // 활성 워커가 있으면 새 탐색은 항상 워커를 거친다
