@@ -8,6 +8,7 @@ import {
   BListGroup,
   BListRow,
   BPressButton,
+  BSegmented,
   BStepList,
   BTile,
   BToggle,
@@ -117,20 +118,34 @@ const grub = computed({
 });
 const inviteNote = computed(() => (anyShared.value ? 'share.invite.note' : 'share.workflow.none'));
 const editingQuotaId = ref<string>();
-const maxRunsDraft = ref('');
-const untilDraft = ref('');
+const DAY = 86_400_000;
+const RUN_PRESETS = [10, 30, 100] as const;
+const DAY_PRESETS = [1, 7, 30] as const;
+const KEEP = -1;
+const runsDraft = ref(0);
+const daysDraft = ref(0);
 const formatUntil = (ms: number): string => {
   const d = new Date(ms);
-  const mm = String(d.getMonth() + 1).padStart(2, '0');
-  const dd = String(d.getDate()).padStart(2, '0');
-  const hh = String(d.getHours()).padStart(2, '0');
-  const mi = String(d.getMinutes()).padStart(2, '0');
-  return `${mm}/${dd} ${hh}:${mi}`;
+  const two = (n: number) => String(n).padStart(2, '0');
+  return `${two(d.getMonth() + 1)}/${two(d.getDate())} ${two(d.getHours())}:${two(d.getMinutes())}`;
 };
-const toLocalInput = (ms: number): string => {
-  const d = new Date(ms - new Date(ms).getTimezoneOffset() * 60_000);
-  return d.toISOString().slice(0, 16);
-};
+const editing = computed(() => props.members.find((m) => m.id === editingQuotaId.value));
+const runOptions = computed(() => {
+  const cur = editing.value?.quota?.maxRuns;
+  const values = [...new Set([...RUN_PRESETS, ...(cur ? [cur] : [])])].sort((x, y) => x - y);
+  return [
+    { value: 0, label: t('share.member.quotaNone') },
+    ...values.map((n) => ({ value: n, label: t('share.member.quotaRunsN', { n }) })),
+  ];
+});
+const dayOptions = computed(() => {
+  const until = editing.value?.quota?.until;
+  return [
+    { value: 0, label: t('share.member.quotaNone') },
+    ...(until ? [{ value: KEEP, label: t('share.member.quotaKeep') }] : []),
+    ...DAY_PRESETS.map((n) => ({ value: n, label: t('share.member.quotaDays', { n }) })),
+  ];
+});
 const memberMeta = (m: ShareMember): string => {
   if (m.paused) return t('share.member.paused');
   const parts: string[] = [];
@@ -143,21 +158,13 @@ const memberMeta = (m: ShareMember): string => {
   return parts.length ? parts.join(' · ') : t('share.member.active');
 };
 const openQuota = (m: ShareMember) => {
-  if (editingQuotaId.value === m.id) {
-    editingQuotaId.value = undefined;
-    return;
-  }
-  editingQuotaId.value = m.id;
-  maxRunsDraft.value = m.quota?.maxRuns !== undefined ? String(m.quota.maxRuns) : '';
-  untilDraft.value = m.quota?.until !== undefined ? toLocalInput(m.quota.until) : '';
+  editingQuotaId.value = editingQuotaId.value === m.id ? undefined : m.id;
+  runsDraft.value = m.quota?.maxRuns ?? 0;
+  daysDraft.value = m.quota?.until ? KEEP : 0;
 };
-const saveQuota = (id: string) => {
-  const maxRuns = maxRunsDraft.value.trim() ? Number.parseInt(maxRunsDraft.value, 10) : undefined;
-  const until = untilDraft.value.trim() ? new Date(untilDraft.value).getTime() : undefined;
-  emit('quota', id, {
-    ...(maxRuns && Number.isFinite(maxRuns) && maxRuns >= 1 ? { maxRuns } : {}),
-    ...(until && Number.isFinite(until) ? { until } : {}),
-  });
+const saveQuota = (m: ShareMember) => {
+  const until = daysDraft.value === KEEP ? m.quota?.until : daysDraft.value ? Date.now() + daysDraft.value * DAY : 0;
+  emit('quota', m.id, { ...(runsDraft.value ? { maxRuns: runsDraft.value } : {}), ...(until ? { until } : {}) });
   editingQuotaId.value = undefined;
 };
 const clearQuota = (id: string) => {
@@ -243,7 +250,7 @@ const clearQuota = (id: string) => {
         <template v-for="m in members" :key="m.id">
           <BListRow :title="m.name" :meta="memberMeta(m)">
             <template #actions>
-              <BPressButton variant="plain" @click="openQuota(m)">{{ t('share.member.quota') }}</BPressButton>
+              <BPressButton shape="round" variant="plain" :label="t('share.member.quota')" @click="openQuota(m)"><BIcon name="calendar" /></BPressButton>
               <BPressButton
                 shape="round"
                 variant="plain"
@@ -254,22 +261,9 @@ const clearQuota = (id: string) => {
             </template>
           </BListRow>
           <div v-if="editingQuotaId === m.id" class="share__quota">
-            <input
-              v-model="maxRunsDraft"
-              type="number"
-              min="1"
-              max="100000"
-              class="share__quota-input"
-              :aria-label="t('share.member.quotaMaxLabel')"
-              :placeholder="t('share.member.quotaMaxLabel')"
-            />
-            <input
-              v-model="untilDraft"
-              type="datetime-local"
-              class="share__quota-input"
-              :aria-label="t('share.member.quotaUntilLabel')"
-            />
-            <BPressButton variant="primary" @click="saveQuota(m.id)">{{ t('share.member.quotaSave') }}</BPressButton>
+            <BSegmented v-model="runsDraft" :label="t('share.member.quotaMaxLabel')" :options="runOptions" />
+            <BSegmented v-model="daysDraft" :label="t('share.member.quotaUntilLabel')" :options="dayOptions" />
+            <BPressButton variant="primary" @click="saveQuota(m)">{{ t('share.member.quotaSave') }}</BPressButton>
             <BPressButton variant="plain" @click="clearQuota(m.id)">{{ t('share.member.quotaClear') }}</BPressButton>
           </div>
         </template>
@@ -289,5 +283,4 @@ const clearQuota = (id: string) => {
 .share__link{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:var(--gap-tile);width:100%}
 .share__tag-note--bad{color:var(--danger)}
 .share__quota{display:flex;flex-wrap:wrap;align-items:center;gap:var(--gap-tile);padding:8px var(--pad-tile)}
-.share__quota-input{min-width:120px;padding:6px 8px;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--well);color:var(--ink);font:inherit}
 </style>

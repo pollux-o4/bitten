@@ -25,9 +25,9 @@ const label = computed(() => {
   </span>
 </template>
 <style scoped>
-.runnable{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--ink-soft)}
-.runnable__dot{width:8px;height:8px;border-radius:999px;flex:none}
-.runnable[data-verdict='go'] .runnable__dot{background:#22c55e}
-.runnable[data-verdict='wait'] .runnable__dot{background:#eab308}
-.runnable[data-verdict='no'] .runnable__dot{background:#ef4444}
+.runnable{display:inline-flex;align-items:center;gap:6px;font-size:var(--fs-caption);color:var(--ink-muted)}
+.runnable__dot{width:8px;height:8px;border-radius:50%;flex:none}
+.runnable[data-verdict='go'] .runnable__dot{background:var(--success)}
+.runnable[data-verdict='wait'] .runnable__dot{background:var(--warning)}
+.runnable[data-verdict='no'] .runnable__dot{background:var(--danger)}
 </style>
