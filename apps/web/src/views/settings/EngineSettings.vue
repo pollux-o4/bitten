@@ -1,11 +1,12 @@
 <script setup lang="ts">
+import type { CreateEngineDto } from '@bitten/contracts';
 import { BPressButton, BSegmented, BTile, t } from '@bitten/ui';
 import { computed, ref } from 'vue';
 import { gpuName } from '../../lib/format';
 import { type Outcome, useBitten } from '../../lib/store';
-import ConnectionForm from './ConnectionForm.vue';
 import ConnectionRow from './ConnectionRow.vue';
 import EngineAutoInstallTile from './EngineAutoInstallTile.vue';
+import EngineForm from './EngineForm.vue';
 import RowActions from './RowActions.vue';
 
 /** HOST-004 */
@@ -35,9 +36,9 @@ function open(value: { id?: string; label: string; url: string } = { label: '', 
   failure.value = undefined;
   form.value = { ...value };
 }
-async function submit({ name: label, url }: { name: string; url: string }) {
+async function submit(req: CreateEngineDto) {
   const id = form.value?.id;
-  if (await act(FORM, () => (id ? patchEngine(id, { label, url }) : createEngine({ label, url }))))
+  if (await act(FORM, () => (id ? patchEngine(id, { label: req.label, url: req.url }) : createEngine(req))))
     form.value = undefined;
 }
 function hostOf(url: string): string {
@@ -72,14 +73,6 @@ const primary = computed({
   get: () => (choices.value.some((o) => o.value === state.primaryEngine) ? state.primaryEngine : 'auto'),
   set: (v: string) => setPrimaryEngine(v),
 });
-const texts = {
-  name: t('settings.engine.nameLabel'),
-  namePlaceholder: t('settings.engine.namePlaceholder'),
-  nameRequired: t('settings.engine.nameRequired'),
-  url: t('settings.engine.urlLabel'),
-  urlPlaceholder: 'http://127.0.0.1:8188',
-  urlInvalid: t('settings.engine.urlInvalid'),
-};
 const COMFY_INSTALL_URL = 'https://www.comfy.org/download';
 </script>
 <template>
@@ -110,12 +103,12 @@ const COMFY_INSTALL_URL = 'https://www.comfy.org/download';
       </div>
     </div>
 
-    <ConnectionForm
+    <EngineForm
       v-if="form"
       :key="form.id ?? 'new'"
       :name="form.label"
       :url="form.url"
-      :texts="texts"
+      :edit="!!form.id"
       :title="form.id ? t('settings.engine.editTitle') : t('settings.engine.connectByUrl')"
       :submit="pending === FORM ? t('settings.engine.checking') : form.id ? t('settings.action.save') : t('settings.action.connect')"
       :busy="busy"

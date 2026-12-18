@@ -139,7 +139,7 @@ test('host_004_remove_failure_shown', async ({ page }) => {
   // 목록에만 있는 엔진을 지우면 실제 host가 거절한다: 그 줄 아래에 문구가 보이고 목록은 그대로다.
   await openSettings(page, [{ id: 'ghost', label: '없는 엔진' }]);
   await page.getByRole('button', { name: '없는 엔진 삭제' }).click();
-  const row = page.locator('.engine', { hasText: '없는 엔진' });
+  const row = page.locator('li.engine', { hasText: '없는 엔진' }); // 자원 타일의 같은 이름 칸(section.engine)과 구분
   // 되돌릴 수 없는 삭제는 그 줄에서 한 번 더 확인한다
   await row.getByRole('button', { name: '삭제', exact: true }).click();
   await expect(row.locator('.b-err')).toBeVisible();

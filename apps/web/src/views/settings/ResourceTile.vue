@@ -11,6 +11,7 @@ import {
 import { BStackedMeter, BTile, t } from '@bitten/ui';
 import { computed } from 'vue';
 import { bytes } from '../../lib/format';
+import { workerSessionFact } from '../../lib/session-alert';
 import { workflowLabel } from '../../lib/workflow-label';
 import ActiveJobs from './ActiveJobs.vue';
 import UsageTable from './UsageTable.vue';
@@ -46,12 +47,14 @@ const diskText = computed(() =>
 );
 const rows = computed(() =>
   props.engines.map((e) => {
+    const plain = (text: string) => ({ text, phase: undefined });
     const facts = [
-      e.role === 'worker' ? t('settings.resource.worker') : '', // HOST-007: RemoteWorker 일꾼(ADR-0041)
-      e.gpuUtil === undefined ? '' : t('settings.resource.gpuUtil', { pct: e.gpuUtil }),
-      t('settings.resource.queue', { n: e.queue }),
-      props.engines.length === 1 ? diskText.value : '', // 엔진 하나면 디스크도 같은 줄(따로 떠 있는 줄을 줄인다)
-    ].filter(Boolean);
+      plain(e.role === 'worker' ? t('settings.resource.worker') : ''), // HOST-007: RemoteWorker 일꾼(ADR-0041)
+      workerSessionFact(e, props.now) ?? plain(''), // HOST-006: 일꾼 세션 끝(Colab)
+      plain(e.gpuUtil === undefined ? '' : t('settings.resource.gpuUtil', { pct: e.gpuUtil })),
+      plain(t('settings.resource.queue', { n: e.queue })),
+      plain(props.engines.length === 1 ? diskText.value : ''), // 엔진 하나면 디스크도 같은 줄(따로 떠 있는 줄을 줄인다)
+    ].filter((f) => f.text);
     const v = e.vram;
     return {
       e,
@@ -89,7 +92,9 @@ const hasUsage = computed(() => userRows.value.length + workflowRows.value.lengt
           <p v-if="r.vram" class="free"><b>{{ r.vram.free }}</b> {{ t('space.disk.free', { total: r.vram.total }) }}</p>
         </div>
         <BStackedMeter v-if="r.vram" :parts="r.vram.parts" :total="r.e.vram?.total ?? 0" :label="r.e.label" :warning="r.vram.low" />
-        <p class="facts">{{ r.facts.join(' · ') }}</p>
+        <p class="facts">
+          <template v-for="(f, i) in r.facts" :key="i">{{ i ? ' · ' : '' }}<span :data-phase="f.phase">{{ f.text }}</span></template>
+        </p>
       </section>
       <p v-if="diskText && engines.length > 1" class="facts disk">{{ diskText }}</p>
       <ActiveJobs v-if="usage?.active?.length" :jobs="usage.active" @cancel="emit('cancelJob', $event)" />
@@ -114,4 +119,6 @@ const hasUsage = computed(() => userRows.value.length + workflowRows.value.lengt
 .free b{font-size:var(--fs-title);color:var(--ink);margin-right:2px}
 .facts,.empty{margin:6px 0 0;font-size:var(--fs-footnote);color:var(--ink-muted);font-variant-numeric:tabular-nums}
 .empty,.disk{margin:0}
+.facts [data-phase='ending']{color:var(--warning);font-weight:600}
+.facts [data-phase='ended']{color:var(--danger);font-weight:600}
 </style>

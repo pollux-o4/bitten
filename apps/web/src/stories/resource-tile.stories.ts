@@ -91,6 +91,7 @@ export const WithWorker = {
           id: 'colab',
           label: 'Colab T4',
           role: 'worker',
+          endsAt: NOW + 3 * 3_600_000 + 20 * 60_000,
           state: 'up',
           device: 'Tesla T4',
           queue: 0,
@@ -102,6 +103,33 @@ export const WithWorker = {
       now: NOW,
     }),
     template: '<ResourceTile :engines="engines" :usage="usage" :storage="storage" :now="now" />',
+  }),
+};
+
+const ENDING_WORKER: EngineDto = {
+  id: 'colab',
+  label: 'Colab T4',
+  role: 'worker',
+  endsAt: NOW + 8 * 60_000,
+  state: 'up',
+  device: 'Tesla T4',
+  queue: 1,
+  vram: { used: 12.8, total: 15 },
+};
+/** HOST-006: 일꾼 세션이 곧 끝나거나 끝난 사실 줄(경고·위험 색). */
+export const WorkerEnding = {
+  name: '일꾼 곧 꺼짐 · 꺼짐',
+  render: () => ({
+    components: { ResourceTile },
+    setup: () => ({
+      engines: [
+        ENDING_WORKER,
+        { id: 'colab2', label: 'Colab L4', role: 'worker', endsAt: NOW - 1000, state: 'down', queue: 0 },
+      ],
+      usage: { since: NOW, users: [], workflows: [], active: [] },
+      now: NOW,
+    }),
+    template: '<ResourceTile :engines="engines" :usage="usage" :now="now" />',
   }),
 };
 

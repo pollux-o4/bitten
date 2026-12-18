@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { sessionLeft } from '@bitten/contracts';
-import { BIcon, BTile, t } from '@bitten/ui';
+import type { EngineDto, HostSessionDto } from '@bitten/contracts';
+import { BIcon, BTile } from '@bitten/ui';
 import { computed, onMounted, onUnmounted, ref } from 'vue';
+import { sessionAlert, sessionAlertText } from '../lib/session-alert';
 import { useBitten } from '../lib/store';
 
-/** HOST-006 7: 시간이 정해진 호스트(Colab)의 남은 시간 알림 한 줄. */
-const props = defineProps<{ endsAt?: number; now?: number }>();
+/** HOST-006: 시간이 정해진 자원(호스트 세션·Colab 일꾼) 중 가장 먼저 끝나는 하나의 알림 한 줄. 값을 주면 상태 대신 쓴다(스토리). */
+const props = defineProps<{ session?: HostSessionDto; engines?: readonly EngineDto[]; now?: number }>();
 const { state } = useBitten();
 const tick = ref(Date.now());
 let timer: ReturnType<typeof setInterval> | undefined;
@@ -20,17 +21,17 @@ onUnmounted(() => {
   if (timer) clearInterval(timer);
 });
 
-const status = computed(() => {
-  const endsAt = props.endsAt ?? state.health?.session?.endsAt;
-  if (endsAt === undefined) return undefined;
-  const left = sessionLeft(endsAt, props.now ?? tick.value);
-  return left.phase === 'ok' ? undefined : left;
-});
+const alert = computed(() =>
+  sessionAlert(
+    { session: props.session ?? state.health?.session, engines: props.engines ?? state.health?.engines ?? [] },
+    props.now ?? tick.value,
+  ),
+);
 </script>
 <template>
-  <BTile v-if="status" class="session-notice" :class="status.phase">
+  <BTile v-if="alert" class="session-notice" :class="alert.phase">
     <BIcon name="alert" />
-    <p>{{ status.phase === 'ended' ? t('app.session.ended') : t('app.session.ending', { minutes: status.minutes }) }}</p>
+    <p>{{ sessionAlertText(alert) }}</p>
   </BTile>
 </template>
 <style scoped>
