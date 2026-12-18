@@ -48,7 +48,6 @@
     "docs/decisions/product/ADR-0013--signed-offline-license--current.md": 6,
     "docs/decisions/product/ADR-0014--gpl-open-core-hybrid--current.md": 7,
     "docs/decisions/product/ADR-0015--in-app-help-from-tutorials--current.md": 6,
-    "docs/decisions/product/ADR-0016--sharing-threat-model--proposed.md": 6,
     "docs/decisions/product/ADR-0017--share-reach-by-trust--proposed.md": 13,
     "docs/decisions/product/ADR-0018--comfy-missing-hybrid-install--proposed.md": 4,
     "docs/decisions/product/ADR-0019--assist-openai-compatible-url--proposed.md": 12,
