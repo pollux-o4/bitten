@@ -9,6 +9,11 @@ export interface WorkerTarget {
   readonly url: string;
 }
 
+export interface WorkerTrustTarget extends WorkerTarget {
+  /** 참여자가 보탠 일꾼이면 제공자 id. 방장 일꾼은 생략. */
+  readonly owner?: string;
+}
+
 const norm = (url: string) => url.trim().replace(/\/+$/, '').toLowerCase();
 
 /** 서버 칸이 일꾼 엔진 id나 등록 주소를 가리키면 그 일꾼의 지금 주소로 바꾼다. 바뀐 게 없으면 같은 그래프. */
@@ -29,4 +34,26 @@ export function bindWorkers(graph: ApiGraph, workers: readonly WorkerTarget[]): 
     out[id] = { ...node, inputs: { ...node.inputs, [WORKER_URL_INPUT]: url } };
   }
   return out ?? graph;
+}
+
+/** SHARE-018 36: 참여자·위임 실행 그래프가 다른 참여자가 보탠 일꾼(id 또는 주소)을 가리키면 untrusted. */
+export function workerTrust(
+  graph: ApiGraph,
+  workers: readonly WorkerTrustTarget[],
+  runner?: string,
+): 'ok' | 'untrusted' {
+  const owners = new Map<string, string>();
+  for (const w of workers) {
+    if (!w.owner) continue;
+    owners.set(w.id, w.owner);
+    owners.set(norm(w.url), w.owner);
+  }
+  if (!owners.size) return 'ok';
+  for (const node of Object.values(graph)) {
+    const ref = node.inputs[WORKER_URL_INPUT];
+    if (typeof ref !== 'string') continue;
+    const owner = owners.get(ref.trim()) ?? owners.get(norm(ref));
+    if (owner !== undefined && owner !== runner) return 'untrusted';
+  }
+  return 'ok';
 }
