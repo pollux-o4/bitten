@@ -830,26 +830,26 @@ const sharedItems = (s: Scenario) =>
       ? circleItems()
       : s === 'shared-extreme'
         ? feedExtremeItems()
-      : [
-          {
-            id: 's1',
-            createdAt: T0,
-            name: '민지',
-            host: false,
-            mine: true,
-            removable: true,
-            settings: { prompt: '노을 지는 바닷가, 필름 사진' },
-          },
-          { id: 's2', createdAt: T0 - 6e5, host: true, mine: false, removable: false },
-          {
-            id: 's3',
-            createdAt: T0 - 9e5,
-            name: '아주긴닉네임을쓰는친구스무자',
-            host: false,
-            mine: false,
-            removable: false,
-          },
-        ];
+        : [
+            {
+              id: 's1',
+              createdAt: T0,
+              name: '민지',
+              host: false,
+              mine: true,
+              removable: true,
+              settings: { prompt: '노을 지는 바닷가, 필름 사진' },
+            },
+            { id: 's2', createdAt: T0 - 6e5, host: true, mine: false, removable: false },
+            {
+              id: 's3',
+              createdAt: T0 - 9e5,
+              name: '아주긴닉네임을쓰는친구스무자',
+              host: false,
+              mine: false,
+              removable: false,
+            },
+          ];
 
 /** CUS-001 친구에게 연 칸: 기본은 프롬프트 하나, 엔진 둘 방은 박스 글까지 연 워크플로(WF-002 객체 안 칸). */
 function memberOptions(s: Scenario): { exposed: string[]; options: WorkflowDetailDto['options'] } {
@@ -891,7 +891,8 @@ export const ROUTES = {
   [API.memberJobs]: (s: Scenario) => memberJobs(s),
   [API.memberShelf]: () => ({ favorites: [], trash: [] }),
   [API.memberEngines]: (s: Scenario) => memberEngines(s),
-  [API.health]: (s: Scenario) => health(s === 'generating' || s === 'generating-extreme' || !!BUSY[s], NO_ENGINE.includes(s), s),
+  [API.health]: (s: Scenario) =>
+    health(s === 'generating' || s === 'generating-extreme' || !!BUSY[s], NO_ENGINE.includes(s), s),
   [API.engines]: (s: Scenario) => enginesOf(s),
   [API.discover]: (s: Scenario) => (s === 'engines-found' ? [{ url: 'http://127.0.0.1:8188', version: '0.3.60' }] : []),
   [API.workflows]: (s: Scenario) => (s === 'workflows-empty' ? [] : s === 'workflows-long' ? longRows : [workflowRow]),
@@ -905,9 +906,9 @@ export const ROUTES = {
           ? [running]
           : s === 'generating-extreme'
             ? [runningExtreme]
-          : s === 'owner-waiting'
-            ? [{ ...waitingJob('jw', 1), custom: 'c1', aspect: '16:9', width: 1344, height: 768 }]
-            : [],
+            : s === 'owner-waiting'
+              ? [{ ...waitingJob('jw', 1), custom: 'c1', aspect: '16:9', width: 1344, height: 768 }]
+              : [],
   [API.assets]: (s: Scenario, qs?: URLSearchParams) =>
     qs?.get('location') === 'trash'
       ? trashOf(s)
