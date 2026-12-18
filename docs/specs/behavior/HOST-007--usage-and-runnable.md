@@ -38,9 +38,10 @@
 ## 일꾼과 방 연결(`ADR-0041`)
 
 - 일꾼(`HOST-006`, `role: 'worker'`)은 내 엔진과 같은 목록에 표시, 사실 줄 첫 항목 "일꾼 · 단계 분산 전용".
-- 전환 예정: 연결된 방의 GPU를 자원으로 추가 표시, 방 단위 열 추가 검토.
+- 연결된 방(`SHARE-018`)의 GPU: `GET API.shareLinkResources`(방장 전용) → 상대 방 `GET API.linkResources`(서명 호출)를 그대로 전달. 한 줄 = `LinkResourceDto {gpu?, vram?, state, queue}`. 주소·엔진 id·토큰·일꾼 제외.
+- 방별 사용량: 연결된 방이 내 GPU로 돌린 작업(`LinkRecord.jobs`)은 `users[]`에 `kind:'room'` 한 줄(이름 = 연결 이름). 맡긴 사람은 받은 방이 모름.
 
 ## 검증
 
-- 시나리오: `apps/host/features/HOST-007.feature`
+- 시나리오: `apps/host/features/HOST-007.feature` · `apps/host/features/HOST-007-rooms.feature`
 - 단위: `host_007_*`

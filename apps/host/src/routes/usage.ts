@@ -18,6 +18,7 @@ import { getWorkflowDetail } from '../workflows.ts';
 import { engineStatuses } from './system.ts';
 
 const OWNER = 'owner';
+const ROOM = 'room:';
 
 /** 워크플로 모델 칸의 파일 크기. 하나라도 모르면 없음(VRAM 판정을 건너뛴다, HOST-007 5). */
 async function modelBytesOf(ctx: { deps: HostDeps; catalog: () => Promise<Catalog> }, id: string, engine: string) {
@@ -77,8 +78,11 @@ function toUsageJob(
 /** 작업 → 사용 단위 + 지금 대기·진행 중인 작업(한 번 훑기). 내보낸 참여자 작업은 뺀다. */
 function usageJobs(store: HostDeps['store']) {
   const members = store.shareMembers.list().filter((m) => !m.revoked);
-  const ownerOf = new Map(members.flatMap((m) => m.jobs.map((id) => [id, m.id] as const)));
-  const nameOf = new Map(members.map((m) => [m.id, m.name]));
+  // 연결된 방이 맡긴 작업(SHARE-018)은 그 연결 하나를 사람 한 줄처럼 묶음(맡긴 사람은 받은 방이 모름)
+  const rooms = store.links.list().map((l) => ({ id: `${ROOM}${l.id}`, name: l.name, jobs: l.jobs ?? [] }));
+  const payers = [...members, ...rooms];
+  const ownerOf = new Map(payers.flatMap((m) => m.jobs.map((id) => [id, m.id] as const)));
+  const nameOf = new Map(payers.map((m) => [m.id, m.name]));
   const jobs: UsageJob[] = [];
   const activeRaw: Array<{ item: ActiveJobDto; createdAt: number }> = [];
   let since = Number.POSITIVE_INFINITY;
@@ -107,7 +111,7 @@ export const usageRoutes: Route[] = [
       users: foldUsage(jobs).map((row) => ({
         ...row,
         name: nameOf.get(row.id) ?? OWNER,
-        kind: row.id === OWNER ? 'owner' : 'member',
+        kind: row.id === OWNER ? 'owner' : row.id.startsWith(ROOM) ? 'room' : 'member',
       })),
       workflows: foldUsage(jobs, (j) => j.workflow),
       active,

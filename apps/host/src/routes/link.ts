@@ -6,8 +6,10 @@ import {
   LinkOwnerRunDto,
   LinkQuotaDto,
   LinkRequestDto,
+  type LinkResourceDto,
   LinkRunDto,
   LinkSettingsDto,
+  type LinkWorkflowDto,
   SharePublishedDto,
 } from '@bitten/contracts';
 import { HttpError } from '../errors.ts';
@@ -19,12 +21,14 @@ import {
   getLinkJob,
   getLinkJobResult,
   getLinkJobResultPart,
+  linkResources,
   listLinkWorkflows,
   setLinkPublished,
   setLinkQuota,
   startLinkRun,
 } from '../link-exec.ts';
-import { fetchLinkWorkflows, startOwnerLinkRun } from '../link-poller.ts';
+import { fetchLinkList, startOwnerLinkRun } from '../link-poller.ts';
+import { engineStatuses } from './system.ts';
 
 const notImplemented = () => {
   throw new HttpError(501, 'not implemented', 'link.notImplemented');
@@ -76,7 +80,11 @@ export const linkRoutes: Route[] = [
     return { status: 204 };
   }),
   route('GET', API.shareLinkWorkflows, async ({ deps, link, params }) => ({
-    json: await fetchLinkWorkflows(deps.store, link, params.id ?? ''),
+    json: await fetchLinkList<LinkWorkflowDto>(deps.store, link, params.id ?? '', API.linkWorkflows),
+  })),
+  // HOST-007: 연결된 방 GPU를 내 자원 옆에
+  route('GET', API.shareLinkResources, async ({ deps, link, params }) => ({
+    json: await fetchLinkList<LinkResourceDto>(deps.store, link, params.id ?? '', API.linkResources),
   })),
   route('POST', API.shareLinkRuns, async ({ deps, link, params, req }) => {
     const dto = parseDto(LinkOwnerRunDto, await readJson(req));
@@ -100,6 +108,10 @@ export const linkRoutes: Route[] = [
   route('GET', API.linkWorkflows, (ctx) => ({
     json: listLinkWorkflows(ctx.deps.store, ctx.share, requirePeer(ctx)),
   })),
+  route('GET', API.linkResources, async (ctx) => {
+    requirePeer(ctx);
+    return { json: linkResources(await engineStatuses(ctx.deps.engines)) };
+  }),
   route('POST', API.linkRuns, async (ctx) => {
     const dto = parseDto(LinkRunDto, parseRawJson(ctx.rawBody));
     const job = await startLinkRun(ctx.deps, ctx.share, requirePeer(ctx), dto, (f) => ctx.plan.require(f));
@@ -125,7 +137,13 @@ export const linkRoutes: Route[] = [
     return { status: 204 };
   }),
   route('GET', API.linkJobResultPart, (ctx) => ({
-    file: getLinkJobResultPart(ctx.deps.store, requirePeer(ctx), ctx.params.id ?? '', Number(ctx.params.n), ctx.deps.now()),
+    file: getLinkJobResultPart(
+      ctx.deps.store,
+      requirePeer(ctx),
+      ctx.params.id ?? '',
+      Number(ctx.params.n),
+      ctx.deps.now(),
+    ),
     type: 'application/octet-stream',
     cache: 'no-store',
   })),

@@ -169,10 +169,7 @@ describeFeature(workerOnlyFeature, ({ Background, Rule }) => {
         expect(engines.some((e) => e.role === 'worker')).toBe(true);
         const listRes = await h.call('GET', API.shareWorkers);
         const allText =
-          JSON.stringify(offerBody) +
-          JSON.stringify(approveBody) +
-          JSON.stringify(engines) +
-          (await listRes.text());
+          JSON.stringify(offerBody) + JSON.stringify(approveBody) + JSON.stringify(engines) + (await listRes.text());
         expect(allText).not.toContain(WORKER_TOKEN);
       });
     });
@@ -205,12 +202,7 @@ describeFeature(workerOnlyFeature, ({ Background, Rule }) => {
       When('참여자 "준호"가 그 일꾼을 가리키는 워크플로를 실행하면', async () => {
         const wfId = await h.publishWorkflow();
         const junho = await h.addMember('준호');
-        runRes = await h.call(
-          'POST',
-          API.memberRuns,
-          { workflowId: wfId, values: {} },
-          { cookie: junho.cookie },
-        );
+        runRes = await h.call('POST', API.memberRuns, { workflowId: wfId, values: {} }, { cookie: junho.cookie });
       });
       Then('403 "worker.untrusted"다', async () => {
         expect(runRes.status).toBe(403);
@@ -259,24 +251,18 @@ describe('share_018_member_worker_lifecycle', () => {
     expect(junhoList).toHaveLength(0);
 
     // 남의 id 삭제는 404
-    const foreignDel = await h.call(
-      'DELETE',
-      apiPath(API.memberWorker, { id: w1.id }),
-      undefined,
-      { cookie: junho.cookie },
-    );
+    const foreignDel = await h.call('DELETE', apiPath(API.memberWorker, { id: w1.id }), undefined, {
+      cookie: junho.cookie,
+    });
     expect(foreignDel.status).toBe(404);
 
     // 승인 후 본인 삭제 → 엔진 삭제 + 토큰 표 동기화
     await h.call('PUT', apiPath(API.shareWorkerApproval, { id: w1.id }));
     expect(JSON.parse(readFileSync(h.workerTokensPath, 'utf8'))).toEqual({ 'https://w1.example.com': 'tok1' });
 
-    const ownDel = await h.call(
-      'DELETE',
-      apiPath(API.memberWorker, { id: w1.id }),
-      undefined,
-      { cookie: minji.cookie },
-    );
+    const ownDel = await h.call('DELETE', apiPath(API.memberWorker, { id: w1.id }), undefined, {
+      cookie: minji.cookie,
+    });
     expect(ownDel.status).toBe(204);
     expect(JSON.parse(readFileSync(h.workerTokensPath, 'utf8'))).toEqual({});
   });
@@ -332,12 +318,7 @@ describe('share_018_member_worker_lifecycle', () => {
     ).json()) as MemberWorkerDto;
     await h.call('PUT', apiPath(API.shareWorkerApproval, { id: w.id }));
 
-    const selfRun = await h.call(
-      'POST',
-      API.memberRuns,
-      { workflowId: wfId, values: {} },
-      { cookie: minji.cookie },
-    );
+    const selfRun = await h.call('POST', API.memberRuns, { workflowId: wfId, values: {} }, { cookie: minji.cookie });
     expect(selfRun.status).toBe(200);
   });
 });

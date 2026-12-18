@@ -9,7 +9,6 @@ import {
   type LinkJobDto,
   type LinkOwnerRunDto,
   type LinkResultDto,
-  type LinkWorkflowDto,
 } from '@bitten/contracts';
 import { DAY_MS } from '@bitten/domain';
 import { HttpError } from './errors.ts';
@@ -29,14 +28,15 @@ function requireActiveLink(store: Store, linkId: string): LinkRecord {
   return rec;
 }
 
-export async function fetchLinkWorkflows(store: Store, link: LinkService, linkId: string): Promise<LinkWorkflowDto[]> {
+/** 상대 방이 연결에 보여 주는 목록(워크플로·자원)을 서명 호출로 그대로 가져옴. */
+export async function fetchLinkList<T>(store: Store, link: LinkService, linkId: string, path: string): Promise<T[]> {
   const rec = requireActiveLink(store, linkId);
-  const res = await link.signedCall(rec.endpoint, 'GET', API.linkWorkflows);
+  const res = await link.signedCall(rec.endpoint, 'GET', path);
   if (res.status !== 200 || !Array.isArray(res.json)) {
     const code = ((res.json as { code?: ErrorCode } | undefined)?.code ?? 'link.unreachable') as ErrorCode;
     throw new HttpError(res.status >= 400 ? res.status : 503, code, code);
   }
-  return res.json as LinkWorkflowDto[];
+  return res.json as T[];
 }
 
 export async function startOwnerLinkRun(params: {

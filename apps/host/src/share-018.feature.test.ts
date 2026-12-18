@@ -1,9 +1,5 @@
 import { generateKeyPairSync, randomBytes, randomUUID } from 'node:crypto';
-import { mkdtempSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import { describeFeature, loadFeature } from '@amiceli/vitest-cucumber';
-import { createFakeComfy } from '@bitten/comfy';
 import {
   API,
   apiPath,
@@ -18,15 +14,22 @@ import {
 } from '@bitten/contracts';
 import { canonicalLinkRequest } from '@bitten/domain';
 import { afterAll, describe, expect, it } from 'vitest';
-import { createEngineRegistry } from './engine-registry.ts';
 import { createLinkPoller } from './link-poller.ts';
 import { createLinkService } from './link-service.ts';
-import type { LinkTransport } from './link-transport.ts';
+import {
+  closeLinkRigs,
+  createActiveLink,
+  createPendingLink,
+  publishScenery,
+  type RoomHost,
+  setupPair,
+} from './link-test-rig.ts';
 import { loadOrCreateRoomKey, type RoomKey, sha256Base64url } from './room-key.ts';
 import { saveSealed } from './seal.ts';
 import { createSharePolicy } from './share.ts';
-import { createMemoryStore, type Store } from './store.ts';
-import { closeTestHosts, startTestHost } from './test-host.ts';
+import { closeTestHosts } from './test-host.ts';
+
+afterAll(closeLinkRigs);
 
 const feature = await loadFeature('apps/host/features/SHARE-018.feature');
 const ACTIVE_RULES = new Set(['연결 코드와 승인', '방 사이 호출 서명', '위임 실행과 봉인', '한도와 해제']);
@@ -37,116 +40,6 @@ for (let i = feature.rules.length - 1; i >= 0; i -= 1) {
 const PNG_64X32 = new Uint8Array([
   137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13, 73, 72, 68, 82, 0, 0, 0, 64, 0, 0, 0, 32,
 ]);
-const WF_GRAPH = {
-  '1': { class_type: 'CLIPTextEncode', inputs: { text: 'landscape' } },
-  '2': { class_type: 'KSampler', inputs: { steps: 20, cfg: 7, seed: 1 } },
-  '9': { class_type: 'SaveImage', inputs: { images: ['2', 0], filename_prefix: 'out' } },
-};
-
-interface RoomHost {
-  host: Awaited<ReturnType<typeof startTestHost>>;
-  store: Store;
-  engines: ReturnType<typeof createEngineRegistry>;
-  key: RoomKey;
-  keyPath: string;
-  url: string;
-  transport: LinkTransport;
-}
-
-const dirs: string[] = [];
-afterAll(() => {
-  closeTestHosts();
-  while (dirs.length) rmSync(dirs.pop() ?? '', { recursive: true, force: true });
-});
-
-async function setupPair(opts: { now?: () => number } = {}) {
-  const dir = mkdtempSync(join(tmpdir(), 'bitten-link-'));
-  dirs.push(dir);
-  const now = opts.now ?? Date.now;
-  const keyA = await loadOrCreateRoomKey(join(dir, 'a-room-key.json'));
-  const keyB = await loadOrCreateRoomKey(join(dir, 'b-room-key.json'));
-  const urlA = 'https://room-a.tail.ts.net';
-  const urlB = 'https://room-b.tail.ts.net';
-  const hosts = new Map<string, Awaited<ReturnType<typeof startTestHost>>>();
-
-  const transport: LinkTransport = async (endpoint, req) => {
-    const target = hosts.get(endpoint.url);
-    if (!target) return { status: 503, json: { code: 'link.unreachable' } };
-    const res = await fetch(`${target.base}${req.path}`, {
-      method: req.method,
-      ...(req.headers ? { headers: req.headers } : {}),
-      ...(req.body !== undefined ? { body: req.body } : {}),
-    });
-    const bytes = new Uint8Array(await res.arrayBuffer());
-    const ct = res.headers.get('content-type') ?? '';
-    if (!ct.includes('json')) return { status: res.status, json: undefined, bytes };
-    let json: unknown;
-    try {
-      json = bytes.length ? JSON.parse(Buffer.from(bytes).toString('utf8')) : undefined;
-    } catch {
-      json = undefined;
-    }
-    return { status: res.status, json, bytes };
-  };
-
-  const storeA = createMemoryStore();
-  const storeB = createMemoryStore();
-  const engA = createFakeComfy('eng-a', { workflows: { 'scenery.json': WF_GRAPH } });
-  const enginesA = createEngineRegistry([engA]);
-  const enginesB = createEngineRegistry([]);
-
-  const hostA = await startTestHost(
-    { now, engines: enginesA, roomKey: async () => keyA, linkTransport: transport, remote: async () => ({ tailscale: 'running', url: urlA }) },
-    storeA,
-  );
-  const hostB = await startTestHost(
-    { now, engines: enginesB, roomKey: async () => keyB, linkTransport: transport, remote: async () => ({ tailscale: 'running', url: urlB }) },
-    storeB,
-  );
-  hosts.set(urlA, hostA);
-  hosts.set(urlB, hostB);
-
-  await hostA.json(API.shareEnabled, 'PUT', { enabled: true });
-  await hostB.json(API.shareEnabled, 'PUT', { enabled: true });
-
-  return {
-    a: { host: hostA, store: storeA, engines: enginesA, key: keyA, keyPath: join(dir, 'a-room-key.json'), url: urlA, transport } as RoomHost,
-    b: { host: hostB, store: storeB, engines: enginesB, key: keyB, keyPath: join(dir, 'b-room-key.json'), url: urlB, transport } as RoomHost,
-  };
-}
-
-async function createPendingLink(a: RoomHost, b: RoomHost) {
-  const invRes = await a.host.json(API.shareLinkInvites, 'POST', {});
-  const { code } = (await invRes.json()) as LinkInviteResultDto;
-  const joinRes = await b.host.json(API.shareLinks, 'POST', { code });
-  expect(joinRes.status).toBe(201);
-  const linkB = (await joinRes.json()) as LinkDto;
-  const listA = (await (await fetch(`${a.host.base}${API.shareLinks}`)).json()) as LinkDto[];
-  return { code, linkA: listA[0]!, linkB };
-}
-
-async function createActiveLink(a: RoomHost, b: RoomHost) {
-  const pair = await createPendingLink(a, b);
-  await fetch(`${a.host.base}${apiPath(API.shareLinkApproval, { id: pair.linkA.id })}`, { method: 'PUT' });
-  await fetch(`${b.host.base}${API.shareLinks}`);
-  return pair;
-}
-
-async function publishScenery(a: RoomHost, linkId: string) {
-  const wfId = 'custom-scenery';
-  a.store.customs.save({
-    id: wfId,
-    name: '풍경',
-    workflow: 'eng-a:scenery.json',
-    values: {},
-    exposed: ['1.text'],
-    createdAt: Date.now(),
-  });
-  await a.host.json(API.sharePublished, 'PUT', { customIds: [wfId] });
-  await a.host.json(apiPath(API.shareLinkPublished, { id: linkId }), 'PUT', { customIds: [wfId] });
-  return wfId;
-}
-
 function makeRecipient(): SealKeyDto {
   const { publicKey } = generateKeyPairSync('ec', { namedCurve: 'P-256' });
   const jwk = publicKey.export({ format: 'jwk' });
@@ -237,7 +130,9 @@ describeFeature(feature, ({ Background, Rule }) => {
         expect(((await secondRes.json()) as { code: string }).code).toBe('link.codeUsed');
       });
       When('1시간 넘게 지난 코드를 붙이면', async () => {
-        const inv = (await (await a.host.json(API.shareLinkInvites, 'POST', { ttlMin: 60 })).json()) as LinkInviteResultDto;
+        const inv = (await (
+          await a.host.json(API.shareLinkInvites, 'POST', { ttlMin: 60 })
+        ).json()) as LinkInviteResultDto;
         clock += 61 * 60_000;
         expiredRes = await b.host.json(API.shareLinks, 'POST', { code: inv.code });
       });
@@ -289,7 +184,9 @@ describeFeature(feature, ({ Background, Rule }) => {
           res = await signedFetch(a, b.key, b.key.fingerprint, 'GET', API.linkWorkflows, clock - 6 * 60_000, 'n1');
         } else if (problem === '다시 쓴 nonce') {
           const nonce = randomBytes(16).toString('base64url');
-          expect((await signedFetch(a, b.key, b.key.fingerprint, 'GET', API.linkWorkflows, clock, nonce)).status).toBe(200);
+          expect((await signedFetch(a, b.key, b.key.fingerprint, 'GET', API.linkWorkflows, clock, nonce)).status).toBe(
+            200,
+          );
           res = await signedFetch(a, b.key, b.key.fingerprint, 'GET', API.linkWorkflows, clock, nonce);
         } else {
           const otherKey = await loadOrCreateRoomKey();
@@ -353,52 +250,60 @@ describeFeature(feature, ({ Background, Rule }) => {
       });
     });
 
-    RuleScenario('위임 실행 결과는 맡긴 사람 키로 봉인되어 회수 뒤 받은 방에서 지워진다', ({ Given, When, Then, And }) => {
-      let wfId = '';
-      let linkBId = '';
-      let localJobId = '';
-      Given('활성 연결과 "가"가 공개한 워크플로 "풍경"', async () => {
-        const { linkA, linkB } = await createActiveLink(a, b);
-        linkBId = linkB.id;
-        wfId = await publishScenery(a, linkA.id);
-      });
-      When('"나" 방장이 "풍경"을 "가"에 위임 실행하면', async () => {
-        const res = await b.host.json(apiPath(API.shareLinkRuns, { id: linkBId }), 'POST', {
-          workflowId: wfId,
-          values: { '1.text': 'sunset' },
+    RuleScenario(
+      '위임 실행 결과는 맡긴 사람 키로 봉인되어 회수 뒤 받은 방에서 지워진다',
+      ({ Given, When, Then, And }) => {
+        let wfId = '';
+        let linkBId = '';
+        let localJobId = '';
+        Given('활성 연결과 "가"가 공개한 워크플로 "풍경"', async () => {
+          const { linkA, linkB } = await createActiveLink(a, b);
+          linkBId = linkB.id;
+          wfId = await publishScenery(a, linkA.id);
         });
-        expect(res.status).toBe(202);
-        const jobs = (await res.json()) as JobDto[];
-        localJobId = jobs[0]!.id;
-        expect(jobs[0]).toMatchObject({ engine: `link:${linkBId}`, status: 'queued' });
-        const remoteJob = a.store.listJobs()[0]!;
-        saveSealed(a.store, remoteJob.sealTo!, 'sealed-img-1', clock, PNG_64X32);
-        a.store.saveJob({ ...remoteJob, status: 'done', finishedAt: clock, assetIds: ['sealed-img-1'] });
-        const linkSvc = createLinkService({
-          store: b.store,
-          now: () => clock,
-          remote: async () => ({ tailscale: 'running', url: b.url }),
-          roomKey: async () => b.key,
-          transport: b.transport,
-          share: createSharePolicy({ store: b.store, now: () => clock, remote: async () => ({ tailscale: 'running', url: b.url }), cancel: async () => {} }),
-          cancel: async () => {},
+        When('"나" 방장이 "풍경"을 "가"에 위임 실행하면', async () => {
+          const res = await b.host.json(apiPath(API.shareLinkRuns, { id: linkBId }), 'POST', {
+            workflowId: wfId,
+            values: { '1.text': 'sunset' },
+          });
+          expect(res.status).toBe(202);
+          const jobs = (await res.json()) as JobDto[];
+          localJobId = jobs[0]!.id;
+          expect(jobs[0]).toMatchObject({ engine: `link:${linkBId}`, status: 'queued' });
+          const remoteJob = a.store.listJobs()[0]!;
+          saveSealed(a.store, remoteJob.sealTo!, 'sealed-img-1', clock, PNG_64X32);
+          a.store.saveJob({ ...remoteJob, status: 'done', finishedAt: clock, assetIds: ['sealed-img-1'] });
+          const linkSvc = createLinkService({
+            store: b.store,
+            now: () => clock,
+            remote: async () => ({ tailscale: 'running', url: b.url }),
+            roomKey: async () => b.key,
+            transport: b.transport,
+            share: createSharePolicy({
+              store: b.store,
+              now: () => clock,
+              remote: async () => ({ tailscale: 'running', url: b.url }),
+              cancel: async () => {},
+            }),
+            cancel: async () => {},
+          });
+          await createLinkPoller({ store: b.store, link: linkSvc, now: () => clock, minIntervalMs: 0 }).tick();
         });
-        await createLinkPoller({ store: b.store, link: linkSvc, now: () => clock, minIntervalMs: 0 }).tick();
-      });
-      Then('"가"는 봉인본만 보관하고 "가" 방장은 그것을 열 수 없다', () => {
-        expect(a.store.assets.list()).toHaveLength(0);
-      });
-      And('"나"가 조각을 받아 열면 그림이고 "나" 갤러리에 저장된다', async () => {
-        const job = b.store.getJob(localJobId)!;
-        expect(job.status).toBe('done');
-        const asset = b.store.assets.get(job.assetIds[0]!)!;
-        expect(asset).toMatchObject({ width: 64, height: 32 });
-        expect(await b.store.readImage(asset.id)).toEqual(PNG_64X32);
-      });
-      And('회수를 확인하면 "가"의 봉인본은 사라진다', () => {
-        expect(a.store.sealed.list()).toHaveLength(0);
-      });
-    });
+        Then('"가"는 봉인본만 보관하고 "가" 방장은 그것을 열 수 없다', () => {
+          expect(a.store.assets.list()).toHaveLength(0);
+        });
+        And('"나"가 조각을 받아 열면 그림이고 "나" 갤러리에 저장된다', async () => {
+          const job = b.store.getJob(localJobId)!;
+          expect(job.status).toBe('done');
+          const asset = b.store.assets.get(job.assetIds[0]!)!;
+          expect(asset).toMatchObject({ width: 64, height: 32 });
+          expect(await b.store.readImage(asset.id)).toEqual(PNG_64X32);
+        });
+        And('회수를 확인하면 "가"의 봉인본은 사라진다', () => {
+          expect(a.store.sealed.list()).toHaveLength(0);
+        });
+      },
+    );
 
     RuleScenario('공개 칸 밖 값이 섞인 위임 실행은 통째로 거절된다', ({ Given, When, Then }) => {
       let wfId = '';
@@ -430,7 +335,12 @@ describeFeature(feature, ({ Background, Rule }) => {
         wfId = await publishScenery(a, linkA.id);
       });
       When('"나"가 같은 requestId로 위임 실행을 두 번 보내면', async () => {
-        const req = { requestId: randomUUID(), workflowId: wfId, values: { '1.text': 'a' }, recipient: makeRecipient() };
+        const req = {
+          requestId: randomUUID(),
+          workflowId: wfId,
+          values: { '1.text': 'a' },
+          recipient: makeRecipient(),
+        };
         const r1 = await signedFetch(a, b.key, b.key.fingerprint, 'POST', API.linkRuns, clock, 'n-idem-1', req);
         const r2 = await signedFetch(a, b.key, b.key.fingerprint, 'POST', API.linkRuns, clock, 'n-idem-2', req);
         expect(r1.status).toBe(202);
@@ -455,7 +365,11 @@ describeFeature(feature, ({ Background, Rule }) => {
         const { linkA } = await createActiveLink(a, b);
         linkAId = linkA.id;
         wfId = await publishScenery(a, linkAId);
-        await a.host.json(apiPath(API.shareLinkQuota, { id: linkAId }), 'PUT', { maxRuns: 1, per: 'day', maxQueued: 2 });
+        await a.host.json(apiPath(API.shareLinkQuota, { id: linkAId }), 'PUT', {
+          maxRuns: 1,
+          per: 'day',
+          maxQueued: 2,
+        });
       });
       And('실패한 위임 작업 하나', () => {
         a.store.saveJob({
@@ -499,33 +413,36 @@ describeFeature(feature, ({ Background, Rule }) => {
       });
     });
 
-    RuleScenario('한쪽이 연결을 끊으면 양쪽 연결이 사라지고 진행 중 위임 작업은 취소된다', ({ Given, When, Then, And }) => {
-      let linkBId = '';
-      let jobId = '';
-      Given('활성 연결과 "가"에서 대기 중인 "나"의 위임 작업', async () => {
-        const { linkA, linkB } = await createActiveLink(a, b);
-        linkBId = linkB.id;
-        const wfId = await publishScenery(a, linkA.id);
-        const r = await signedFetch(a, b.key, b.key.fingerprint, 'POST', API.linkRuns, clock, 'n-disc', {
-          requestId: randomUUID(),
-          workflowId: wfId,
-          values: { '1.text': 'x' },
-          recipient: makeRecipient(),
+    RuleScenario(
+      '한쪽이 연결을 끊으면 양쪽 연결이 사라지고 진행 중 위임 작업은 취소된다',
+      ({ Given, When, Then, And }) => {
+        let linkBId = '';
+        let jobId = '';
+        Given('활성 연결과 "가"에서 대기 중인 "나"의 위임 작업', async () => {
+          const { linkA, linkB } = await createActiveLink(a, b);
+          linkBId = linkB.id;
+          const wfId = await publishScenery(a, linkA.id);
+          const r = await signedFetch(a, b.key, b.key.fingerprint, 'POST', API.linkRuns, clock, 'n-disc', {
+            requestId: randomUUID(),
+            workflowId: wfId,
+            values: { '1.text': 'x' },
+            recipient: makeRecipient(),
+          });
+          jobId = ((await r.json()) as LinkJobDto).jobId;
         });
-        jobId = ((await r.json()) as LinkJobDto).jobId;
-      });
-      When('"나" 방장이 연결을 끊으면', async () => {
-        const res = await fetch(`${b.host.base}${apiPath(API.shareLink, { id: linkBId })}`, { method: 'DELETE' });
-        expect(res.status).toBe(204);
-      });
-      Then('두 host 모두 그 연결이 없다', async () => {
-        expect(await (await fetch(`${a.host.base}${API.shareLinks}`)).json()).toEqual([]);
-        expect(await (await fetch(`${b.host.base}${API.shareLinks}`)).json()).toEqual([]);
-      });
-      And('"가"의 그 작업은 "canceled"다', () => {
-        expect(a.store.getJob(jobId)?.status).toBe('canceled');
-      });
-    });
+        When('"나" 방장이 연결을 끊으면', async () => {
+          const res = await fetch(`${b.host.base}${apiPath(API.shareLink, { id: linkBId })}`, { method: 'DELETE' });
+          expect(res.status).toBe(204);
+        });
+        Then('두 host 모두 그 연결이 없다', async () => {
+          expect(await (await fetch(`${a.host.base}${API.shareLinks}`)).json()).toEqual([]);
+          expect(await (await fetch(`${b.host.base}${API.shareLinks}`)).json()).toEqual([]);
+        });
+        And('"가"의 그 작업은 "canceled"다', () => {
+          expect(a.store.getJob(jobId)?.status).toBe('canceled');
+        });
+      },
+    );
   });
 });
 
@@ -552,7 +469,10 @@ describe('share_018_host_unit', () => {
     expect(wfRes.status).toBe(200);
     expect((await wfRes.json()) as LinkWorkflowDto[]).toHaveLength(1);
 
-    const runRes = await b.host.json(apiPath(API.shareLinkRuns, { id: linkB.id }), 'POST', { workflowId: wfId, values: { '1.text': 'hi' } });
+    const runRes = await b.host.json(apiPath(API.shareLinkRuns, { id: linkB.id }), 'POST', {
+      workflowId: wfId,
+      values: { '1.text': 'hi' },
+    });
     const [localJob] = (await runRes.json()) as JobDto[];
     const remoteJob = a.store.listJobs()[0]!;
     saveSealed(a.store, remoteJob.sealTo!, 'sealed-r1', Date.now(), PNG_64X32);
@@ -565,7 +485,12 @@ describe('share_018_host_unit', () => {
       remote: async () => ({ tailscale: 'running', url: b.url }),
       roomKey: async () => reloadedKey,
       transport: b.transport,
-      share: createSharePolicy({ store: b.store, now: Date.now, remote: async () => ({ tailscale: 'running', url: b.url }), cancel: async () => {} }),
+      share: createSharePolicy({
+        store: b.store,
+        now: Date.now,
+        remote: async () => ({ tailscale: 'running', url: b.url }),
+        cancel: async () => {},
+      }),
       cancel: async () => {},
     });
     await createLinkPoller({ store: b.store, link: linkSvc, minIntervalMs: 0 }).tick();
@@ -576,7 +501,10 @@ describe('share_018_host_unit', () => {
     const { a, b } = await setupPair();
     const { linkA, linkB } = await createActiveLink(a, b);
     const wfId = await publishScenery(a, linkA.id);
-    const runRes = await b.host.json(apiPath(API.shareLinkRuns, { id: linkB.id }), 'POST', { workflowId: wfId, values: { '1.text': 'c' } });
+    const runRes = await b.host.json(apiPath(API.shareLinkRuns, { id: linkB.id }), 'POST', {
+      workflowId: wfId,
+      values: { '1.text': 'c' },
+    });
     const [localJob] = (await runRes.json()) as JobDto[];
     const cancelRes = await fetch(`${b.host.base}${apiPath(API.jobCancel, { id: localJob!.id })}`, { method: 'POST' });
     expect(cancelRes.status).toBe(200);
@@ -588,7 +516,10 @@ describe('share_018_host_unit', () => {
     const { a, b } = await setupPair();
     const { linkA, linkB } = await createActiveLink(a, b);
     const wfId = await publishScenery(a, linkA.id);
-    const runRes = await b.host.json(apiPath(API.shareLinkRuns, { id: linkB.id }), 'POST', { workflowId: wfId, values: { '1.text': 'f' } });
+    const runRes = await b.host.json(apiPath(API.shareLinkRuns, { id: linkB.id }), 'POST', {
+      workflowId: wfId,
+      values: { '1.text': 'f' },
+    });
     const [localJob] = (await runRes.json()) as JobDto[];
     const remoteJob = a.store.listJobs()[0]!;
     a.store.saveJob({ ...remoteJob, status: 'failed', error: 'oom' });
@@ -599,10 +530,19 @@ describe('share_018_host_unit', () => {
       remote: async () => ({ tailscale: 'running', url: b.url }),
       roomKey: async () => b.key,
       transport: b.transport,
-      share: createSharePolicy({ store: b.store, now: Date.now, remote: async () => ({ tailscale: 'running', url: b.url }), cancel: async () => {} }),
+      share: createSharePolicy({
+        store: b.store,
+        now: Date.now,
+        remote: async () => ({ tailscale: 'running', url: b.url }),
+        cancel: async () => {},
+      }),
       cancel: async () => {},
     });
     await createLinkPoller({ store: b.store, link: linkSvc, minIntervalMs: 0 }).tick();
-    expect(b.store.getJob(localJob!.id)).toMatchObject({ status: 'failed', error: 'oom', link: { id: linkB.id, origin: 'peer' } });
+    expect(b.store.getJob(localJob!.id)).toMatchObject({
+      status: 'failed',
+      error: 'oom',
+      link: { id: linkB.id, origin: 'peer' },
+    });
   });
 });

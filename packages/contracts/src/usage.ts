@@ -4,7 +4,8 @@ import * as v from 'valibot';
 export const UsageUserDto = v.object({
   id: v.string(),
   name: v.string(),
-  kind: v.picklist(['owner', 'member']),
+  /** room: 연결된 방이 내 GPU로 돌린 작업(SHARE-018), 이름은 연결 이름. */
+  kind: v.picklist(['owner', 'member', 'room']),
   runs: v.number(),
   gpuSec: v.number(),
   running: v.number(),

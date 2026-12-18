@@ -121,7 +121,11 @@ export async function runMember(
     dto.values,
     open.map((o) => o.key),
   );
-  return execute(deps, { ...plan, ...asked(deps, dto), sealTo: sealKey, ...(runnerId ? { runnerId } : {}) }, requirePro);
+  return execute(
+    deps,
+    { ...plan, ...asked(deps, dto), sealTo: sealKey, ...(runnerId ? { runnerId } : {}) },
+    requirePro,
+  );
 }
 
 function workerTargets(engines: EngineSource) {

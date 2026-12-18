@@ -1,11 +1,5 @@
 // SHARE-018: 방 서명 키(ECDSA P-256) 및 방장 연결 봉인 키(ECDH P-256) 생성·로드·서명·검증.
-import {
-  createHash,
-  createPrivateKey,
-  generateKeyPairSync,
-  type KeyObject,
-  webcrypto,
-} from 'node:crypto';
+import { createHash, createPrivateKey, generateKeyPairSync, type KeyObject, webcrypto } from 'node:crypto';
 import { chmodSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import type { RoomKeyDto, SealKeyDto } from '@bitten/contracts';

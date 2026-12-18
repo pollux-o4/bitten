@@ -145,3 +145,11 @@ export interface MemberWorkerDto {
   endsAt?: number;
   provider: string;
 }
+
+/** HOST-007: 연결된 방이 보여 주는 실행 엔진 자원. 주소·엔진 id·토큰·일꾼 없음. */
+export interface LinkResourceDto {
+  gpu?: string;
+  vram?: { used: number; total: number };
+  state: 'up' | 'starting' | 'down';
+  queue: number;
+}

@@ -28,9 +28,7 @@ function originOf(url: string): string | undefined {
   }
 }
 
-function buildWorkerTokenTable(
-  records: readonly Pick<EngineSpec, 'role' | 'url' | 'token'>[],
-): Record<string, string> {
+function buildWorkerTokenTable(records: readonly Pick<EngineSpec, 'role' | 'url' | 'token'>[]): Record<string, string> {
   const entries: Array<[string, string]> = [];
   for (const r of records) {
     if (r.role !== 'worker' || !r.token) continue;

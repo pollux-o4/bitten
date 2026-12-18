@@ -2,12 +2,7 @@
 import { API, MemberWorkerOfferDto } from '@bitten/contracts';
 import { HttpError } from '../errors.ts';
 import { parseDto, type Route, readJson, route } from '../http/route.ts';
-import {
-  approveMemberWorker,
-  deleteMemberWorker,
-  listMemberWorkers,
-  offerMemberWorker,
-} from '../member-worker.ts';
+import { approveMemberWorker, deleteMemberWorker, listMemberWorkers, offerMemberWorker } from '../member-worker.ts';
 import { actorOf } from '../share-actor.ts';
 
 function requireMember(who: Parameters<typeof actorOf>[0]): { id: string; name: string } {

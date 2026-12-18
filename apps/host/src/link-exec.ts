@@ -1,8 +1,10 @@
 // SHARE-018: 위임 실행·봉인 회수·한도·해제 시 작업 취소.
 import {
+  type EngineDto,
   keyId,
   type LinkJobDto,
   type LinkQuotaDto,
+  type LinkResourceDto,
   type LinkResultDto,
   type LinkRunDto,
   type LinkWorkflowDto,
@@ -106,7 +108,12 @@ export async function startLinkRun(
   if (verdict === 'exhausted') throw new HttpError(429, 'quota exhausted', 'link.quotaExhausted');
   if (verdict === 'queueFull') throw new HttpError(429, 'queue full', 'link.queueFull');
 
-  const jobs = await runMember(deps, dto.recipient, { workflowId: dto.workflowId, values: dto.values, count: 1 }, require);
+  const jobs = await runMember(
+    deps,
+    dto.recipient,
+    { workflowId: dto.workflowId, values: dto.values, count: 1 },
+    require,
+  );
   const job = deps.store.getJob(jobs[0]!.id)!;
   const fresh = deps.store.links.get(link.id) ?? link;
   const requests = { ...(fresh.requests ?? {}), [dto.requestId]: { jobId: job.id, at: now } };
@@ -200,3 +207,14 @@ export async function cancelAllLinkJobs(
     deleteSealedForJob(store, job);
   }
 }
+
+/** HOST-007: 상대 방에 보이는 실행 엔진 자원. 일꾼·주소·id·토큰 제외. */
+export const linkResources = (engines: readonly EngineDto[]): LinkResourceDto[] =>
+  engines
+    .filter((e) => e.role !== 'worker')
+    .map((e) => ({
+      ...(e.device ? { gpu: e.device } : {}),
+      ...(e.vram ? { vram: e.vram } : {}),
+      state: e.state,
+      queue: e.queue,
+    }));
