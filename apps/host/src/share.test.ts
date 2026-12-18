@@ -101,6 +101,47 @@ describe('SHARE-001 함께 쓰기 1차 host', () => {
     expect((await bad('attacker')).status).toBe(410);
   });
 
+  it('share_001_invite_options: 기한·인원 선택, 범위 밖 400, 기존 단일 usedBy 호환', async () => {
+    const h = await start();
+    // 범위 밖 값은 400
+    for (const bad of [{ ttlMin: 9 }, { ttlMin: 10_081 }, { maxUses: 0 }, { maxUses: 21 }, { extra: 1 }]) {
+      expect((await h.call('POST', '/api/share/invites', bad)).status).toBe(400);
+    }
+    // 1시간·3회 초대
+    const res = await h.call('POST', '/api/share/invites', { ttlMin: 60, maxUses: 3 });
+    expect(res.status).toBe(200);
+    const inv = (await res.json()) as { code: string; expiresAt: number; maxUses: number; uses: number };
+    expect(inv.maxUses).toBe(3);
+    expect(inv.uses).toBe(0);
+    expect(inv.expiresAt).toBe(h.clock.now() + 60 * 60_000);
+    for (let i = 0; i < 3; i++) {
+      expect(
+        (
+          await h.call(
+            'POST',
+            '/api/share/memberships',
+            { code: inv.code, name: `친구${i}` },
+            { 'x-forwarded-for': `f${i}` },
+          )
+        ).status,
+      ).toBe(200);
+    }
+    expect(
+      (await h.call('POST', '/api/share/memberships', { code: inv.code, name: '친구3' }, { 'x-forwarded-for': 'f3' }))
+        .status,
+    ).toBe(409);
+    // 1시간 만료
+    const shortRes = await h.call('POST', '/api/share/invites', { ttlMin: 60, maxUses: 5 });
+    const shortInv = (await shortRes.json()) as { code: string };
+    h.clock.advance(60 * 60_000);
+    expect((await h.call('POST', '/api/share/memberships', { code: shortInv.code, name: '늦음' })).status).toBe(410);
+    // 기존 단일 문자열 usedBy 레코드도 409로 막힘
+    const legacyCode = await h.invite();
+    const rec = h.store.shareInvites.list().find((r) => r.expiresAt > h.clock.now());
+    if (rec) h.store.shareInvites.save({ ...rec, usedBy: 'legacy-member' });
+    expect((await h.call('POST', '/api/share/memberships', { code: legacyCode, name: '재사용' })).status).toBe(409);
+  });
+
   it('share_001_input_guard: 그래프·모델 경로·숨은 키 400, 문자열 4KB·본문 32KB 상한, 업로드 415', async () => {
     const h = await start();
     const id = await h.publish();

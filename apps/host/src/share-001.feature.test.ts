@@ -103,6 +103,23 @@ describeFeature(feature, ({ Scenario, ScenarioOutline }) => {
     Then('먼저 온 사람만 들어가고 다른 사람은 "409"를 받는다', () => expect(got).toEqual([200, 409]));
   });
 
+  Scenario('방장이 1시간·3회 초대를 만들면 세 명까지 들어오고 네 번째는 거절된다', ({ Given, When, Then }) => {
+    const share = policy();
+    let code = '';
+    let got: number[] = [];
+    Given('방장이 기한 60분·인원 3명으로 초대 링크를 만들었다', async () => {
+      const res = await share.invite({ ttlMin: 60, maxUses: 3 });
+      expect(res.maxUses).toBe(3);
+      expect(res.uses).toBe(0);
+      expect(res.expiresAt).toBe(1 + 60 * 60_000);
+      code = res.code;
+    });
+    When('네 사람이 같은 링크로 들어오면', async () => {
+      got = await Promise.all(['가', '나', '다', '라'].map((name, i) => statusOf(share.join({ code, name }, `o${i}`))));
+    });
+    Then('앞선 세 명은 들어가고 네 번째는 "409"를 받는다', () => expect(got).toEqual([200, 200, 200, 409]));
+  });
+
   Scenario('내보낸 참여자의 세션은 더 이상 쓸 수 없다', ({ Given, When, Then }) => {
     const share = policy();
     let req = {} as IncomingMessage;

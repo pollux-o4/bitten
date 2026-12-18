@@ -104,9 +104,17 @@ export const ShareEnabledDto = v.strictObject({ enabled: v.boolean() });
 export const ShareTagDto = v.strictObject({ tag: v.pipe(v.string(), v.maxLength(16)) });
 export const SharePublishedDto = v.strictObject({ customIds: v.pipe(v.array(v.string()), v.maxLength(100)) });
 
+export const ShareInviteCreateDto = v.strictObject({
+  ttlMin: v.optional(v.pipe(v.number(), v.integer(), v.minValue(10), v.maxValue(10_080))),
+  maxUses: v.optional(v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(20))),
+});
+export type ShareInviteCreateDto = v.InferOutput<typeof ShareInviteCreateDto>;
+
 export interface ShareInviteDto {
   code: string;
   expiresAt: number;
+  maxUses: number;
+  uses: number;
 }
 export interface ShareMemberDto {
   id: string;

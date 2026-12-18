@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { deviceLink as linkRule, type MemberQuotaDto } from '@bitten/contracts';
+import { deviceLink as linkRule, type MemberQuotaDto, type ShareInviteCreateDto } from '@bitten/contracts';
 import {
   BActionRow,
   BEmpty,
@@ -8,6 +8,7 @@ import {
   BListGroup,
   BListRow,
   BPressButton,
+  BSegmented,
   BStepList,
   BTile,
   BToggle,
@@ -48,7 +49,7 @@ const trust = defineModel<Trust | undefined>('trust', { required: true });
 const on = defineModel<boolean>('on', { required: true });
 const emit = defineEmits<{
   publish: [id: string, shared: boolean];
-  invite: [];
+  invite: [opts: ShareInviteCreateDto];
   copy: [url: string];
   pause: [id: string, paused: boolean];
   quota: [id: string, quota: MemberQuotaDto];
@@ -118,6 +119,16 @@ const grub = computed({
   set: (v: boolean) => emit('memberAssist', v),
 });
 const inviteNote = computed(() => (anyShared.value ? 'share.invite.note' : 'share.workflow.none'));
+const inviteTtl = ref(24 * 60);
+const inviteMaxUses = ref(1);
+const inviteTtlOptions = computed(() => [
+  { value: 60, label: t('share.invite.ttl1h') },
+  { value: 24 * 60, label: t('share.invite.ttl24h') },
+  { value: 7 * 24 * 60, label: t('share.invite.ttl7d') },
+]);
+const inviteUsesOptions = computed(() =>
+  [1, 5, 20].map((n) => ({ value: n, label: t('share.invite.maxUsesN', { n }) })),
+);
 const editingQuotaId = ref<string>();
 const formatUntil = (ms: number): string => {
   const d = new Date(ms);
@@ -206,7 +217,11 @@ const saveQuota = (id: string, quota: MemberQuotaDto) => {
           <span class="share__note">{{ t('share.reach.ruleNote') }}</span>
         </template>
         <template #['share.reach.sendInvite']>
-          <BPressButton variant="primary" :disabled="!anyShared" @click="emit('invite')">{{ t('share.invite.make') }}</BPressButton>
+          <div class="share__invite-opts">
+            <BSegmented v-model="inviteTtl" :label="t('share.invite.ttlLabel')" :options="inviteTtlOptions" />
+            <BSegmented v-model="inviteMaxUses" :label="t('share.invite.maxUsesLabel')" :options="inviteUsesOptions" />
+          </div>
+          <BPressButton variant="primary" :disabled="!anyShared" @click="emit('invite', { ttlMin: inviteTtl, maxUses: inviteMaxUses })">{{ t('share.invite.make') }}</BPressButton>
           <span class="share__note">{{ t(inviteNote) }}</span>
         </template>
         <template v-for="id in manual" :key="id" #[id]>
@@ -253,5 +268,6 @@ const saveQuota = (id: string, quota: MemberQuotaDto) => {
 .share__grub{margin:0;padding:6px var(--pad-tile) var(--gap-tile)}
 .share__linkrow{padding-block:var(--gap-tile)}
 .share__link{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:var(--gap-tile);width:100%}
+.share__invite-opts{display:flex;flex-wrap:wrap;align-items:center;gap:var(--gap-tile);width:100%}
 .share__tag-note--bad{color:var(--danger)}
 </style>

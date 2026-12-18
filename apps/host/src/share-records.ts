@@ -7,9 +7,12 @@ export interface InviteRecord {
   id: string; // 코드의 sha256(평문은 어디에도 남기지 않는다)
   createdAt: number;
   expiresAt: number;
-  usedBy?: string;
+  maxUses?: number;
+  usedBy?: string | string[];
   revoked?: boolean;
 }
+export const inviteUsedBy = (i: InviteRecord): string[] =>
+  Array.isArray(i.usedBy) ? i.usedBy : i.usedBy ? [i.usedBy] : [];
 export interface MemberRecord {
   id: string;
   createdAt: number;

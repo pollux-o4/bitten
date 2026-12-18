@@ -20,6 +20,7 @@ import {
   PasswordSigninDto,
   ShareDeviceLinkDto,
   ShareEnabledDto,
+  ShareInviteCreateDto,
   ShareJoinDto,
   SharePauseDto,
   SharePublishedDto,
@@ -27,7 +28,7 @@ import {
 } from '@bitten/contracts';
 import type { HostDeps } from '../deps.ts';
 import { HttpError } from '../errors.ts';
-import { parseDto, type Route, readJson, readWire, route } from '../http/route.ts';
+import { parseDto, type Route, readBytes, readJson, readWire, route } from '../http/route.ts';
 import { cancelJob } from '../jobs/reconcile.ts';
 import { enginesFor, jobsFor } from '../jobs/view.ts';
 import { type ShelfChange, shelfAct, shelfDto, shelfExpire } from '../member-shelf.ts';
@@ -82,9 +83,18 @@ export const shareRoutes: Route[] = [
     };
   }),
   route('GET', API.share, async ({ share }) => ({ json: await share.state() })),
-  route('POST', API.shareInvites, async ({ plan, share }) => {
+  route('POST', API.shareInvites, async ({ plan, share, req }) => {
     plan.require('share');
-    return { json: await share.invite() };
+    const bytes = await readBytes(req, 1024);
+    let raw: unknown = {};
+    if (bytes.length > 0) {
+      try {
+        raw = JSON.parse(Buffer.from(bytes).toString('utf8'));
+      } catch {
+        throw new HttpError(400, 'invalid json', 'request.invalid');
+      }
+    }
+    return { json: await share.invite(parseDto(ShareInviteCreateDto, raw)) };
   }),
   route('PUT', API.shareEnabled, async ({ share, req }) => {
     share.setEnabled(parseDto(ShareEnabledDto, await readJson(req)).enabled);

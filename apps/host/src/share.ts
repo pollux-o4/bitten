@@ -2,14 +2,7 @@
 
 import { createHash, randomBytes, randomInt } from 'node:crypto';
 import type { IncomingMessage } from 'node:http';
-import {
-  homeName,
-  type MemberWorkflowDto,
-  memberName,
-  type ShareInviteDto,
-  type ShareJoinDto,
-  type ShareStateDto,
-} from '@bitten/contracts';
+import { homeName, type MemberWorkflowDto, type ShareStateDto } from '@bitten/contracts';
 import {
   KICK_CLEANUP,
   type LeaveChoice,
@@ -24,16 +17,13 @@ import { HttpError } from './errors.ts';
 import { removeMemberSubscriptions } from './push/subscriptions.ts';
 import type { RemoteProbe } from './remote.ts';
 import { admit, callerOf, createWindowLimit, isOpenPath, memberTokenOf, type Who } from './share-access.ts';
-import { accountRecord } from './share-account.ts';
+import { inviteActions } from './share-invite.ts';
 import { quotaActions } from './share-quota.ts';
 import { type AuditRecord, type MemberRecord, memberSessions, type ShareConfig } from './share-records.ts';
 import { roomSettings } from './share-room.ts';
 import { releaseShared } from './shared-gallery.ts';
 import type { Store } from './store.ts';
 
-const HOUR = 3_600_000;
-const INVITE_TTL = 24 * HOUR;
-const INVITE_TTL_MAX = 7 * 24 * HOUR;
 const JOIN_PER_MINUTE = 5;
 const JOIN_WINDOW_MS = 60_000;
 const sessionEnded = () => new HttpError(401, 'member session ended', 'share.sessionEnded');
@@ -146,41 +136,7 @@ export function createSharePolicy({ store, now, remote, cancel, ownerLogin = asy
       };
     },
 
-    async invite(ttl = INVITE_TTL): Promise<ShareInviteDto> {
-      await ensureOn();
-      const code = token();
-      const expiresAt = now() + Math.min(ttl, INVITE_TTL_MAX);
-      store.shareInvites.save({ id: sha256(code), createdAt: now(), expiresAt });
-      audit('invite');
-      return { code, expiresAt };
-    },
-
-    /** 판정과 사용 표시는 await 없이 한 번에(동시 요청도 성공 1건). */
-    async join(dto: ShareJoinDto, origin: string): Promise<{ member: MemberRecord; session: string }> {
-      await ensureOn();
-      limitJoin(origin);
-      const name = memberName(dto.name);
-      if ('rejected' in name) throw new HttpError(400, `name ${name.rejected}`, 'request.invalid');
-      const invite = store.shareInvites.get(sha256(dto.code));
-      if (!invite || invite.revoked || invite.expiresAt <= now())
-        throw new HttpError(410, 'invite expired', 'share.inviteExpired');
-      if (invite.usedBy) throw new HttpError(409, 'invite used', 'share.inviteUsed');
-      if (dto.account && nameHeld(name.ok)) throw new HttpError(409, 'name taken', 'share.nameTaken');
-      const session = token();
-      const member: MemberRecord = {
-        id: token(),
-        createdAt: now(),
-        name: name.ok,
-        sessions: [sha256(session)],
-        jobs: [],
-        ...(dto.account ? { account: accountRecord(dto.account) } : {}),
-        ...(dto.sealKey ? { sealKey: dto.sealKey } : {}),
-      };
-      store.shareInvites.save({ ...invite, usedBy: member.id });
-      store.shareMembers.save(member);
-      audit('join', { member: member.id });
-      return { member, session };
-    },
+    ...inviteActions({ store, now, ensureOn, limitJoin, audit, nameHeld, token, sha256 }),
 
     async gate(origin: string): Promise<void> {
       await ensureOn();

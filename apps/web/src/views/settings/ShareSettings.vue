@@ -1,5 +1,12 @@
 <script setup lang="ts">
-import type { CustomDto, MemberBlock, MemberQuotaDto, RemoteDto, ShareStateDto } from '@bitten/contracts';
+import type {
+  CustomDto,
+  MemberBlock,
+  MemberQuotaDto,
+  RemoteDto,
+  ShareInviteCreateDto,
+  ShareStateDto,
+} from '@bitten/contracts';
 import { t } from '@bitten/ui';
 import { computed, onMounted, ref, watch } from 'vue';
 import { api } from '../../lib/api';
@@ -88,14 +95,14 @@ const setDeviceLink = (url: string) => act(() => shareApi.setDeviceLink(url));
 const settings = useRouteItem('settings');
 const setMemberAssist = (on: boolean) => act(() => shareApi.setMemberAssist(on));
 const setMemberAssistOf = (id: string, on: boolean) => act(() => shareApi.setMemberAssistOf(id, on));
-async function makeInvite(): Promise<void> {
+async function makeInvite(opts?: ShareInviteCreateDto): Promise<void> {
   if (!origin.value) {
     notify({ message: t('share.panel.noServe') });
     return;
   }
   const at = origin.value;
   try {
-    invite.value = inviteUrl((await shareApi.invite()).code, at);
+    invite.value = inviteUrl((await shareApi.invite(opts)).code, at);
   } catch {
     failed();
   }

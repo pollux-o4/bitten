@@ -38,6 +38,7 @@ import {
   type SealKeyDto,
   type SendSealedDto,
   type SharedItemDto,
+  type ShareInviteCreateDto,
   type ShareInviteDto,
   type ShareStateDto,
   type ThreadDto,
@@ -66,7 +67,7 @@ export const shareApi = {
   setMemberAssistOf: (id: string, enabled: boolean) =>
     request<void>(apiPath(API.shareMemberAssistOf, { id }), 'POST', { enabled }),
   publish: (customIds: string[]) => request<void>(API.sharePublished, 'PUT', { customIds }),
-  invite: () => request<ShareInviteDto>(API.shareInvites, 'POST'),
+  invite: (dto?: ShareInviteCreateDto) => request<ShareInviteDto>(API.shareInvites, 'POST', dto),
   pause: (id: string, paused: boolean) => request<void>(apiPath(API.sharePause, { id }), 'POST', { paused }),
   setQuota: (id: string, quota: MemberQuotaDto) => request<void>(apiPath(API.shareQuota, { id }), 'PUT', quota),
   kick: (id: string) => request<void>(apiPath(API.shareKick, { id }), 'POST'),
