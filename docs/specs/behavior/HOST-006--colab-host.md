@@ -16,7 +16,9 @@
 4. **결과**: stdout 마지막 줄 `BITTEN_READY <JSON>` — `{ok:true, link, workflow}` 또는 `{ok:false, stage, reason}`. 노트북은 링크를 QR로 그리고 링크를 외부 서비스로 보내지 않는다.
 5. **재발급**: 코드는 2분·1회용이라 노트북의 다시 만들기 칸이 같은 진입점을 다시 부른다(이미 있는 모델은 받지 않는다).
 6. **Chrome**: 워크플로 읽기(`ADR-0009`)용 Chromium은 VM이 root라 `--no-sandbox` 감싸개를 `BITTEN_BROWSER`로 넘긴다.
-7. **세션 종료 알림**(예정): Colab 세션이 끝날 때 폰에 호스트 종료를 알린다. 계약 확정 전.
+7. **세션 종료 알림**: 노트북이 세션 끝 시각을 `BITTEN_SESSION_ENDS_AT`(epoch ms)로 넘기면 host는 `health.session {kind:'colab', endsAt}`을 싣는다. 값이 없거나 숫자가 아니면 싣지 않는다(일반 PC는 변화 없음).
+   - 화면: 남은 시간이 15분 이하이면 상단 알림 한 줄("호스트가 N분 뒤 꺼짐"), 지나면 "호스트 세션 끝남". 남은 시간 계산은 domain `sessionLeft(endsAt, now)` 하나.
+   - 세션이 끝난 뒤 새 실행은 판정(`HOST-007`)에서 `no`·`session`.
 
 ## 검증
 

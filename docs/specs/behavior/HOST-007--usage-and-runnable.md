@@ -1,0 +1,32 @@
+# HOST-007 · 자원 사용량과 실행 가능 판정
+
+- 상태: draft · 상위: `PRD` 원격 · 엔진 상태: `HOST-001` · 모델 적합도: `WF-002` `fitOf` · 세션: `HOST-006` 7
+
+여러 호스트(내 PC·내 Colab·친구 Colab)를 고를 때 무엇이 남았고, 누가 쓰고, 지금 돌릴 수 있는지 보인다. GPU·VRAM·대기열은 이미 `health.engines`(`HOST-001`)에 있다. 이 명세는 사람별 사용량과 실행 전 판정만 더한다.
+
+## 사용량
+
+1. `GET API.usage` → `UsageDto {since, users[]}`(방장 전용). 사람 하나 = `{id, name, kind, runs, gpuSec, running}`.
+2. 계산은 domain `foldUsage(jobs, members)` 한 번 훑기(O(작업 수)). `runs`는 `done` 작업 수, `gpuSec`은 `done` 작업의 (끝−시작) 초 합, `running`은 `queued`·`running` 수. 방장 작업은 `id:'owner'`로 묶는다.
+3. 참여자 이름은 `SHARE-001` 표시 이름. 내보낸 참여자는 목록에서 뺀다.
+
+## 실행 가능 판정(신호등)
+
+4. `GET API.runnable` (`:workflowId` = 워크플로 id, 선택 `?engine=`) → `RunnableDto`. 엔진을 주지 않으면 그 워크플로의 엔진.
+5. 판정은 domain `judgeRunnable(input)` 하나. 순서대로 첫 해당:
+   - 세션이 끝났으면 `no`·`session`
+   - 엔진이 `up`이 아니면 `no`·`down`
+   - 필요 VRAM(워크플로 모델 중 가장 큰 것 × `FIT_MARGIN`, `fitOf`와 같은 규칙)이 엔진 VRAM 전체보다 크면 `no`·`vram`
+   - 대기열이 있으면 `wait`·`queue`, `waitSec` = 대기 수 × 그 엔진 최근 `done` 작업 평균 초(기록이 없으면 생략)
+   - 아니면 `go`
+   - 모델 크기를 모르면 VRAM 판정만 건너뛴다(막지 않는다).
+6. 화면: 실행 버튼 옆 점 하나(초록 go · 노랑 wait · 빨강 no)와 짧은 이유("VRAM 부족 · 12GB 필요", "대기 약 3분"). 판정 `no`여도 버튼은 막지 않는다(판정은 안내, 실패는 엔진이 정본).
+
+## 화면(검수: `App/방장/설정/일반/자원`)
+
+- 엔진별 GPU 사용률·VRAM·대기열(이미 있는 값)과 세션 남은 시간, 사람별 사용량 표(이름 · 실행 · GPU 시간 · 진행 중).
+
+## 검증
+
+- 시나리오: `apps/host/features/HOST-007.feature`
+- 단위: `host_007_*`

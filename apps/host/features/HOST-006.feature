@@ -11,3 +11,13 @@ Feature: Colab 원클릭 호스트 마무리
     Given Colab host에 엔진만 있고 중계가 없다
     When 기동 마무리를 실행하면
     Then pair 단계 실패로 끝난다
+
+  Scenario: 세션 끝 시각이 있으면 상태에 싣는다
+    Given 세션 끝 시각이 정해진 host가 있다
+    When 상태를 조회하면
+    Then 세션 종류 colab과 끝 시각이 보인다
+
+  Scenario: 세션 끝 시각이 없으면 싣지 않는다
+    Given 세션 끝 시각이 없는 host가 있다
+    When 상태를 조회하면
+    Then 세션 정보가 없다
