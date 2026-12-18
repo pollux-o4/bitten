@@ -59,6 +59,15 @@ async function readBody(req: IncomingMessage, maxBytes?: number): Promise<string
   return Buffer.concat(chunks).toString('utf8');
 }
 
+// 결제 결과 쿼리(paymentKey)·발급 키가 캐시나 Referer로 새지 않게 한다.
+const HTML_SECURITY_HEADERS = {
+  'cache-control': 'no-store',
+  'referrer-policy': 'no-referrer',
+  'x-content-type-options': 'nosniff',
+  'x-frame-options': 'DENY',
+  'strict-transport-security': 'max-age=31536000',
+};
+
 const landing = readFileSync(new URL('./pages/landing.html', import.meta.url), 'utf8');
 
 type HttpResponse =
@@ -167,7 +176,7 @@ createServer(async (req, res) => {
   const handler = routes[url.pathname] ?? postOnly(handleDiscordInteraction);
   const out = await handler(req, url);
   if (out.kind === 'html') {
-    res.writeHead(out.status, { 'content-type': 'text/html; charset=utf-8' }).end(out.html);
+    res.writeHead(out.status, { 'content-type': 'text/html; charset=utf-8', ...HTML_SECURITY_HEADERS }).end(out.html);
     return;
   }
   if (out.status === 204) {

@@ -25,6 +25,36 @@ export interface TossDeps {
 export type FetchLike = (input: string, init?: RequestInit) => Promise<{ ok: boolean; json: () => Promise<unknown> }>;
 
 const TOSS_CONFIRM_URL = 'https://api.tosspayments.com/v1/payments/confirm';
+const REPLAY_TTL_MS = 10 * 60 * 1000;
+const REPLAY_MAX = 1000;
+
+type Issued = { token: string; expiresAt: number };
+
+/** 성공 페이지 새로고침용 단기 보관. 오래된 것부터 빠지는 삽입 순서 Map이라 정리 비용이 O(만료 개수). */
+export function createReplayCache(now: () => number, ttlMs = REPLAY_TTL_MS, max = REPLAY_MAX) {
+  const items = new Map<string, Issued & { at: number }>();
+  const sweep = () => {
+    for (const [key, item] of items) {
+      if (items.size <= max && now() - item.at < ttlMs) break;
+      items.delete(key);
+    }
+  };
+  return {
+    get(key: string): Issued | undefined {
+      sweep();
+      const item = items.get(key);
+      return item ? { token: item.token, expiresAt: item.expiresAt } : undefined;
+    },
+    set(key: string, value: Issued): void {
+      items.set(key, { ...value, at: now() });
+      sweep();
+    },
+    get size() {
+      return items.size;
+    },
+  };
+}
+type ReplayCache = Pick<ReturnType<typeof createReplayCache>, 'get' | 'set'>;
 
 function escapeHtml(text: string): string {
   return text
@@ -76,7 +106,7 @@ export async function issueOnce({
   doneKey: string;
   userId: string;
   now: () => number;
-  cache?: Map<string, { token: string; expiresAt: number }>;
+  cache?: ReplayCache;
 }): Promise<IssueOnceResult> {
   if ((await store.load(doneKey)).length > 0) {
     const cached = cache?.get(doneKey);
@@ -90,7 +120,7 @@ export async function issueOnce({
 }
 
 export function createTossService({ store, issue, roleId, priceKrw, now = Date.now }: TossDeps) {
-  const issuedCache = new Map<string, { token: string; expiresAt: number }>();
+  const issuedCache = createReplayCache(now);
 
   async function createOrder(plan = 'pro'): Promise<OrderResult> {
     if (!priceKrw || !Number.isSafeInteger(priceKrw) || priceKrw <= 0) {

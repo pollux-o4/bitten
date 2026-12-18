@@ -2,7 +2,7 @@ import { generateKeyPairSync } from 'node:crypto';
 import { createLicenseVerifier } from '@bitten/contracts/license-token';
 import { describe, expect, it, vi } from 'vitest';
 import { createIssuer, memoryRateStore } from './issue.ts';
-import { createTossService, type FetchLike } from './toss.ts';
+import { createReplayCache, createTossService, type FetchLike } from './toss.ts';
 
 const TEST_SECRET = 'test-toss-secret-key';
 const ROLE = 'role-pro';
@@ -39,5 +39,20 @@ describe('ISS-002 토스페이먼츠 결제 발급', () => {
 
     expect(res).toEqual({ ok: false, status: 502, error: 'confirm-failed' });
     expect(issue).not.toHaveBeenCalled();
+  });
+});
+
+describe('replay cache', () => {
+  it('iss_002_replay_cache_drops_expired_and_caps_size', () => {
+    let t = 0;
+    const cache = createReplayCache(() => t, 1000, 2);
+    cache.set('a', { token: 'A', expiresAt: 1 });
+    cache.set('b', { token: 'B', expiresAt: 1 });
+    cache.set('c', { token: 'C', expiresAt: 1 });
+    expect(cache.get('a')).toBeUndefined();
+    expect(cache.size).toBe(2);
+    t = 1000;
+    expect(cache.get('c')).toBeUndefined();
+    expect(cache.size).toBe(0);
   });
 });
