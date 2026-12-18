@@ -25,3 +25,8 @@ Feature: Colab 일꾼 등록과 세션 끝 표시
     Given 세션 끝이 지난 Colab 일꾼이 있다
     When 상단 알림과 자원 사실 줄을 고르면
     Then 둘 다 끝남으로 보인다
+
+  Scenario: 일꾼은 실행 엔진 고르기와 기본 엔진에 나오지 않는다
+    Given 내 엔진 둘과 Colab 일꾼 하나가 있다
+    When 실행 엔진 후보를 고르면
+    Then 내 엔진 둘만 후보이고 자원 목록에는 셋 다 있다

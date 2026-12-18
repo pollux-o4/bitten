@@ -3,6 +3,7 @@ import type { CreateEngineDto } from '@bitten/contracts';
 import { BPressButton, BSegmented, BTile, t } from '@bitten/ui';
 import { computed, ref } from 'vue';
 import { gpuName } from '../../lib/format';
+import { runEngines } from '../../lib/run-engines';
 import { type Outcome, useBitten } from '../../lib/store';
 import ConnectionRow from './ConnectionRow.vue';
 import EngineAutoInstallTile from './EngineAutoInstallTile.vue';
@@ -67,7 +68,7 @@ function engineState(id: string): 'up' | 'down' | 'unknown' {
 }
 const choices = computed(() => [
   { value: 'auto', label: t('settings.engine.auto') },
-  ...(state.health?.engines ?? []).map((e) => ({ value: e.id, label: e.label })),
+  ...runEngines(state.health?.engines ?? []).map((e) => ({ value: e.id, label: e.label })),
 ]);
 const primary = computed({
   get: () => (choices.value.some((o) => o.value === state.primaryEngine) ? state.primaryEngine : 'auto'),

@@ -3,6 +3,7 @@ import { computed, defineAsyncComponent } from 'vue';
 import { api } from './api';
 import { engineChoice, type GenPort } from './gen-port';
 import { useProLock } from './plan';
+import { runEngines } from './run-engines';
 import { useBitten } from './store';
 import { active, details, engineLabel, state } from './store/state';
 
@@ -16,7 +17,10 @@ export const ownerGen = (): GenPort => {
   const engines = computed(() => state.health?.engines ?? []);
   // LIC-002: 여러 엔진은 Pro. 잠겼으면 첫 엔진만 고를 수 있다(host 402 전에 막는다).
   const locked = useProLock('multiEngine');
-  const pickable = computed(() => (locked.value ? engines.value.slice(0, 1) : engines.value));
+  const pickable = computed(() => {
+    const run = runEngines(engines.value);
+    return locked.value ? run.slice(0, 1) : run;
+  });
   return {
     role: 'owner',
     loaded: computed(() => state.loaded),

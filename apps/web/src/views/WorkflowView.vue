@@ -5,6 +5,7 @@ import { computed, ref, shallowRef, watch } from 'vue';
 import { useReturn } from '../lib/comfySync';
 import { useRouteItem } from '../lib/nav';
 import { CATALOG_ITEM, useOfficialTemplates } from '../lib/officialTemplates';
+import { runEngines } from '../lib/run-engines';
 import { useBitten } from '../lib/store';
 import { noFilter } from '../lib/templateFilter';
 import OfficialEntry from './OfficialEntry.vue';
@@ -14,7 +15,7 @@ import WorkflowList from './WorkflowList.vue';
 
 const emit = defineEmits<{ promoted: [customId: string]; open: [asset: string] }>();
 const { state, details, detail, loadLibrary } = useBitten();
-const engine = computed(() => state.health?.engines[0]?.id ?? '');
+const engine = computed(() => runEngines(state.health?.engines ?? [])[0]?.id ?? '');
 const official = useOfficialTemplates(engine, loadLibrary);
 const find = ref(noFilter());
 const route = useRouteItem('workflow');

@@ -3,6 +3,7 @@ import type { ImageInput, WorkflowOptionDto } from '@bitten/contracts';
 import { computed } from 'vue';
 import { api } from '../lib/api';
 import { imageRef } from '../lib/options';
+import { runEngines } from '../lib/run-engines';
 import { useBitten } from '../lib/store';
 import { useTask } from '../lib/task';
 import ImageSourcePicker from './ImageSourcePicker.vue';
@@ -12,7 +13,9 @@ const props = defineProps<{ option: WorkflowOptionDto; label: string }>();
 const value = defineModel<unknown>({ required: true });
 const { upload, state } = useBitten();
 // 엔진 input 탭은 고른 엔진(자동이면 첫 엔진)의 파일을 보여 준다.
-const engineId = computed(() => (state.primaryEngine !== 'auto' ? state.primaryEngine : state.health?.engines[0]?.id));
+const engineId = computed(() =>
+  state.primaryEngine !== 'auto' ? state.primaryEngine : runEngines(state.health?.engines ?? [])[0]?.id,
+);
 const { busy, run } = useTask();
 const picked = computed(() => imageRef(value.value));
 const src = computed(() => (picked.value.file ? api.fileUrl(picked.value.file, 'thumb') : undefined));

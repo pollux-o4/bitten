@@ -2,6 +2,7 @@ import { describeFeature, loadFeature } from '@amiceli/vitest-cucumber';
 import { type EngineDto, encodeWorkerCode } from '@bitten/contracts';
 import { expect } from 'vitest';
 import { type DraftResult, draftRequest, type EngineDraft, emptyDraft, fillFromCode } from './lib/engine-draft.ts';
+import { runEngines } from './lib/run-engines.ts';
 import { type SessionAlert, sessionAlert, workerSessionFact } from './lib/session-alert.ts';
 
 const feature = await loadFeature('apps/web/features/HOST-006-worker.feature');
@@ -108,6 +109,22 @@ describeFeature(feature, ({ Scenario }) => {
     });
     Then('둘 다 끝남으로 보인다', () => {
       expect(seen).toEqual(['ended', 'ended']);
+    });
+  });
+
+  Scenario('일꾼은 실행 엔진 고르기와 기본 엔진에 나오지 않는다', ({ Given, When, Then }) => {
+    const main = (id: string): EngineDto => ({ id, label: id, state: 'up', queue: 0 });
+    let all: EngineDto[] = [];
+    let picked: readonly EngineDto[] = [];
+    Given('내 엔진 둘과 Colab 일꾼 하나가 있다', () => {
+      all = [main('a'), worker(NOW + MIN), main('b')];
+    });
+    When('실행 엔진 후보를 고르면', () => {
+      picked = runEngines(all);
+    });
+    Then('내 엔진 둘만 후보이고 자원 목록에는 셋 다 있다', () => {
+      expect(picked.map((e) => e.id)).toEqual(['a', 'b']);
+      expect(all).toHaveLength(3);
     });
   });
 });

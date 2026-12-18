@@ -22,7 +22,7 @@ const name = computed(() => {
 });
 /** 엔진 이름은 고를 엔진이 여럿일 때만 의미가 있다. 1대면 상태 칸 VRAM 줄이 이미 말한다. */
 const engine = computed(() =>
-  props.now && props.gen.engines.value.filter((e) => e.state === 'up').length > 1
+  props.now && props.gen.pickable.value.filter((e) => e.state === 'up').length > 1
     ? props.gen.engineLabel(props.now.engine)
     : '',
 );
