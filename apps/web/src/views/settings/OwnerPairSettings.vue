@@ -12,7 +12,8 @@ const remote = ref<RemoteDto>();
 const url = ref<string>();
 const busy = ref(false);
 const failed = ref(false);
-const origin = computed(() => inviteOrigin(remote.value?.url));
+const relay = computed(() => (remote.value?.url ? undefined : remote.value?.relay));
+const origin = computed(() => relay.value?.url ?? inviteOrigin(remote.value?.url));
 const items = computed(() =>
   url.value
     ? [
@@ -34,7 +35,7 @@ async function make() {
   busy.value = true;
   failed.value = false;
   try {
-    url.value = pairUrl((await ownerPairApi.issue()).code, origin.value);
+    url.value = pairUrl((await ownerPairApi.issue()).code, origin.value, relay.value?.key);
   } catch {
     failed.value = true;
   } finally {

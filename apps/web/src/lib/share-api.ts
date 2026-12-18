@@ -51,7 +51,8 @@ export const ownerPairApi = {
   issue: () => request<OwnerPairDto>(API.ownerPairings, 'POST', {}),
   claim: (code: string) => request<void>(API.ownerDevices, 'POST', { code }),
 };
-export const pairUrl = (code: string, origin: string) => `${origin}/#pair/${code}`;
+export const pairUrl = (code: string, origin: string, key?: string) =>
+  `${origin}/#pair/${code}${key ? `&k=${key}` : ''}`;
 const PAIR = /^#pair\/([\w-]{16,128})$/;
 export const pairCode = (hash: string): string | undefined => PAIR.exec(hash)?.[1];
 
