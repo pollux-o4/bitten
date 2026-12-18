@@ -47,6 +47,7 @@ const diskText = computed(() =>
 const rows = computed(() =>
   props.engines.map((e) => {
     const facts = [
+      e.role === 'worker' ? t('settings.resource.worker') : '', // HOST-007: RemoteWorker 일꾼(ADR-0041)
       e.gpuUtil === undefined ? '' : t('settings.resource.gpuUtil', { pct: e.gpuUtil }),
       t('settings.resource.queue', { n: e.queue }),
       props.engines.length === 1 ? diskText.value : '', // 엔진 하나면 디스크도 같은 줄(따로 떠 있는 줄을 줄인다)

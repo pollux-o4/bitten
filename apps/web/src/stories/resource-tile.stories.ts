@@ -71,6 +71,40 @@ export const SessionEnded = {
   }),
 };
 
+/** HOST-007: 내 GPU와 RemoteWorker 일꾼(Colab)이 같이 보이는 방 하나(ADR-0041). */
+export const WithWorker = {
+  name: '일꾼 연결',
+  render: () => ({
+    components: { ResourceTile },
+    setup: () => ({
+      engines: [
+        {
+          id: 'local',
+          label: '내 PC',
+          state: 'up',
+          device: 'RTX 4090',
+          gpuUtil: 12,
+          queue: 0,
+          vram: { used: 8, total: 24 },
+        },
+        {
+          id: 'colab',
+          label: 'Colab T4',
+          role: 'worker',
+          state: 'up',
+          device: 'Tesla T4',
+          queue: 0,
+          vram: { used: 4.2, total: 15 },
+        },
+      ] satisfies EngineDto[],
+      usage: USAGE,
+      storage: STORAGE,
+      now: NOW,
+    }),
+    template: '<ResourceTile :engines="engines" :usage="usage" :storage="storage" :now="now" />',
+  }),
+};
+
 export const Signals = {
   name: '실행 신호등',
   render: () => ({

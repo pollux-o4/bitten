@@ -1321,6 +1321,7 @@ export const ko = {
   'settings.resource.gpuUtil': 'GPU {pct}%',
   'settings.resource.diskFree': '디스크 {name} · {free} 남음',
   'settings.resource.queue': '대기 {n}건',
+  'settings.resource.worker': '일꾼 · 단계 분산 전용',
   'settings.resource.sessionLeft': '세션 남음 · {minutes}분',
   'settings.resource.sessionEnded': '세션 끝남',
   'settings.resource.usageTitle': '사람별 사용량',

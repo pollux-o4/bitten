@@ -1321,6 +1321,7 @@ const dict = {
   'settings.resource.gpuUtil': 'GPU {pct}%',
   'settings.resource.diskFree': 'Disk {name} · {free} free',
   'settings.resource.queue': 'Queue {n}',
+  'settings.resource.worker': 'Worker · stage offload only',
   'settings.resource.sessionLeft': 'Session left · {minutes}m',
   'settings.resource.sessionEnded': 'Session ended',
   'settings.resource.usageTitle': 'Usage by member',
