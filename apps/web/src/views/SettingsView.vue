@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import type { UsageDto } from '@bitten/contracts';
-import { BIcon, BListGroup, BListRow, BPressButton, BSearch, locale, t } from '@bitten/ui';
+import { BIcon, BListGroup, BListRow, BPressButton, BSearch, BSheet, locale, t } from '@bitten/ui';
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { api } from '../lib/api';
 import { useOwnerAssist } from '../lib/assist-owner';
+import { currentHostUrl, type HostEntry, loadHostBook, removeHost, renameHost, saveHostBook } from '../lib/host-book';
 import { checkUpdate, here, installStatus, run, steps, updateChecking } from '../lib/install';
 import { isLoopbackHost } from '../lib/loopback';
 import { useRouteItem } from '../lib/nav';
@@ -14,6 +15,7 @@ import { useSettingsSearch } from '../lib/settings-search';
 import { useBitten } from '../lib/store';
 import { loadTheme } from '../lib/theme';
 import BackupPanel from './BackupPanel.vue';
+import HostSwitcher from './HostSwitcher.vue';
 import InstallPanel from './InstallPanel.vue';
 import LookSettings from './LookSettings.vue';
 import StorageCard from './StorageCard.vue';
@@ -30,6 +32,24 @@ import SettingsGroup from './settings/SettingsGroup.vue';
 import ShareSettings from './settings/ShareSettings.vue';
 
 const { state, loadStorage, loadEngines } = useBitten();
+const hostSheet = ref(false);
+const hostList = ref<HostEntry[]>([]);
+const hostUrl = currentHostUrl();
+function openHosts() {
+  hostList.value = loadHostBook();
+  hostSheet.value = !hostSheet.value;
+}
+function onHostSelect(url: string) {
+  location.assign(url);
+}
+function onHostRename(url: string, label: string) {
+  hostList.value = renameHost(hostList.value, url, label);
+  saveHostBook(hostList.value);
+}
+function onHostRemove(url: string) {
+  hostList.value = removeHost(hostList.value, url, hostUrl);
+  saveHostBook(hostList.value);
+}
 const usage = ref<UsageDto>();
 const route = useRouteItem('settings');
 /** SHARE-016: 폰 연결 QR은 이 PC 화면에서만 만든다. */
@@ -101,9 +121,13 @@ watch(() => state.offline, loadAll);
   <section class="view">
     <template v-if="!page">
       <header class="head">
+        <BPressButton shape="round" :label="t('host.book.switch')" @click="openHosts"><BIcon name="chip" :size="20" /></BPressButton>
         <BSearch v-model="query" class="find" :label="t('settings.search.label')" :placeholder="t('settings.search.label')" @keydown.enter="openFirst" />
         <BPressButton shape="round" href="#help" :label="t('settings.help.open')"><BIcon name="help" :size="20" /></BPressButton>
       </header>
+      <BSheet v-if="hostSheet" :label="t('host.book.switch')">
+        <HostSwitcher :hosts="hostList" :current-url="hostUrl" @select="onHostSelect" @rename="onHostRename" @remove="onHostRemove" />
+      </BSheet>
       <div v-if="searching" class="map">
         <BListGroup v-if="hitRows.length" :title="t('settings.search.label')" :count="hitRows.length">
           <BListRow v-for="r in hitRows" :key="r.id" :title="pageTitle(r.id)" :meta="r.meta" :icon="r.icon" @select="route.open(r.id)" />

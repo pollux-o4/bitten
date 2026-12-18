@@ -3,6 +3,7 @@ import { JobDto } from '@bitten/contracts';
 import { t } from '@bitten/ui';
 import * as v from 'valibot';
 import { api } from '../api';
+import { recordHost } from '../host-book';
 import { loadLibrary } from './library';
 import { active, currentEpoch, land, latestWins, sameEpoch, state } from './state';
 
@@ -59,6 +60,11 @@ function listen() {
 const offlineReason = (e: unknown) =>
   e instanceof DOMException && e.name === 'TimeoutError' ? t('settings.host.timeout') : t('settings.host.noResponse');
 
+const recordOwnerHost = (health: { session?: { kind: 'colab'; endsAt: number } | undefined }) => {
+  const label = health.session?.kind === 'colab' ? t('host.book.myColab') : t('host.book.myPc');
+  recordHost(health, 'owner', label);
+};
+
 async function syncOnce() {
   const fresh = sameEpoch();
   try {
@@ -69,6 +75,7 @@ async function syncOnce() {
     state.offlineReason = '';
     state.loaded = true;
     offlineStreak = 0;
+    recordOwnerHost(health);
   } catch (e) {
     if (!fresh()) return;
     state.offline = true;
