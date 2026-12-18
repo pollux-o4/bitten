@@ -15,7 +15,7 @@ export default defineConfig({
       include: ['{apps,packages}/*/src/**/*.ts'],
       exclude: ['**/*.test.ts', '**/stories/**', '**/*.stories.ts', '**/*.d.ts'],
       reporter: ['text-summary'],
-      thresholds: { autoUpdate: (n: number) => Math.floor(n), lines: 80, functions: 71, branches: 72, statements: 77 },
+      thresholds: { autoUpdate: (n: number) => Math.floor(n), lines: 81, functions: 74, branches: 72, statements: 78 },
     },
   },
 });

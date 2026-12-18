@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { importGraph } from './steps/custom';
-import { layoutFaults } from './support/layout-probe';
+import { finishMotion, layoutFaults } from './support/layout-probe';
 
 // UI-007: 실제 앱에서도 화면이 깨지지 않는다(모든 상태는 stories-layout.spec이 본다).
 const UI = { nodes: [{ id: 1, type: 'SaveImage', pos: [0, 0], size: [200, 80] }], links: [] };
@@ -43,6 +43,7 @@ for (const [width, duo] of [
     await page.goto('/#home');
     const [compose, outcome] = [page.locator('.home .compose'), page.locator('.home .outcome')];
     await expect(outcome).toBeVisible();
+    await finishMotion(page);
     const [a, b] = [await compose.boundingBox(), await outcome.boundingBox()];
     if (!a || !b) throw new Error('홈 열 없음');
     if (!duo) return expect(b.y).toBeGreaterThanOrEqual(a.y + a.height);
