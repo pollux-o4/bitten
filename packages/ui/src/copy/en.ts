@@ -741,11 +741,15 @@ const dict = {
   'share.member.remove': 'Remove',
   'share.member.quota': 'Set limit',
   'share.member.quotaRuns': '{used}/{max} runs',
+  'share.member.quotaGpu': '{used}/{max}m',
+  'share.member.quotaPerDay': 'Per day',
   'share.member.quotaUntil': 'until {date}',
   'share.member.quotaMaxLabel': 'Max runs',
+  'share.member.quotaGpuLabel': 'GPU min',
   'share.member.quotaUntilLabel': 'Use until',
   'share.member.quotaNone': 'None',
   'share.member.quotaRunsN': '{n} runs',
+  'share.member.quotaMinN': '{n}m',
   'share.member.quotaDays': '{n} days',
   'share.member.quotaKeep': 'Keep',
   'share.member.quotaSave': 'Save',
@@ -1297,6 +1301,7 @@ const dict = {
   'settings.resource.sessionLeft': 'Session left · {minutes}m',
   'settings.resource.sessionEnded': 'Session ended',
   'settings.resource.usageTitle': 'Usage by member',
+  'settings.resource.workflowTitle': 'By workflow',
   'settings.resource.usageEmpty': 'No runs recorded yet',
   'settings.resource.colName': 'Name',
   'settings.resource.colRuns': 'Runs',
@@ -1311,6 +1316,7 @@ const dict = {
   'runnable.no.vram': 'Low VRAM · {need}GB needed',
   'runnable.no.down': 'Engine offline',
   'runnable.no.session': 'Session ended',
+  'runnable.no.ending': 'Ending soon · {min}m left',
 } as const;
 
 export const en: SameCopy<typeof dict> = dict;

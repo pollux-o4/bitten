@@ -8,7 +8,6 @@ import {
   BListGroup,
   BListRow,
   BPressButton,
-  BSegmented,
   BStepList,
   BTile,
   BToggle,
@@ -21,6 +20,7 @@ import { inviteItems, inviteMessage } from '../lib/share-invite';
 import { isManual, type ReachStep, reachFor, STEP_LINK, stepStates, type Trust } from '../lib/share-reach';
 import { rowState, type ShareRow } from '../lib/share-rows';
 import { tagField } from '../lib/share-tag';
+import MemberQuotaEdit from './MemberQuotaEdit.vue';
 import ShareReach from './ShareReach.vue';
 
 type ShareWorkflow = ShareRow;
@@ -31,6 +31,7 @@ interface ShareMember {
   noAssist?: boolean;
   quota?: MemberQuotaDto;
   runs?: number;
+  gpuMin?: number;
 }
 const props = defineProps<{
   workflows: readonly ShareWorkflow[];
@@ -118,39 +119,22 @@ const grub = computed({
 });
 const inviteNote = computed(() => (anyShared.value ? 'share.invite.note' : 'share.workflow.none'));
 const editingQuotaId = ref<string>();
-const DAY = 86_400_000;
-const RUN_PRESETS = [10, 30, 100] as const;
-const DAY_PRESETS = [1, 7, 30] as const;
-const KEEP = -1;
-const runsDraft = ref(0);
-const daysDraft = ref(0);
 const formatUntil = (ms: number): string => {
   const d = new Date(ms);
   const two = (n: number) => String(n).padStart(2, '0');
   return `${two(d.getMonth() + 1)}/${two(d.getDate())} ${two(d.getHours())}:${two(d.getMinutes())}`;
 };
-const editing = computed(() => props.members.find((m) => m.id === editingQuotaId.value));
-const runOptions = computed(() => {
-  const cur = editing.value?.quota?.maxRuns;
-  const values = [...new Set([...RUN_PRESETS, ...(cur ? [cur] : [])])].sort((x, y) => x - y);
-  return [
-    { value: 0, label: t('share.member.quotaNone') },
-    ...values.map((n) => ({ value: n, label: t('share.member.quotaRunsN', { n }) })),
-  ];
-});
-const dayOptions = computed(() => {
-  const until = editing.value?.quota?.until;
-  return [
-    { value: 0, label: t('share.member.quotaNone') },
-    ...(until ? [{ value: KEEP, label: t('share.member.quotaKeep') }] : []),
-    ...DAY_PRESETS.map((n) => ({ value: n, label: t('share.member.quotaDays', { n }) })),
-  ];
-});
 const memberMeta = (m: ShareMember): string => {
   if (m.paused) return t('share.member.paused');
   const parts: string[] = [];
   if (m.quota?.maxRuns !== undefined) {
     parts.push(t('share.member.quotaRuns', { used: m.runs ?? 0, max: m.quota.maxRuns }));
+  }
+  if (m.quota?.maxGpuMin !== undefined) {
+    parts.push(t('share.member.quotaGpu', { used: m.gpuMin ?? 0, max: m.quota.maxGpuMin }));
+  }
+  if (m.quota?.per === 'day') {
+    parts.push(t('share.member.quotaPerDay'));
   }
   if (m.quota?.until !== undefined) {
     parts.push(t('share.member.quotaUntil', { date: formatUntil(m.quota.until) }));
@@ -159,16 +143,9 @@ const memberMeta = (m: ShareMember): string => {
 };
 const openQuota = (m: ShareMember) => {
   editingQuotaId.value = editingQuotaId.value === m.id ? undefined : m.id;
-  runsDraft.value = m.quota?.maxRuns ?? 0;
-  daysDraft.value = m.quota?.until ? KEEP : 0;
 };
-const saveQuota = (m: ShareMember) => {
-  const until = daysDraft.value === KEEP ? m.quota?.until : daysDraft.value ? Date.now() + daysDraft.value * DAY : 0;
-  emit('quota', m.id, { ...(runsDraft.value ? { maxRuns: runsDraft.value } : {}), ...(until ? { until } : {}) });
-  editingQuotaId.value = undefined;
-};
-const clearQuota = (id: string) => {
-  emit('quota', id, {});
+const saveQuota = (id: string, quota: MemberQuotaDto) => {
+  emit('quota', id, quota);
   editingQuotaId.value = undefined;
 };
 </script>
@@ -260,12 +237,7 @@ const clearQuota = (id: string) => {
               <BPressButton shape="round" variant="plain" :label="t('share.member.remove')" @click="emit('remove', m.id)"><BIcon name="close" /></BPressButton>
             </template>
           </BListRow>
-          <div v-if="editingQuotaId === m.id" class="share__quota">
-            <BSegmented v-model="runsDraft" :label="t('share.member.quotaMaxLabel')" :options="runOptions" />
-            <BSegmented v-model="daysDraft" :label="t('share.member.quotaUntilLabel')" :options="dayOptions" />
-            <BPressButton variant="primary" @click="saveQuota(m)">{{ t('share.member.quotaSave') }}</BPressButton>
-            <BPressButton variant="plain" @click="clearQuota(m.id)">{{ t('share.member.quotaClear') }}</BPressButton>
-          </div>
+          <MemberQuotaEdit v-if="editingQuotaId === m.id" :quota="m.quota" @save="(q) => saveQuota(m.id, q)" />
         </template>
       </BListGroup>
       <BEmpty v-if="!members.length" icon="person" size="inline">{{ t('share.member.none') }}</BEmpty>
@@ -282,5 +254,4 @@ const clearQuota = (id: string) => {
 .share__linkrow{padding-block:var(--gap-tile)}
 .share__link{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:var(--gap-tile);width:100%}
 .share__tag-note--bad{color:var(--danger)}
-.share__quota{display:flex;flex-wrap:wrap;align-items:center;gap:var(--gap-tile);padding:8px var(--pad-tile)}
 </style>

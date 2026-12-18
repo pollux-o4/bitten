@@ -175,6 +175,53 @@ describeFeature(feature, ({ Scenario }) => {
       expect(m?.runs).toBe(0);
     });
   });
+
+  Scenario('하루 한도는 24시간이 지나면 다시 채워진다', ({ Given, When, Then }) => {
+    let h: Awaited<ReturnType<typeof setup>>;
+    let status = 0;
+
+    Given('하루 1회 한도에 25시간 전 끝난 작업 1건이 있는 참여자가 있다', async () => {
+      h = await setup();
+      const res = await h.call('PUT', apiPath(API.shareQuota, { id: h.memberId }), { maxRuns: 1, per: 'day' });
+      expect(res.status).toBe(204);
+      const r1 = await h.runMember();
+      expect(r1.status).toBe(200);
+      h.finishJobs('done');
+      h.clock.advance(25 * 3_600_000);
+    });
+
+    When('참여자가 실행을 요청하면', async () => {
+      status = (await h.runMember()).status;
+    });
+
+    Then('받아들여진다', () => {
+      expect(status).toBe(200);
+    });
+  });
+
+  Scenario('GPU 분을 다 쓰면 실행이 거절된다', ({ Given, When, Then }) => {
+    let h: Awaited<ReturnType<typeof setup>>;
+    let status = 0;
+
+    Given('GPU 1분 한도에 1분 걸린 작업 1건이 있는 참여자가 있다', async () => {
+      h = await setup();
+      const res = await h.call('PUT', apiPath(API.shareQuota, { id: h.memberId }), { maxGpuMin: 1 });
+      expect(res.status).toBe(204);
+      const r1 = await h.runMember();
+      expect(r1.status).toBe(200);
+      for (const j of h.store.listJobs()) {
+        h.store.saveJob({ ...j, status: 'done', startedAt: j.createdAt, finishedAt: j.createdAt + 60_000 });
+      }
+    });
+
+    When('참여자가 실행을 요청하면', async () => {
+      status = (await h.runMember()).status;
+    });
+
+    Then('429로 거절된다', () => {
+      expect(status).toBe(429);
+    });
+  });
 });
 
 describe('share_017_quota_route', () => {

@@ -123,7 +123,6 @@ export function createSharePolicy({ store, now, remote, cancel, ownerLogin = asy
 
   const nameHeld = (name: string) => store.shareMembers.list().some((m) => m.account && m.name === name);
   const quota = quotaActions(store, audit);
-  const { runsOf } = quota;
   return {
     async state(): Promise<ShareStateDto> {
       const off = (await remote()).funnel ? ('funnel' as const) : undefined;
@@ -142,7 +141,7 @@ export function createSharePolicy({ store, now, remote, cancel, ownerLogin = asy
           paused: !!m.paused,
           noAssist: !!m.noAssist,
           ...(m.quota ? { quota: m.quota } : {}),
-          runs: runsOf(m),
+          ...quota.usedOf(m, now()),
         })),
       };
     },

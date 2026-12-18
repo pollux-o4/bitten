@@ -12,7 +12,7 @@ type RunDeps = Parameters<typeof runMember>[0];
 async function admit(deps: RunDeps, share: SharePolicy, member: MemberRecord, dto: MemberRunDto): Promise<void> {
   await share.ensureOn();
   if (member.paused) throw new HttpError(503, 'member paused', 'share.paused');
-  const verdict = quotaVerdict(member.quota, share.runsOf(member), deps.now(), dto.count ?? 1);
+  const verdict = quotaVerdict(member.quota, share.tallyOf(member, deps.now()), deps.now(), dto.count ?? 1);
   if (verdict === 'expired') throw new HttpError(410, 'member quota expired', 'share.quotaExpired');
   if (verdict === 'exhausted') throw new HttpError(429, 'member quota exhausted', 'share.quotaExhausted');
   if (!share.published().includes(dto.workflowId))

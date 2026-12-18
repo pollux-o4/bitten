@@ -95,6 +95,8 @@ export const SharePauseDto = v.strictObject({ paused: v.boolean() });
 
 export const MemberQuotaDto = v.strictObject({
   maxRuns: v.optional(v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(100_000))),
+  maxGpuMin: v.optional(v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(100_000))),
+  per: v.optional(v.picklist(['day'])),
   until: v.optional(v.pipe(v.number(), v.integer(), v.minValue(0))),
 });
 export type MemberQuotaDto = v.InferOutput<typeof MemberQuotaDto>;
@@ -115,6 +117,7 @@ export interface ShareMemberDto {
   noAssist: boolean;
   quota?: MemberQuotaDto;
   runs: number;
+  gpuMin: number;
 }
 export interface ShareStateDto {
   off?: 'funnel';
