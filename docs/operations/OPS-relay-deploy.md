@@ -29,3 +29,11 @@
 1. 앞단 프록시 또는 컨테이너 오케스트레이터에서 직전 안정 이미지 태그(이전 리비전)로 트래픽을 전환한다.
 2. 토큰 유출이 의심되면 `RELAY_ROOM_TOKENS`에서 해당 토큰을 제거하고 재기동해 기존 터널 연결을 즉시 차단한다.
 3. 롤백 후 `/r/<방 ID>/` 안내 페이지 `200`과 미등록 토큰 `/tunnel` `4401` 거절을 확인한다.
+
+## Cloudflare 판(기본)
+
+- 위치: `deploy/relay-cf/`(Worker + 방마다 Durable Object, 잠자는 웹소켓). 같은 프로토콜이라 PC·폰 코드는 그대로.
+- 비용: 연결이 쉬는 동안 과금이 거의 없다(Workers 유료 플랜 기본료 + 메시지 수).
+- 첫 배포: `cd deploy/relay-cf && npx wrangler login` → `npx wrangler secret put RELAY_ROOM_TOKENS` → `npx wrangler deploy`.
+- PC `.env`: `BITTEN_RELAY_URL=wss://bitten-relay.<계정>.workers.dev`.
+- 차이: 틀린 토큰은 업그레이드 뒤 `4401`로 닫는다. 방이 DO 단위로 갈려 다른 방 소켓에 닿을 길이 없다. 터널 회전이 필요 없다.
