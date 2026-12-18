@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { ActiveJobDto } from '@bitten/contracts';
 import { BIcon, BPressButton, t } from '@bitten/ui';
+import { workflowLabel } from '../../lib/workflow-label';
 
 defineProps<{ jobs: readonly ActiveJobDto[] }>();
 const emit = defineEmits<{ cancel: [job: ActiveJobDto] }>();
@@ -21,7 +22,7 @@ function onCancel(job: ActiveJobDto) {
         <div class="active__info">
           <div class="active__meta">
             <strong>{{ labelOf(j) }}</strong>
-            <span v-if="j.workflow" class="b-meta">{{ j.workflow }}</span>
+            <span v-if="j.workflow" class="b-meta">{{ workflowLabel(j.workflow) }}</span>
             <span class="b-meta">{{ j.status === 'running' ? `${pctOf(j)}%` : t('settings.resource.activeQueued') }}</span>
           </div>
           <div class="active__bar" aria-hidden="true">

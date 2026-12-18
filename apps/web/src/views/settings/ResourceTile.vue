@@ -11,6 +11,7 @@ import {
 import { BTile, t } from '@bitten/ui';
 import { computed } from 'vue';
 import { bytes } from '../../lib/format';
+import { workflowLabel } from '../../lib/workflow-label';
 import ActiveJobs from './ActiveJobs.vue';
 import UsageTable from './UsageTable.vue';
 
@@ -41,7 +42,7 @@ const userRows = computed(() =>
     label: u.kind === 'owner' ? t('settings.resource.owner') : u.name,
   })),
 );
-const workflowRows = computed(() => (props.usage?.workflows ?? []).map((w) => ({ ...w, label: w.id })));
+const workflowRows = computed(() => (props.usage?.workflows ?? []).map((w) => ({ ...w, label: workflowLabel(w.id) })));
 </script>
 <template>
   <BTile :span="4" :label="t('settings.resource.title')">
@@ -49,8 +50,8 @@ const workflowRows = computed(() => (props.usage?.workflows ?? []).map((w) => ({
       <ActiveJobs v-if="usage?.active?.length" :jobs="usage.active" @cancel="emit('cancelJob', $event)" />
       <p v-if="sessionText" class="session" :data-phase="sessionStatus?.phase">{{ sessionText }}</p>
       <ul v-if="engines.length" class="engines">
-        <li v-for="e in engines" :key="e.id" class="engine">
-          <strong class="engine__name">{{ e.label }}</strong>
+        <li v-for="e in engines" :key="e.id" class="res-engine">
+          <strong class="res-engine__name">{{ e.label }}</strong>
           <span v-if="e.device" class="b-meta">{{ e.device }}</span>
           <span v-if="e.gpuUtil !== undefined" class="b-meta">{{ t('settings.resource.gpuUtil', { pct: e.gpuUtil }) }}</span>
           <span v-if="e.vram" class="b-meta">{{ t('settings.resource.vram', { used: e.vram.used, total: e.vram.total }) }}</span>
@@ -72,6 +73,6 @@ const workflowRows = computed(() => (props.usage?.workflows ?? []).map((w) => ({
 .session{margin:0;font-weight:600}
 .session[data-phase='ended']{color:var(--danger)}
 .engines,.disks{list-style:none;margin:0;padding:0;display:grid;gap:8px}
-.engine{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px}
-.engine__name{margin-right:4px}
+.res-engine{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px}
+.res-engine__name{margin-right:4px}
 </style>
