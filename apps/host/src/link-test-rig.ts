@@ -12,7 +12,7 @@ import { loadOrCreateRoomKey, type RoomKey } from './room-key.ts';
 import { createMemoryStore, type Store } from './store.ts';
 import { closeTestHosts, startTestHost } from './test-host.ts';
 
-export const WF_GRAPH = {
+const WF_GRAPH = {
   '1': { class_type: 'CLIPTextEncode', inputs: { text: 'landscape' } },
   '2': { class_type: 'KSampler', inputs: { steps: 20, cfg: 7, seed: 1 } },
   '9': { class_type: 'SaveImage', inputs: { images: ['2', 0], filename_prefix: 'out' } },

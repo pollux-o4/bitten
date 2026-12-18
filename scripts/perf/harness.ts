@@ -6,7 +6,7 @@ import { join, resolve } from 'node:path';
 
 export const ROOT = resolve(new URL('../..', import.meta.url).pathname);
 
-export const freePort = (): Promise<number> =>
+const freePort = (): Promise<number> =>
   new Promise((resolvePort, reject) => {
     const srv = createServer();
     srv.unref();
@@ -22,7 +22,7 @@ export const freePort = (): Promise<number> =>
     });
   });
 
-export const waitForUrl = async (url: string, timeoutMs = 30_000): Promise<void> => {
+const waitForUrl = async (url: string, timeoutMs = 30_000): Promise<void> => {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
     try {

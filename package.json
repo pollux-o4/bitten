@@ -29,6 +29,8 @@
     "mutation": "stryker run",
     "duplication": "node scripts/quality/check.ts duplication",
     "shot": "node scripts/shot.ts",
+    "perf": "node scripts/perf/measure.ts",
+    "perf:visual": "node scripts/perf/visual.ts",
     "plan": "node scripts/quality/plan-status.ts",
     "debt": "node scripts/quality/debt.ts",
     "screens": "node scripts/quality/screens-status.ts",
