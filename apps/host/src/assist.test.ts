@@ -1,7 +1,8 @@
 // ASSIST-001·003 · 경계 계약만: HTTP 연결 · 스트림 조립 · 끊김 · 사진. 가짜 fetch가 실제 어댑터를 구동한다(네트워크 없음). 연결 규칙 사례는 ASSIST-003.feature.
 
 import type { AddressInfo } from 'node:net';
-import { API, type AssistEvent, apiPath, assistChatWire, createSseDecoder, PROTOBUF_TYPE } from '@bitten/contracts';
+import { API, type AssistEvent, apiPath, createSseDecoder } from '@bitten/contracts';
+import { assistChatWire, PROTOBUF_TYPE } from '@bitten/contracts/wire';
 import sharp from 'sharp';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createApp } from './app.ts';

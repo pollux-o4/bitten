@@ -12,7 +12,6 @@ import {
   AssistProbeResultDto,
   AssistSettingsDto,
   apiPath,
-  assistChatWire,
   BackupPreviewDto,
   BackupResultDto,
   type CreateAssistLinkDto,
@@ -123,7 +122,14 @@ export const api = {
   removeAssistLink: (id: string) => remove(apiPath(API.assistLink, { id })),
   probeAssist: (req: AssistProbeDto) => call(AssistProbeResultDto, API.assistProbe, json('POST', req), ASSIST_WAIT_MS),
   assistChat: (req: AssistChatDto, signal: AbortSignal) =>
-    events(AssistEvent, API.assistChat, { ...wireInit('POST', assistChatWire, req), signal }),
+    events(
+      AssistEvent,
+      API.assistChat,
+      wireInit('POST', 'assistChatWire', req).then((i) => ({
+        ...i,
+        signal,
+      })),
+    ),
   modelKinds: () => call(v.array(ModelKindDto), API.modelKinds),
   modelFiles: (query: Partial<ModelFileQuery>) => {
     const qs = new URLSearchParams();

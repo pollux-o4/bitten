@@ -28,5 +28,4 @@ export * from './space.ts';
 export * from './sse.ts';
 export * from './usage.ts';
 export * from './vault.ts';
-export * from './wire.ts';
 export * from './workflows.ts';

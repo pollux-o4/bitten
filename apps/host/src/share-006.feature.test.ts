@@ -1,5 +1,6 @@
 import { describeFeature, loadFeature } from '@amiceli/vitest-cucumber';
-import { API, apiPath, publishPostWire, type SharedItemDto } from '@bitten/contracts';
+import { API, apiPath, type SharedItemDto } from '@bitten/contracts';
+import { publishPostWire } from '@bitten/contracts/wire';
 import { canUnpublish, type Outcome, type SharedCopy, sharedCopy } from '@bitten/domain';
 import { afterAll, expect } from 'vitest';
 import { HttpError } from './errors.ts';

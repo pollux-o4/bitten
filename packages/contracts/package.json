@@ -4,7 +4,8 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./license-token": "./src/license-token.ts"
+    "./license-token": "./src/license-token.ts",
+    "./wire": "./src/wire.ts"
   },
   "scripts": {
     "typecheck": "tsc -p .",

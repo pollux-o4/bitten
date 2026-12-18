@@ -1,6 +1,6 @@
 // 테스트 전용: 메모리 저장소로 진짜 HTTP host를 띄운다(가짜 엔진·GPU 없음). 파일마다 afterAll(closeTestHosts).
 import type { AddressInfo } from 'node:net';
-import { PROTOBUF_TYPE, type Wire } from '@bitten/contracts';
+import { PROTOBUF_TYPE, type Wire } from '@bitten/contracts/wire';
 import { createApp } from './app.ts';
 import type { HostDeps } from './deps.ts';
 import { createEngineRegistry } from './engine-registry.ts';

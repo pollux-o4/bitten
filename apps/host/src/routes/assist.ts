@@ -4,11 +4,11 @@ import {
   API,
   ASSIST_BODY_MAX,
   AssistProbeDto,
-  assistChatWire,
   CreateAssistLinkDto,
   PatchAssistDto,
   PatchAssistLinkDto,
 } from '@bitten/contracts';
+import { assistChatWire } from '@bitten/contracts/wire';
 import { parseDto, type Route, readJson, readWire, route } from '../http/route.ts';
 
 export const assistRoutes: Route[] = [

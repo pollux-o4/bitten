@@ -1,6 +1,7 @@
 // ASSIST-002 · ADR-0028: 기기 사진 바이트(protobuf) → host → 도우미 서버. 사진 수·형식 규칙은 계약 테스트(assist_002_images)가 맡는다.
 import { describeFeature, loadFeature } from '@amiceli/vitest-cucumber';
-import { API, assistChatWire } from '@bitten/contracts';
+import { API } from '@bitten/contracts';
+import { assistChatWire } from '@bitten/contracts/wire';
 import sharp from 'sharp';
 import { afterAll, expect } from 'vitest';
 import { openAiCompatible } from './assist-llm.ts';

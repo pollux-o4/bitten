@@ -1,11 +1,5 @@
-import {
-  createSseDecoder,
-  ERROR_CODES,
-  type ErrorBody,
-  type ErrorCode,
-  PROTOBUF_TYPE,
-  type Wire,
-} from '@bitten/contracts';
+import { createSseDecoder, ERROR_CODES, type ErrorBody, type ErrorCode } from '@bitten/contracts';
+import type { Wire } from '@bitten/contracts/wire';
 import { locale, t } from '@bitten/ui';
 import * as v from 'valibot';
 import { tError } from './errors';
@@ -67,15 +61,26 @@ export async function request<T>(path: string, method = 'GET', body?: unknown): 
   return (res.status === 204 ? undefined : await res.json()) as T;
 }
 
-// ADR-0028
-export const wireInit = <T>(method: string, wire: Wire<T>, dto: T): RequestInit => ({
-  method,
-  credentials: 'same-origin',
-  headers: { 'content-type': PROTOBUF_TYPE },
-  body: wire.encode(dto) as BodyInit,
-});
-export async function requestWire<R, T>(path: string, method: string, wire: Wire<T>, dto: T): Promise<R> {
-  return (await (await send(path, wireInit(method, wire, dto))).json()) as R;
+// ADR-0028: 코덱은 보낼 때만 불러온다(첫 화면에 protobuf 없음). 이름으로 고르면 짝 DTO 타입이 따라온다.
+type Wires = typeof import('@bitten/contracts/wire');
+type WireName = { [K in keyof Wires]: Wires[K] extends Wire<infer _T> ? K : never }[keyof Wires];
+type DtoOf<K extends WireName> = Wires[K] extends Wire<infer T> ? T : never;
+export async function wireInit<K extends WireName>(method: string, name: K, dto: DtoOf<K>): Promise<RequestInit> {
+  const mod = await import('@bitten/contracts/wire');
+  return {
+    method,
+    credentials: 'same-origin',
+    headers: { 'content-type': mod.PROTOBUF_TYPE },
+    body: (mod[name] as Wire<DtoOf<K>>).encode(dto) as BodyInit,
+  };
+}
+export async function requestWire<R, K extends WireName>(
+  path: string,
+  method: string,
+  name: K,
+  dto: DtoOf<K>,
+): Promise<R> {
+  return (await (await send(path, await wireInit(method, name, dto))).json()) as R;
 }
 
 export async function requestBytes(path: string): Promise<Uint8Array> {
@@ -83,8 +88,12 @@ export async function requestBytes(path: string): Promise<Uint8Array> {
   return new Uint8Array(await res.arrayBuffer());
 }
 
-export async function* events<S extends v.GenericSchema>(schema: S, path: string, init: RequestInit) {
-  const res = await send(path, { headers: { 'content-type': 'application/json' }, ...init });
+export async function* events<S extends v.GenericSchema>(
+  schema: S,
+  path: string,
+  init: RequestInit | Promise<RequestInit>,
+) {
+  const res = await send(path, { headers: { 'content-type': 'application/json' }, ...(await init) });
   if (!res.body) return;
   const decoder = createSseDecoder();
   const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();

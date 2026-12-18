@@ -8,7 +8,6 @@ import {
   type AssistChatDto,
   AssistEvent,
   apiPath,
-  assistChatWire,
   type ChannelDto,
   type ChannelListDto,
   type CommentDto,
@@ -32,9 +31,6 @@ import {
   type ProfileDto,
   type PublishPostDto,
   type PublishSharedDto,
-  profileAvatarWire,
-  publishPostWire,
-  publishSharedWire,
   type SealKeyDto,
   type SendSealedDto,
   type SharedItemDto,
@@ -84,7 +80,14 @@ export const memberApi = {
   // ASSIST-001
   assist: () => request<AssistBriefDto>(API.memberAssist),
   assistChat: (req: AssistChatDto, signal: AbortSignal) =>
-    events(AssistEvent, API.memberAssistChat, { ...wireInit('POST', assistChatWire, req), signal }),
+    events(
+      AssistEvent,
+      API.memberAssistChat,
+      wireInit('POST', 'assistChatWire', req).then((i) => ({
+        ...i,
+        signal,
+      })),
+    ),
   workflows: () => request<MemberWorkflowDto[]>(API.memberWorkflows),
   run: (dto: MemberRunDto) => request<JobDto[]>(API.memberRuns, 'POST', dto),
   jobs: () => request<JobDto[]>(API.memberJobs),
@@ -168,12 +171,12 @@ const sharedGalleryAt = (p: SharedPaths): SharedGalleryApi => ({
     const qs = new URLSearchParams(Object.entries(q).map(([k, v]) => [k, String(v)])).toString();
     return request<SharedItemDto[]>(qs ? `${p.list}?${qs}` : p.list);
   },
-  publish: (dto) => requestWire<SharedItemDto, PublishSharedDto>(p.list, 'POST', publishSharedWire, dto),
+  publish: (dto) => requestWire<SharedItemDto, 'publishSharedWire'>(p.list, 'POST', 'publishSharedWire', dto),
   remove: (id) => request<void>(apiPath(p.item, { id }), 'DELETE'),
   fileUrl: (id) => apiPath(p.file, { id }),
   profiles: () => request<ProfileDto[]>(p.profiles),
   updateProfile: (dto) => request<ProfileDto>(p.me, 'PATCH', dto),
-  setAvatar: (image) => requestWire<ProfileDto, ProfileAvatarDto>(p.myAvatar, 'PUT', profileAvatarWire, { image }),
+  setAvatar: (image) => requestWire<ProfileDto, 'profileAvatarWire'>(p.myAvatar, 'PUT', 'profileAvatarWire', { image }),
   faceUrl: ({ author, avatar, avatarAt }) =>
     avatar
       ? apiPath(p.file, { id: avatar })
@@ -190,7 +193,7 @@ const sharedGalleryAt = (p: SharedPaths): SharedGalleryApi => ({
   registerDmKey: (key) => request<void>(p.keys, 'POST', key),
   like: (id, on) => request<LikeStateDto>(apiPath(p.like, { id }), on ? 'PUT' : 'DELETE'),
   activity: () => request<ActivityDto[]>(p.activity),
-  publishPost: (dto) => requestWire<SharedItemDto, PublishPostDto>(p.list, 'POST', publishPostWire, dto),
+  publishPost: (dto) => requestWire<SharedItemDto, 'publishPostWire'>(p.list, 'POST', 'publishPostWire', dto),
   attachmentUrl: (id, i, poster) => `${apiPath(p.file, { id })}?i=${i}${poster ? '&poster=1' : ''}`,
   channels: () => request<ChannelListDto>(p.channels),
   createChannel: (dto) => request<ChannelDto>(p.channels, 'POST', dto),

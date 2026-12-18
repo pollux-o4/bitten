@@ -6,14 +6,13 @@ import {
   PinPostDto,
   POST_BODY_MAX,
   PostTextDto,
-  profileAvatarWire,
-  publishPostWire,
   ReorderChannelsDto,
   SealKeyDto,
   SendSealedDto,
   UpdateChannelDto,
   UpdateProfileDto,
 } from '@bitten/contracts';
+import { profileAvatarWire, publishPostWire } from '@bitten/contracts/wire';
 import { HttpError } from '../errors.ts';
 import { parseDto, type Route, readJson, readWire, route } from '../http/route.ts';
 import { listKey, listQuery } from '../listing.ts';

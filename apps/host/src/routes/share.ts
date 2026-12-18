@@ -4,7 +4,6 @@ import {
   API,
   ASSIST_BODY_MAX,
   appManifest,
-  assistChatWire,
   MEMBER_BODY_MAX,
   MemberLeaveDto,
   type MemberMeDto,
@@ -26,6 +25,7 @@ import {
   SharePublishedDto,
   ShareTagDto,
 } from '@bitten/contracts';
+import { assistChatWire } from '@bitten/contracts/wire';
 import type { HostDeps } from '../deps.ts';
 import { HttpError } from '../errors.ts';
 import { parseDto, type Route, readBytes, readJson, readWire, route } from '../http/route.ts';

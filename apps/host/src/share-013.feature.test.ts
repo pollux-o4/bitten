@@ -6,9 +6,9 @@ import {
   type ChannelListDto,
   POST_ATTACH_MAX,
   PublishPostDto,
-  publishPostWire,
   type SharedItemDto,
 } from '@bitten/contracts';
+import { publishPostWire } from '@bitten/contracts/wire';
 import { afterAll, expect } from 'vitest';
 import { HttpError } from './errors.ts';
 import { parseDto } from './http/route.ts';

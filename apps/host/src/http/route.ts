@@ -1,5 +1,6 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { type AssetFileSize, type McpStatusDto, PROTOBUF_TYPE, sseFrame, type Wire } from '@bitten/contracts';
+import { type AssetFileSize, type McpStatusDto, sseFrame } from '@bitten/contracts';
+import { PROTOBUF_TYPE, type Wire } from '@bitten/contracts/wire';
 import * as v from 'valibot';
 import type { AssetService } from '../assets.ts';
 import type { AssistService } from '../assist.ts';
