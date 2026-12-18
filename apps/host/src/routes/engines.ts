@@ -9,6 +9,7 @@ import { checkEngineUrl } from '../engine-url.ts';
 import { HttpError } from '../errors.ts';
 import { parseDto, type Route, readJson, route } from '../http/route.ts';
 import type { EngineRecord, EngineSpec, Store } from '../store.ts';
+import { syncWorkerTokens } from '../worker-tokens.ts';
 
 function normalizeUrl(url: string): string {
   return url.replace(/\/+$/, '');
@@ -82,6 +83,7 @@ export const enginesRoutes: Route[] = [
     const record: EngineRecord = { ...spec, createdAt: deps.now() };
     deps.store.engines.save(record);
     deps.engines.put(port);
+    if (deps.workerTokensPath) syncWorkerTokens(deps.store.engines.list(), deps.workerTokensPath);
     return { status: 201, json: configOf(spec) };
   }),
 
@@ -96,6 +98,7 @@ export const enginesRoutes: Route[] = [
     const nextPort = recheck ? await admitEngine(deps, spec) : deps.createEngine(spec);
     deps.store.engines.save({ ...existing, ...spec });
     deps.engines.put(nextPort);
+    if (deps.workerTokensPath) syncWorkerTokens(deps.store.engines.list(), deps.workerTokensPath);
     return { json: configOf(spec) };
   }),
 
@@ -104,6 +107,7 @@ export const enginesRoutes: Route[] = [
     requireEngine(deps.store, id);
     deps.store.engines.remove(id);
     deps.engines.remove(id);
+    if (deps.workerTokensPath) syncWorkerTokens(deps.store.engines.list(), deps.workerTokensPath);
     return { status: 204 };
   }),
   route('GET', API.engineInputs, async ({ deps, params }) => {

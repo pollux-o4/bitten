@@ -18,6 +18,7 @@ import { createFileStore, type EngineSpec } from './store.ts';
 import { cachedReader } from './workflow-reading.ts';
 import { createWorkflowWarmer } from './workflow-warmer.ts';
 import { getWorkflowDetail } from './workflows.ts';
+import { resolveWorkerTokensPath } from './worker-tokens.ts';
 
 const port = Number(process.env.BITTEN_PORT ?? 7860);
 const dataDir = process.env.BITTEN_DATA_DIR ?? fileURLToPath(new URL('../../../data', import.meta.url));
@@ -98,6 +99,7 @@ const server = createApp({
   ...(process.env.BITTEN_LICENSE_KEY ? { licenseKey: process.env.BITTEN_LICENSE_KEY } : {}),
   ...(process.env.BITTEN_WEB_DIR ? { webDir: process.env.BITTEN_WEB_DIR } : {}),
   ...(session ? { session } : {}),
+  workerTokensPath: resolveWorkerTokensPath(process.env),
   devPlan: devPlanFromEnv(process.env),
 });
 server.listen(port, '127.0.0.1', () => {

@@ -45,4 +45,5 @@ export interface HostDeps {
   session?: HostSessionDto;
   /** HOST-007: 루프백 엔진의 GPU 사용률(0..100 정수) 조회 포트. */
   gpuUtil?: () => Promise<number | undefined>;
+  workerTokensPath?: string;
 }

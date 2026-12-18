@@ -36,3 +36,10 @@ Feature: Colab을 GPU 제공자(일꾼)로 내 방 엔진에 연결
     Given 서버 칸에 일꾼 엔진 id를 적은 워크플로와 등록된 Colab 일꾼이 있다
     When 그 워크플로를 내 엔진에서 실행하면
     Then 엔진에 제출된 그래프의 서버 칸은 일꾼의 실제 주소이고 토큰은 없다
+
+  Scenario: 일꾼 토큰은 RemoteWorker 토큰 표로만 나간다
+    Given 토큰 표 경로가 정해진 방장 host가 있다
+    When Colab 일꾼을 등록하면
+    Then 토큰 표 파일에 일꾼 origin과 토큰이 기록되고 응답에는 토큰이 없다
+    When 그 일꾼을 삭제하면
+    Then 토큰 표 파일에서 그 일꾼이 빠진다

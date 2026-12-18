@@ -17,6 +17,7 @@
 7. **일꾼 바인딩**: 일꾼 주소·토큰의 정본은 엔진 등록부. 워크플로 저장본의 RemoteWorker 노드 `server_url`에는 일꾼 엔진 id(또는 등록 주소)만 기록.
    - host가 엔진에 그래프를 제출하는 순간 domain `bindWorkers`가 `server_url`을 그 일꾼의 지금 주소로 교체(O(노드 수), 바뀐 칸 없으면 같은 그래프).
    - 토큰은 그래프에 미포함. 제약: RemoteWorker 노드에 토큰 입력이 없고 `server_url`은 userinfo·쿼리·경로 거부, 노드→토큰 관문 요청에 `X-RW-Token` 전달 수단 없음(RemoteWorker 쪽 변경 전까지 관문 뒤 일꾼은 노드에서 401).
+   - 토큰 표 거울: host가 시작 시점과 엔진 등록·수정·삭제 직후 일꾼(`role: 'worker'`, 토큰 보유)의 `origin → token` JSON을 `BITTEN_RW_TOKENS_FILE` → `RW_TOKENS_FILE` → `~/.config/remoteworker/tokens.json` 경로에 권한 `0600` 원자적 쓰기로 동기화(내용 동일 시 생략).
 
 ## 검증
 

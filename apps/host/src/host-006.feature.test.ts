@@ -1,5 +1,7 @@
 import { spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describeFeature, loadFeature } from '@amiceli/vitest-cucumber';
 import { createComfyHttp, createFakeComfy } from '@bitten/comfy';
 import { API, type EngineConfigDto, encodeWorkerCode, type HealthDto, parseWorkerCode } from '@bitten/contracts';
@@ -31,7 +33,7 @@ function runPython(code: string): string {
   throw new Error('python3 unavailable or failed');
 }
 
-function startWorkerHost(specs: EngineSpec[] = []) {
+function startWorkerHost(specs: EngineSpec[] = [], extra: Parameters<typeof startTestHost>[0] = {}) {
   return startTestHost({
     lookup: async () => ['104.16.0.1'],
     createEngine: (spec) => {
@@ -44,6 +46,7 @@ function startWorkerHost(specs: EngineSpec[] = []) {
         ...(spec.endsAt !== undefined ? { endsAt: spec.endsAt } : {}),
       };
     },
+    ...extra,
   });
 }
 
@@ -194,6 +197,49 @@ describeFeature(feature, ({ Scenario }) => {
       expect(sent[0]?.['1']?.inputs.server_url).toBe(WORKER_URL);
       expect(JSON.stringify(sent)).not.toContain(TOKEN);
       closeTestHosts();
+    });
+  });
+
+  Scenario('일꾼 토큰은 RemoteWorker 토큰 표로만 나간다', ({ Given, When, Then }) => {
+    let dir = '';
+    let tokensPath = '';
+    let host: Awaited<ReturnType<typeof startTestHost>>;
+    let createdText = '';
+    let workerId = '';
+    Given('토큰 표 경로가 정해진 방장 host가 있다', async () => {
+      dir = mkdtempSync(join(tmpdir(), 'bitten-rw-'));
+      tokensPath = join(dir, 'tokens.json');
+      host = await startWorkerHost([], { workerTokensPath: tokensPath });
+    });
+    When('Colab 일꾼을 등록하면', async () => {
+      const res = await host.json(API.engines, 'POST', {
+        label: 'Colab T4',
+        url: `${WORKER_URL}:443/`,
+        role: 'worker',
+        token: TOKEN,
+      });
+      expect(res.status).toBe(201);
+      createdText = await res.text();
+      workerId = (JSON.parse(createdText) as EngineConfigDto).id;
+    });
+    Then('토큰 표 파일에 일꾼 origin과 토큰이 기록되고 응답에는 토큰이 없다', async () => {
+      expect(createdText).not.toContain(TOKEN);
+      const list = await (await fetch(`${host.base}${API.engines}`)).text();
+      const health = await (await fetch(`${host.base}${API.health}`)).text();
+      expect(list).not.toContain(TOKEN);
+      expect(health).not.toContain(TOKEN);
+      const table = JSON.parse(readFileSync(tokensPath, 'utf8')) as Record<string, string>;
+      expect(table).toEqual({ [WORKER_URL]: TOKEN });
+    });
+    When('그 일꾼을 삭제하면', async () => {
+      const res = await fetch(`${host.base}${API.engine.replace(':id', workerId)}`, { method: 'DELETE' });
+      expect(res.status).toBe(204);
+    });
+    Then('토큰 표 파일에서 그 일꾼이 빠진다', () => {
+      const table = JSON.parse(readFileSync(tokensPath, 'utf8')) as Record<string, string>;
+      expect(table).toEqual({});
+      closeTestHosts();
+      rmSync(dir, { recursive: true, force: true });
     });
   });
 });

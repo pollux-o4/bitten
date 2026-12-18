@@ -28,6 +28,7 @@ import { createSharePolicy } from './share.ts';
 import { createMemberAccounts } from './share-account.ts';
 import { createSharedGallery } from './shared-gallery.ts';
 import { createVaultService } from './vault.ts';
+import { syncWorkerTokens } from './worker-tokens.ts';
 
 export type { HostDeps } from './deps.ts';
 
@@ -110,6 +111,7 @@ export function createApp(rawDeps: HostDeps): Server {
       deps.engines.put(deps.createEngine(saved));
     }
   }
+  if (deps.workerTokensPath) syncWorkerTokens(deps.store.engines.list(), deps.workerTokensPath);
 
   const mcp = createMcpTransport({
     token: deps.mcpToken,

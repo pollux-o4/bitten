@@ -50,6 +50,7 @@ function runtimeDefaults(rawDeps: HostDeps): Omit<Required<HostDeps>, ServiceKey
     warmWorkflows: rawDeps.warmWorkflows ?? (() => undefined),
     webDir: rawDeps.webDir ?? '',
     session: rawDeps.session as HostSessionDto,
+    workerTokensPath: rawDeps.workerTokensPath ?? '',
   };
 }
 
