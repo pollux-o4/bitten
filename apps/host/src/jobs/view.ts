@@ -19,9 +19,26 @@ const mineOf = (viewer: JobViewer) => {
  */
 export function jobsFor(jobs: readonly JobRecord[], viewer: JobViewer): JobDto[] {
   const mine = mineOf(viewer);
-  const ahead = (j: JobRecord) =>
-    jobs.filter((o) => o.engine === j.engine && live(o) && o.id !== j.id && o.createdAt < j.createdAt).length;
-  return jobs.filter(mine).map((j) => (j.status === 'queued' ? { ...toJobDto(j), ahead: ahead(j) } : toJobDto(j)));
+  const liveByEngine = new Map<string, JobRecord[]>();
+  for (const j of jobs) {
+    if (!live(j)) continue;
+    const list = liveByEngine.get(j.engine);
+    if (list) list.push(j);
+    else liveByEngine.set(j.engine, [j]);
+  }
+  const ahead = (j: JobRecord) => {
+    const list = liveByEngine.get(j.engine);
+    if (!list) return 0;
+    let count = 0;
+    for (const o of list) if (o.id !== j.id && o.createdAt < j.createdAt) count++;
+    return count;
+  };
+  const out: JobDto[] = [];
+  for (const j of jobs) {
+    if (!mine(j)) continue;
+    out.push(j.status === 'queued' ? { ...toJobDto(j), ahead: ahead(j) } : toJobDto(j));
+  }
+  return out;
 }
 
 /** 엔진마다 지금 도는 남의 작업 요약(busy)을 붙인다. 내 작업이 돌면 붙이지 않는다. */

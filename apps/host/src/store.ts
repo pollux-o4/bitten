@@ -6,6 +6,7 @@ import { DatabaseSync } from 'node:sqlite';
 import type { CustomDto, JobDto, SealKeyDto } from '@bitten/contracts';
 import type { WorkflowReading } from '@bitten/domain';
 import { type AssetTable, createAssetTable, type ImageIo } from './asset-table.ts';
+import { createJobCache } from './job-cache.ts';
 import type { PushSubscriptionRecord, VapidKeyRecord } from './push/records.ts';
 import type {
   AuditRecord,
@@ -34,6 +35,8 @@ export interface JobRecord extends JobDto {
   since?: { step: number; at: number };
   /** SHARE-008: 참여자 실행이면 결과를 이 공개키로 봉인한다(갤러리에 넣지 않음). */
   sealTo?: SealKeyDto;
+  startedAt?: number;
+  finishedAt?: number;
 }
 
 export interface EngineRecord {
@@ -134,6 +137,7 @@ export interface Store {
   saveImage(id: string, bytes: Uint8Array): Promise<void>;
   readImage(id: string): Promise<Uint8Array | null>;
   listJobs(): JobRecord[];
+  listActiveJobs(): JobRecord[];
   getJob(id: string): JobRecord | undefined;
   saveJob(job: JobRecord): void;
   removeJob(id: string): void;
@@ -161,6 +165,11 @@ function createSqliteStore(path: string, images: ImageIo): Store {
   const parse = <T>(row: unknown): T => JSON.parse((row as { data: string }).data) as T;
   const listeners = new Set<() => void>();
   let inTx = false;
+
+  const jobs = createJobCache({
+    all: () => q.jobs.all().map(parse<JobRecord>),
+    one: (id) => [q.job.get(id)].filter(Boolean).map(parse<JobRecord>)[0],
+  });
 
   return {
     customs: collection<CustomDto>('custom'),
@@ -200,11 +209,16 @@ function createSqliteStore(path: string, images: ImageIo): Store {
       await images.save(id, bytes);
     },
     readImage: images.read,
-    listJobs: () => q.jobs.all().map(parse<JobRecord>),
-    getJob: (id) => [q.job.get(id)].filter(Boolean).map(parse<JobRecord>)[0],
-    removeJob: (id) => void q.delJob.run(id),
+    listJobs: jobs.list,
+    listActiveJobs: jobs.active,
+    getJob: jobs.get,
+    removeJob: (id) => {
+      q.delJob.run(id);
+      jobs.removed(id);
+    },
     saveJob: (job) => {
       q.putJob.run(job.id, job.createdAt, JSON.stringify(job));
+      jobs.saved(job);
       for (const fn of listeners) fn();
     },
     transaction: (fn) => {
@@ -217,6 +231,7 @@ function createSqliteStore(path: string, images: ImageIo): Store {
         return res;
       } catch (err) {
         db.exec('ROLLBACK');
+        jobs.reset();
         throw err;
       } finally {
         inTx = false;
