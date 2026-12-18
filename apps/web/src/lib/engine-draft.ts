@@ -27,10 +27,7 @@ export function fillFromCode(draft: EngineDraft, raw: string, defaultName: strin
   return { ...draft, role: 'worker', name, url: code.url, token: code.token, endsAt: code.endsAt }; // 앞 코드의 세션 끝을 남기지 않는다
 }
 
-type DraftProblem =
-  | 'settings.engine.nameRequired'
-  | 'settings.engine.urlInvalid'
-  | 'settings.engine.tokenRequired';
+type DraftProblem = 'settings.engine.nameRequired' | 'settings.engine.urlInvalid' | 'settings.engine.tokenRequired';
 export type DraftResult =
   | { readonly ok: true; readonly req: CreateEngineDto }
   | { readonly ok: false; readonly problem: DraftProblem };

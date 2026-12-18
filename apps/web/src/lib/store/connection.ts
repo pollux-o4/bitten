@@ -65,49 +65,47 @@ const recordOwnerHost = () => {
   recordHost('owner', t('host.book.myRoom'));
 };
 
-async function syncOnce() {
-  const fresh = sameEpoch();
-  const initial = !state.loaded;
-  const latest = libraryOrder.take();
-  const assetsPromise = api.assets();
+/** 연결 판정: health 하나로 온·오프라인을 정함. 오프라인이거나 늦은 응답이면 false. */
+async function probeHealth(fresh: () => boolean, assetsPromise: Promise<unknown>): Promise<boolean> {
   try {
     const health = await api.health();
-    if (!fresh()) return;
+    if (!fresh()) return false;
     state.health = health;
     state.offline = false;
     state.offlineReason = '';
     state.loaded = true;
     offlineStreak = 0;
     recordOwnerHost();
+    return true;
   } catch (e) {
     void assetsPromise.catch(() => undefined);
-    if (!fresh()) return;
+    if (!fresh()) return false;
     state.offline = true;
     state.offlineReason = offlineReason(e);
     offlineStreak = Math.min(offlineStreak + 1, 5);
     unlisten();
-    return;
+    return false;
   }
+}
+
+async function syncOnce() {
+  const fresh = sameEpoch();
+  const initial = !state.loaded;
+  const latest = libraryOrder.take();
+  const assetsPromise = api.assets();
+  if (!(await probeHealth(fresh, assetsPromise))) return;
 
   listen();
 
   // 첫 진입 시에는 SSE가 작업 목록을 전달하므로 대용량 /api/jobs 선제 호출을 건너뛴다.
   const skipJobs = initial || (live && !active.value.length);
-  const [jobsRes, assetsRes] = await Promise.allSettled([
-    skipJobs ? Promise.resolve(null) : api.jobs(),
-    assetsPromise,
-  ]);
+  const [jobsRes, assetsRes] = await Promise.allSettled([skipJobs ? Promise.resolve(null) : api.jobs(), assetsPromise]);
   if (!fresh()) return;
   if (jobsRes.status === 'fulfilled' && jobsRes.value) applyJobs(jobsRes.value);
   if (assetsRes.status === 'fulfilled' && latest()) state.assets = assetsRes.value;
 
-  if (!state.workflows.length && !state.customs.length) {
-    try {
-      await loadLibrary();
-    } catch {
-      // 워크플로/커스텀 조회 실패는 해당 화면에서 처리한다.
-    }
-  }
+  // 워크플로/커스텀 조회 실패는 해당 화면에서 처리한다.
+  if (!state.workflows.length && !state.customs.length) await loadLibrary().catch(() => undefined);
 }
 
 export function refresh(): Promise<void> {

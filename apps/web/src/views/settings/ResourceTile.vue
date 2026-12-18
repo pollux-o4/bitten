@@ -1,11 +1,5 @@
 <script setup lang="ts">
-import {
-  type ActiveJobDto,
-  diskUsage,
-  type EngineDto,
-  type StorageDto,
-  type UsageDto,
-} from '@bitten/contracts';
+import { type ActiveJobDto, diskUsage, type EngineDto, type StorageDto, type UsageDto } from '@bitten/contracts';
 import { BStackedMeter, BTile, t } from '@bitten/ui';
 import { computed } from 'vue';
 import { bytes } from '../../lib/format';

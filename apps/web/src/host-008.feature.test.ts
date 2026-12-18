@@ -116,7 +116,14 @@ describe('HOST-008 host-book 단위', () => {
     mem.set(
       HOST_BOOK_KEY,
       JSON.stringify([
-        { url: 'https://relay.example/r/old', label: '예전 방', role: 'member', kind: 'colab', endsAt: 9_000, lastSeen: 2 },
+        {
+          url: 'https://relay.example/r/old',
+          label: '예전 방',
+          role: 'member',
+          kind: 'colab',
+          endsAt: 9_000,
+          lastSeen: 2,
+        },
       ]),
     );
     expect(loadHostBook(storage)).toEqual([

@@ -67,51 +67,51 @@
 
 - 위치: `packages/contracts/src/link.ts`(새 파일), 경로는 `paths.ts`의 `API`, 판정 순수 함수는 `packages/domain`. 스키마는 valibot `strictObject`(`share.ts`와 같은 방식).
 
-| 이름                 | 필드(타입)                                                                                                                                                                                          |
-| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `RoomKeyDto`         | `kty:'EC'` · `crv:'P-256'` · `x:string` · `y:string`(`SealKeyDto`와 같은 모양, 용도 서명)                                                                                                           |
-| `LinkEndpointDto`    | `{kind:'relay', url:string, key:string, psk:string}` \| `{kind:'tailnet', url:string}` · `url` https만·256자 이하                                                                                   |
-| `LinkCode`           | `encodeLinkCode`·`parseLinkCode`(`worker-code.ts` 방식, 접두 `bl1.`) · `{name:string(1~32), fingerprint:string(43), secret:string(43), expiresAt:number, endpoint:LinkEndpointDto}`                 |
-| `LinkInviteCreateDto` | `ttlMin?:number(10~1440, 기본 60)` → 응답 `{code:string, expiresAt:number}`                                                                                                                        |
-| `LinkJoinDto`        | `code:string`(B 방장이 자기 host에 제출)                                                                                                                                                           |
-| `LinkRequestDto`     | `secret:string(43)` · `roomKey:RoomKeyDto` · `name:string(1~32)` · `endpoint:LinkEndpointDto` · `ts:number` · `sig:string`                                                                          |
-| `LinkRequestResultDto` | `requestId:string` · `roomKey:RoomKeyDto` · `sig:string`(A가 `requestId`+B 지문 서명) · `status:'pending'\|'active'\|'rejected'\|'expired'`                                                         |
-| `LinkQuotaDto`       | `MemberQuotaDto` 필드 + `maxQueued?:number(1~10, 기본 2)`                                                                                                                                           |
-| `LinkDto`            | `id:string` · `name:string` · `fingerprint:string` · `safetyNumber:string` · `status:'pending-in'\|'pending-out'\|'active'\|'broken'` · `createdAt:number` · `quota:LinkQuotaDto` · `runs:number` · `gpuMin:number` · `published:string[]` · `membersMayUse:boolean` · `reachable:boolean` |
-| `LinkSettingsDto`    | `membersMayUse?:boolean`(엄격, 방장 전용)                                                                                                                                                           |
-| `LinkWorkflowDto`    | `id:string` · `name:string` · `exposed:MemberWorkflowDto['exposed']` · `output:'image'\|'audio'` · `waiting:number`                                                                                 |
-| `LinkRunDto`         | `requestId:string(uuid)` · `workflowId:string` · `values:Record<string, string\|number\|boolean>` · `recipient:SealKeyDto`                                                                          |
-| `LinkJobDto`         | `jobId:string` · `status:'queued'\|'running'\|'done'\|'failed'\|'canceled'` · `position?:number` · `error?:string` · `gpuMin?:number` · `resultExpiresAt?:number`                                    |
-| `LinkResultDto`      | `jobId:string` · `to:string`(받는 키 id 43자) · `parts:number` · `bytes:number` · `kind:'image'\|'audio'` · 조각 본문은 `임시 공개키 65B ‖ IV 12B ‖ 암호문 ‖ 태그 16B`(`EnvelopeDto.box`와 같은 배치) |
-| `MemberRunDto` 확장  | `link?:string`(연결 id, 없으면 방 안 실행)                                                                                                                                                          |
-| `MemberWorkflowDto` 확장 | `link?:{id:string, name:string}`(연결된 방 워크플로 표시)                                                                                                                                       |
-| `MemberWorkerOfferDto` | `code:string`(`bw1.`) · `acknowledged:true`                                                                                                                                                       |
-| `MemberWorkerDto`    | `id:string` · `status:'pending'\|'active'` · `endsAt?:number` · `provider:string`(이름) · 토큰·주소 미포함                                                                                         |
+| 이름                     | 필드(타입)                                                                                                                                                                                                                                                                                 |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `RoomKeyDto`             | `kty:'EC'` · `crv:'P-256'` · `x:string` · `y:string`(`SealKeyDto`와 같은 모양, 용도 서명)                                                                                                                                                                                                  |
+| `LinkEndpointDto`        | `{kind:'relay', url:string, key:string, psk:string}` \| `{kind:'tailnet', url:string}` · `url` https만·256자 이하                                                                                                                                                                          |
+| `LinkCode`               | `encodeLinkCode`·`parseLinkCode`(`worker-code.ts` 방식, 접두 `bl1.`) · `{name:string(1~32), fingerprint:string(43), secret:string(43), expiresAt:number, endpoint:LinkEndpointDto}`                                                                                                        |
+| `LinkInviteCreateDto`    | `ttlMin?:number(10~1440, 기본 60)` → 응답 `{code:string, expiresAt:number}`                                                                                                                                                                                                                |
+| `LinkJoinDto`            | `code:string`(B 방장이 자기 host에 제출)                                                                                                                                                                                                                                                   |
+| `LinkRequestDto`         | `secret:string(43)` · `roomKey:RoomKeyDto` · `name:string(1~32)` · `endpoint:LinkEndpointDto` · `ts:number` · `sig:string`                                                                                                                                                                 |
+| `LinkRequestResultDto`   | `requestId:string` · `roomKey:RoomKeyDto` · `sig:string`(A가 `requestId`+B 지문 서명) · `status:'pending'\|'active'\|'rejected'\|'expired'`                                                                                                                                                |
+| `LinkQuotaDto`           | `MemberQuotaDto` 필드 + `maxQueued?:number(1~10, 기본 2)`                                                                                                                                                                                                                                  |
+| `LinkDto`                | `id:string` · `name:string` · `fingerprint:string` · `safetyNumber:string` · `status:'pending-in'\|'pending-out'\|'active'\|'broken'` · `createdAt:number` · `quota:LinkQuotaDto` · `runs:number` · `gpuMin:number` · `published:string[]` · `membersMayUse:boolean` · `reachable:boolean` |
+| `LinkSettingsDto`        | `membersMayUse?:boolean`(엄격, 방장 전용)                                                                                                                                                                                                                                                  |
+| `LinkWorkflowDto`        | `id:string` · `name:string` · `exposed:MemberWorkflowDto['exposed']` · `output:'image'\|'audio'` · `waiting:number`                                                                                                                                                                        |
+| `LinkRunDto`             | `requestId:string(uuid)` · `workflowId:string` · `values:Record<string, string\|number\|boolean>` · `recipient:SealKeyDto`                                                                                                                                                                 |
+| `LinkJobDto`             | `jobId:string` · `status:'queued'\|'running'\|'done'\|'failed'\|'canceled'` · `position?:number` · `error?:string` · `gpuMin?:number` · `resultExpiresAt?:number`                                                                                                                          |
+| `LinkResultDto`          | `jobId:string` · `to:string`(받는 키 id 43자) · `parts:number` · `bytes:number` · `kind:'image'\|'audio'` · 조각 본문은 `임시 공개키 65B ‖ IV 12B ‖ 암호문 ‖ 태그 16B`(`EnvelopeDto.box`와 같은 배치)                                                                                      |
+| `MemberRunDto` 확장      | `link?:string`(연결 id, 없으면 방 안 실행)                                                                                                                                                                                                                                                 |
+| `MemberWorkflowDto` 확장 | `link?:{id:string, name:string}`(연결된 방 워크플로 표시)                                                                                                                                                                                                                                  |
+| `MemberWorkerOfferDto`   | `code:string`(`bw1.`) · `acknowledged:true`                                                                                                                                                                                                                                                |
+| `MemberWorkerDto`        | `id:string` · `status:'pending'\|'active'` · `endsAt?:number` · `provider:string`(이름) · 토큰·주소 미포함                                                                                                                                                                                 |
 
-| 키(`API.`)            | 메서드·경로                                    | 호출 주체           | 응답                              |
-| --------------------- | ---------------------------------------------- | ------------------- | --------------------------------- |
-| `shareLinks`          | `GET /api/share/links`                         | 방장                | `200 LinkDto[]`                   |
-| `shareLinkInvites`    | `POST /api/share/link-invites`                 | 방장 기기           | `201 {code, expiresAt}`           |
-| `shareLinks`          | `POST /api/share/links` (`LinkJoinDto`)        | 방장(B)             | `201 LinkDto`(`pending-out`)      |
-| `shareLinkApproval`   | `PUT /api/share/links/:id/approval`            | 방장(A)             | `200 LinkDto`(`active`)           |
-| `shareLink`           | `DELETE /api/share/links/:id`                  | 방장                | `204`(거절·해제 겸용)             |
-| `shareLink`           | `PATCH /api/share/links/:id` (`LinkSettingsDto`) | 방장              | `200 LinkDto`                     |
-| `shareLinkQuota`      | `PUT /api/share/links/:id/quota`               | 방장                | `204`                             |
-| `shareLinkPublished`  | `PUT /api/share/links/:id/published`           | 방장                | `204`(`SharePublishedDto` 모양)   |
-| `linkRequests`        | `POST /api/link/requests`                      | 상대 방(코드 보유)  | `202 LinkRequestResultDto`        |
-| `linkRequest`         | `GET /api/link/requests/:id`                   | 상대 방(서명)       | `200 LinkRequestResultDto`        |
-| `linkConnection`      | `DELETE /api/link/connection`                  | 상대 방(서명)       | `204`                             |
-| `linkWorkflows`       | `GET /api/link/workflows`                      | 상대 방(서명)       | `200 LinkWorkflowDto[]`           |
-| `linkRuns`            | `POST /api/link/runs`                          | 상대 방(서명)       | `202 LinkJobDto`                  |
-| `linkJob`             | `GET /api/link/jobs/:id`                       | 상대 방(서명)       | `200 LinkJobDto`                  |
-| `linkJobCancel`       | `POST /api/link/jobs/:id/cancellations`        | 상대 방(서명)       | `204`                             |
-| `linkJobResult`       | `GET`·`DELETE /api/link/jobs/:id/result`       | 상대 방(서명)       | `200 LinkResultDto` · `204`       |
-| `linkJobResultPart`   | `GET /api/link/jobs/:id/result/parts/:n`       | 상대 방(서명)       | `200` 이진 조각                   |
-| `memberWorkers`       | `GET`·`POST /api/member/workers`               | 참여자              | `200 MemberWorkerDto[]` · `201`   |
-| `memberWorker`        | `DELETE /api/member/workers/:id`               | 제공한 참여자       | `204`(남의 id `404`)              |
-| `shareWorkers`        | `GET /api/share/workers`                       | 방장                | `200 MemberWorkerDto[]`           |
-| `shareWorkerApproval` | `PUT /api/share/workers/:id/approval`          | 방장                | `200 MemberWorkerDto`             |
-| `shareWorker`         | `DELETE /api/share/workers/:id`                | 방장                | `204`(거절·삭제 겸용)             |
+| 키(`API.`)            | 메서드·경로                                      | 호출 주체          | 응답                            |
+| --------------------- | ------------------------------------------------ | ------------------ | ------------------------------- |
+| `shareLinks`          | `GET /api/share/links`                           | 방장               | `200 LinkDto[]`                 |
+| `shareLinkInvites`    | `POST /api/share/link-invites`                   | 방장 기기          | `201 {code, expiresAt}`         |
+| `shareLinks`          | `POST /api/share/links` (`LinkJoinDto`)          | 방장(B)            | `201 LinkDto`(`pending-out`)    |
+| `shareLinkApproval`   | `PUT /api/share/links/:id/approval`              | 방장(A)            | `200 LinkDto`(`active`)         |
+| `shareLink`           | `DELETE /api/share/links/:id`                    | 방장               | `204`(거절·해제 겸용)           |
+| `shareLink`           | `PATCH /api/share/links/:id` (`LinkSettingsDto`) | 방장               | `200 LinkDto`                   |
+| `shareLinkQuota`      | `PUT /api/share/links/:id/quota`                 | 방장               | `204`                           |
+| `shareLinkPublished`  | `PUT /api/share/links/:id/published`             | 방장               | `204`(`SharePublishedDto` 모양) |
+| `linkRequests`        | `POST /api/link/requests`                        | 상대 방(코드 보유) | `202 LinkRequestResultDto`      |
+| `linkRequest`         | `GET /api/link/requests/:id`                     | 상대 방(서명)      | `200 LinkRequestResultDto`      |
+| `linkConnection`      | `DELETE /api/link/connection`                    | 상대 방(서명)      | `204`                           |
+| `linkWorkflows`       | `GET /api/link/workflows`                        | 상대 방(서명)      | `200 LinkWorkflowDto[]`         |
+| `linkRuns`            | `POST /api/link/runs`                            | 상대 방(서명)      | `202 LinkJobDto`                |
+| `linkJob`             | `GET /api/link/jobs/:id`                         | 상대 방(서명)      | `200 LinkJobDto`                |
+| `linkJobCancel`       | `POST /api/link/jobs/:id/cancellations`          | 상대 방(서명)      | `204`                           |
+| `linkJobResult`       | `GET`·`DELETE /api/link/jobs/:id/result`         | 상대 방(서명)      | `200 LinkResultDto` · `204`     |
+| `linkJobResultPart`   | `GET /api/link/jobs/:id/result/parts/:n`         | 상대 방(서명)      | `200` 이진 조각                 |
+| `memberWorkers`       | `GET`·`POST /api/member/workers`                 | 참여자             | `200 MemberWorkerDto[]` · `201` |
+| `memberWorker`        | `DELETE /api/member/workers/:id`                 | 제공한 참여자      | `204`(남의 id `404`)            |
+| `shareWorkers`        | `GET /api/share/workers`                         | 방장               | `200 MemberWorkerDto[]`         |
+| `shareWorkerApproval` | `PUT /api/share/workers/:id/approval`            | 방장               | `200 MemberWorkerDto`           |
+| `shareWorker`         | `DELETE /api/share/workers/:id`                  | 방장               | `204`(거절·삭제 겸용)           |
 
 - 판정 순수 함수(domain): `linkCodeVerdict(stored, secret, now)` · `linkSigVerdict(pinned, headers, bodyHash, now, seenNonce)` · `linkRunVerdict(link, workflow, values)` · `quotaVerdict`(`SHARE-017` 재사용) · `workerTrust(graph, workers, runner)`.
 - 정책 객체 하나: host `LinkPolicy`가 `/api/link/*` 서명·허용 목록·한도를 한 곳에서 판정(`ADR-0016`의 참여자 정책 객체와 같은 방식, 라우트에 분기 분산 금지).
