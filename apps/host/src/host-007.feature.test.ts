@@ -150,7 +150,7 @@ describeFeature(feature, ({ Scenario }) => {
     let downBody: RunnableDto;
     let sessionBody: RunnableDto;
 
-    Given('꺼진 엔진과 세션이 끝난 host가 있다', async () => {
+    Given('꺼진 엔진과 세션이 끝난 엔진이 있다', async () => {
       downBase = (
         await startTestHost({
           engines: createEngineRegistry([fakeEngine('local', { state: 'down', queue: 0 })]),
@@ -158,9 +158,8 @@ describeFeature(feature, ({ Scenario }) => {
       ).base;
       sessionBase = (
         await startTestHost({
-          engines: createEngineRegistry([createFakeComfy('local')]),
+          engines: createEngineRegistry([{ ...createFakeComfy('local'), endsAt: 10_000 }]),
           now: () => 20_000,
-          session: { kind: 'colab', endsAt: 10_000 },
         })
       ).base;
     });
@@ -189,9 +188,8 @@ describeFeature(feature, ({ Scenario }) => {
       store.saveJob(makeJob({ id: 'j1', engine: 'local', status: 'done', startedAt: 0, finishedAt: 10_000 }));
       const host = await startTestHost(
         {
-          engines: createEngineRegistry([fakeEngine('local', { state: 'up', queue: 3 })]),
+          engines: createEngineRegistry([{ ...fakeEngine('local', { state: 'up', queue: 3 }), endsAt: 135_000 }]),
           now: () => 100_000,
-          session: { kind: 'colab', endsAt: 135_000 },
         },
         store,
       );
@@ -201,38 +199,6 @@ describeFeature(feature, ({ Scenario }) => {
     When('실행 가능 여부를 물으면', async () => {
       const res = await fetch(`${base}${apiPath(API.runnable, { workflowId: 'local:wf1.json' })}?engine=local`);
       expect(res.status).toBe(200);
-      body = (await res.json()) as RunnableDto;
-    });
-
-    Then('ending 이유로 no와 남은 35초가 나온다', () => {
-      expect(body).toEqual({ engine: 'local', verdict: 'no', reason: 'ending', leftSec: 35 });
-    });
-  });
-
-  Scenario('엔진에 세션 끝이 있으면 host 세션 대신 그 시각으로 판정한다', ({ Given, When, Then }) => {
-    let base = '';
-    let body: RunnableDto;
-
-    Given(
-      '평균 10초 걸린 기록이 있는 엔진에 대기 작업 3건이 있고 그 엔진 세션이 35초, host 세션은 한참 남았다',
-      async () => {
-        const store = createMemoryStore();
-        store.saveJob(makeJob({ id: 'j1', engine: 'local', status: 'done', startedAt: 0, finishedAt: 10_000 }));
-        const engine = { ...fakeEngine('local', { state: 'up', queue: 3 }), endsAt: 135_000 };
-        const host = await startTestHost(
-          {
-            engines: createEngineRegistry([engine]),
-            now: () => 100_000,
-            session: { kind: 'colab', endsAt: 100_000_000 },
-          },
-          store,
-        );
-        base = host.base;
-      },
-    );
-
-    When('실행 가능 여부를 물으면', async () => {
-      const res = await fetch(`${base}${apiPath(API.runnable, { workflowId: 'local:wf1.json' })}?engine=local`);
       body = (await res.json()) as RunnableDto;
     });
 

@@ -3,9 +3,7 @@ import {
   type ActiveJobDto,
   diskUsage,
   type EngineDto,
-  type HostSessionDto,
   type StorageDto,
-  sessionLeft,
   type UsageDto,
 } from '@bitten/contracts';
 import { BStackedMeter, BTile, t } from '@bitten/ui';
@@ -19,7 +17,6 @@ import UsageTable from './UsageTable.vue';
 const props = withDefaults(
   defineProps<{
     engines: readonly EngineDto[];
-    session?: HostSessionDto | undefined;
     usage?: UsageDto | undefined;
     storage?: StorageDto | null | undefined;
     now?: number;
@@ -32,14 +29,6 @@ const emit = defineEmits<{ cancelJob: [job: ActiveJobDto] }>();
 const LOW_VRAM = 0.1;
 const gb = (n: number) => `${Math.round(n * 10) / 10}GB`;
 
-const sessionStatus = computed(() => (props.session ? sessionLeft(props.session.endsAt, props.now) : undefined));
-const sessionText = computed(() => {
-  const s = sessionStatus.value;
-  if (!s) return '';
-  return s.phase === 'ended'
-    ? t('settings.resource.sessionEnded')
-    : t('settings.resource.sessionLeft', { minutes: s.minutes });
-});
 const diskText = computed(() =>
   (props.storage ? diskUsage(props.storage) : [])
     .map((d) => t('settings.resource.diskFree', { name: d.name || d.id, free: bytes(d.free) }))
@@ -85,7 +74,6 @@ const hasUsage = computed(() => userRows.value.length + workflowRows.value.lengt
 <template>
   <BTile :span="4" :label="t('settings.resource.title')">
     <div class="res">
-      <p v-if="sessionText" class="session" :data-phase="sessionStatus?.phase">{{ sessionText }}</p>
       <section v-for="r in rows" :key="r.e.id" class="engine" :aria-label="r.e.label">
         <div class="line">
           <h3 class="name">{{ r.e.label }}<span v-if="r.e.device" class="device">{{ r.e.device }}</span></h3>
@@ -108,9 +96,6 @@ const hasUsage = computed(() => userRows.value.length + workflowRows.value.lengt
 </template>
 <style scoped>
 .res{display:grid;gap:20px}
-.session{justify-self:start;margin:0;padding:4px 10px;border-radius:var(--r-pill);font-size:var(--fs-footnote);font-weight:600;font-variant-numeric:tabular-nums;background:color-mix(in srgb,var(--ink) 8%,transparent)}
-.session[data-phase='ending']{color:var(--warning);background:color-mix(in srgb,var(--warning) 14%,transparent)}
-.session[data-phase='ended']{color:var(--danger);background:color-mix(in srgb,var(--danger) 14%,transparent)}
 .engine+.engine{padding-top:16px;border-top:1px solid color-mix(in srgb,var(--ink) 10%,transparent)}
 .line{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:6px 12px;margin-bottom:8px}
 .name{margin:0;font-size:var(--fs-body);font-weight:650}

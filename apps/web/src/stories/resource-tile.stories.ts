@@ -1,4 +1,4 @@
-import type { EngineDto, HostSessionDto, RunnableDto, StorageDto, UsageDto } from '@bitten/contracts';
+import type { EngineDto, RunnableDto, StorageDto, UsageDto } from '@bitten/contracts';
 import RunnableDot from '../views/RunnableDot.vue';
 import ResourceTile from '../views/settings/ResourceTile.vue';
 
@@ -24,7 +24,6 @@ const STORAGE: StorageDto = {
   unreadable: [],
   truncated: false,
 };
-const SESSION: HostSessionDto = { kind: 'colab', endsAt: NOW + 45 * 60_000 };
 const USAGE: UsageDto = {
   since: NOW - 3_600_000,
   users: [
@@ -51,23 +50,8 @@ export const Normal = {
   name: '자원 현황',
   render: () => ({
     components: { ResourceTile },
-    setup: () => ({ engines: ENGINES, session: SESSION, usage: USAGE, storage: STORAGE, now: NOW }),
-    template: '<ResourceTile :engines="engines" :session="session" :usage="usage" :storage="storage" :now="now" />',
-  }),
-};
-
-export const SessionEnded = {
-  name: '세션 종료',
-  render: () => ({
-    components: { ResourceTile },
-    setup: () => ({
-      engines: ENGINES,
-      session: { kind: 'colab', endsAt: NOW - 1000 },
-      usage: { since: NOW, users: [], workflows: [], active: [] },
-      storage: STORAGE,
-      now: NOW,
-    }),
-    template: '<ResourceTile :engines="engines" :session="session" :usage="usage" :storage="storage" :now="now" />',
+    setup: () => ({ engines: ENGINES, usage: USAGE, storage: STORAGE, now: NOW }),
+    template: '<ResourceTile :engines="engines" :usage="usage" :storage="storage" :now="now" />',
   }),
 };
 

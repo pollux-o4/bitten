@@ -9,12 +9,10 @@ const HostEntrySchema = v.object({
   url: v.string(),
   label: v.string(),
   role: v.picklist(['owner', 'member']),
-  kind: v.picklist(['pc', 'colab']),
   lastSeen: v.number(),
-  endsAt: v.optional(v.number()),
 });
 export type HostEntry = v.InferOutput<typeof HostEntrySchema>;
-export type HostStatus = 'live' | 'seen' | 'ended';
+export type HostStatus = 'live' | 'seen';
 
 /** # 조각과 끝 슬래시를 떼어 같은 호스트 주소를 하나로 맞춘다. */
 export function normalizeHostUrl(raw: string): string {
@@ -37,15 +35,12 @@ export function upsertHost(
     url,
     label: existing?.label || entry.label,
     role: entry.role,
-    kind: entry.kind,
     lastSeen: entry.lastSeen ?? now,
-    ...(entry.endsAt !== undefined ? { endsAt: entry.endsAt } : {}),
   };
   return [next, ...rest].sort((a, b) => b.lastSeen - a.lastSeen).slice(0, HOST_BOOK_MAX);
 }
 
-export function hostStatus(entry: Pick<HostEntry, 'lastSeen' | 'endsAt'>, now: number): HostStatus {
-  if (entry.endsAt !== undefined && entry.endsAt <= now) return 'ended';
+export function hostStatus(entry: Pick<HostEntry, 'lastSeen'>, now: number): HostStatus {
   if (now - entry.lastSeen <= LIVE_MS) return 'live';
   return 'seen';
 }
@@ -96,21 +91,14 @@ export function currentHostUrl(): string {
 }
 const WRITE_EVERY_MS = 60_000;
 
-export function recordHost(
-  health: { session?: { kind: 'colab'; endsAt: number } | undefined },
-  role: 'owner' | 'member',
-  label: string,
-  now = Date.now(),
-): HostEntry[] {
+export function recordHost(role: 'owner' | 'member', label: string, now = Date.now()): HostEntry[] {
   const url = currentHostUrl();
   if (!url) return [];
-  const kind = health.session?.kind === 'colab' ? 'colab' : 'pc';
-  const endsAt = health.session?.endsAt;
   const list = loadHostBook();
   const was = list.find((h) => h.url === url);
-  // 폴링마다 쓰지 않는다: 처음·종류/끝 시각 변화·1분 지남일 때만.
-  if (was && was.kind === kind && was.endsAt === endsAt && now - was.lastSeen < WRITE_EVERY_MS) return list;
-  const next = upsertHost(list, { url, label, role, kind, ...(endsAt !== undefined ? { endsAt } : {}) }, now);
+  // 폴링마다 쓰지 않는다: 처음·역할 변화·1분 지남일 때만.
+  if (was && was.role === role && now - was.lastSeen < WRITE_EVERY_MS) return list;
+  const next = upsertHost(list, { url, label, role }, now);
   saveHostBook(next);
   return next;
 }

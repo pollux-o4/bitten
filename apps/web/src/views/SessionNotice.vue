@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import type { EngineDto, HostSessionDto } from '@bitten/contracts';
+import type { EngineDto } from '@bitten/contracts';
 import { BIcon, BTile } from '@bitten/ui';
 import { computed, onMounted, onUnmounted, ref } from 'vue';
 import { sessionAlert, sessionAlertText } from '../lib/session-alert';
 import { useBitten } from '../lib/store';
 
-/** HOST-006: 시간이 정해진 자원(호스트 세션·Colab 일꾼) 중 가장 먼저 끝나는 하나의 알림 한 줄. 값을 주면 상태 대신 쓴다(스토리). */
-const props = defineProps<{ session?: HostSessionDto; engines?: readonly EngineDto[]; now?: number }>();
+/** HOST-006: 시간이 정해진 Colab 일꾼 중 가장 먼저 끝나는 하나의 알림 한 줄. 값을 주면 상태 대신 쓴다(스토리). */
+const props = defineProps<{ engines?: readonly EngineDto[]; now?: number }>();
 const { state } = useBitten();
 const tick = ref(Date.now());
 let timer: ReturnType<typeof setInterval> | undefined;
@@ -22,10 +22,7 @@ onUnmounted(() => {
 });
 
 const alert = computed(() =>
-  sessionAlert(
-    { session: props.session ?? state.health?.session, engines: props.engines ?? state.health?.engines ?? [] },
-    props.now ?? tick.value,
-  ),
+  sessionAlert({ engines: props.engines ?? state.health?.engines ?? [] }, props.now ?? tick.value),
 );
 </script>
 <template>

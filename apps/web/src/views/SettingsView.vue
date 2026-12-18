@@ -147,7 +147,7 @@ watch(() => state.offline, loadAll);
       </header>
       <SettingsGroup v-if="page === 'engine'" :order="0">
         <EngineSettings @reload="loadAll" />
-        <ResourceTile :engines="state.health?.engines ?? []" :session="state.health?.session" :usage="usage" :storage="state.storage" @cancel-job="cancelActiveJob" />
+        <ResourceTile :engines="state.health?.engines ?? []" :usage="usage" :storage="state.storage" @cancel-job="cancelActiveJob" />
         <template v-if="state.engines.length">
           <StorageCard :storage="state.storage" :failed="!!state.storageError" :engines="state.engines" @retry="loadAll" />
           <BackupPanel />

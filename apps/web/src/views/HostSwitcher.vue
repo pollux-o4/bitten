@@ -21,13 +21,12 @@ const draft = ref('');
 const STATUS_KEY = {
   live: 'host.book.live',
   seen: 'host.book.seen',
-  ended: 'host.book.ended',
 } as const;
 const isCurrent = (url: string) => normalizeHostUrl(url) === normalizeHostUrl(props.currentUrl);
 const statusOf = (h: HostEntry) => hostStatus(h, props.now ?? Date.now());
 const metaOf = (h: HostEntry) => {
-  const kind = t(h.kind === 'colab' ? 'host.book.kindColab' : 'host.book.kindPc');
-  return `${kind} · ${t(STATUS_KEY[statusOf(h)])}`; // 지금 호스트는 체크 표시(aria-checked)로 알린다
+  const role = t(h.role === 'owner' ? 'host.book.roleOwner' : 'host.book.roleMember');
+  return `${role} · ${t(STATUS_KEY[statusOf(h)])}`; // 지금 방은 체크 표시(aria-checked)로 알린다
 };
 
 function startRename(h: HostEntry) {
@@ -51,7 +50,7 @@ function saveRename(url: string) {
           @select="!isCurrent(h.url) && emit('select', h.url)"
         >
           <template #lead>
-            <BIcon :name="h.kind === 'colab' ? 'cloud' : 'monitor'" :size="20" />
+            <BIcon :name="h.role === 'owner' ? 'home' : 'person'" :size="20" />
             <span class="hosts__dot" :data-status="statusOf(h)" aria-hidden="true" />
           </template>
           <template #actions>
@@ -86,6 +85,5 @@ function saveRename(url: string) {
 /* 지금 호스트는 지우기가 없어도 줄마다 단추 열이 같은 자리에 오게 자리만 남긴다 */
 .hosts__slot{flex:none;width:var(--touch)}
 .hosts__dot[data-status='live']{background:var(--success)}
-.hosts__dot[data-status='ended']{background:var(--danger)}
 .hosts__edit{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:var(--gap-tile);padding:6px var(--pad-tile)}
 </style>

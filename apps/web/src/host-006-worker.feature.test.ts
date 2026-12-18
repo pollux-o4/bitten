@@ -90,10 +90,10 @@ describeFeature(feature, ({ Scenario }) => {
       expect(engines).toHaveLength(2);
     });
     When('상단 알림을 고르면', () => {
-      alert = sessionAlert({ session: { kind: 'colab', endsAt: NOW + 60 * MIN }, engines }, NOW);
+      alert = sessionAlert({ engines }, NOW);
     });
     Then('일꾼이 10분 뒤 꺼진다는 알림 하나만 고른다', () => {
-      expect(alert).toEqual({ who: 'worker', phase: 'ending', minutes: 10 });
+      expect(alert).toEqual({ phase: 'ending', minutes: 10 });
       expect(sessionAlert({ engines: [worker(NOW + 16 * MIN)] }, NOW)).toBeUndefined();
     });
   });

@@ -17,7 +17,7 @@ Feature: 자원 사용량과 실행 가능 판정
     Then wait와 예상 대기 30초가 나온다
 
   Scenario: 엔진이 꺼져 있거나 세션이 끝나면 불가로 판정한다
-    Given 꺼진 엔진과 세션이 끝난 host가 있다
+    Given 꺼진 엔진과 세션이 끝난 엔진이 있다
     When 실행 가능 여부를 물으면
     Then 각각 down과 session 이유로 no가 나온다
 
@@ -47,8 +47,3 @@ Feature: 자원 사용량과 실행 가능 판정
     Given 워크플로 w1이 실제로 VRAM 14GB를 쓴 기록이 있고 모델 크기 추정은 6GB이다
     When 12GB 엔진에서 실행 가능 여부를 물으면
     Then vram 이유로 no와 필요 14GB가 나온다
-
-  Scenario: 엔진에 세션 끝이 있으면 host 세션 대신 그 시각으로 판정한다
-    Given 평균 10초 걸린 기록이 있는 엔진에 대기 작업 3건이 있고 그 엔진 세션이 35초, host 세션은 한참 남았다
-    When 실행 가능 여부를 물으면
-    Then ending 이유로 no와 남은 35초가 나온다

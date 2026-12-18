@@ -61,9 +61,8 @@ function listen() {
 const offlineReason = (e: unknown) =>
   e instanceof DOMException && e.name === 'TimeoutError' ? t('settings.host.timeout') : t('settings.host.noResponse');
 
-const recordOwnerHost = (health: { session?: { kind: 'colab'; endsAt: number } | undefined }) => {
-  const label = health.session?.kind === 'colab' ? t('host.book.myColab') : t('host.book.myPc');
-  recordHost(health, 'owner', label);
+const recordOwnerHost = () => {
+  recordHost('owner', t('host.book.myRoom'));
 };
 
 async function syncOnce() {
@@ -79,7 +78,7 @@ async function syncOnce() {
     state.offlineReason = '';
     state.loaded = true;
     offlineStreak = 0;
-    recordOwnerHost(health);
+    recordOwnerHost();
   } catch (e) {
     void assetsPromise.catch(() => undefined);
     if (!fresh()) return;

@@ -22,13 +22,6 @@ const notices = (list: Record<string, unknown>[]) => ({
 });
 const worker = (endsAt: number) => ({ id: 'w', label: 'Colab T4', role: 'worker', endsAt, state: 'up', queue: 0 });
 
-export const HostNotice = {
-  name: '알림 · 호스트 세션 곧 끝남·끝남',
-  ...notices([
-    { session: { kind: 'colab', endsAt: NOW + 10 * MIN }, engines: [], now: NOW },
-    { session: { kind: 'colab', endsAt: NOW - 1_000 }, engines: [], now: NOW },
-  ]),
-};
 export const WorkerNotice = {
   name: '알림 · 일꾼 곧 꺼짐·꺼짐',
   ...notices([

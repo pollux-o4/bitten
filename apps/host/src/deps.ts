@@ -1,4 +1,4 @@
-import type { DiscoveredEngineDto, HostSessionDto } from '@bitten/contracts';
+import type { DiscoveredEngineDto } from '@bitten/contracts';
 import type { ComfyPort } from '@bitten/domain';
 import type { LlmFactory } from './assist-llm.ts';
 import type { EngineRegistry } from './engine-registry.ts';
@@ -43,8 +43,6 @@ export interface HostDeps {
   assistLlm?: LlmFactory;
   push?: PushPort;
   webDir?: string;
-  /** HOST-006 7: 시간이 정해진 호스트의 세션(main이 BITTEN_SESSION_ENDS_AT에서 만든다). */
-  session?: HostSessionDto;
   /** HOST-007: 루프백 엔진의 GPU 사용률(0..100 정수) 조회 포트. */
   gpuUtil?: () => Promise<number | undefined>;
   workerTokensPath?: string;

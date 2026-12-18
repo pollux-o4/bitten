@@ -71,9 +71,6 @@ const { BITTEN_RELAY_URL: relayUrl, BITTEN_RELAY_TOKEN: relayToken } = process.e
 const relayIdentity = relayUrl && relayToken ? await loadRelayIdentity(`${dataDir}/relay-e2e.json`) : undefined;
 const relayPair =
   relayIdentity && relayUrl && relayToken ? await relayPairBase(relayUrl, relayToken, relayIdentity) : undefined;
-const rawSessionEndsAt = process.env.BITTEN_SESSION_ENDS_AT?.trim();
-const sessionEndsAt = rawSessionEndsAt ? Number(rawSessionEndsAt) : Number.NaN;
-const session = Number.isFinite(sessionEndsAt) ? { kind: 'colab' as const, endsAt: sessionEndsAt } : undefined;
 const tailscale = createTailscaleProbe(servePortFromEnv(process.env));
 const warmer = createWorkflowWarmer((id) => getWorkflowDetail({ engines, store }, id));
 const server = createApp({
@@ -100,7 +97,6 @@ const server = createApp({
   ...(process.env.BITTEN_MCP_TOKEN ? { mcpToken: process.env.BITTEN_MCP_TOKEN } : {}),
   ...(process.env.BITTEN_LICENSE_KEY ? { licenseKey: process.env.BITTEN_LICENSE_KEY } : {}),
   ...(process.env.BITTEN_WEB_DIR ? { webDir: process.env.BITTEN_WEB_DIR } : {}),
-  ...(session ? { session } : {}),
   workerTokensPath: resolveWorkerTokensPath(process.env),
   roomKey: () => loadOrCreateRoomKey(join(dataDir, 'room-key.json')),
   devPlan: devPlanFromEnv(process.env),

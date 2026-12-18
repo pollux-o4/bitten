@@ -98,35 +98,18 @@ describeFeature(feature, ({ Scenario }) => {
     });
   });
 
-  Scenario('세션 끝 시각이 있으면 상태에 싣는다', ({ Given, When, Then }) => {
-    const endsAt = 1_800_000_000_000;
+  Scenario('host 전체 세션 값은 상태에 싣지 않는다', ({ Given, When, Then }) => {
     let host: Awaited<ReturnType<typeof startTestHost>>;
-    let health: { session?: { kind: string; endsAt: number } };
-    Given('세션 끝 시각이 정해진 host가 있다', async () => {
-      host = await startTestHost({ session: { kind: 'colab', endsAt } });
-    });
-    When('상태를 조회하면', async () => {
-      const res = await fetch(`${host.base}/api/health`);
-      health = (await res.json()) as { session?: { kind: string; endsAt: number } };
-    });
-    Then('세션 종류 colab과 끝 시각이 보인다', () => {
-      expect(health.session).toEqual({ kind: 'colab', endsAt });
-      closeTestHosts();
-    });
-  });
-
-  Scenario('세션 끝 시각이 없으면 싣지 않는다', ({ Given, When, Then }) => {
-    let host: Awaited<ReturnType<typeof startTestHost>>;
-    let health: { session?: { kind: string; endsAt: number } };
-    Given('세션 끝 시각이 없는 host가 있다', async () => {
+    let health: Record<string, unknown>;
+    Given('일꾼 없이 뜬 host가 있다', async () => {
       host = await startTestHost();
     });
     When('상태를 조회하면', async () => {
       const res = await fetch(`${host.base}/api/health`);
-      health = (await res.json()) as { session?: { kind: string; endsAt: number } };
+      health = (await res.json()) as Record<string, unknown>;
     });
     Then('세션 정보가 없다', () => {
-      expect(health.session).toBeUndefined();
+      expect('session' in health).toBe(false);
       closeTestHosts();
     });
   });
@@ -150,7 +133,7 @@ describeFeature(feature, ({ Scenario }) => {
     Then('상태의 그 일꾼 항목에 끝 시각이 보인다', async () => {
       const health = (await (await fetch(`${host.base}${API.health}`)).json()) as HealthDto;
       expect(health.engines[0]).toMatchObject({ role: 'worker', endsAt });
-      expect(health.session).toBeUndefined();
+      expect('session' in health).toBe(false);
       closeTestHosts();
     });
   });

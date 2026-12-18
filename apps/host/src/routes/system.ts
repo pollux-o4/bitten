@@ -60,7 +60,6 @@ export const systemRoutes: Route[] = [
       ok: engines.some((e) => e.state === 'up'),
       engines,
       ram,
-      ...(deps.session ? { session: deps.session } : {}),
     };
     return { json: body };
   }),

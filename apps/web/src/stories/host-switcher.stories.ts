@@ -4,22 +4,18 @@ import HostSwitcher from '../views/HostSwitcher.vue';
 const NOW = 1_700_000_000_000;
 
 const sample: HostEntry[] = [
-  { url: 'http://127.0.0.1:7860', label: '내 PC', role: 'owner', kind: 'pc', lastSeen: NOW - 10_000 },
+  { url: 'http://127.0.0.1:7860', label: '내 방', role: 'owner', lastSeen: NOW - 10_000 },
   {
-    url: 'https://relay.example/r/colab-1',
-    label: '내 Colab',
-    role: 'owner',
-    kind: 'colab',
+    url: 'https://relay.example/r/friend-1',
+    label: '작업실 방',
+    role: 'member',
     lastSeen: NOW - 600_000,
-    endsAt: NOW + 3_600_000,
   },
   {
     url: 'https://relay.example/r/friend-2',
-    label: '민지 Colab',
+    label: '민지 방',
     role: 'member',
-    kind: 'colab',
     lastSeen: NOW - 7_200_000,
-    endsAt: NOW - 60_000,
   },
 ];
 

@@ -12,13 +12,8 @@ Feature: Colab을 GPU 제공자(일꾼)로 내 방 엔진에 연결
     When 작업 배정 후보를 고르면
     Then 내 엔진만 후보로 남는다
 
-  Scenario: 세션 끝 시각이 있으면 상태에 싣는다
-    Given 세션 끝 시각이 정해진 host가 있다
-    When 상태를 조회하면
-    Then 세션 종류 colab과 끝 시각이 보인다
-
-  Scenario: 세션 끝 시각이 없으면 싣지 않는다
-    Given 세션 끝 시각이 없는 host가 있다
+  Scenario: host 전체 세션 값은 상태에 싣지 않는다
+    Given 일꾼 없이 뜬 host가 있다
     When 상태를 조회하면
     Then 세션 정보가 없다
 

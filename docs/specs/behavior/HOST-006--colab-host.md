@@ -13,7 +13,7 @@
 3. **등록**: 방장이 엔진 추가에서 주소·토큰·세션 끝(`endsAt`)·역할 `worker`로 등록(`HOST-004` 주소 정책·응답 확인 그대로). 토큰은 저장만, 엔진 목록·상태 응답에 미포함. 일꾼 요청마다 `X-RW-Token` 첨부. 세션 끝은 엔진 등록부에 저장, 수정에서 빈 칸이면 저장본 유지.
 4. **배정**: `worker` 엔진은 bitten 작업 배정 후보에서 제외. 단계 나누기(conditioning·diffusion 등)는 방장 엔진의 RemoteWorker 노드가 워크플로 그래프로 처리.
 5. **표시**: 상태의 엔진 항목에 `role: 'worker'`·`endsAt`(있을 때만), 자원 화면에 일꾼 표시(`HOST-007`).
-6. **세션 종료 알림**: 엔진별 `endsAt`이 정본. host 전체 `BITTEN_SESSION_ENDS_AT`(epoch ms)는 웹 전환 전까지 대체값: 있으면 `health.session {kind:'colab', endsAt}` 포함, 없거나 숫자가 아니면 생략. 남은 시간 계산은 `sessionLeft(endsAt, now)` 하나.
+6. **세션 종료 알림**: 일꾼 엔진별 `endsAt`이 유일한 정본(host 전체 세션 값 없음). 남은 시간 계산은 `sessionLeft(endsAt, now)` 하나.
 7. **일꾼 바인딩**: 일꾼 주소·토큰의 정본은 엔진 등록부. 워크플로 저장본의 RemoteWorker 노드 `server_url`에는 일꾼 엔진 id(또는 등록 주소)만 기록.
    - host가 엔진에 그래프를 제출하는 순간 domain `bindWorkers`가 `server_url`을 그 일꾼의 지금 주소로 교체(O(노드 수), 바뀐 칸 없으면 같은 그래프).
    - 토큰은 그래프에 미포함. 제약: RemoteWorker 노드에 토큰 입력이 없고 `server_url`은 userinfo·쿼리·경로 거부, 노드→토큰 관문 요청에 `X-RW-Token` 전달 수단 없음(RemoteWorker 쪽 변경 전까지 관문 뒤 일꾼은 노드에서 401).
