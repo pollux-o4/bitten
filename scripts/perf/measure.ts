@@ -1,15 +1,16 @@
-import { type ChildProcess, execFileSync, spawn } from 'node:child_process';
-import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
-import { createServer } from 'node:net';
-import { tmpdir } from 'node:os';
-import { extname, join, resolve } from 'node:path';
+import { execFileSync } from 'node:child_process';
+import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { get } from 'node:http';
+import { extname, join } from 'node:path';
 import { performance } from 'node:perf_hooks';
 import { gzipSync } from 'node:zlib';
 import { chromium } from '@playwright/test';
+import { ROOT, seedAssets, withServers } from './harness.ts';
 
 const RUNS = 5;
 const TARGET_ASSETS = 300;
-const ROOT = resolve(new URL('../..', import.meta.url).pathname);
+const DETAIL = process.argv.includes('--detail');
+const DETAIL_TOP = DETAIL ? 200 : 0;
 const BASELINE_PATH = join(ROOT, 'scripts/perf/baseline.json');
 
 const median = (values: number[]): number => {
@@ -17,61 +18,6 @@ const median = (values: number[]): number => {
   const mid = Math.floor(sorted.length / 2);
   const value = sorted.length % 2 === 1 ? (sorted[mid] ?? 0) : ((sorted[mid - 1] ?? 0) + (sorted[mid] ?? 0)) / 2;
   return Math.round(value * 100) / 100;
-};
-
-const freePort = (): Promise<number> =>
-  new Promise((resolvePort, reject) => {
-    const srv = createServer();
-    srv.unref();
-    srv.on('error', reject);
-    srv.listen(0, '127.0.0.1', () => {
-      const addr = srv.address();
-      if (!addr || typeof addr === 'string') {
-        srv.close(() => reject(new Error('failed to allocate port')));
-        return;
-      }
-      const { port } = addr;
-      srv.close((err) => (err ? reject(err) : resolvePort(port)));
-    });
-  });
-
-const waitForUrl = async (url: string, timeoutMs = 30_000): Promise<void> => {
-  const deadline = Date.now() + timeoutMs;
-  while (Date.now() < deadline) {
-    try {
-      const res = await fetch(url);
-      if (res.ok) return;
-    } catch {
-      // retry until ready
-    }
-    await new Promise((r) => setTimeout(r, 200));
-  }
-  throw new Error(`Timed out waiting for ${url}`);
-};
-
-const killTree = async (proc: ChildProcess): Promise<void> => {
-  if (!proc.pid || proc.exitCode !== null) return;
-  try {
-    process.kill(-proc.pid, 'SIGTERM');
-  } catch {
-    proc.kill('SIGTERM');
-  }
-  await new Promise<void>((done) => {
-    const timer = setTimeout(() => {
-      if (proc.pid && proc.exitCode === null) {
-        try {
-          process.kill(-proc.pid, 'SIGKILL');
-        } catch {
-          proc.kill('SIGKILL');
-        }
-      }
-      done();
-    }, 3_000);
-    proc.once('exit', () => {
-      clearTimeout(timer);
-      done();
-    });
-  });
 };
 
 const measureStaticAssets = () => {
@@ -104,44 +50,22 @@ const measureStaticAssets = () => {
   return totals;
 };
 
-const seedAssets = async (hostUrl: string, count: number): Promise<number> => {
-  const graph = {
-    '5': { class_type: 'CLIPTextEncode', inputs: { clip: ['2', 0], text: 'perf baseline seed' } },
-    '8': { class_type: 'KSampler', inputs: { model: ['1', 0], positive: ['5', 0], seed: 1, steps: 8, cfg: 1 } },
-    '10': { class_type: 'SaveImage', inputs: { images: ['8', 0], filename_prefix: 'perf' } },
-  };
-  const imported = await fetch(`${hostUrl}/api/workflows/imports?name=perf-seed.json`, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify(graph),
-  });
-  if (!imported.ok) throw new Error(`workflow import failed: ${imported.status}`);
-  const { id } = (await imported.json()) as { id: string };
-
-  const batchSize = 25;
-  for (let i = 0; i < count; i += batchSize) {
-    const batch = Array.from({ length: Math.min(batchSize, count - i) }, () =>
-      fetch(`${hostUrl}/api/workflows/${encodeURIComponent(id)}/runs`, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: '{}',
-      }).then((r) => {
-        if (!r.ok) throw new Error(`workflow run failed: ${r.status}`);
-      }),
-    );
-    await Promise.all(batch);
+/** 설치(서비스 워커 사전 보관) 때 실제로 받는 바이트: sw.js의 FILES를 브라우저처럼 br·gzip 받기로 요청. */
+const measurePrecache = async (hostUrl: string) => {
+  const sw = readFileSync(join(ROOT, 'apps/web/dist/sw.js'), 'utf8');
+  const files = JSON.parse(/const FILES = (\[.*?\]);/.exec(sw)?.[1] ?? '[]') as string[];
+  let raw = 0;
+  let wire = 0;
+  for (const f of ['/sw.js', ...files]) {
+    raw += statSync(join(ROOT, 'apps/web/dist', f === '/' ? 'index.html' : f)).size;
+    wire += await new Promise<number>((ok, fail) => {
+      get(`${hostUrl}${f}`, { headers: { 'accept-encoding': 'br, gzip' } }, (res) => {
+        let n = 0;
+        res.on('data', (c: Buffer) => (n += c.length)).on('end', () => ok(n));
+      }).on('error', fail);
+    });
   }
-
-  const deadline = Date.now() + 60_000;
-  while (Date.now() < deadline) {
-    const res = await fetch(`${hostUrl}/api/assets`);
-    if (res.ok) {
-      const list = (await res.json()) as unknown[];
-      if (list.length >= count) return list.length;
-    }
-    await new Promise((r) => setTimeout(r, 300));
-  }
-  throw new Error(`Timed out waiting for ${count} seeded assets`);
+  return { files: files.length + 1, rawBytes: raw, transferBytes: wire };
 };
 
 const measureApi = async (hostUrl: string) => {
@@ -171,8 +95,12 @@ const measureBrowser = async (webUrl: string) => {
     origins: [{ origin: webUrl, localStorage: [{ name: 'bitten-install-guide', value: 'never' }] }],
   };
 
+  type ResourceEntry = { url: string; bytes: number };
   const withMeasuredPage = async <T>(
-    run: (page: Awaited<ReturnType<typeof browser.newPage>>, getTransferBytes: () => number) => Promise<T>,
+    run: (
+      page: Awaited<ReturnType<typeof browser.newPage>>,
+      getTransfer: () => { total: number; resources: ResourceEntry[] },
+    ) => Promise<T>,
   ): Promise<T> => {
     const context = await browser.newContext({ locale: 'ko-KR', serviceWorkers: 'block', storageState });
     try {
@@ -180,10 +108,22 @@ const measureBrowser = async (webUrl: string) => {
       const cdp = await context.newCDPSession(page);
       await cdp.send('Network.enable');
       let transferBytes = 0;
-      cdp.on('Network.loadingFinished', (e: { encodedDataLength: number }) => {
-        transferBytes += e.encodedDataLength;
+      const urlByReq = new Map<string, string>();
+      const bytesByUrl = new Map<string, number>();
+      cdp.on('Network.responseReceived', (e: { requestId: string; response: { url: string } }) => {
+        urlByReq.set(e.requestId, e.response.url);
       });
-      return await run(page, () => transferBytes);
+      cdp.on('Network.loadingFinished', (e: { requestId: string; encodedDataLength: number }) => {
+        transferBytes += e.encodedDataLength;
+        const url = urlByReq.get(e.requestId) ?? 'unknown';
+        bytesByUrl.set(url, (bytesByUrl.get(url) ?? 0) + e.encodedDataLength);
+      });
+      return await run(page, () => ({
+        total: transferBytes,
+        resources: [...bytesByUrl.entries()]
+          .map(([url, bytes]) => ({ url: url.replace(webUrl, ''), bytes }))
+          .sort((a, b) => b.bytes - a.bytes),
+      }));
     } finally {
       await context.close();
     }
@@ -194,45 +134,55 @@ const measureBrowser = async (webUrl: string) => {
     const lcpList: number[] = [];
     const dclList: number[] = [];
     const firstBytesList: number[] = [];
+    let firstResources: ResourceEntry[] = [];
+    let lcpElement = '';
 
     for (let i = 0; i < RUNS; i++) {
-      await withMeasuredPage(async (page, getTransferBytes) => {
+      await withMeasuredPage(async (page, getTransfer) => {
         await page.addInitScript(() => {
-          const w = window as Window & { __perf?: { fcp: number; lcp: number } };
-          w.__perf = { fcp: 0, lcp: 0 };
+          const w = window as Window & { __perf?: { fcp: number; lcp: number; lcpEl: string } };
+          w.__perf = { fcp: 0, lcp: 0, lcpEl: '' };
           new PerformanceObserver((list) => {
             for (const entry of list.getEntries()) {
               if (entry.name === 'first-contentful-paint' && w.__perf) w.__perf.fcp = entry.startTime;
             }
           }).observe({ type: 'paint', buffered: true });
           new PerformanceObserver((list) => {
-            const entries = list.getEntries();
-            const last = entries[entries.length - 1];
-            if (last && w.__perf) w.__perf.lcp = last.startTime;
+            const last = list.getEntries().at(-1) as (PerformanceEntry & { element?: Element | null }) | undefined;
+            if (!last || !w.__perf) return;
+            w.__perf.lcp = last.startTime;
+            if (last.element) w.__perf.lcpEl = `${last.element.tagName.toLowerCase()}.${last.element.className}`;
           }).observe({ type: 'largest-contentful-paint', buffered: true });
         });
 
         await page.goto(webUrl, { waitUntil: 'networkidle' });
         const metrics = await page.evaluate(() => {
           const nav = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
-          const p = (window as Window & { __perf?: { fcp: number; lcp: number } }).__perf;
+          const p = (window as Window & { __perf?: { fcp: number; lcp: number; lcpEl: string } }).__perf;
           return {
             fcp: p?.fcp ?? 0,
             lcp: p?.lcp ?? 0,
+            lcpEl: p?.lcpEl ?? '',
             dcl: nav?.domContentLoadedEventEnd ?? 0,
           };
         });
         fcpList.push(metrics.fcp);
         lcpList.push(metrics.lcp);
         dclList.push(metrics.dcl);
-        firstBytesList.push(getTransferBytes());
+        const tr = getTransfer();
+        firstBytesList.push(tr.total);
+        if (i === RUNS - 1) {
+          firstResources = tr.resources;
+          lcpElement = metrics.lcpEl;
+        }
       });
     }
 
     const galMsList: number[] = [];
     const galBytesList: number[] = [];
+    let galResources: ResourceEntry[] = [];
     for (let i = 0; i < RUNS; i++) {
-      await withMeasuredPage(async (page, getTransferBytes) => {
+      await withMeasuredPage(async (page, getTransfer) => {
         const t0 = performance.now();
         await page.goto(`${webUrl}/#gallery`, { waitUntil: 'domcontentloaded' });
         await page.waitForFunction(() => {
@@ -243,7 +193,9 @@ const measureBrowser = async (webUrl: string) => {
           });
         });
         galMsList.push(performance.now() - t0);
-        galBytesList.push(getTransferBytes());
+        const tr = getTransfer();
+        galBytesList.push(tr.total);
+        if (i === RUNS - 1) galResources = tr.resources;
       });
     }
 
@@ -253,10 +205,12 @@ const measureBrowser = async (webUrl: string) => {
         lcpMs: median(lcpList),
         domContentLoadedMs: median(dclList),
         transferBytes: median(firstBytesList),
+        ...(DETAIL ? { lcpElement, resources: firstResources.slice(0, DETAIL_TOP) } : {}),
       },
       gallery: {
         firstImageMs: median(galMsList),
         transferBytes: median(galBytesList),
+        ...(DETAIL ? { resources: galResources.slice(0, DETAIL_TOP) } : {}),
       },
     };
   } finally {
@@ -266,50 +220,10 @@ const measureBrowser = async (webUrl: string) => {
 
 const main = async (): Promise<void> => {
   const staticAssets = measureStaticAssets();
-  const dataDir = mkdtempSync(join(tmpdir(), 'bitten-perf-'));
-  const [webPort, hostPort, fakeComfyPort] = await Promise.all([freePort(), freePort(), freePort()]);
-  const webUrl = `http://127.0.0.1:${webPort}`;
-  const hostUrl = `http://127.0.0.1:${hostPort}`;
-  const procs: ChildProcess[] = [];
-
-  try {
-    procs.push(
-      spawn('node', ['apps/web/e2e/support/fake-comfy.ts', String(fakeComfyPort)], {
-        cwd: ROOT,
-        detached: true,
-        stdio: 'ignore',
-      }),
-    );
-    await waitForUrl(`http://127.0.0.1:${fakeComfyPort}/system_stats`);
-
-    procs.push(
-      spawn('pnpm', ['--filter', '@bitten/host', 'start'], {
-        cwd: ROOT,
-        detached: true,
-        stdio: 'ignore',
-        env: {
-          ...process.env,
-          BITTEN_FAKE: '1',
-          BITTEN_ENGINES: '',
-          BITTEN_MODEL_DIRS: '',
-          BITTEN_PORT: String(hostPort),
-          BITTEN_DATA_DIR: dataDir,
-        },
-      }),
-    );
-    await waitForUrl(`${hostUrl}/api/health`);
-
-    procs.push(
-      spawn('node', ['apps/web/e2e/support/web-static.ts', String(webPort), hostUrl], {
-        cwd: ROOT,
-        detached: true,
-        stdio: 'ignore',
-      }),
-    );
-    await waitForUrl(webUrl);
-
+  await withServers('bitten-perf-', async ({ webUrl, hostUrl }) => {
     const seededCount = await seedAssets(hostUrl, TARGET_ASSETS);
     const api = await measureApi(hostUrl);
+    const precache = await measurePrecache(hostUrl);
     const { firstScreen, gallery } = await measureBrowser(webUrl);
 
     const output = {
@@ -319,16 +233,14 @@ const main = async (): Promise<void> => {
       api,
       firstScreen,
       gallery,
+      precache,
       staticAssets,
     };
 
     const json = `${JSON.stringify(output, null, 2)}\n`;
-    writeFileSync(BASELINE_PATH, json, 'utf8');
+    if (!DETAIL) writeFileSync(BASELINE_PATH, json, 'utf8');
     process.stdout.write(json);
-  } finally {
-    await Promise.all(procs.map(killTree));
-    rmSync(dataDir, { recursive: true, force: true });
-  }
+  });
 };
 
 await main();

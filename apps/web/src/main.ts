@@ -5,6 +5,7 @@ import { watchFailures } from './lib/http';
 import { startInstall } from './lib/install';
 import { reopenAsMember } from './lib/reopen-member';
 import { isMemberEntry, markJoined, ownerPairApi, pairCode, WELCOME_HASH } from './lib/share-api';
+import { start } from './lib/store/connection';
 
 boot();
 
@@ -30,5 +31,6 @@ else {
     else location.hash = WELCOME_HASH;
     location.reload();
   });
+  void start();
   createApp(App).mount('#app');
 }

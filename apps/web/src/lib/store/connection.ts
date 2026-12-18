@@ -15,6 +15,7 @@ let timer: ReturnType<typeof setTimeout> | undefined;
 let es: EventSource | undefined;
 let live = false;
 let offlineStreak = 0;
+let started = false;
 let inflight: { epoch: number; done: Promise<void> } | undefined;
 export const libraryOrder = latestWins();
 
@@ -67,6 +68,9 @@ const recordOwnerHost = (health: { session?: { kind: 'colab'; endsAt: number } |
 
 async function syncOnce() {
   const fresh = sameEpoch();
+  const initial = !state.loaded;
+  const latest = libraryOrder.take();
+  const assetsPromise = api.assets();
   try {
     const health = await api.health();
     if (!fresh()) return;
@@ -77,6 +81,7 @@ async function syncOnce() {
     offlineStreak = 0;
     recordOwnerHost(health);
   } catch (e) {
+    void assetsPromise.catch(() => undefined);
     if (!fresh()) return;
     state.offline = true;
     state.offlineReason = offlineReason(e);
@@ -86,12 +91,12 @@ async function syncOnce() {
   }
 
   listen();
-  const latest = libraryOrder.take();
 
-  // SSE가 연결돼 있어도 진행·대기 중인 작업이 있으면 주기적으로 /api/jobs와 교차 동기화해 유실된 종료(failed/done) 상태를 복구한다.
+  // 첫 진입 시에는 SSE가 작업 목록을 전달하므로 대용량 /api/jobs 선제 호출을 건너뛴다.
+  const skipJobs = initial || (live && !active.value.length);
   const [jobsRes, assetsRes] = await Promise.allSettled([
-    live && !active.value.length ? Promise.resolve(null) : api.jobs(),
-    api.assets(),
+    skipJobs ? Promise.resolve(null) : api.jobs(),
+    assetsPromise,
   ]);
   if (!fresh()) return;
   if (jobsRes.status === 'fulfilled' && jobsRes.value) applyJobs(jobsRes.value);
@@ -153,6 +158,7 @@ function attachNetworkListeners() {
 }
 
 export function stopNetworkListeners() {
+  started = false;
   if (!networkAttached || typeof window === 'undefined' || typeof window.removeEventListener !== 'function') return;
   window.removeEventListener('offline', onWindowOffline);
   window.removeEventListener('online', onWindowOnline);
@@ -162,6 +168,8 @@ export function stopNetworkListeners() {
 }
 
 export async function start() {
+  if (started) return;
+  started = true;
   attachNetworkListeners();
   await refresh();
   loop();

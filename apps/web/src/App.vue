@@ -111,8 +111,10 @@ const resumeMove = async () => {
 };
 const toaster = useToast();
 onMounted(() => {
-  void import('./lib/dm-device').then((m) => m.warmOwnerDm());
   start();
+  setTimeout(() => {
+    void import('./lib/dm-device').then((m) => m.warmOwnerDm());
+  }, 1500);
 });
 </script>
 <template>
