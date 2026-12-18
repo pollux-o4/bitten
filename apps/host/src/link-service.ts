@@ -87,6 +87,9 @@ export function createLinkService({ store, now, remote, roomKey, transport, shar
 
   async function selfEndpoint(): Promise<LinkEndpointDto> {
     const rem = await remote();
+    // 15: 서로 다른 tailnet이 보통이라 중계가 있으면 중계 주소가 먼저
+    const [key, psk] = rem.relay?.key.split('.') ?? [];
+    if (rem.relay && key && psk) return { kind: 'relay', url: rem.relay.url, key, psk };
     if (!rem.url) throw linkErr(503, 'link.unreachable');
     return { kind: 'tailnet', url: rem.url };
   }
@@ -163,7 +166,13 @@ export function createLinkService({ store, now, remote, roomKey, transport, shar
       const timing = linkRequestTimingVerdict(ts, store.linkNonces.get(nonceId)?.createdAt, now());
       if (timing !== 'ok') throw linkErr(401, timing);
 
-      const canonical = canonicalLinkRequest(method, `${url.pathname}${url.search}`, sha256Base64url(rawBody), ts, nonce);
+      const canonical = canonicalLinkRequest(
+        method,
+        `${url.pathname}${url.search}`,
+        sha256Base64url(rawBody),
+        ts,
+        nonce,
+      );
       if (!(await verifyWithRoomKey(canonical, sig, link.roomKey))) {
         store.links.save({ ...link, status: 'broken' });
         throw linkErr(401, 'link.keyMismatch');
@@ -182,9 +191,21 @@ export function createLinkService({ store, now, remote, roomKey, transport, shar
       const secret = randomBytes(32).toString('base64url');
       const expiresAt = now() + ttlMin * 60_000;
       const endpoint = await selfEndpoint();
-      store.linkInvites.save({ id: randomUUID(), createdAt: now(), secretHash: sha256Base64url(secret), expiresAt, used: false });
+      store.linkInvites.save({
+        id: randomUUID(),
+        createdAt: now(),
+        secretHash: sha256Base64url(secret),
+        expiresAt,
+        used: false,
+      });
       return {
-        code: encodeLinkCode({ name: roomName.slice(0, 32), fingerprint: key.fingerprint, secret, expiresAt, endpoint }),
+        code: encodeLinkCode({
+          name: roomName.slice(0, 32),
+          fingerprint: key.fingerprint,
+          secret,
+          expiresAt,
+          endpoint,
+        }),
         expiresAt,
       };
     },
@@ -221,9 +242,17 @@ export function createLinkService({ store, now, remote, roomKey, transport, shar
       if (peerFp !== parsed.fingerprint || !sigOk) throw linkErr(400, 'link.keyMismatch');
 
       const record: LinkRecord = {
-        id: randomUUID(), createdAt: now(), name: parsed.name, fingerprint: peerFp, roomKey: result.roomKey,
-        status: 'pending-out', endpoint: parsed.endpoint, quota: defaultQuota(), published: [],
-        membersMayUse: false, requestId: result.requestId,
+        id: randomUUID(),
+        createdAt: now(),
+        name: parsed.name,
+        fingerprint: peerFp,
+        roomKey: result.roomKey,
+        status: 'pending-out',
+        endpoint: parsed.endpoint,
+        quota: defaultQuota(),
+        published: [],
+        membersMayUse: false,
+        requestId: result.requestId,
       };
       store.links.save(record);
       return toDto(record);
@@ -245,9 +274,17 @@ export function createLinkService({ store, now, remote, roomKey, transport, shar
       const peerFp = await fingerprintOfKey(dto.roomKey);
       const requestId = randomUUID();
       store.links.save({
-        id: requestId, createdAt: now(), name: dto.name, fingerprint: peerFp, roomKey: dto.roomKey,
-        status: 'pending-in', endpoint: dto.endpoint, quota: defaultQuota(), published: [],
-        membersMayUse: false, requestId,
+        id: requestId,
+        createdAt: now(),
+        name: dto.name,
+        fingerprint: peerFp,
+        roomKey: dto.roomKey,
+        status: 'pending-in',
+        endpoint: dto.endpoint,
+        quota: defaultQuota(),
+        published: [],
+        membersMayUse: false,
+        requestId,
       });
       return { requestId, roomKey: key.publicKey, sig: await key.sign(`${requestId}\n${peerFp}`), status: 'pending' };
     },
@@ -275,7 +312,10 @@ export function createLinkService({ store, now, remote, roomKey, transport, shar
     async patchLink(id: string, dto: LinkSettingsDto): Promise<LinkDto> {
       const record = store.links.get(id);
       if (!record) throw linkErr(404, 'link.notFound');
-      const updated: LinkRecord = { ...record, ...(dto.membersMayUse !== undefined ? { membersMayUse: dto.membersMayUse } : {}) };
+      const updated: LinkRecord = {
+        ...record,
+        ...(dto.membersMayUse !== undefined ? { membersMayUse: dto.membersMayUse } : {}),
+      };
       store.links.save(updated);
       return toDto(updated);
     },

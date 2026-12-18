@@ -28,7 +28,7 @@
 
 ## 전송 경로(RELAY-001 종단간 암호화)
 
-14. **도달 주소**: `LinkEndpointDto` 두 종류. `relay` = 그 방 중계 주소(`<중계>/r/<방 ID>/`) + PC 공개키 + psk(`RELAY-001` 8·9), `tailnet` = `tailscale serve` HTTPS 주소(같은 tailnet·노드 공유일 때만). funnel 주소 금지. 연결 코드(`e`)와 연결 요청(B의 주소)에 실려 서로 상대 주소 보유.
+14. **도달 주소**: `LinkEndpointDto` 두 종류. `relay` = 그 방 중계 주소(`<중계>/r/<방 ID>/`) + PC 공개키 + psk(`RELAY-001` 8·9), `tailnet` = `tailscale serve` HTTPS 주소(같은 tailnet·노드 공유일 때만). funnel 주소 금지. 연결 코드(`e`)와 연결 요청(B의 주소)에 실려 서로 상대 주소 보유. 자기 주소는 중계가 설정돼 있으면 `relay`, 없으면 `tailnet`(서로 다른 tailnet이 보통).
 15. **채널**: 방 사이 HTTP는 `relay`이면 `RELAY-001` 7·8 종단간 채널(방 host가 폰 자리의 소켓 사용), 중계는 암호문만 봄. `tailnet`이면 Tailscale 암호화. 두 경우 모두 응용층 신원은 7 서명으로만 판정(전송로가 열렸다는 사실은 권한 아님).
 16. **원격 표시**: 방 사이 요청은 늘 원격(`RELAY-001` 6). 루프백 방장·tailnet 방장 판정(`SHARE-001` 11)에 쓰지 않음. 방 사이 주체는 `/api/link/*` 허용 목록 밖 전부 `403`.
 17. **크기**: 프레임 상한 8 MiB(`RELAY-001` 3) 때문에 결과는 조각 받기(23 `parts`, 조각당 4 MiB 이하). 요청 본문 32KB(`SHARE-001` 7).

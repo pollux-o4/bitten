@@ -7,6 +7,7 @@ import { expect } from 'vitest';
 import { b64u, roomIdFromToken } from '../../../packages/contracts/src/e2e.ts';
 import { connectE2e, type E2eTunnel } from '../../../packages/contracts/src/e2e-client.ts';
 import { type RunningRelayServer, startRelayServer } from '../../../scripts/dev/relay-server.ts';
+import { defaultLinkTransport } from './link-transport.ts';
 import { connectRelay, type RelayConnection } from './relay-client.ts';
 import { loadRelayIdentity, relayPairBase } from './relay-identity.ts';
 
@@ -161,6 +162,32 @@ describeFeature(feature, ({ Scenario }) => {
       const t = await connectE2e(r.phoneUrl, r.key);
       expect((await get(t, '/again')).status).toBe(200);
       t.close();
+      await r.close();
+    });
+  });
+
+  Scenario('방 연결 호출은 상대 방 중계의 종단간 채널로 오간다(SHARE-018 15)', ({ Given, When, Then }) => {
+    let r: Rig;
+    let got: { status: number; bytes?: Uint8Array | undefined };
+    Given('PC와 중계가 연결되어 있다', async () => {
+      r = await rig();
+    });
+    When('다른 방이 relay 도달 주소로 연결 호출을 보내면', async () => {
+      const [key = '', psk = ''] = r.key.split('.');
+      const http = r.relay.wsUrl.replace(/^ws/, 'http');
+      got = await defaultLinkTransport(
+        { kind: 'relay', url: `${http}/r/${r.room}`, key, psk },
+        {
+          method: 'POST',
+          path: '/api/link/requests',
+          headers: { 'content-type': 'application/json' },
+          body: '{"a":1}',
+        },
+      );
+    });
+    Then('같은 채널로 응답을 받고 PC에는 원격 요청으로 닿는다', async () => {
+      expect(got.status).toBe(200);
+      expect(dec.decode(got.bytes)).toBe('POST:/api/link/requests:relay:{"a":1}');
       await r.close();
     });
   });
