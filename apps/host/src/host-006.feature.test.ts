@@ -245,6 +245,32 @@ describeFeature(feature, ({ Scenario }) => {
 });
 
 describe('host_006', () => {
+  it('host_006_e2e_colab_worker_run: 노트북 코드 → 일꾼 등록 → 내 엔진 실행 그래프가 일꾼 주소로, 토큰은 표 파일로만', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'bitten-e2e-'));
+    const tokensPath = join(dir, 'tokens.json');
+    const code = runPython(
+      `import base64, json\n${notebookWorkerCodeFn()}\nprint(worker_code(${JSON.stringify(`${WORKER_URL}/`)}, ${JSON.stringify(TOKEN)}, 1900000000000))`,
+    );
+    const parsed = parseWorkerCode(code);
+    const WF = { '1': { class_type: 'RemoteConditioning', inputs: { server_url: 'pending', prompt: 'cup' } } };
+    const sent: ApiGraph[] = [];
+    const local = createFakeComfy('local', { workflows: { 'w.json': WF } });
+    const capture = { ...local, submitGraph: (g: ApiGraph) => (sent.push(g), local.submitGraph(g)) };
+    const host = await startWorkerHost([], { engines: createEngineRegistry([capture]), workerTokensPath: tokensPath });
+    const res = await host.json(API.engines, 'POST', { label: 'Colab', role: 'worker', ...parsed });
+    expect(res.status).toBe(201);
+    const workerId = ((await res.json()) as EngineConfigDto).id;
+    WF['1'].inputs.server_url = workerId;
+    const run = await host.json(API.workflowRun.replace(':workflowId', encodeURIComponent('local:w.json')), 'POST', {
+      engine: 'local',
+    });
+    expect(run.status).toBe(200);
+    expect(sent[0]?.['1']?.inputs.server_url).toBe(WORKER_URL);
+    expect(JSON.stringify(sent)).not.toContain(TOKEN);
+    expect(JSON.parse(readFileSync(tokensPath, 'utf8'))).toEqual({ [WORKER_URL]: TOKEN });
+    closeTestHosts();
+    rmSync(dir, { recursive: true, force: true });
+  });
   it('host_006_colab_worker_attach: 토큰 관문 뒤 일꾼 요청마다 X-RW-Token을 붙인다', async () => {
     const seen: (string | null)[] = [];
     const port = createComfyHttp({
