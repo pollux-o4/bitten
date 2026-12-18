@@ -59,9 +59,8 @@ export function useModal(
       addEventListener('keydown', dispatch);
       listening = true;
     }
-    // 스크롤 막대 자리를 남겨 폭이 바뀌지 않게(뒤 화면 배치가 다시 계산되지 않음)
-    if (opts.lockScroll)
-      Object.assign(document.documentElement.style, { overflow: 'hidden', scrollbarGutter: 'stable' });
+    // 막대 자리는 base.css(넓은 폭 both-edges)가 유일한 원본: 덮어쓰면 한쪽 자리가 빠져 뒤 화면이 흔들린다(UI-007).
+    if (opts.lockScroll) document.documentElement.style.overflow = 'hidden';
     if (opts.trap !== false)
       (opts.initialFocus?.() ?? root.value?.querySelector<HTMLElement>(FOCUSABLE))?.focus({ preventScroll: true });
   });
@@ -71,7 +70,7 @@ export function useModal(
       removeEventListener('keydown', dispatch);
       listening = false;
     }
-    if (opts.lockScroll) Object.assign(document.documentElement.style, { overflow: '', scrollbarGutter: '' });
+    if (opts.lockScroll) document.documentElement.style.overflow = '';
     if (opts.trap !== false) (before as HTMLElement | null)?.focus?.({ preventScroll: true });
   });
 }
