@@ -10,20 +10,20 @@
 
 ## 문서 지도
 
-| 관심사    | 위치                                     | 원본 범위               | 탐색 키                                                    |
-| --------- | ---------------------------------------- | ----------------------- | ---------------------------------------------------------- |
-| 제품      | `docs/product/PRD.md`                    | 정의·사용자·범위·성공   | `PRD`                                                      |
-| 용어      | `docs/product/GLOSSARY.md`               | 도메인 용어·코드 이름   | `GLOSSARY`                                                 |
-| 구조      | `docs/architecture/`                     | C1~C3(C4는 코드 경로)   | `C1` · `C2` · `C3`                                         |
-| 계약      | `docs/specs/{behavior,data,quality}/`    | 동작·데이터·품질        | `GEN-` `EDIT-` `GAL-` `HOST-` `MCP-` `CFG-` `BAK-` `PRIV-` |
-| 선택 이유 | `docs/decisions/<관심사>/`               | ADR                     | `--current.md`                                             |
-| 비공개    | `docs/private/`(본 저장소 미추적 · 별도 로컬 Git)              | 사업 근거·비공개 ADR    | `ADR-P` · `PRIV-001`                                       |
-| 운영      | `docs/operations/`                       | 재사용 절차             | `OPS-`                                                     |
-| 문제 기록 | `docs/troubleshooting/`                  | 승인된 TRB              | `TRB-`                                                     |
-| 계획      | `plan/goal-<관심사>/m<번호>-<관심사>.md` | 목표·마일스톤·완료 조건 | `goal-` · `m1-`                                            |
-| 화면 규칙 | Storybook `Foundations/DESIGN.md`        | 디자인 규칙·토큰 시연   | `DESIGN.md §`                                              |
-| 작업 기억 | `MEMORY.md`                              | 현재 초점·미결 질문     | `Now`                                                      |
-| AI 팀     | `.claude/agents/bitten-*.md`             | 역할 에이전트 정의      | `docs/private`(비공개) · `bitten-`                         |
+| 관심사    | 위치                                              | 원본 범위               | 탐색 키                                                    |
+| --------- | ------------------------------------------------- | ----------------------- | ---------------------------------------------------------- |
+| 제품      | `docs/product/PRD.md`                             | 정의·사용자·범위·성공   | `PRD`                                                      |
+| 용어      | `docs/product/GLOSSARY.md`                        | 도메인 용어·코드 이름   | `GLOSSARY`                                                 |
+| 구조      | `docs/architecture/`                              | C1~C3(C4는 코드 경로)   | `C1` · `C2` · `C3`                                         |
+| 계약      | `docs/specs/{behavior,data,quality}/`             | 동작·데이터·품질        | `GEN-` `EDIT-` `GAL-` `HOST-` `MCP-` `CFG-` `BAK-` `PRIV-` |
+| 선택 이유 | `docs/decisions/<관심사>/`                        | ADR                     | `--current.md`                                             |
+| 비공개    | `docs/private/`(본 저장소 미추적 · 별도 로컬 Git) | 사업 근거·비공개 ADR    | `ADR-P` · `PRIV-001`                                       |
+| 운영      | `docs/operations/`                                | 재사용 절차             | `OPS-`                                                     |
+| 문제 기록 | `docs/troubleshooting/`                           | 승인된 TRB              | `TRB-`                                                     |
+| 계획      | `plan/goal-<관심사>/m<번호>-<관심사>.md`          | 목표·마일스톤·완료 조건 | `goal-` · `m1-`                                            |
+| 화면 규칙 | Storybook `Foundations/DESIGN.md`                 | 디자인 규칙·토큰 시연   | `DESIGN.md §`                                              |
+| 작업 기억 | `MEMORY.md`                                       | 현재 초점·미결 질문     | `Now`                                                      |
+| AI 팀     | `.claude/agents/bitten-*.md`                      | 역할 에이전트 정의      | `docs/private`(비공개) · `bitten-`                         |
 
 - 원본: 구현 값은 코드, 계약은 명세, 선택 이유는 ADR. 상위 문서가 바뀌면 하위 문서의 정합성을 확인한다.
 - 계획 상태는 손으로 쓰지 않는다: 마일스톤의 `- 검사:` 줄(테스트 이름 접두·명세 ID)에서 계산하고 `pnpm plan`으로 본다(`PLAN-001`). 검사로 못 재는 사람 일만 `상태:`를 쓴다.
