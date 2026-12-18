@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { deviceLink as linkRule } from '@bitten/contracts';
+import { deviceLink as linkRule, type MemberQuotaDto } from '@bitten/contracts';
 import {
   BActionRow,
   BEmpty,
@@ -28,6 +28,8 @@ interface ShareMember {
   name: string;
   paused: boolean;
   noAssist?: boolean;
+  quota?: MemberQuotaDto;
+  runs?: number;
 }
 const props = defineProps<{
   workflows: readonly ShareWorkflow[];
@@ -47,6 +49,7 @@ const emit = defineEmits<{
   invite: [];
   copy: [url: string];
   pause: [id: string, paused: boolean];
+  quota: [id: string, quota: MemberQuotaDto];
   remove: [id: string];
   tag: [tag: string];
   deviceLink: [url: string];
@@ -113,6 +116,54 @@ const grub = computed({
   set: (v: boolean) => emit('memberAssist', v),
 });
 const inviteNote = computed(() => (anyShared.value ? 'share.invite.note' : 'share.workflow.none'));
+const editingQuotaId = ref<string>();
+const maxRunsDraft = ref('');
+const untilDraft = ref('');
+const formatUntil = (ms: number): string => {
+  const d = new Date(ms);
+  const mm = String(d.getMonth() + 1).padStart(2, '0');
+  const dd = String(d.getDate()).padStart(2, '0');
+  const hh = String(d.getHours()).padStart(2, '0');
+  const mi = String(d.getMinutes()).padStart(2, '0');
+  return `${mm}/${dd} ${hh}:${mi}`;
+};
+const toLocalInput = (ms: number): string => {
+  const d = new Date(ms - new Date(ms).getTimezoneOffset() * 60_000);
+  return d.toISOString().slice(0, 16);
+};
+const memberMeta = (m: ShareMember): string => {
+  if (m.paused) return t('share.member.paused');
+  const parts: string[] = [];
+  if (m.quota?.maxRuns !== undefined) {
+    parts.push(t('share.member.quotaRuns', { used: m.runs ?? 0, max: m.quota.maxRuns }));
+  }
+  if (m.quota?.until !== undefined) {
+    parts.push(t('share.member.quotaUntil', { date: formatUntil(m.quota.until) }));
+  }
+  return parts.length ? parts.join(' · ') : t('share.member.active');
+};
+const openQuota = (m: ShareMember) => {
+  if (editingQuotaId.value === m.id) {
+    editingQuotaId.value = undefined;
+    return;
+  }
+  editingQuotaId.value = m.id;
+  maxRunsDraft.value = m.quota?.maxRuns !== undefined ? String(m.quota.maxRuns) : '';
+  untilDraft.value = m.quota?.until !== undefined ? toLocalInput(m.quota.until) : '';
+};
+const saveQuota = (id: string) => {
+  const maxRuns = maxRunsDraft.value.trim() ? Number.parseInt(maxRunsDraft.value, 10) : undefined;
+  const until = untilDraft.value.trim() ? new Date(untilDraft.value).getTime() : undefined;
+  emit('quota', id, {
+    ...(maxRuns && Number.isFinite(maxRuns) && maxRuns >= 1 ? { maxRuns } : {}),
+    ...(until && Number.isFinite(until) ? { until } : {}),
+  });
+  editingQuotaId.value = undefined;
+};
+const clearQuota = (id: string) => {
+  emit('quota', id, {});
+  editingQuotaId.value = undefined;
+};
 </script>
 <template>
   <BTile :span="4" :label="t('share.panel.label')">
@@ -189,22 +240,39 @@ const inviteNote = computed(() => (anyShared.value ? 'share.invite.note' : 'shar
         @copy-all="emit('copy', inviteMessage({ join: invite, device: deviceLink }))"
       />
       <BListGroup :title="t('share.member.title')" icon="person" :count="members.length">
-        <BListRow
-          v-for="m in members"
-          :key="m.id"
-          :title="m.name"
-          :meta="t(m.paused ? 'share.member.paused' : 'share.member.active')"
-        >
-          <template #actions>
-            <BPressButton
-              shape="round"
-              variant="plain"
-              :label="t(m.paused ? 'share.member.resume' : 'share.member.pause')"
-              @click="emit('pause', m.id, !m.paused)"
-            ><BIcon :name="m.paused ? 'eye' : 'hide'" /></BPressButton>
-            <BPressButton shape="round" variant="plain" :label="t('share.member.remove')" @click="emit('remove', m.id)"><BIcon name="close" /></BPressButton>
-          </template>
-        </BListRow>
+        <template v-for="m in members" :key="m.id">
+          <BListRow :title="m.name" :meta="memberMeta(m)">
+            <template #actions>
+              <BPressButton variant="plain" @click="openQuota(m)">{{ t('share.member.quota') }}</BPressButton>
+              <BPressButton
+                shape="round"
+                variant="plain"
+                :label="t(m.paused ? 'share.member.resume' : 'share.member.pause')"
+                @click="emit('pause', m.id, !m.paused)"
+              ><BIcon :name="m.paused ? 'eye' : 'hide'" /></BPressButton>
+              <BPressButton shape="round" variant="plain" :label="t('share.member.remove')" @click="emit('remove', m.id)"><BIcon name="close" /></BPressButton>
+            </template>
+          </BListRow>
+          <div v-if="editingQuotaId === m.id" class="share__quota">
+            <input
+              v-model="maxRunsDraft"
+              type="number"
+              min="1"
+              max="100000"
+              class="share__quota-input"
+              :aria-label="t('share.member.quotaMaxLabel')"
+              :placeholder="t('share.member.quotaMaxLabel')"
+            />
+            <input
+              v-model="untilDraft"
+              type="datetime-local"
+              class="share__quota-input"
+              :aria-label="t('share.member.quotaUntilLabel')"
+            />
+            <BPressButton variant="primary" @click="saveQuota(m.id)">{{ t('share.member.quotaSave') }}</BPressButton>
+            <BPressButton variant="plain" @click="clearQuota(m.id)">{{ t('share.member.quotaClear') }}</BPressButton>
+          </div>
+        </template>
       </BListGroup>
       <BEmpty v-if="!members.length" icon="person" size="inline">{{ t('share.member.none') }}</BEmpty>
     </div>
@@ -220,4 +288,6 @@ const inviteNote = computed(() => (anyShared.value ? 'share.invite.note' : 'shar
 .share__linkrow{padding-block:var(--gap-tile)}
 .share__link{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:var(--gap-tile);width:100%}
 .share__tag-note--bad{color:var(--danger)}
+.share__quota{display:flex;flex-wrap:wrap;align-items:center;gap:var(--gap-tile);padding:8px var(--pad-tile)}
+.share__quota-input{min-width:120px;padding:6px 8px;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--well);color:var(--ink);font:inherit}
 </style>

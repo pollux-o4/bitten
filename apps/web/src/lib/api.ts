@@ -5,7 +5,6 @@ import {
   type AssetFileSize,
   type AssetIdsDto,
   type AssetLocation,
-  AssistBriefDto,
   type AssistChatDto,
   AssistEvent,
   AssistLinkDto,
@@ -47,10 +46,12 @@ import {
   PlanDto,
   RemoteDto,
   type RunDto,
+  RunnableDto,
   type SaveLayoutDto,
   SpaceDto,
   StorageDto,
   UploadDto,
+  UsageDto,
   type VaultCheckRecoveryDto,
   type VaultResetPinDto,
   type VaultSetupDto,
@@ -156,6 +157,12 @@ export const api = {
   removeWorkflowFolder: (path: string) => remove(`${API.workflowFolders}?path=${encodeURIComponent(path)}`),
   runWorkflow: (id: string, req: RunDto) =>
     call(v.array(JobDto), apiPath(API.workflowRun, { workflowId: id }), json('POST', req)),
+  usage: () => call(UsageDto, API.usage),
+  runnable: (id: string, engine?: string) =>
+    call(
+      RunnableDto,
+      `${apiPath(API.runnable, { workflowId: id })}${engine ? `?engine=${encodeURIComponent(engine)}` : ''}`,
+    ),
   customs: () => call(v.array(CustomDto), API.customs),
   createCustom: (req: CreateCustomDto) => call(CustomDto, API.customs, json('POST', req)),
   patchCustom: (id: string, req: PatchCustomDto) => call(CustomDto, apiPath(API.custom, { id }), json('PATCH', req)),

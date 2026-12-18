@@ -53,9 +53,9 @@ export const Members = {
     assistReady: true,
     memberAssist: true,
     members: [
-      { id: '1', name: '민지', paused: false },
-      { id: '3', name: '지수', paused: false, noAssist: true },
-      { id: '2', name: '아주아주긴별명을가진친구입니다스무자', paused: true },
+      { id: '1', name: '민지', paused: false, runs: 12, quota: { maxRuns: 20, until: Date.UTC(2026, 11, 19, 14, 0) } },
+      { id: '3', name: '지수', paused: false, noAssist: true, runs: 3, quota: { maxRuns: 10 } },
+      { id: '2', name: '아주아주긴별명을가진친구입니다스무자', paused: true, runs: 0 },
     ],
   }),
 };

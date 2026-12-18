@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { WorkflowOptionDto } from '@bitten/contracts';
+import type { RunnableDto, WorkflowOptionDto } from '@bitten/contracts';
 import { BDetentSheet, BDisclosure, BError, BIcon, BPressButton, type Detent, t, useHeight } from '@bitten/ui';
 import { computed, nextTick, ref, watch } from 'vue';
 import type { SelectedNode } from '../lib/nodeSelection';
@@ -11,6 +11,7 @@ import ComfyEdit from './ComfyEdit.vue';
 import NodeActions from './NodeActions.vue';
 import NodeFields from './NodeFields.vue';
 import NodeHead from './NodeHead.vue';
+import RunnableDot from './RunnableDot.vue';
 import ToolButton from './ToolButton.vue';
 import WorkflowGuide from './WorkflowGuide.vue';
 import WorkflowValues from './WorkflowValues.vue';
@@ -34,6 +35,7 @@ const props = defineProps<{
   /** WF-004: 누르는 중인 단추·실패한 단추. */
   acting?: string | undefined;
   actError?: { action: string; text: string } | undefined;
+  runnable?: RunnableDto | undefined;
 }>();
 const emit = defineEmits<{
   run: [];
@@ -85,6 +87,7 @@ watch(
       <div v-if="$slots.status && parts.has('status')" class="status"><slot name="status" /></div>
       <div v-if="parts.has('go')" class="go">
         <ToolButton variant="secondary" icon="home" :label="t('workflow.action.promote')" :loading="promoting" @click="emit('promote')" />
+        <RunnableDot v-if="runnable" :runnable="runnable" />
         <BPressButton variant="primary" type="submit" class="b-go" :loading="running" :disabled="!!blocked">{{ t('custom.run.go') }}</BPressButton>
       </div>
     </form>

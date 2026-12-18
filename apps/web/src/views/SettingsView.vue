@@ -1,6 +1,8 @@
 <script setup lang="ts">
+import type { UsageDto } from '@bitten/contracts';
 import { BIcon, BListGroup, BListRow, BPressButton, BSearch, locale, t } from '@bitten/ui';
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
+import { api } from '../lib/api';
 import { useOwnerAssist } from '../lib/assist-owner';
 import { checkUpdate, here, installStatus, run, steps, updateChecking } from '../lib/install';
 import { isLoopbackHost } from '../lib/loopback';
@@ -23,10 +25,12 @@ import NotifySettings from './settings/NotifySettings.vue';
 import OwnerPairSettings from './settings/OwnerPairSettings.vue';
 import PlanSettings from './settings/PlanSettings.vue';
 import PrivacySettings from './settings/PrivacySettings.vue';
+import ResourceTile from './settings/ResourceTile.vue';
 import SettingsGroup from './settings/SettingsGroup.vue';
 import ShareSettings from './settings/ShareSettings.vue';
 
 const { state, loadStorage, loadEngines } = useBitten();
+const usage = ref<UsageDto>();
 const route = useRouteItem('settings');
 /** SHARE-016: 폰 연결 QR은 이 PC 화면에서만 만든다. */
 const atThisPc = isLoopbackHost(location.hostname);
@@ -63,6 +67,12 @@ function loadAll() {
   if (state.offline) return;
   void loadStorage();
   void loadEngines();
+  void api
+    .usage()
+    .then((u) => {
+      usage.value = u;
+    })
+    .catch(() => {});
 }
 const STORAGE_POLL_MS = 30_000;
 let timer: ReturnType<typeof setInterval> | undefined;
@@ -101,6 +111,7 @@ watch(() => state.offline, loadAll);
       </header>
       <SettingsGroup v-if="page === 'engine'" :order="0">
         <EngineSettings @reload="loadAll" />
+        <ResourceTile :engines="state.health?.engines ?? []" :session="state.health?.session" :usage="usage" />
         <template v-if="state.engines.length">
           <StorageCard :storage="state.storage" :failed="!!state.storageError" :engines="state.engines" @retry="loadAll" />
           <BackupPanel />

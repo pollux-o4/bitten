@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { CustomDto, MemberBlock, RemoteDto, ShareStateDto } from '@bitten/contracts';
+import type { CustomDto, MemberBlock, MemberQuotaDto, RemoteDto, ShareStateDto } from '@bitten/contracts';
 import { t } from '@bitten/ui';
 import { computed, onMounted, ref, watch } from 'vue';
 import { api } from '../../lib/api';
@@ -77,6 +77,7 @@ const members = computed(() => state.value?.members ?? []);
 const publish = (id: string, shared: boolean) =>
   act(() => shareApi.publish([...(state.value?.published ?? []).filter((p) => p !== id), ...(shared ? [id] : [])]));
 const pause = (id: string, paused: boolean) => act(() => shareApi.pause(id, paused));
+const setQuota = (id: string, quota: MemberQuotaDto) => act(() => shareApi.setQuota(id, quota));
 const remove = (id: string) => act(() => shareApi.kick(id));
 const setTag = (tag: string) =>
   act(async () => {
@@ -119,6 +120,7 @@ const copy = (text: string) => void copyText(text);
     @invite="makeInvite"
     @copy="copy"
     @pause="pause"
+    @quota="setQuota"
     @remove="remove"
     @tag="setTag"
     @device-link="setDeviceLink"

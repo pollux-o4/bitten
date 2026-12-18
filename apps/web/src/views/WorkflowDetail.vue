@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import type { WorkflowDetailDto } from '@bitten/contracts';
+import type { RunnableDto, WorkflowDetailDto } from '@bitten/contracts';
 import { BConfirm, BIcon, BPressButton, t } from '@bitten/ui';
 import { type ComponentPublicInstance, computed, nextTick, ref, toRef, watch } from 'vue';
+import { api } from '../lib/api';
 import { useCanvasLayout } from '../lib/canvasLayout';
 import { useReturn } from '../lib/comfySync';
 import { useExtensionActions } from '../lib/extensionActions';
@@ -139,6 +140,25 @@ const breakable = (s: string) => s.replace(/([_\-.])/g, '$1\u200b');
 
 const folderOf = (path: string) => path.split('/').slice(-2, -1)[0] ?? 'workflows';
 const { job, engine, running, run, cancel } = useWorkflowRun(() => props.workflow, changes);
+const runnable = ref<RunnableDto>();
+watch(
+  [() => props.workflow.id, () => engine.value, () => bitten.state.offline],
+  ([id, eng, offline]) => {
+    if (offline) {
+      runnable.value = undefined;
+      return;
+    }
+    void api
+      .runnable(id, eng)
+      .then((r) => {
+        runnable.value = r;
+      })
+      .catch(() => {
+        runnable.value = undefined;
+      });
+  },
+  { immediate: true },
+);
 const turns = computed(() =>
   runHistory(bitten.state.jobs, bitten.state.assets, props.workflow.id).map((turn) => ({
     ...turn,
@@ -221,7 +241,7 @@ async function promote() {
       <Transition name="v-view">
         <WorkflowInspector v-if="!editing" :edge="!keepDock" ref="inspector" v-model="values" v-model:focus="focus" v-model:hover="hover" v-model:folded="folded" :sections="sections" :titles="titles" :descs="descs" :notes="notes"
           :node="node" :total="order.length" :editor="workflow.editor" :path="workflow.path" :blocked="view.blocked" :skipped="workflow.notes" :running="running" :error="bitten.state.error" :floating="wide" :style="panelStyle"
-          :promoting="promoting" :acting="actions.busy.value" :act-error="actions.error.value" @run="run" @promote="promote" @step="step" @close="focus = ''" @act="actions.press">
+          :promoting="promoting" :acting="actions.busy.value" :act-error="actions.error.value" :runnable="runnable" @run="run" @promote="promote" @step="step" @close="focus = ''" @act="actions.press">
           <template v-if="job" #status><WorkflowRunStatus :job="job" :engine="engine" @cancel="cancel" @open="emit('open', $event)" /></template>
         </WorkflowInspector>
       </Transition>
