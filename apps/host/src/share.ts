@@ -25,6 +25,7 @@ import { removeMemberSubscriptions } from './push/subscriptions.ts';
 import type { RemoteProbe } from './remote.ts';
 import { admit, callerOf, createWindowLimit, isOpenPath, memberTokenOf, type Who } from './share-access.ts';
 import { accountRecord } from './share-account.ts';
+import { quotaActions } from './share-quota.ts';
 import { type AuditRecord, type MemberRecord, memberSessions, type ShareConfig } from './share-records.ts';
 import { roomSettings } from './share-room.ts';
 import { releaseShared } from './shared-gallery.ts';
@@ -121,7 +122,8 @@ export function createSharePolicy({ store, now, remote, cancel, ownerLogin = asy
   }
 
   const nameHeld = (name: string) => store.shareMembers.list().some((m) => m.account && m.name === name);
-
+  const quota = quotaActions(store, audit);
+  const { runsOf } = quota;
   return {
     async state(): Promise<ShareStateDto> {
       const off = (await remote()).funnel ? ('funnel' as const) : undefined;
@@ -139,6 +141,8 @@ export function createSharePolicy({ store, now, remote, cancel, ownerLogin = asy
           joinedAt: m.createdAt,
           paused: !!m.paused,
           noAssist: !!m.noAssist,
+          ...(m.quota ? { quota: m.quota } : {}),
+          runs: runsOf(m),
         })),
       };
     },
@@ -257,6 +261,7 @@ export function createSharePolicy({ store, now, remote, cancel, ownerLogin = asy
       audit('pause', { member: id, ref: String(paused) });
     },
 
+    ...quota,
     setEnabled(enabled: boolean): void {
       const c = config();
       store.shareConfig.save({ ...c, enabled, ...(enabled && !c.tag ? { tag: randomTag() } : {}) });

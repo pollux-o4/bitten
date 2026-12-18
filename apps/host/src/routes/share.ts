@@ -8,6 +8,7 @@ import {
   MEMBER_BODY_MAX,
   MemberLeaveDto,
   type MemberMeDto,
+  MemberQuotaDto,
   MemberRunDto,
   MemberSaltsDto,
   MemberShelfActDto,
@@ -107,6 +108,10 @@ export const shareRoutes: Route[] = [
   }),
   route('POST', API.sharePause, async ({ share, params, req }) => {
     share.setPaused(params.id ?? '', parseDto(SharePauseDto, await readJson(req)).paused);
+    return { status: 204 };
+  }),
+  route('PUT', API.shareQuota, async ({ share, params, req }) => {
+    share.setQuota(params.id ?? '', parseDto(MemberQuotaDto, await readJson(req)));
     return { status: 204 };
   }),
   route('PUT', API.sharePublished, async ({ share, req }) => {

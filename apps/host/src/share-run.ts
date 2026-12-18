@@ -1,5 +1,6 @@
 // SHARE-001 5·7·9 · SHARE-008: 참여자 생성. 판정 → 봉인 실행(runMember) → 참여자 기록 순서를 이 한 곳에서.
 import { type JobDto, MEMBER_STRING_MAX, type MemberRunDto } from '@bitten/contracts';
+import { quotaVerdict } from '@bitten/domain';
 import { HttpError } from './errors.ts';
 import type { SharePolicy } from './share.ts';
 import type { MemberRecord } from './share-records.ts';
@@ -11,6 +12,9 @@ type RunDeps = Parameters<typeof runMember>[0];
 async function admit(deps: RunDeps, share: SharePolicy, member: MemberRecord, dto: MemberRunDto): Promise<void> {
   await share.ensureOn();
   if (member.paused) throw new HttpError(503, 'member paused', 'share.paused');
+  const verdict = quotaVerdict(member.quota, share.runsOf(member), deps.now(), dto.count ?? 1);
+  if (verdict === 'expired') throw new HttpError(410, 'member quota expired', 'share.quotaExpired');
+  if (verdict === 'exhausted') throw new HttpError(429, 'member quota exhausted', 'share.quotaExhausted');
   if (!share.published().includes(dto.workflowId))
     throw new HttpError(404, 'workflow not published', 'share.notPublished');
   const long = Object.entries(dto.values).filter(

@@ -1,5 +1,5 @@
 import type { AttachmentDto, EnvelopeDto, SealKeyDto } from '@bitten/contracts';
-import type { SigninState } from '@bitten/domain';
+import type { MemberQuota, SigninState } from '@bitten/domain';
 import type { MemberShelf } from './member-shelf.ts';
 
 // SHARE-001
@@ -24,6 +24,8 @@ export interface MemberRecord {
   signin?: SigninState;
   sealKey?: SealKeyDto;
   shelf?: MemberShelf;
+  /** SHARE-017 */
+  quota?: MemberQuota;
 }
 /** SHARE-008: 참여자 결과 봉인본(base64url). host는 풀 수 없다. */
 export interface SealedRecord {
@@ -122,7 +124,8 @@ export interface AuditRecord {
     | 'channel.delete'
     | 'passkey'
     | 'signin'
-    | 'locked';
+    | 'locked'
+    | 'quota';
   member?: string;
   ref?: string;
 }
