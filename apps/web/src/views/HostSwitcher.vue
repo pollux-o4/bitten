@@ -27,8 +27,7 @@ const isCurrent = (url: string) => normalizeHostUrl(url) === normalizeHostUrl(pr
 const statusOf = (h: HostEntry) => hostStatus(h, props.now ?? Date.now());
 const metaOf = (h: HostEntry) => {
   const kind = t(h.kind === 'colab' ? 'host.book.kindColab' : 'host.book.kindPc');
-  const status = t(STATUS_KEY[statusOf(h)]);
-  return isCurrent(h.url) ? `${kind} · ${t('host.book.current')} · ${status}` : `${kind} · ${status}`;
+  return `${kind} · ${t(STATUS_KEY[statusOf(h)])}`; // 지금 호스트는 체크 표시(aria-checked)로 알린다
 };
 
 function startRename(h: HostEntry) {
@@ -51,8 +50,11 @@ function saveRename(url: string) {
           :checked="isCurrent(h.url)"
           @select="!isCurrent(h.url) && emit('select', h.url)"
         >
+          <template #lead>
+            <BIcon :name="h.kind === 'colab' ? 'cloud' : 'monitor'" :size="20" />
+            <span class="hosts__dot" :data-status="statusOf(h)" aria-hidden="true" />
+          </template>
           <template #actions>
-            <span class="hosts__dot" :data-status="statusOf(h)" :title="t(STATUS_KEY[statusOf(h)])" aria-hidden="true" />
             <BPressButton shape="round" variant="plain" :label="t('host.book.rename')" @click.stop="startRename(h)">
               <BIcon name="edit" />
             </BPressButton>
@@ -65,6 +67,7 @@ function saveRename(url: string) {
             >
               <BIcon name="close" />
             </BPressButton>
+            <span v-else class="hosts__slot" aria-hidden="true" />
           </template>
         </BListRow>
         <div v-if="editingUrl === h.url" class="hosts__edit">
@@ -78,7 +81,10 @@ function saveRename(url: string) {
 </template>
 <style scoped>
 .hosts{display:grid;gap:var(--gap-tile)}
-.hosts__dot{width:8px;height:8px;border-radius:50%;flex:none;background:var(--ink-muted)}
+/* 기기 아이콘 모서리의 상태 점(접속 표시 패턴). 바탕색 테두리로 아이콘과 떼어 보인다 */
+.hosts__dot{position:absolute;right:-3px;bottom:-3px;width:10px;height:10px;border-radius:50%;box-sizing:content-box;border:2px solid var(--canvas);background:var(--ink-muted)}
+/* 지금 호스트는 지우기가 없어도 줄마다 단추 열이 같은 자리에 오게 자리만 남긴다 */
+.hosts__slot{flex:none;width:var(--touch)}
 .hosts__dot[data-status='live']{background:var(--success)}
 .hosts__dot[data-status='ended']{background:var(--danger)}
 .hosts__edit{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:var(--gap-tile);padding:6px var(--pad-tile)}

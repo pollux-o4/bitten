@@ -23,7 +23,7 @@ const pick = computed(() => props.checked !== undefined);
 <template>
   <li class="lr">
     <button type="button" class="lr__btn" :disabled="disabled" :aria-label="tag ? `${title}, ${tag}` : undefined" :role="pick ? 'checkbox' : undefined" :aria-checked="pick ? checked : undefined" @click="$emit('select')">
-      <span v-if="icon" class="lr__glyph"><BIcon :name="icon" :size="20" /></span>
+      <span v-if="icon || $slots.lead" class="lr__glyph"><slot name="lead"><BIcon v-if="icon" :name="icon" :size="20" /></slot></span>
       <span class="lr__text">
         <b class="lr__title" :data-tip="title">{{ title }}</b>
         <span v-if="meta" class="lr__meta" :title="meta">{{ meta }}</span>
@@ -47,7 +47,7 @@ const pick = computed(() => props.checked !== undefined);
 .lr__btn:disabled:active{transform:none;background:none}
 .lr__btn:active{transform:scale(.98);background:color-mix(in srgb,var(--ink) 8%,transparent)}
 .lr__btn:focus-visible{outline:2px solid var(--tint);outline-offset:-2px}
-.lr__glyph{flex:none;display:grid;place-items:center;width:var(--glyph, 36px);height:var(--glyph, 36px);border-radius:10px;background:var(--canvas);border:1px solid var(--tile-edge);color:var(--ink-muted)}
+.lr__glyph{position:relative;flex:none;display:grid;place-items:center;width:var(--glyph, 36px);height:var(--glyph, 36px);border-radius:10px;background:var(--canvas);border:1px solid var(--tile-edge);color:var(--ink-muted)}
 .lr__text{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
 .lr__title{font-size:var(--fs-body);font-weight:600;letter-spacing:var(--track-tight);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* 부가 글줄은 두 줄까지: 긴 주소·모델 이름이 줄을 세로로 늘이지 않게(전체는 data-tip). */

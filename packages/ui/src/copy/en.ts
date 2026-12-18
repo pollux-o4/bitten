@@ -578,7 +578,6 @@ const dict = {
   'host.book.myColab': 'My Colab',
   'host.book.kindPc': 'PC',
   'host.book.kindColab': 'Colab',
-  'host.book.current': 'Current',
   'host.book.live': 'Connected',
   'host.book.seen': 'Previously seen',
   'host.book.ended': 'Ended',

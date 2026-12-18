@@ -580,7 +580,6 @@ export const ko = {
   'host.book.myColab': '내 Colab',
   'host.book.kindPc': 'PC',
   'host.book.kindColab': 'Colab',
-  'host.book.current': '지금 기기',
   'host.book.live': '연결됨',
   'host.book.seen': '이전에 연결됨',
   'host.book.ended': '끝남',
