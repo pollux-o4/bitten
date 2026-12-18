@@ -164,6 +164,7 @@ export const api = {
   runWorkflow: (id: string, req: RunDto) =>
     call(v.array(JobDto), apiPath(API.workflowRun, { workflowId: id }), json('POST', req)),
   usage: () => call(UsageDto, API.usage),
+  cancelShareJob: (id: string) => call(v.undefined(), apiPath(API.shareJobCancel, { id }), { method: 'POST' }),
   runnable: (id: string, engine?: string) =>
     call(
       RunnableDto,

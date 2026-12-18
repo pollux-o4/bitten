@@ -63,16 +63,28 @@ function openFirst() {
   const id = hitRows.value[0]?.id;
   if (id) route.open(id);
 }
-function loadAll() {
+function loadUsage() {
   if (state.offline) return;
-  void loadStorage();
-  void loadEngines();
   void api
     .usage()
     .then((u) => {
       usage.value = u;
     })
     .catch(() => {});
+}
+function loadAll() {
+  if (state.offline) return;
+  void loadStorage();
+  void loadEngines();
+  loadUsage();
+}
+async function cancelActiveJob(job: UsageDto['active'][number]) {
+  try {
+    if (job.owner === 'owner') await api.cancel(job.jobId);
+    else await api.cancelShareJob(job.jobId);
+  } finally {
+    loadUsage();
+  }
 }
 const STORAGE_POLL_MS = 30_000;
 let timer: ReturnType<typeof setInterval> | undefined;
@@ -111,7 +123,7 @@ watch(() => state.offline, loadAll);
       </header>
       <SettingsGroup v-if="page === 'engine'" :order="0">
         <EngineSettings @reload="loadAll" />
-        <ResourceTile :engines="state.health?.engines ?? []" :session="state.health?.session" :usage="usage" :storage="state.storage" />
+        <ResourceTile :engines="state.health?.engines ?? []" :session="state.health?.session" :usage="usage" :storage="state.storage" @cancel-job="cancelActiveJob" />
         <template v-if="state.engines.length">
           <StorageCard :storage="state.storage" :failed="!!state.storageError" :engines="state.engines" @retry="loadAll" />
           <BackupPanel />

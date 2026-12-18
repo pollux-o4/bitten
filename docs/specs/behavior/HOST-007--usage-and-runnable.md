@@ -8,7 +8,8 @@
 
 1. `GET API.usage` → `UsageDto {since, users[]}`(방장 전용). 사람 하나 = `{id, name, kind, runs, gpuSec, running}`.
 2. 계산은 domain `foldUsage(jobs, keyOf)` 한 번 훑기(O(작업 수)). 사람별(`users[]`)과 워크플로별(`workflows[]`, 키 = 작업 `workflow` 또는 `custom`)을 같은 함수로 만든다. `runs`는 `done` 작업 수, `gpuSec`은 `done` 작업의 (끝−시작) 초 합, `running`은 `queued`·`running` 수. 방장 작업은 `id:'owner'`로 묶는다.
-3. 참여자 이름은 `SHARE-001` 표시 이름. 내보낸 참여자는 목록에서 뺀다.
+3. `active[]`: 지금 대기·진행 중인 작업 하나 = `{jobId, owner, name, workflow, status, progress}`. 봉인 작업(`SHARE-008`)의 프롬프트·값·결과는 싣지 않는다(누가·어떤 공개 워크플로·몇 %만). 진행 중 먼저, 같은 상태는 만든 순.
+4. 참여자 이름은 `SHARE-001` 표시 이름. 내보낸 참여자는 목록에서 뺀다.
 
 ## 실행 가능 판정(신호등)
 

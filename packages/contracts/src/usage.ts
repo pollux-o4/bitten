@@ -17,10 +17,20 @@ export const UsageWorkflowDto = v.object({
   running: v.number(),
 });
 export type UsageWorkflowDto = v.InferOutput<typeof UsageWorkflowDto>;
+export const ActiveJobDto = v.object({
+  jobId: v.string(),
+  owner: v.string(),
+  name: v.string(),
+  workflow: v.optional(v.string()),
+  status: v.picklist(['queued', 'running']),
+  progress: v.pipe(v.number(), v.minValue(0), v.maxValue(1)),
+});
+export type ActiveJobDto = v.InferOutput<typeof ActiveJobDto>;
 export const UsageDto = v.object({
   since: v.number(),
   users: v.array(UsageUserDto),
   workflows: v.array(UsageWorkflowDto),
+  active: v.array(ActiveJobDto),
 });
 export type UsageDto = v.InferOutput<typeof UsageDto>;
 

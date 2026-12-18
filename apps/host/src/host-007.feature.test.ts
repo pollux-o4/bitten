@@ -260,6 +260,85 @@ describeFeature(feature, ({ Scenario }) => {
       expect(remote?.gpuUtil).toBeUndefined();
     });
   });
+
+  Scenario('방장은 지금 누가 무엇을 얼마나 돌리는지 보고 하나만 취소한다', ({ Given, When, Then }) => {
+    const store = createMemoryStore();
+    let base = '';
+    let body: UsageDto;
+
+    Given('참여자 민수의 작업이 60% 진행 중이고 대기 작업 1건이 더 있다', async () => {
+      store.shareMembers.save({ id: 'm1', createdAt: 500, name: '민수', jobs: ['j-run', 'j-wait'] });
+      store.saveJob(
+        makeJob({
+          id: 'j-wait',
+          workflow: 'local:portrait.json',
+          prompt: 'secret-wait-prompt',
+          status: 'queued',
+          progress: 0,
+          createdAt: 1_000,
+          sealTo: SEAL,
+        }),
+      );
+      store.saveJob(
+        makeJob({
+          id: 'j-run',
+          workflow: 'local:portrait.json',
+          prompt: 'secret-run-prompt',
+          status: 'running',
+          progress: 0.6,
+          createdAt: 2_000,
+          startedAt: 2_500,
+          sealTo: SEAL,
+        }),
+      );
+      const host = await startTestHost({ engines: createEngineRegistry([createFakeComfy('local')]) }, store);
+      base = host.base;
+    });
+
+    When('사용량을 조회하면', async () => {
+      const res = await fetch(`${base}${API.usage}`);
+      expect(res.status).toBe(200);
+      body = (await res.json()) as UsageDto;
+    });
+
+    Then('지금 쓰는 중 목록에 민수·워크플로·60%가 보이고 프롬프트는 없다', () => {
+      expect(body.active).toEqual([
+        {
+          jobId: 'j-run',
+          owner: 'm1',
+          name: '민수',
+          workflow: 'local:portrait.json',
+          status: 'running',
+          progress: 0.6,
+        },
+        {
+          jobId: 'j-wait',
+          owner: 'm1',
+          name: '민수',
+          workflow: 'local:portrait.json',
+          status: 'queued',
+          progress: 0,
+        },
+      ]);
+      expect(JSON.stringify(body.active)).not.toContain('secret-');
+    });
+
+    When('방장이 진행 중인 작업 하나를 취소하면', async () => {
+      const res = await fetch(`${base}${apiPath(API.shareJobCancel, { id: 'j-run' })}`, { method: 'POST' });
+      expect(res.status).toBe(204);
+    });
+
+    Then('그 작업만 취소되고 대기 작업은 남는다', async () => {
+      expect(store.getJob('j-run')?.status).toBe('canceled');
+      expect(store.getJob('j-wait')?.status).toBe('queued');
+      const res = await fetch(`${base}${API.usage}`);
+      const after = (await res.json()) as UsageDto;
+      expect(after.active.map((a) => a.jobId)).toEqual(['j-wait']);
+      expect(store.shareAudit.list().some((a) => a.kind === 'cancel' && a.member === 'm1' && a.ref === 'j-run')).toBe(
+        true,
+      );
+    });
+  });
 });
 
 describe('host_007_routes', () => {
@@ -310,5 +389,40 @@ describe('host_007_routes', () => {
     const missing = createGpuUtilProbe(async () => undefined);
     expect(await failed()).toBeUndefined();
     expect(await missing()).toBeUndefined();
+  });
+
+  it('host_007_share_job_cancel: 참여자 요청은 403, 방장 자기 작업은 404, 봉인 값은 active에 싣지 않는다', async () => {
+    const store = createMemoryStore();
+    store.shareMembers.save({ id: 'm1', createdAt: 100, name: '민수', jobs: ['j-member'] });
+    store.saveJob(makeJob({ id: 'j-owner', status: 'running', progress: 0.3, prompt: 'owner-secret' }));
+    store.saveJob(
+      makeJob({
+        id: 'j-member',
+        status: 'running',
+        progress: 0.4,
+        prompt: 'member-secret',
+        values: { secret: 'nope' },
+        sealTo: SEAL,
+      }),
+    );
+    const host = await startTestHost({ engines: createEngineRegistry([createFakeComfy('local')]) }, store);
+
+    const usageRes = await fetch(`${host.base}${API.usage}`);
+    const usageBody = (await usageRes.json()) as UsageDto;
+    const raw = JSON.stringify(usageBody.active);
+    expect(raw).not.toContain('member-secret');
+    expect(raw).not.toContain('nope');
+    expect(raw).not.toContain('sealTo');
+
+    const memberRes = await fetch(`${host.base}${apiPath(API.shareJobCancel, { id: 'j-member' })}`, {
+      method: 'POST',
+      headers: { 'x-forwarded-for': '100.64.0.9' },
+    });
+    expect(memberRes.status).toBeGreaterThanOrEqual(401);
+
+    const ownerJobRes = await fetch(`${host.base}${apiPath(API.shareJobCancel, { id: 'j-owner' })}`, {
+      method: 'POST',
+    });
+    expect(ownerJobRes.status).toBe(404);
   });
 });

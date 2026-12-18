@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import {
+  type ActiveJobDto,
   diskUsage,
   type EngineDto,
   type HostSessionDto,
@@ -10,6 +11,7 @@ import {
 import { BTile, t } from '@bitten/ui';
 import { computed } from 'vue';
 import { bytes } from '../../lib/format';
+import ActiveJobs from './ActiveJobs.vue';
 import UsageTable from './UsageTable.vue';
 
 const props = withDefaults(
@@ -22,6 +24,7 @@ const props = withDefaults(
   }>(),
   { now: () => Date.now() },
 );
+const emit = defineEmits<{ cancelJob: [job: ActiveJobDto] }>();
 
 const sessionStatus = computed(() => (props.session ? sessionLeft(props.session.endsAt, props.now) : undefined));
 
@@ -43,6 +46,7 @@ const workflowRows = computed(() => (props.usage?.workflows ?? []).map((w) => ({
 <template>
   <BTile :span="4" :label="t('settings.resource.title')">
     <div class="res">
+      <ActiveJobs v-if="usage?.active?.length" :jobs="usage.active" @cancel="emit('cancelJob', $event)" />
       <p v-if="sessionText" class="session" :data-phase="sessionStatus?.phase">{{ sessionText }}</p>
       <ul v-if="engines.length" class="engines">
         <li v-for="e in engines" :key="e.id" class="engine">

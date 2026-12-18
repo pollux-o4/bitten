@@ -1,8 +1,17 @@
-import { API, FIT_MARGIN, type RunnableDto, SESSION_WARN_MS, sessionLeft, type UsageDto } from '@bitten/contracts';
+import {
+  type ActiveJobDto,
+  API,
+  FIT_MARGIN,
+  type RunnableDto,
+  SESSION_WARN_MS,
+  sessionLeft,
+  type UsageDto,
+} from '@bitten/contracts';
 import { estimateSec, foldUsage, judgeRunnable, type UsageJob } from '@bitten/domain';
 import type { HostDeps } from '../deps.ts';
 import { HttpError } from '../errors.ts';
 import { type Route, route } from '../http/route.ts';
+import { cancelJob } from '../jobs/reconcile.ts';
 import type { Catalog } from '../model-catalog.ts';
 import { splitWorkflowId } from '../workflow-id.ts';
 import { getWorkflowDetail } from '../workflows.ts';
@@ -29,36 +38,61 @@ async function modelBytesOf(ctx: { deps: HostDeps; catalog: () => Promise<Catalo
   }
 }
 
-/** 작업 → 사용 단위. 참여자 작업은 그 참여자 id, 내보낸 참여자 작업은 뺀다. */
+function toActiveJob(
+  j: ReturnType<HostDeps['store']['listJobs']>[number],
+  owner: string,
+  name: string,
+  workflow: string | undefined,
+): { item: ActiveJobDto; createdAt: number } | undefined {
+  if (j.status !== 'queued' && j.status !== 'running') return undefined;
+  return {
+    createdAt: j.createdAt,
+    item: {
+      jobId: j.id,
+      owner,
+      name,
+      ...(workflow ? { workflow } : {}),
+      status: j.status,
+      progress: Math.min(1, Math.max(0, j.progress)),
+    },
+  };
+}
+
+/** 작업 → 사용 단위 + 지금 대기·진행 중인 작업(한 번 훑기). 내보낸 참여자 작업은 뺀다. */
 function usageJobs(store: HostDeps['store']) {
   const members = store.shareMembers.list().filter((m) => !m.revoked);
   const ownerOf = new Map(members.flatMap((m) => m.jobs.map((id) => [id, m.id] as const)));
+  const nameOf = new Map(members.map((m) => [m.id, m.name]));
   const jobs: UsageJob[] = [];
+  const activeRaw: Array<{ item: ActiveJobDto; createdAt: number }> = [];
   let since = Number.POSITIVE_INFINITY;
   for (const j of store.listJobs()) {
     since = Math.min(since, j.createdAt);
     const owner = j.sealTo ? ownerOf.get(j.id) : OWNER;
+    if (!owner) continue;
     const workflow = j.workflow ?? j.custom;
-    if (owner) {
-      jobs.push({
-        owner,
-        engine: j.engine,
-        status: j.status,
-        ...(workflow ? { workflow } : {}),
-        ...(j.startedAt !== undefined ? { startedAt: j.startedAt } : {}),
-        ...(j.finishedAt !== undefined ? { finishedAt: j.finishedAt } : {}),
-      });
-    }
+    jobs.push({
+      owner,
+      engine: j.engine,
+      status: j.status,
+      ...(workflow ? { workflow } : {}),
+      ...(j.startedAt !== undefined ? { startedAt: j.startedAt } : {}),
+      ...(j.finishedAt !== undefined ? { finishedAt: j.finishedAt } : {}),
+    });
+    const active = toActiveJob(j, owner, nameOf.get(owner) ?? OWNER, workflow);
+    if (active) activeRaw.push(active);
   }
-  return { jobs, since, members };
+  activeRaw.sort((a, b) =>
+    a.item.status === b.item.status ? a.createdAt - b.createdAt : a.item.status === 'running' ? -1 : 1,
+  );
+  return { jobs, active: activeRaw.map((a) => a.item), since, nameOf };
 }
 
 export const usageRoutes: Route[] = [
-  // HOST-007 1~3
+  // HOST-007 1~4
   route('GET', API.usage, ({ deps, who }) => {
     if (who.kind !== 'owner') throw new HttpError(403, 'owner only', 'share.notAllowed');
-    const { jobs, since, members } = usageJobs(deps.store);
-    const nameOf = new Map(members.map((m) => [m.id, m.name]));
+    const { jobs, active, since, nameOf } = usageJobs(deps.store);
     const body: UsageDto = {
       since: Number.isFinite(since) ? since : deps.now(),
       users: foldUsage(jobs).map((row) => ({
@@ -67,8 +101,20 @@ export const usageRoutes: Route[] = [
         kind: row.id === OWNER ? 'owner' : 'member',
       })),
       workflows: foldUsage(jobs, (j) => j.workflow),
+      active,
     };
     return { json: body };
+  }),
+
+  // JOB-005 8: 방장이 참여자 작업 하나만 취소(방장 자기 작업은 기존 API.jobCancel 사용 → 404).
+  route('POST', API.shareJobCancel, async ({ deps, who, params, share }) => {
+    if (who.kind !== 'owner') throw new HttpError(403, 'owner only', 'share.notAllowed');
+    const id = params.id ?? '';
+    const member = deps.store.shareMembers.list().find((m) => m.jobs.includes(id));
+    if (!member) throw new HttpError(404, 'job not found', 'request.invalid');
+    await cancelJob(deps.store, deps.engines, id);
+    share.note('cancel', member.id, id);
+    return { status: 204 };
   }),
 
   // HOST-007 4~5

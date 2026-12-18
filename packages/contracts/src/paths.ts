@@ -75,6 +75,7 @@ export const API = {
   sharePublished: '/api/share/published',
   shareKick: '/api/share/members/:id/removal',
   sharePause: '/api/share/members/:id/suspension',
+  shareJobCancel: '/api/share/jobs/:id/cancel',
   shareEnabled: '/api/share/enabled',
   shareTag: '/api/share/tag',
   shareMemberAssist: '/api/share/member-assist',

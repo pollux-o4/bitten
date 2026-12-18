@@ -117,6 +117,7 @@ export interface AuditRecord {
     | 'invite'
     | 'join'
     | 'run'
+    | 'cancel'
     | 'kick'
     | 'leave'
     | 'pause'

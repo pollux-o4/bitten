@@ -17,7 +17,7 @@
 
 ## 참여자
 
-8. 참여자는 자기 작업만 보고 취소한다(`memberJobCancel`, 남의 id `404`, SHARE-001 8). 주인 판정은 host의 참여자 작업 목록으로 하며 `JobDto`는 바꾸지 않는다. 방장 화면에서 남의 작업을 확인 후 취소하는 일은 `JobDto`에 넣은 사람 표시가 필요하다(contracts 변경, 별도 승인).
+8. 참여자는 자기 작업만 보고 취소한다(`memberJobCancel`, 남의 id `404`, SHARE-001 8). 주인 판정은 host의 참여자 작업 목록으로 하며 `JobDto`는 바꾸지 않는다. 방장은 `HOST-007` 지금 쓰는 중 목록(`UsageDto.active[]`)에서 참여자 작업을 확인 후 하나씩 취소한다(`POST API.shareJobCancel`, 방장 전용, 감사 기록 `cancel`). `JobDto`는 바꾸지 않는다.
 
 ## 검증
 

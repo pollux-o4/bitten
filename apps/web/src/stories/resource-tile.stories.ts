@@ -35,6 +35,10 @@ const USAGE: UsageDto = {
     { id: 'local:portrait.json', runs: 5, gpuSec: 120, running: 0 },
     { id: 'local:upscale.json', runs: 2, gpuSec: 48, running: 1 },
   ],
+  active: [
+    { jobId: 'j-run', owner: 'm1', name: '민수', workflow: 'local:upscale.json', status: 'running', progress: 0.6 },
+    { jobId: 'j-wait', owner: 'owner', name: 'owner', workflow: 'local:portrait.json', status: 'queued', progress: 0 },
+  ],
 };
 
 export default {
@@ -59,7 +63,7 @@ export const SessionEnded = {
     setup: () => ({
       engines: ENGINES,
       session: { kind: 'colab', endsAt: NOW - 1000 },
-      usage: { since: NOW, users: [], workflows: [] },
+      usage: { since: NOW, users: [], workflows: [], active: [] },
       storage: STORAGE,
       now: NOW,
     }),
