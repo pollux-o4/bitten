@@ -58,7 +58,8 @@ function fromFetchHeaders(headers: Headers): RelayHeader[] {
   headers.forEach((value, name) => {
     raw.push([name, value]);
   });
-  return stripHopHeaders(raw);
+  // PERF-001: fetch가 이미 푼 본문이므로 압축 표시·길이는 넘기지 않는다.
+  return stripHopHeaders(raw).filter(([name]) => !/^content-(encoding|length)$/i.test(name));
 }
 
 export function createRelayClient(
@@ -86,7 +87,10 @@ export function createRelayClient(
 
     let resFrame: RelayFrame = { t: 'res', id: frame.id, status: 502, headers: [] };
     try {
-      const cleanHeaders = ensureRemoteHeader(stripHopHeaders(frame.headers), forwardedFor);
+      const cleanHeaders = ensureRemoteHeader(stripHopHeaders(frame.headers), forwardedFor).filter(
+        ([name]) => name.toLowerCase() !== 'accept-encoding',
+      );
+      cleanHeaders.push(['accept-encoding', 'identity']);
       const url = new URL(frame.path, options.targetOrigin).toString();
       const hasBody = frame.body !== undefined && frame.method !== 'GET' && frame.method !== 'HEAD';
       const response = await fetchImpl(url, {

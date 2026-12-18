@@ -191,7 +191,7 @@ export function createApp(rawDeps: HostDeps): Server {
         params: match.params,
         req,
       };
-      await writeResult(res, await match.route.handler(ctx));
+      await writeResult(res, await match.route.handler(ctx), req);
     } catch (err) {
       if (!res.headersSent) writeError(res, err);
     }

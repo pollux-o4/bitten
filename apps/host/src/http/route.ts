@@ -16,6 +16,7 @@ import type { SharePolicy, Who } from '../share.ts';
 import type { MemberAccounts } from '../share-account.ts';
 import type { SharedGallery } from '../shared-gallery.ts';
 import type { VaultService } from '../vault.ts';
+import { encodeBody } from './compress.ts';
 
 export type Params = Record<string, string>;
 export type RouteResult =
@@ -124,12 +125,18 @@ async function writeSse(res: ServerResponse, sse: Extract<RouteResult, { sse: un
   }
 }
 
-export async function writeResult(res: ServerResponse, result: RouteResult): Promise<void> {
+export async function writeResult(res: ServerResponse, result: RouteResult, req?: IncomingMessage): Promise<void> {
   if ('sse' in result) return writeSse(res, result.sse);
   if ('json' in result) {
+    const raw = Buffer.from(JSON.stringify(result.json));
+    const { body, headers } = req
+      ? await encodeBody(req, 'application/json', raw, 'dynamic')
+      : { body: raw, headers: {} };
+    const prior = res.getHeader('vary');
+    if (prior && headers.vary) headers.vary = `${String(prior)}, ${headers.vary}`;
     res
-      .writeHead(result.status ?? 200, { 'content-type': 'application/json', ...result.headers })
-      .end(JSON.stringify(result.json));
+      .writeHead(result.status ?? 200, { 'content-type': 'application/json', ...result.headers, ...headers })
+      .end(body);
   } else if ('file' in result) {
     res
       .writeHead(200, {
