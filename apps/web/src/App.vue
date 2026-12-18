@@ -5,6 +5,7 @@ import { useAssetFlow } from './lib/asset-flow';
 import { useOwnerAssist } from './lib/assist-owner';
 import { useHostRecovery } from './lib/desktop';
 import { dockTaken } from './lib/dock';
+import { followRoute } from './lib/follow-route';
 import { provideGallery } from './lib/gallery-port';
 import { askAfterRun, provideGen } from './lib/gen-port';
 import { keepIntent } from './lib/home-intent';
@@ -68,9 +69,9 @@ const PARENT: Partial<Record<View, View>> = {
 };
 const nav = navOf('owner');
 const router = createRouter();
-const legacyRedirect = router.resolveLegacyHash(location.hash);
-if (legacyRedirect) history.replaceState(history.state, '', legacyRedirect);
-const cur = ref<View>(router.current().view);
+const cur = ref<View>('home');
+followRoute(router, (view) => (cur.value = view));
+cur.value = router.current().view;
 const viewing = ref<string>();
 const viewList = ref<'assets' | 'vault'>('assets');
 const intent = ref<HomeIntent>();
@@ -112,9 +113,6 @@ const toaster = useToast();
 onMounted(() => {
   void import('./lib/dm-device').then((m) => m.warmOwnerDm());
   start();
-  router.subscribe((route) => {
-    cur.value = route.view;
-  });
 });
 </script>
 <template>

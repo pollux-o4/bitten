@@ -3,6 +3,7 @@ import { BBentoGrid, BEmpty, BGlassBar, BMark, BPressButton, BSearch, BSideBar, 
 import { computed, nextTick, onMounted, ref, watch, watchEffect } from 'vue';
 import { useMemberAssist } from '../lib/assist';
 import { dockTaken } from '../lib/dock';
+import { followRoute } from '../lib/follow-route';
 import { provideGallery } from '../lib/gallery-port';
 import { askAfterRun, provideGen } from '../lib/gen-port';
 import { guestInstall } from '../lib/install/core';
@@ -71,7 +72,9 @@ const tabFromRoute = (): Tab => {
   const v = router.current().view as Tab;
   return TABS.includes(v) ? v : 'home';
 };
-const tab = ref<Tab>(tabFromRoute());
+const tab = ref<Tab>('home');
+followRoute(router, () => (tab.value = tabFromRoute()));
+tab.value = tabFromRoute();
 useMemberAssist();
 const intent = ref<HomeIntent>();
 const reuse = (prompt: string) => {
@@ -110,7 +113,6 @@ const notifier = startNotify('member');
 watch(phase, (now, before) => {
   if (now === 'in' && (before === 'invite' || before === 'welcome')) void notifier.ask('invite');
 });
-addEventListener('popstate', () => (tab.value = tabFromRoute()));
 provideGen(
   askAfterRun(
     memberGen({
