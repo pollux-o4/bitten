@@ -13,6 +13,10 @@ const USAGE: UsageDto = {
     { id: 'owner', name: 'owner', kind: 'owner', runs: 5, gpuSec: 120, running: 0 },
     { id: 'm1', name: '민수', kind: 'member', runs: 2, gpuSec: 48, running: 1 },
   ],
+  workflows: [
+    { id: 'local:portrait.json', runs: 5, gpuSec: 120, running: 0 },
+    { id: 'local:upscale.json', runs: 2, gpuSec: 48, running: 1 },
+  ],
 };
 
 export default {
@@ -37,7 +41,7 @@ export const SessionEnded = {
     setup: () => ({
       engines: ENGINES,
       session: { kind: 'colab', endsAt: NOW - 1000 },
-      usage: { since: NOW, users: [] },
+      usage: { since: NOW, users: [], workflows: [] },
       now: NOW,
     }),
     template: '<ResourceTile :engines="engines" :session="session" :usage="usage" :now="now" />',

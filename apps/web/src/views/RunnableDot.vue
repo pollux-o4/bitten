@@ -15,6 +15,7 @@ const label = computed(() => {
   }
   if (r.reason === 'vram') return t('runnable.no.vram', { need: r.needGb ?? 0 });
   if (r.reason === 'session') return t('runnable.no.session');
+  if (r.reason === 'ending') return t('runnable.no.ending', { min: Math.max(1, Math.ceil((r.leftSec ?? 0) / 60)) });
   return t('runnable.no.down');
 });
 </script>

@@ -7,7 +7,7 @@
 ## 사용량
 
 1. `GET API.usage` → `UsageDto {since, users[]}`(방장 전용). 사람 하나 = `{id, name, kind, runs, gpuSec, running}`.
-2. 계산은 domain `foldUsage(jobs, members)` 한 번 훑기(O(작업 수)). `runs`는 `done` 작업 수, `gpuSec`은 `done` 작업의 (끝−시작) 초 합, `running`은 `queued`·`running` 수. 방장 작업은 `id:'owner'`로 묶는다.
+2. 계산은 domain `foldUsage(jobs, keyOf)` 한 번 훑기(O(작업 수)). 사람별(`users[]`)과 워크플로별(`workflows[]`, 키 = 작업 `workflow` 또는 `custom`)을 같은 함수로 만든다. `runs`는 `done` 작업 수, `gpuSec`은 `done` 작업의 (끝−시작) 초 합, `running`은 `queued`·`running` 수. 방장 작업은 `id:'owner'`로 묶는다.
 3. 참여자 이름은 `SHARE-001` 표시 이름. 내보낸 참여자는 목록에서 뺀다.
 
 ## 실행 가능 판정(신호등)
@@ -17,14 +17,16 @@
    - 세션이 끝났으면 `no`·`session`
    - 엔진이 `up`이 아니면 `no`·`down`
    - 필요 VRAM(워크플로 모델 중 가장 큰 것 × `FIT_MARGIN`, `fitOf`와 같은 규칙)이 엔진 VRAM 전체보다 크면 `no`·`vram`
-   - 대기열이 있으면 `wait`·`queue`, `waitSec` = 대기 수 × 그 엔진 최근 `done` 작업 평균 초(기록이 없으면 생략)
+   - 시간이 정해진 호스트에서 끝나기 전에 못 마치면 `no`·`ending`(`leftSec`): 소요를 알면 (대기 + 한 번) > 남은 초, 모르면 남은 시간이 `HOST-006` 7 경고 시간 안
+   - 대기열이 있으면 `wait`·`queue`, `waitSec` = 대기 수 × 예상 소요 초(기록이 없으면 생략)
+   - 예상 소요 초는 domain `estimateSec`: 그 워크플로 `done` 평균, 기록이 없으면 그 엔진 평균
    - 아니면 `go`
    - 모델 크기를 모르면 VRAM 판정만 건너뛴다(막지 않는다).
 6. 화면: 실행 버튼 옆 점 하나(초록 go · 노랑 wait · 빨강 no)와 짧은 이유("VRAM 부족 · 12GB 필요", "대기 약 3분"). 판정 `no`여도 버튼은 막지 않는다(판정은 안내, 실패는 엔진이 정본).
 
 ## 화면(검수: `App/방장/설정/일반/자원`)
 
-- 엔진별 GPU 사용률·VRAM·대기열(이미 있는 값)과 세션 남은 시간, 사람별 사용량 표(이름 · 실행 · GPU 시간 · 진행 중).
+- 엔진별 GPU 이름·VRAM·대기열(이미 있는 값)과 세션 남은 시간, 사람별 사용량 표(이름 · 실행 · GPU 시간 · 진행 중), 워크플로별 사용량 표(같은 열).
 
 ## 검증
 

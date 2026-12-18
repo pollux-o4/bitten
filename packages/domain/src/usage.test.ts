@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { avgDoneSec, foldUsage, judgeRunnable, type RunnableInput, type RunnableVerdict } from './usage.ts';
+import { estimateSec, foldUsage, judgeRunnable, type RunnableInput, type RunnableVerdict } from './usage.ts';
 
 const GIB = 2 ** 30;
 const MARGIN = 1.2;
@@ -19,12 +19,22 @@ describe('host_007_usage_fold', () => {
       { id: 'm1', runs: 1, gpuSec: 10, running: 1 },
       { id: 'm2', runs: 0, gpuSec: 0, running: 1 },
     ]);
-    expect(avgDoneSec(jobs, 'e1')).toBe(10);
+    expect(estimateSec(jobs, 'e1')).toBe(10);
+    expect(foldUsage(jobs, (j) => j.engine)).toEqual([{ id: 'e1', runs: 3, gpuSec: 30, running: 2 }]);
+  });
+
+  it('host_007_estimate: 워크플로 기록이 있으면 그 평균, 없으면 엔진 평균', () => {
+    const jobs = [
+      { owner: 'o', engine: 'e1', workflow: 'w1', status: 'done' as const, startedAt: 0, finishedAt: 4_000 },
+      { owner: 'o', engine: 'e1', workflow: 'w2', status: 'done' as const, startedAt: 0, finishedAt: 20_000 },
+    ];
+    expect(estimateSec(jobs, 'e1', 'w1')).toBe(4);
+    expect(estimateSec(jobs, 'e1', 'w9')).toBe(12);
   });
 
   it('host_007_usage_fold: 빈 목록이면 빈 배열과 평균 없음을 돌려준다', () => {
     expect(foldUsage([])).toEqual([]);
-    expect(avgDoneSec([], 'e1')).toBeUndefined();
+    expect(estimateSec([], 'e1')).toBeUndefined();
   });
 });
 
@@ -32,19 +42,28 @@ describe('host_007_runnable_verdict', () => {
   it.each<[string, RunnableInput, RunnableVerdict]>([
     [
       'session > down > vram > queue',
-      { engineUp: false, sessionEnded: true, vramGb: 8, modelBytes: [20 * GIB], margin: MARGIN, queue: 5, avgSec: 10 },
+      {
+        engineUp: false,
+        sessionLeftSec: 0,
+        warnSec: 900,
+        vramGb: 8,
+        modelBytes: [20 * GIB],
+        margin: MARGIN,
+        queue: 5,
+        avgSec: 10,
+      },
       { verdict: 'no', reason: 'session' },
     ],
     [
       'down > vram > queue',
-      { engineUp: false, sessionEnded: false, vramGb: 8, modelBytes: [20 * GIB], margin: MARGIN, queue: 2 },
+      { engineUp: false, warnSec: 900, vramGb: 8, modelBytes: [20 * GIB], margin: MARGIN, queue: 2 },
       { verdict: 'no', reason: 'down' },
     ],
     [
       'vram > queue',
       {
         engineUp: true,
-        sessionEnded: false,
+        warnSec: 900,
         vramGb: 12,
         modelBytes: [4 * GIB, 11 * GIB],
         margin: MARGIN,
@@ -55,18 +74,29 @@ describe('host_007_runnable_verdict', () => {
     ],
     [
       'queue with avgSec',
-      { engineUp: true, sessionEnded: false, vramGb: 24, modelBytes: [6 * GIB], margin: MARGIN, queue: 3, avgSec: 10 },
+      { engineUp: true, warnSec: 900, vramGb: 24, modelBytes: [6 * GIB], margin: MARGIN, queue: 3, avgSec: 10 },
       { verdict: 'wait', reason: 'queue', waitSec: 30 },
     ],
     [
       'queue without avgSec',
-      { engineUp: true, sessionEnded: false, margin: MARGIN, queue: 2 },
+      { engineUp: true, warnSec: 900, margin: MARGIN, queue: 2 },
       { verdict: 'wait', reason: 'queue' },
     ],
+    ['go (no modelBytes skips vram)', { engineUp: true, warnSec: 900, margin: MARGIN, queue: 0 }, { verdict: 'go' }],
     [
-      'go (no modelBytes skips vram)',
-      { engineUp: true, sessionEnded: false, margin: MARGIN, queue: 0 },
-      { verdict: 'go' },
+      'ending: 대기+한 번이 남은 시간을 넘으면 빨강',
+      { engineUp: true, sessionLeftSec: 35, warnSec: 900, margin: MARGIN, queue: 3, avgSec: 10 },
+      { verdict: 'no', reason: 'ending', leftSec: 35 },
+    ],
+    [
+      'ending 아님: 남은 시간 안에 마치면 대기',
+      { engineUp: true, sessionLeftSec: 41, warnSec: 900, margin: MARGIN, queue: 3, avgSec: 10 },
+      { verdict: 'wait', reason: 'queue', waitSec: 30 },
+    ],
+    [
+      'ending: 소요를 모르면 경고 시간 안이면 빨강',
+      { engineUp: true, sessionLeftSec: 600, warnSec: 900, margin: MARGIN, queue: 0 },
+      { verdict: 'no', reason: 'ending', leftSec: 600 },
     ],
   ])('host_007_runnable_verdict: %s', (_name, input, expected) => {
     expect(judgeRunnable(input)).toEqual(expected);

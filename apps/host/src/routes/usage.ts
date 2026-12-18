@@ -1,5 +1,5 @@
-import { API, FIT_MARGIN, type RunnableDto, sessionLeft, type UsageDto } from '@bitten/contracts';
-import { avgDoneSec, foldUsage, judgeRunnable, type UsageJob } from '@bitten/domain';
+import { API, FIT_MARGIN, type RunnableDto, SESSION_WARN_MS, sessionLeft, type UsageDto } from '@bitten/contracts';
+import { estimateSec, foldUsage, judgeRunnable, type UsageJob } from '@bitten/domain';
 import type { HostDeps } from '../deps.ts';
 import { HttpError } from '../errors.ts';
 import { type Route, route } from '../http/route.ts';
@@ -38,7 +38,17 @@ function usageJobs(store: HostDeps['store']) {
   for (const j of store.listJobs()) {
     since = Math.min(since, j.createdAt);
     const owner = j.sealTo ? ownerOf.get(j.id) : OWNER;
-    if (owner) jobs.push({ ...j, owner });
+    const workflow = j.workflow ?? j.custom;
+    if (owner) {
+      jobs.push({
+        owner,
+        engine: j.engine,
+        status: j.status,
+        ...(workflow ? { workflow } : {}),
+        ...(j.startedAt !== undefined ? { startedAt: j.startedAt } : {}),
+        ...(j.finishedAt !== undefined ? { finishedAt: j.finishedAt } : {}),
+      });
+    }
   }
   return { jobs, since, members };
 }
@@ -56,6 +66,7 @@ export const usageRoutes: Route[] = [
         name: nameOf.get(row.id) ?? OWNER,
         kind: row.id === OWNER ? 'owner' : 'member',
       })),
+      workflows: foldUsage(jobs, (j) => j.workflow),
     };
     return { json: body };
   }),
@@ -65,14 +76,17 @@ export const usageRoutes: Route[] = [
     const engineId = url.searchParams.get('engine') ?? splitWorkflowId(params.workflowId ?? '')?.engineId ?? '';
     const engine = (await engineStatuses(deps.engines)).find((e) => e.id === engineId);
     const modelBytes = await modelBytesOf({ deps, catalog }, params.workflowId ?? '', engineId);
+    const workflowId = params.workflowId || undefined;
+    const avg = estimateSec(usageJobs(deps.store).jobs, engineId, workflowId);
     const verdict = judgeRunnable({
       engineUp: engine?.state === 'up',
-      sessionEnded: deps.session ? sessionLeft(deps.session.endsAt, deps.now()).phase === 'ended' : false,
+      ...(deps.session ? { sessionLeftSec: sessionLeft(deps.session.endsAt, deps.now()).leftMs / 1000 } : {}),
+      warnSec: SESSION_WARN_MS / 1000,
       ...(engine?.vram ? { vramGb: engine.vram.total } : {}),
       ...(modelBytes ? { modelBytes } : {}),
       margin: FIT_MARGIN,
       queue: engine?.queue ?? 0,
-      ...((avg) => (avg === undefined ? {} : { avgSec: avg }))(avgDoneSec(usageJobs(deps.store).jobs, engineId)),
+      ...(avg !== undefined ? { avgSec: avg } : {}),
     });
     const body: RunnableDto = { engine: engineId, ...verdict };
     return { json: body };

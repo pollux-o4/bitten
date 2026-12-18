@@ -10,16 +10,28 @@ export const UsageUserDto = v.object({
   running: v.number(),
 });
 export type UsageUserDto = v.InferOutput<typeof UsageUserDto>;
-export const UsageDto = v.object({ since: v.number(), users: v.array(UsageUserDto) });
+export const UsageWorkflowDto = v.object({
+  id: v.string(),
+  runs: v.number(),
+  gpuSec: v.number(),
+  running: v.number(),
+});
+export type UsageWorkflowDto = v.InferOutput<typeof UsageWorkflowDto>;
+export const UsageDto = v.object({
+  since: v.number(),
+  users: v.array(UsageUserDto),
+  workflows: v.array(UsageWorkflowDto),
+});
 export type UsageDto = v.InferOutput<typeof UsageDto>;
 
 // HOST-007: 실행 전 판정(신호등). go 바로 · wait 대기 · no 불가.
 export const RunnableDto = v.object({
   engine: v.string(),
   verdict: v.picklist(['go', 'wait', 'no']),
-  reason: v.optional(v.picklist(['vram', 'down', 'queue', 'session'])),
+  reason: v.optional(v.picklist(['vram', 'down', 'queue', 'session', 'ending'])),
   needGb: v.optional(v.number()),
   freeGb: v.optional(v.number()),
   waitSec: v.optional(v.number()),
+  leftSec: v.optional(v.number()),
 });
 export type RunnableDto = v.InferOutput<typeof RunnableDto>;

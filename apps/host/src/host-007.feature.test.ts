@@ -178,6 +178,59 @@ describeFeature(feature, ({ Scenario }) => {
       expect(sessionBody).toEqual({ engine: 'local', verdict: 'no', reason: 'session' });
     });
   });
+
+  Scenario('세션이 끝나기 전에 못 마칠 작업은 불가로 판정한다', ({ Given, When, Then }) => {
+    let base = '';
+    let body: RunnableDto;
+
+    Given('평균 10초 걸린 기록이 있는 엔진에 대기 작업 3건이 있고 세션이 35초 남았다', async () => {
+      const store = createMemoryStore();
+      store.saveJob(makeJob({ id: 'j1', engine: 'local', status: 'done', startedAt: 0, finishedAt: 10_000 }));
+      const host = await startTestHost(
+        {
+          engines: createEngineRegistry([fakeEngine('local', { state: 'up', queue: 3 })]),
+          now: () => 100_000,
+          session: { kind: 'colab', endsAt: 135_000 },
+        },
+        store,
+      );
+      base = host.base;
+    });
+
+    When('실행 가능 여부를 물으면', async () => {
+      const res = await fetch(`${base}${apiPath(API.runnable, { workflowId: 'local:wf1.json' })}?engine=local`);
+      expect(res.status).toBe(200);
+      body = (await res.json()) as RunnableDto;
+    });
+
+    Then('ending 이유로 no와 남은 35초가 나온다', () => {
+      expect(body).toEqual({ engine: 'local', verdict: 'no', reason: 'ending', leftSec: 35 });
+    });
+  });
+
+  Scenario('워크플로별 사용량과 예상 시간은 그 워크플로 기록을 쓴다', ({ Given, When, Then }) => {
+    const store = createMemoryStore();
+    let body: UsageDto;
+
+    Given('워크플로 w1이 4초, w2가 20초 걸린 기록이 있다', () => {
+      store.saveJob(makeJob({ id: 'j1', workflow: 'w1', status: 'done', startedAt: 0, finishedAt: 4_000 }));
+      store.saveJob(makeJob({ id: 'j2', workflow: 'w2', status: 'done', startedAt: 0, finishedAt: 20_000 }));
+    });
+
+    When('사용량을 조회하면', async () => {
+      const host = await startTestHost({ engines: createEngineRegistry([createFakeComfy('local')]) }, store);
+      const res = await fetch(`${host.base}${API.usage}`);
+      expect(res.status).toBe(200);
+      body = (await res.json()) as UsageDto;
+    });
+
+    Then('워크플로별 표에 w1과 w2가 1회씩 보인다', () => {
+      expect(body.workflows).toEqual([
+        { id: 'w1', runs: 1, gpuSec: 4, running: 0 },
+        { id: 'w2', runs: 1, gpuSec: 20, running: 0 },
+      ]);
+    });
+  });
 });
 
 describe('host_007_routes', () => {
