@@ -1,8 +1,5 @@
 // SHARE-018: 위임 실행·봉인 회수·한도·해제 시 작업 취소.
-import { generateKeyPairSync, randomUUID } from 'node:crypto';
 import {
-  API,
-  apiPath,
   keyId,
   type LinkJobDto,
   type LinkQuotaDto,
@@ -10,12 +7,10 @@ import {
   type LinkRunDto,
   type LinkWorkflowDto,
   MEMBER_STRING_MAX,
-  type SealKeyDto,
 } from '@bitten/contracts';
 import { DAY_MS, linkQuotaVerdict, tallyLinkQuota } from '@bitten/domain';
 import { HttpError } from './errors.ts';
 import type { LinkRecord } from './link-records.ts';
-import { open } from './seal.ts';
 import type { SharePolicy } from './share.ts';
 import type { JobRecord, Store } from './store.ts';
 import { type RequirePro, runMember } from './workflow-run.ts';
@@ -204,47 +199,4 @@ export async function cancelAllLinkJobs(
     }
     deleteSealedForJob(store, job);
   }
-}
-
-export async function collectLinkResultToGallery(
-  store: Store,
-  signedCall: (method: string, path: string, body?: unknown) => Promise<{ status: number; json: unknown; bytes?: Uint8Array | undefined }>,
-  workflowId: string,
-  values: Record<string, string | number | boolean>,
-  now: () => number,
-): Promise<{ jobId: string; assetId: string; image: Uint8Array }> {
-  const { publicKey, privateKey } = generateKeyPairSync('ec', { namedCurve: 'P-256' });
-  const jwk = publicKey.export({ format: 'jwk' });
-  const recipient: SealKeyDto = { kty: 'EC', crv: 'P-256', x: jwk.x ?? '', y: jwk.y ?? '' };
-  const runRes = await signedCall('POST', API.linkRuns, { requestId: randomUUID(), workflowId, values, recipient });
-  if (runRes.status >= 400) throw new HttpError(runRes.status, 'link run failed', 'link.unreachable');
-  const { jobId } = runRes.json as LinkJobDto;
-  const metaRes = await signedCall('GET', apiPath(API.linkJobResult, { id: jobId }));
-  if (metaRes.status !== 200) throw new HttpError(metaRes.status, 'result unavailable', 'link.resultExpired');
-  const meta = metaRes.json as LinkResultDto;
-  const chunks: Uint8Array[] = [];
-  for (let i = 0; i < meta.parts; i += 1) {
-    const partRes = await signedCall('GET', apiPath(API.linkJobResultPart, { id: jobId, n: String(i) }));
-    if (partRes.status !== 200 || !partRes.bytes) throw new HttpError(502, 'part missing', 'link.unreachable');
-    chunks.push(partRes.bytes);
-  }
-  const plain = new Uint8Array(open(privateKey, new Uint8Array(Buffer.concat(chunks))));
-  const assetId = `lnk-${randomUUID().slice(0, 8)}`;
-  await store.assets.put(
-    {
-      id: assetId,
-      jobId,
-      createdAt: now(),
-      prompt: String(values.prompt ?? ''),
-      model: '',
-      seed: 0,
-      width: 0,
-      height: 0,
-      favorite: false,
-      location: 'library',
-    },
-    plain,
-  );
-  await signedCall('DELETE', apiPath(API.linkJobResult, { id: jobId }));
-  return { jobId, assetId, image: plain };
 }

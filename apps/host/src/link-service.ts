@@ -142,6 +142,7 @@ export function createLinkService({ store, now, remote, roomKey, transport, shar
   }
 
   return {
+    getKey,
     signedCall,
 
     async verifyInbound(req: IncomingMessage, url: URL, rawBody: Uint8Array): Promise<LinkInbound> {

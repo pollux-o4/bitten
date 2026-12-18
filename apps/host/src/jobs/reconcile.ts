@@ -59,7 +59,7 @@ export function createReconciler(store: Store, engines: EngineSource, now: () =>
 
   return {
     async tick(): Promise<void> {
-      const active = store.listActiveJobs();
+      const active = store.listActiveJobs().filter((j) => !j.link);
       const at = now();
       const ids = new Set(active.map((j) => j.id));
       for (const id of lastSeen.keys()) if (!ids.has(id)) lastSeen.delete(id);

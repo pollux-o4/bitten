@@ -3,6 +3,7 @@ import {
   API,
   LinkInviteCreateDto,
   LinkJoinDto,
+  LinkOwnerRunDto,
   LinkQuotaDto,
   LinkRequestDto,
   LinkRunDto,
@@ -23,6 +24,7 @@ import {
   setLinkQuota,
   startLinkRun,
 } from '../link-exec.ts';
+import { fetchLinkWorkflows, startOwnerLinkRun } from '../link-poller.ts';
 
 const notImplemented = () => {
   throw new HttpError(501, 'not implemented', 'link.notImplemented');
@@ -72,6 +74,16 @@ export const linkRoutes: Route[] = [
     const dto = parseDto(SharePublishedDto, await readJson(req));
     setLinkPublished(deps.store, share, params.id ?? '', dto.customIds);
     return { status: 204 };
+  }),
+  route('GET', API.shareLinkWorkflows, async ({ deps, link, params }) => ({
+    json: await fetchLinkWorkflows(deps.store, link, params.id ?? ''),
+  })),
+  route('POST', API.shareLinkRuns, async ({ deps, link, params, req }) => {
+    const dto = parseDto(LinkOwnerRunDto, await readJson(req));
+    return {
+      status: 202,
+      json: await startOwnerLinkRun({ store: deps.store, link, linkId: params.id ?? '', dto, now: deps.now }),
+    };
   }),
 
   route('POST', API.linkRequests, async ({ link, rawBody }) => {

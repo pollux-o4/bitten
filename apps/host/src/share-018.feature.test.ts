@@ -8,6 +8,7 @@ import {
   API,
   apiPath,
   encodeLinkCode,
+  type JobDto,
   type LinkDto,
   type LinkInviteResultDto,
   type LinkJobDto,
@@ -18,10 +19,12 @@ import {
 import { canonicalLinkRequest } from '@bitten/domain';
 import { afterAll, describe, expect, it } from 'vitest';
 import { createEngineRegistry } from './engine-registry.ts';
-import { collectLinkResultToGallery } from './link-exec.ts';
+import { createLinkPoller } from './link-poller.ts';
+import { createLinkService } from './link-service.ts';
 import type { LinkTransport } from './link-transport.ts';
 import { loadOrCreateRoomKey, type RoomKey, sha256Base64url } from './room-key.ts';
 import { saveSealed } from './seal.ts';
+import { createSharePolicy } from './share.ts';
 import { createMemoryStore, type Store } from './store.ts';
 import { closeTestHosts, startTestHost } from './test-host.ts';
 
@@ -31,7 +34,9 @@ for (let i = feature.rules.length - 1; i >= 0; i -= 1) {
   if (!ACTIVE_RULES.has(feature.rules[i]!.name)) (feature.rules as unknown as Array<{ name: string }>).splice(i, 1);
 }
 
-const PNG_1X1 = new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]);
+const PNG_64X32 = new Uint8Array([
+  137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13, 73, 72, 68, 82, 0, 0, 0, 64, 0, 0, 0, 32,
+]);
 const WF_GRAPH = {
   '1': { class_type: 'CLIPTextEncode', inputs: { text: 'landscape' } },
   '2': { class_type: 'KSampler', inputs: { steps: 20, cfg: 7, seed: 1 } },
@@ -43,7 +48,9 @@ interface RoomHost {
   store: Store;
   engines: ReturnType<typeof createEngineRegistry>;
   key: RoomKey;
+  keyPath: string;
   url: string;
+  transport: LinkTransport;
 }
 
 const dirs: string[] = [];
@@ -103,8 +110,8 @@ async function setupPair(opts: { now?: () => number } = {}) {
   await hostB.json(API.shareEnabled, 'PUT', { enabled: true });
 
   return {
-    a: { host: hostA, store: storeA, engines: enginesA, key: keyA, url: urlA } as RoomHost,
-    b: { host: hostB, store: storeB, engines: enginesB, key: keyB, url: urlB } as RoomHost,
+    a: { host: hostA, store: storeA, engines: enginesA, key: keyA, keyPath: join(dir, 'a-room-key.json'), url: urlA, transport } as RoomHost,
+    b: { host: hostB, store: storeB, engines: enginesB, key: keyB, keyPath: join(dir, 'b-room-key.json'), url: urlB, transport } as RoomHost,
   };
 }
 
@@ -348,38 +355,45 @@ describeFeature(feature, ({ Background, Rule }) => {
 
     RuleScenario('위임 실행 결과는 맡긴 사람 키로 봉인되어 회수 뒤 받은 방에서 지워진다', ({ Given, When, Then, And }) => {
       let wfId = '';
-      let collected: { jobId: string; assetId: string; image: Uint8Array };
+      let linkBId = '';
+      let localJobId = '';
       Given('활성 연결과 "가"가 공개한 워크플로 "풍경"', async () => {
-        const { linkA } = await createActiveLink(a, b);
+        const { linkA, linkB } = await createActiveLink(a, b);
+        linkBId = linkB.id;
         wfId = await publishScenery(a, linkA.id);
       });
       When('"나" 방장이 "풍경"을 "가"에 위임 실행하면', async () => {
-        collected = await collectLinkResultToGallery(
-          b.store,
-          async (method, path, body) => {
-            const res = await signedFetch(a, b.key, b.key.fingerprint, method, path, clock, randomBytes(12).toString('base64url'), body);
-            const bytes = new Uint8Array(await res.arrayBuffer());
-            const ct = res.headers.get('content-type') ?? '';
-            const json = ct.includes('json') && bytes.length ? JSON.parse(Buffer.from(bytes).toString('utf8')) : undefined;
-            if (method === 'POST' && path === API.linkRuns && res.status === 202) {
-              const job = a.store.getJob((json as LinkJobDto).jobId)!;
-              saveSealed(a.store, job.sealTo!, 'sealed-img-1', clock, PNG_1X1);
-              a.store.saveJob({ ...job, status: 'done', finishedAt: clock, assetIds: ['sealed-img-1'] });
-            }
-            return { status: res.status, json, bytes };
-          },
-          wfId,
-          { '1.text': 'sunset' },
-          () => clock,
-        );
+        const res = await b.host.json(apiPath(API.shareLinkRuns, { id: linkBId }), 'POST', {
+          workflowId: wfId,
+          values: { '1.text': 'sunset' },
+        });
+        expect(res.status).toBe(202);
+        const jobs = (await res.json()) as JobDto[];
+        localJobId = jobs[0]!.id;
+        expect(jobs[0]).toMatchObject({ engine: `link:${linkBId}`, status: 'queued' });
+        const remoteJob = a.store.listJobs()[0]!;
+        saveSealed(a.store, remoteJob.sealTo!, 'sealed-img-1', clock, PNG_64X32);
+        a.store.saveJob({ ...remoteJob, status: 'done', finishedAt: clock, assetIds: ['sealed-img-1'] });
+        const linkSvc = createLinkService({
+          store: b.store,
+          now: () => clock,
+          remote: async () => ({ tailscale: 'running', url: b.url }),
+          roomKey: async () => b.key,
+          transport: b.transport,
+          share: createSharePolicy({ store: b.store, now: () => clock, remote: async () => ({ tailscale: 'running', url: b.url }), cancel: async () => {} }),
+          cancel: async () => {},
+        });
+        await createLinkPoller({ store: b.store, link: linkSvc, now: () => clock, minIntervalMs: 0 }).tick();
       });
       Then('"가"는 봉인본만 보관하고 "가" 방장은 그것을 열 수 없다', () => {
         expect(a.store.assets.list()).toHaveLength(0);
       });
       And('"나"가 조각을 받아 열면 그림이고 "나" 갤러리에 저장된다', async () => {
-        expect(collected.image).toEqual(PNG_1X1);
-        expect(b.store.assets.get(collected.assetId)).toBeDefined();
-        expect(await b.store.readImage(collected.assetId)).toEqual(PNG_1X1);
+        const job = b.store.getJob(localJobId)!;
+        expect(job.status).toBe('done');
+        const asset = b.store.assets.get(job.assetIds[0]!)!;
+        expect(asset).toMatchObject({ width: 64, height: 32 });
+        expect(await b.store.readImage(asset.id)).toEqual(PNG_64X32);
       });
       And('회수를 확인하면 "가"의 봉인본은 사라진다', () => {
         expect(a.store.sealed.list()).toHaveLength(0);
@@ -528,5 +542,67 @@ describe('share_018_host_unit', () => {
     const res = await fetch(`${b.host.base}${apiPath(API.shareLinkApproval, { id: linkB.id })}`, { method: 'PUT' });
     expect(res.status).toBe(409);
     expect(((await res.json()) as { code: string }).code).toBe('link.notPending');
+  });
+
+  it('share_018_owner_run_survives_restart: 방 키 파일에서 봉인 키를 다시 읽어도 위임 결과를 회수한다', async () => {
+    const { a, b } = await setupPair();
+    const { linkA, linkB } = await createActiveLink(a, b);
+    const wfId = await publishScenery(a, linkA.id);
+    const wfRes = await fetch(`${b.host.base}${apiPath(API.shareLinkWorkflows, { id: linkB.id })}`);
+    expect(wfRes.status).toBe(200);
+    expect((await wfRes.json()) as LinkWorkflowDto[]).toHaveLength(1);
+
+    const runRes = await b.host.json(apiPath(API.shareLinkRuns, { id: linkB.id }), 'POST', { workflowId: wfId, values: { '1.text': 'hi' } });
+    const [localJob] = (await runRes.json()) as JobDto[];
+    const remoteJob = a.store.listJobs()[0]!;
+    saveSealed(a.store, remoteJob.sealTo!, 'sealed-r1', Date.now(), PNG_64X32);
+    a.store.saveJob({ ...remoteJob, status: 'done', finishedAt: Date.now(), assetIds: ['sealed-r1'] });
+
+    const reloadedKey = await loadOrCreateRoomKey(b.keyPath);
+    const linkSvc = createLinkService({
+      store: b.store,
+      now: Date.now,
+      remote: async () => ({ tailscale: 'running', url: b.url }),
+      roomKey: async () => reloadedKey,
+      transport: b.transport,
+      share: createSharePolicy({ store: b.store, now: Date.now, remote: async () => ({ tailscale: 'running', url: b.url }), cancel: async () => {} }),
+      cancel: async () => {},
+    });
+    await createLinkPoller({ store: b.store, link: linkSvc, minIntervalMs: 0 }).tick();
+    expect(b.store.getJob(localJob!.id)?.status).toBe('done');
+  });
+
+  it('share_018_owner_run_cancel_forwards: 로컬 위임 작업 취소가 상대 방에 전달된다', async () => {
+    const { a, b } = await setupPair();
+    const { linkA, linkB } = await createActiveLink(a, b);
+    const wfId = await publishScenery(a, linkA.id);
+    const runRes = await b.host.json(apiPath(API.shareLinkRuns, { id: linkB.id }), 'POST', { workflowId: wfId, values: { '1.text': 'c' } });
+    const [localJob] = (await runRes.json()) as JobDto[];
+    const cancelRes = await fetch(`${b.host.base}${apiPath(API.jobCancel, { id: localJob!.id })}`, { method: 'POST' });
+    expect(cancelRes.status).toBe(200);
+    expect(b.store.getJob(localJob!.id)?.status).toBe('canceled');
+    expect(a.store.listJobs()[0]?.status).toBe('canceled');
+  });
+
+  it('share_018_owner_run_peer_failure_origin: 상대 실패 시 origin peer로 실패를 반영한다', async () => {
+    const { a, b } = await setupPair();
+    const { linkA, linkB } = await createActiveLink(a, b);
+    const wfId = await publishScenery(a, linkA.id);
+    const runRes = await b.host.json(apiPath(API.shareLinkRuns, { id: linkB.id }), 'POST', { workflowId: wfId, values: { '1.text': 'f' } });
+    const [localJob] = (await runRes.json()) as JobDto[];
+    const remoteJob = a.store.listJobs()[0]!;
+    a.store.saveJob({ ...remoteJob, status: 'failed', error: 'oom' });
+
+    const linkSvc = createLinkService({
+      store: b.store,
+      now: Date.now,
+      remote: async () => ({ tailscale: 'running', url: b.url }),
+      roomKey: async () => b.key,
+      transport: b.transport,
+      share: createSharePolicy({ store: b.store, now: Date.now, remote: async () => ({ tailscale: 'running', url: b.url }), cancel: async () => {} }),
+      cancel: async () => {},
+    });
+    await createLinkPoller({ store: b.store, link: linkSvc, minIntervalMs: 0 }).tick();
+    expect(b.store.getJob(localJob!.id)).toMatchObject({ status: 'failed', error: 'oom', link: { id: linkB.id, origin: 'peer' } });
   });
 });

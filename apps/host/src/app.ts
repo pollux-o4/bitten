@@ -15,6 +15,7 @@ import { readBytes, writeError, writeResult } from './http/route.ts';
 import { createRouter } from './http/router.ts';
 import { createStaticHandler } from './http/static.ts';
 import { cancelJob } from './jobs/reconcile.ts';
+import { createLinkPoller } from './link-poller.ts';
 import { createLinkService, type LinkInbound } from './link-service.ts';
 import { createMcpTransport } from './mcp/transport.ts';
 import { createMemberPasskeys } from './member-passkey.ts';
@@ -106,6 +107,12 @@ export function createApp(rawDeps: HostDeps): Server {
     share,
     cancel: (id) => cancelJob(deps.store, deps.engines, id),
   });
+  const linkPoller = createLinkPoller({ store: deps.store, link, now: deps.now });
+  const linkTimer = setInterval(
+    () => void linkPoller.tick().catch((err) => console.error('link poll failed', err)),
+    5_000,
+  );
+  linkTimer.unref();
   void assets.recoverPending().catch((err) => console.error('asset recover failed', err));
   const purgeExpired = () => assets.purgeExpired().catch((err) => console.error('trash purge failed', err));
   void purgeExpired();
@@ -223,7 +230,10 @@ export function createApp(rawDeps: HostDeps): Server {
     if (req.method === 'GET' && url.pathname === API.events) return streamEvents(deps.store, assets, res);
     return dispatch(req, res, url, who);
   });
-  server.on('close', () => clearInterval(purgeTimer));
+  server.on('close', () => {
+    clearInterval(purgeTimer);
+    clearInterval(linkTimer);
+  });
 
   return server;
 }

@@ -9,6 +9,7 @@ import { imageInfo } from '../image.ts';
 import { UPLOAD_PREFIX } from '../jobs/input.ts';
 import { cancelJob } from '../jobs/reconcile.ts';
 import { jobsFor } from '../jobs/view.ts';
+import { cancelOwnerLinkJob } from '../link-poller.ts';
 
 const OWNER = { kind: 'owner' } as const;
 
@@ -26,9 +27,12 @@ export const jobsRoutes: Route[] = [
   // SHARE-008 7: 방장 목록에도 참여자 작업은 없다(대기 사유의 요약으로만 보인다).
   route('GET', API.jobs, ({ deps }) => ({ json: jobsFor(deps.store.listJobs(), OWNER) })),
 
-  route('POST', API.jobCancel, async ({ deps, params }) => ({
-    json: await cancelJob(deps.store, deps.engines, params.id ?? ''),
-  })),
+  route('POST', API.jobCancel, async ({ deps, link, params }) => {
+    const id = params.id ?? '';
+    const job = deps.store.getJob(id);
+    if (job?.link) return { json: await cancelOwnerLinkJob(deps.store, link, job) };
+    return { json: await cancelJob(deps.store, deps.engines, id) };
+  }),
 
   route('GET', API.jobPreview, ({ deps, params }) => {
     const id = params.id ?? '';
