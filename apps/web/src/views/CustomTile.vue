@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { BChip, BError, BIcon, BPressButton, BTile, t } from '@bitten/ui';
-import { computed, ref, watch } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import { useGen } from '../lib/gen-port';
+import { type LinkedWorkflow, linkState, loadLinkedWorkflows, runLinkedWorkflow } from '../lib/store/links';
 import CustomRun from './CustomRun.vue';
 
 /**
@@ -19,7 +20,15 @@ const editors = gen.editors;
 const owner = !!editors;
 const mode = ref<'run' | 'setup' | 'add'>(props.focus ? 'setup' : 'run');
 const picked = ref(props.focus ?? '');
+const pickedLink = ref<string>();
 const custom = computed(() => gen.customs.value.find((c) => c.id === picked.value));
+const linkedFlow = computed<LinkedWorkflow | undefined>(() =>
+  linkState.workflows.find((w) => `${w.linkId}:${w.id}` === pickedLink.value),
+);
+const linkBusy = ref(false);
+onMounted(() => {
+  if (owner) void loadLinkedWorkflows();
+});
 
 watch(
   () => gen.customs.value,
@@ -48,8 +57,24 @@ watch(
 );
 const select = (id: string) => {
   picked.value = id;
+  pickedLink.value = undefined;
   mode.value = 'run';
 };
+const selectLinked = (w: LinkedWorkflow) => {
+  pickedLink.value = `${w.linkId}:${w.id}`;
+  picked.value = '';
+  mode.value = 'run';
+};
+async function runLinked() {
+  const w = linkedFlow.value;
+  if (!w) return;
+  linkBusy.value = true;
+  try {
+    await runLinkedWorkflow(w.linkId, { workflowId: w.id, values: {} });
+  } finally {
+    linkBusy.value = false;
+  }
+}
 const created = (id: string) => {
   picked.value = id;
   mode.value = 'setup';
@@ -59,10 +84,26 @@ const created = (id: string) => {
   <BTile :span="4">
     <div class="b-form">
       <div class="b-chips chips" role="group" :aria-label="t('custom.tile.group')">
-        <BChip v-for="c in gen.customs.value" :key="c.id" :pressed="mode !== 'add' && picked === c.id" @toggle="select(c.id)"><span class="name" :title="c.name">{{ c.name }}</span></BChip>
+        <BChip v-for="c in gen.customs.value" :key="c.id" :pressed="mode !== 'add' && !pickedLink && picked === c.id" @toggle="select(c.id)"><span class="name" :title="c.name">{{ c.name }}</span></BChip>
+        <BChip
+          v-for="w in linkState.workflows"
+          :key="`${w.linkId}:${w.id}`"
+          :pressed="mode !== 'add' && pickedLink === `${w.linkId}:${w.id}`"
+          data-testid="linked-workflow-chip"
+          @toggle="selectLinked(w)"
+        >
+          <span class="name" :title="w.name">{{ w.name }}</span>
+          <span class="room-tag">{{ w.linkName }}</span>
+        </BChip>
         <BChip v-if="owner" :pressed="mode === 'add'" @toggle="mode = 'add'"><BIcon name="plus" :size="14" /> {{ t('custom.tile.add') }}</BChip>
       </div>
       <component :is="editors.add" v-if="editors && mode === 'add'" @created="created" @cancel="mode = 'run'" />
+      <div v-else-if="linkedFlow" class="linked-run" data-testid="linked-workflow-run">
+        <p class="b-meta">{{ linkedFlow.name }} · {{ linkedFlow.linkName }}</p>
+        <BPressButton variant="primary" type="button" :loading="linkBusy" data-testid="linked-run-btn" @click="runLinked">
+          {{ t('link.run.action') }}
+        </BPressButton>
+      </div>
       <CustomRun v-else-if="custom" :key="custom.id" :custom="custom" :image="sourceAsset" :prompt="prompt" @setup="mode = 'setup'" />
       <div v-else class="empty">
         <p class="b-meta">{{ t('custom.tile.empty') }}</p>
@@ -80,4 +121,6 @@ const created = (id: string) => {
 /* 커스텀 칩은 넘기지 않고 줄을 바꾼다: 추가하기가 늘 보인다. */
 .chips{row-gap:8px}
 .name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.room-tag{font-size:var(--fs-caption);opacity:.75;margin-left:4px}
+.linked-run{display:grid;gap:10px;justify-items:start}
 </style>

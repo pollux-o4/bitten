@@ -22,6 +22,7 @@ import StorageCard from './StorageCard.vue';
 import AssistSettings from './settings/AssistSettings.vue';
 import EngineSettings from './settings/EngineSettings.vue';
 import HostSettings from './settings/HostSettings.vue';
+import LinkSettings from './settings/LinkSettings.vue';
 import McpSettings from './settings/McpSettings.vue';
 import NotifySettings from './settings/NotifySettings.vue';
 import OwnerPairSettings from './settings/OwnerPairSettings.vue';
@@ -64,6 +65,7 @@ const meta = computed<Record<SettingsPage, string>>(() => ({
   engine: state.engines.length ? t('settings.meta.engines', { n: state.engines.length }) : t('settings.meta.noEngine'),
   assist: assistOn.value ? (activeLink.value?.model ?? onOff(true)) : onOff(false),
   share: t('settings.meta.share'),
+  link: t('settings.meta.link'),
   mcp: t('settings.meta.mcp'),
   device: t('settings.meta.device'),
   notify: onOff(notifyState.value === 'on'),
@@ -163,6 +165,7 @@ watch(() => state.offline, loadAll);
       </SettingsGroup>
       <SettingsGroup v-else-if="page === 'assist'" :order="0"><AssistSettings /></SettingsGroup>
       <SettingsGroup v-else-if="page === 'share'" :order="0"><ShareSettings /></SettingsGroup>
+      <SettingsGroup v-else-if="page === 'link'" :order="0"><LinkSettings /></SettingsGroup>
       <SettingsGroup v-else-if="page === 'mcp'" :order="0" pro="mcp"><McpSettings /></SettingsGroup>
       <SettingsGroup v-else-if="page === 'plan'" :order="0"><PlanSettings /></SettingsGroup>
       <SettingsGroup v-else-if="page === 'notify'" :order="0"><NotifySettings /></SettingsGroup>

@@ -2,7 +2,17 @@
 import { type IconName, t } from '@bitten/ui';
 import type { Searchable } from './settings-search';
 
-export type SettingsPage = 'engine' | 'assist' | 'share' | 'mcp' | 'device' | 'notify' | 'look' | 'plan' | 'privacy';
+export type SettingsPage =
+  | 'engine'
+  | 'assist'
+  | 'share'
+  | 'link'
+  | 'mcp'
+  | 'device'
+  | 'notify'
+  | 'look'
+  | 'plan'
+  | 'privacy';
 type Row = { id: SettingsPage; icon: IconName; online: boolean };
 
 export const SETTINGS_MAP: readonly { group: 'make' | 'connect' | 'general'; rows: readonly Row[] }[] = [
@@ -17,6 +27,7 @@ export const SETTINGS_MAP: readonly { group: 'make' | 'connect' | 'general'; row
     group: 'connect',
     rows: [
       { id: 'share', icon: 'share', online: true },
+      { id: 'link', icon: 'swap', online: true },
       { id: 'mcp', icon: 'workflow', online: true },
       { id: 'device', icon: 'phone', online: false },
       { id: 'notify', icon: 'bell', online: true },
@@ -50,6 +61,7 @@ export const pageTitle = (id: SettingsPage): string =>
     engine: t('settings.section.engine'),
     assist: t('settings.section.assist'),
     share: t('settings.section.share'),
+    link: t('settings.section.link'),
     mcp: t('settings.section.mcp'),
     device: t('settings.section.device'),
     notify: t('settings.section.notify'),
@@ -64,6 +76,7 @@ const keywords = (id: SettingsPage): string =>
     engine: t('settings.keywords.engine'),
     assist: t('settings.keywords.assist'),
     share: t('settings.keywords.share'),
+    link: t('settings.keywords.link'),
     mcp: t('settings.keywords.mcp'),
     device: t('settings.keywords.device'),
     notify: t('settings.keywords.notify'),

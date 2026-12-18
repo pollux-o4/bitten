@@ -30,6 +30,7 @@ import JoinPanel from './JoinPanel.vue';
 import LeavePanel from './LeavePanel.vue';
 import LookSettings from './LookSettings.vue';
 import MemberGrubSettings from './MemberGrubSettings.vue';
+import MemberWorkerSettings from './MemberWorkerSettings.vue';
 import NotifyAsk from './NotifyAsk.vue';
 import NotifySettings from './settings/NotifySettings.vue';
 import UndoToast from './UndoToast.vue';
@@ -175,6 +176,7 @@ const use = () => {
             <p class="b-meta">{{ t('share.giveBack.note') }}</p>
             <p class="b-meta">{{ t('share.giveBack.how') }}</p>
           </BTile>
+          <MemberWorkerSettings v-if="shows('giveBack')" />
           <BTile v-if="canPasskey && shows('passkey')" :span="4" :label="t('share.mine.passkeyAdd')">
             <p class="b-meta">{{ linked ? t('share.mine.passkeyAdded') : t('share.mine.passkeyNote') }}</p>
             <BPressButton v-if="!linked" variant="secondary" :loading="busy" @click="link">{{ t('share.mine.passkeyAdd') }}</BPressButton>

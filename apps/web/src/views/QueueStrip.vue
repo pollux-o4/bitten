@@ -36,7 +36,10 @@ async function stop(ids: readonly string[]) {
     <ol v-if="busy" class="list b-scroll-y">
       <li v-for="j in lineup" :key="j.id" class="row" :class="j.status">
         <span class="mark" aria-hidden="true" />
-        <span class="what"><b>{{ label(j) }}</b><small>{{ statusText[j.status] }} · {{ progressText(j, gen.engineLabel(j.engine)) }}</small></span>
+        <span class="what">
+          <b>{{ label(j) }} <span v-if="j.link" class="room-tag" data-testid="queue-link-tag">{{ j.link.name }}</span></b>
+          <small>{{ statusText[j.status] }} · {{ progressText(j, gen.engineLabel(j.engine)) }}</small>
+        </span>
         <BPressButton v-if="gen.cancel" variant="plain" type="button" :loading="isStopping(j.id)" :label="t('queue.action.label', { what: label(j) })" @click="stop([j.id])">
           {{ isStopping(j.id) ? t('queue.action.canceling') : t('queue.action.cancel') }}
         </BPressButton>
@@ -79,5 +82,6 @@ summary:focus-visible{outline:2px solid var(--tint);outline-offset:2px}
 .what b{font-weight:600}
 .what small{color:var(--ink-muted);font-variant-numeric:tabular-nums}
 .outside{color:var(--ink-muted)}
+.room-tag{font-size:var(--fs-caption);font-weight:500;opacity:.75}
 .all{display:flex;justify-content:flex-end}
 </style>

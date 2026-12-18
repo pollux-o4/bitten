@@ -5,6 +5,7 @@ export type HomeIntent =
   | { kind: 'custom'; custom: string };
 </script>
 <script setup lang="ts">
+import { peerFailNotice } from '../lib/link-view';
 import { BAura, BBentoGrid, BIcon, BPressButton, BSplitStage, BStatTile, BTile, type Stat, t, useStageSequence } from '@bitten/ui';
 import { computed, onMounted, ref } from 'vue';
 import { useBalancedColumns } from '../lib/balanced-columns';
@@ -96,7 +97,10 @@ onMounted(async () => {
         <BStatTile v-else :stats="stats" :span="4" :rows="1" />
         <BTile v-if="failed" :key="failed.id" :span="4" class="failed">
           <BIcon name="alert" />
-          <p><b>{{ statusText[failed.status] }}</b> {{ gen.failText(failed) }}</p>
+          <p>
+            <b>{{ peerFailNotice(failed) ?? statusText[failed.status] }}</b>
+            {{ gen.failText(failed) }}
+          </p>
         </BTile>
         <p v-if="used" class="b-meta used" data-testid="home-used">{{ t('home.result.used', { prompt: used }) }}</p>
       </BBentoGrid>
