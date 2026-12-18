@@ -1,6 +1,6 @@
 # HOST-006 · Colab 원클릭 호스트
 
-- 상태: draft · 상위: `PRD` 원격 · 연결: `RELAY-001` · 방장 기기: `SHARE-016` · 모델 받기: `WF-002`
+- 상태: draft · 상위: `PRD` 원격 · 연결: `RELAY-001` · 방장 기기: `SHARE-016` · 모델 받기: `WF-002` · 방향: `ADR-0041`
 
 별도 PC 없이 Colab GPU VM을 bitten 호스트로 사용. 노트북 한 번 실행으로 ComfyUI·host를 띄우고, 폰은 중계로만 접속(Colab은 바깥으로 나가는 연결만 가능).
 
@@ -19,6 +19,12 @@
 7. **세션 종료 알림**: 노트북이 세션 끝 시각을 `BITTEN_SESSION_ENDS_AT`(epoch ms)로 넘기면 host는 `health.session {kind:'colab', endsAt}` 포함. 값이 없거나 숫자가 아니면 생략(일반 PC는 변화 없음).
    - 화면: 남은 시간이 15분 이하이면 상단 알림 한 줄("호스트가 N분 뒤 꺼짐"), 지나면 "호스트 세션 끝남". 남은 시간 계산은 domain `sessionLeft(endsAt, now)` 하나.
    - 세션이 끝난 뒤 새 실행은 판정(`HOST-007`)에서 `no`·`session`, 끝나기 전에 못 마칠 실행은 `no`·`ending`.
+
+## 전환 예정(`ADR-0041`)
+
+- 아래 계약은 현재 구현(Colab = 독립 bitten 방). 목표는 Colab = GPU 제공자(일꾼).
+- 바뀔 부분: Colab VM은 ComfyUI + RemoteWorker 노드만 실행하고 방장 방의 엔진에 일꾼으로 연결. bitten host·화면 빌드·방장 코드 발급(3 pair·4·5) 제거 대상.
+- 유지 부분: GPU 확인, 모델 CDN 직접 받기, 설정 위치(`CFG-001`), 세션 끝 시각 전달(7).
 
 ## 검증
 
