@@ -34,24 +34,24 @@
 
 ## 방 연결 위협·완화 (STRIDE, `SHARE-018`)
 
-| #   | 유형            | 위협                                              | 완화(`SHARE-018` 규칙)                                                                     | 검사(테스트 이름)                                   |
-| --- | --------------- | ------------------------------------------------- | ------------------------------------------------------------------------------------------ | --------------------------------------------------- |
-| 14  | Spoofing        | 연결 코드 엿보기·추측으로 남의 방에 연결          | 256비트 1회용 비밀·해시 저장·기본 1시간, 받은 방 방장 승인 필수, 안전 번호 대조(3·6·8·9)   | `share_018_link_code` · SHARE-018 승인 시나리오     |
-| 15  | Spoofing        | 중간자가 코드 발급 방인 척 응답                   | 코드에 발급 방 지문, 응답 키 지문 불일치 시 중단(3·5)                                      | `share_018_link_pin`                                |
-| 16  | Spoofing        | 연결 뒤 다른 키로 상대 방 행세                    | 고정 키로만 서명 검증, 불일치는 `broken`·알림, 조용한 키 교체 없음(5·7)                    | `share_018_link_pin`                                |
-| 17  | Tampering       | 방 사이 요청 재전송·변조                          | 메서드·경로·본문 해시·시각·nonce 서명, ±5분·nonce 10분 기억(7)                             | `share_018_link_sig`                                |
-| 18  | Tampering       | 위임 실행에 그래프·숨은 값·모델 경로 주입         | `{requestId, workflowId, values, recipient}`만, 연결 공개 칸만, 그래프 미수신(18·19)       | `share_018_delegate_input`                          |
-| 19  | Repudiation     | 어느 방이 무엇을 맡겼는지 부인                    | 양쪽 감사 기록 `linkRun`·`link`·`unlink`, 원문 제외(13)                                    | `share_018_link_audit`                              |
-| 20  | Info disclosure | 받은 방 방장이 위임 결과·값 열람                  | 디스크 없는 실행, 맡긴 사람 키로 봉인, 받은 방 화면·API 열람 불가(20·21)                   | `share_018_delegate_sealed`                         |
-| 21  | Info disclosure | 회수 안 된 봉인본·끊긴 연결의 잔여 데이터         | 회수 확인 시 삭제, 24시간 뒤 삭제, 해제 시 즉시 삭제(11·23)                                | `share_018_result_retention`                        |
-| 22  | Info disclosure | 맡긴 방 참여자 신원·목록이 상대 방에 노출         | 주체는 연결 하나, 이름·id 미전송, `membersMayUse` 기본 꺼짐(24)                            | `share_018_delegate_input`                          |
-| 23  | Info disclosure | 참여자 일꾼 주인이 거쳐 간 프롬프트·중간값 열람   | 참여자·위임 실행에 방장 아닌 일꾼이 끼면 `403 worker.untrusted`, 방장 실행은 고지(36)      | `share_018_member_worker_untrusted`                 |
-| 24  | Info disclosure | 중계가 방 사이 내용 열람                          | `RELAY-001` 종단간 채널, 중계는 암호문·크기·시각만(14·15)                                  | `relay_001_*` · `share_018_e2e_one_surface`         |
-| 25  | DoS             | 연결된 방이 GPU 독점·대기열 폭주                  | 연결 한도 기본 하루 20회·동시 대기 2건, 대기 10분 초과 취소, 요청 분당 5회(10·26·30)       | `share_018_link_quota`                              |
-| 26  | DoS             | 자동 재시도·중복 전송으로 GPU 이중 사용           | 작업 실패 자동 재시도 없음, `requestId` 24시간 멱등(29)                                    | `share_018_link_idempotent`                         |
-| 27  | Elevation       | 방 사이 주체로 방장·참여자 경로 호출              | 늘 원격 표시, `/api/link/*` 허용 목록 밖 `403`, 루프백 방장 판정 미사용(16)                | `share_018_link_scope`                              |
-| 28  | Elevation       | funnel로 방 사이 경로를 공개 인터넷에 노출        | funnel 켜짐·함께 쓰기 꺼짐이면 `/api/link/*` `503`·코드 발급 불가(12)                      | `share_018_link_scope`                              |
-| 29  | Elevation       | 참여자가 일꾼 등록으로 방 엔진 조작               | 방장 승인 후에만 등록, `worker` 역할은 작업 배정 제외, 토큰 비노출(33·34, `HOST-006` 3·4)  | `share_018_member_worker_offer`                     |
+| #   | 유형            | 위협                                            | 완화(`SHARE-018` 규칙)                                                                    | 검사(테스트 이름)                               |
+| --- | --------------- | ----------------------------------------------- | ----------------------------------------------------------------------------------------- | ----------------------------------------------- |
+| 14  | Spoofing        | 연결 코드 엿보기·추측으로 남의 방에 연결        | 256비트 1회용 비밀·해시 저장·기본 1시간, 받은 방 방장 승인 필수, 안전 번호 대조(3·6·8·9)  | `share_018_link_code` · SHARE-018 승인 시나리오 |
+| 15  | Spoofing        | 중간자가 코드 발급 방인 척 응답                 | 코드에 발급 방 지문, 응답 키 지문 불일치 시 중단(3·5)                                     | `share_018_link_pin`                            |
+| 16  | Spoofing        | 연결 뒤 다른 키로 상대 방 행세                  | 고정 키로만 서명 검증, 불일치는 `broken`·알림, 조용한 키 교체 없음(5·7)                   | `share_018_link_pin`                            |
+| 17  | Tampering       | 방 사이 요청 재전송·변조                        | 메서드·경로·본문 해시·시각·nonce 서명, ±5분·nonce 10분 기억(7)                            | `share_018_link_sig`                            |
+| 18  | Tampering       | 위임 실행에 그래프·숨은 값·모델 경로 주입       | `{requestId, workflowId, values, recipient}`만, 연결 공개 칸만, 그래프 미수신(18·19)      | `share_018_delegate_input`                      |
+| 19  | Repudiation     | 어느 방이 무엇을 맡겼는지 부인                  | 양쪽 감사 기록 `linkRun`·`link`·`unlink`, 원문 제외(13)                                   | `share_018_link_audit`                          |
+| 20  | Info disclosure | 받은 방 방장이 위임 결과·값 열람                | 디스크 없는 실행, 맡긴 사람 키로 봉인, 받은 방 화면·API 열람 불가(20·21)                  | `share_018_delegate_sealed`                     |
+| 21  | Info disclosure | 회수 안 된 봉인본·끊긴 연결의 잔여 데이터       | 회수 확인 시 삭제, 24시간 뒤 삭제, 해제 시 즉시 삭제(11·23)                               | `share_018_result_retention`                    |
+| 22  | Info disclosure | 맡긴 방 참여자 신원·목록이 상대 방에 노출       | 주체는 연결 하나, 이름·id 미전송, `membersMayUse` 기본 꺼짐(24)                           | `share_018_delegate_input`                      |
+| 23  | Info disclosure | 참여자 일꾼 주인이 거쳐 간 프롬프트·중간값 열람 | 참여자·위임 실행에 방장 아닌 일꾼이 끼면 `403 worker.untrusted`, 방장 실행은 고지(36)     | `share_018_member_worker_untrusted`             |
+| 24  | Info disclosure | 중계가 방 사이 내용 열람                        | `RELAY-001` 종단간 채널, 중계는 암호문·크기·시각만(14·15)                                 | `relay_001_*` · `share_018_e2e_one_surface`     |
+| 25  | DoS             | 연결된 방이 GPU 독점·대기열 폭주                | 연결 한도 기본 하루 20회·동시 대기 2건, 대기 10분 초과 취소, 요청 분당 5회(10·26·30)      | `share_018_link_quota`                          |
+| 26  | DoS             | 자동 재시도·중복 전송으로 GPU 이중 사용         | 작업 실패 자동 재시도 없음, `requestId` 24시간 멱등(29)                                   | `share_018_link_idempotent`                     |
+| 27  | Elevation       | 방 사이 주체로 방장·참여자 경로 호출            | 늘 원격 표시, `/api/link/*` 허용 목록 밖 `403`, 루프백 방장 판정 미사용(16)               | `share_018_link_scope`                          |
+| 28  | Elevation       | funnel로 방 사이 경로를 공개 인터넷에 노출      | funnel 켜짐·함께 쓰기 꺼짐이면 `/api/link/*` `503`·코드 발급 불가(12)                     | `share_018_link_scope`                          |
+| 29  | Elevation       | 참여자가 일꾼 등록으로 방 엔진 조작             | 방장 승인 후에만 등록, `worker` 역할은 작업 배정 제외, 토큰 비노출(33·34, `HOST-006` 3·4) | `share_018_member_worker_offer`                 |
 
 - 남은 위험: 악의적 받은 방의 host 코드 수정(메모리 가로채기)·보고값 위조, 연결 코드의 psk 무게(중계 페어링 링크와 같음). `SHARE-018` 범위 밖·남은 위험에 기재.
 
