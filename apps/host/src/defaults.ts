@@ -1,6 +1,7 @@
 // 의존성 기본값: 테스트·실행이 주지 않은 것만 실제 구현으로 채운다(composition root의 기본값 SSoT).
 import { freemem, totalmem } from 'node:os';
 import { createComfyHttp } from '@bitten/comfy';
+import type { HostSessionDto } from '@bitten/contracts';
 import { openAiCompatible } from './assist-llm.ts';
 import type { HostDeps } from './deps.ts';
 import { discoverEngines } from './discover.ts';
@@ -46,6 +47,7 @@ function runtimeDefaults(rawDeps: HostDeps): Omit<Required<HostDeps>, ServiceKey
     lowSpaceBytes: rawDeps.lowSpaceBytes ?? LOW_SPACE_BYTES,
     warmWorkflows: rawDeps.warmWorkflows ?? (() => undefined),
     webDir: rawDeps.webDir ?? '',
+    session: rawDeps.session as HostSessionDto,
   };
 }
 

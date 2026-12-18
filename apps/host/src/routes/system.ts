@@ -24,7 +24,7 @@ export const systemRoutes: Route[] = [
   route('GET', API.health, async ({ deps }) => {
     const engines = enginesFor(
       await engineStatuses(deps.engines),
-      deps.store.listJobs(),
+      deps.store.listActiveJobs(),
       deps.store.shareMembers.list(),
       {
         kind: 'owner',
@@ -32,7 +32,12 @@ export const systemRoutes: Route[] = [
     );
     const { total, free } = deps.memory();
     const ram = { used: toGB(total - free), total: toGB(total) };
-    const body: HealthDto = { ok: engines.some((e) => e.state === 'up'), engines, ram };
+    const body: HealthDto = {
+      ok: engines.some((e) => e.state === 'up'),
+      engines,
+      ram,
+      ...(deps.session ? { session: deps.session } : {}),
+    };
     return { json: body };
   }),
 
