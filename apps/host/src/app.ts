@@ -1,7 +1,8 @@
 // 로컬 데몬 조립(composition root): 기본값(defaults.ts) → 서비스 → 요청 관문(http/guard.ts) → 라우터·SSE·MCP.
 
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
-import { API } from '@bitten/contracts';
+import { API, MEMBER_BODY_MAX } from '@bitten/contracts';
+import { LinkPolicy } from '@bitten/domain';
 import { createAssetService } from './assets.ts';
 import { createAssistService } from './assist.ts';
 import { createFileBlobStore } from './blob-store.ts';
@@ -10,10 +11,11 @@ import { withDefaults } from './defaults.ts';
 import type { HostDeps } from './deps.ts';
 import { streamEvents } from './http/events.ts';
 import { admitBrowser, admitHost } from './http/guard.ts';
-import { writeError, writeResult } from './http/route.ts';
+import { readBytes, writeError, writeResult } from './http/route.ts';
 import { createRouter } from './http/router.ts';
 import { createStaticHandler } from './http/static.ts';
 import { cancelJob } from './jobs/reconcile.ts';
+import { createLinkService, type LinkInbound } from './link-service.ts';
 import { createMcpTransport } from './mcp/transport.ts';
 import { createMemberPasskeys } from './member-passkey.ts';
 import { webauthn } from './member-passkey-webauthn.ts';
@@ -95,6 +97,15 @@ export function createApp(rawDeps: HostDeps): Server {
   const passkeys = createMemberPasskeys({ store: deps.store, now: deps.now, crypto: webauthn, share });
   const accounts = createMemberAccounts({ now: deps.now, share });
   const gallery = createSharedGallery({ store, now: deps.now, plan, note: share.note });
+  const link = createLinkService({
+    store: deps.store,
+    now: deps.now,
+    remote: deps.remote,
+    roomKey: deps.roomKey,
+    transport: deps.linkTransport,
+    share,
+    cancel: (id) => cancelJob(deps.store, deps.engines, id),
+  });
   void assets.recoverPending().catch((err) => console.error('asset recover failed', err));
   const purgeExpired = () => assets.purgeExpired().catch((err) => console.error('trash purge failed', err));
   void purgeExpired();
@@ -143,7 +154,14 @@ export function createApp(rawDeps: HostDeps): Server {
     }
   };
 
-  const dispatch = async (req: IncomingMessage, res: ServerResponse, url: URL, who: Who) => {
+  const dispatch = async (
+    req: IncomingMessage,
+    res: ServerResponse,
+    url: URL,
+    who: Who,
+    linkInbound?: LinkInbound,
+    rawBody?: Uint8Array,
+  ) => {
     const match = router.match(req.method ?? 'GET', url.pathname);
     if (!match) {
       if (serveStatic && (await serveStatic(req, res, url.pathname))) return;
@@ -165,6 +183,9 @@ export function createApp(rawDeps: HostDeps): Server {
         pairing,
         mcpStatus: mcp.status,
         gallery,
+        link,
+        linkInbound,
+        rawBody,
         who,
         url,
         params: match.params,
@@ -180,6 +201,20 @@ export function createApp(rawDeps: HostDeps): Server {
     const url = admitHost(req, res);
     if (!url) return;
     if (url.pathname === API.mcp) return serveMcpGated(req, res);
+    if (LinkPolicy.isLinkPath(url.pathname)) {
+      try {
+        const rawBody = await readBytes(req, MEMBER_BODY_MAX);
+        const linkInbound = await link.verifyInbound(req, url, rawBody);
+        return dispatch(req, res, url, { kind: 'guest' }, linkInbound, rawBody);
+      } catch (err) {
+        if (!res.headersSent) writeError(res, err);
+        return;
+      }
+    }
+    if ('x-bitten-room' in req.headers) {
+      res.writeHead(403, { 'content-type': 'application/json' }).end(JSON.stringify({ code: 'link.forbidden' }));
+      return;
+    }
     if (!admitBrowser(req, res)) return;
     const shell = req.method === 'GET' && !url.pathname.startsWith('/api/');
     if (shell && serveStatic && (await serveStatic(req, res, url.pathname))) return;

@@ -7,6 +7,7 @@ import type { CustomDto, JobDto, SealKeyDto } from '@bitten/contracts';
 import type { WorkflowReading } from '@bitten/domain';
 import { type AssetTable, createAssetTable, type ImageIo } from './asset-table.ts';
 import { createJobCache } from './job-cache.ts';
+import type { LinkInviteRecord, LinkNonceRecord, LinkRecord } from './link-records.ts';
 import type { PushSubscriptionRecord, VapidKeyRecord } from './push/records.ts';
 import type {
   AuditRecord,
@@ -139,6 +140,9 @@ export interface Store {
   pushSubscriptions: Collection<PushSubscriptionRecord>;
   pushKeys: Collection<VapidKeyRecord>;
   dmKeys: Collection<DmKeyRecord>;
+  links: Collection<LinkRecord>;
+  linkInvites: Collection<LinkInviteRecord>;
+  linkNonces: Collection<LinkNonceRecord>;
   assets: AssetTable;
   saveImage(id: string, bytes: Uint8Array): Promise<void>;
   readImage(id: string): Promise<Uint8Array | null>;
@@ -210,6 +214,9 @@ function createSqliteStore(path: string, images: ImageIo): Store {
     pushSubscriptions: collection<PushSubscriptionRecord>('push-sub'),
     pushKeys: collection<VapidKeyRecord>('push-key'),
     dmKeys: collection<DmKeyRecord>('dm_key'),
+    links: collection<LinkRecord>('link'),
+    linkInvites: collection<LinkInviteRecord>('link-invite'),
+    linkNonces: collection<LinkNonceRecord>('link-nonce'),
     assets,
     saveImage: async (id, bytes) => {
       await images.save(id, bytes);

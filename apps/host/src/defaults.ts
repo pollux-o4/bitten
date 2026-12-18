@@ -7,10 +7,12 @@ import type { HostDeps } from './deps.ts';
 import { discoverEngines } from './discover.ts';
 import { defaultLookup } from './engine-url.ts';
 import { createGpuUtilProbe, defaultRunCmd } from './gpu-runtime.ts';
+import { defaultLinkTransport } from './link-transport.ts';
 import { createModelDownloads } from './model-download.ts';
 import { createHttpTemplateSource } from './official-source.ts';
 import { createHttpPushPort } from './push/sender.ts';
 import { createTailscaleOwner, createTailscaleProbe, servePortFromEnv } from './remote.ts';
+import { loadOrCreateRoomKey } from './room-key.ts';
 import { createNodeSpaceProbe, LOW_SPACE_BYTES } from './space.ts';
 import type { VaultService } from './vault.ts';
 
@@ -29,7 +31,9 @@ type ServiceKey =
   | 'modelDownloads'
   | 'assistLlm'
   | 'push'
-  | 'gpuUtil';
+  | 'gpuUtil'
+  | 'linkTransport'
+  | 'roomKey';
 
 // 시계·난수·메모리·설정값처럼 외부 서비스가 없는 기본값.
 function runtimeDefaults(rawDeps: HostDeps): Omit<Required<HostDeps>, ServiceKey | 'selfPort' | 'spaceProbe'> {
@@ -76,5 +80,7 @@ function serviceDefaults(
     assistLlm: rawDeps.assistLlm ?? ((conn) => openAiCompatible(conn, fetch)),
     push: rawDeps.push ?? createHttpPushPort({ store: rawDeps.store, now: rawDeps.now ?? Date.now }),
     gpuUtil: rawDeps.gpuUtil ?? createGpuUtilProbe(defaultRunCmd, rawDeps.now ?? Date.now),
+    linkTransport: rawDeps.linkTransport ?? defaultLinkTransport,
+    roomKey: rawDeps.roomKey ?? (() => loadOrCreateRoomKey()),
   };
 }

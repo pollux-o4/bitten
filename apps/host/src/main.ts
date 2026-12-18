@@ -1,3 +1,4 @@
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createComfyHttp, createFakeComfy, createFrontendReader } from '@bitten/comfy';
 import { SERVE_PORT_DEFAULT } from '@bitten/contracts';
@@ -13,6 +14,7 @@ import { devPlanFromEnv } from './plan.ts';
 import { connectRelay } from './relay-client.ts';
 import { loadRelayIdentity, relayPairBase } from './relay-identity.ts';
 import { createTailscaleProbe, servePortFromEnv } from './remote.ts';
+import { loadOrCreateRoomKey } from './room-key.ts';
 import { parseDirs } from './storage.ts';
 import { createFileStore, type EngineSpec } from './store.ts';
 import { resolveWorkerTokensPath } from './worker-tokens.ts';
@@ -100,6 +102,7 @@ const server = createApp({
   ...(process.env.BITTEN_WEB_DIR ? { webDir: process.env.BITTEN_WEB_DIR } : {}),
   ...(session ? { session } : {}),
   workerTokensPath: resolveWorkerTokensPath(process.env),
+  roomKey: () => loadOrCreateRoomKey(join(dataDir, 'room-key.json')),
   devPlan: devPlanFromEnv(process.env),
 });
 server.listen(port, '127.0.0.1', () => {

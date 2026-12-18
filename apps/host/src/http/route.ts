@@ -6,6 +6,7 @@ import type { AssetService } from '../assets.ts';
 import type { AssistService } from '../assist.ts';
 import type { HostDeps } from '../deps.ts';
 import { HttpError } from '../errors.ts';
+import type { LinkInbound, LinkService } from '../link-service.ts';
 import type { MemberPasskeys } from '../member-passkey.ts';
 import type { Catalog } from '../model-catalog.ts';
 import type { OwnerPairing } from '../owner-pairing.ts';
@@ -42,6 +43,9 @@ interface RouteCtx {
   accounts: MemberAccounts;
   pairing: OwnerPairing;
   gallery: SharedGallery;
+  link: LinkService;
+  linkInbound?: LinkInbound | undefined;
+  rawBody?: Uint8Array | undefined;
   mcpStatus: () => McpStatusDto;
   who: Who;
   url: URL;

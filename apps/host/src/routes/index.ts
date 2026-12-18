@@ -7,6 +7,7 @@ import { backupRoutes } from './backup.ts';
 import { engineInstallRoutes } from './engine-install.ts';
 import { enginesRoutes } from './engines.ts';
 import { jobsRoutes } from './jobs.ts';
+import { linkRoutes } from './link.ts';
 import { modelsRoutes } from './models.ts';
 import { officialRoutes } from './official.ts';
 import { planRoutes } from './plan.ts';
@@ -34,5 +35,6 @@ export const routes: readonly Route[] = [
   ...planRoutes,
   ...pushRoutes,
   ...shareRoutes,
+  ...linkRoutes,
   ...sharedGalleryRoutes,
 ];

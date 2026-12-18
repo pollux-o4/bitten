@@ -3,11 +3,13 @@ import type { ComfyPort } from '@bitten/domain';
 import type { LlmFactory } from './assist-llm.ts';
 import type { EngineRegistry } from './engine-registry.ts';
 import type { LookupFn } from './engine-url.ts';
+import type { LinkTransport } from './link-transport.ts';
 import type { ModelDownloads } from './model-download.ts';
 import type { TemplateSource } from './official-source.ts';
 import type { DevPlan } from './plan.ts';
 import type { PushPort } from './push/sender.ts';
 import type { OwnerProbe, RemoteProbe } from './remote.ts';
+import type { RoomKey } from './room-key.ts';
 import type { SpaceProbe } from './space.ts';
 import type { EngineSpec, Store } from './store.ts';
 import type { VaultService } from './vault.ts';
@@ -46,4 +48,6 @@ export interface HostDeps {
   /** HOST-007: 루프백 엔진의 GPU 사용률(0..100 정수) 조회 포트. */
   gpuUtil?: () => Promise<number | undefined>;
   workerTokensPath?: string;
+  linkTransport?: LinkTransport;
+  roomKey?: () => Promise<RoomKey>;
 }
