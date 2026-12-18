@@ -23,6 +23,7 @@ test('gal_001_viewer 키보드·끌기로 넘기고 Esc로 닫는다', { tag: '@
   // 다른 워커의 결과가 끼어들 수 있으므로 '바뀌었다'와 '되돌아왔다'로 검증한다.
   await page.keyboard.press('ArrowRight');
   await expect(viewer.locator('.prompt')).not.toHaveText(name);
+  const moved = (await viewer.locator('.prompt').textContent()) ?? '';
 
   const box = await viewer.locator('.stage').boundingBox();
   if (!box) throw new Error('stage 없음');
@@ -31,7 +32,8 @@ test('gal_001_viewer 키보드·끌기로 넘기고 Esc로 닫는다', { tag: '@
   await page.mouse.down();
   await page.mouse.move(box.x + 260, cy, { steps: 6 });
   await page.mouse.up();
-  await expect(viewer.locator('.prompt')).toHaveText(name);
+  // 끌기가 넘겼는지만 본다: 다른 워커의 새 결과가 앞에 끼면 '이전'이 처음 사진이 아닐 수 있다
+  await expect(viewer.locator('.prompt')).not.toHaveText(moved);
 
   await page.keyboard.press('Escape');
   await expect(viewer).toBeHidden();
@@ -131,7 +133,8 @@ test('gal_001_viewer_more 도구는 넷이고 더보기 메뉴는 시트를 흔�
   const tools = viewer.getByRole('toolbar');
   await expect(tools.locator(':scope > button, :scope > a, :scope > .more > button')).toHaveCount(4);
   const top = async () => Math.round((await viewer.locator('.sheet').boundingBox())?.y ?? 0);
-  await page.waitForTimeout(600);
+  await expect(page.locator('.viewer')).not.toHaveClass(/opening/); // 고정 대기 대신 여는 전환 끝을 기다린다(부하 시 지연)
+  await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'));
   const top0 = await top();
   await viewer.getByRole('button', { name: '더보기' }).click();
   const menu = viewer.getByRole('menu');
