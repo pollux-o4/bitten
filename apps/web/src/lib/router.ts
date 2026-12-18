@@ -112,20 +112,20 @@ function matchParamRoute(pathname: string, query: Record<string, string>, rawHas
   };
 }
 
-function resolveLegacyGallery(rest: string): string {
+function resolveLegacyGallery(raw: string): string {
+  const rest = decodeSegment(raw); // 옛 링크는 'dm%2Fhost'처럼 구분자까지 인코딩돼 오기도 한다
   if (!rest) return '/gallery';
   if (rest === 'activity') return '/gallery/activity';
   if (rest === 'messages') return '/gallery/messages';
   if (rest.startsWith('dm/')) {
-    const author = decodeSegment(rest.slice(3));
+    const author = rest.slice(3);
     return author ? `/gallery/messages/${encodeURIComponent(author)}` : '/gallery/messages';
   }
-  const decoded = decodeSegment(rest);
-  if (decoded.startsWith('@')) {
-    const author = decoded.slice(1);
+  if (rest.startsWith('@')) {
+    const author = rest.slice(1);
     return author ? `/gallery/authors/${encodeURIComponent(author)}` : '/gallery';
   }
-  return decoded ? `/gallery/posts/${encodeURIComponent(decoded)}` : '/gallery';
+  return `/gallery/posts/${encodeURIComponent(rest)}`;
 }
 
 function serializeQuery(query?: Record<string, string | undefined>): string {

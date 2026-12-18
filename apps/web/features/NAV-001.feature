@@ -23,6 +23,7 @@ Feature: NAV-001 하이브리드 RESTful 갤러리 라우팅과 레거시 해시
       | 해시                  | 경로                  |
       | #gallery/%40host      | /gallery/authors/host |
       | #gallery/dm/jisu      | /gallery/messages/jisu |
+      | #gallery/dm%2Fhost    | /gallery/messages/host |
       | #gallery/activity     | /gallery/activity     |
 
   Scenario: nav_001_query_and_fragment 쿼리 상태는 유지하고 민감한 토큰은 프래그먼트에만 격리한다
