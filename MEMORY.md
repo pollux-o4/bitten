@@ -4,14 +4,15 @@
 
 ## Now
 
-- 완료(미커밋, `feat/workflow-canvas`): `CFG-001` 기기 중립, `HOST-004` 첫 연결·등록 확인(주소 정책·연결 확인), `HOST-003` 엔진 보고 폴더, MCP 서버(`ADR-0006`)
+- 중계: Cloudflare `bitten-relay`(workers.dev) 운영 중, 종단간 암호화 → `ADR-0039` · `RELAY-001`. 이 PC `.env`의 `BITTEN_RELAY_URL`은 주석(켜면 밖으로 열림). Cloud Run 중계는 삭제.
+- 미배포: 발급 서버 토스 결제·대기자 명단(`ISS-001`) — 토스 키·`BITTEN_PRICE_KRW` 필요.
 - 주의: GPU 테스트는 매번 새 시드(같은 그래프는 ComfyUI 캐시로 진행 이벤트가 없다). `node:sqlite`는 Node 24에서 ExperimentalWarning을 낸다.
 
 ## Decisions (pointer)
 
 - `ADR-0001` ComfyUI 원형 유지 + bitten 셸 확장
 - 설치형 앱(Tauri 후보)·MCP를 제품 범위에 넣음 → `PRD` (2026-12-07)
-- 원격 접속은 Tailscale tailnet 한정
+- 원격 접속: Tailscale tailnet 또는 종단간 암호화 중계 → `ADR-0039`
 - MCP는 host 안 `/mcp`, 원격은 토큰 → `ADR-0006`
 - 공식 템플릿 시작 + 동의 설치 → `ADR-0005`(proposed, 승인 대기)
 - 하이브리드 RESTful 라우팅(Path=리소스, Query=뷰 상태, Fragment=민감 토큰) → `ADR-0037` · `NAV-001`
