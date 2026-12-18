@@ -1,11 +1,29 @@
-import type { EngineDto, HostSessionDto, RunnableDto, UsageDto } from '@bitten/contracts';
+import type { EngineDto, HostSessionDto, RunnableDto, StorageDto, UsageDto } from '@bitten/contracts';
 import RunnableDot from '../views/RunnableDot.vue';
 import ResourceTile from '../views/settings/ResourceTile.vue';
 
 const NOW = 1_700_000_000_000;
+const GIB = 2 ** 30;
 const ENGINES: EngineDto[] = [
-  { id: 'local', label: 'Colab T4', state: 'up', device: 'Tesla T4', queue: 2, vram: { used: 6.4, total: 15 } },
+  {
+    id: 'local',
+    label: 'Colab T4',
+    state: 'up',
+    device: 'Tesla T4',
+    gpuUtil: 37,
+    queue: 2,
+    vram: { used: 6.4, total: 15 },
+  },
 ];
+const STORAGE: StorageDto = {
+  disks: [{ id: 'd1', name: 'Models', engine: 'local', label: 'Colab T4', total: 100 * GIB, free: 42 * GIB }],
+  roots: [{ path: '/models', disk: 'd1', bytes: 28 * GIB, files: 12 }],
+  files: 12,
+  bytes: 28 * GIB,
+  unknown: 0,
+  unreadable: [],
+  truncated: false,
+};
 const SESSION: HostSessionDto = { kind: 'colab', endsAt: NOW + 45 * 60_000 };
 const USAGE: UsageDto = {
   since: NOW - 3_600_000,
@@ -29,8 +47,8 @@ export const Normal = {
   name: '자원 현황',
   render: () => ({
     components: { ResourceTile },
-    setup: () => ({ engines: ENGINES, session: SESSION, usage: USAGE, now: NOW }),
-    template: '<ResourceTile :engines="engines" :session="session" :usage="usage" :now="now" />',
+    setup: () => ({ engines: ENGINES, session: SESSION, usage: USAGE, storage: STORAGE, now: NOW }),
+    template: '<ResourceTile :engines="engines" :session="session" :usage="usage" :storage="storage" :now="now" />',
   }),
 };
 
@@ -42,9 +60,10 @@ export const SessionEnded = {
       engines: ENGINES,
       session: { kind: 'colab', endsAt: NOW - 1000 },
       usage: { since: NOW, users: [], workflows: [] },
+      storage: STORAGE,
       now: NOW,
     }),
-    template: '<ResourceTile :engines="engines" :session="session" :usage="usage" :now="now" />',
+    template: '<ResourceTile :engines="engines" :session="session" :usage="usage" :storage="storage" :now="now" />',
   }),
 };
 

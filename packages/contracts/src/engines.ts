@@ -10,6 +10,7 @@ export const EngineDto = v.object({
   device: v.optional(v.string()),
   queue: v.pipe(v.number(), v.integer(), v.minValue(0)),
   vram: v.optional(MemoryDto),
+  gpuUtil: v.optional(v.pipe(v.number(), v.integer(), v.minValue(0), v.maxValue(100))),
   busy: v.optional(
     v.object({
       by: v.picklist(['owner', 'member']),

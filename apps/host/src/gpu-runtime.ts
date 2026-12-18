@@ -1,3 +1,8 @@
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
+
+const execFileAsync = promisify(execFile);
+
 type InstallRoute = 'win-nvidia-portable' | 'mac-desktop' | 'guide';
 
 export interface GpuProbe {
@@ -81,4 +86,60 @@ export async function getCachedGpuRuntime(
     cachedGpuRuntime = detectGpuRuntime(await probeGpu(run));
   }
   return cachedGpuRuntime;
+}
+
+const NVIDIA_UTIL_ARGS = ['--query-gpu=utilization.gpu', '--format=csv,noheader,nounits'] as const;
+const LOOPBACK_HOSTS = new Set(['127.0.0.1', 'localhost', '::1', '[::1]']);
+
+export async function defaultRunCmd(cmd: string, args: string[]): Promise<string | undefined> {
+  try {
+    const { stdout } = await execFileAsync(cmd, args, { timeout: 3_000 });
+    return stdout;
+  } catch {
+    return undefined;
+  }
+}
+
+export function isLoopbackEngineUrl(url: string | undefined): boolean {
+  if (!url) return false;
+  try {
+    const host = new URL(url).hostname.toLowerCase();
+    return LOOPBACK_HOSTS.has(host);
+  } catch {
+    return false;
+  }
+}
+
+function parseNvidiaGpuUtil(stdout: string | undefined): number | undefined {
+  if (!stdout) return undefined;
+  for (const rawLine of stdout.split(/\r?\n/)) {
+    const line = rawLine.trim();
+    if (!line) continue;
+    const n = Number(line);
+    if (Number.isFinite(n) && n >= 0 && n <= 100) return Math.round(n);
+  }
+  return undefined;
+}
+
+export function createGpuUtilProbe(
+  run: (cmd: string, args: string[]) => Promise<string | undefined>,
+  now: () => number = Date.now,
+  ttlMs = 2_000,
+): () => Promise<number | undefined> {
+  let cached: { at: number; value: number | undefined } | undefined;
+  let pending: Promise<number | undefined> | undefined;
+
+  return () => {
+    const t = now();
+    if (cached && t - cached.at < ttlMs) return Promise.resolve(cached.value);
+    if (pending) return pending;
+    pending = run('nvidia-smi', [...NVIDIA_UTIL_ARGS])
+      .then(parseNvidiaGpuUtil, () => undefined)
+      .then((value) => {
+        cached = { at: now(), value };
+        pending = undefined;
+        return value;
+      });
+    return pending;
+  };
 }

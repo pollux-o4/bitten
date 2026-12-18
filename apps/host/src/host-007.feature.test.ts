@@ -3,10 +3,11 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describeFeature, loadFeature } from '@amiceli/vitest-cucumber';
 import { createFakeComfy } from '@bitten/comfy';
-import { API, apiPath, type RunnableDto, type UsageDto } from '@bitten/contracts';
+import { API, apiPath, type HealthDto, type RunnableDto, type UsageDto } from '@bitten/contracts';
 import type { EngineHealth } from '@bitten/domain';
 import { afterAll, describe, expect, it } from 'vitest';
 import { createEngineRegistry } from './engine-registry.ts';
+import { createGpuUtilProbe, isLoopbackEngineUrl } from './gpu-runtime.ts';
 import { createMemoryStore, type JobRecord } from './store.ts';
 import { closeTestHosts, startTestHost } from './test-host.ts';
 
@@ -231,6 +232,34 @@ describeFeature(feature, ({ Scenario }) => {
       ]);
     });
   });
+
+  Scenario('엔진과 같은 기기면 GPU 사용률이 실린다', ({ Given, When, Then }) => {
+    let base = '';
+    let body: HealthDto;
+
+    Given('루프백 엔진과 원격 엔진이 있고 GPU 사용률 실행기가 37을 돌려준다', async () => {
+      const localEngine = { ...createFakeComfy('local'), url: 'http://127.0.0.1:8188' };
+      const remoteEngine = { ...createFakeComfy('remote'), url: 'http://100.64.0.9:8188' };
+      const host = await startTestHost({
+        engines: createEngineRegistry([localEngine, remoteEngine]),
+        gpuUtil: createGpuUtilProbe(async () => '37\n'),
+      });
+      base = host.base;
+    });
+
+    When('상태를 조회하면', async () => {
+      const res = await fetch(`${base}${API.health}`);
+      expect(res.status).toBe(200);
+      body = (await res.json()) as HealthDto;
+    });
+
+    Then('루프백 엔진에는 gpuUtil 37이 실리고 원격 엔진에는 생략된다', () => {
+      const local = body.engines.find((e) => e.id === 'local');
+      const remote = body.engines.find((e) => e.id === 'remote');
+      expect(local?.gpuUtil).toBe(37);
+      expect(remote?.gpuUtil).toBeUndefined();
+    });
+  });
 });
 
 describe('host_007_routes', () => {
@@ -239,5 +268,47 @@ describe('host_007_routes', () => {
     const host = await startTestHost({ engines: createEngineRegistry([createFakeComfy('local')]) }, store);
     const res = await fetch(`${host.base}${API.usage}`, { headers: { 'x-forwarded-for': '100.64.0.9' } });
     expect(res.status).toBeGreaterThanOrEqual(401);
+  });
+
+  it('host_007_gpu_util: 루프백 주소(127.0.0.1/localhost/::1)만 참으로 판정한다', () => {
+    expect(isLoopbackEngineUrl('http://127.0.0.1:8188')).toBe(true);
+    expect(isLoopbackEngineUrl('http://localhost:8188')).toBe(true);
+    expect(isLoopbackEngineUrl('http://[::1]:8188')).toBe(true);
+    expect(isLoopbackEngineUrl('http://100.64.0.9:8188')).toBe(false);
+    expect(isLoopbackEngineUrl(undefined)).toBe(false);
+  });
+
+  it('host_007_gpu_util: 2초 캐시로 동시·연속 요청을 한 번만 실행하고 만료 뒤 다시 조회한다', async () => {
+    let clock = 1_000;
+    let calls = 0;
+    const probe = createGpuUtilProbe(
+      async () => {
+        calls += 1;
+        return calls === 1 ? '42\n' : '65\n';
+      },
+      () => clock,
+    );
+
+    const [a, b] = await Promise.all([probe(), probe()]);
+    expect(a).toBe(42);
+    expect(b).toBe(42);
+    expect(calls).toBe(1);
+
+    clock += 1_500;
+    expect(await probe()).toBe(42);
+    expect(calls).toBe(1);
+
+    clock += 500;
+    expect(await probe()).toBe(65);
+    expect(calls).toBe(2);
+  });
+
+  it('host_007_gpu_util: 실행기 실패·명령 없음이면 undefined를 돌려준다', async () => {
+    const failed = createGpuUtilProbe(async () => {
+      throw new Error('ENOENT');
+    });
+    const missing = createGpuUtilProbe(async () => undefined);
+    expect(await failed()).toBeUndefined();
+    expect(await missing()).toBeUndefined();
   });
 });

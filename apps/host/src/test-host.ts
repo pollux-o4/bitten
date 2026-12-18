@@ -12,7 +12,7 @@ export const closeTestHosts = () => {
 };
 
 export async function startTestHost(deps: Partial<HostDeps> = {}, store: Store = createMemoryStore()) {
-  const server = createApp({ engines: createEngineRegistry([]), store, ...deps });
+  const server = createApp({ engines: createEngineRegistry([]), store, gpuUtil: async () => undefined, ...deps });
   await new Promise<void>((ok) => server.listen(0, '127.0.0.1', ok));
   open.push(() => {
     server.close();

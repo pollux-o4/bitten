@@ -2,18 +2,23 @@ import type { EngineDto, HealthDto } from '@bitten/contracts';
 import { API } from '@bitten/contracts';
 import { toGB } from '@bitten/domain';
 import type { EngineSource } from '../engine-registry.ts';
+import { isLoopbackEngineUrl } from '../gpu-runtime.ts';
 import { type Route, route } from '../http/route.ts';
 import { enginesFor } from '../jobs/view.ts';
 import { summarize } from '../model-catalog.ts';
 import { getSpace } from '../space.ts';
 
-// HOST-001
-export const engineStatuses = (engines: EngineSource): Promise<EngineDto[]> =>
+// HOST-001 · HOST-007
+export const engineStatuses = (
+  engines: EngineSource,
+  gpuUtil?: () => Promise<number | undefined>,
+): Promise<EngineDto[]> =>
   Promise.all(
     engines.list().map(async (e) => {
       try {
         const { instance: _instance, ...h } = await e.health(); // 지문은 host 내부 판정용
-        return { id: e.id, label: e.label, ...h };
+        const util = gpuUtil && isLoopbackEngineUrl(e.url) ? await gpuUtil() : undefined;
+        return { id: e.id, label: e.label, ...h, ...(util !== undefined ? { gpuUtil: util } : {}) };
       } catch {
         return { id: e.id, label: e.label, state: 'down' as const, queue: 0 };
       }
@@ -23,7 +28,7 @@ export const engineStatuses = (engines: EngineSource): Promise<EngineDto[]> =>
 export const systemRoutes: Route[] = [
   route('GET', API.health, async ({ deps }) => {
     const engines = enginesFor(
-      await engineStatuses(deps.engines),
+      await engineStatuses(deps.engines, deps.gpuUtil),
       deps.store.listActiveJobs(),
       deps.store.shareMembers.list(),
       {
