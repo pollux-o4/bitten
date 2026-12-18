@@ -89,6 +89,7 @@ export const MemberRunDto = v.strictObject({
   values: v.record(v.string(), v.union([v.string(), v.number(), v.boolean()])),
   engine: v.optional(v.pipe(v.string(), v.maxLength(64))),
   count: v.optional(v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(4))),
+  link: v.optional(v.pipe(v.string(), v.minLength(1), v.maxLength(64))),
 });
 export type MemberRunDto = v.InferOutput<typeof MemberRunDto>;
 export const SharePauseDto = v.strictObject({ paused: v.boolean() });
@@ -136,15 +137,13 @@ export interface ShareStateDto {
   memberAssist: boolean;
   members: ShareMemberDto[];
 }
-export interface MemberMeDto {
-  name: string;
-  room: string;
-}
+export type MemberMeDto = { name: string; room: string };
 export interface MemberWorkflowDto {
   id: string;
   name: string;
   exposed: string[];
   options: WorkflowOptionDto[];
+  link?: { id: string; name: string };
 }
 
 export const MEMBER_PASSKEY_MAX = 5;

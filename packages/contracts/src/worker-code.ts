@@ -1,6 +1,7 @@
 // HOST-006: Colab 노트북이 내는 일꾼 코드. 방장은 붙여넣기만으로 주소·토큰·세션 끝을 채움.
 // 형식: "bw1." + base64url(JSON {u, t, e?}). 노트북(Python)과 같은 형식(SSoT는 이 파일).
 import * as v from 'valibot';
+import { b64url, unb64url } from './b64url.ts';
 
 export const WORKER_CODE_PREFIX = 'bw1.';
 
@@ -14,18 +15,6 @@ export interface WorkerCode {
   readonly url: string;
   readonly token: string;
   readonly endsAt?: number;
-}
-
-function b64url(text: string): string {
-  return btoa(String.fromCharCode(...new TextEncoder().encode(text)))
-    .replace(/\+/g, '-')
-    .replace(/\//g, '_')
-    .replace(/=+$/, '');
-}
-
-function unb64url(text: string): string {
-  const bin = atob(text.replace(/-/g, '+').replace(/_/g, '/'));
-  return new TextDecoder().decode(Uint8Array.from(bin, (c) => c.charCodeAt(0)));
 }
 
 export function encodeWorkerCode(code: WorkerCode): string {

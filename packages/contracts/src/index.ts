@@ -12,6 +12,8 @@ export * from './engines.ts';
 export * from './errors.ts';
 export * from './feed.ts';
 export * from './jobs.ts';
+export * from './link.ts';
+export * from './link-code.ts';
 export * from './mcp.ts';
 export * from './model-cleanup.ts';
 export * from './model-files.ts';
