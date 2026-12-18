@@ -761,6 +761,8 @@ const dict = {
   'share.join.passkey': 'Sign in with a passkey',
   'share.account.createTitle': "Create an account for {host}'s room",
   'share.account.signinTitle': "Log in to {host}'s room",
+  'share.account.trust':
+    "{host}'s PC makes your images and prompts · Official bitten keeps nothing, but a modified PC could see them, so only join people you trust",
   'share.account.name': 'Nickname',
   'share.account.nameNote': 'What the room calls you · up to 20 characters',
   'share.account.nameLong': 'Nickname is too long · Use 20 characters or fewer',

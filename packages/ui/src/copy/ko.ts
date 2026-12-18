@@ -765,6 +765,8 @@ export const ko = {
   'share.join.passkey': '패스키로 들어가기',
   'share.account.createTitle': '{host}님의 방에 들어갈 계정 만들기',
   'share.account.signinTitle': '{host}님의 방에 로그인',
+  'share.account.trust':
+    '그림·프롬프트는 {host}님의 PC가 만듦 · 정식 bitten은 PC에 남기지 않지만 프로그램을 고친 PC는 볼 수 있으니 믿는 사람의 방에만 들어오기',
   'share.account.name': '닉네임',
   'share.account.nameNote': '방 안에서 나를 부르는 이름 · 20자까지',
   'share.account.nameLong': '닉네임이 너무 김 · 20자 이하로 입력',

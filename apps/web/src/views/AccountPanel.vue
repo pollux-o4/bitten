@@ -77,6 +77,7 @@ function submit() {
       <template v-if="mode === 'signin' || stage === 'form'">
         <FormField v-model="name" :label="t('share.account.name')" :note="mode === 'create' ? t('share.account.nameNote') : undefined" :error="nameError" @enter="submit" />
         <FormField v-model="password" secret :label="t('share.account.password')" :note="t('share.account.passwordNote')" :error="passwordError" @enter="submit" />
+        <p v-if="mode === 'create'" class="b-meta">{{ t('share.account.trust', { host }) }}</p>
       </template>
       <template v-else>
         <div class="recovery">
