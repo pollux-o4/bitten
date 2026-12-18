@@ -10,6 +10,7 @@ export interface UsageJob {
   readonly status: 'queued' | 'running' | 'done' | 'failed' | 'canceled';
   readonly startedAt?: number;
   readonly finishedAt?: number;
+  readonly peakVramGb?: number;
 }
 export interface UsageRow {
   readonly id: string;
@@ -70,11 +71,23 @@ export function estimateSec(jobs: Iterable<UsageJob>, engine: string, workflow?:
   return eN ? eMs / eN / 1000 : undefined;
 }
 
+/** HOST-007 5: 그 워크플로 done 작업에서 잰 최고 VRAM(GB). 기록이 없으면 undefined. 한 번 훑기. */
+export function measuredVramGb(jobs: Iterable<UsageJob>, workflow?: string): number | undefined {
+  if (workflow === undefined) return undefined;
+  let peak: number | undefined;
+  for (const j of jobs) {
+    if (j.status !== 'done' || j.workflow !== workflow || j.peakVramGb === undefined) continue;
+    if (peak === undefined || j.peakVramGb > peak) peak = j.peakVramGb;
+  }
+  return peak;
+}
+
 export interface RunnableInput {
   readonly engineUp: boolean;
   readonly sessionLeftSec?: number;
   readonly warnSec: number;
   readonly vramGb?: number;
+  readonly needGb?: number;
   readonly modelBytes?: readonly number[];
   readonly margin: number;
   readonly queue: number;
@@ -88,7 +101,11 @@ export type RunnableVerdict =
   | { verdict: 'no'; reason: 'vram'; needGb: number; freeGb: number };
 
 const vramShort = (i: RunnableInput): RunnableVerdict | undefined => {
-  if (i.vramGb === undefined || !i.modelBytes?.length) return undefined;
+  if (i.vramGb === undefined) return undefined;
+  if (i.needGb !== undefined) {
+    return i.needGb > i.vramGb ? { verdict: 'no', reason: 'vram', needGb: i.needGb, freeGb: i.vramGb } : undefined;
+  }
+  if (!i.modelBytes?.length) return undefined;
   const need = Math.max(...i.modelBytes) * i.margin;
   return need / GIB > i.vramGb ? { verdict: 'no', reason: 'vram', needGb: toGB(need), freeGb: i.vramGb } : undefined;
 };

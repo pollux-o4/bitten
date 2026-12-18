@@ -37,6 +37,7 @@ export interface JobRecord extends JobDto {
   sealTo?: SealKeyDto;
   startedAt?: number;
   finishedAt?: number;
+  peakVramGb?: number;
 }
 
 export interface EngineRecord {

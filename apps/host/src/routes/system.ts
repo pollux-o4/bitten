@@ -7,6 +7,18 @@ import { type Route, route } from '../http/route.ts';
 import { enginesFor } from '../jobs/view.ts';
 import { summarize } from '../model-catalog.ts';
 import { getSpace } from '../space.ts';
+import type { JobRecord, Store } from '../store.ts';
+
+function recordPeakVram(store: Store, active: readonly JobRecord[], engines: readonly EngineDto[]): void {
+  const usedByEngine = new Map(engines.flatMap((e) => (e.vram ? [[e.id, e.vram.used] as const] : [])));
+  for (const job of active) {
+    if (job.status !== 'running') continue;
+    const used = usedByEngine.get(job.engine);
+    if (used !== undefined && used > (job.peakVramGb ?? 0)) {
+      store.saveJob({ ...job, peakVramGb: used });
+    }
+  }
+}
 
 // HOST-001 · HOST-007
 export const engineStatuses = (
@@ -27,14 +39,12 @@ export const engineStatuses = (
 
 export const systemRoutes: Route[] = [
   route('GET', API.health, async ({ deps }) => {
-    const engines = enginesFor(
-      await engineStatuses(deps.engines, deps.gpuUtil),
-      deps.store.listActiveJobs(),
-      deps.store.shareMembers.list(),
-      {
-        kind: 'owner',
-      },
-    );
+    const rawEngines = await engineStatuses(deps.engines, deps.gpuUtil);
+    const activeJobs = deps.store.listActiveJobs();
+    recordPeakVram(deps.store, activeJobs, rawEngines);
+    const engines = enginesFor(rawEngines, activeJobs, deps.store.shareMembers.list(), {
+      kind: 'owner',
+    });
     const { total, free } = deps.memory();
     const ram = { used: toGB(total - free), total: toGB(total) };
     const body: HealthDto = {

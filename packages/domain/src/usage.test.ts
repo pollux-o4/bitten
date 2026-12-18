@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { estimateSec, foldUsage, judgeRunnable, type RunnableInput, type RunnableVerdict } from './usage.ts';
+import {
+  estimateSec,
+  foldUsage,
+  judgeRunnable,
+  measuredVramGb,
+  type RunnableInput,
+  type RunnableVerdict,
+} from './usage.ts';
 
 const GIB = 2 ** 30;
 const MARGIN = 1.2;
@@ -35,6 +42,18 @@ describe('host_007_usage_fold', () => {
   it('host_007_usage_fold: 빈 목록이면 빈 배열과 평균 없음을 돌려준다', () => {
     expect(foldUsage([])).toEqual([]);
     expect(estimateSec([], 'e1')).toBeUndefined();
+  });
+
+  it('host_007_measured_vram: 그 워크플로 done 작업의 peakVramGb 최대를 돌려준다', () => {
+    const jobs = [
+      { owner: 'o', engine: 'e1', workflow: 'w1', status: 'done' as const, peakVramGb: 10.5 },
+      { owner: 'o', engine: 'e1', workflow: 'w1', status: 'done' as const, peakVramGb: 14 },
+      { owner: 'o', engine: 'e1', workflow: 'w1', status: 'running' as const, peakVramGb: 20 },
+      { owner: 'o', engine: 'e1', workflow: 'w2', status: 'done' as const, peakVramGb: 18 },
+    ];
+    expect(measuredVramGb(jobs, 'w1')).toBe(14);
+    expect(measuredVramGb(jobs, 'w9')).toBeUndefined();
+    expect(measuredVramGb(jobs)).toBeUndefined();
   });
 });
 
@@ -97,6 +116,11 @@ describe('host_007_runnable_verdict', () => {
       'ending: 소요를 모르면 경고 시간 안이면 빨강',
       { engineUp: true, sessionLeftSec: 600, warnSec: 900, margin: MARGIN, queue: 0 },
       { verdict: 'no', reason: 'ending', leftSec: 600 },
+    ],
+    [
+      'needGb: 잰 VRAM이 있으면 모델 크기 추정 대신 쓴다',
+      { engineUp: true, warnSec: 900, vramGb: 12, needGb: 14, modelBytes: [5 * GIB], margin: MARGIN, queue: 0 },
+      { verdict: 'no', reason: 'vram', needGb: 14, freeGb: 12 },
     ],
   ])('host_007_runnable_verdict: %s', (_name, input, expected) => {
     expect(judgeRunnable(input)).toEqual(expected);

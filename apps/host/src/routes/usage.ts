@@ -7,7 +7,7 @@ import {
   sessionLeft,
   type UsageDto,
 } from '@bitten/contracts';
-import { estimateSec, foldUsage, judgeRunnable, type UsageJob } from '@bitten/domain';
+import { estimateSec, foldUsage, judgeRunnable, measuredVramGb, type UsageJob } from '@bitten/domain';
 import type { HostDeps } from '../deps.ts';
 import { HttpError } from '../errors.ts';
 import { type Route, route } from '../http/route.ts';
@@ -58,6 +58,22 @@ function toActiveJob(
   };
 }
 
+function toUsageJob(
+  j: ReturnType<HostDeps['store']['listJobs']>[number],
+  owner: string,
+  workflow: string | undefined,
+): UsageJob {
+  return {
+    owner,
+    engine: j.engine,
+    status: j.status,
+    ...(workflow ? { workflow } : {}),
+    ...(j.startedAt !== undefined ? { startedAt: j.startedAt } : {}),
+    ...(j.finishedAt !== undefined ? { finishedAt: j.finishedAt } : {}),
+    ...(j.peakVramGb !== undefined ? { peakVramGb: j.peakVramGb } : {}),
+  };
+}
+
 /** 작업 → 사용 단위 + 지금 대기·진행 중인 작업(한 번 훑기). 내보낸 참여자 작업은 뺀다. */
 function usageJobs(store: HostDeps['store']) {
   const members = store.shareMembers.list().filter((m) => !m.revoked);
@@ -71,14 +87,7 @@ function usageJobs(store: HostDeps['store']) {
     const owner = j.sealTo ? ownerOf.get(j.id) : OWNER;
     if (!owner) continue;
     const workflow = j.workflow ?? j.custom;
-    jobs.push({
-      owner,
-      engine: j.engine,
-      status: j.status,
-      ...(workflow ? { workflow } : {}),
-      ...(j.startedAt !== undefined ? { startedAt: j.startedAt } : {}),
-      ...(j.finishedAt !== undefined ? { finishedAt: j.finishedAt } : {}),
-    });
+    jobs.push(toUsageJob(j, owner, workflow));
     const active = toActiveJob(j, owner, nameOf.get(owner) ?? OWNER, workflow);
     if (active) activeRaw.push(active);
   }
@@ -123,12 +132,15 @@ export const usageRoutes: Route[] = [
     const engine = (await engineStatuses(deps.engines)).find((e) => e.id === engineId);
     const modelBytes = await modelBytesOf({ deps, catalog }, params.workflowId ?? '', engineId);
     const workflowId = params.workflowId || undefined;
-    const avg = estimateSec(usageJobs(deps.store).jobs, engineId, workflowId);
+    const { jobs } = usageJobs(deps.store);
+    const avg = estimateSec(jobs, engineId, workflowId);
+    const needGb = measuredVramGb(jobs, workflowId);
     const verdict = judgeRunnable({
       engineUp: engine?.state === 'up',
       ...(deps.session ? { sessionLeftSec: sessionLeft(deps.session.endsAt, deps.now()).leftMs / 1000 } : {}),
       warnSec: SESSION_WARN_MS / 1000,
       ...(engine?.vram ? { vramGb: engine.vram.total } : {}),
+      ...(needGb !== undefined ? { needGb } : {}),
       ...(modelBytes ? { modelBytes } : {}),
       margin: FIT_MARGIN,
       queue: engine?.queue ?? 0,

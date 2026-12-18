@@ -339,6 +339,47 @@ describeFeature(feature, ({ Scenario }) => {
       );
     });
   });
+
+  Scenario('잰 VRAM 기록이 있으면 모델 크기 추정보다 그것을 쓴다', ({ Given, When, Then }) => {
+    let base = '';
+    let wfId = '';
+    let body: RunnableDto;
+
+    Given('워크플로 w1이 실제로 VRAM 14GB를 쓴 기록이 있고 모델 크기 추정은 6GB이다', async () => {
+      const dir = mkdtempSync(join(tmpdir(), 'bitten-host007-measured-'));
+      tempDirs.push(dir);
+      const ckptDir = join(dir, 'checkpoints');
+      mkdirSync(ckptDir, { recursive: true });
+      const modelFile = join(ckptDir, 'm5.safetensors');
+      writeFileSync(modelFile, '');
+      truncateSync(modelFile, 5 * GIB);
+
+      const engine = fakeEngine(
+        'local',
+        { state: 'up', queue: 0, vram: { used: 0, total: 12 } },
+        { modelFiles: { checkpoints: ['m5.safetensors'] } },
+      );
+      const graph = { '1': { class_type: 'CheckpointLoaderSimple', inputs: { ckpt_name: 'm5.safetensors' } } };
+      await engine.writeWorkflow('w1.json', graph, true);
+      wfId = 'local:w1.json';
+
+      const store = createMemoryStore();
+      store.saveJob(makeJob({ id: 'j-peak', workflow: wfId, status: 'done', peakVramGb: 14 }));
+
+      const host = await startTestHost({ engines: createEngineRegistry([engine]), modelDirs: { local: dir } }, store);
+      base = host.base;
+    });
+
+    When('12GB 엔진에서 실행 가능 여부를 물으면', async () => {
+      const res = await fetch(`${base}${apiPath(API.runnable, { workflowId: wfId })}`);
+      expect(res.status).toBe(200);
+      body = (await res.json()) as RunnableDto;
+    });
+
+    Then('vram 이유로 no와 필요 14GB가 나온다', () => {
+      expect(body).toEqual({ engine: 'local', verdict: 'no', reason: 'vram', needGb: 14, freeGb: 12 });
+    });
+  });
 });
 
 describe('host_007_routes', () => {
@@ -424,5 +465,28 @@ describe('host_007_routes', () => {
       method: 'POST',
     });
     expect(ownerJobRes.status).toBe(404);
+  });
+
+  it('host_007_peak_vram: 상태 조회 시 진행 중 작업의 peakVramGb를 최대값으로 갱신한다', async () => {
+    const store = createMemoryStore();
+    store.saveJob(makeJob({ id: 'j-running', status: 'running', progress: 0.5 }));
+    let usedVram = 8.5;
+    const baseEngine = createFakeComfy('local');
+    const engine = {
+      ...baseEngine,
+      health: async () => ({ ...(await baseEngine.health()), vram: { used: usedVram, total: 16 } }),
+    };
+    const host = await startTestHost({ engines: createEngineRegistry([engine]) }, store);
+
+    await fetch(`${host.base}${API.health}`);
+    expect(store.getJob('j-running')?.peakVramGb).toBe(8.5);
+
+    usedVram = 6.0;
+    await fetch(`${host.base}${API.health}`);
+    expect(store.getJob('j-running')?.peakVramGb).toBe(8.5);
+
+    usedVram = 11.2;
+    await fetch(`${host.base}${API.health}`);
+    expect(store.getJob('j-running')?.peakVramGb).toBe(11.2);
   });
 });
