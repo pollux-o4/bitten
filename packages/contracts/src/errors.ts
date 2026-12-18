@@ -53,6 +53,8 @@ export const ERROR_CODES = [
   'share.nodeMissing',
   'share.notPublished',
   'share.queueFull',
+  'share.quotaExpired',
+  'share.quotaExhausted',
   'share.memberNotFound',
   'share.passkeyFailed',
   'share.passkeyLimit',

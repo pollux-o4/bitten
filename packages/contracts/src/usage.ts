@@ -1,0 +1,25 @@
+import * as v from 'valibot';
+
+// HOST-007: 누가 얼마나 썼나. 작업 기록 한 번 훑기(O(작업 수))로 만든다.
+export const UsageUserDto = v.object({
+  id: v.string(),
+  name: v.string(),
+  kind: v.picklist(['owner', 'member']),
+  runs: v.number(),
+  gpuSec: v.number(),
+  running: v.number(),
+});
+export type UsageUserDto = v.InferOutput<typeof UsageUserDto>;
+export const UsageDto = v.object({ since: v.number(), users: v.array(UsageUserDto) });
+export type UsageDto = v.InferOutput<typeof UsageDto>;
+
+// HOST-007: 실행 전 판정(신호등). go 바로 · wait 대기 · no 불가.
+export const RunnableDto = v.object({
+  engine: v.string(),
+  verdict: v.picklist(['go', 'wait', 'no']),
+  reason: v.optional(v.picklist(['vram', 'down', 'queue', 'session'])),
+  needGb: v.optional(v.number()),
+  freeGb: v.optional(v.number()),
+  waitSec: v.optional(v.number()),
+});
+export type RunnableDto = v.InferOutput<typeof RunnableDto>;

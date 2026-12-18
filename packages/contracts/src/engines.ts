@@ -21,7 +21,15 @@ export const EngineDto = v.object({
 });
 export type EngineDto = v.InferOutput<typeof EngineDto>;
 
-export const HealthDto = v.object({ ok: v.boolean(), engines: v.array(EngineDto), ram: v.optional(MemoryDto) });
+/** HOST-006 7: 시간이 정해진 호스트(Colab 등). endsAt은 epoch ms. */
+export const HostSessionDto = v.object({ kind: v.picklist(['colab']), endsAt: v.number() });
+export type HostSessionDto = v.InferOutput<typeof HostSessionDto>;
+export const HealthDto = v.object({
+  ok: v.boolean(),
+  engines: v.array(EngineDto),
+  ram: v.optional(MemoryDto),
+  session: v.optional(HostSessionDto),
+});
 export type HealthDto = v.InferOutput<typeof HealthDto>;
 
 export const DiskRefDto = v.object({ id: v.string(), name: v.string() });

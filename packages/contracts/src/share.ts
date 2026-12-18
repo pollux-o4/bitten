@@ -92,6 +92,12 @@ export const MemberRunDto = v.strictObject({
 });
 export type MemberRunDto = v.InferOutput<typeof MemberRunDto>;
 export const SharePauseDto = v.strictObject({ paused: v.boolean() });
+
+export const MemberQuotaDto = v.strictObject({
+  maxRuns: v.optional(v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(100_000))),
+  until: v.optional(v.pipe(v.number(), v.integer(), v.minValue(0))),
+});
+export type MemberQuotaDto = v.InferOutput<typeof MemberQuotaDto>;
 export const ShareEnabledDto = v.strictObject({ enabled: v.boolean() });
 export const ShareTagDto = v.strictObject({ tag: v.pipe(v.string(), v.maxLength(16)) });
 export const SharePublishedDto = v.strictObject({ customIds: v.pipe(v.array(v.string()), v.maxLength(100)) });
@@ -107,6 +113,8 @@ export interface ShareMemberDto {
   paused: boolean;
   /** SHARE-001 13 */
   noAssist: boolean;
+  quota?: MemberQuotaDto;
+  runs: number;
 }
 export interface ShareStateDto {
   off?: 'funnel';
