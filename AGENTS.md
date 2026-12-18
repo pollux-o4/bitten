@@ -6,7 +6,7 @@
 
 - 한 줄 정의: 앱 하나로 ComfyUI 준비부터 생성까지 클릭으로 끝나고 휴대폰에서도 쓰는 유료 Local-First 앱. ComfyUI가 정본, bitten은 조작면 → `PRD`.
 - 기준: ComfyUI 노드 워크플로·모델 설정은 원형 유지(90%), bitten 고유 UI/UX는 그 위에 추가(10%) → `ADR-0001`.
-- 범위 밖: 추론 엔진(ComfyUI 본체), 결제 처리, 원격 접속망(Tailscale). 확장은 MCP와 ComfyUI 공식 확장 API까지.
+- 범위 밖: 추론 엔진(ComfyUI 본체), 결제 처리, 원격 접속망(Tailscale). 중계는 암호문만 옮기는 얇은 서버로 한정. 확장은 MCP와 ComfyUI 공식 확장 API까지.
 
 ## 문서 지도
 
@@ -49,7 +49,7 @@
 ## 승인·보안
 
 - 승인 필요 작업: GPU 추론 실행, 대용량 모델 다운로드, 유료 LLM API 호출, Tailscale·외부 노출 설정 변경, 배포·발행.
-- 원격 접속: Tailscale tailnet 안에서만 노출(`tailscale serve`). 공개 인터넷(funnel) 노출 금지.
+- 원격 접속: Tailscale tailnet 안에서만 노출(`tailscale serve`), 공개 인터넷(funnel) 노출 금지. 예외는 종단간 암호화 중계(`RELAY-001`)뿐.
 - 기본값은 기기 중립(`CFG-001`): 이 PC의 엔진·포트·경로는 `.env`에만, 코드·명세 기본값에 두지 않는다.
 - 비밀값·개인 데이터 위치: `.env*`, `data/`, 라이선스 캐시 · 출력·문서·커밋 금지.
 
