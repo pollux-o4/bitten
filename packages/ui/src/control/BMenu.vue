@@ -15,6 +15,31 @@ const shut = (focusBack = false) => {
   open.value = false;
   if (focusBack) button.value?.$el.focus();
 };
+/** 첫 줄에 초점. 지연 컴포넌트 줄이 앞에 늦게 붙으면 사용자가 옮기기 전까지 따라 옮긴다. */
+let watcher: MutationObserver | undefined;
+const first = () => root.value?.querySelector<HTMLElement>('[role=menuitem]') ?? undefined;
+const focusFirst = () => {
+  let auto = first();
+  auto?.focus();
+  const menu = root.value?.querySelector('[role=menu]');
+  if (!menu) return;
+  watcher = new MutationObserver(() => {
+    const now = first();
+    if (
+      !now ||
+      now === auto ||
+      (auto && document.activeElement !== auto && document.activeElement !== button.value?.$el)
+    )
+      return;
+    auto = now;
+    now.focus();
+  });
+  watcher.observe(menu, { childList: true, subtree: true });
+};
+const unwatch = () => {
+  watcher?.disconnect();
+  watcher = undefined;
+};
 const outside = (e: PointerEvent) => {
   if (!root.value?.contains(e.target as Node)) shut();
 };
@@ -22,10 +47,16 @@ watch(open, async (v) => {
   if (v) {
     document.addEventListener('pointerdown', outside, true);
     await nextTick();
-    root.value?.querySelector<HTMLElement>('[role=menuitem]')?.focus();
-  } else document.removeEventListener('pointerdown', outside, true);
+    focusFirst();
+  } else {
+    unwatch();
+    document.removeEventListener('pointerdown', outside, true);
+  }
 });
-onUnmounted(() => document.removeEventListener('pointerdown', outside, true));
+onUnmounted(() => {
+  unwatch();
+  document.removeEventListener('pointerdown', outside, true);
+});
 function onKey(e: KeyboardEvent) {
   if (e.key === 'Escape') {
     e.stopPropagation();
@@ -34,6 +65,7 @@ function onKey(e: KeyboardEvent) {
   }
   if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
   e.preventDefault();
+  unwatch();
   const items = [...(root.value?.querySelectorAll<HTMLElement>('[role=menuitem]') ?? [])];
   const at = items.indexOf(document.activeElement as HTMLElement);
   items[(at + (e.key === 'ArrowDown' ? 1 : items.length - 1)) % items.length]?.focus();
