@@ -46,7 +46,7 @@ button:disabled{opacity:.5}
 <script>
 const api = document.documentElement.dataset.api || '';
 const msg = document.getElementById('msg');
-const showCount = () => fetch(api + '/waitlist/count').then(r => r.ok ? r.json() : null)
+const showCount = () => fetch(`${api}/waitlist/count`).then(r => r.ok ? r.json() : null)
   .then(d => { if (d && d.count > 0) document.getElementById('count').textContent = `${d.count}명이 기다리는 중`; })
   .catch(() => {});
 document.getElementById('wl').addEventListener('submit', async (e) => {
@@ -54,7 +54,7 @@ document.getElementById('wl').addEventListener('submit', async (e) => {
   const go = document.getElementById('go');
   go.disabled = true; msg.textContent = '';
   try {
-    const r = await fetch(api + '/waitlist', { method: 'POST', headers: { 'content-type': 'application/json' },
+    const r = await fetch(`${api}/waitlist`, { method: 'POST', headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ email: document.getElementById('email').value, consent: document.getElementById('agree').checked }) });
     msg.textContent = r.ok ? '등록 완료. 출시하면 가장 먼저 알려 드림.' : r.status === 429 ? '잠시 후 다시 시도해 주세요.' : '이메일 주소를 다시 확인해 주세요.';
     if (r.ok) showCount();
