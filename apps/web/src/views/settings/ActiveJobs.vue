@@ -43,5 +43,5 @@ function onCancel(job: ActiveJobDto) {
 .active__info{flex:1;min-width:0;display:grid;gap:4px}
 .active__meta{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px;font-size:var(--fs-footnote)}
 .active__bar{height:4px;border-radius:var(--r-pill);background:color-mix(in srgb,var(--ink) 12%,transparent);overflow:hidden}
-.active__fill{height:100%;background:var(--accent);transition:width .2s ease}
+.active__fill{height:100%;background:var(--accent);transition:width var(--dur-fast) var(--ease-out)}
 </style>
