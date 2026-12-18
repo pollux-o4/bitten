@@ -15,10 +15,10 @@ import { loadRelayIdentity, relayPairBase } from './relay-identity.ts';
 import { createTailscaleProbe, servePortFromEnv } from './remote.ts';
 import { parseDirs } from './storage.ts';
 import { createFileStore, type EngineSpec } from './store.ts';
+import { resolveWorkerTokensPath } from './worker-tokens.ts';
 import { cachedReader } from './workflow-reading.ts';
 import { createWorkflowWarmer } from './workflow-warmer.ts';
 import { getWorkflowDetail } from './workflows.ts';
-import { resolveWorkerTokensPath } from './worker-tokens.ts';
 
 const port = Number(process.env.BITTEN_PORT ?? 7860);
 const dataDir = process.env.BITTEN_DATA_DIR ?? fileURLToPath(new URL('../../../data', import.meta.url));
