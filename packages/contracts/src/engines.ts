@@ -12,6 +12,8 @@ export const EngineDto = v.object({
   id: v.string(),
   label: v.string(),
   role: v.optional(EngineRole),
+  /** HOST-006: 시간이 정해진 일꾼(Colab)의 세션 끝(epoch ms). */
+  endsAt: v.optional(v.number()),
   state: v.picklist(['up', 'starting', 'down']),
   device: v.optional(v.string()),
   queue: v.pipe(v.number(), v.integer(), v.minValue(0)),
@@ -90,6 +92,7 @@ export const CreateEngineDto = v.object({
   role: v.optional(EngineRole),
   /** RemoteWorker 토큰 관문(X-RW-Token). 저장만, 응답에 싣지 않음. */
   token: v.optional(WorkerToken),
+  endsAt: v.optional(v.pipe(v.number(), v.integer(), v.minValue(0))),
 });
 export type CreateEngineDto = v.InferInput<typeof CreateEngineDto>;
 
@@ -98,5 +101,6 @@ export const PatchEngineDto = v.object({
   url: v.optional(EngineUrl),
   role: v.optional(EngineRole),
   token: v.optional(WorkerToken),
+  endsAt: v.optional(v.pipe(v.number(), v.integer(), v.minValue(0))),
 });
 export type PatchEngineDto = v.InferInput<typeof PatchEngineDto>;
