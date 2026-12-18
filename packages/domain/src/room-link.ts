@@ -12,6 +12,14 @@ export const LINK_CLOCK_SKEW_MS = 5 * 60 * 1000;
 export const LINK_NONCE_TTL_MS = 10 * 60 * 1000;
 export const DEFAULT_LINK_QUOTA: LinkQuota = { maxRuns: 20, per: 'day', maxQueued: 2 };
 
+export function canonicalJson(value: unknown): string {
+  if (value === null || typeof value !== 'object') return JSON.stringify(value);
+  if (Array.isArray(value)) return `[${value.map(canonicalJson).join(',')}]`;
+  const obj = value as Record<string, unknown>;
+  const keys = Object.keys(obj).filter((k) => obj[k] !== undefined).sort();
+  return `{${keys.map((k) => `${JSON.stringify(k)}:${canonicalJson(obj[k])}`).join(',')}}`;
+}
+
 export function canonicalLinkRequest(
   method: string,
   path: string,

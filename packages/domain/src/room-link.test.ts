@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  canonicalJson,
   canonicalLinkRequest,
   DEFAULT_LINK_QUOTA,
   LINK_CLOCK_SKEW_MS,
@@ -19,6 +20,7 @@ describe('share_018_domain', () => {
     expect(canonicalLinkRequest('post', '/api/link/runs?a=1', 'hash123', 1_700_000_000_000, 'n-1')).toBe(
       'POST\n/api/link/runs?a=1\n1700000000000\nn-1\nhash123',
     );
+    expect(canonicalJson({ b: 1, a: { d: 2, c: 3 }, u: undefined })).toBe('{"a":{"c":3,"d":2},"b":1}');
   });
 
   it('share_018_timing_and_nonce: 시각 창 ±5분과 nonce 재사용 10분 경계값을 판정한다', () => {
