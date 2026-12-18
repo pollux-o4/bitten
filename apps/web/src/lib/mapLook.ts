@@ -11,6 +11,32 @@ type MapNode = WorkflowLayoutDto['nodes'][number];
 
 /** 글자 폭 어림(em): 한글·한자 1, 그 밖 0.6. */
 const em = (c: string) => (/[\u1100-\u11ff\u3040-\u9fff\uac00-\ud7a3]/.test(c) ? 1 : 0.6);
+const width = (s: string) => [...s].reduce((a, c) => a + em(c), 0);
+const chunks = (word: string, room: number): string[] => {
+  const out = [''];
+  for (const c of word) {
+    if (out[out.length - 1] && width(out[out.length - 1] + c) > room) out.push('');
+    out[out.length - 1] += c;
+  }
+  return out;
+};
+/** 폭 room(em) 안에 들도록 줄바꿈: 띄어쓰기에서 끊고, 한 낱말이 넘치면 글자에서 끊음. */
+export function wrapLines(s: string, room: number): string[] {
+  return s.split('\n').flatMap((para) => {
+    const out: string[] = [];
+    let line = '';
+    for (const piece of para.split(' ').flatMap((w) => chunks(w, room))) {
+      const next = line ? `${line} ${piece}` : piece;
+      if (line && width(next) > room) {
+        out.push(line);
+        line = piece;
+      } else line = next;
+    }
+    out.push(line);
+    return out;
+  });
+}
+
 export function fitTitle(s: string, room: number): string {
   let used = 0;
   for (let i = 0; i < s.length; i++) {

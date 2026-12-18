@@ -4,7 +4,7 @@ import { splitPath, t } from '@bitten/ui';
 import { computed } from 'vue';
 import { svgRect } from '../lib/box';
 import { linkColor, NODE, nodeBox, TITLE_H } from '../lib/comfyLook';
-import { fitTitle, type MapDetail, type NodeAccess } from '../lib/mapLook';
+import { fitTitle, type MapDetail, type NodeAccess, wrapLines } from '../lib/mapLook';
 import { FOOT_H, type NodeFace } from '../lib/nodeFace';
 import type { NoteBlock } from '../lib/workflowNotes';
 import NoteBlocks from './NoteBlocks.vue';
@@ -29,15 +29,7 @@ const clip = (s: string, room: number) => {
 };
 const show = (v: unknown) => (typeof v === 'string' ? splitPath(v).name : v == null ? '' : JSON.stringify(v));
 const areaLines = (v: unknown, w: number, h: number) =>
-  String(v ?? '')
-    .split('\n')
-    .flatMap((l) => {
-      const n = Math.max(8, Math.floor((w - 16) / 6.6));
-      const out: string[] = [];
-      for (let i = 0; i < l.length || (!out.length && i === 0); i += n) out.push(l.slice(i, i + n));
-      return out;
-    })
-    .slice(0, Math.max(0, Math.floor((h - 20) / 16)));
+  wrapLines(String(v ?? ''), (w - 16) / 11).slice(0, Math.max(0, Math.floor((h - 20) / 16)));
 
 const LABEL = 0.35;
 

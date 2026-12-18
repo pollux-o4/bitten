@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { mapDetail, nodeAccess, steady } from './mapLook';
+import { mapDetail, nodeAccess, steady, wrapLines } from './mapLook';
 
 describe('mapLook', () => {
+  it('wf_002_긴_글은_한글을_넓게_세어_칸_폭_안에서_띄어쓰기로_줄바꿈', () => {
+    const lines = wrapLines('가나다 라마 바사아자', 5);
+    expect(lines).toEqual(['가나다', '라마', '바사아자']);
+    expect(wrapLines('abcdefghij', 3)).toEqual(['abcde', 'fghij']);
+    expect(wrapLines('a\n\nb', 10)).toEqual(['a', '', 'b']);
+  });
   it('wf_002_가까이서는_위젯_줄_중간은_제목만_멀리서는_윤곽', () => {
     const at = (percent: number) => mapDetail(100 / percent);
     expect(at(100)).toMatchObject({ rows: true, far: false, title: 15 });
