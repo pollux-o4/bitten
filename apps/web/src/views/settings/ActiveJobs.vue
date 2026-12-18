@@ -25,8 +25,8 @@ function onCancel(job: ActiveJobDto) {
             <span v-if="j.workflow" class="b-meta">{{ workflowLabel(j.workflow) }}</span>
             <span class="b-meta">{{ j.status === 'running' ? `${pctOf(j)}%` : t('settings.resource.activeQueued') }}</span>
           </div>
-          <div class="active__bar" aria-hidden="true">
-            <div class="active__fill" :style="{ width: `${pctOf(j)}%` }" />
+          <div v-if="j.status === 'running'" class="active__bar" aria-hidden="true">
+            <div class="active__fill" :style="{ transform: `scaleX(${j.progress})` }" />
           </div>
         </div>
         <BPressButton shape="round" variant="plain" :label="t('settings.resource.activeCancel')" @click="onCancel(j)">
@@ -42,7 +42,7 @@ function onCancel(job: ActiveJobDto) {
 .active__list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 .active__row{display:flex;align-items:center;gap:8px}
 .active__info{flex:1;min-width:0;display:grid;gap:4px}
-.active__meta{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px;font-size:var(--fs-footnote)}
+.active__meta{font-variant-numeric:tabular-nums;display:flex;flex-wrap:wrap;align-items:baseline;gap:8px;font-size:var(--fs-footnote)}
 .active__bar{height:4px;border-radius:var(--r-pill);background:color-mix(in srgb,var(--ink) 12%,transparent);overflow:hidden}
-.active__fill{height:100%;background:var(--accent);transition:width var(--dur-fast) var(--ease-out)}
+.active__fill{height:100%;background:var(--accent);transform-origin:left;transition:transform var(--dur-fast) var(--ease-out)}
 </style>

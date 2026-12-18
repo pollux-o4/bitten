@@ -133,3 +133,11 @@ function proseIn(raw: string): string {
   }
   return best || t('asset.alt.workflow');
 }
+
+export function gpuTime(sec: number): string {
+  if (sec < 60) return t('settings.resource.sec', { n: Math.round(sec) });
+  const min = Math.round(sec / 60);
+  return min < 60
+    ? t('settings.resource.min', { n: min })
+    : t('settings.resource.hourMin', { h: Math.floor(min / 60), m: min % 60 });
+}
