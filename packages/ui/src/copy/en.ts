@@ -600,6 +600,7 @@ const dict = {
   'settings.engine.codePlaceholder': 'Paste the code from the last line of the Colab notebook',
   'settings.engine.codeInvalid': 'Check the worker code · copy the whole last line of the notebook',
   'settings.engine.codeFilled': 'Code read · address and access key filled',
+  'settings.engine.workerTerms': 'Needs paid Colab compute units · free tier may disconnect or be limited',
   'settings.engine.tokenLabel': 'Access key',
   'settings.engine.tokenPlaceholder': 'Access key shown in the notebook',
   'settings.engine.tokenRequired': 'Access key required',

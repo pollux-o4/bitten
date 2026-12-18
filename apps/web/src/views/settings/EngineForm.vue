@@ -84,6 +84,7 @@ function send() {
       <BWell v-model="code" :label="t('settings.engine.codeLabel')" :rows="1" :placeholder="t('settings.engine.codePlaceholder')" autocapitalize="off" autocomplete="off" spellcheck="false" @enter="send" />
       <BError v-if="codeState === 'invalid'" :text="t('settings.engine.codeInvalid')" />
       <p v-else-if="codeState === 'filled'" class="b-meta">{{ t('settings.engine.codeFilled') }}</p>
+      <p v-else class="b-meta">{{ t('settings.engine.workerTerms') }}</p>
     </label>
     <label class="entry">
       <span class="b-label" aria-hidden="true">{{ t('settings.engine.nameLabel') }}</span>

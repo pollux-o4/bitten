@@ -604,6 +604,7 @@ export const ko = {
   'settings.engine.codePlaceholder': 'Colab 노트북 마지막 줄 코드 붙여넣기',
   'settings.engine.codeInvalid': '일꾼 코드 확인 필요 · 노트북 마지막 줄 전체 복사',
   'settings.engine.codeFilled': '코드 읽음 · 주소·접속 키 채움',
+  'settings.engine.workerTerms': 'Colab 유료 컴퓨트 단위 필요 · 무료 등급은 끊김·제한 가능',
   'settings.engine.tokenLabel': '접속 키',
   'settings.engine.tokenPlaceholder': '노트북에 나온 접속 키',
   'settings.engine.tokenRequired': '접속 키 필요',
