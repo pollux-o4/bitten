@@ -1,12 +1,23 @@
-import { en } from './en';
 import { attachJosa } from './josa';
 import type { CopyKey, CopyParams } from './keys';
-import { ko } from './ko';
 import { type Locale, locale } from './locale';
 
 export type { CopyKey } from './keys';
 
-const DICTS: Record<Locale, Readonly<Record<CopyKey, string>>> = { ko, en };
+type Dict = Readonly<Record<CopyKey, string>>;
+const dicts: Partial<Record<Locale, Dict>> = {};
+const LOADERS: Record<Locale, () => Promise<Dict>> = {
+  ko: () => import('./ko').then((m) => m.ko),
+  en: () => import('./en').then((m) => m.en),
+};
+
+export async function loadLocale(l: Locale = locale()): Promise<void> {
+  if (!dicts[l]) dicts[l] = await LOADERS[l]();
+}
+
+await loadLocale(locale());
+
+const currentDict = (): Dict => (dicts[locale()] ?? dicts.ko ?? dicts.en) as Dict;
 
 type ParamArgs<K extends CopyKey> = [CopyParams<K>] extends [never]
   ? []
@@ -31,9 +42,9 @@ export function interpolate(template: string, params?: Record<string, string | n
 }
 
 export function t<K extends CopyKey>(key: K, ...args: ParamArgs<K>): string {
-  return interpolate(DICTS[locale()][key], args[0]);
+  return interpolate(currentDict()[key], args[0]);
 }
 
 /** 키가 실행 중에 정해질 때(오류 코드·동작 표)의 조회. 인자 검사는 부르는 쪽 표가 맡고, 언어는 t와 같이 따른다. */
 export const tKey = (key: CopyKey, params?: Record<string, string | number>): string =>
-  interpolate(DICTS[locale()][key], params);
+  interpolate(currentDict()[key], params);

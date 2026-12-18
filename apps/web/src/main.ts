@@ -3,7 +3,7 @@ import App from './App.vue';
 import { boot } from './lib/boot';
 import { watchFailures } from './lib/http';
 import { startInstall } from './lib/install';
-import { reopenAsMember } from './lib/member-session';
+import { reopenAsMember } from './lib/reopen-member';
 import { isMemberEntry, markJoined, ownerPairApi, pairCode, WELCOME_HASH } from './lib/share-api';
 
 boot();

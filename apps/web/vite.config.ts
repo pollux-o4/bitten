@@ -16,10 +16,6 @@ export default defineConfig({
             if (id.includes('vue') || id.includes('@vue')) {
               return 'vendor-vue';
             }
-            return 'vendor';
-          }
-          if (id.includes('/packages/ui/')) {
-            return 'bitten-ui';
           }
         },
       },

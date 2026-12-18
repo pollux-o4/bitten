@@ -4,9 +4,7 @@ import { computed, defineAsyncComponent, onMounted, ref, watch, watchEffect } fr
 import { useAssetFlow } from './lib/asset-flow';
 import { useOwnerAssist } from './lib/assist-owner';
 import { useHostRecovery } from './lib/desktop';
-import { warmOwnerDm } from './lib/dm-device';
 import { dockTaken } from './lib/dock';
-import { photoActions } from './lib/gallery-acts';
 import { provideGallery } from './lib/gallery-port';
 import { askAfterRun, provideGen } from './lib/gen-port';
 import { keepIntent } from './lib/home-intent';
@@ -24,19 +22,20 @@ import { useBitten } from './lib/store';
 import { navOf } from './lib/surfaces';
 import { useToast } from './lib/toast';
 import { routeHash, VIEWS, type View } from './lib/views';
-import HomeView, { type HomeIntent } from './views/HomeView.vue';
-// 더보기 메뉴 줄: 늦게 오면 메뉴가 연 뒤에 자라 첫 줄 초점이 어긋난다(GAL-001).
-import OwnerViewerTools from './views/OwnerViewerTools.vue';
+import type { HomeIntent } from './views/HomeView.vue';
 
 const AssetInfoEdit = defineAsyncComponent(() => import('./views/AssetInfoEdit.vue'));
 const AssistDock = defineAsyncComponent(() => import('./views/AssistDock.vue'));
 const GalleryView = defineAsyncComponent(() => import('./views/GalleryView.vue'));
 const GraceNotice = defineAsyncComponent(() => import('./views/GraceNotice.vue'));
 const HelpView = defineAsyncComponent(() => import('./views/HelpView.vue'));
+const HomeView = defineAsyncComponent(() => import('./views/HomeView.vue'));
 const InstallGuide = defineAsyncComponent(() => import('./views/InstallGuide.vue'));
 const InstallView = defineAsyncComponent(() => import('./views/InstallView.vue'));
 const ModelsView = defineAsyncComponent(() => import('./views/ModelsView.vue'));
 const NotifyAsk = defineAsyncComponent(() => import('./views/NotifyAsk.vue'));
+const OwnerViewerTools = defineAsyncComponent(() => import('./views/OwnerViewerTools.vue'));
+const SessionNotice = defineAsyncComponent(() => import('./views/SessionNotice.vue'));
 const SettingsView = defineAsyncComponent(() => import('./views/SettingsView.vue'));
 const UndoToast = defineAsyncComponent(() => import('./views/UndoToast.vue'));
 const UpdateNotice = defineAsyncComponent(() => import('./views/UpdateNotice.vue'));
@@ -105,10 +104,13 @@ const promoted = (custom: string) => toHome({ kind: 'custom', custom });
 const toTop = () => scrollTo({ top: 0, behavior: 'instant' });
 
 const flow = useAssetFlow();
-const resumeMove = () => flow.resume(photoActions(gallery).move);
+const resumeMove = async () => {
+  const { photoActions } = await import('./lib/gallery-acts');
+  return flow.resume(photoActions(gallery).move);
+};
 const toaster = useToast();
 onMounted(() => {
-  void warmOwnerDm();
+  void import('./lib/dm-device').then((m) => m.warmOwnerDm());
   start();
   router.subscribe((route) => {
     cur.value = route.view;
@@ -130,6 +132,9 @@ onMounted(() => {
     </Transition>
     <Transition name="v-rise">
       <GraceNotice v-if="!state.offline && cur !== 'settings'" @renew="drillInto(routeHash('settings', PLAN_PAGE))" />
+    </Transition>
+    <Transition name="v-rise">
+      <SessionNotice v-if="!state.offline" />
     </Transition>
     <Transition name="v-view" mode="out-in" @before-enter="toTop">
       <HomeView v-if="cur === 'home'" :key="JSON.stringify(intent ?? {})" :intent="intent" @open="open" />
