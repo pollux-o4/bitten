@@ -56,6 +56,7 @@ export { PROBE_NODE, PROBE_PREFIX, runTextsOnPrompt, usedPromptOf, withPromptPro
 export * from './quota.ts';
 export { PromptRejected } from './rejection.ts';
 export { isSafeRelativePath } from './rel-path.ts';
+export * from './room-link.ts';
 export { isSecretInput, isSecretKey, type SecretState, secretState } from './secret.ts';
 export * from './share.ts';
 export * from './signin.ts';
