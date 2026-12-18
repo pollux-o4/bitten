@@ -135,7 +135,9 @@ test('gal_001_viewer_steady 탭·넘기기·펼치기에 사진이 덜컹이지 
   const same = async (label: string) => {
     for (const [i, v] of (await rect()).entries()) expect(Math.abs(v - (home[i] ?? 0)), label).toBeLessThanOrEqual(2);
   };
-  await page.waitForTimeout(600); // 날아오는 첫 전환이 끝난 자리에서 잰다
+  // 날아오는 첫 전환이 끝난 자리에서 잰다: 고정 대기는 부하 시 전환 시작 전 썸네일 자리를 잡으므로 끝 신호를 기다린다
+  await expect(page.locator('.viewer')).not.toHaveClass(/opening/);
+  await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'));
   const home = await rect();
   const sheetTop = async () => Math.round((await viewer.locator('.sheet').boundingBox())?.y ?? 0);
   const top0 = await sheetTop();
