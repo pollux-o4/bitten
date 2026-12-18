@@ -14,6 +14,7 @@ import { pushRoutes } from './push.ts';
 import { shareRoutes } from './share.ts';
 import { sharedGalleryRoutes } from './shared-gallery.ts';
 import { systemRoutes } from './system.ts';
+import { usageRoutes } from './usage.ts';
 import { vaultRoutes } from './vault.ts';
 import { workflowsRoutes } from './workflows.ts';
 
@@ -23,6 +24,7 @@ export const routes: readonly Route[] = [
   ...officialRoutes,
   ...modelsRoutes,
   ...systemRoutes,
+  ...usageRoutes,
   ...jobsRoutes,
   ...workflowsRoutes,
   ...assetsRoutes,

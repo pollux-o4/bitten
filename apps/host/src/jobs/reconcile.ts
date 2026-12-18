@@ -59,7 +59,7 @@ export function createReconciler(store: Store, engines: EngineSource, now: () =>
 
   return {
     async tick(): Promise<void> {
-      const active = store.listJobs().filter(isActive);
+      const active = store.listActiveJobs();
       const at = now();
       const ids = new Set(active.map((j) => j.id));
       for (const id of lastSeen.keys()) if (!ids.has(id)) lastSeen.delete(id);
@@ -157,7 +157,14 @@ async function saveDone(store: Store, engine: ComfyPort, job: JobRecord, state: 
     return release(engine, job);
   }
   const assetIds = await (job.sealTo ? toSealed(job.sealTo) : toAssets)(store, job, images, at, state.texts);
-  store.saveJob({ ...idle(job), status: 'done', progress: 1, assetIds });
+  store.saveJob({
+    ...idle(job),
+    status: 'done',
+    progress: 1,
+    assetIds,
+    startedAt: job.startedAt ?? at,
+    finishedAt: at,
+  });
   await release(engine, job);
 }
 
@@ -170,6 +177,7 @@ function saveRunning(
   status: JobRecord['status'],
 ): void {
   const next: JobRecord = { ...idle(job), status, progress: Math.max(job.progress, state.progress) };
+  if (status === 'running' && next.startedAt === undefined) next.startedAt = at;
   if (state.step !== undefined && state.steps) {
     const since = job.since ?? { step: state.step, at };
     const eta = etaOf({ step: state.step, steps: state.steps }, since, at);
