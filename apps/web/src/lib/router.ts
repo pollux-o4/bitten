@@ -19,6 +19,7 @@ interface ParamRouteDef {
 const STATIC_ROUTES = new Map<string, StaticRouteDef>([
   ['/', { kind: 'home', view: 'home' }],
   ['/home', { kind: 'home', view: 'home' }],
+  ['/workflows', { kind: 'workflow', view: 'workflow' }],
   ['/gallery', { kind: 'gallery', view: 'gallery' }],
   ['/gallery/messages', { kind: 'gallery.messages', view: 'gallery' }],
   ['/gallery/activity', { kind: 'gallery.activity', view: 'gallery' }],
@@ -150,7 +151,7 @@ const SERIALIZE_ROUTES: Record<RouteKind, (p?: Record<string, string>) => string
   vault: () => '/vault',
   install: () => '/install',
   help: () => '/help',
-  workflow: (p) => `/workflows/${encodeURIComponent(p?.workflowId ?? '')}`,
+  workflow: (p) => (p?.workflowId ? `/workflows/${encodeURIComponent(p.workflowId)}` : '/workflows'),
   'gallery.post': (p) => `/gallery/posts/${encodeURIComponent(p?.postId ?? '')}`,
   'gallery.author': (p) => `/gallery/authors/${encodeURIComponent(p?.authorId ?? '')}`,
   'gallery.dm': (p) => `/gallery/messages/${encodeURIComponent(p?.authorId ?? '')}`,
@@ -183,7 +184,12 @@ export class HybridRouter implements AppRouter {
   }
 
   subscribe(listener: (route: ParsedRoute) => void): () => void {
-    return this.adapter.subscribe(() => listener(this.current()));
+    // 앱 안 옛 해시 링크(#workflow 등)·알림 이동은 부팅 뒤에도 오므로 바뀔 때마다 새 경로로 옮긴다.
+    return this.adapter.subscribe(() => {
+      const legacy = this.resolveLegacyHash(this.adapter.read().hash);
+      if (legacy) this.adapter.replace(legacy, this.adapter.state());
+      else listener(this.current());
+    });
   }
 
   parse(input: string | RouterLocation): ParsedRoute {
@@ -222,7 +228,7 @@ export class HybridRouter implements AppRouter {
 
     if (head === 'workflow') {
       const id = rest ? decodeSegment(rest) : '';
-      return id ? `/workflows/${encodeURIComponent(id)}` : '/';
+      return id ? `/workflows/${encodeURIComponent(id)}` : '/workflows';
     }
     if (head === 'gallery') return resolveLegacyGallery(rest);
     if (head === 'settings' && rest) return `/settings/${encodeURIComponent(decodeSegment(rest))}`;

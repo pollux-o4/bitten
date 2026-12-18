@@ -24,4 +24,23 @@ describe('HybridRouter invariants', () => {
     expect(router.parse('/unknown/path').kind).toBe('home');
     expect(router.parse('/gallery/posts/%E0%A4%A')).toMatchObject({ kind: 'gallery.post', params: {} });
   });
+
+  it('wf_002_legacy_workflow_hash_opens_the_workflow_list', () => {
+    const router = createRouter(new HashOrMemoryAdapter('/'));
+    expect(router.resolveLegacyHash('#workflow')).toBe('/workflows');
+    expect(router.parse('/workflows')).toMatchObject({ kind: 'workflow', view: 'workflow', params: {} });
+    expect(router.serialize({ kind: 'workflow' })).toBe('/workflows');
+  });
+
+  it('wf_002_legacy_hash_after_boot_is_moved_to_its_path', () => {
+    const adapter = new HashOrMemoryAdapter('/');
+    const router = createRouter(adapter);
+    const seen: string[] = [];
+    router.subscribe((r) => seen.push(r.kind));
+    adapter.push('#settings/engine');
+    expect(adapter.read()).toMatchObject({ pathname: '/settings/engine', hash: '' });
+    adapter.push('#gallery');
+    expect(router.current().kind).toBe('gallery');
+    expect(seen).toEqual(['settings', 'gallery']);
+  });
 });
