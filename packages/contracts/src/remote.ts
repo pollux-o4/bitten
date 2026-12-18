@@ -18,5 +18,7 @@ export const RemoteDto = v.object({
   ip: v.optional(v.string()),
   // SHARE-001 3
   funnel: v.optional(v.boolean()),
+  // RELAY-001
+  relay: v.optional(v.object({ url: v.string(), key: v.string() })),
 });
 export type RemoteDto = v.InferOutput<typeof RemoteDto>;
