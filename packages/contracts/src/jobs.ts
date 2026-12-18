@@ -42,5 +42,7 @@ export const JobDto = v.object({
   assetIds: v.array(v.string()),
   createdAt: v.number(),
   ahead: v.optional(v.pipe(v.number(), v.integer(), v.minValue(0))),
+  /** SHARE-018: 연결된 방에 맡긴 작업. 실패 사유가 어느 방에서 났는지는 origin. */
+  link: v.optional(v.object({ id: v.string(), name: v.string(), origin: v.optional(v.picklist(['local', 'peer'])) })),
 });
 export type JobDto = v.InferOutput<typeof JobDto>;

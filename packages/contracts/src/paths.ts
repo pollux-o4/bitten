@@ -157,6 +157,8 @@ export const API = {
   shareLinkApproval: '/api/share/links/:id/approval',
   shareLinkQuota: '/api/share/links/:id/quota',
   shareLinkPublished: '/api/share/links/:id/published',
+  shareLinkWorkflows: '/api/share/links/:id/workflows',
+  shareLinkRuns: '/api/share/links/:id/runs',
   linkRequests: '/api/link/requests',
   linkRequest: '/api/link/requests/:id',
   linkConnection: '/api/link/connection',

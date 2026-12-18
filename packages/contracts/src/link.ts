@@ -107,6 +107,13 @@ export const LinkRunDto = v.strictObject({
 });
 export type LinkRunDto = v.InferOutput<typeof LinkRunDto>;
 
+/** 방장이 자기 host에 내는 위임 실행(받는 키·requestId는 host가 채움). 응답은 `link`가 붙은 내 작업. */
+export const LinkOwnerRunDto = v.strictObject({
+  workflowId: v.pipe(v.string(), v.minLength(1), v.maxLength(64)),
+  values: v.optional(v.record(v.string(), v.union([v.string(), v.number(), v.boolean()])), {}),
+});
+export type LinkOwnerRunDto = v.InferOutput<typeof LinkOwnerRunDto>;
+
 export type LinkJobStatus = 'queued' | 'running' | 'done' | 'failed' | 'canceled';
 
 export interface LinkJobDto {
