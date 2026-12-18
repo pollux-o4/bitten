@@ -9,13 +9,13 @@ import { checkEngineUrl } from '../engine-url.ts';
 import { HttpError } from '../errors.ts';
 import { parseDto, type Route, readJson, route } from '../http/route.ts';
 import type { EngineRecord, EngineSpec, Store } from '../store.ts';
-import { syncWorkerTokens } from '../worker-tokens.ts';
+import { refreshWorkerTokens } from '../worker-tokens.ts';
 
 function normalizeUrl(url: string): string {
   return url.replace(/\/+$/, '');
 }
 /** HOST-004: 주소 정책을 통과하고 실제로 ComfyUI가 응답해야 등록한다. 실패하면 저장하지 않는다. */
-async function admitEngine(deps: Required<HostDeps>, cfg: EngineSpec): Promise<ComfyPort> {
+export async function admitEngine(deps: Required<HostDeps>, cfg: EngineSpec): Promise<ComfyPort> {
   const reason = await checkEngineUrl(cfg.url, { lookup: deps.lookup, selfPort: deps.selfPort() });
   if (reason) throw new HttpError(400, reason, 'request.invalid');
   const urls = deps.store.engines
@@ -59,6 +59,21 @@ function requireEngine(store: Store, id: string): EngineRecord {
   return existing;
 }
 
+export async function registerEngine(
+  deps: Required<HostDeps>,
+  input: { label: string; url: string } & SpecPatch,
+): Promise<EngineRecord> {
+  const url = normalizeUrl(input.url);
+  const id = `eng-${randomUUID().slice(0, 8)}`;
+  const spec = specOf({ id, label: input.label, url }, input, url);
+  const port = await admitEngine(deps, spec);
+  const record: EngineRecord = { ...spec, createdAt: deps.now() };
+  deps.store.engines.save(record);
+  deps.engines.put(port);
+  refreshWorkerTokens(deps);
+  return record;
+}
+
 export const enginesRoutes: Route[] = [
   // 등록부 순서(라우팅 동률 기준) 그대로. 주소는 저장소가 정본(저장소 밖 엔진은 테스트·가짜 모드뿐).
   route('GET', API.engines, ({ deps }) => ({
@@ -76,15 +91,8 @@ export const enginesRoutes: Route[] = [
   route('POST', API.engines, async ({ deps, plan, req }) => {
     if (deps.engines.list().length > 0) plan.require('multiEngine');
     const dto = parseDto(CreateEngineDto, await readJson(req));
-    const url = normalizeUrl(dto.url);
-    const id = `eng-${randomUUID().slice(0, 8)}`;
-    const spec = specOf({ id, label: dto.label, url }, dto, url);
-    const port = await admitEngine(deps, spec);
-    const record: EngineRecord = { ...spec, createdAt: deps.now() };
-    deps.store.engines.save(record);
-    deps.engines.put(port);
-    if (deps.workerTokensPath) syncWorkerTokens(deps.store.engines.list(), deps.workerTokensPath);
-    return { status: 201, json: configOf(spec) };
+    const record = await registerEngine(deps, dto);
+    return { status: 201, json: configOf(record) };
   }),
 
   route('PATCH', API.engine, async ({ deps, params, req }) => {
@@ -98,7 +106,7 @@ export const enginesRoutes: Route[] = [
     const nextPort = recheck ? await admitEngine(deps, spec) : deps.createEngine(spec);
     deps.store.engines.save({ ...existing, ...spec });
     deps.engines.put(nextPort);
-    if (deps.workerTokensPath) syncWorkerTokens(deps.store.engines.list(), deps.workerTokensPath);
+    refreshWorkerTokens(deps);
     return { json: configOf(spec) };
   }),
 
@@ -107,7 +115,7 @@ export const enginesRoutes: Route[] = [
     requireEngine(deps.store, id);
     deps.store.engines.remove(id);
     deps.engines.remove(id);
-    if (deps.workerTokensPath) syncWorkerTokens(deps.store.engines.list(), deps.workerTokensPath);
+    refreshWorkerTokens(deps);
     return { status: 204 };
   }),
   route('GET', API.engineInputs, async ({ deps, params }) => {

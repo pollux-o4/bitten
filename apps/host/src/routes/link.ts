@@ -129,11 +129,4 @@ export const linkRoutes: Route[] = [
     type: 'application/octet-stream',
     cache: 'no-store',
   })),
-
-  route('GET', API.memberWorkers, notImplemented),
-  route('POST', API.memberWorkers, notImplemented),
-  route('DELETE', API.memberWorker, notImplemented),
-  route('GET', API.shareWorkers, notImplemented),
-  route('PUT', API.shareWorkerApproval, notImplemented),
-  route('DELETE', API.shareWorker, notImplemented),
 ];

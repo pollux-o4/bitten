@@ -20,6 +20,7 @@ import { createLinkService, type LinkInbound } from './link-service.ts';
 import { createMcpTransport } from './mcp/transport.ts';
 import { createMemberPasskeys } from './member-passkey.ts';
 import { webauthn } from './member-passkey-webauthn.ts';
+import { removeMemberWorkersForMember } from './member-worker.ts';
 import { catalogFor } from './model-catalog.ts';
 import { createOwnerPairing, ownerTokenOf } from './owner-pairing.ts';
 import { createPlanService } from './plan.ts';
@@ -31,7 +32,7 @@ import { createSharePolicy } from './share.ts';
 import { createMemberAccounts } from './share-account.ts';
 import { createSharedGallery } from './shared-gallery.ts';
 import { createVaultService } from './vault.ts';
-import { syncWorkerTokens } from './worker-tokens.ts';
+import { refreshWorkerTokens } from './worker-tokens.ts';
 
 export type { HostDeps } from './deps.ts';
 
@@ -94,6 +95,7 @@ export function createApp(rawDeps: HostDeps): Server {
     remote: deps.remote,
     ownerLogin: deps.ownerLogin,
     cancel: (id) => cancelJob(deps.store, deps.engines, id),
+    onRetire: (memberId) => removeMemberWorkersForMember(deps, memberId),
   });
   const passkeys = createMemberPasskeys({ store: deps.store, now: deps.now, crypto: webauthn, share });
   const accounts = createMemberAccounts({ now: deps.now, share });
@@ -129,7 +131,7 @@ export function createApp(rawDeps: HostDeps): Server {
       deps.engines.put(deps.createEngine(saved));
     }
   }
-  if (deps.workerTokensPath) syncWorkerTokens(deps.store.engines.list(), deps.workerTokensPath);
+  refreshWorkerTokens(deps);
 
   const mcp = createMcpTransport({
     token: deps.mcpToken,

@@ -23,6 +23,7 @@ import {
   type WorkflowOption,
   withoutDiskOutputs,
   withPromptProbes,
+  workerTrust,
 } from '@bitten/domain';
 import * as v from 'valibot';
 import { getCustom } from './customs.ts';
@@ -64,6 +65,7 @@ interface RunPlan {
   count?: number | undefined;
   runOn?: ComfyPort;
   sealTo?: SealKeyDto;
+  runnerId?: string;
 }
 
 async function execute(deps: Deps, plan: RunPlan, requirePro: RequirePro): Promise<JobDto[]> {
@@ -109,6 +111,7 @@ export async function runMember(
   sealKey: SealKeyDto | undefined,
   dto: MemberRunDto,
   requirePro: RequirePro,
+  runnerId?: string,
 ) {
   if (!sealKey) throw new HttpError(409, 'member seal key required', 'share.notAllowed');
   const open = await memberOptions(deps, dto.workflowId);
@@ -118,7 +121,7 @@ export async function runMember(
     dto.values,
     open.map((o) => o.key),
   );
-  return execute(deps, { ...plan, ...asked(deps, dto), sealTo: sealKey }, requirePro);
+  return execute(deps, { ...plan, ...asked(deps, dto), sealTo: sealKey, ...(runnerId ? { runnerId } : {}) }, requirePro);
 }
 
 function workerTargets(engines: EngineSource) {
@@ -156,12 +159,20 @@ async function run(
 ): Promise<JobDto[]> {
   const { plain, images } = await splitInputs(deps, options, values);
   const base = runGraph(prompt, plain);
+  const { sealTo } = plan;
+  if (sealTo) {
+    const memberWorkers = deps.store.memberWorkers
+      .list()
+      .map((w) => ({ id: w.engineId ?? w.id, url: w.url, owner: w.memberId }));
+    if (workerTrust(base, memberWorkers, plan.runnerId) === 'untrusted') {
+      throw new HttpError(403, 'untrusted member worker', 'worker.untrusted');
+    }
+  }
   const seeds = options.filter((o) => o.role === 'seed' && !(o.key in values)).map((o) => o.key);
   const first = images.values().next().value;
   const size = sizeOf(base, first);
   const ensureInput = createInputUploader(engine, deps.store);
   const shown = shownPrompt(base, options, values) || plan.label;
-  const { sealTo } = plan;
   const jobs = await enqueue(deps, {
     pool: await candidates([engine], engine.id),
     count: plan.count ?? 1,

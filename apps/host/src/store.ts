@@ -8,6 +8,7 @@ import type { WorkflowReading } from '@bitten/domain';
 import { type AssetTable, createAssetTable, type ImageIo } from './asset-table.ts';
 import { createJobCache } from './job-cache.ts';
 import type { LinkInviteRecord, LinkNonceRecord, LinkRecord } from './link-records.ts';
+import type { MemberWorkerRecord } from './member-worker.ts';
 import type { PushSubscriptionRecord, VapidKeyRecord } from './push/records.ts';
 import type {
   AuditRecord,
@@ -143,6 +144,7 @@ export interface Store {
   links: Collection<LinkRecord>;
   linkInvites: Collection<LinkInviteRecord>;
   linkNonces: Collection<LinkNonceRecord>;
+  memberWorkers: Collection<MemberWorkerRecord>;
   assets: AssetTable;
   saveImage(id: string, bytes: Uint8Array): Promise<void>;
   readImage(id: string): Promise<Uint8Array | null>;
@@ -217,6 +219,7 @@ function createSqliteStore(path: string, images: ImageIo): Store {
     links: collection<LinkRecord>('link'),
     linkInvites: collection<LinkInviteRecord>('link-invite'),
     linkNonces: collection<LinkNonceRecord>('link-nonce'),
+    memberWorkers: collection<MemberWorkerRecord>('member-worker'),
     assets,
     saveImage: async (id, bytes) => {
       await images.save(id, bytes);

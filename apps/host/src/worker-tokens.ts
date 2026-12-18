@@ -59,3 +59,11 @@ export function syncWorkerTokens(
   fs.renameSync(tmp, path);
   return true;
 }
+
+/** 엔진 등록부가 바뀐 모든 곳의 단일 진입점: 토큰 표를 등록부와 맞춘다(경로 없으면 할 일 없음). */
+export function refreshWorkerTokens(deps: {
+  store: { engines: { list(): readonly Pick<EngineSpec, 'role' | 'url' | 'token'>[] } };
+  workerTokensPath?: string | undefined;
+}): void {
+  if (deps.workerTokensPath) syncWorkerTokens(deps.store.engines.list(), deps.workerTokensPath);
+}

@@ -35,7 +35,7 @@ export async function memberRun(
   require: RequirePro,
 ): Promise<JobDto[]> {
   await admit(deps, share, member, dto);
-  const jobs = await runMember(deps, member.sealKey, dto, require);
+  const jobs = await runMember(deps, member.sealKey, dto, require, member.id);
   const fresh = deps.store.shareMembers.get(member.id) ?? member;
   deps.store.shareMembers.save({ ...fresh, jobs: [...fresh.jobs, ...jobs.map((j) => j.id)] });
   share.note('run', member.id, dto.workflowId);

@@ -40,11 +40,12 @@ interface Deps {
   remote: RemoteProbe;
   cancel: (jobId: string) => Promise<unknown>;
   ownerLogin?: () => Promise<string | undefined>;
+  onRetire?: (memberId: string) => void;
 }
 
 export type SharePolicy = ReturnType<typeof createSharePolicy>;
 
-export function createSharePolicy({ store, now, remote, cancel, ownerLogin = async () => undefined }: Deps) {
+export function createSharePolicy({ store, now, remote, cancel, ownerLogin = async () => undefined, onRetire }: Deps) {
   const overJoinLimit = createWindowLimit(JOIN_PER_MINUTE, JOIN_WINDOW_MS, now);
   const audit = (kind: AuditRecord['kind'], extra: Omit<AuditRecord, 'id' | 'createdAt' | 'kind'> = {}) =>
     store.shareAudit.save({ id: token(), createdAt: now(), kind, ...extra });
@@ -107,6 +108,7 @@ export function createSharePolicy({ store, now, remote, cancel, ownerLogin = asy
       else store.shareMembers.save(retired(m, c.outcomes));
       releaseShared(store, m.id, c.shared);
       removeMemberSubscriptions(store, m.id);
+      onRetire?.(m.id);
     });
     audit(kind, { member: m.id, ref: c.account ? 'erased' : 'kept' });
   }
