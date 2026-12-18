@@ -1,6 +1,17 @@
 import { chatBlocks } from '@bitten/ui';
-import { describe, expect, it } from 'vitest';
-import { admit, applyEvent, history, type Shot, type Turn } from './assist';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import {
+  type AssistPort,
+  admit,
+  applyEvent,
+  history,
+  type Shot,
+  setAssistPort,
+  type Turn,
+  toView,
+  useAssist,
+  useMemberAssist,
+} from './assist';
 
 const asset = (id: string): Shot => ({ src: id, ref: { kind: 'asset', id } });
 
@@ -59,4 +70,77 @@ describe('assist_002_web', () => {
     expect(admit([], [asset('a')], { failed: 1 })).toEqual({ add: [asset('a')], notice: 'assist.error.image' });
     expect(admit([], [asset('a')])).toEqual({ add: [asset('a')], notice: undefined });
   });
+
+  it('assist_001_useAssist_load_ask_retry_reset_detach_and_hidden', async () => {
+    const revokeSpy = vi.fn();
+    vi.stubGlobal('URL', { ...URL, revokeObjectURL: revokeSpy });
+
+    const chatEvents = vi.fn(async function* () {
+      yield { type: 'delta' as const, text: 'hi' };
+      yield { type: 'done' as const };
+    });
+    const brief = vi.fn(async () => ({ enabled: true, model: 'm1' }));
+    const port: AssistPort = { brief, chat: chatEvents };
+    setAssistPort(port);
+
+    const a = useAssist();
+    a.reset();
+    await a.load();
+    expect(a.shared.value).toBe(true);
+    expect(a.enabled.value).toBe(true);
+
+    // Hidden toggles enabled and closes drawer
+    a.state.open = true;
+    a.hidden.value = true;
+    expect(a.enabled.value).toBe(false);
+    expect(a.state.open).toBe(false);
+    a.hidden.value = false;
+    expect(a.enabled.value).toBe(true);
+
+    // Put, toView, detach
+    const dataShot: Shot = { src: 'blob:1', ref: { kind: 'data', type: 'image/jpeg', bytes: new Uint8Array([1]) } };
+    a.put([asset('a1'), dataShot]);
+    expect(a.state.pending).toHaveLength(2);
+    expect(toView({ id: 1, role: 'user', content: 'x', attached: [asset('a1')] }).images).toEqual(['a1']);
+    expect(toView({ id: 1, role: 'user', content: 'x' }).images).toBeUndefined();
+    a.detach(1);
+    expect(revokeSpy).toHaveBeenCalledWith('blob:1');
+    a.detach(0);
+
+    // Empty ask with no pending shots is ignored
+    await a.ask('   ');
+    expect(a.state.turns).toHaveLength(0);
+
+    // Ask streams reply
+    await a.ask('hello');
+    expect(a.state.turns).toHaveLength(2);
+    expect(a.state.turns[1]?.content).toBe('hi');
+
+    // Error during chat sets error and reloads brief
+    chatEvents.mockImplementationOnce(async function* () {
+      yield { type: 'delta' as const, text: '' };
+      throw new Error('boom');
+    });
+    await a.ask('again');
+    expect(a.state.turns.at(-1)?.error).toBe('boom');
+
+    // Retry re-runs last user turn
+    a.retry();
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(a.state.turns.at(-1)?.content).toBe('hi');
+
+    // Reset clears turns and pending
+    a.reset();
+    expect(a.state.turns).toHaveLength(0);
+    expect(a.canAttach.value).toBe(true);
+
+    // useMemberAssist wires member port
+    expect(useMemberAssist().state).toBe(a.state);
+    vi.unstubAllGlobals();
+  });
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
 });
