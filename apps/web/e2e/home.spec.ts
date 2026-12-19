@@ -48,4 +48,5 @@ test('job_002_stop 홈에서 생성 중 작업을 멈춘다', { tag: '@layout' }
   await stop.click();
   await tick(false);
   expect(stopped).toBe(true);
+  await page.unrouteAll({ behavior: 'ignoreErrors' }); // 시계를 앞당긴 폴링이 테스트 끝과 겹친다
 });
