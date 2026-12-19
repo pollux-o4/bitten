@@ -23,7 +23,12 @@ describe('HOST-004 실제 기동', () => {
     const { tmpdir } = await import('node:os');
     const port = 20000 + Math.floor(Math.random() * 20000);
     const data = await mkdtemp(`${tmpdir()}/bitten-boot-`);
-    const env = { PATH: process.env.PATH ?? '', BITTEN_PORT: String(port), BITTEN_DATA_DIR: data };
+    const env = {
+      PATH: process.env.PATH ?? '',
+      BITTEN_PORT: String(port),
+      BITTEN_DATA_DIR: data,
+      BITTEN_RELAY_URL: 'off',
+    };
     const child = spawn(process.execPath, [fileURLToPath(new URL('./main.ts', import.meta.url))], {
       env,
       stdio: 'pipe',

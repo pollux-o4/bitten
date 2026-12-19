@@ -12,7 +12,7 @@ import { createReconciler } from './jobs/reconcile.ts';
 import { createHttpTemplateSource } from './official-source.ts';
 import { devPlanFromEnv } from './plan.ts';
 import { connectRelay } from './relay-client.ts';
-import { loadRelayIdentity, relayPairBase } from './relay-identity.ts';
+import { loadRelayIdentity, relayPairBase, relaySettings } from './relay-identity.ts';
 import { createTailscaleProbe, servePortFromEnv } from './remote.ts';
 import { loadOrCreateRoomKey } from './room-key.ts';
 import { parseDirs } from './storage.ts';
@@ -66,8 +66,10 @@ const loop = async (): Promise<void> => {
 };
 void loop();
 
-// RELAY-001: 중계 주소·방 토큰이 있을 때만 바깥으로 터널을 연다(CFG-001: .env에만).
-const { BITTEN_RELAY_URL: relayUrl, BITTEN_RELAY_TOKEN: relayToken } = process.env;
+// RELAY-001: 제품 중계로 바깥 터널을 연다. 토큰은 이 PC가 만든 비밀(BITTEN_RELAY_URL=off로 끔).
+const relay = relaySettings(process.env, join(dataDir, 'relay-token'));
+const relayUrl = relay?.url;
+const relayToken = relay?.token;
 const relayIdentity = relayUrl && relayToken ? await loadRelayIdentity(`${dataDir}/relay-e2e.json`) : undefined;
 const relayPair =
   relayIdentity && relayUrl && relayToken ? await relayPairBase(relayUrl, relayToken, relayIdentity) : undefined;
