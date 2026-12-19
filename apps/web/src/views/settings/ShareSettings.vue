@@ -23,7 +23,6 @@ import SharePanel from '../SharePanel.vue';
 const state = ref<ShareStateDto>();
 const customs = ref<CustomDto[]>([]);
 const remote = ref<RemoteDto>();
-/** 방장 도우미가 켜져 있는가(친구도 Grub 쓰기 스위치를 막는 근거). 못 읽으면 꺼짐. */
 const assistReady = ref(false);
 const invite = ref<string>();
 const trust = ref<Trust | undefined>(loadTrust());

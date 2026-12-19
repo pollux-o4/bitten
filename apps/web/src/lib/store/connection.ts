@@ -65,7 +65,6 @@ const recordOwnerHost = () => {
   recordHost('owner', t('host.book.myRoom'));
 };
 
-/** 연결 판정: health 하나로 온·오프라인을 정함. 오프라인이거나 늦은 응답이면 false. */
 async function probeHealth(fresh: () => boolean, assetsPromise: Promise<unknown>): Promise<boolean> {
   try {
     const health = await api.health();
@@ -104,7 +103,6 @@ async function syncOnce() {
   if (jobsRes.status === 'fulfilled' && jobsRes.value) applyJobs(jobsRes.value);
   if (assetsRes.status === 'fulfilled' && latest()) state.assets = assetsRes.value;
 
-  // 워크플로/커스텀 조회 실패는 해당 화면에서 처리한다.
   if (!state.workflows.length && !state.customs.length) await loadLibrary().catch(() => undefined);
 }
 

@@ -5,10 +5,6 @@
   "rest": {
     "hashAssign": 2
   },
-  "comments": {
-    "apps/web/src/lib/assist.ts": 8,
-    "apps/web/src/views/settings/ShareSettings.vue": 6
-  },
   "file-size": {
     "apps/host/src/shared-gallery.ts": 603,
     "apps/web/src/lib/noteTranslations/ko.ts": 1617,
@@ -56,7 +52,6 @@
     "docs/decisions/product/ADR-0029--dm-end-to-end-sealed--current.md": 15,
     "docs/decisions/product/ADR-0030--invite-card-device-link--proposed.md": 9,
     "docs/decisions/product/ADR-0036--web-push-via-browser-services--current.md": 17,
-    "docs/decisions/product/ADR-0040--colab-host-terms-scope--proposed.md": 11,
     "docs/operations/OPS-001--issuer-deploy.md": 5,
     "docs/operations/OPS-002--desktop-release-signing.md": 21,
     "docs/operations/OPS-003--bitten-output-node.md": 7,

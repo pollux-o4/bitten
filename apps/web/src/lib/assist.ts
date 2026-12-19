@@ -1,4 +1,3 @@
-// ASSIST-001·002
 import {
   ASSIST_CHAT,
   ASSIST_IMAGE,
@@ -63,7 +62,6 @@ export function history(turns: readonly Turn[]): AssistMessage[] {
   return out;
 }
 
-/** 올리는 양만 줄이고 최종 규칙은 host가 다시 맞춘다. */
 async function shrink(file: File): Promise<Shot> {
   const blob = await shrinkImage(file, ASSIST_IMAGE.edge);
   return { src: URL.createObjectURL(blob), ref: { kind: 'data', type: 'image/jpeg', bytes: await blobBytes(blob) } };
@@ -98,7 +96,7 @@ function put(incoming: readonly Shot[], counts?: { skipped?: number; failed?: nu
   state.notice = notice ? t(notice) : '';
 }
 async function attachFiles(files: readonly File[]) {
-  const take = files.slice(0, room(state.pending)); // 넘치는 파일은 줄이지도 않는다
+  const take = files.slice(0, room(state.pending));
   const shots = (await Promise.all(take.map((f) => shrink(f).catch(() => undefined)))).filter((s) => s !== undefined);
   put(shots, { skipped: files.length - take.length, failed: take.length - shots.length });
 }
@@ -110,7 +108,7 @@ let seq = 0;
 let controller: AbortController | undefined;
 
 async function load() {
-  state.brief = await port?.brief().catch(() => undefined); // host가 모르면 도우미는 숨는다
+  state.brief = await port?.brief().catch(() => undefined);
 }
 
 async function ask(text: string) {
@@ -152,7 +150,6 @@ function retry() {
 }
 
 const shared = computed(() => Boolean(state.brief?.enabled));
-/** SHARE-001 13 */
 const hiddenOnThisDevice = usePersisted('bitten.grub.hidden', '');
 const hidden = computed({
   get: () => hiddenOnThisDevice.value === '1',

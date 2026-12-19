@@ -102,7 +102,6 @@ function usageJobs(store: HostDeps['store']) {
 }
 
 export const usageRoutes: Route[] = [
-  // HOST-007 1~4
   route('GET', API.usage, ({ deps, who }) => {
     if (who.kind !== 'owner') throw new HttpError(403, 'owner only', 'share.notAllowed');
     const { jobs, active, since, nameOf } = usageJobs(deps.store);
@@ -130,7 +129,6 @@ export const usageRoutes: Route[] = [
     return { status: 204 };
   }),
 
-  // HOST-007 4~5
   route('GET', API.runnable, async ({ deps, params, url, catalog }) => {
     const engineId = url.searchParams.get('engine') ?? splitWorkflowId(params.workflowId ?? '')?.engineId ?? '';
     const engine = (await engineStatuses(deps.engines)).find((e) => e.id === engineId);
