@@ -1,22 +1,11 @@
 // SHARE-018: 연결된 방·공개 워크플로 상태와 위임 실행(방 전환 없음).
-import type {
-  JobDto,
-  LinkDto,
-  LinkOwnerRunDto,
-  LinkResourceDto,
-  LinkWorkflowDto,
-  UsageUserDto,
-} from '@bitten/contracts';
+import type { JobDto, LinkDto, LinkOwnerRunDto, LinkResourceDto, UsageUserDto } from '@bitten/contracts';
 import { t } from '@bitten/ui';
 import { reactive } from 'vue';
+import type { LinkedWorkflow } from '../gen-port';
 import { linkApi } from '../link-api';
 import { mergeById } from '../merge';
 import { state } from './state';
-
-export interface LinkedWorkflow extends LinkWorkflowDto {
-  linkId: string;
-  linkName: string;
-}
 
 export interface LinkedRoomResource extends LinkResourceDto {
   linkId: string;

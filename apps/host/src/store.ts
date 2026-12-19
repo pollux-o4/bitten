@@ -7,8 +7,7 @@ import type { CustomDto, JobDto, SealKeyDto } from '@bitten/contracts';
 import type { WorkflowReading } from '@bitten/domain';
 import { type AssetTable, createAssetTable, type ImageIo } from './asset-table.ts';
 import { createJobCache } from './job-cache.ts';
-import type { LinkInviteRecord, LinkNonceRecord, LinkRecord } from './link-records.ts';
-import type { MemberWorkerRecord } from './member-worker.ts';
+import type { LinkInviteRecord, LinkNonceRecord, LinkRecord, MemberWorkerRecord } from './link-records.ts';
 import type { PushSubscriptionRecord, VapidKeyRecord } from './push/records.ts';
 import type {
   AuditRecord,

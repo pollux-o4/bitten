@@ -3,20 +3,9 @@ import { randomUUID } from 'node:crypto';
 import { type MemberWorkerDto, type MemberWorkerOfferDto, parseWorkerCode } from '@bitten/contracts';
 import type { HostDeps } from './deps.ts';
 import { HttpError } from './errors.ts';
+import type { MemberWorkerRecord } from './link-records.ts';
 import { admitEngine, registerEngine } from './routes/engines.ts';
 import { refreshWorkerTokens } from './worker-tokens.ts';
-
-export interface MemberWorkerRecord {
-  id: string;
-  memberId: string;
-  provider: string;
-  url: string;
-  token: string;
-  endsAt?: number;
-  status: 'pending' | 'active';
-  engineId?: string;
-  createdAt: number;
-}
 
 const MEMBER_WORKER_LIMIT = 2;
 

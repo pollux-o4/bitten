@@ -5,6 +5,7 @@ import { engineChoice, type GenPort } from './gen-port';
 import { useProLock } from './plan';
 import { runEngines } from './run-engines';
 import { useBitten } from './store';
+import { linkState, loadLinkedWorkflows, runLinkedWorkflow } from './store/links';
 import { active, details, engineLabel, state } from './store/state';
 
 const CustomAdd = defineAsyncComponent(() => import('../views/CustomAdd.vue'));
@@ -51,5 +52,10 @@ export const ownerGen = (): GenPort => {
     space: api.space,
     imageField: ImageOptionField,
     editors: { add: CustomAdd, setup: CustomSetup },
+    linked: {
+      workflows: computed(() => linkState.workflows),
+      load: () => loadLinkedWorkflows(),
+      run: runLinkedWorkflow,
+    },
   };
 };

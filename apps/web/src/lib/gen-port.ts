@@ -1,5 +1,14 @@
 // SHARE-003
-import type { CustomDto, EngineDto, HealthDto, JobDto, RunDto, WorkflowOptionDto } from '@bitten/contracts';
+import type {
+  CustomDto,
+  EngineDto,
+  HealthDto,
+  JobDto,
+  LinkOwnerRunDto,
+  LinkWorkflowDto,
+  RunDto,
+  WorkflowOptionDto,
+} from '@bitten/contracts';
 import type { Component } from 'vue';
 import { type ComputedRef, type InjectionKey, inject, provide, type Ref, ref, watch } from 'vue';
 import { keepOrPick } from './engine-choice';
@@ -10,6 +19,11 @@ interface GenPicture {
   src: string;
   thumb: string;
   ratio?: number;
+}
+/** SHARE-018: 연결된 방이 공개한 워크플로(방 이름 표지용). */
+export interface LinkedWorkflow extends LinkWorkflowDto {
+  linkId: string;
+  linkName: string;
 }
 export interface GenPort {
   role: 'owner' | 'member';
@@ -36,6 +50,12 @@ export interface GenPort {
   imageField?: Component;
   // 워크플로를 가진 방장 포트만 제공.
   editors?: { add: Component; setup: Component };
+  // SHARE-018: 방장 포트만. 연결된 방 워크플로를 방 전환 없이 실행.
+  linked?: {
+    workflows: ComputedRef<readonly LinkedWorkflow[]>;
+    load: () => Promise<void>;
+    run: (linkId: string, dto: LinkOwnerRunDto) => Promise<unknown>;
+  };
 }
 
 export function engineChoice(engines: ComputedRef<readonly EngineDto[]>): Ref<string> {

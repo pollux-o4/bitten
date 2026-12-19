@@ -1,8 +1,7 @@
 <script setup lang="ts">
 import { BChip, BError, BIcon, BPressButton, BTile, t } from '@bitten/ui';
 import { computed, onMounted, ref, watch } from 'vue';
-import { useGen } from '../lib/gen-port';
-import { type LinkedWorkflow, linkState, loadLinkedWorkflows, runLinkedWorkflow } from '../lib/store/links';
+import { type LinkedWorkflow, useGen } from '../lib/gen-port';
 import CustomRun from './CustomRun.vue';
 
 /**
@@ -22,12 +21,13 @@ const mode = ref<'run' | 'setup' | 'add'>(props.focus ? 'setup' : 'run');
 const picked = ref(props.focus ?? '');
 const pickedLink = ref<string>();
 const custom = computed(() => gen.customs.value.find((c) => c.id === picked.value));
+const linkedFlows = computed(() => gen.linked?.workflows.value ?? []);
 const linkedFlow = computed<LinkedWorkflow | undefined>(() =>
-  linkState.workflows.find((w) => `${w.linkId}:${w.id}` === pickedLink.value),
+  linkedFlows.value.find((w) => `${w.linkId}:${w.id}` === pickedLink.value),
 );
 const linkBusy = ref(false);
 onMounted(() => {
-  if (owner) void loadLinkedWorkflows();
+  void gen.linked?.load();
 });
 
 watch(
@@ -70,7 +70,7 @@ async function runLinked() {
   if (!w) return;
   linkBusy.value = true;
   try {
-    await runLinkedWorkflow(w.linkId, { workflowId: w.id, values: {} });
+    await gen.linked?.run(w.linkId, { workflowId: w.id, values: {} });
   } finally {
     linkBusy.value = false;
   }
@@ -86,7 +86,7 @@ const created = (id: string) => {
       <div class="b-chips chips" role="group" :aria-label="t('custom.tile.group')">
         <BChip v-for="c in gen.customs.value" :key="c.id" :pressed="mode !== 'add' && !pickedLink && picked === c.id" @toggle="select(c.id)"><span class="name" :title="c.name">{{ c.name }}</span></BChip>
         <BChip
-          v-for="w in linkState.workflows"
+          v-for="w in linkedFlows"
           :key="`${w.linkId}:${w.id}`"
           :pressed="mode !== 'add' && pickedLink === `${w.linkId}:${w.id}`"
           data-testid="linked-workflow-chip"
