@@ -1369,6 +1369,7 @@ const dict = {
   'settings.resource.colGpu': 'GPU time',
   'settings.resource.colRunning': 'Running',
   'settings.resource.owner': 'Owner',
+  'settings.resource.room': 'Linked room',
   'settings.resource.sec': '{n}s',
   'runnable.verdict.go': 'Ready to run',
   'runnable.verdict.wait': 'Queued',

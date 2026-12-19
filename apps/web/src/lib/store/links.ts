@@ -1,5 +1,13 @@
 // SHARE-018: 연결된 방·공개 워크플로 상태와 위임 실행(방 전환 없음).
-import type { JobDto, LinkDto, LinkOwnerRunDto, LinkWorkflowDto } from '@bitten/contracts';
+import type {
+  JobDto,
+  LinkDto,
+  LinkOwnerRunDto,
+  LinkResourceDto,
+  LinkWorkflowDto,
+  UsageUserDto,
+} from '@bitten/contracts';
+import { t } from '@bitten/ui';
 import { reactive } from 'vue';
 import { linkApi } from '../link-api';
 import { mergeById } from '../merge';
@@ -10,9 +18,15 @@ export interface LinkedWorkflow extends LinkWorkflowDto {
   linkName: string;
 }
 
+export interface LinkedRoomResource extends LinkResourceDto {
+  linkId: string;
+  linkName: string;
+}
+
 export const linkState = reactive({
   links: [] as LinkDto[],
   workflows: [] as LinkedWorkflow[],
+  resources: [] as LinkedRoomResource[],
 });
 
 let loaded: Promise<void> | undefined;
@@ -41,4 +55,24 @@ export async function runLinkedWorkflow(linkId: string, dto: LinkOwnerRunDto): P
   const added = await linkApi.run(linkId, dto);
   state.jobs = mergeById(added, state.jobs);
   return added;
+}
+
+export async function loadLinkedResources(): Promise<void> {
+  await loadLinkedWorkflows(); // 설정으로 바로 들어와도 연결 목록이 있어야 함
+  const active = linkState.links.filter((l) => l.status === 'active');
+  const groups = await Promise.all(
+    active.map((l) =>
+      linkApi
+        .resources(l.id)
+        .then((list) => list.map((r) => ({ ...r, linkId: l.id, linkName: l.name })))
+        .catch(() => [] as LinkedRoomResource[]),
+    ),
+  );
+  linkState.resources = groups.flat();
+}
+
+export function roomUserLabel(u: Pick<UsageUserDto, 'kind' | 'name'>): string {
+  if (u.kind === 'owner') return t('settings.resource.owner');
+  if (u.kind === 'room') return `${u.name} · ${t('settings.resource.room')}`;
+  return u.name;
 }

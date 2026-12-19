@@ -117,6 +117,34 @@ export const WorkerEnding = {
   }),
 };
 
+export const WithLinkedRoom = {
+  name: '연결된 방 자원',
+  render: () => ({
+    components: { ResourceTile },
+    setup: () => ({
+      engines: ENGINES,
+      linkedResources: [
+        {
+          linkId: 'l-narae',
+          linkName: '나래 방',
+          gpu: 'Tesla T4',
+          vram: { used: 4, total: 15 },
+          state: 'up',
+          queue: 1,
+        },
+      ],
+      usage: {
+        ...USAGE,
+        users: [...USAGE.users, { id: 'l-narae', name: '나래 방', kind: 'room', runs: 3, gpuSec: 90, running: 0 }],
+      } satisfies UsageDto,
+      storage: STORAGE,
+      now: NOW,
+    }),
+    template:
+      '<ResourceTile :engines="engines" :linked-resources="linkedResources" :usage="usage" :storage="storage" :now="now" />',
+  }),
+};
+
 export const Signals = {
   name: '실행 신호등',
   render: () => ({

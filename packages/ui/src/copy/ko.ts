@@ -1369,6 +1369,7 @@ export const ko = {
   'settings.resource.colGpu': 'GPU 시간',
   'settings.resource.colRunning': '진행 중',
   'settings.resource.owner': '방장',
+  'settings.resource.room': '연결된 방',
   'settings.resource.sec': '{n}초',
   'runnable.verdict.go': '바로 실행 가능',
   'runnable.verdict.wait': '대기 중',

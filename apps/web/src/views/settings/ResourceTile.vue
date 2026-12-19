@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { type ActiveJobDto, diskUsage, type EngineDto, type StorageDto, type UsageDto } from '@bitten/contracts';
 import { BStackedMeter, BTile, t } from '@bitten/ui';
-import { computed } from 'vue';
+import { computed, onMounted } from 'vue';
 import { bytes } from '../../lib/format';
 import { workerSessionFact } from '../../lib/session-alert';
+import { type LinkedRoomResource, linkState, loadLinkedResources, roomUserLabel } from '../../lib/store/links';
 import { workflowLabel } from '../../lib/workflow-label';
 import ActiveJobs from './ActiveJobs.vue';
 import UsageTable from './UsageTable.vue';
@@ -13,6 +14,7 @@ const props = withDefaults(
     engines: readonly EngineDto[];
     usage?: UsageDto | undefined;
     storage?: StorageDto | null | undefined;
+    linkedResources?: readonly LinkedRoomResource[] | undefined;
     now?: number;
   }>(),
   { now: () => Date.now() },
@@ -28,6 +30,22 @@ const diskText = computed(() =>
     .map((d) => t('settings.resource.diskFree', { name: d.name || d.id, free: bytes(d.free) }))
     .join(' · '),
 );
+const vramBar = (v: EngineDto['vram']) =>
+  v && {
+    free: gb(Math.max(0, v.total - v.used)),
+    total: gb(v.total),
+    low: v.total > 0 && (v.total - v.used) / v.total < LOW_VRAM,
+    parts: [
+      {
+        key: 'used',
+        label: t('settings.resource.vramUsed'),
+        value: v.used,
+        tone: 'tint' as const,
+        text: gb(v.used),
+      },
+    ],
+  };
+
 const rows = computed(() =>
   props.engines.map((e) => {
     const plain = (text: string) => ({ text, phase: undefined });
@@ -38,30 +56,23 @@ const rows = computed(() =>
       plain(t('settings.resource.queue', { n: e.queue })),
       plain(props.engines.length === 1 ? diskText.value : ''), // 엔진 하나면 디스크도 같은 줄(따로 떠 있는 줄을 줄인다)
     ].filter((f) => f.text);
-    const v = e.vram;
-    return {
-      e,
-      facts,
-      vram: v && {
-        free: gb(Math.max(0, v.total - v.used)),
-        total: gb(v.total),
-        low: v.total > 0 && (v.total - v.used) / v.total < LOW_VRAM,
-        parts: [
-          {
-            key: 'used',
-            label: t('settings.resource.vramUsed'),
-            value: v.used,
-            tone: 'tint' as const,
-            text: gb(v.used),
-          },
-        ],
-      },
-    };
+    return { e, facts, vram: vramBar(e.vram) };
   }),
 );
-const userRows = computed(() =>
-  (props.usage?.users ?? []).map((u) => ({ ...u, label: u.kind === 'owner' ? t('settings.resource.owner') : u.name })),
+const roomRows = computed(() =>
+  (props.linkedResources ?? linkState.resources).map((r, i) => ({
+    key: `${r.linkId}:${i}`,
+    label: r.linkName,
+    device: r.gpu,
+    vram: vramBar(r.vram),
+    vramTotal: r.vram?.total ?? 0,
+    facts: [t('settings.resource.room'), t('settings.resource.queue', { n: r.queue })].join(' · '),
+  })),
 );
+onMounted(() => {
+  if (!props.linkedResources) void loadLinkedResources();
+});
+const userRows = computed(() => (props.usage?.users ?? []).map((u) => ({ ...u, label: roomUserLabel(u) })));
 const workflowRows = computed(() => (props.usage?.workflows ?? []).map((w) => ({ ...w, label: workflowLabel(w.id) })));
 const hasUsage = computed(() => userRows.value.length + workflowRows.value.length > 0);
 </script>
@@ -77,6 +88,14 @@ const hasUsage = computed(() => userRows.value.length + workflowRows.value.lengt
         <p class="facts">
           <template v-for="(f, i) in r.facts" :key="i">{{ i ? ' · ' : '' }}<span :data-phase="f.phase">{{ f.text }}</span></template>
         </p>
+      </section>
+      <section v-for="r in roomRows" :key="r.key" class="engine" :aria-label="r.label">
+        <div class="line">
+          <h3 class="name">{{ r.label }}<span v-if="r.device" class="device">{{ r.device }}</span></h3>
+          <p v-if="r.vram" class="free"><b>{{ r.vram.free }}</b> {{ t('space.disk.free', { total: r.vram.total }) }}</p>
+        </div>
+        <BStackedMeter v-if="r.vram" :parts="r.vram.parts" :total="r.vramTotal" :label="r.label" :warning="r.vram.low" />
+        <p class="facts">{{ r.facts }}</p>
       </section>
       <p v-if="diskText && engines.length > 1" class="facts disk">{{ diskText }}</p>
       <ActiveJobs v-if="usage?.active?.length" :jobs="usage.active" @cancel="emit('cancelJob', $event)" />

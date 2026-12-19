@@ -8,6 +8,7 @@ import {
   type LinkInviteResultDto,
   type LinkOwnerRunDto,
   type LinkQuotaDto,
+  type LinkResourceDto,
   type LinkSettingsDto,
   type LinkWorkflowDto,
   type MemberWorkerDto,
@@ -26,6 +27,7 @@ export const linkApi = {
   setPublished: (id: string, customIds: string[]) =>
     request<void>(apiPath(API.shareLinkPublished, { id }), 'PUT', { customIds }),
   workflows: (id: string) => request<LinkWorkflowDto[]>(apiPath(API.shareLinkWorkflows, { id })),
+  resources: (id: string) => request<LinkResourceDto[]>(apiPath(API.shareLinkResources, { id })),
   run: (id: string, dto: LinkOwnerRunDto) => request<JobDto[]>(apiPath(API.shareLinkRuns, { id }), 'POST', dto),
 };
 
