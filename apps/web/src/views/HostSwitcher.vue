@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { BEmpty, BIcon, BListGroup, BListRow, BPressButton, BWell, t } from '@bitten/ui';
 import { ref } from 'vue';
-import { type HostEntry, hostStatus, normalizeHostUrl } from '../lib/host-book';
+import { type HostEntry, hostStatus, switchTarget } from '../lib/host-book';
 
 // HOST-008: 호스트 바꾸기 목록. 지금 호스트는 지우기 숨김, 상태 점은 RunnableDot 색 규칙을 따른다.
 const props = defineProps<{
@@ -22,7 +22,11 @@ const STATUS_KEY = {
   live: 'host.book.live',
   seen: 'host.book.seen',
 } as const;
-const isCurrent = (url: string) => normalizeHostUrl(url) === normalizeHostUrl(props.currentUrl);
+const isCurrent = (url: string) => !switchTarget(url, props.currentUrl);
+const pick = (url: string) => {
+  const to = switchTarget(url, props.currentUrl);
+  if (to) emit('select', to);
+};
 const statusOf = (h: HostEntry) => hostStatus(h, props.now ?? Date.now());
 const metaOf = (h: HostEntry) => {
   const role = t(h.role === 'owner' ? 'host.book.roleOwner' : 'host.book.roleMember');
@@ -47,7 +51,7 @@ function saveRename(url: string) {
           :title="h.label"
           :meta="metaOf(h)"
           :checked="isCurrent(h.url)"
-          @select="!isCurrent(h.url) && emit('select', h.url)"
+          @select="pick(h.url)"
         >
           <template #lead>
             <BIcon :name="h.role === 'owner' ? 'home' : 'person'" :size="20" />

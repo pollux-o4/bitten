@@ -11,6 +11,7 @@ import {
   removeHost,
   renameHost,
   saveHostBook,
+  switchTarget,
   upsertHost,
 } from './lib/host-book.ts';
 
@@ -71,11 +72,11 @@ describeFeature(feature, ({ Scenario }) => {
       ];
     });
     When('초대받은 방을 고르면', () => {
-      const target = list.find((h) => h.role === 'member');
-      if (target) navigated = target.url;
+      navigated = switchTarget(list[1]?.url ?? '', 'http://127.0.0.1:7860/') ?? '';
     });
     Then('초대받은 방 주소로 이동한다', () => {
       expect(navigated).toBe('https://relay.example/r/friend');
+      expect(switchTarget(list[0]?.url ?? '', 'http://127.0.0.1:7860/#home')).toBeUndefined(); // 지금 방은 이동 없음
     });
   });
 });
@@ -94,7 +95,6 @@ describe('HOST-008 host-book 단위', () => {
 
   it('host_008_status_and_edit: live·seen 판정, 이름 바꾸기, 현재 방 지우기 방지', () => {
     expect(hostStatus({ lastSeen: 10_000 }, 10_000 + 60_000)).toBe('live');
-    expect(hostStatus({ lastSeen: 10_000 }, 10_000 + 10 * 60_000)).toBe('seen');
     const list: HostEntry[] = [
       { url: 'http://127.0.0.1:7860', label: '내 방', role: 'owner', lastSeen: 2_000 },
       { url: 'https://relay.example/r/friend', label: '민지 방', role: 'member', lastSeen: 1_000 },

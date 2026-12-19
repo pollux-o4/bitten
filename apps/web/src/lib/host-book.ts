@@ -40,6 +40,10 @@ export function upsertHost(
   return [next, ...rest].sort((a, b) => b.lastSeen - a.lastSeen).slice(0, HOST_BOOK_MAX);
 }
 
+/** 목록에서 고른 방의 이동 주소. 지금 방이면 이동 없음. */
+export const switchTarget = (url: string, currentUrl: string): string | undefined =>
+  normalizeHostUrl(url) === normalizeHostUrl(currentUrl) ? undefined : url;
+
 export function hostStatus(entry: Pick<HostEntry, 'lastSeen'>, now: number): HostStatus {
   if (now - entry.lastSeen <= LIVE_MS) return 'live';
   return 'seen';

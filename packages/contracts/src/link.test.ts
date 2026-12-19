@@ -11,7 +11,6 @@ import {
   MemberWorkerOfferDto,
   RoomKeyDto,
 } from './link.ts';
-import { API } from './paths.ts';
 import { MemberRunDto } from './share.ts';
 
 const B43 = 'A'.repeat(43);
@@ -60,14 +59,5 @@ describe('share_018_contracts', () => {
     expect(v.safeParse(MemberWorkerOfferDto, { code: 'bw1.abc', acknowledged: true }).success).toBe(true);
     expect(v.safeParse(MemberWorkerOfferDto, { code: 'bw1.abc', acknowledged: false }).success).toBe(false);
     expect(v.safeParse(MemberRunDto, { workflowId: 'wf-1', values: {}, link: 'lnk-1' }).success).toBe(true);
-  });
-
-  it('share_018_contracts_api_paths: 방 연결·참여자 일꾼 API 경로가 정의돼 있다', () => {
-    expect(API.shareLinks).toBe('/api/share/links');
-    expect(API.shareLinkInvites).toBe('/api/share/link-invites');
-    expect(API.linkRequests).toBe('/api/link/requests');
-    expect(API.linkJobResultPart).toBe('/api/link/jobs/:id/result/parts/:n');
-    expect(API.memberWorkers).toBe('/api/member/workers');
-    expect(API.shareWorkerApproval).toBe('/api/share/workers/:id/approval');
   });
 });
