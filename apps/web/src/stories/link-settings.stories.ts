@@ -4,7 +4,7 @@ import MemberWorkerSettings from '../views/MemberWorkerSettings.vue';
 import LinkSettings from '../views/settings/LinkSettings.vue';
 
 export default {
-  title: 'App/방장/설정/방 연결',
+  title: 'App/방장/설정/방 공유/방 연결',
   component: LinkSettings,
   tags: ['review'],
   parameters: { layout: 'padded', spec: 'SHARE-018' },
