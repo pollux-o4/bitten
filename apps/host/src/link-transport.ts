@@ -2,7 +2,7 @@ import type { LinkEndpointDto } from '@bitten/contracts';
 import { connectE2e, type E2eTunnel } from '../../../packages/contracts/src/e2e-client.ts';
 import type { RelayHeader } from '../../../packages/contracts/src/relay.ts';
 
-interface LinkTransportReq {
+export interface LinkTransportReq {
   readonly method: string;
   readonly path: string;
   readonly headers?: Record<string, string>;
