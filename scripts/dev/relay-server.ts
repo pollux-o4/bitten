@@ -7,6 +7,7 @@ import { type RawData, WebSocket, WebSocketServer } from 'ws';
 import {
   decodePipe,
   encodePipe,
+  isRoomToken,
   PIPE_CLOSE,
   PIPE_DATA,
   PIPE_OPEN,
@@ -16,7 +17,6 @@ import {
 export interface RelayServerOptions {
   port?: number;
   host?: string;
-  roomTokens?: string[];
   tunnelMaxMs?: number;
   maxSessions?: number;
   pingMs?: number;
@@ -66,9 +66,6 @@ function loadStatic(dir: string | undefined): { loader: string; sw: string } {
 }
 
 export async function startRelayServer(options: RelayServerOptions = {}): Promise<RunningRelayServer> {
-  const tokens = options.roomTokens ?? (process.env.RELAY_ROOM_TOKENS ?? '').split(',');
-  const roomOfToken = new Map<string, string>();
-  for (const token of tokens.map((t) => t.trim()).filter(Boolean)) roomOfToken.set(token, await roomIdFromToken(token));
   const tunnelMaxMs = options.tunnelMaxMs ?? 600_000;
   const maxSessions = options.maxSessions ?? 32;
   const files = loadStatic(options.staticDir ?? process.env.RELAY_STATIC_DIR);
@@ -137,9 +134,9 @@ export async function startRelayServer(options: RelayServerOptions = {}): Promis
     if (url.pathname !== '/tunnel' && !phoneRoom) return void socket.destroy();
     wss.handleUpgrade(req, socket, head, (ws) => {
       if (phoneRoom) return attachPhone(ws, phoneRoom);
-      const roomId = roomOfToken.get(url.searchParams.get('room') ?? '');
-      if (!roomId) return ws.close(4401, 'unauthorized');
-      attachHost(ws, roomId);
+      const token = url.searchParams.get('room') ?? '';
+      if (!isRoomToken(token)) return ws.close(4401, 'unauthorized');
+      void roomIdFromToken(token).then((roomId) => attachHost(ws, roomId));
     });
   });
 

@@ -157,6 +157,9 @@ export function decodePipe(bytes: Uint8Array): { sid: number; kind: number; payl
 }
 
 /** 주소의 방 ID = 방 토큰 해시(새어도 PC 행세 불가). 키는 링크 # 조각에만 싣는다. */
+/** 방 토큰: PC가 스스로 만든 비밀(32자 이상 base64url). 중계는 등록 목록 없이 이 형식만 받는다(RELAY-001 10). */
+export const isRoomToken = (token: string): boolean => /^[\w-]{32,128}$/.test(token);
+
 export async function roomIdFromToken(token: string): Promise<string> {
   const digest = new Uint8Array(await subtle.digest('SHA-256', new TextEncoder().encode(token)));
   return b64u.encode(digest.subarray(0, 16));

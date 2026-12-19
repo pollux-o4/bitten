@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import { mkdtempSync } from 'node:fs';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
@@ -32,9 +33,8 @@ async function rig(tunnelMaxMs?: number): Promise<Rig> {
     req.on('end', () => res.end(`${req.method}:${req.url}:${req.headers['x-forwarded-for']}:${Buffer.concat(chunks)}`));
   });
   await new Promise<void>((r) => target.listen(0, '127.0.0.1', r));
-  const token = `tok-${Math.random().toString(36).slice(2)}`;
+  const token = b64u.encode(randomBytes(32));
   const relay = await startRelayServer({
-    roomTokens: [token],
     recordSeen: true,
     ...(tunnelMaxMs ? { tunnelMaxMs } : {}),
   });

@@ -2,6 +2,7 @@
 import {
   decodePipe,
   encodePipe,
+  isRoomToken,
   PIPE_CLOSE,
   PIPE_DATA,
   PIPE_OPEN,
@@ -11,7 +12,6 @@ import {
 interface Env {
   ROOMS: { idFromName(name: string): unknown; get(id: unknown): { fetch(req: Request): Promise<Response> } };
   ASSETS: { fetch(req: Request | string): Promise<Response> };
-  RELAY_ROOM_TOKENS: string;
 }
 interface HibernatingState {
   acceptWebSocket(ws: WebSocket, tags: string[]): void;
@@ -52,8 +52,7 @@ export default {
     const upgrade = req.headers.get('upgrade') === 'websocket';
     if (url.pathname === '/tunnel' && upgrade) {
       const token = url.searchParams.get('room') ?? '';
-      const allowed = env.RELAY_ROOM_TOKENS.split(',').map((t) => t.trim());
-      if (!token || !allowed.includes(token)) {
+      if (!isRoomToken(token)) {
         const pair = new WebSocketPair(); // 호스트가 재시도를 멈추도록 4401로 닫는다
         pair[1].accept();
         pair[1].close(4401, 'unauthorized');
