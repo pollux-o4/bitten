@@ -4,7 +4,7 @@
 
 ## Now
 
-- 방향 전환: 방장마다 방, 협업은 방 연결, 화면은 하나, Colab은 GPU 제공자(일꾼) → `ADR-0041`. `HOST-006`·`HOST-008`의 현재 구현은 전환 대상.
+- 방장마다 방, 협업은 방 연결, 화면은 하나, Colab은 GPU 제공자(일꾼) → `ADR-0041` 구현 완료(`SHARE-018`·`HOST-006`~`008`). 실제 두 PC 사이 방 연결 현장 시험은 미실시.
 - 중계: Cloudflare `bitten-relay`(workers.dev) 운영 중, 종단간 암호화 → `ADR-0039` · `RELAY-001`. 이 PC `.env`의 `BITTEN_RELAY_URL`은 주석(켜면 밖으로 열림). Cloud Run 중계는 삭제.
 - 미배포: 발급 서버 토스 결제·대기자 명단(`ISS-001`) — 토스 키·`BITTEN_PRICE_KRW`가 선행 조건.
 - 주의: GPU 테스트는 매번 새 시드(같은 그래프는 ComfyUI 캐시로 진행 이벤트 없음). `node:sqlite`는 Node 24에서 ExperimentalWarning 출력.
