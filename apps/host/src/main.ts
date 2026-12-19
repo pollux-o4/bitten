@@ -7,12 +7,10 @@ import { createComfyImporter } from './comfy-import.ts';
 import { engineSpecs } from './config.ts';
 import { createEngineRegistry } from './engine-registry.ts';
 import { seedEngines } from './engine-seed.ts';
-import { trustRelayOrigin } from './http/guard.ts';
 import { createReconciler } from './jobs/reconcile.ts';
 import { createHttpTemplateSource } from './official-source.ts';
 import { devPlanFromEnv } from './plan.ts';
-import { connectRelay } from './relay-client.ts';
-import { loadRelayIdentity, relayPairBase, relaySettings } from './relay-identity.ts';
+import { bootRelay } from './relay-boot.ts';
 import { createTailscaleProbe, servePortFromEnv } from './remote.ts';
 import { loadOrCreateRoomKey } from './room-key.ts';
 import { parseDirs } from './storage.ts';
@@ -67,12 +65,7 @@ const loop = async (): Promise<void> => {
 void loop();
 
 // RELAY-001: 제품 중계로 바깥 터널을 연다. 토큰은 이 PC가 만든 비밀(BITTEN_RELAY_URL=off로 끔).
-const relay = relaySettings(process.env, join(dataDir, 'relay-token'));
-const relayUrl = relay?.url;
-const relayToken = relay?.token;
-const relayIdentity = relayUrl && relayToken ? await loadRelayIdentity(`${dataDir}/relay-e2e.json`) : undefined;
-const relayPair =
-  relayIdentity && relayUrl && relayToken ? await relayPairBase(relayUrl, relayToken, relayIdentity) : undefined;
+const relay = await bootRelay(process.env, dataDir);
 const tailscale = createTailscaleProbe(servePortFromEnv(process.env));
 const warmer = createWorkflowWarmer((id) => getWorkflowDetail({ engines, store }, id));
 const server = createApp({
@@ -93,8 +86,8 @@ const server = createApp({
           url: 'https://bitten.example.ts.net:41873',
         }),
       }
-    : relayPair
-      ? { remote: async () => ({ ...(await tailscale()), relay: relayPair }) }
+    : relay
+      ? { remote: async () => ({ ...(await tailscale()), relay: relay.pair }) }
       : {}),
   ...(process.env.BITTEN_MCP_TOKEN ? { mcpToken: process.env.BITTEN_MCP_TOKEN } : {}),
   ...(process.env.BITTEN_LICENSE_KEY ? { licenseKey: process.env.BITTEN_LICENSE_KEY } : {}),
@@ -107,7 +100,5 @@ server.listen(port, '127.0.0.1', () => {
   const address = server.address();
   if (!address || typeof address === 'string') return;
   console.log(`bitten host http://127.0.0.1:${address.port}`);
-  if (!relayUrl || !relayToken || !relayIdentity) return;
-  trustRelayOrigin(relayUrl);
-  connectRelay(relayUrl, relayToken, address.port, relayIdentity);
+  relay?.start(address.port);
 });

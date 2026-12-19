@@ -1,16 +1,15 @@
-import { randomBytes } from 'node:crypto';
-import { mkdtempSync } from 'node:fs';
+import { mkdtempSync, statSync } from 'node:fs';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { describeFeature, loadFeature } from '@amiceli/vitest-cucumber';
 import { expect } from 'vitest';
-import { b64u, roomIdFromToken } from '../../../packages/contracts/src/e2e.ts';
+import { b64u, isRoomToken, roomIdFromToken } from '../../../packages/contracts/src/e2e.ts';
 import { connectE2e, type E2eTunnel } from '../../../packages/contracts/src/e2e-client.ts';
 import { type RunningRelayServer, startRelayServer } from '../../../scripts/dev/relay-server.ts';
 import { defaultLinkTransport } from './link-transport.ts';
-import { connectRelay, type RelayConnection } from './relay-client.ts';
-import { loadRelayIdentity, relayPairBase } from './relay-identity.ts';
+import { bootRelay, RELAY_URL_DEFAULT, relaySettings } from './relay-boot.ts';
+import type { RelayConnection } from './relay-client.ts';
 
 const feature = await loadFeature('apps/host/features/RELAY-001.feature');
 const enc = new TextEncoder();
@@ -33,17 +32,14 @@ async function rig(tunnelMaxMs?: number): Promise<Rig> {
     req.on('end', () => res.end(`${req.method}:${req.url}:${req.headers['x-forwarded-for']}:${Buffer.concat(chunks)}`));
   });
   await new Promise<void>((r) => target.listen(0, '127.0.0.1', r));
-  const token = b64u.encode(randomBytes(32));
-  const relay = await startRelayServer({
-    recordSeen: true,
-    ...(tunnelMaxMs ? { tunnelMaxMs } : {}),
-  });
-  const identity = await loadRelayIdentity(`${mkdtempSync(`${tmpdir()}/relay-`)}/id.json`);
-  const host = connectRelay(relay.wsUrl, token, (target.address() as AddressInfo).port, identity, {
-    initialBackoffMs: 10,
-  });
+  const relay = await startRelayServer({ recordSeen: true, ...(tunnelMaxMs ? { tunnelMaxMs } : {}) });
+  // 실제 기동 경로: 등록 없이 데이터 폴더에 스스로 만든 토큰으로 붙는다(RELAY-001 10·11).
+  const boot = await bootRelay({ BITTEN_RELAY_URL: relay.wsUrl }, mkdtempSync(`${tmpdir()}/relay-`));
+  if (!boot) throw new Error('relay boot off');
+  const host = boot.start((target.address() as AddressInfo).port, { initialBackoffMs: 10 });
   await host.waitForOpen();
-  const pair = await relayPairBase(relay.wsUrl, token, identity);
+  const pair = boot.pair;
+  const token = boot.roomToken;
   const room = await roomIdFromToken(token);
   return {
     relay,
@@ -189,6 +185,23 @@ describeFeature(feature, ({ Scenario }) => {
       expect(got.status).toBe(200);
       expect(dec.decode(got.bytes)).toBe('POST:/api/link/requests:relay:{"a":1}');
       await r.close();
+    });
+  });
+
+  Scenario('호스터는 설치·등록 없이 제품 중계에 붙는다', ({ Given, When, Then }) => {
+    let dir = '';
+    let first: ReturnType<typeof relaySettings>;
+    Given('데이터 폴더가 빈 새 PC가 있다', () => {
+      dir = mkdtempSync(`${tmpdir()}/relay-new-`);
+    });
+    When('host가 중계 설정 없이 기동하면', () => {
+      first = relaySettings({}, `${dir}/relay-token`);
+    });
+    Then('스스로 만든 방 토큰으로 제품 중계에 붙고 다시 켜도 같은 방이다', () => {
+      expect(first?.url).toBe(RELAY_URL_DEFAULT);
+      expect(isRoomToken(first?.token ?? '')).toBe(true);
+      expect(statSync(`${dir}/relay-token`).mode & 0o777).toBe(0o600);
+      expect(relaySettings({}, `${dir}/relay-token`)?.token).toBe(first?.token);
     });
   });
 });

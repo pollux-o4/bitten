@@ -32,23 +32,3 @@ export async function relayPairBase(url: string, token: string, id: RelayIdentit
   origin.protocol = origin.protocol === 'ws:' ? 'http:' : 'https:';
   return { url: `${origin.origin}/r/${await roomIdFromToken(token)}`, key: pairKey(id.publicRaw, id.psk) };
 }
-
-/** 제품 중계(개발자가 운영하는 하나). 호스터는 아무것도 설치·등록하지 않는다(RELAY-001 11). */
-export const RELAY_URL_DEFAULT = 'wss://bitten-relay.orix2654.workers.dev';
-
-/**
- * 중계 주소와 방 토큰. 주소는 .env 값 → 제품 기본, `off`면 끔. 가짜 모드(e2e)는 끈다.
- * 토큰은 .env 값 또는 처음 한 번 만들어 데이터 폴더에 0600으로 둔다.
- */
-export function relaySettings(
-  env: Record<string, string | undefined>,
-  tokenFile: string,
-): { url: string; token: string } | undefined {
-  const url = env.BITTEN_RELAY_URL ?? (env.BITTEN_FAKE === '1' ? 'off' : RELAY_URL_DEFAULT);
-  if (url === 'off' || url === '') return undefined;
-  if (env.BITTEN_RELAY_TOKEN) return { url, token: env.BITTEN_RELAY_TOKEN };
-  if (existsSync(tokenFile)) return { url, token: readFileSync(tokenFile, 'utf8').trim() };
-  const token = b64u.encode(globalThis.crypto.getRandomValues(new Uint8Array(32)));
-  writeFileSync(tokenFile, token, { mode: 0o600 });
-  return { url, token };
-}

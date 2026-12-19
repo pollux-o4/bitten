@@ -20,5 +20,5 @@
 
 ## 검증
 
-- 단위: `relay_001_*` (`packages/contracts/src/relay.test.ts`, `packages/contracts/src/e2e.test.ts`, `apps/host/src/relay-identity.test.ts` — `relay_001_default_relay_with_self_made_token`·`relay_001_off_and_fake_mode_open_no_tunnel`·`relay_001_room_token_shape`)
-- 시나리오: `apps/host/features/RELAY-001.feature`(왕복·암호문만 보임·틀린 psk·방 ID로 행세 불가·터널 교체)
+- 단위: `relay_001_*` (`packages/contracts/src/relay.test.ts`, `packages/contracts/src/e2e.test.ts`, `apps/host/src/relay-boot.test.ts` — `relay_001_off_and_fake_mode_open_no_tunnel`·`relay_001_room_token_shape`)
+- 시나리오: `apps/host/features/RELAY-001.feature`(왕복·암호문만 보임·틀린 psk·방 ID로 행세 불가·터널 교체·등록 없이 제품 중계)
