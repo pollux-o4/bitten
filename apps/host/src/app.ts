@@ -206,24 +206,17 @@ export function createApp(rawDeps: HostDeps): Server {
     }
   };
 
-  const server = createServer(async (req, res) => {
-    const url = admitHost(req, res);
-    if (!url) return;
-    if (url.pathname === API.mcp) return serveMcpGated(req, res);
-    if (LinkPolicy.isLinkPath(url.pathname)) {
-      try {
-        const rawBody = await readBytes(req, MEMBER_BODY_MAX);
-        const linkInbound = await link.verifyInbound(req, url, rawBody);
-        return dispatch(req, res, url, { kind: 'guest' }, linkInbound, rawBody);
-      } catch (err) {
-        if (!res.headersSent) writeError(res, err);
-        return;
-      }
+  const serveLinkRequest = async (req: IncomingMessage, res: ServerResponse, url: URL) => {
+    try {
+      const rawBody = await readBytes(req, MEMBER_BODY_MAX);
+      const linkInbound = await link.verifyInbound(req, url, rawBody);
+      return dispatch(req, res, url, { kind: 'guest' }, linkInbound, rawBody);
+    } catch (err) {
+      if (!res.headersSent) writeError(res, err);
     }
-    if ('x-bitten-room' in req.headers) {
-      res.writeHead(403, { 'content-type': 'application/json' }).end(JSON.stringify({ code: 'link.forbidden' }));
-      return;
-    }
+  };
+
+  const serveBrowserRequest = async (req: IncomingMessage, res: ServerResponse, url: URL) => {
     if (!admitBrowser(req, res)) return;
     const shell = req.method === 'GET' && !url.pathname.startsWith('/api/');
     if (shell && serveStatic && (await serveStatic(req, res, url.pathname))) return;
@@ -231,6 +224,18 @@ export function createApp(rawDeps: HostDeps): Server {
     if (who === undefined) return;
     if (req.method === 'GET' && url.pathname === API.events) return streamEvents(deps.store, assets, res);
     return dispatch(req, res, url, who);
+  };
+
+  const server = createServer(async (req, res) => {
+    const url = admitHost(req, res);
+    if (!url) return;
+    if (url.pathname === API.mcp) return serveMcpGated(req, res);
+    if (LinkPolicy.isLinkPath(url.pathname)) return serveLinkRequest(req, res, url);
+    if ('x-bitten-room' in req.headers) {
+      res.writeHead(403, { 'content-type': 'application/json' }).end(JSON.stringify({ code: 'link.forbidden' }));
+      return;
+    }
+    return serveBrowserRequest(req, res, url);
   });
   server.on('close', () => {
     clearInterval(purgeTimer);

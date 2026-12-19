@@ -31,10 +31,16 @@ import { closeTestHosts } from './test-host.ts';
 
 afterAll(closeLinkRigs);
 
+function must<T>(v: T | null | undefined, msg = 'expected defined'): T {
+  if (v == null) throw new Error(msg);
+  return v;
+}
+
 const feature = await loadFeature('apps/host/features/SHARE-018.feature');
 const ACTIVE_RULES = new Set(['연결 코드와 승인', '방 사이 호출 서명', '위임 실행과 봉인', '한도와 해제']);
 for (let i = feature.rules.length - 1; i >= 0; i -= 1) {
-  if (!ACTIVE_RULES.has(feature.rules[i]!.name)) (feature.rules as unknown as Array<{ name: string }>).splice(i, 1);
+  const rule = feature.rules[i];
+  if (rule && !ACTIVE_RULES.has(rule.name)) (feature.rules as unknown as Array<{ name: string }>).splice(i, 1);
 }
 
 const PNG_64X32 = new Uint8Array([
@@ -141,7 +147,7 @@ describeFeature(feature, ({ Background, Rule }) => {
         expect(((await expiredRes.json()) as { code: string }).code).toBe('link.codeExpired');
       });
       When('비밀이 틀린 코드를 붙이면', async () => {
-        const parsed = parseLinkCode(code)!;
+        const parsed = must(parseLinkCode(code));
         const fakeCode = encodeLinkCode({ ...parsed, secret: 'Z'.repeat(43) });
         invalidRes = await b.host.json(API.shareLinks, 'POST', { code: fakeCode });
       });
@@ -156,7 +162,7 @@ describeFeature(feature, ({ Background, Rule }) => {
       let joinRes: Response;
       Given('코드의 지문과 다른 방 키로 응답하는 "가"', async () => {
         const inv = (await (await a.host.json(API.shareLinkInvites, 'POST', {})).json()) as LinkInviteResultDto;
-        const parsed = parseLinkCode(inv.code)!;
+        const parsed = must(parseLinkCode(inv.code));
         const otherKey = await loadOrCreateRoomKey();
         code = encodeLinkCode({ ...parsed, fingerprint: otherKey.fingerprint });
       });
@@ -268,10 +274,10 @@ describeFeature(feature, ({ Background, Rule }) => {
           });
           expect(res.status).toBe(202);
           const jobs = (await res.json()) as JobDto[];
-          localJobId = jobs[0]!.id;
+          localJobId = must(jobs[0]).id;
           expect(jobs[0]).toMatchObject({ engine: `link:${linkBId}`, status: 'queued' });
-          const remoteJob = a.store.listJobs()[0]!;
-          saveSealed(a.store, remoteJob.sealTo!, 'sealed-img-1', clock, PNG_64X32);
+          const remoteJob = must(a.store.listJobs()[0]);
+          saveSealed(a.store, must(remoteJob.sealTo), 'sealed-img-1', clock, PNG_64X32);
           a.store.saveJob({ ...remoteJob, status: 'done', finishedAt: clock, assetIds: ['sealed-img-1'] });
           const linkSvc = createLinkService({
             store: b.store,
@@ -293,9 +299,9 @@ describeFeature(feature, ({ Background, Rule }) => {
           expect(a.store.assets.list()).toHaveLength(0);
         });
         And('"나"가 조각을 받아 열면 그림이고 "나" 갤러리에 저장된다', async () => {
-          const job = b.store.getJob(localJobId)!;
+          const job = must(b.store.getJob(localJobId));
           expect(job.status).toBe('done');
-          const asset = b.store.assets.get(job.assetIds[0]!)!;
+          const asset = must(b.store.assets.get(must(job.assetIds[0])));
           expect(asset).toMatchObject({ width: 64, height: 32 });
           expect(await b.store.readImage(asset.id)).toEqual(PNG_64X32);
         });
@@ -389,7 +395,7 @@ describeFeature(feature, ({ Background, Rule }) => {
           steps: 20,
           progress: 0,
         });
-        const rec = a.store.links.get(linkAId)!;
+        const rec = must(a.store.links.get(linkAId));
         a.store.links.save({ ...rec, jobs: ['job-failed'] });
       });
       When('"나"가 위임 실행을 두 번 보내면', async () => {
@@ -473,9 +479,9 @@ describe('share_018_host_unit', () => {
       workflowId: wfId,
       values: { '1.text': 'hi' },
     });
-    const [localJob] = (await runRes.json()) as JobDto[];
-    const remoteJob = a.store.listJobs()[0]!;
-    saveSealed(a.store, remoteJob.sealTo!, 'sealed-r1', Date.now(), PNG_64X32);
+    const localJob = must(((await runRes.json()) as JobDto[])[0]);
+    const remoteJob = must(a.store.listJobs()[0]);
+    saveSealed(a.store, must(remoteJob.sealTo), 'sealed-r1', Date.now(), PNG_64X32);
     a.store.saveJob({ ...remoteJob, status: 'done', finishedAt: Date.now(), assetIds: ['sealed-r1'] });
 
     const reloadedKey = await loadOrCreateRoomKey(b.keyPath);
@@ -494,7 +500,7 @@ describe('share_018_host_unit', () => {
       cancel: async () => {},
     });
     await createLinkPoller({ store: b.store, link: linkSvc, minIntervalMs: 0 }).tick();
-    expect(b.store.getJob(localJob!.id)?.status).toBe('done');
+    expect(b.store.getJob(localJob.id)?.status).toBe('done');
   });
 
   it('share_018_owner_run_cancel_forwards: 로컬 위임 작업 취소가 상대 방에 전달된다', async () => {
@@ -505,10 +511,10 @@ describe('share_018_host_unit', () => {
       workflowId: wfId,
       values: { '1.text': 'c' },
     });
-    const [localJob] = (await runRes.json()) as JobDto[];
-    const cancelRes = await fetch(`${b.host.base}${apiPath(API.jobCancel, { id: localJob!.id })}`, { method: 'POST' });
+    const localJob = must(((await runRes.json()) as JobDto[])[0]);
+    const cancelRes = await fetch(`${b.host.base}${apiPath(API.jobCancel, { id: localJob.id })}`, { method: 'POST' });
     expect(cancelRes.status).toBe(200);
-    expect(b.store.getJob(localJob!.id)?.status).toBe('canceled');
+    expect(b.store.getJob(localJob.id)?.status).toBe('canceled');
     expect(a.store.listJobs()[0]?.status).toBe('canceled');
   });
 
@@ -520,8 +526,8 @@ describe('share_018_host_unit', () => {
       workflowId: wfId,
       values: { '1.text': 'f' },
     });
-    const [localJob] = (await runRes.json()) as JobDto[];
-    const remoteJob = a.store.listJobs()[0]!;
+    const localJob = must(((await runRes.json()) as JobDto[])[0]);
+    const remoteJob = must(a.store.listJobs()[0]);
     a.store.saveJob({ ...remoteJob, status: 'failed', error: 'oom' });
 
     const linkSvc = createLinkService({
@@ -539,7 +545,7 @@ describe('share_018_host_unit', () => {
       cancel: async () => {},
     });
     await createLinkPoller({ store: b.store, link: linkSvc, minIntervalMs: 0 }).tick();
-    expect(b.store.getJob(localJob!.id)).toMatchObject({
+    expect(b.store.getJob(localJob.id)).toMatchObject({
       status: 'failed',
       error: 'oom',
       link: { id: linkB.id, origin: 'peer' },

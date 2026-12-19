@@ -125,7 +125,9 @@ export async function createPendingLink(a: RoomHost, b: RoomHost) {
   expect(joinRes.status).toBe(201);
   const linkB = (await joinRes.json()) as LinkDto;
   const listA = (await (await fetch(`${a.host.base}${API.shareLinks}`)).json()) as LinkDto[];
-  return { code, linkA: listA[0]!, linkB };
+  const linkA = listA[0];
+  if (!linkA) throw new Error('expected pending link on host A');
+  return { code, linkA, linkB };
 }
 
 export async function createActiveLink(a: RoomHost, b: RoomHost) {

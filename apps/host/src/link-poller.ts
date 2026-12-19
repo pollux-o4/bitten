@@ -112,22 +112,34 @@ export function createLinkPoller(params: {
     lastReach.delete(job.id);
   }
 
-  async function collectDone(job: JobRecord, rec: LinkRecord, at: number): Promise<void> {
-    const metaRes = await link.signedCall(rec.endpoint, 'GET', apiPath(API.linkJobResult, { id: job.promptId }));
-    if (metaRes.status === 410) return failJob(job, 'link.resultExpired', 'local');
-    if (metaRes.status !== 200 || !metaRes.json) return failJob(job, 'link.unreachable', 'local');
-    const meta = metaRes.json as LinkResultDto;
+  async function fetchResultParts(job: JobRecord, rec: LinkRecord, parts: number): Promise<Uint8Array[] | undefined> {
     const chunks: Uint8Array[] = [];
-    for (let i = 0; i < meta.parts; i += 1) {
+    for (let i = 0; i < parts; i += 1) {
       const partRes = await link.signedCall(
         rec.endpoint,
         'GET',
         apiPath(API.linkJobResultPart, { id: job.promptId, n: String(i) }),
       );
-      if (partRes.status === 410) return failJob(job, 'link.resultExpired', 'local');
-      if (partRes.status !== 200 || !partRes.bytes) return failJob(job, 'link.unreachable', 'local');
+      if (partRes.status === 410) {
+        failJob(job, 'link.resultExpired', 'local');
+        return undefined;
+      }
+      if (partRes.status !== 200 || !partRes.bytes) {
+        failJob(job, 'link.unreachable', 'local');
+        return undefined;
+      }
       chunks.push(partRes.bytes);
     }
+    return chunks;
+  }
+
+  async function collectDone(job: JobRecord, rec: LinkRecord, at: number): Promise<void> {
+    const metaRes = await link.signedCall(rec.endpoint, 'GET', apiPath(API.linkJobResult, { id: job.promptId }));
+    if (metaRes.status === 410) return failJob(job, 'link.resultExpired', 'local');
+    if (metaRes.status !== 200 || !metaRes.json) return failJob(job, 'link.unreachable', 'local');
+    const meta = metaRes.json as LinkResultDto;
+    const chunks = await fetchResultParts(job, rec, meta.parts);
+    if (!chunks) return;
     const key = await link.getKey();
     const plain = new Uint8Array(open(key.sealPrivateKey, new Uint8Array(Buffer.concat(chunks))));
     const info = imageInfo(plain);
@@ -155,6 +167,43 @@ export function createLinkPoller(params: {
     lastReach.delete(job.id);
   }
 
+  function finishRemoteTerminal(job: JobRecord, remote: LinkJobDto): void {
+    const baseLink = job.link ? { ...job.link, origin: 'peer' as const } : undefined;
+    store.saveJob({
+      ...idle(job),
+      status: remote.status === 'canceled' ? 'canceled' : 'failed',
+      ...(remote.error ? { error: remote.error } : {}),
+      ...(baseLink ? { link: baseLink } : {}),
+    });
+    lastPoll.delete(job.id);
+    lastReach.delete(job.id);
+  }
+
+  async function applyRemoteStatus(job: JobRecord, rec: LinkRecord, remote: LinkJobDto, at: number): Promise<void> {
+    if (remote.status === 'queued' || remote.status === 'running') {
+      const progress = remote.status === 'running' ? Math.max(job.progress, 0.1) : 0;
+      // 바뀐 때만 저장(저장마다 SSE로 작업 목록이 나감)
+      if (job.status !== remote.status || job.progress !== progress)
+        store.saveJob({ ...job, status: remote.status, progress });
+      return;
+    }
+    if (remote.status === 'failed' || remote.status === 'canceled') {
+      finishRemoteTerminal(job, remote);
+      return;
+    }
+    await collectDone(job, rec, at);
+  }
+
+  function handlePollError(job: JobRecord, res: { status: number; json?: unknown } | undefined, at: number): void {
+    if (!res || res.status >= 500 || !res.json) {
+      const seen = lastReach.get(job.id) ?? job.createdAt;
+      if (at - seen >= DAY_MS) failJob(job, 'link.unreachable', 'local');
+      return;
+    }
+    const code = (res.json as { code?: string }).code ?? 'link.unreachable';
+    failJob(job, code, 'peer');
+  }
+
   async function pollOne(job: JobRecord, at: number): Promise<void> {
     const prev = lastPoll.get(job.id);
     if (prev !== undefined && at - prev < minIntervalMs) return;
@@ -165,37 +214,9 @@ export function createLinkPoller(params: {
     const res = await link
       .signedCall(rec.endpoint, 'GET', apiPath(API.linkJob, { id: job.promptId }))
       .catch(() => undefined);
-    if (!res || res.status >= 500 || !res.json) {
-      const seen = lastReach.get(job.id) ?? job.createdAt;
-      if (at - seen >= DAY_MS) failJob(job, 'link.unreachable', 'local');
-      return;
-    }
-    if (res.status >= 400) {
-      const code = (res.json as { code?: string }).code ?? 'link.unreachable';
-      return failJob(job, code, 'peer');
-    }
+    if (!res || res.status >= 400 || !res.json) return handlePollError(job, res, at);
     lastReach.set(job.id, at);
-    const remote = res.json as LinkJobDto;
-    if (remote.status === 'queued' || remote.status === 'running') {
-      const progress = remote.status === 'running' ? Math.max(job.progress, 0.1) : 0;
-      // 바뀐 때만 저장(저장마다 SSE로 작업 목록이 나감)
-      if (job.status !== remote.status || job.progress !== progress)
-        store.saveJob({ ...job, status: remote.status, progress });
-      return;
-    }
-    if (remote.status === 'failed' || remote.status === 'canceled') {
-      const baseLink = job.link ? { ...job.link, origin: 'peer' as const } : undefined;
-      store.saveJob({
-        ...idle(job),
-        status: remote.status,
-        ...(remote.error ? { error: remote.error } : {}),
-        ...(baseLink ? { link: baseLink } : {}),
-      });
-      lastPoll.delete(job.id);
-      lastReach.delete(job.id);
-      return;
-    }
-    await collectDone(job, rec, at);
+    await applyRemoteStatus(job, rec, res.json as LinkJobDto, at);
   }
 
   return {

@@ -144,6 +144,32 @@ export function createLinkService({ store, now, remote, roomKey, transport, shar
     return updated;
   }
 
+  async function verifyPeerSignature(
+    req: IncomingMessage,
+    method: string,
+    url: URL,
+    rawBody: Uint8Array,
+    fp: string,
+    link: LinkRecord,
+  ): Promise<void> {
+    const ts = Number(headerOf(req, 'x-bitten-ts'));
+    const nonce = headerOf(req, 'x-bitten-nonce');
+    const sig = headerOf(req, 'x-bitten-sig');
+    const nonceId = `${fp}:${nonce}`;
+    const timing = linkRequestTimingVerdict(ts, store.linkNonces.get(nonceId)?.createdAt, now());
+    if (timing !== 'ok') throw linkErr(401, timing);
+
+    const canonical = canonicalLinkRequest(method, `${url.pathname}${url.search}`, sha256Base64url(rawBody), ts, nonce);
+    if (!(await verifyWithRoomKey(canonical, sig, link.roomKey))) {
+      store.links.save({ ...link, status: 'broken' });
+      throw linkErr(401, 'link.keyMismatch');
+    }
+
+    const t = now();
+    store.linkNonces.save({ id: nonceId, createdAt: t });
+    for (const n of store.linkNonces.list()) if (t - n.createdAt >= LINK_NONCE_TTL_MS) store.linkNonces.remove(n.id);
+  }
+
   return {
     getKey,
     signedCall,
@@ -158,29 +184,7 @@ export function createLinkService({ store, now, remote, roomKey, transport, shar
       if (!verdict.ok) throw linkErr(verdict.httpStatus, verdict.code);
       if (method === 'POST' && url.pathname === API.linkRequests) return { kind: 'request' };
       if (!link) throw linkErr(401, 'link.unknownRoom');
-
-      const ts = Number(headerOf(req, 'x-bitten-ts'));
-      const nonce = headerOf(req, 'x-bitten-nonce');
-      const sig = headerOf(req, 'x-bitten-sig');
-      const nonceId = `${fp}:${nonce}`;
-      const timing = linkRequestTimingVerdict(ts, store.linkNonces.get(nonceId)?.createdAt, now());
-      if (timing !== 'ok') throw linkErr(401, timing);
-
-      const canonical = canonicalLinkRequest(
-        method,
-        `${url.pathname}${url.search}`,
-        sha256Base64url(rawBody),
-        ts,
-        nonce,
-      );
-      if (!(await verifyWithRoomKey(canonical, sig, link.roomKey))) {
-        store.links.save({ ...link, status: 'broken' });
-        throw linkErr(401, 'link.keyMismatch');
-      }
-
-      const t = now();
-      store.linkNonces.save({ id: nonceId, createdAt: t });
-      for (const n of store.linkNonces.list()) if (t - n.createdAt >= LINK_NONCE_TTL_MS) store.linkNonces.remove(n.id);
+      await verifyPeerSignature(req, method, url, rawBody, fp, link);
       return { kind: 'peer', link };
     },
 

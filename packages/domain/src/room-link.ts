@@ -139,29 +139,41 @@ export type PickedTarget =
   | { readonly kind: 'local'; readonly id: string }
   | { readonly kind: 'link'; readonly id: string };
 
+function pickLocalEngines(
+  engines: readonly LocalEngineCandidate[],
+  maxLocalWaiting: number,
+): { best?: LocalEngineCandidate; fallback?: LocalEngineCandidate } {
+  let best: LocalEngineCandidate | undefined;
+  let fallback: LocalEngineCandidate | undefined;
+  for (const e of engines) {
+    if (e.role === 'worker' || !e.available) continue;
+    if (!fallback || e.waiting < fallback.waiting) fallback = e;
+    if (e.waiting <= maxLocalWaiting && (!best || e.waiting < best.waiting)) best = e;
+  }
+  return { ...(best ? { best } : {}), ...(fallback ? { fallback } : {}) };
+}
+
+function pickBestLink(links: readonly LinkCandidate[], workflowId: string): LinkCandidate | undefined {
+  let best: LinkCandidate | undefined;
+  for (const l of links) {
+    if (l.status !== 'active' || !l.reachable || !l.quotaOk) continue;
+    if (!l.published.includes(workflowId)) continue;
+    if (!best || l.waiting < best.waiting) best = l;
+  }
+  return best;
+}
+
 export function pickTarget(
   engines: readonly LocalEngineCandidate[],
   links: readonly LinkCandidate[],
   workflowId: string,
   maxLocalWaiting = Number.POSITIVE_INFINITY,
 ): PickedTarget | undefined {
-  let bestLocal: LocalEngineCandidate | undefined;
-  let fallbackLocal: LocalEngineCandidate | undefined;
-  for (const e of engines) {
-    if (e.role === 'worker' || !e.available) continue;
-    if (!fallbackLocal || e.waiting < fallbackLocal.waiting) fallbackLocal = e;
-    if (e.waiting <= maxLocalWaiting && (!bestLocal || e.waiting < bestLocal.waiting)) bestLocal = e;
-  }
-  if (bestLocal) return { kind: 'local', id: bestLocal.id };
-
-  let bestLink: LinkCandidate | undefined;
-  for (const l of links) {
-    if (l.status !== 'active' || !l.reachable || !l.quotaOk) continue;
-    if (!l.published.includes(workflowId)) continue;
-    if (!bestLink || l.waiting < bestLink.waiting) bestLink = l;
-  }
+  const { best, fallback } = pickLocalEngines(engines, maxLocalWaiting);
+  if (best) return { kind: 'local', id: best.id };
+  const bestLink = pickBestLink(links, workflowId);
   if (bestLink) return { kind: 'link', id: bestLink.id };
-  return fallbackLocal ? { kind: 'local', id: fallbackLocal.id } : undefined;
+  return fallback ? { kind: 'local', id: fallback.id } : undefined;
 }
 
 const TEN_30 = 10n ** 30n;

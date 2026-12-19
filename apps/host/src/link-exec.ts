@@ -72,6 +72,22 @@ export function listLinkWorkflows(store: Store, share: SharePolicy, link: LinkRe
   return out;
 }
 
+function enforceLinkQuota(store: Store, link: LinkRecord, now: number): void {
+  const uses = linkUses(store, link);
+  const queued = uses.filter((u) => u.status === 'queued' || u.status === 'running').length;
+  const quota = {
+    ...(link.quota.maxRuns !== undefined ? { maxRuns: link.quota.maxRuns } : {}),
+    ...(link.quota.maxGpuMin !== undefined ? { maxGpuMin: link.quota.maxGpuMin } : {}),
+    ...(link.quota.per !== undefined ? { per: link.quota.per } : {}),
+    ...(link.quota.until !== undefined ? { until: link.quota.until } : {}),
+    maxQueued: link.quota.maxQueued,
+  };
+  const verdict = linkQuotaVerdict(quota, tallyLinkQuota(quota, uses, now), queued, now, 1);
+  if (verdict === 'expired') throw new HttpError(410, 'quota expired', 'link.quotaExpired');
+  if (verdict === 'exhausted') throw new HttpError(429, 'quota exhausted', 'link.quotaExhausted');
+  if (verdict === 'queueFull') throw new HttpError(429, 'queue full', 'link.queueFull');
+}
+
 export async function startLinkRun(
   deps: RunDeps,
   share: SharePolicy,
@@ -94,19 +110,7 @@ export async function startLinkRun(
   );
   if (long.length) throw new HttpError(400, 'value too long', 'request.invalid');
 
-  const uses = linkUses(deps.store, link);
-  const queued = uses.filter((u) => u.status === 'queued' || u.status === 'running').length;
-  const quota = {
-    ...(link.quota.maxRuns !== undefined ? { maxRuns: link.quota.maxRuns } : {}),
-    ...(link.quota.maxGpuMin !== undefined ? { maxGpuMin: link.quota.maxGpuMin } : {}),
-    ...(link.quota.per !== undefined ? { per: link.quota.per } : {}),
-    ...(link.quota.until !== undefined ? { until: link.quota.until } : {}),
-    maxQueued: link.quota.maxQueued,
-  };
-  const verdict = linkQuotaVerdict(quota, tallyLinkQuota(quota, uses, now), queued, now, 1);
-  if (verdict === 'expired') throw new HttpError(410, 'quota expired', 'link.quotaExpired');
-  if (verdict === 'exhausted') throw new HttpError(429, 'quota exhausted', 'link.quotaExhausted');
-  if (verdict === 'queueFull') throw new HttpError(429, 'queue full', 'link.queueFull');
+  enforceLinkQuota(deps.store, link, now);
 
   const jobs = await runMember(
     deps,
@@ -114,7 +118,9 @@ export async function startLinkRun(
     { workflowId: dto.workflowId, values: dto.values, count: 1 },
     require,
   );
-  const job = deps.store.getJob(jobs[0]!.id)!;
+  const first = jobs[0];
+  const job = first ? deps.store.getJob(first.id) : undefined;
+  if (!job) throw new HttpError(500, 'job not created', 'internal');
   const fresh = deps.store.links.get(link.id) ?? link;
   const requests = { ...(fresh.requests ?? {}), [dto.requestId]: { jobId: job.id, at: now } };
   deps.store.links.save({ ...fresh, jobs: [...(fresh.jobs ?? []), job.id], requests });
