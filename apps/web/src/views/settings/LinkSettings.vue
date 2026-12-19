@@ -133,20 +133,19 @@ onMounted(reload);
 
   <BTile v-if="pendingIn.length" :span="4" :label="t('link.pending.title')">
     <ul class="rows" data-testid="link-pending-list">
-      <ConnectionRow
-        v-for="l in pendingIn"
-        :key="l.id"
-        :name="l.name"
-        :url="t('link.pending.safety', { num: formatSafetyNumber(l.safetyNumber) })"
-        state="unknown"
-      >
-        <BPressButton variant="primary" type="button" :disabled="busy" data-testid="link-approve-btn" @click="approve(l.id)">
-          {{ t('link.pending.approve') }}
-        </BPressButton>
-        <BPressButton variant="plain" type="button" :disabled="busy" @click="remove(l.id)">
-          {{ t('link.pending.reject') }}
-        </BPressButton>
-      </ConnectionRow>
+      <li v-for="l in pendingIn" :key="l.id" class="pending">
+        <span class="pending__name">{{ l.name }}</span>
+        <!-- 안전 번호는 줄이지 않고 다 보인다: 상대와 소리 내어 맞춰 보는 값 -->
+        <span class="code">{{ t('link.pending.safety', { num: formatSafetyNumber(l.safetyNumber) }) }}</span>
+        <div class="pending__acts">
+          <BPressButton variant="primary" type="button" :disabled="busy" data-testid="link-approve-btn" @click="approve(l.id)">
+            {{ t('link.pending.approve') }}
+          </BPressButton>
+          <BPressButton variant="plain" type="button" :disabled="busy" @click="remove(l.id)">
+            {{ t('link.pending.reject') }}
+          </BPressButton>
+        </div>
+      </li>
     </ul>
   </BTile>
 
@@ -179,4 +178,7 @@ onMounted(reload);
 .rows{list-style:none;margin:0;padding:0;display:grid}
 .code-box{display:grid;gap:4px;padding:10px;border-radius:var(--r-control);background:color-mix(in srgb,var(--ink) 5%,transparent)}
 .code{font-family:var(--font-mono);font-size:var(--fs-footnote);word-break:break-all}
+.pending{display:grid;gap:6px;padding-block:6px}
+.pending__name{font-weight:600}
+.pending__acts{display:flex;flex-wrap:wrap;gap:8px}
 </style>
