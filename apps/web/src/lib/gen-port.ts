@@ -46,11 +46,9 @@ export interface GenPort {
   engine: Ref<string>;
   error: ComputedRef<string>;
   space?: () => Promise<{ low: boolean; free: number }>;
-  // 참여자에게는 이미지 입력 칸이 없음(domain memberEditable).
+  // 방장 포트만 제공: 이미지 입력 칸(참여자는 domain memberEditable로 없음)·편집기·연결된 방 워크플로(SHARE-018).
   imageField?: Component;
-  // 워크플로를 가진 방장 포트만 제공.
   editors?: { add: Component; setup: Component };
-  // SHARE-018: 방장 포트만. 연결된 방 워크플로를 방 전환 없이 실행.
   linked?: {
     workflows: ComputedRef<readonly LinkedWorkflow[]>;
     load: () => Promise<void>;
