@@ -1,6 +1,6 @@
 import type { AddressInfo } from 'node:net';
 import { createFakeComfy } from '@bitten/comfy';
-import { AssetDto, JobDto } from '@bitten/contracts';
+import { AssetDto, AssetListItemDto, JobDto } from '@bitten/contracts';
 import type { ComfyPort } from '@bitten/domain';
 import * as v from 'valibot';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -126,7 +126,7 @@ describe('gal_001_and_gal_002', () => {
     await tick(store, [engine]);
     await tick(store, [engine]);
 
-    const assets = v.parse(v.array(AssetDto), await (await fetch(url('/api/assets'))).json());
+    const assets = v.parse(v.array(AssetListItemDto), await (await fetch(url('/api/assets'))).json());
     expect(assets).toHaveLength(1);
     const asset = assets[0];
     if (!asset) throw new Error('expected asset');

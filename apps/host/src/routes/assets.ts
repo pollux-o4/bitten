@@ -1,9 +1,26 @@
 // 갤러리 자산(GAL-) 라우트.
 
-import { API, type AssetDto, AssetFileSize, AssetIdsDto, AssetLocation, PatchAssetDto } from '@bitten/contracts';
+import {
+  API,
+  type AssetDto,
+  AssetFileSize,
+  AssetIdsDto,
+  type AssetListItemDto,
+  AssetLocation,
+  PatchAssetDto,
+} from '@bitten/contracts';
 import { parseDto, type Route, readJson, route } from '../http/route.ts';
 import { type ListFilters, listQuery, pageOf } from '../listing.ts';
 import { renditionsFor } from '../renditions.ts';
+
+/** PERF-001: 목록 응답에서 화면이 쓰지 않는 jobId와 기본값을 생략한다(O(n)). */
+function toAssetListItem({ jobId: _j, favorite, location, ...rest }: AssetDto): AssetListItemDto {
+  return {
+    ...rest,
+    ...(favorite ? { favorite: true } : {}),
+    ...(location === 'library' ? {} : { location }),
+  };
+}
 
 /** 내 갤러리 `only=` 거르기(목록 골격은 공용 갤러리와 같다). */
 const ASSET_FILTERS: ListFilters<AssetDto, 'favorite'> = { favorite: (a) => a.favorite };
@@ -14,7 +31,7 @@ export const assetsRoutes: Route[] = [
     const raw = url.searchParams.get('location');
     const location = raw === null ? 'library' : parseDto(AssetLocation, raw);
     const query = listQuery(url.searchParams, ASSET_FILTER_NAMES);
-    return { json: pageOf(assets.list(location, req), query, ASSET_FILTERS) };
+    return { json: pageOf(assets.list(location, req), query, ASSET_FILTERS).map(toAssetListItem) };
   }),
 
   route('PATCH', API.asset, async ({ assets, params, req }) => {

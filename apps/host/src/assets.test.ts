@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { createFakeComfy } from '@bitten/comfy';
-import { AssetDto, TRASH_RETENTION_DAYS } from '@bitten/contracts';
+import { AssetDto, AssetListItemDto, TRASH_RETENTION_DAYS } from '@bitten/contracts';
 import * as v from 'valibot';
 import { describe, expect, it } from 'vitest';
 import { createApp } from './app.ts';
@@ -197,7 +197,7 @@ describe('GAL-001·002 자산 수명주기', () => {
 
     try {
       const listRes = await fetch(url('/api/assets?location=library'));
-      expect(v.parse(v.array(AssetDto), await listRes.json()).map((a) => a.id)).toEqual(['a1']);
+      expect(v.parse(v.array(AssetListItemDto), await listRes.json()).map((a) => a.id)).toEqual(['a1']);
 
       // batch trash
       const trashRes = await fetch(url('/api/assets/trash'), {
@@ -272,7 +272,7 @@ describe('GAL-001·002 자산 수명주기', () => {
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ ids: ['parent'] }),
       });
-      const list = v.parse(v.array(AssetDto), await (await fetch(url('/api/assets?location=library'))).json());
+      const list = v.parse(v.array(AssetListItemDto), await (await fetch(url('/api/assets?location=library'))).json());
       const child = list.find((a) => a.id === 'child');
       expect(child).toBeDefined();
       expect(child?.sourceId).toBeUndefined();

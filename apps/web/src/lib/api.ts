@@ -4,6 +4,7 @@ import {
   AssetDto,
   type AssetFileSize,
   type AssetIdsDto,
+  AssetListItemDto,
   type AssetLocation,
   type AssistChatDto,
   AssistEvent,
@@ -176,7 +177,8 @@ export const api = {
   runCustom: (id: string, req: RunDto) => call(v.array(JobDto), apiPath(API.customRun, { id }), json('POST', req)),
   removeCustom: (id: string) => remove(apiPath(API.custom, { id })),
   cancel: (id: string) => call(JobDto, apiPath(API.jobCancel, { id }), { method: 'POST' }),
-  assets: (location: AssetLocation = 'library') => call(v.array(AssetDto), `${API.assets}?location=${location}`),
+  assets: (location: AssetLocation = 'library') =>
+    call(v.array(AssetListItemDto), `${API.assets}?location=${location}`),
   patch: (id: string, body: PatchAssetDto) => call(AssetDto, apiPath(API.asset, { id }), json('PATCH', body)),
   trash: (ids: string[]) => call(v.unknown(), API.assetsTrash, json('POST', { ids } satisfies AssetIdsDto)),
   restore: (ids: string[]) => call(v.array(AssetDto), API.assetsRestore, json('POST', { ids } satisfies AssetIdsDto)),

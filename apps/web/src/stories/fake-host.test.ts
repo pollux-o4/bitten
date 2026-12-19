@@ -2,6 +2,7 @@
 import {
   API,
   AssetDto,
+  AssetListItemDto,
   AssistSettingsDto,
   CustomDto,
   DiscoveredEngineDto,
@@ -30,7 +31,7 @@ const SCHEMAS: Record<keyof typeof ROUTES, v.GenericSchema> = {
   [API.workflows]: v.array(WorkflowDto),
   [API.customs]: v.array(CustomDto),
   [API.jobs]: v.array(JobDto),
-  [API.assets]: v.array(AssetDto),
+  [API.assets]: v.array(AssetListItemDto),
   [API.storage]: StorageDto,
   [API.space]: SpaceDto,
   [API.remote]: RemoteDto,

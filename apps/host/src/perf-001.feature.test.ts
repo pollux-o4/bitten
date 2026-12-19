@@ -147,4 +147,56 @@ describeFeature(feature, ({ Scenario, ScenarioOutline }) => {
       expect(res?.headers.some(([n]) => n.toLowerCase() === 'content-encoding')).toBe(false);
     });
   });
+
+  Scenario('목록 응답은 내부 필드와 기본값을 생략한다', ({ Given, When, Then }) => {
+    let base = '';
+    let assets: Array<Record<string, unknown>> = [];
+    let jobs: Array<Record<string, unknown>> = [];
+    Given('자산과 작업이 있는 host', async () => {
+      const store = createMemoryStore();
+      await store.assets.put({
+        id: 'a-perf',
+        jobId: 'j-perf',
+        prompt: 'p',
+        model: 'm',
+        width: 512,
+        height: 512,
+        seed: 1,
+        createdAt: 1,
+        favorite: false,
+        location: 'library',
+      });
+      store.saveJob({
+        id: 'j-perf',
+        promptId: 'pid',
+        prompt: 'p',
+        model: 'm',
+        aspect: '1:1',
+        width: 512,
+        height: 512,
+        seed: 1,
+        engine: 'fake',
+        status: 'done',
+        progress: 1,
+        assetIds: ['a-perf'],
+        createdAt: 1,
+        startedAt: 2,
+        finishedAt: 3,
+      });
+      base = (await startTestHost({ webDir: dir }, store)).base;
+    });
+    When('"/api/assets"와 "/api/jobs"를 요청하면', async () => {
+      assets = (await (await fetch(`${base}/api/assets`)).json()) as Array<Record<string, unknown>>;
+      jobs = (await (await fetch(`${base}/api/jobs`)).json()) as Array<Record<string, unknown>>;
+    });
+    Then('자산 목록에는 jobId와 기본 favorite·location이 없고 작업 목록에는 내부 시각 필드가 없다', () => {
+      expect(assets[0]).toBeDefined();
+      expect(assets[0]).not.toHaveProperty('jobId');
+      expect(assets[0]).not.toHaveProperty('favorite');
+      expect(assets[0]).not.toHaveProperty('location');
+      expect(jobs[0]).toBeDefined();
+      expect(jobs[0]).not.toHaveProperty('startedAt');
+      expect(jobs[0]).not.toHaveProperty('finishedAt');
+    });
+  });
 });

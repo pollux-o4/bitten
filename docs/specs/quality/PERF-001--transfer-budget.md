@@ -8,6 +8,7 @@
 3. **정적 캐시**: 해시 이름 산출물(`/assets/*`)은 `cache-control: public, max-age=31536000, immutable`, 셸(`index.html` 등)은 `no-cache`. 정적 압축 결과는 파일 수정 시각 기준으로 메모리에 한 번만 만듦.
 4. **중계 경로**: 중계 전달(`RELAY-001`)은 host에 `accept-encoding: identity`로 요청(종단간 채널 안 이중 처리 방지), 응답 머리의 `content-encoding`·`content-length` 비전달.
 5. **예산**: 첫 화면 전송 바이트·갤러리 전송 바이트는 기준선의 절반 이하. 회귀 시 원인 자원을 `measure.ts --detail`로 확인.
+6. **목록 응답 경량화**: `GET /api/jobs`는 `JobDto` 밖 내부 필드(`startedAt`·`finishedAt`)를 제외하고, `GET /api/assets`는 화면 목록에서 쓰지 않는 `jobId`와 기본값(`favorite: false`, `location: 'library'`)을 생략. 응답 생성은 O(n) 유지.
 
 ## 검증
 

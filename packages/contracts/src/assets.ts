@@ -37,6 +37,14 @@ export const AssetDto = v.object({
 });
 export type AssetDto = v.InferOutput<typeof AssetDto>;
 
+export const AssetListItemDto = v.object({
+  ...AssetDto.entries,
+  jobId: v.optional(v.string(), ''),
+  favorite: v.optional(v.boolean(), false),
+  location: v.optional(AssetLocation, 'library'),
+});
+export type AssetListItemDto = v.InferInput<typeof AssetListItemDto>;
+
 export const PatchAssetDto = v.object({
   favorite: v.optional(v.boolean()),
   name: v.optional(v.pipe(v.string(), v.maxLength(200))),

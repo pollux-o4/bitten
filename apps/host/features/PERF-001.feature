@@ -28,3 +28,8 @@ Feature: 전송량 줄이기(화면 불변)
     Given 압축을 켠 host 앞의 중계 전달
     When 휴대폰이 "br" 받기로 산출물을 요청하면
     Then 중계 응답 본문은 원본이고 content-encoding 머리가 없다
+
+  Scenario: 목록 응답은 내부 필드와 기본값을 생략한다
+    Given 자산과 작업이 있는 host
+    When "/api/assets"와 "/api/jobs"를 요청하면
+    Then 자산 목록에는 jobId와 기본 favorite·location이 없고 작업 목록에는 내부 시각 필드가 없다
