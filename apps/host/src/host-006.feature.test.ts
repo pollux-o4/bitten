@@ -225,6 +225,26 @@ describeFeature(feature, ({ Scenario }) => {
       rmSync(dir, { recursive: true, force: true });
     });
   });
+  Scenario('노트북의 방 칸은 host가 읽는 설정 이름과 API 경로만 쓴다', ({ Given, When, Then }) => {
+    let cell = '';
+    let names: string[] = [];
+    let paths: string[] = [];
+    Given('노트북의 방 켜기 칸이 있다', () => {
+      const nb = JSON.parse(readFileSync('deploy/colab/bitten-colab.ipynb', 'utf8')) as { cells: { source: string }[] };
+      cell = nb.cells.map((c) => c.source).find((s) => s.includes('def start_room(')) ?? '';
+      expect(cell).not.toBe('');
+    });
+    When('칸이 쓰는 설정 이름과 API 경로를 모으면', () => {
+      names = [...new Set(cell.match(/BITTEN_[A-Z_]+(?==)/g) ?? [])];
+      paths = [...new Set(cell.match(/"\/api\/[\w/-]+"/g) ?? [])].map((p) => p.slice(1, -1));
+    });
+    Then('모두 host가 읽는 환경변수와 계약 경로에 있다', () => {
+      const hostSrc = ['main.ts', 'config.ts'].map((f) => readFileSync(join('apps/host/src', f), 'utf8')).join('');
+      expect(names.filter((n) => !hostSrc.includes(n))).toEqual([]);
+      expect(paths.filter((p) => !Object.values(API).includes(p as never))).toEqual([]);
+      expect(paths.length).toBeGreaterThan(0);
+    });
+  });
 });
 
 describe('host_006', () => {

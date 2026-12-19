@@ -38,3 +38,8 @@ Feature: Colab을 GPU 제공자(일꾼)로 내 방 엔진에 연결
     Then 토큰 표 파일에 일꾼 origin과 토큰이 기록되고 응답에는 토큰이 없다
     When 그 일꾼을 삭제하면
     Then 토큰 표 파일에서 그 일꾼이 빠진다
+
+  Scenario: 노트북의 방 칸은 host가 읽는 설정 이름과 API 경로만 쓴다
+    Given 노트북의 방 켜기 칸이 있다
+    When 칸이 쓰는 설정 이름과 API 경로를 모으면
+    Then 모두 host가 읽는 환경변수와 계약 경로에 있다
