@@ -41,7 +41,7 @@ export function serviceWorker(): Plugin {
         const files = [
           '/',
           ...Object.keys(bundle)
-            .filter((f) => /^assets\/.*\.(js|css)$/.test(f))
+            .filter((f) => /^assets\/.*\.(js|css)$/.test(f) && !f.startsWith('assets/note-translations-'))
             .map((f) => `/${f}`),
         ];
         const html = bundle['index.html'];

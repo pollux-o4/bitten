@@ -9,6 +9,9 @@ export default defineConfig({
     rolldownOptions: {
       output: {
         manualChunks(id) {
+          if (id.includes('noteTranslations/ko')) {
+            return 'note-translations-ko';
+          }
           if (id.includes('node_modules')) {
             if (id.includes('motion-v') || id.includes('framer-motion') || id.includes('motion-dom')) {
               return 'vendor-motion';
