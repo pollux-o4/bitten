@@ -1,6 +1,6 @@
 # SHARE-018 · 방 연결(방 사이 신원·위임 작업 봉인·한도)
 
-- 상태: draft · 상위: `PRD` 함께 쓰기 · 방향: `ADR-0041` · 위협: `ADR-0016` 방 연결 절 · 앱 안쪽 경계: `SHARE-001` · 봉인: `SHARE-008` · 한도: `SHARE-017` · 전송: `RELAY-001` · 대기열·취소: `JOB-005` · 일꾼: `HOST-006`
+- 상태: active · 상위: `PRD` 함께 쓰기 · 방향: `ADR-0041` · 위협: `ADR-0016` 방 연결 절 · 앱 안쪽 경계: `SHARE-001` · 봉인: `SHARE-008` · 한도: `SHARE-017` · 전송: `RELAY-001` · 대기열·취소: `JOB-005` · 일꾼: `HOST-006`
 
 두 방장의 승인으로 방 두 개를 잇고, 상대 방이 연결에 공개한 워크플로를 상대 방 GPU로 실행. 결과는 봉인본으로 맡긴 방에 회수. 방은 늘 켜진 기기(PC)에만 존재, 휴대폰은 자기 방 화면(`RELAY-001`)으로만 사용.
 
@@ -63,7 +63,7 @@
 35. **회수·만료**: 제공한 참여자는 언제든 `DELETE API.memberWorker` → 엔진 삭제 + 토큰 폐기. `endsAt`이 지나거나 그 참여자가 나가거나(`SHARE-007`) 내보내지면 자동 삭제. 참여자당 일꾼 2개.
 36. **믿음 경계**: 참여자 일꾼을 거친 단계의 값(프롬프트·conditioning·잠재 이미지)은 그 일꾼 주인이 볼 수 있음. 그래서 참여자 실행(`SHARE-008`)·위임 실행(20)의 서버 사본에 RemoteWorker 노드가 방장 아닌 사람의 일꾼을 가리키면 거절(`403 worker.untrusted`). 일꾼 제공자 본인의 실행만 예외. 방장 본인 실행은 허용하되 승인 화면에 "이 일꾼을 거친 단계는 {이름}님이 볼 수 있음" 표시.
 
-## contracts 형태(제안)
+## contracts 형태
 
 - 위치: `packages/contracts/src/link.ts`(새 파일), 경로는 `paths.ts`의 `API`, 판정 순수 함수는 `packages/domain`. 스키마는 valibot `strictObject`(`share.ts`와 같은 방식).
 
@@ -116,7 +116,7 @@
 - 판정 순수 함수(domain): `linkCodeVerdict(stored, secret, now)` · `linkSigVerdict(pinned, headers, bodyHash, now, seenNonce)` · `linkRunVerdict(link, workflow, values)` · `quotaVerdict`(`SHARE-017` 재사용) · `workerTrust(graph, workers, runner)`.
 - 정책 객체 하나: host `LinkPolicy`가 `/api/link/*` 서명·허용 목록·한도를 한 곳에서 판정(`ADR-0016`의 참여자 정책 객체와 같은 방식, 라우트에 분기 분산 금지).
 
-## 화면(검수 예정: `App/설정/연결`, `App/홈/연결된 방`)
+## 화면(검수: `App/방장/설정/방 공유/방 연결`, 홈 연결된 방 칩은 `share_018_e2e_one_surface`)
 
 - 방장 설정 「다른 방과 연결」: 연결 코드 만들기·붙여 넣기, 대기 요청(방 이름·안전 번호·「연결」·「거절」), 연결 목록(상태·오늘 사용·한도·공개 워크플로·「참여자도 쓰기」·「연결 끊기」), `broken`은 빨간 줄 + "상대 방 열쇠가 바뀜 · 다시 연결 필요".
 - 실행 화면: 연결된 방 워크플로는 내 워크플로 옆에 방 이름 표지로 표시, 방 전환 없음(`ADR-0041` 3). 대기열 줄(`JOB-005` 1)은 받은 방 대기 수 사용.
