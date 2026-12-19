@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { LinkDto, LinkInviteResultDto } from '@bitten/contracts';
-import { BError, BPressButton, BSearch, BTile, BToggle, t } from '@bitten/ui';
+import { BError, BPressButton, BTile, BToggle, BWell, t } from '@bitten/ui';
 import { computed, onMounted, ref } from 'vue';
 import { linkApi } from '../../lib/link-api';
 import { brokenLinkNotice, formatSafetyNumber, inviteMinutesLeft } from '../../lib/link-view';
@@ -124,7 +124,7 @@ onMounted(reload);
 
   <BTile :span="4" :label="t('link.join.title')">
     <form class="b-form" @submit.prevent="submitJoin">
-      <BSearch v-model="joinCode" :label="t('link.join.title')" :placeholder="t('link.join.placeholder')" data-testid="link-join-input" />
+      <BWell v-model="joinCode" :label="t('link.join.title')" :rows="1" :placeholder="t('link.join.placeholder')" autocapitalize="off" autocomplete="off" spellcheck="false" data-testid="link-join-input" @enter="submitJoin" />
       <BPressButton variant="secondary" type="submit" :disabled="!joinCode.trim()" :loading="busy" data-testid="link-join-btn">
         {{ t('link.join.submit') }}
       </BPressButton>

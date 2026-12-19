@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { MemberWorkerDto } from '@bitten/contracts';
-import { BError, BPressButton, BSearch, BTile, BToggle, t } from '@bitten/ui';
+import { BError, BPressButton, BTile, BToggle, BWell, t } from '@bitten/ui';
 import { onMounted, ref } from 'vue';
 import { memberWorkerApi } from '../lib/link-api';
 import { canSubmitMemberWorker } from '../lib/link-view';
@@ -53,7 +53,7 @@ onMounted(load);
 <template>
   <BTile :span="4" :label="t('member.worker.title')" data-testid="member-worker-panel">
     <form class="b-form" @submit.prevent="submit">
-      <BSearch v-model="code" :label="t('member.worker.code')" :placeholder="t('member.worker.placeholder')" data-testid="member-worker-code" />
+      <BWell v-model="code" :label="t('member.worker.code')" :rows="1" :placeholder="t('member.worker.placeholder')" autocapitalize="off" autocomplete="off" spellcheck="false" data-testid="member-worker-code" @enter="submit" />
       <p class="b-meta" data-testid="member-worker-terms">{{ t('member.worker.terms') }}</p>
       <BToggle v-model="agreed" :label="t('member.worker.agree')" data-testid="member-worker-agree" />
       <BPressButton
